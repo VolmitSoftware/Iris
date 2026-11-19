@@ -80,10 +80,10 @@ public class Agent {
             if (!attachJar.equals(AGENT_JAR.getAbsoluteFile())) {
                 IrisLogging.info("The server folder path has non-ASCII characters; loading the Java agent from " + attachJar.getPath());
             }
-            IrisLogging.info("Installing Java agent, the JVM warnings below are expected");
+            IrisLogging.info("Installing Java agent… The JVM warnings below are expected.");
             ByteBuddyAgent.attach(attachJar, ByteBuddyAgent.ProcessProvider.ForCurrentVm.INSTANCE);
         } catch (Throwable e) {
-            IrisLogging.error("Failed to install Java Agent: " + e.getMessage());
+            IrisLogging.error("Couldn't install the Java agent. " + e.getMessage());
             IrisLogging.reportError(e);
         }
         return doGetInstrumentation() != null;

@@ -65,7 +65,7 @@ public class CommandEdit implements DirectorExecutor {
 
 
     @Director(description = "Edit the biome you specified", descriptionKey = "iris.director.commandedit.director.edit_biome_you_specified", aliases = {"b"}, origin = DirectorOrigin.PLAYER)
-    public void biome(@Param(contextual = false, description = "The biome to edit", descriptionKey = "iris.director.commandedit.param.biome_edit") IrisBiome biome) {
+    public void biome(@Param(contextual = true, contextualOverride = true, description = "The biome to edit", descriptionKey = "iris.director.commandedit.param.biome_edit") IrisBiome biome) {
         if (noStudio()) {
             return;
         }
@@ -83,7 +83,7 @@ public class CommandEdit implements DirectorExecutor {
     }
 
     @Director(description = "Edit the region you specified", descriptionKey = "iris.director.commandedit.director.edit_region_you_specified", aliases = {"r"}, origin = DirectorOrigin.PLAYER)
-    public void region(@Param(contextual = false, description = "The region to edit", descriptionKey = "iris.director.commandedit.param.region_edit") IrisRegion region) {
+    public void region(@Param(contextual = true, contextualOverride = true, description = "The region to edit", descriptionKey = "iris.director.commandedit.param.region_edit") IrisRegion region) {
         if (noStudio()) {
             return;
         }
@@ -101,7 +101,7 @@ public class CommandEdit implements DirectorExecutor {
     }
 
     @Director(description = "Edit the dimension you specified", descriptionKey = "iris.director.commandedit.director.edit_dimension_you_specified", aliases = {"d"}, origin = DirectorOrigin.PLAYER)
-    public void dimension(@Param(contextual = false, description = "The dimension to edit", descriptionKey = "iris.director.commandedit.param.dimension_edit") IrisDimension dimension) {
+    public void dimension(@Param(contextual = true, contextualOverride = true, description = "The dimension to edit", descriptionKey = "iris.director.commandedit.param.dimension_edit") IrisDimension dimension) {
         if (noStudio()) {
             return;
         }

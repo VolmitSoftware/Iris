@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.world.history.RegistryRestartRequiredException;
 import org.junit.Test;
 
 import java.util.List;
@@ -11,29 +10,15 @@ import static org.junit.Assert.assertTrue;
 
 public final class StudioRestartRequirementTest {
     @Test
-    public void noDeferredBiomesMeansNothingIsPending() {
-        StudioRestartRequirement requirement = StudioRestartRequirement.deferring(List.of());
-
-        assertFalse(requirement.isPending());
-        assertFalse(requirement.blocksHotload());
+    public void noPendingBiomesMeansNothingIsPending() {
+        assertFalse(StudioRestartRequirement.pending(List.of()).isPending());
     }
 
     @Test
-    public void summaryListsBlockingBiomesFirstAndCountsTheRest() {
-        StudioRestartRequirement requirement = StudioRestartRequirement.blockedBy(
-                new RegistryRestartRequiredException(List.of("ash"), List.of("mist", "dunes", "fog", "ash")));
+    public void summaryListsTheFirstBiomesAndCountsTheRest() {
+        StudioRestartRequirement requirement = StudioRestartRequirement.pending(List.of("ash", "dunes", "fog", "mist"));
 
         assertTrue(requirement.isPending());
-        assertTrue(requirement.blocksHotload());
-        assertEquals("ash, mist, dunes +1", requirement.biomeSummary());
-    }
-
-    @Test
-    public void deferredBiomesHotloadWithoutBlocking() {
-        StudioRestartRequirement requirement = StudioRestartRequirement.deferring(List.of("mist"));
-
-        assertTrue(requirement.isPending());
-        assertFalse(requirement.blocksHotload());
-        assertEquals("mist", requirement.biomeSummary());
+        assertEquals("ash, dunes, fog +1", requirement.biomeSummary());
     }
 }

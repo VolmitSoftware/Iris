@@ -46,7 +46,6 @@ import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.history.RegistryRestartRequiredException;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
@@ -1138,9 +1137,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             Thread.currentThread().interrupt();
             throw new CancellationException("Studio hotload watcher interrupted.");
         } catch (ExecutionException failure) {
-            if (RegistryRestartRequiredException.inCauseChain(failure)) {
-                return;
-            }
             throw new CompletionException(failure.getCause());
         } finally {
             watcherHotload.compareAndSet(pending, null);

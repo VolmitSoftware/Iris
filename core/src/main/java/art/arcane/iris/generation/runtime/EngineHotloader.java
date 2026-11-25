@@ -32,7 +32,6 @@ import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationManifest;
-import art.arcane.iris.world.history.RegistryRestartRequiredException;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -291,20 +290,13 @@ final class EngineHotloader {
                         elapsedMillis(startedAt, preparedAt), elapsedMillis(preparedAt, drainedAt),
                         elapsedMillis(drainedAt, checkpointedAt), elapsedMillis(checkpointedAt, stagedAt),
                         elapsedMillis(stagedAt, promotedAt), elapsedMillis(promotedAt, completedAt));
-                StudioRestartRequirement requirement = StudioRestartRequirement.deferring(update.deferredBiomes());
+                StudioRestartRequirement requirement = StudioRestartRequirement.pending(update.pendingBiomes());
                 publishRestartRequirement(requirement);
                 broadcastStudioHotload(false, restartNote(requirement));
                 activatedStudioSource = update.activatedAs(activated.epochId());
                 if (validation == StudioPackValidation.AFTER_ACTIVATION) {
                     auditActivatedPack(history, activated);
                 }
-            } catch (RegistryRestartRequiredException restart) {
-                StudioRestartRequirement requirement = StudioRestartRequirement.blockedBy(restart);
-                publishRestartRequirement(requirement);
-                IrisLogging.warn("Studio update for '%s' needs a restart: %s",
-                        engine.getWorld().name(), restart.getMessage());
-                broadcastStudioHotload(true, restartNote(requirement));
-                throw EngineShutdownSequence.propagate(restart);
             } catch (Throwable failure) {
                 if (previous != null) {
                     synchronized (engine.lifecycleLock) {
@@ -376,7 +368,7 @@ final class EngineHotloader {
             return "";
         }
         return IrisLanguage.plain(RuntimeUiMessages.STUDIO_RESTART_NEEDED,
-                MessageArgument.untrusted("biomes", requirement.biomeSummary()));
+                MessageArgument.untrusted("value", requirement.biomeSummary()));
     }
 
     private static long elapsedMillis(long startedAt, long completedAt) {

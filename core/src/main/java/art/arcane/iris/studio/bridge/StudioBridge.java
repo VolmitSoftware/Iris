@@ -253,6 +253,7 @@ public final class StudioBridge implements AutoCloseable {
             case "scenes" -> sendJson(exchange, STATUS_OK, scenes.infos());
             case "scene-entries" -> sendJson(exchange, STATUS_OK, sceneEntries(get(exchange).engine(), query));
             case "scene" -> sendBytes(exchange, "application/octet-stream", scene(get(exchange).engine(), query).encode(gson));
+            case "cave-tile" -> sendBytes(exchange, "application/octet-stream", caveTile(get(exchange).engine(), query));
             case "scene-parts" -> sendBytes(exchange, "application/octet-stream", StudioScenes.encodeParts(scene(get(exchange).engine(), query)));
             case "profile-form" -> sendJson(exchange, STATUS_OK, sceneForm(get(exchange).engine(), query));
             case "scene-bake" -> sendJson(exchange, STATUS_OK, sceneBake(get(exchange).engine(), query));
@@ -434,6 +435,14 @@ public final class StudioBridge implements AutoCloseable {
         if (!PALETTES_VIEW.id().equals(query.text("view"))) {
             throw new RequestError(STATUS_NOT_FOUND, "No pattern view " + query.text("view"));
         }
+    }
+
+    private byte[] caveTile(Engine engine, Query query) {
+        int level = (int) query.number("level");
+        if (level < 0 || level > WorldCaveTile.COARSEST_LEVEL) {
+            throw new RequestError(STATUS_BAD_REQUEST, "level must be 0 to " + WorldCaveTile.COARSEST_LEVEL);
+        }
+        return WorldCaveTile.of(engine, (int) query.number("x"), (int) query.number("z"), level).encode(gson);
     }
 
     private byte[] noiseTile(Engine engine, Query query) {

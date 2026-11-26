@@ -143,7 +143,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
     private void generateLayer(MantleWriter writer, int x, int z, ChunkContext context, ChunkScratch scratch) {
         IrisComplex complex = context.getComplex();
         Engine engine = getEngineMantle().getEngine();
-        int[] chunkSurfaceHeights = prepareChunkSurfaceHeights(x, z, context, scratch.chunkSurfaceHeights);
+        int[] chunkSurfaceHeights = prepareChunkSurfaceHeights(x, z, complex, scratch.chunkSurfaceHeights);
         int[] caveCeilings = CaveCeilingMask.fill(x, z, complex.getHydrologyRuntime()::raster,
                 scratch.caveCeilingField, scratch.caveCeilings) ? scratch.caveCeilings : null;
         ListedCaveCarving carving = caveCarving();
@@ -152,6 +152,41 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         engine.getMetrics().getCarveResolve().put(resolveStopwatch.getMilliseconds());
         carveListing(carving, listing, writer, x, z, complex, chunkSurfaceHeights, caveCeilings, scratch);
         rasterizeSubterrain(writer, x, z, complex, caveCeilings);
+    }
+
+    /**
+     * Carves the listed caves of one chunk the way {@link #generateLayer} does, into {@code sink} instead of the mantle
+     * and without generating the chunk. Only blocks under the surface are told, as carving above it opens nothing. What
+     * only finishes a generated chunk is left out: fluid floors, loose rock, subterrain rooms and the carving under an
+     * upper dimension.
+     */
+    public void previewChunk(int chunkX, int chunkZ, CarvedBlockSink sink) {
+        IrisComplex complex = getEngineMantle().getEngine().getComplex();
+        if (!complex.allowsMantleChunkWrite(chunkX, chunkZ)) {
+            return;
+        }
+        ChunkScratch scratch = new ChunkScratch();
+        ListedCaveCarving carving = caveCarving();
+        CaveListing listing = carving.list(new EngineCaveTerrain(getEngineMantle().getEngine(), complex, scratch.resolverState), chunkX, chunkZ);
+        if (listing.isEmpty()) {
+            return;
+        }
+        int[] surfaceHeights = prepareChunkSurfaceHeights(chunkX, chunkZ, complex, scratch.chunkSurfaceHeights);
+        int[] caveCeilings = CaveCeilingMask.fill(chunkX, chunkZ, complex.getHydrologyRuntime()::raster,
+                scratch.caveCeilingField, scratch.caveCeilings) ? scratch.caveCeilings : null;
+        long[] surfaceFluidBoundaries = fillSurfaceFluidBoundaries(complex, chunkX, chunkZ, surfaceHeights, scratch);
+        carving.carve(listing, chunkX, chunkZ, new ChunkSurface(surfaceHeights, surfaceFluidBoundaries, caveCeilings),
+                (localX, y, localZ, cell) -> {
+                    if (y < surfaceHeights[PowerOfTwoCoordinates.packLocal16(localX, localZ)]) {
+                        sink.carved(localX, y, localZ);
+                    }
+                }, new CaveFluidSupportPlan());
+    }
+
+    /** Takes the blocks a chunk's caves carve, by their place in the chunk and their height above the dimension's bottom. */
+    @FunctionalInterface
+    public interface CarvedBlockSink {
+        void carved(int localX, int y, int localZ);
     }
 
     private void carveListing(ListedCaveCarving carving, CaveListing listing, MantleWriter writer, int x, int z, IrisComplex complex,
@@ -353,11 +388,11 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         return 0;
     }
 
-    static int[] prepareChunkSurfaceHeights(int chunkX, int chunkZ, ChunkContext context, int[] scratch) {
+    static int[] prepareChunkSurfaceHeights(int chunkX, int chunkZ, IrisComplex complex, int[] scratch) {
         int[] surfaceHeights = scratch;
         int baseX = PowerOfTwoCoordinates.chunkToBlock(chunkX);
         int baseZ = PowerOfTwoCoordinates.chunkToBlock(chunkZ);
-        ProceduralStream<Double> naturalHeight = context.getComplex().getNaturalHeightStream();
+        ProceduralStream<Double> naturalHeight = complex.getNaturalHeightStream();
         double[] cachedChunkHeights = null;
         if (naturalHeight instanceof ChunkFillableDoubleStream2D cachedHeightStream) {
             cachedChunkHeights = CHUNK_SCRATCH.get().chunkSurfaceHeightSamples;

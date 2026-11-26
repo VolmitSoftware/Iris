@@ -1,18 +1,18 @@
 import { Group, Mesh, type BufferGeometry, type Material, type Object3D } from 'three'
-import { GeometryBatch, type BatchedGeometry } from './geometryBatch'
+import { GeometryBatches, type PagedGeometry } from './geometryBatch'
 
 /** A tile's meshes as drawn in the batches, to take out again. */
 export interface BatchedTile {
-  parts: { batch: GeometryBatch; geometry: BatchedGeometry }[]
+  parts: { batches: GeometryBatches; geometry: PagedGeometry }[]
 }
 
 /**
- * Terrain tiles drawn in a few batches, one for each material and layout of their meshes, instead of a mesh for every
- * part of every tile: with a thousand tiles in sight, the work three.js does for each draw outweighed drawing them.
+ * Terrain tiles drawn in a few batches for each material and layout of their meshes, instead of a mesh for every part
+ * of every tile: with a thousand tiles in sight, the work three.js does for each draw outweighed drawing them.
  */
 export class TerrainBatches {
   readonly object = new Group()
-  private readonly batches = new Map<string, GeometryBatch>()
+  private readonly batches = new Map<string, GeometryBatches>()
 
   constructor() {
     this.object.matrixAutoUpdate = false
@@ -26,32 +26,32 @@ export class TerrainBatches {
       if (!(object instanceof Mesh) || isEmpty(object.geometry)) {
         return
       }
-      const batch = this.batchFor(object.material as Material, object.geometry)
-      parts.push({ batch, geometry: batch.add(object.geometry, object.matrixWorld) })
+      const batches = this.batchesFor(object.material as Material, object.geometry)
+      parts.push({ batches, geometry: batches.add(object.geometry, object.matrixWorld) })
     })
     return { parts }
   }
 
   remove(tile: BatchedTile): void {
-    tile.parts.forEach(({ batch, geometry }) => batch.remove(geometry))
+    tile.parts.forEach(({ batches, geometry }) => batches.remove(geometry))
   }
 
   dispose(): void {
-    this.batches.forEach((batch) => batch.dispose())
+    this.batches.forEach((batches) => batches.dispose())
     this.batches.clear()
     this.object.clear()
   }
 
-  private batchFor(material: Material, geometry: BufferGeometry): GeometryBatch {
+  private batchesFor(material: Material, geometry: BufferGeometry): GeometryBatches {
     const key = `${material.uuid}/${layoutOf(geometry)}`
     const found = this.batches.get(key)
     if (found !== undefined) {
       return found
     }
-    const batch = new GeometryBatch(material)
-    this.batches.set(key, batch)
-    this.object.add(batch.mesh)
-    return batch
+    const batches = new GeometryBatches(material)
+    this.batches.set(key, batches)
+    this.object.add(batches.object)
+    return batches
   }
 }
 

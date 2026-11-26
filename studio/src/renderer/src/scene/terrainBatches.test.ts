@@ -18,7 +18,15 @@ function tile(...meshes: Mesh[]): Group {
   return group
 }
 
-const batchesIn = (batches: TerrainBatches): BatchedMesh[] => batches.object.children as BatchedMesh[]
+function batchesIn(batches: TerrainBatches): BatchedMesh[] {
+  const found: BatchedMesh[] = []
+  batches.object.traverse((object) => {
+    if ((object as BatchedMesh).isBatchedMesh) {
+      found.push(object as BatchedMesh)
+    }
+  })
+  return found
+}
 
 describe('TerrainBatches', () => {
   it('draws the meshes of every tile that share a material and layout in one batch', () => {
@@ -48,13 +56,15 @@ describe('TerrainBatches', () => {
     const mesh = new Mesh(faces(new Int16Array(12)), ground)
     mesh.position.set(16, -64, 32)
     const [part] = batches.add(tile(mesh)).parts
-    expect(part.batch.mesh.getMatrixAt(part.geometry.instance, mesh.matrix.clone()).elements.slice(12, 15)).toEqual([16, -64, 32])
+    const { batch, geometry } = part.geometry
+    expect(batch.mesh.getMatrixAt(geometry.instance, mesh.matrix.clone()).elements.slice(12, 15)).toEqual([16, -64, 32])
   })
 
   it('takes a tile out of its batches', () => {
     const batches = new TerrainBatches()
-    const drawn = batches.add(tile(new Mesh(faces(new Int16Array(12)), ground)))
-    batches.remove(drawn)
-    expect(batchesIn(batches)[0].instanceCount).toBe(0)
+    const kept = tile(new Mesh(faces(new Int16Array(12)), ground))
+    batches.add(kept)
+    batches.remove(batches.add(tile(new Mesh(faces(new Int16Array(12)), ground))))
+    expect(batchesIn(batches).map((batch) => batch.instanceCount)).toEqual([1])
   })
 })

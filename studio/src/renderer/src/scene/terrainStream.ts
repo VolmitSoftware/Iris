@@ -6,6 +6,7 @@ import { CameraSight } from './cameraSight'
 import type { ColumnField } from './columnField'
 import { groundInView, type GroundInView } from './groundInView'
 import { marchOntoSurface } from './surfaceMarch'
+import { TerrainBatches, type BatchedTile } from './terrainBatches'
 import { planCover, type Cover, type DrawnTile, type TileState } from './terrainCover'
 import { buildTerrainMesh, type TerrainMesh, type TerrainSurface } from './terrainMesh'
 import { addressOf, ancestorAt, childrenOf, isInside, tileAt, tileContaining, tileKey, tilesInsideEach, type ColumnArea, type TerrainTile } from './terrainTiles'
@@ -58,11 +59,13 @@ interface BuildingMesh<Tile> {
   mesh: TerrainMesh | null
 }
 
+/** A tile drawn in the batches, with the columns it knows the ground of. */
 interface DrawnMesh<Tile> {
   tile: TerrainTile
   data: Tile
   signature: string
-  mesh: TerrainMesh
+  field: ColumnField
+  batched: BatchedTile
 }
 
 const MESH_BUILD_BUDGET_MILLISECONDS = 12
@@ -112,6 +115,7 @@ export function focusAround(centerX: number, centerZ: number, lowY: number, high
 export class TerrainStream<Tile, Layer> {
   readonly content: ViewportContent
   private readonly group = new Group()
+  private readonly batches = new TerrainBatches()
   private plannedAt = -Infinity
   private planTimer: ReturnType<typeof setTimeout> | null = null
   private frameWork: FrameWork | null = null
@@ -140,6 +144,7 @@ export class TerrainStream<Tile, Layer> {
     this.lowestGround = options.focus.min.y
     this.highestGround = options.focus.max.y
     this.group.matrixAutoUpdate = false
+    this.group.add(this.batches.object)
     this.store = new TileStore(options.source, () => this.requestReplan(), options.onError)
     this.content = {
       object: this.group,
@@ -192,8 +197,8 @@ export class TerrainStream<Tile, Layer> {
     if (this.planTimer !== null) {
       clearTimeout(this.planTimer)
     }
-    this.drawn.forEach((drawn) => drawn.mesh.dispose())
     this.drawn.clear()
+    this.batches.dispose()
     this.building.forEach((building) => building.mesh?.dispose())
     this.building.clear()
     this.group.clear()
@@ -461,13 +466,15 @@ export class TerrainStream<Tile, Layer> {
     )
   }
 
+  // The tile's own geometry goes once copied into the batches, which keep the only copy.
   private show(key: string, draw: DrawnTile, mesh: TerrainMesh, data: Tile): void {
     const previous = this.drawn.get(key)
     if (previous !== undefined) {
       this.hide(key, previous)
     }
-    this.group.add(mesh.object)
-    this.drawn.set(key, { tile: draw.tile, data, signature: this.signatureOf(draw), mesh })
+    const batched = this.batches.add(mesh.object)
+    mesh.dispose()
+    this.drawn.set(key, { tile: draw.tile, data, signature: this.signatureOf(draw), field: mesh.field, batched })
     this.growGroundRangeOver(mesh.field)
   }
 
@@ -482,8 +489,7 @@ export class TerrainStream<Tile, Layer> {
   }
 
   private hide(key: string, drawn: DrawnMesh<Tile>): void {
-    this.group.remove(drawn.mesh.object)
-    drawn.mesh.dispose()
+    this.batches.remove(drawn.batched)
     this.drawn.delete(key)
   }
 
@@ -498,7 +504,7 @@ export class TerrainStream<Tile, Layer> {
   // The finest drawn tile that knows the block answers; coarser ones have holes where finer ones are drawn.
   private finestTopOver(worldX: number, worldZ: number, topOf: (field: ColumnField) => number | null): number | null {
     for (let level = 0; level <= this.options.coarsestLevel; level++) {
-      const field = this.drawn.get(tileKey(tileContaining(worldX, worldZ, level)))?.mesh.field
+      const field = this.drawn.get(tileKey(tileContaining(worldX, worldZ, level)))?.field
       const top = field === undefined ? null : topOf(field)
       if (top !== null) {
         return top

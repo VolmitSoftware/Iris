@@ -4,7 +4,7 @@ import type { CameraLink, ViewportContent } from '../studio/SceneViewport'
 import { CameraSight } from './cameraSight'
 import { HOLE_BLOCK_VALUE, HOLE_MASK_WORDS, holeMaskOf, VALUES_PER_VERTEX, type CaveCells, type CaveFaces } from './caveMesh'
 import { CaveMeshWorkers } from './caveMeshWorkers'
-import { INTS_PER_BLOCK, type BlockScene } from './sceneDecoding'
+import { INTS_PER_BLOCK, type CaveScene } from './sceneDecoding'
 import { planCover, type CoverBudget, type DrawnTile, type TileState } from './terrainCover'
 import { blocksPerColumn, originXOf, originZOf, tileKey, type TerrainTile } from './terrainTiles'
 
@@ -12,7 +12,7 @@ import { blocksPerColumn, originXOf, originZOf, tileKey, type TerrainTile } from
 export const COARSEST_CAVE_LEVEL = 4
 
 export interface CaveStreamOptions {
-  fetchTile(tile: TerrainTile, signal: AbortSignal): Promise<BlockScene>
+  fetchTile(tile: TerrainTile, signal: AbortSignal): Promise<CaveScene>
   /** The box the camera frames when the caves are first shown. */
   bounds: Box3
   /** The heights caves are looked for between: the dimension's bottom, where a tile's lowest cell lies, and a top. */
@@ -318,7 +318,7 @@ function holeMaskedMaterial(holeMask: Uint32Array): MeshBasicMaterial {
 }
 
 /** A tile as it arrives: its cells as the mesh workers read them, and its band counts for the legend. */
-function carvedTile(tile: TerrainTile, scene: BlockScene, usedAt: number): CarvedTile {
+function carvedTile(tile: TerrainTile, scene: CaveScene, usedAt: number): CarvedTile {
   const cellArea = blocksPerColumn(tile.level) ** 2
   const cellsPerBand = new Array<number>(scene.palette.length).fill(0)
   for (let offset = 3; offset < scene.blocks.length; offset += INTS_PER_BLOCK) {
@@ -326,5 +326,5 @@ function carvedTile(tile: TerrainTile, scene: BlockScene, usedAt: number): Carve
   }
   const bandBlocks = new Map(scene.palette.map((block, index) => [block, cellsPerBand[index] * cellArea]))
   const bandColors = scene.palette.map((block) => CAVE_BANDS.find((band) => band.block === block)?.color ?? MISSING_BAND_COLOR)
-  return { tile, cells: { blocks: scene.blocks, size: scene.max, bandColors }, bandBlocks, usedAt }
+  return { tile, cells: { blocks: scene.blocks, drawnFaces: scene.drawnFaces, size: scene.max, bandColors }, bandBlocks, usedAt }
 }

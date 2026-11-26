@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { caveFaces, HOLE_BLOCK_VALUE, holeMaskOf, VALUES_PER_VERTEX, type CaveCells } from './caveMesh'
+import { caveFaces, faceOf, HOLE_BLOCK_VALUE, holeMaskOf, VALUES_PER_VERTEX, type CaveCells } from './caveMesh'
 
-function cellsOf(cells: [number, number, number, number][], size: [number, number, number] = [4, 4, 4]): CaveCells {
-  return { blocks: Int32Array.from(cells.flat()), size, bandColors: [0xff0000, 0x0000ff] }
+type Cell = [number, number, number, number]
+
+const SIDES: readonly [number, 1 | -1][] = [0, 1, 2].flatMap((axis) => [[axis, 1], [axis, -1]] as [number, 1 | -1][])
+
+/** Cells whose faces are drawn wherever no other listed cell is beside them, as the bridge marks them when all else is rock. */
+function cellsOf(cells: Cell[], size: [number, number, number] = [4, 4, 4]): CaveCells {
+  const listed = new Set(cells.map(([x, y, z]) => `${x},${y},${z}`))
+  const drawnFaces = Uint8Array.from(cells, ([x, y, z]) =>
+    SIDES.reduce((faces, [axis, sign]) => {
+      const beside = [x, y, z]
+      beside[axis] += sign
+      return listed.has(beside.join(',')) ? faces : faces | (1 << faceOf(axis, sign))
+    }, 0)
+  )
+  return { blocks: Int32Array.from(cells.flat()), drawnFaces, size, bandColors: [0xff0000, 0x0000ff] }
 }
 
 function quadCount(cells: CaveCells): number {
@@ -16,6 +29,13 @@ describe('caveFaces', () => {
 
   it('merges the sides of a row of cells of one band into one quad each', () => {
     expect(quadCount(cellsOf([[0, 0, 0, 0], [1, 0, 0, 0], [2, 0, 0, 0]]))).toBe(6)
+  })
+
+  it('leaves out the faces the bridge does not mark, those against carved space', () => {
+    const cells = cellsOf([[0, 0, 0, 0], [2, 0, 0, 0]])
+    cells.drawnFaces[0] &= ~(1 << faceOf(0, 1))
+    cells.drawnFaces[1] &= ~(1 << faceOf(0, -1))
+    expect(quadCount(cells)).toBe(10)
   })
 
   it('keeps the faces of different bands apart', () => {

@@ -21,7 +21,10 @@ package art.arcane.iris.studio.bridge;
 import art.arcane.iris.generation.mantle.MantleCarvingComponent;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.scene.SceneBlocks;
+import com.google.gson.Gson;
 
+import java.io.ByteArrayOutputStream;
+import java.util.Arrays;
 import java.util.stream.IntStream;
 
 /**
@@ -29,6 +32,9 @@ import java.util.stream.IntStream;
  * outside of the carved space, coloured by height. Tiles are laid out as the terrain's are: {@link #TILE_CELLS} cells
  * across, each a cube 2^level blocks wide, so a far tile costs the client as much to draw as a near one. A cell counts
  * as carved when at least a quarter of its blocks are, so tunnels thinner than a cell fade out with distance.
+ * <p>
+ * Each cell sent also names the faces the studio draws: those against rock and those on the tile's sides. A face
+ * against carved space is never drawn, since only a camera inside the caves could see it.
  */
 final class WorldCaveTile {
     static final int TILE_CELLS = 128;
@@ -60,21 +66,20 @@ final class WorldCaveTile {
     /** How many blocks of each cell are carved, up to a byte's worth. */
     private final byte[] carvedBlocks;
 
-    private WorldCaveTile(int tileX, int tileZ, int level, Engine engine) {
+    WorldCaveTile(int tileX, int tileZ, int level, int bottomY, int cellsHigh) {
         this.level = level;
         this.cellBlocks = 1 << level;
         this.originX = tileX * TILE_CELLS * cellBlocks;
         this.originZ = tileZ * TILE_CELLS * cellBlocks;
-        this.bottomY = engine.getMinHeight();
-        int highestCarvableY = Math.min(engine.getHeight(), highestSurfaceY(engine) + SURFACE_MARGIN_BLOCKS);
-        this.cellsHigh = Math.ceilDiv(highestCarvableY, cellBlocks);
+        this.bottomY = bottomY;
+        this.cellsHigh = cellsHigh;
         int cellVolume = cellBlocks * cellBlocks * cellBlocks;
         this.carvedBlocksPerCell = (int) Math.min(Byte.MAX_VALUE, Math.ceil(cellVolume * CARVED_SHARE));
         this.carvedBlocks = new byte[TILE_CELLS * TILE_CELLS * cellsHigh];
     }
 
     /** Caves open nothing above the surface, so the cells stop a little over the tallest ground of the tile. */
-    private int highestSurfaceY(Engine engine) {
+    private static int highestSurfaceY(Engine engine, int originX, int originZ, int cellBlocks) {
         int tileBlocks = TILE_CELLS * cellBlocks;
         double highest = 0;
         for (int x = 0; x <= tileBlocks; x += SURFACE_SAMPLE_BLOCKS) {
@@ -86,9 +91,12 @@ final class WorldCaveTile {
     }
 
     /** The caves of the tile at {@code tileX}, {@code tileZ} of {@code level}; empty when the engine carves none. */
-    static SceneBlocks of(Engine engine, int tileX, int tileZ, int level) {
+    static Outside of(Engine engine, int tileX, int tileZ, int level) {
+        int cellBlocks = 1 << level;
+        int surfaceY = highestSurfaceY(engine, tileX * TILE_CELLS * cellBlocks, tileZ * TILE_CELLS * cellBlocks, cellBlocks);
+        int highestCarvableY = Math.min(engine.getHeight(), surfaceY + SURFACE_MARGIN_BLOCKS);
+        WorldCaveTile tile = new WorldCaveTile(tileX, tileZ, level, engine.getMinHeight(), Math.ceilDiv(highestCarvableY, cellBlocks));
         MantleCarvingComponent carving = carvingOf(engine);
-        WorldCaveTile tile = new WorldCaveTile(tileX, tileZ, level, engine);
         if (carving != null) {
             tile.carve(carving);
         }
@@ -116,7 +124,8 @@ final class WorldCaveTile {
         });
     }
 
-    private void mark(int blockX, int y, int blockZ) {
+    /** Counts one carved block, {@code y} from the dimension's bottom and x and z from the tile's corner. */
+    void mark(int blockX, int y, int blockZ) {
         int cellY = y >> level;
         if (cellY >= cellsHigh) {
             return;
@@ -133,35 +142,56 @@ final class WorldCaveTile {
 
     // Only carved cells that touch rock are kept, as the inside of a cave could not be seen. The tile's sides are not
     // rock: the caves go on into the next tile.
-    private SceneBlocks outside() {
+    Outside outside() {
         SceneBlocks scene = new SceneBlocks();
+        ByteArrayOutputStream drawnFaces = new ByteArrayOutputStream();
         for (int y = 0; y < cellsHigh; y++) {
             String band = bandAt(bottomY + (y * cellBlocks));
             for (int z = 0; z < TILE_CELLS; z++) {
                 for (int x = 0; x < TILE_CELLS; x++) {
-                    if (isCarved(x, y, z) && touchesRock(x, y, z)) {
-                        scene.add(x, y, z, band);
+                    int rockFaces = isCarved(x, y, z) ? rockFaces(x, y, z) : 0;
+                    if (rockFaces == 0) {
+                        continue;
                     }
+                    scene.add(x, y, z, band);
+                    drawnFaces.write(rockFaces | sideFaces(x, z));
                 }
             }
         }
-        return scene;
+        return new Outside(scene, drawnFaces.toByteArray());
     }
 
-    private boolean touchesRock(int x, int y, int z) {
-        for (int[] step : NEIGHBOURS) {
+    /** The faces of a cell that border rock within the tile, below the dimension or above the carvable heights. */
+    private int rockFaces(int x, int y, int z) {
+        int faces = 0;
+        for (int face = 0; face < NEIGHBOURS.length; face++) {
+            int[] step = NEIGHBOURS[face];
             int nx = x + step[0];
             int ny = y + step[1];
             int nz = z + step[2];
-            boolean besideTile = nx < 0 || nz < 0 || nx >= TILE_CELLS || nz >= TILE_CELLS;
-            if (besideTile) {
+            if (besideTile(nx, nz)) {
                 continue;
             }
             if (ny < 0 || ny >= cellsHigh || !isCarved(nx, ny, nz)) {
-                return true;
+                faces |= 1 << face;
             }
         }
-        return false;
+        return faces;
+    }
+
+    /** The faces of a cell on the tile's sides, drawn as before as the edge of what this tile shows. */
+    private static int sideFaces(int x, int z) {
+        int faces = 0;
+        for (int face = 0; face < NEIGHBOURS.length; face++) {
+            if (besideTile(x + NEIGHBOURS[face][0], z + NEIGHBOURS[face][2])) {
+                faces |= 1 << face;
+            }
+        }
+        return faces;
+    }
+
+    private static boolean besideTile(int x, int z) {
+        return x < 0 || z < 0 || x >= TILE_CELLS || z >= TILE_CELLS;
     }
 
     private int cellOf(int x, int y, int z) {
@@ -178,5 +208,18 @@ final class WorldCaveTile {
     }
 
     private record HeightBand(int lowestY, String block) {
+    }
+
+    /**
+     * A tile's outside cells, encoded as {@link SceneBlocks} encodes them and followed by one byte per cell in the same
+     * order: bit i is set when the cell's face toward {@code NEIGHBOURS[i]} (+x, -x, +y, -y, +z, -z) is drawn.
+     */
+    record Outside(SceneBlocks cells, byte[] drawnFaces) {
+        byte[] encode(Gson gson) {
+            byte[] scene = cells.encode(gson);
+            byte[] encoded = Arrays.copyOf(scene, scene.length + drawnFaces.length);
+            System.arraycopy(drawnFaces, 0, encoded, scene.length, drawnFaces.length);
+            return encoded;
+        }
     }
 }

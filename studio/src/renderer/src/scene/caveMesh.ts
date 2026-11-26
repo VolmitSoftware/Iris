@@ -10,6 +10,8 @@ export const HOLE_MASK_WORDS = (HOLE_BLOCKS_ACROSS * HOLE_BLOCKS_ACROSS) / 32
 /** The cells of a cave tile: x, y, z and band for each, as the bridge lists them, in a box from the origin to {@code size}. */
 export interface CaveCells {
   blocks: Int32Array
+  /** Per cell the faces to draw, one bit per side as the bridge sends them (CaveScene). */
+  drawnFaces: Uint8Array
   size: [number, number, number]
   /** Each band's colour as 0xRRGGBB, by the band index the cells name. */
   bandColors: number[]
@@ -39,7 +41,8 @@ export const VALUES_PER_VERTEX = 4
 export const HOLE_BLOCK_VALUE = 3
 
 /**
- * The outside of a tile's carved cells: a face wherever a cell has no carved neighbour. Faces of one band side by side
+ * The outside of a tile's carved cells: the faces the bridge marks, those against rock and on the tile's sides, and never
+ * one against carved space it left out because no rock is near. Faces of one band side by side
  * in one plane are one quad, which more than halves what the GPU draws for caves; a quad never spans two hole blocks,
  * so finer tiles can hide the blocks they draw without the faces being built again.
  */
@@ -54,26 +57,28 @@ export function caveFaces(cells: CaveCells): CaveFaces {
   return quads.faces()
 }
 
-/** Which band each spot of the tile holds, plus one, or nothing where no carved cell is drawn. */
+/** Which band each spot of the tile holds, plus one, or nothing where no carved cell is drawn, and which faces it draws. */
 class CellGrid {
   readonly size: [number, number, number]
   private readonly bands: Uint8Array
+  private readonly drawnFaces: Uint8Array
 
   constructor(cells: CaveCells) {
     this.size = cells.size
     this.bands = new Uint8Array(this.size[0] * this.size[1] * this.size[2])
+    this.drawnFaces = new Uint8Array(this.bands.length)
     const { blocks } = cells
     for (let offset = 0; offset < blocks.length; offset += INTS_PER_CELL) {
-      this.bands[this.indexOf(blocks[offset], blocks[offset + 1], blocks[offset + 2])] = blocks[offset + 3] + 1
+      const index = this.indexOf(blocks[offset], blocks[offset + 1], blocks[offset + 2])
+      this.bands[index] = blocks[offset + 3] + 1
+      this.drawnFaces[index] = cells.drawnFaces[offset / INTS_PER_CELL]
     }
   }
 
-  bandAt(position: number[]): number {
-    const [x, y, z] = position
-    if (x < 0 || y < 0 || z < 0 || x >= this.size[0] || y >= this.size[1] || z >= this.size[2]) {
-      return 0
-    }
-    return this.bands[this.indexOf(x, y, z)]
+  /** The band plus one of the cell at {@code position} when it draws its face {@code face}, or else nothing. */
+  bandFacing(position: number[], face: number): number {
+    const index = this.indexOf(position[0], position[1], position[2])
+    return (this.drawnFaces[index] >> face) & 1 ? this.bands[index] : 0
   }
 
   private indexOf(x: number, y: number, z: number): number {
@@ -113,15 +118,14 @@ function addMergedFaces(grid: CellGrid, axis: number, sign: 1 | -1, bandColors: 
   const mask = new Uint8Array(acrossSize * alongSize)
   const position = [0, 0, 0]
   const light = AXIS_LIGHTS[axis][sign === 1 ? 0 : 1]
+  const face = faceOf(axis, sign)
   for (let slice = 0; slice < grid.size[axis]; slice++) {
     for (let i = 0; i < acrossSize; i++) {
       for (let j = 0; j < alongSize; j++) {
         position[axis] = slice
         position[across] = i
         position[along] = j
-        const band = grid.bandAt(position)
-        position[axis] = slice + sign
-        mask[i * alongSize + j] = band !== 0 && grid.bandAt(position) === 0 ? band : 0
+        mask[i * alongSize + j] = grid.bandFacing(position, face)
       }
     }
     const plane = sign === 1 ? slice + 1 : slice
@@ -142,6 +146,11 @@ function addMergedFaces(grid: CellGrid, axis: number, sign: 1 | -1, bandColors: 
       }
     }
   }
+}
+
+/** The bit of a cell's drawn faces for the side looking toward {@code sign} along {@code axis}. */
+export function faceOf(axis: number, sign: 1 | -1): number {
+  return axis * 2 + (sign === 1 ? 0 : 1)
 }
 
 function runLength(mask: Uint8Array, start: number, most: number, band: number): number {

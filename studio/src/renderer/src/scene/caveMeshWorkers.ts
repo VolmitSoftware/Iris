@@ -1,6 +1,5 @@
 import type { CaveCells, CaveFaces } from './caveMesh'
 import type { CaveMeshRequest } from './caveMeshWorker'
-import type { ColumnArea } from './terrainTiles'
 
 const MOST_WORKERS = 4
 
@@ -29,9 +28,9 @@ export class CaveMeshWorkers {
     }
   }
 
-  build(cells: CaveCells, holes: ColumnArea[]): Promise<CaveFaces> {
+  build(cells: CaveCells): Promise<CaveFaces> {
     return new Promise((resolve, reject) => {
-      this.queue.push({ request: { id: this.nextId++, cells, holes }, resolve, reject })
+      this.queue.push({ request: { id: this.nextId++, cells }, resolve, reject })
       this.startNext()
     })
   }

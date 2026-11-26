@@ -1,5 +1,12 @@
 import type { ColumnArea } from './terrainTiles'
 
+/** A tile's columns are grouped in blocks this many wide, the smallest hole a finer tile cuts in a cave tile. */
+export const HOLE_BLOCK_CELLS = 8
+/** Hole blocks along one side of a tile. */
+export const HOLE_BLOCKS_ACROSS = 16
+/** The hole mask of a tile: one bit per hole block, set where finer tiles draw instead. */
+export const HOLE_MASK_WORDS = (HOLE_BLOCKS_ACROSS * HOLE_BLOCKS_ACROSS) / 32
+
 /** The cells of a cave tile: x, y, z and band for each, as the bridge lists them, in a box from the origin to {@code size}. */
 export interface CaveCells {
   blocks: Int32Array
@@ -9,8 +16,8 @@ export interface CaveCells {
 }
 
 /**
- * A tile's cave faces, ready for a buffer geometry: per vertex its corner in cells and its colour, each padded to four
- * values, since the GPU converts vertex data that is not four-byte aligned again on every frame.
+ * A tile's cave faces, ready for a buffer geometry: per vertex its corner in cells and the hole block its face lies in,
+ * and its colour padded to four bytes, since the GPU converts vertex data that is not four-byte aligned on every frame.
  */
 export interface CaveFaces {
   positions: Uint16Array
@@ -28,14 +35,16 @@ const CORNERS_PER_QUAD = 4
 const INDICES_PER_QUAD = 6
 const INTS_PER_CELL = 4
 export const VALUES_PER_VERTEX = 4
+/** Where in a vertex's four position values its hole block is. */
+export const HOLE_BLOCK_VALUE = 3
 
 /**
- * The outside of a tile's carved cells: a face wherever a cell has no carved neighbour, leaving out the cells in
- * {@code holes} that finer tiles draw. Faces of one band side by side in one plane are one quad, which more than halves
- * what the GPU draws for caves.
+ * The outside of a tile's carved cells: a face wherever a cell has no carved neighbour. Faces of one band side by side
+ * in one plane are one quad, which more than halves what the GPU draws for caves; a quad never spans two hole blocks,
+ * so finer tiles can hide the blocks they draw without the faces being built again.
  */
-export function caveFaces(cells: CaveCells, holes: ColumnArea[]): CaveFaces {
-  const grid = new CellGrid(cells, holes)
+export function caveFaces(cells: CaveCells): CaveFaces {
+  const grid = new CellGrid(cells)
   const quads = new QuadList()
   for (let axis = 0; axis < 3; axis++) {
     for (const sign of [1, -1] as const) {
@@ -50,15 +59,12 @@ class CellGrid {
   readonly size: [number, number, number]
   private readonly bands: Uint8Array
 
-  constructor(cells: CaveCells, holes: ColumnArea[]) {
+  constructor(cells: CaveCells) {
     this.size = cells.size
     this.bands = new Uint8Array(this.size[0] * this.size[1] * this.size[2])
     const { blocks } = cells
     for (let offset = 0; offset < blocks.length; offset += INTS_PER_CELL) {
-      const [x, y, z] = [blocks[offset], blocks[offset + 1], blocks[offset + 2]]
-      if (!isInHole(x, z, holes)) {
-        this.bands[this.indexOf(x, y, z)] = blocks[offset + 3] + 1
-      }
+      this.bands[this.indexOf(blocks[offset], blocks[offset + 1], blocks[offset + 2])] = blocks[offset + 3] + 1
     }
   }
 
@@ -75,8 +81,27 @@ class CellGrid {
   }
 }
 
-function isInHole(x: number, z: number, holes: ColumnArea[]): boolean {
-  return holes.some((hole) => x >= hole.fromColumn && x < hole.toColumn && z >= hole.fromRow && z < hole.toRow)
+/** The mask that hides the hole blocks under {@code holes}. */
+export function holeMaskOf(holes: ColumnArea[]): Uint32Array {
+  const mask = new Uint32Array(HOLE_MASK_WORDS)
+  for (const hole of holes) {
+    for (let row = hole.fromRow; row < hole.toRow; row += HOLE_BLOCK_CELLS) {
+      for (let column = hole.fromColumn; column < hole.toColumn; column += HOLE_BLOCK_CELLS) {
+        const block = holeBlockOf(column, row)
+        mask[block >> 5] |= 1 << (block & 31)
+      }
+    }
+  }
+  return mask
+}
+
+function holeBlockOf(x: number, z: number): number {
+  return Math.floor(z / HOLE_BLOCK_CELLS) * HOLE_BLOCKS_ACROSS + Math.floor(x / HOLE_BLOCK_CELLS)
+}
+
+// A run of faces stops at the edge of a hole block along x and z; y has no hole blocks.
+function blockEdgeAfter(axis: number, start: number): number {
+  return axis === 1 ? Infinity : (Math.floor(start / HOLE_BLOCK_CELLS) + 1) * HOLE_BLOCK_CELLS
 }
 
 // Slice by slice along the axis, the faces looking toward {@code sign} are laid out in a mask and merged greedily into
@@ -107,8 +132,8 @@ function addMergedFaces(grid: CellGrid, axis: number, sign: 1 | -1, bandColors: 
           j++
           continue
         }
-        const width = runLength(mask, i * alongSize + j, alongSize - j, band)
-        const height = rowsMatching(mask, i, j, width, acrossSize, alongSize, band)
+        const width = runLength(mask, i * alongSize + j, Math.min(alongSize, blockEdgeAfter(along, j)) - j, band)
+        const height = rowsMatching(mask, i, j, width, Math.min(acrossSize, blockEdgeAfter(across, i)), alongSize, band)
         for (let row = i; row < i + height; row++) {
           mask.fill(0, row * alongSize + j, row * alongSize + j + width)
         }
@@ -162,11 +187,18 @@ class QuadList {
       corners.reverse()
     }
     const rgb = [((color >> 16) & 0xff) * light, ((color >> 8) & 0xff) * light, (color & 0xff) * light]
+    // A face on a cell's far side lies on the next cell's plane, but belongs to the hole block of its own cell.
+    const start = [0, 0, 0]
+    start[axis] = sign === 1 ? plane - 1 : plane
+    start[across] = acrossSpan[0]
+    start[along] = alongSpan[0]
+    const block = holeBlockOf(start[0], start[2])
     for (let corner = 0; corner < CORNERS_PER_QUAD; corner++) {
       const vertex = (this.count * CORNERS_PER_QUAD + corner) * VALUES_PER_VERTEX
       this.positions[vertex + axis] = plane
       this.positions[vertex + across] = corners[corner][0]
       this.positions[vertex + along] = corners[corner][1]
+      this.positions[vertex + HOLE_BLOCK_VALUE] = block
       this.colors.set(rgb, vertex)
     }
     this.count++

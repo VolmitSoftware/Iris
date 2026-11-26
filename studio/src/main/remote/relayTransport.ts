@@ -38,7 +38,7 @@ export class RelayTransport implements LinkTransport {
     await this.subscribe()
     const id = this.nextId++
     const answer = new Promise<LinkAnswer>((resolve, reject) => this.waiting.set(id, { resolve, reject }))
-    this.send({ type: 'request', id, method: request.method, path: request.path, headers: request.headers, body: request.body ?? null })
+    this.send(requestFrame(id, request.method, request.path, request.headers, request.body))
     return answer
   }
 
@@ -46,7 +46,7 @@ export class RelayTransport implements LinkTransport {
     await this.subscribe()
     const id = this.nextId++
     const opened = new Promise<LinkAnswer>((resolve, reject) => this.streams.set(id, { handlers, opening: { resolve, reject } }))
-    this.send({ type: 'request', id, method: 'GET', path, headers: { Authorization: `Bearer ${token}` }, body: null })
+    this.send(requestFrame(id, 'GET', path, { Authorization: `Bearer ${token}` }, undefined))
     const answer = await opened
     if (answer.status < 200 || answer.status >= 300) {
       this.streams.delete(id)
@@ -142,6 +142,15 @@ export class RelayTransport implements LinkTransport {
   private send(frame: Record<string, unknown>): void {
     this.socket?.send(JSON.stringify(frame))
   }
+}
+
+/** The relay refuses a GET that carries a body key at all, even a null one. */
+function requestFrame(id: number, method: string, path: string, headers: Record<string, string>, body: unknown): Record<string, unknown> {
+  const frame: Record<string, unknown> = { type: 'request', id, method, path, headers }
+  if (body !== undefined) {
+    frame.body = body
+  }
+  return frame
 }
 
 function appUrl(relayUrl: string): string {

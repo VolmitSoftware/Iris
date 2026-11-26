@@ -1,4 +1,4 @@
-import { DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, ShaderChunk, type BufferGeometry } from 'three'
+import { DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, ShaderChunk, type BufferGeometry, type Object3D } from 'three'
 import type { BlockLook } from './blockLooks'
 import { groundFaces, waterFaces } from './columnFaces'
 import { ColumnField } from './columnField'
@@ -129,13 +129,21 @@ export function meshOfGeometry({ field, parts }: TerrainGeometry, pictures: Terr
       mesh.position.set(...placement.origin)
       mesh.scale.set(...placement.scale)
     }
+    stayPut(mesh)
     group.add(mesh)
   })
+  stayPut(group)
   return {
     object: group,
     field,
     dispose: () => parts.forEach(({ geometry }) => geometry.dispose())
   }
+}
+
+/** Fixes an object's place once, since a tile never moves: three.js would otherwise work it out again every frame. */
+export function stayPut(object: Object3D): void {
+  object.matrixAutoUpdate = false
+  object.updateMatrix()
 }
 
 const UNPICTURED = {}

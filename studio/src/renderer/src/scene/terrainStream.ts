@@ -37,6 +37,8 @@ export interface TerrainStreamOptions<Tile, Layer> {
   onPending(pending: number): void
   /** Runs the callback before the next frame is drawn; returns how to call it off. Animation frames where not given. */
   nextFrame?(callback: () => void): () => void
+  /** How long after a plan the next may start, in milliseconds; {@link PLAN_INTERVAL_MILLISECONDS} where not given. */
+  planIntervalMilliseconds?: number
   onError(message: string): void
 }
 
@@ -66,6 +68,9 @@ interface DrawnMesh<Tile> {
 const MESH_BUILD_BUDGET_MILLISECONDS = 12
 // What a workstation GPU takes in a few milliseconds.
 const UPLOAD_BYTES_PER_FRAME = 16 * 1024 * 1024
+const PLAN_INTERVAL_MILLISECONDS = 100
+
+type FrameWork = 'plan' | 'draw'
 
 /** The bytes a mesh's geometry hands the GPU when it is first drawn. */
 function bytesOf(mesh: TerrainMesh): number {
@@ -107,6 +112,10 @@ export function focusAround(centerX: number, centerZ: number, lowY: number, high
 export class TerrainStream<Tile, Layer> {
   readonly content: ViewportContent
   private readonly group = new Group()
+  private plannedAt = -Infinity
+  private planTimer: ReturnType<typeof setTimeout> | null = null
+  private frameWork: FrameWork | null = null
+  private lastPlan: { cover: Cover; layer: Layer; quick: Layer | null } | null = null
   private readonly store: TileStore<Tile, Layer, never>
   private readonly drawn = new Map<string, DrawnMesh<Tile>>()
   private readonly sightListeners = new Set<() => void>()
@@ -130,7 +139,8 @@ export class TerrainStream<Tile, Layer> {
   constructor(private readonly options: TerrainStreamOptions<Tile, Layer>) {
     this.lowestGround = options.focus.min.y
     this.highestGround = options.focus.max.y
-    this.store = new TileStore(options.source, () => this.replanNextFrame(), options.onError)
+    this.group.matrixAutoUpdate = false
+    this.store = new TileStore(options.source, () => this.requestReplan(), options.onError)
     this.content = {
       object: this.group,
       bounds: options.focus,
@@ -179,6 +189,9 @@ export class TerrainStream<Tile, Layer> {
     this.disposed = true
     this.sightListeners.clear()
     this.cancelPlannedFrame?.()
+    if (this.planTimer !== null) {
+      clearTimeout(this.planTimer)
+    }
     this.drawn.forEach((drawn) => drawn.mesh.dispose())
     this.drawn.clear()
     this.building.forEach((building) => building.mesh?.dispose())
@@ -189,7 +202,7 @@ export class TerrainStream<Tile, Layer> {
 
   private follow(camera: CameraLink): () => void {
     this.camera = camera
-    const stop = camera.onMoved(() => this.replanNextFrame())
+    const stop = camera.onMoved(() => this.requestReplan())
     this.replan()
     return () => {
       stop()
@@ -197,22 +210,63 @@ export class TerrainStream<Tile, Layer> {
     }
   }
 
-  // Tiles arrive, meshes finish and the camera moves many times a frame; planning once a frame covers them all.
-  private replanNextFrame(): void {
-    if (this.cancelPlannedFrame !== null || this.disposed) {
+  // The camera moves and tiles arrive many times a frame, and a plan of a thousand tiles takes milliseconds: planning
+  // at most every so often keeps up with both without spending each frame on it.
+  private requestReplan(): void {
+    const wait = this.plannedAt + (this.options.planIntervalMilliseconds ?? PLAN_INTERVAL_MILLISECONDS) - performance.now()
+    if (wait <= 0) {
+      this.scheduleFrame('plan')
+      return
+    }
+    if (this.planTimer === null) {
+      this.planTimer = setTimeout(() => {
+        this.planTimer = null
+        this.scheduleFrame('plan')
+      }, wait)
+    }
+  }
+
+  // Meshes finish and the upload budget refills each frame; drawing the last plan again shows them without planning anew.
+  private redrawNextFrame(): void {
+    this.scheduleFrame('draw')
+  }
+
+  // One frame runs one piece of work: a plan, which draws too, or a draw of the last plan.
+  private scheduleFrame(work: FrameWork): void {
+    if (this.disposed || this.frameWork === 'plan' || this.frameWork === work) {
+      return
+    }
+    const alreadyScheduled = this.frameWork !== null
+    this.frameWork = work
+    if (alreadyScheduled) {
       return
     }
     this.cancelPlannedFrame = (this.options.nextFrame ?? nextAnimationFrame)(() => {
+      const scheduled = this.frameWork
+      this.frameWork = null
       this.cancelPlannedFrame = null
       this.uploadBytesLeft = UPLOAD_BYTES_PER_FRAME
-      this.replan()
+      if (scheduled === 'plan') {
+        this.replan()
+      } else {
+        this.drawLastPlan()
+      }
     })
+  }
+
+  private drawLastPlan(): void {
+    if (this.lastPlan === null || this.style === null || this.layer !== this.lastPlan.layer) {
+      this.replan()
+      return
+    }
+    this.draw(this.lastPlan.cover, this.lastPlan.layer, this.lastPlan.quick, this.style)
   }
 
   private replan(): void {
     if (this.disposed || this.layer === null || this.style === null || this.camera === null) {
       return
     }
+    this.plannedAt = performance.now()
     const sight = new CameraSight(this.camera.view(), this.lowestGround, this.highestGround)
     const layer = this.layer
     const quick = this.options.quickLayerOf?.(layer) ?? null
@@ -222,6 +276,7 @@ export class TerrainStream<Tile, Layer> {
     const knownInside = (tile: TerrainTile): TerrainTile[] => [...this.coarsestStoredInside(tile, layer), ...(drawnInside.get(tileKey(tile)) ?? [])]
     const cover = planCover(sight, stateOf, this.options.coarsestLevel, knownInside)
     this.store.wantEach(this.wantedOf(cover.wanted, layer, quick))
+    this.lastPlan = { cover, layer, quick }
     this.draw(cover, layer, quick, this.style)
     this.reportPending()
     this.sightListeners.forEach((listener) => listener())
@@ -329,10 +384,10 @@ export class TerrainStream<Tile, Layer> {
     this.camera?.redraw()
     if (this.groundRangeGrew) {
       this.groundRangeGrew = false
-      this.replanNextFrame()
+      this.requestReplan()
     }
     if (behind) {
-      this.replanNextFrame()
+      this.redrawNextFrame()
       return
     }
     for (const [key, drawn] of [...this.drawn]) {
@@ -377,7 +432,7 @@ export class TerrainStream<Tile, Layer> {
       const bytes = bytesOf(building.mesh)
       if (bytes > this.uploadBytesLeft && this.uploadBytesLeft < UPLOAD_BYTES_PER_FRAME) {
         // A frame hands the GPU only so many bytes of new meshes; the rest wait for the next, so a burst never stalls one.
-        this.replanNextFrame()
+        this.redrawNextFrame()
         return
       }
       this.uploadBytesLeft -= bytes
@@ -395,7 +450,7 @@ export class TerrainStream<Tile, Layer> {
           return
         }
         started.mesh = mesh
-        this.replanNextFrame()
+        this.redrawNextFrame()
       },
       (error: Error) => {
         if (!this.disposed && this.building.get(key) === started) {

@@ -229,6 +229,8 @@ class Stage {
   private spotPressedAt: { x: number; y: number } | null = null
 
   constructor(private readonly host: HTMLDivElement) {
+    // Nothing moves the scene itself; left to update, it would recompute every object's place each frame.
+    this.scene.matrixAutoUpdate = false
     this.renderer.outputColorSpace = LinearSRGBColorSpace
     this.renderer.setPixelRatio(window.devicePixelRatio)
     this.renderer.setClearAlpha(0)

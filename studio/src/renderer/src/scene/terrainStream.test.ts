@@ -74,6 +74,7 @@ function setUp(
       const timer = setTimeout(callback, 0)
       return () => clearTimeout(timer)
     },
+    planIntervalMilliseconds: 0,
     onError: (message) => {
       throw new Error(message)
     }

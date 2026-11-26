@@ -29,13 +29,18 @@ export interface Cover {
   wanted: TerrainTile[]
 }
 
+/** How fine the detail goes: until a column looks at most {@code mostColumnPixels} wide, with at most {@code mostTilesInSight} tiles. */
+export interface CoverBudget {
+  mostColumnPixels: number
+  mostColumnsPerPixel: number
+  mostTilesInSight: number
+}
+
 // Tuned for a workstation GPU, which draws tens of millions of triangles a frame. A column is drawn at most a quarter of
 // a pixel wide, so ground drawn block by block goes on until its blocks are far too small to tell apart from the runs
-// coarser tiles draw, and the change between them cannot be seen.
-const MOST_COLUMN_PIXELS = 0.25
-// Columns finer than a pixel still decide the colour each pixel takes, so the view holds many to a pixel.
-const MOST_COLUMNS_PER_PIXEL = 16
-const MOST_TILES_IN_SIGHT = 256
+// coarser tiles draw, and the change between them cannot be seen. Columns finer than a pixel still decide the colour
+// each pixel takes, so the view holds many to a pixel.
+export const TERRAIN_BUDGET: CoverBudget = { mostColumnPixels: 0.25, mostColumnsPerPixel: 16, mostTilesInSight: 256 }
 // The backdrop reaches to the horizon, where a few coarse tiles do; the rest of the tiles go to ground that is near.
 const MOST_BACKDROP_TILES = 16
 const DETAIL_MARGIN = 0.15
@@ -60,11 +65,17 @@ type StateOf = (tile: TerrainTile) => TileState
  * @param knownInside   the tiles finer than a tile, inside it, whose ground is known, however much finer; where not
  *                      given, the ones up to a couple of levels finer that {@code stateOf} knows
  */
-export function planCover(sight: CameraSight, stateOf: StateOf, coarsestLevel: number, knownInside?: (tile: TerrainTile) => TerrainTile[]): Cover {
+export function planCover(
+  sight: CameraSight,
+  stateOf: StateOf,
+  coarsestLevel: number,
+  knownInside?: (tile: TerrainTile) => TerrainTile[],
+  budget: CoverBudget = TERRAIN_BUDGET
+): Cover {
   const backdropLevel = backdropLevelFor(sight, coarsestLevel)
   const finestLevel = Math.max(0, backdropLevel - MOST_LEVELS_FINER)
   const backdrop = sight.tilesAt(backdropLevel, BACKDROP_MARGIN).sort(nearestFirst(sight)).slice(0, MOST_BACKDROP_TILES)
-  const detail = detailTiles(sight, backdrop, finestLevel)
+  const detail = detailTiles(sight, backdrop, finestLevel, budget)
   const isTrue = (tile: TerrainTile): boolean => stateOf(tile) === 'fresh' || stateOf(tile) === 'standIn'
   const leftOverInside = knownInside ?? ((tile: TerrainTile) => finerLeftOver(tile, finestLevel, stateOf, MOST_LEVELS_FINER_LEFT_OVER))
   const candidates = candidatesOf(backdrop, detail, backdropLevel, isTrue, (tile) => leftOverInside(tile).filter((finer) => finer.level >= finestLevel && isTrue(finer)))
@@ -89,13 +100,13 @@ function backdropLevelFor(sight: CameraSight, coarsestLevel: number): number {
 
 // The tile whose columns look widest is split into finer ones, again and again, until no column looks wider than a
 // pixel or the view has as many tiles as it may. A camera that moves a little so changes a tile or two, not all of them.
-function detailTiles(sight: CameraSight, backdrop: TerrainTile[], finestLevel: number): TerrainTile[] {
-  const tilesThePixelsCanShow = Math.floor((sight.pixelsWithin(DETAIL_MARGIN) * MOST_COLUMNS_PER_PIXEL) / COLUMNS_PER_TILE)
-  const mostTiles = Math.min(MOST_TILES_IN_SIGHT, Math.max(backdrop.length, tilesThePixelsCanShow))
+function detailTiles(sight: CameraSight, backdrop: TerrainTile[], finestLevel: number, budget: CoverBudget): TerrainTile[] {
+  const tilesThePixelsCanShow = Math.floor((sight.pixelsWithin(DETAIL_MARGIN) * budget.mostColumnsPerPixel) / COLUMNS_PER_TILE)
+  const mostTiles = Math.min(budget.mostTilesInSight, Math.max(backdrop.length, tilesThePixelsCanShow))
   const detail = backdrop.map((tile) => ({ tile, columnPixels: sight.columnPixels(tile) }))
   for (;;) {
     const widest = detail
-      .filter((entry) => entry.tile.level > finestLevel && entry.columnPixels > MOST_COLUMN_PIXELS)
+      .filter((entry) => entry.tile.level > finestLevel && entry.columnPixels > budget.mostColumnPixels)
       .reduce<(typeof detail)[number] | null>((most, entry) => (most === null || entry.columnPixels > most.columnPixels ? entry : most), null)
     if (widest === null) {
       break

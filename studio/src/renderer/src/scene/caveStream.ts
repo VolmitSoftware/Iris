@@ -1,18 +1,18 @@
-import { Group, type Box3 } from 'three'
+import { BufferAttribute, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshBasicMaterial, type Box3 } from 'three'
 import type { Share } from '../map/census'
 import type { CameraLink, ViewportContent } from '../studio/SceneViewport'
 import { CameraSight } from './cameraSight'
+import { VALUES_PER_VERTEX, type CaveCells, type CaveFaces } from './caveMesh'
+import { CaveMeshWorkers } from './caveMeshWorkers'
 import { INTS_PER_BLOCK, type BlockScene } from './sceneDecoding'
-import type { SceneMesh } from './sceneMesh'
-import { planCover, type DrawnTile, type TileState } from './terrainCover'
-import { blocksPerColumn, originXOf, originZOf, tileKey, type ColumnArea, type TerrainTile } from './terrainTiles'
+import { planCover, type CoverBudget, type DrawnTile, type TileState } from './terrainCover'
+import { blocksPerColumn, originXOf, originZOf, tileKey, type TerrainTile } from './terrainTiles'
 
 /** The coarsest level the bridge carves caves at: its cells are a chunk wide (Iris WorldCaveTile). */
 export const COARSEST_CAVE_LEVEL = 4
 
 export interface CaveStreamOptions {
   fetchTile(tile: TerrainTile, signal: AbortSignal): Promise<BlockScene>
-  buildMesh(scene: BlockScene): Promise<SceneMesh>
   /** The box the camera frames when the caves are first shown. */
   bounds: Box3
   /** The heights caves are looked for between: the dimension's bottom, where a tile's lowest cell lies, and a top. */
@@ -36,14 +36,24 @@ const CAVE_BANDS: readonly { block: string; name: string; color: number }[] = [
   { block: 'minecraft:blue_concrete', name: 'Below Y −64', color: 0x2c2e8f }
 ]
 
+// A cave tile is a solid in 3D with many times the faces of a terrain tile, so detail stops once a cell is a few pixels wide.
+const CAVE_BUDGET: CoverBudget = { mostColumnPixels: 2, mostColumnsPerPixel: 1, mostTilesInSight: 48 }
 const TILES_IN_FLIGHT = 6
+const MISSING_BAND_COLOR = 0xff00ff
 // Carved tiles kept for going back, beyond the ones in sight.
 const KEPT_TILES = 384
 
+interface CarvedTile {
+  tile: TerrainTile
+  cells: CaveCells
+  /** How many blocks of ground each band's cells stand over, counted once when the tile arrives. */
+  bandBlocks: Map<string, number>
+  usedAt: number
+}
+
 interface DrawnCave {
   holes: string
-  placed: Group
-  mesh: SceneMesh
+  placed: Mesh
 }
 
 /**
@@ -55,7 +65,9 @@ interface DrawnCave {
 export class CaveStream {
   readonly content: ViewportContent
   private readonly group = new Group()
-  private readonly carved = new Map<string, { tile: TerrainTile; scene: BlockScene; usedAt: number }>()
+  private readonly carved = new Map<string, CarvedTile>()
+  private readonly workers = new CaveMeshWorkers()
+  private readonly material = new MeshBasicMaterial({ vertexColors: true })
   private readonly loading = new Map<string, AbortController>()
   private readonly drawn = new Map<string, DrawnCave>()
   private readonly building = new Set<string>()
@@ -76,8 +88,10 @@ export class CaveStream {
       cancelAnimationFrame(this.plannedFrame)
     }
     this.loading.forEach((loading) => loading.abort())
-    this.drawn.forEach((drawn) => drawn.mesh.dispose())
+    this.workers.dispose()
+    this.drawn.forEach((drawn) => drawn.placed.geometry.dispose())
     this.drawn.clear()
+    this.material.dispose()
   }
 
   private follow(camera: CameraLink): () => void {
@@ -106,7 +120,7 @@ export class CaveStream {
     }
     const sight = new CameraSight(this.camera.view(), this.options.floorY, this.options.topY)
     const stateOf = (tile: TerrainTile): TileState => (this.carved.has(tileKey(tile)) ? 'fresh' : 'none')
-    const cover = planCover(sight, stateOf, COARSEST_CAVE_LEVEL)
+    const cover = planCover(sight, stateOf, COARSEST_CAVE_LEVEL, undefined, CAVE_BUDGET)
     this.clock++
     this.draws = cover.draws
     this.wanted = cover.wanted
@@ -151,7 +165,7 @@ export class CaveStream {
       .fetchTile(tile, loading.signal)
       .then((scene) => {
         if (!loading.signal.aborted) {
-          this.carved.set(key, { tile, scene, usedAt: this.clock })
+          this.carved.set(key, carvedTile(tile, scene, this.clock))
         }
       })
       .catch((failure: Error) => !loading.signal.aborted && this.options.onError(failure.message))
@@ -178,7 +192,7 @@ export class CaveStream {
     }
     for (const [key, drawn] of this.drawn) {
       if (!drawnKeys.has(key)) {
-        drawn.mesh.dispose()
+        drawn.placed.geometry.dispose()
         this.drawn.delete(key)
       }
     }
@@ -195,36 +209,42 @@ export class CaveStream {
       return
     }
     this.building.add(signature)
-    this.options
-      .buildMesh(withoutColumns(kept.scene, draw.holes))
-      .then((mesh) => {
+    this.workers
+      .build(kept.cells, draw.holes)
+      .then((faces) => {
         const stillDrawn = this.draws.some((other) => tileKey(other.tile) === key && JSON.stringify(other.holes) === holes)
         if (this.disposed || !stillDrawn) {
-          mesh.dispose()
           return
         }
-        this.drawn.get(key)?.mesh.dispose()
-        this.drawn.set(key, { holes, mesh, placed: placed(mesh, draw.tile, this.options.floorY) })
+        this.drawn.get(key)?.placed.geometry.dispose()
+        this.drawn.set(key, { holes, placed: this.placed(faces, draw.tile) })
         this.redraw()
       })
-      .catch((failure: Error) => this.options.onError(failure.message))
+      .catch((failure: Error) => !this.disposed && this.options.onError(failure.message))
       .finally(() => this.building.delete(signature))
+  }
+
+  /** A tile's faces where its tile lies, its cells scaled to the blocks they stand for. */
+  private placed(faces: CaveFaces, tile: TerrainTile): Mesh {
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new InterleavedBufferAttribute(new InterleavedBuffer(faces.positions, VALUES_PER_VERTEX), 3, 0))
+    geometry.setAttribute('color', new InterleavedBufferAttribute(new InterleavedBuffer(faces.colors, VALUES_PER_VERTEX), 3, 0, true))
+    geometry.setIndex(new BufferAttribute(faces.indices, 1))
+    geometry.computeBoundingSphere()
+    const mesh = new Mesh(geometry, this.material)
+    mesh.position.set(originXOf(tile), this.options.floorY, originZOf(tile))
+    mesh.scale.setScalar(blocksPerColumn(tile.level))
+    return mesh
   }
 
   private bandShares(): Share[] {
     const counts = new Map<string, number>()
     let total = 0
     for (const draw of this.draws) {
-      const scene = this.carved.get(tileKey(draw.tile))?.scene
-      if (scene === undefined) {
-        continue
-      }
-      const cellArea = blocksPerColumn(draw.tile.level) ** 2
-      for (let offset = 3; offset < scene.blocks.length; offset += INTS_PER_BLOCK) {
-        const block = scene.palette[scene.blocks[offset]]
-        counts.set(block, (counts.get(block) ?? 0) + cellArea)
-        total += cellArea
-      }
+      this.carved.get(tileKey(draw.tile))?.bandBlocks.forEach((blocks, band) => {
+        counts.set(band, (counts.get(band) ?? 0) + blocks)
+        total += blocks
+      })
     }
     return CAVE_BANDS.flatMap((band) => {
       const count = counts.get(band.block) ?? 0
@@ -241,28 +261,14 @@ export class CaveStream {
   }
 }
 
-/** The scene without the cells in {@code holes}, which finer tiles draw. */
-export function withoutColumns(scene: BlockScene, holes: ColumnArea[]): BlockScene {
-  if (holes.length === 0) {
-    return scene
+/** A tile as it arrives: its cells as the mesh workers read them, and its band counts for the legend. */
+function carvedTile(tile: TerrainTile, scene: BlockScene, usedAt: number): CarvedTile {
+  const cellArea = blocksPerColumn(tile.level) ** 2
+  const cellsPerBand = new Array<number>(scene.palette.length).fill(0)
+  for (let offset = 3; offset < scene.blocks.length; offset += INTS_PER_BLOCK) {
+    cellsPerBand[scene.blocks[offset]]++
   }
-  const kept: number[] = []
-  for (let offset = 0; offset < scene.blocks.length; offset += INTS_PER_BLOCK) {
-    const x = scene.blocks[offset]
-    const z = scene.blocks[offset + 2]
-    const inHole = holes.some((hole) => x >= hole.fromColumn && x < hole.toColumn && z >= hole.fromRow && z < hole.toRow)
-    if (!inHole) {
-      kept.push(x, scene.blocks[offset + 1], z, scene.blocks[offset + 3])
-    }
-  }
-  return { ...scene, blocks: Int32Array.from(kept) }
-}
-
-/** The mesh of a tile's scene where its tile lies, its cells scaled to the blocks they stand for. */
-function placed(mesh: SceneMesh, tile: TerrainTile, floorY: number): Group {
-  const holder = new Group()
-  holder.add(mesh.content.object)
-  holder.position.set(originXOf(tile), floorY, originZOf(tile))
-  holder.scale.setScalar(blocksPerColumn(tile.level))
-  return holder
+  const bandBlocks = new Map(scene.palette.map((block, index) => [block, cellsPerBand[index] * cellArea]))
+  const bandColors = scene.palette.map((block) => CAVE_BANDS.find((band) => band.block === block)?.color ?? MISSING_BAND_COLOR)
+  return { tile, cells: { blocks: scene.blocks, size: scene.max, bandColors }, bandBlocks, usedAt }
 }

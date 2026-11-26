@@ -1,11 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Box3 } from 'three'
 import type { BridgeClient } from '../bridge/BridgeClient'
 import type { Share } from '../map/census'
-import { BlockModels } from '../scene/blockModels'
-import { BridgeAssets } from '../scene/BridgeAssets'
 import { CaveStream } from '../scene/caveStream'
-import { buildSceneMesh } from '../scene/sceneMesh'
 import type { ViewportContent } from './SceneViewport'
 
 export interface WorldCaves {
@@ -28,9 +25,6 @@ export function useWorldCaves(
   packRevision: number,
   tell: (message: string) => void
 ): WorldCaves {
-  const [waiting, setWaiting] = useState<string | null>(null)
-  const images = useMemo(() => new BridgeAssets(client, setWaiting), [client])
-  const models = useMemo(() => new BlockModels(images), [images])
   const [stream, setStream] = useState<CaveStream | null>(null)
   const [pending, setPending] = useState(0)
   const [shares, setShares] = useState<Share[]>([])
@@ -41,7 +35,6 @@ export function useWorldCaves(
     }
     const created = new CaveStream({
       fetchTile: (tile, signal) => client.caveTile(tile.tileX, tile.tileZ, tile.level, signal),
-      buildMesh: (scene) => buildSceneMesh(scene, models, images),
       bounds: focus,
       floorY,
       topY,
@@ -58,11 +51,11 @@ export function useWorldCaves(
       setPending(0)
       setShares([])
     }
-  }, [client, focus, floorY, topY, packRevision, models, images, tell])
+  }, [client, focus, floorY, topY, packRevision, tell])
 
   return {
     content: stream?.content ?? null,
     shares,
-    status: pending > 0 ? (waiting ?? 'Carving the caves in sight') : null
+    status: pending > 0 ? 'Carving the caves in sight' : null
   }
 }

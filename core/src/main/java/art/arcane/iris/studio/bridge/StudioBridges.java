@@ -27,7 +27,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -64,6 +66,15 @@ public final class StudioBridges {
         }
         announce(bridge, openerId);
         return bridge;
+    }
+
+    public static Optional<StudioBridge> find(String worldName) {
+        return Optional.ofNullable(OPEN.get(worldName));
+    }
+
+    /** The worlds with an open bridge, by name. */
+    public static List<String> worldNames() {
+        return OPEN.keySet().stream().sorted().toList();
     }
 
     /** Lets the studio switch packs through {@code packSwitch}; without one the studio offers no other pack. */

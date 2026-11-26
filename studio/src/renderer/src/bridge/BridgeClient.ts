@@ -1,4 +1,5 @@
-import type { BridgeConnection } from '../../../shared/bridge'
+import type { BridgeConnection, LocalBridge } from '../../../shared/bridge'
+import { transportFor, type BridgeTransport } from './bridgeTransport'
 import { decodeScene, type BlockScene } from '../scene/sceneDecoding'
 import { decodePattern } from './patternDecoding'
 import { decodeSavedTile } from './savedTileDecoding'
@@ -103,16 +104,12 @@ export interface BridgeEvents {
   onClosed(): void
 }
 
-const EVENT_SEPARATOR = '\n\n'
-
-/** One connection to a world's bridge, over HTTP on the loopback interface. */
+/** One connection to a world's bridge, on this machine or on a paired server. */
 export class BridgeClient {
-  private readonly base: string
-  private readonly authorization: string
+  private readonly transport: BridgeTransport
 
   constructor(readonly connection: BridgeConnection) {
-    this.base = `http://127.0.0.1:${connection.port}/v1/`
-    this.authorization = `Bearer ${connection.token}`
+    this.transport = transportFor(connection)
   }
 
   world(): Promise<WorldInfo> {
@@ -144,8 +141,12 @@ export class BridgeClient {
   }
 
   /** Replaces the studio world with one of the pack; the new world's bridge, once the world is ready. */
-  openPack(packKey: string): Promise<BridgeConnection> {
-    return this.json(`open-pack?${new URLSearchParams({ pack: packKey })}`, { method: 'POST' })
+  async openPack(packKey: string): Promise<BridgeConnection> {
+    const opened = await this.json<Omit<LocalBridge, 'kind'>>(`open-pack?${new URLSearchParams({ pack: packKey })}`, { method: 'POST' })
+    if (this.connection.kind === 'remote') {
+      return { ...this.connection, world: opened.world }
+    }
+    return { kind: 'local', world: opened.world, port: opened.port, token: opened.token }
   }
 
   async teleport(worldX: number, worldZ: number): Promise<void> {
@@ -360,28 +361,7 @@ export class BridgeClient {
 
   /** Streams the bridge's events until {@code signal} aborts or the bridge goes away. */
   async listen(events: BridgeEvents, signal: AbortSignal): Promise<void> {
-    try {
-      const response = await this.fetch('events', { signal })
-      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-      let pending = ''
-      for (;;) {
-        const { value, done } = await reader.read()
-        if (done) {
-          break
-        }
-        pending += value
-        let end: number
-        while ((end = pending.indexOf(EVENT_SEPARATOR)) >= 0) {
-          dispatch(pending.slice(0, end), events)
-          pending = pending.slice(end + EVENT_SEPARATOR.length)
-        }
-      }
-    } catch (error) {
-      if (signal.aborted) {
-        return
-      }
-      console.warn('Studio events stopped', error)
-    }
+    await this.transport.listen((name, data) => dispatch(name, data, events), signal)
     if (!signal.aborted) {
       events.onClosed()
     }
@@ -393,10 +373,7 @@ export class BridgeClient {
   }
 
   private async fetch(endpoint: string, init: RequestInit): Promise<Response> {
-    const response = await fetch(this.base + endpoint, {
-      ...init,
-      headers: { Authorization: this.authorization }
-    })
+    const response = await this.transport.fetch(endpoint, init)
     if (!response.ok) {
       const body = await response.json().catch(() => ({ error: response.statusText }))
       throw new BridgeError(response.status, String(body.error ?? response.statusText))
@@ -424,24 +401,12 @@ function layerQuery(layer: MapLayerQuery, rest: Record<string, string>): URLSear
   return query
 }
 
-function dispatch(block: string, events: BridgeEvents): void {
-  let name = 'message'
-  let data = ''
-  for (const line of block.split('\n')) {
-    if (line.startsWith('event: ')) {
-      name = line.slice('event: '.length)
-    } else if (line.startsWith('data: ')) {
-      data += line.slice('data: '.length)
-    }
-  }
-  if (data === '') {
-    return
-  }
+function dispatch(name: string, data: unknown, events: BridgeEvents): void {
   if (name === 'world') {
-    events.onWorld((JSON.parse(data) as { running: boolean }).running)
+    events.onWorld((data as { running: boolean }).running)
   } else if (name === 'players') {
-    events.onPlayers(JSON.parse(data) as Marker[])
+    events.onPlayers(data as Marker[])
   } else if (name === 'usage') {
-    events.onUsage(JSON.parse(data) as ServerUsage)
+    events.onUsage(data as ServerUsage)
   }
 }

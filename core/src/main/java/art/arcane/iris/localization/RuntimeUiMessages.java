@@ -87,6 +87,12 @@ public final class RuntimeUiMessages {
     public static final TextKey STUDIO_APP_FAILED_TO_START = TextKey.of("iris.runtime.studio.app_failed_to_start", "Studio app failed to start; see the console.");
     public static final TextKey STUDIO_LINK_COPY_BUTTON = TextKey.of("iris.runtime.studio.link_copy_button", "[Copy studio link]");
     public static final TextKey STUDIO_LINK_COPY_HOVER = TextKey.of("iris.runtime.studio.link_copy_hover", "Paste it into the studio app's connect screen");
+    public static final TextKey STUDIO_REMOTE_OFF = TextKey.of("iris.runtime.studio.remote_off", "Remote studio is off: set studio.remoteEnabled to true in iris.json and restart.");
+    public static final TextKey STUDIO_REMOTE_PAIR_READY = TextKey.of("iris.runtime.studio.remote_pair_ready", "Paste this pairing code into Iris Studio within 10 minutes. It works once.");
+    public static final TextKey STUDIO_REMOTE_PAIR_COPY_BUTTON = TextKey.of("iris.runtime.studio.remote_pair_copy_button", "[Copy pairing code]");
+    public static final TextKey STUDIO_REMOTE_PAIR_COPY_HOVER = TextKey.of("iris.runtime.studio.remote_pair_copy_hover", "Paste it into the studio app's connect screen");
+    public static final TextKey STUDIO_REMOTE_PAIR_FAILED = TextKey.of("iris.runtime.studio.remote_pair_failed", "Could not start a pairing; see the console.");
+    public static final TextKey STUDIO_REMOTE_UNPAIRED = TextKey.of("iris.runtime.studio.remote_unpaired", "Unpaired {count} studio apps.");
     public static final TextKey DUST_REVEAL_FAILED = TextKey.of("iris.runtime.dust.reveal_failed", "Object reveal failed; see the console for details.");
     public static final TextKey DUST_BIOME_LOADING = TextKey.of("iris.runtime.dust.biome_loading", "Saved biome information is loading. Try revealing this block again shortly.");
     public static final TextKey WHAT_MATERIAL = TextKey.of("iris.runtime.what.material", "Material: {material}");
@@ -214,6 +220,12 @@ public final class RuntimeUiMessages {
             STUDIO_APP_FAILED_TO_START,
             STUDIO_LINK_COPY_BUTTON,
             STUDIO_LINK_COPY_HOVER,
+            STUDIO_REMOTE_OFF,
+            STUDIO_REMOTE_PAIR_READY,
+            STUDIO_REMOTE_PAIR_COPY_BUTTON,
+            STUDIO_REMOTE_PAIR_COPY_HOVER,
+            STUDIO_REMOTE_PAIR_FAILED,
+            STUDIO_REMOTE_UNPAIRED,
             DUST_REVEAL_FAILED,
             DUST_BIOME_LOADING,
             WHAT_MATERIAL,

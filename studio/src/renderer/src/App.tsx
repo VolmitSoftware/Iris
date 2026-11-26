@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { parseStudioLink, type BridgeConnection } from '../../shared/bridge'
+import { connectionKey, isPairingCode, parseStudioLink, type BridgeConnection } from '../../shared/bridge'
 import { BridgeClient } from './bridge/BridgeClient'
 import { protocolProblem } from './bridge/protocol'
 import type { WorldInfo } from './bridge/types'
@@ -29,6 +29,7 @@ export function App(): React.JSX.Element {
   const [session, setSession] = useState<Session | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [connecting, setConnecting] = useState(false)
+  const [pairings, setPairings] = useState(0)
 
   const connect = useCallback(async (connection: BridgeConnection) => {
     setConnecting(true)
@@ -47,16 +48,41 @@ export function App(): React.JSX.Element {
     setSession(await openSession(new BridgeClient(await client.openPack(packKey))))
   }, [])
 
+  /** Pairs with the code's server, then opens its world when it has only one. */
+  const pair = useCallback(
+    async (code: string) => {
+      setConnecting(true)
+      setError(null)
+      const paired = await window.studio.pairServer(code)
+      if (!paired.ok) {
+        setError(paired.error)
+        setConnecting(false)
+        return
+      }
+      setPairings((count) => count + 1)
+      const worlds = await window.studio.remoteWorlds(paired.value.id)
+      setConnecting(false)
+      if (worlds.ok && worlds.value.length === 1) {
+        void connect({ kind: 'remote', serverId: paired.value.id, world: worlds.value[0] })
+      }
+    },
+    [connect]
+  )
+
   const connectLink = useCallback(
     (link: string) => {
+      if (isPairingCode(link)) {
+        void pair(link)
+        return
+      }
       const connection = parseStudioLink(link)
       if (connection === null) {
-        setError('That is not a studio link')
+        setError('That is not a studio link or pairing code')
         return
       }
       void connect(connection)
     },
-    [connect]
+    [connect, pair]
   )
 
   useEffect(() => {
@@ -69,11 +95,11 @@ export function App(): React.JSX.Element {
   }, [connectLink])
 
   if (session === null) {
-    return <ConnectScreen connecting={connecting} error={error} onConnect={connect} onLink={connectLink} />
+    return <ConnectScreen connecting={connecting} error={error} pairings={pairings} onConnect={connect} onLink={connectLink} />
   }
   return (
     <MapStudio
-      key={`${session.client.connection.port}`}
+      key={connectionKey(session.client.connection)}
       client={session.client}
       world={session.world}
       theme={theme}

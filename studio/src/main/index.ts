@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { DEFAULT_UI_SCALE, isUiScale, type AboutInfo, type BridgeConnection, type GraphicsInfo, type StoredShortcuts, type ThemeChoice, type UiScale } from '../shared/bridge'
+import { DEFAULT_UI_SCALE, isUiScale, type AboutInfo, type GraphicsInfo, type LocalBridge, type StoredShortcuts, type ThemeChoice, type UiScale } from '../shared/bridge'
 import {
   dedicatedGpuDriver,
   runsOnDedicatedGpu,
@@ -13,9 +13,12 @@ import {
   withDedicatedGpuSwitches,
   withoutDedicatedGpuSwitches
 } from './dedicatedGpu'
+import { PairedServerStore } from './remote/pairedServerStore'
+import { RemoteStudio } from './remote/remoteStudio'
 
 const CONNECTION_FOLDER = join(homedir(), '.iris', 'studio', 'bridges')
 const SETTINGS_FILE = 'studio.json'
+const PAIRED_SERVERS_FILE = 'paired-servers.json'
 const SHORTCUTS_KEY = 'shortcuts'
 const DEDICATED_GPU_KEY = 'dedicatedGpu'
 const UI_SCALE_KEY = 'uiScale'
@@ -68,7 +71,7 @@ function isRunning(pid: unknown): boolean {
 }
 
 /** The bridges announced on this machine whose server still runs, newest first. */
-async function listBridges(): Promise<BridgeConnection[]> {
+async function listBridges(): Promise<LocalBridge[]> {
   let files: string[]
   try {
     files = (await readdir(CONNECTION_FOLDER)).filter((name) => name.endsWith('.json'))
@@ -77,17 +80,17 @@ async function listBridges(): Promise<BridgeConnection[]> {
   }
   const bridges = await Promise.all(files.map(readConnection))
   return bridges
-    .filter((bridge): bridge is BridgeConnection => bridge !== null)
+    .filter((bridge): bridge is LocalBridge => bridge !== null)
     .sort((first, second) => (second.startedMillis ?? 0) - (first.startedMillis ?? 0))
 }
 
-async function readConnection(name: string): Promise<BridgeConnection | null> {
+async function readConnection(name: string): Promise<LocalBridge | null> {
   try {
     const file = JSON.parse(await readFile(join(CONNECTION_FOLDER, name), 'utf8'))
     if (!isRunning(file.pid) || typeof file.port !== 'number' || typeof file.token !== 'string') {
       return null
     }
-    return { world: String(file.world ?? ''), port: file.port, token: file.token, startedMillis: file.startedMillis }
+    return { kind: 'local', world: String(file.world ?? ''), port: file.port, token: file.token, startedMillis: file.startedMillis }
   } catch {
     return null
   }
@@ -292,6 +295,7 @@ if (dedicatedGpu !== null && choosesDedicatedGpu() && !runsOnDedicatedGpu(proces
   ipcMain.on('studio:set-ui-scale', (_event, scale: unknown) => setUiScale(scale))
   ipcMain.handle('studio:about', aboutInfo)
   ipcMain.on('studio:copy-text', (_event, text: string) => clipboard.writeText(text))
+  new RemoteStudio(new PairedServerStore(join(app.getPath('userData'), PAIRED_SERVERS_FILE)), () => window?.webContents ?? null).register(ipcMain)
 
   void app.whenReady().then(createWindow)
   app.on('window-all-closed', () => app.quit())

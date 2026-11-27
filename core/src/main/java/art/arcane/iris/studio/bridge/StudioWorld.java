@@ -19,6 +19,7 @@
 package art.arcane.iris.studio.bridge;
 
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.studio.map.blocks.BlockTiles;
 import art.arcane.iris.studio.map.components.MapTileRenderer;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.GuiOverlay;
@@ -65,7 +66,7 @@ final class StudioWorld {
             return session;
         }
         Engine engine = engines.get();
-        session = isRunning(engine) ? new Session(engine, new StudioTiles(engine, new MapTileRenderer(engine))) : null;
+        session = isRunning(engine) ? new Session(engine, new StudioTiles(engine, new MapTileRenderer(engine)), new BlockTiles(engine)) : null;
         return session;
     }
 
@@ -79,11 +80,14 @@ final class StudioWorld {
 
         private final Engine engine;
         private final StudioTiles tiles;
+        private final BlockTiles blocks;
         private final Map<UUID, OverlayHolder> overlays = new ConcurrentHashMap<>();
 
-        Session(Engine engine, StudioTiles tiles) {
+        /** @param blocks the blocks of the map's tiles, from chunks generated for the studio */
+        Session(Engine engine, StudioTiles tiles, BlockTiles blocks) {
             this.engine = engine;
             this.tiles = tiles;
+            this.blocks = blocks;
         }
 
         Engine engine() {
@@ -92,6 +96,10 @@ final class StudioWorld {
 
         StudioTiles tiles() {
             return tiles;
+        }
+
+        BlockTiles blocks() {
+            return blocks;
         }
 
         /**

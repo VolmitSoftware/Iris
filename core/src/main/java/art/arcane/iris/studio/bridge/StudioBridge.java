@@ -20,6 +20,8 @@ package art.arcane.iris.studio.bridge;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.studio.map.blocks.BlockSource;
+import art.arcane.iris.studio.map.blocks.BlockTiles;
 import art.arcane.iris.studio.map.StudioAssets;
 import art.arcane.iris.studio.map.StudioHover;
 import art.arcane.iris.studio.imagemap.ImageMapPreviews;
@@ -417,7 +419,24 @@ public final class StudioBridge implements AutoCloseable {
         StudioTile tile = VIEW_RIVERS.equals(view)
                 ? session.tiles().rivers(startX, startZ, blocksPerPixel, size, cancelled)
                 : session.tiles().biomesOrRegions(view, preview, startX, startZ, blocksPerPixel, size, query.flag("heights"), cancelled);
-        return tile.encode(gson);
+        return withBlocksAskedFor(session, tile, query, startX, startZ, cancelled).encode(gson);
+    }
+
+    // A tile with blocks generates every chunk its columns fall in, which can keep the server busy for a minute.
+    private static StudioTile withBlocksAskedFor(StudioWorld.Session session, StudioTile tile, Query query, double startX, double startZ,
+                                                 BooleanSupplier cancelled) {
+        if (!query.has("blocks")) {
+            return tile;
+        }
+        String sourceId = query.text("blocks");
+        BlockSource source = BlockSource.byId(sourceId)
+                .orElseThrow(() -> new RequestError(STATUS_BAD_REQUEST, "Blocks come from no source called " + sourceId));
+        try {
+            BlockTiles.Sampled sampled = session.blocks().sample(tile.size(), tile.blocksPerPixel(), startX, startZ, source, query.flag("shape"), cancelled);
+            return tile.withBlocks(sampled.blocks(), sampled.groundHeights());
+        } catch (IllegalArgumentException refused) {
+            throw new RequestError(STATUS_BAD_REQUEST, refused.getMessage());
+        }
     }
 
     private static PregenStatus pregenStatus(HttpExchange exchange) {

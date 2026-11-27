@@ -68,6 +68,8 @@ final class GeneratedChunks implements ColumnTops {
     private static final int CHUNK_SHIFT = 4;
     private static final int BLOCKS_ACROSS = 1 << CHUNK_SHIFT;
     private static final int CHUNK_MASK = BLOCKS_ACROSS - 1;
+    private static final int RINGED_ACROSS = BLOCKS_ACROSS + 2;
+    private static final int UNKNOWN_HEIGHT = Integer.MIN_VALUE;
     // A chunk's top is about 5 KB, and each block raised over its ground adds a height and a shared key. A view with
     // blocks out to the horizon holds tens of thousands of chunks.
     private static final int CHUNK_TOP_BYTES = 5 * 1024;
@@ -540,8 +542,25 @@ final class GeneratedChunks implements ColumnTops {
         return blocks;
     }
 
+    // Each height read opens the world's generation history under a lock shared by every thread, and tracing the open
+    // air asks for the same columns many times, so a chunk reads each of its columns once.
     private IntBinaryOperator terrainYOf(int chunkX, int chunkZ) {
-        return (x, z) -> engine.getHeight((chunkX << CHUNK_SHIFT) + x, (chunkZ << CHUNK_SHIFT) + z, true);
+        int[] known = new int[RINGED_ACROSS * RINGED_ACROSS];
+        Arrays.fill(known, UNKNOWN_HEIGHT);
+        return (x, z) -> {
+            int worldX = (chunkX << CHUNK_SHIFT) + x;
+            int worldZ = (chunkZ << CHUNK_SHIFT) + z;
+            int ringedX = x + 1;
+            int ringedZ = z + 1;
+            if ((ringedX | ringedZ) < 0 || ringedX >= RINGED_ACROSS || ringedZ >= RINGED_ACROSS) {
+                return engine.getHeight(worldX, worldZ, true);
+            }
+            int column = ringedZ * RINGED_ACROSS + ringedX;
+            if (known[column] == UNKNOWN_HEIGHT) {
+                known[column] = engine.getHeight(worldX, worldZ, true);
+            }
+            return known[column];
+        };
     }
 
     // A plugin's block is written as a vanilla state in its place, which is what decides whether players walk through it.

@@ -11,6 +11,7 @@ import { runFaces, type SurfaceRuns } from './runFaces'
 import { voxelGeometries, type SurfaceVoxels } from './voxelMesh'
 
 import type { TerrainPictures } from './terrainAtlas'
+import type { PackedTerrainPart } from './terrainQuads'
 import type { ColumnArea } from './terrainTiles'
 import { WATER_SURFACE_COLOR, WATER_SURFACE_OPACITY } from './waterTint'
 
@@ -61,6 +62,8 @@ const CUTOUT_ALPHA = 0.5
 export interface TerrainMesh {
   object: Group
   field: ColumnField
+  /** Parts packed as quads, drawn by a quad layer rather than as meshes in {@link object}. */
+  packed: PackedTerrainPart[]
   dispose(): void
 }
 
@@ -84,6 +87,8 @@ export interface TerrainGeometry {
   field: ColumnField
   /** Each part's faces; where a part has a placement, its corners are in the steps of a compact geometry. */
   parts: { kind: GeometryKind; geometry: BufferGeometry; placement?: CompactPlacement }[]
+  /** Coloured parts packed as quads in place of their geometry, where they were built away from where they are drawn. */
+  packed?: PackedTerrainPart[]
 }
 
 /** The faces {@link buildTerrainMesh} draws, without materials, so they can be built away from where they are drawn. */
@@ -120,7 +125,7 @@ function present<T>(parts: (T | null)[]): T[] {
 }
 
 /** The geometry drawn in its materials; textured and cut-out parts need {@code pictures}. */
-export function meshOfGeometry({ field, parts }: TerrainGeometry, pictures: TerrainPictures | null): TerrainMesh {
+export function meshOfGeometry({ field, parts, packed = [] }: TerrainGeometry, pictures: TerrainPictures | null): TerrainMesh {
   const group = new Group()
   const materials = parts.map(({ kind }) => sharedMaterialOf(kind, pictures))
   parts.forEach(({ geometry, placement }, index) => {
@@ -136,6 +141,7 @@ export function meshOfGeometry({ field, parts }: TerrainGeometry, pictures: Terr
   return {
     object: group,
     field,
+    packed,
     dispose: () => parts.forEach(({ geometry }) => geometry.dispose())
   }
 }

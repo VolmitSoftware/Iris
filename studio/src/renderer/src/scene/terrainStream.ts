@@ -88,7 +88,7 @@ function bytesOf(mesh: TerrainMesh): number {
     }
     bytes += (geometry.getIndex()?.array as { byteLength: number } | undefined)?.byteLength ?? 0
   })
-  return bytes
+  return mesh.packed.reduce((total, part) => total + part.quads.byteLength, bytes)
 }
 function nextAnimationFrame(callback: () => void): () => void {
   const handle = requestAnimationFrame(callback)
@@ -472,7 +472,7 @@ export class TerrainStream<Tile, Layer> {
     if (previous !== undefined) {
       this.hide(key, previous)
     }
-    const batched = this.batches.add(mesh.object)
+    const batched = this.batches.add(mesh.object, mesh.packed)
     mesh.dispose()
     this.drawn.set(key, { tile: draw.tile, data, signature: this.signatureOf(draw), field: mesh.field, batched })
     this.growGroundRangeOver(mesh.field)

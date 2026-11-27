@@ -224,7 +224,7 @@ final class GeneratedChunks implements ColumnTops {
             int minChunkZ = minZ >> CHUNK_SHIFT;
             int maxChunkX = (minX + size - 1) >> CHUNK_SHIFT;
             int maxChunkZ = (minZ + size - 1) >> CHUNK_SHIFT;
-            reachHollowsAcrossEdges(minChunkX - 1, minChunkZ - 1, maxChunkX + 1, maxChunkZ + 1);
+            reachHollowsAcrossEdges(minChunkX, minChunkZ, maxChunkX, maxChunkZ);
             TileVoxelsBuilder voxels = new TileVoxelsBuilder(minX, minZ, size);
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                 for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
@@ -240,27 +240,35 @@ final class GeneratedChunks implements ColumnTops {
         // pit dug under an overhang, seems closed off. Each chunk such a hollow leads into is traced again from where the
         // open air beside it touches the hollow, until none is left; the hollows it opens can lead on into the next.
         // Open air that crosses one edge reaches the hollow behind it; following it on from chunk to chunk would run
-        // through whole cave systems open to the sky, which show nothing from above. So a chunk is traced again once at
-        // most, side by side with the others, from what the chunks beside it held then.
+        // through whole cave systems open to the sky, which show nothing from above. So each of the tile's chunks settles
+        // once: traced again, side by side with the others, from what the chunks beside it held then, or kept as it is.
         private void reachHollowsAcrossEdges(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
             Long2ObjectMap<Int2ByteMap> seeds = new Long2ObjectOpenHashMap<>();
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                 for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-                    Int2ByteMap reached = reachedFromNeighbours(chunkX, chunkZ);
-                    if (reached != null) {
-                        seeds.put(keyOf(chunkX, chunkZ), reached);
+                    long key = keyOf(chunkX, chunkZ);
+                    ChunkTop chunk = knownChunk(key);
+                    if (chunk == null || chunk.settled()) {
+                        continue;
+                    }
+                    Int2ByteMap reached = reachedFromNeighbours(chunk, chunkX, chunkZ);
+                    if (reached.isEmpty()) {
+                        settleAsIs(key, chunk);
+                    } else {
+                        seeds.put(key, reached);
                     }
                 }
             }
             retraceAll(seeds);
         }
 
-        // Null when the chunk was traced again already, or the open air beside it reaches none of its cells.
-        private Int2ByteMap reachedFromNeighbours(int chunkX, int chunkZ) {
-            ChunkTop chunk = knownChunk(keyOf(chunkX, chunkZ));
-            if (chunk == null || !chunk.reachedBeside().isEmpty()) {
-                return null;
-            }
+        private void settleAsIs(long key, ChunkTop chunk) {
+            ChunkTop settled = chunk.asSettled();
+            chunks.put(key, settled);
+            tops.put(key, settled);
+        }
+
+        private Int2ByteMap reachedFromNeighbours(ChunkTop chunk, int chunkX, int chunkZ) {
             Int2ByteMap reached = new Int2ByteOpenHashMap();
             for (int side = ChunkBorders.NORTH; side <= ChunkBorders.EAST; side++) {
                 ChunkTop beside = knownChunk(keyOf(chunkX + VisibleBlocks.SIDES[side][0], chunkZ + VisibleBlocks.SIDES[side][2]));
@@ -268,7 +276,7 @@ final class GeneratedChunks implements ColumnTops {
                     keepBrightest(reached, chunk.visible().borders().reachedFrom(beside.visible().borders(), side));
                 }
             }
-            return reached.isEmpty() ? null : reached;
+            return reached;
         }
 
         private void retraceAll(Long2ObjectMap<Int2ByteMap> seeds) {
@@ -545,7 +553,8 @@ final class GeneratedChunks implements ColumnTops {
         for (int level = 1; level <= ColumnRuns.MOST_LEVEL; level++) {
             runs[level - 1] = ColumnRuns.of(blocks, level, terrainY, this::seenByPlayers, cells);
         }
-        return new ChunkTop(topsOf(blocks, terrainY, this::seenByPlayers), VisibleBlocks.of(cells, reachedBeside), runs, reachedBeside);
+        boolean settled = !reachedBeside.isEmpty();
+        return new ChunkTop(topsOf(blocks, terrainY, this::seenByPlayers), VisibleBlocks.of(cells, reachedBeside), runs, reachedBeside, settled);
     }
 
     // The chunk runs through the world's own stages into memory; nothing is placed in the world.
@@ -592,7 +601,11 @@ final class GeneratedChunks implements ColumnTops {
      * @param reachedBeside the cells along its sides found reached through the chunks beside it, which it was traced from,
      *                      with the light there
      */
-    private record ChunkTop(ColumnTop[] columns, VisibleBlocks visible, ColumnRuns[] runs, Int2ByteMap reachedBeside) {
+    private record ChunkTop(ColumnTop[] columns, VisibleBlocks visible, ColumnRuns[] runs, Int2ByteMap reachedBeside, boolean settled) {
+        ChunkTop asSettled() {
+            return new ChunkTop(columns, visible, runs, reachedBeside, true);
+        }
+
         int bytes() {
             int raisedBlocks = 0;
             for (ColumnTop column : columns) {

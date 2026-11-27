@@ -7,6 +7,7 @@ import type { ColumnField } from './columnField'
 import { groundInView, type GroundInView } from './groundInView'
 import { marchOntoSurface } from './surfaceMarch'
 import { TerrainBatches, type BatchedTile } from './terrainBatches'
+import { SteadySight } from './steadySight'
 import { planCover, type Cover, type DrawnTile, type TileState } from './terrainCover'
 import { buildTerrainMesh, type TerrainMesh, type TerrainSurface } from './terrainMesh'
 import { addressOf, ancestorAt, childrenOf, isInside, tileAt, tileContaining, tileKey, tilesInsideEach, type ColumnArea, type TerrainTile } from './terrainTiles'
@@ -132,6 +133,7 @@ export class TerrainStream<Tile, Layer> {
   private style: TerrainStyle<Tile> | null = null
   private styleVersion = 0
   private camera: CameraLink | null = null
+  private readonly steadySight = new SteadySight()
   private reportedPending = -1
   private disposed = false
   // Tiles are looked for where ground stands, not across the world's whole height: under a tall sky most of a tile's
@@ -272,7 +274,7 @@ export class TerrainStream<Tile, Layer> {
       return
     }
     this.plannedAt = performance.now()
-    const sight = new CameraSight(this.camera.view(), this.lowestGround, this.highestGround)
+    const sight = new CameraSight(this.steadySight.viewToPlan(this.camera.view()), this.lowestGround, this.highestGround)
     const layer = this.layer
     const quick = this.options.quickLayerOf?.(layer) ?? null
     const stateOf = (tile: TerrainTile): TileState => this.stateOf(tile, layer, quick)

@@ -4,6 +4,8 @@ const EVENT_SEPARATOR = '\n\n'
 /** Statuses whose responses carry no body, which a Response refuses one for. */
 const BODILESS_STATUSES = new Set([204, 205, 304])
 
+let nextRemoteRequestId = 1
+
 export type BridgeEventListener = (name: string, data: unknown) => void
 
 /** How a client reaches its world's bridge: over loopback HTTP, or through the main process to a paired server. */
@@ -62,8 +64,9 @@ class PairedServerTransport implements BridgeTransport {
     init.signal?.throwIfAborted()
     const method = init.method === 'POST' ? 'POST' : 'GET'
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
-    const answering = window.studio.remoteFetch(this.connection.serverId, this.connection.world, endpoint, method, body)
-    const answer = await (init.signal ? untilAborted(answering, init.signal) : answering)
+    const requestId = nextRemoteRequestId++
+    const answering = window.studio.remoteFetch(this.connection.serverId, this.connection.world, endpoint, method, body, requestId)
+    const answer = await (init.signal ? untilAborted(answering, init.signal, () => window.studio.remoteCancel(requestId)) : answering)
     // IPC copies the bytes into an ArrayBuffer of their own, never a shared one.
     const bytes = answer.body as Uint8Array<ArrayBuffer>
     return new Response(BODILESS_STATUSES.has(answer.status) ? null : bytes, { status: answer.status, headers: { 'Content-Type': answer.type } })
@@ -92,9 +95,13 @@ class PairedServerTransport implements BridgeTransport {
 }
 
 /** The answer, or an AbortError as soon as {@code signal} aborts; the answer that comes later is dropped. */
-function untilAborted<T>(answer: Promise<T>, signal: AbortSignal): Promise<T> {
+/** The answer, or an abort error once {@code signal} aborts; {@code onAbort} then tells whoever works on the answer to stop. */
+function untilAborted<T>(answer: Promise<T>, signal: AbortSignal, onAbort: () => void): Promise<T> {
   return new Promise((resolve, reject) => {
-    const abort = (): void => reject(signal.reason ?? new DOMException('Aborted', 'AbortError'))
+    const abort = (): void => {
+      onAbort()
+      reject(signal.reason ?? new DOMException('Aborted', 'AbortError'))
+    }
     signal.addEventListener('abort', abort, { once: true })
     answer.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
   })

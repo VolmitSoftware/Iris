@@ -86,7 +86,9 @@ export interface StudioHost {
   pairedServers(): Promise<PairedServer[]>
   forgetServer(serverId: string): Promise<void>
   remoteWorlds(serverId: string): Promise<RemoteResult<string[]>>
-  remoteFetch(serverId: string, world: string, endpoint: string, method: 'GET' | 'POST', body: unknown): Promise<RemoteAnswer>
+  /** {@code requestId} is the page's own number for the request, which {@link remoteCancel} ends it by. */
+  remoteFetch(serverId: string, world: string, endpoint: string, method: 'GET' | 'POST', body: unknown, requestId: number): Promise<RemoteAnswer>
+  remoteCancel(requestId: number): void
   /** Streams the world's events until the returned stop is called; {@code onClosed} runs when the server ends them. */
   remoteListen(serverId: string, world: string, onEvent: (name: string, data: unknown) => void, onClosed: () => void): Promise<RemoteResult<() => void>>
 }

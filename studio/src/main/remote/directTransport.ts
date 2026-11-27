@@ -1,4 +1,4 @@
-import { LinkError, type LinkAnswer, type LinkRequest, type LinkStream, type LinkStreamHandlers, type LinkTransport } from './linkTransport'
+import { cancelledError, LinkError, type LinkAnswer, type LinkRequest, type LinkStream, type LinkStreamHandlers, type LinkTransport } from './linkTransport'
 
 const BASE_PATH = '/iris'
 const EVENTS_OPEN_TIMEOUT_MILLIS = 10_000
@@ -11,17 +11,21 @@ export class DirectTransport implements LinkTransport {
 
   async request(request: LinkRequest, timeoutMillis?: number): Promise<LinkAnswer> {
     let response: Response
+    let text: string
     try {
       response = await fetch(this.url + BASE_PATH + request.path, {
         method: request.method,
         headers: request.body === undefined ? request.headers : { ...request.headers, 'Content-Type': 'application/json' },
         body: request.body === undefined ? undefined : JSON.stringify(request.body),
-        signal: timeoutMillis === undefined ? undefined : AbortSignal.timeout(timeoutMillis)
+        signal: endingSignal(request.signal, timeoutMillis)
       })
+      text = await response.text()
     } catch (failure) {
+      if (request.signal?.aborted) {
+        throw cancelledError()
+      }
       throw new LinkError(0, 'unreachable', `Could not reach ${this.url}: ${String((failure as Error).message ?? failure)}`)
     }
-    const text = await response.text()
     const headers: Record<string, string> = {}
     response.headers.forEach((value, name) => (headers[name.toLowerCase()] = value))
     return { status: response.status, headers, body: text === '' ? null : JSON.parse(text) }
@@ -63,4 +67,10 @@ export class DirectTransport implements LinkTransport {
   }
 
   close(): void {}
+}
+
+// Aborting the fetch closes its socket, which is how the listener learns that nobody waits for the answer any more.
+function endingSignal(cancel: AbortSignal | undefined, timeoutMillis: number | undefined): AbortSignal | undefined {
+  const signals = [cancel, timeoutMillis === undefined ? undefined : AbortSignal.timeout(timeoutMillis)].filter((signal) => signal !== undefined)
+  return signals.length === 0 ? undefined : AbortSignal.any(signals)
 }

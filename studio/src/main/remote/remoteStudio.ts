@@ -9,6 +9,7 @@ import type { LinkStream } from './linkTransport'
 export class RemoteStudio {
   private readonly servers = new Map<string, RemoteServer>()
   private readonly streams = new Map<number, LinkStream>()
+  private readonly fetches = new Map<number, AbortController>()
   private nextStreamId = 1
   private loaded: Promise<void> | null = null
 
@@ -22,9 +23,10 @@ export class RemoteStudio {
     ipc.handle('studio:remote-servers', () => this.list())
     ipc.handle('studio:remote-forget', (_event, serverId: string) => this.forget(serverId))
     ipc.handle('studio:remote-worlds', (_event, serverId: string) => this.worlds(serverId))
-    ipc.handle('studio:remote-fetch', (_event, serverId: string, world: string, endpoint: string, method: 'GET' | 'POST', body: unknown) =>
-      this.fetch(serverId, world, endpoint, method, body)
+    ipc.handle('studio:remote-fetch', (_event, serverId: string, world: string, endpoint: string, method: 'GET' | 'POST', body: unknown, requestId: number) =>
+      this.fetch(serverId, world, endpoint, method, body, requestId)
     )
+    ipc.on('studio:remote-cancel', (_event, requestId: number) => this.fetches.get(requestId)?.abort())
     ipc.handle('studio:remote-listen', (_event, serverId: string, world: string) => this.listen(serverId, world))
     ipc.on('studio:remote-unlisten', (_event, streamId: number) => this.unlisten(streamId))
   }
@@ -62,9 +64,16 @@ export class RemoteStudio {
     }
   }
 
-  private async fetch(serverId: string, world: string, endpoint: string, method: 'GET' | 'POST', body: unknown): Promise<RemoteAnswer> {
-    const server = await this.server(serverId)
-    return server.bridgeRequest(world, endpoint, method, body)
+  // Registered before the first await, so a cancel the page sends right after asking still finds its request.
+  private async fetch(serverId: string, world: string, endpoint: string, method: 'GET' | 'POST', body: unknown, requestId: number): Promise<RemoteAnswer> {
+    const cancel = new AbortController()
+    this.fetches.set(requestId, cancel)
+    try {
+      const server = await this.server(serverId)
+      return await server.bridgeRequest(world, endpoint, method, body, cancel.signal)
+    } finally {
+      this.fetches.delete(requestId)
+    }
   }
 
   /** Opens the world's events; they reach the page as studio:remote-event until studio:remote-closed. */

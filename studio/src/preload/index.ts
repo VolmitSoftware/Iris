@@ -22,7 +22,8 @@ const host: StudioHost = {
   pairedServers: () => ipcRenderer.invoke('studio:remote-servers'),
   forgetServer: (serverId) => ipcRenderer.invoke('studio:remote-forget', serverId),
   remoteWorlds: (serverId) => ipcRenderer.invoke('studio:remote-worlds', serverId),
-  remoteFetch: (serverId, world, endpoint, method, body) => ipcRenderer.invoke('studio:remote-fetch', serverId, world, endpoint, method, body),
+  remoteFetch: (serverId, world, endpoint, method, body, requestId) => ipcRenderer.invoke('studio:remote-fetch', serverId, world, endpoint, method, body, requestId),
+  remoteCancel: (requestId) => ipcRenderer.send('studio:remote-cancel', requestId),
   remoteListen
 }
 

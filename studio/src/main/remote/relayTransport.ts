@@ -1,4 +1,4 @@
-import { answerError, LinkError, type LinkAnswer, type LinkRequest, type LinkStream, type LinkStreamHandlers, type LinkTransport } from './linkTransport'
+import { answerError, cancelledError, LinkError, type LinkAnswer, type LinkRequest, type LinkStream, type LinkStreamHandlers, type LinkTransport } from './linkTransport'
 
 /**
  * The Origin the relay accepts from the studio app. The page is a file:// document, which has no origin a relay can
@@ -36,10 +36,22 @@ export class RelayTransport implements LinkTransport {
 
   async request(request: LinkRequest): Promise<LinkAnswer> {
     await this.subscribe()
+    if (request.signal?.aborted) {
+      throw cancelledError()
+    }
     const id = this.nextId++
     const answer = new Promise<LinkAnswer>((resolve, reject) => this.waiting.set(id, { resolve, reject }))
+    const stopWaiting = (): void => {
+      this.waiting.get(id)?.reject(cancelledError())
+      this.waiting.delete(id)
+    }
+    request.signal?.addEventListener('abort', stopWaiting, { once: true })
     this.send(requestFrame(id, request.method, request.path, request.headers, request.body))
-    return answer
+    try {
+      return await answer
+    } finally {
+      request.signal?.removeEventListener('abort', stopWaiting)
+    }
   }
 
   async openEvents(path: string, token: string, handlers: LinkStreamHandlers): Promise<LinkStream> {

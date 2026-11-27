@@ -1,13 +1,16 @@
 import { gunzipSync } from 'node:zlib'
 import { DirectTransport } from './directTransport'
-import { answerError, LinkError, type LinkAnswer, type LinkStream, type LinkStreamHandlers, type LinkTransport } from './linkTransport'
+import { answerError, isCancelled, LinkError, type LinkAnswer, type LinkStream, type LinkStreamHandlers, type LinkTransport } from './linkTransport'
 import type { PairingCode } from './pairingCode'
 import { RelayTransport } from './relayTransport'
+import { RequestGate } from './requestGate'
 import { CHALLENGE_HEADER, newChallenge, PROOF_HEADER, provesKey, SERVER_KEY_HEADER } from './serverProof'
 
 /** How long the app waits for the listener before it tries the relay. */
 const DIRECT_HELLO_TIMEOUT_MILLIS = 3_000
 const CLIENT_NAME = 'Iris Studio'
+// The server's listener lets one address hold 16 connections; staying below that leaves room for the event stream.
+const MAXIMUM_BRIDGE_REQUESTS = 12
 
 /** A server this app paired with, as the app keeps it. */
 export interface PairedServerRecord {
@@ -58,6 +61,7 @@ export async function pairWithServer(code: PairingCode): Promise<PairedServerRec
 export class RemoteServer {
   private transport: Promise<LinkTransport> | null = null
   private quietStream: LinkStream | null = null
+  private readonly bridgeRequests = new RequestGate(MAXIMUM_BRIDGE_REQUESTS)
 
   constructor(readonly record: PairedServerRecord) {}
 
@@ -69,9 +73,10 @@ export class RemoteServer {
     return answer.body as string[]
   }
 
-  async bridgeRequest(world: string, endpoint: string, method: 'GET' | 'POST', body: unknown): Promise<BridgeAnswer> {
+  async bridgeRequest(world: string, endpoint: string, method: 'GET' | 'POST', body: unknown, signal?: AbortSignal): Promise<BridgeAnswer> {
+    const path = `/v1/worlds/${encodeURIComponent(world)}/${endpoint}`
     try {
-      return bridgeAnswer(await this.request(method, `/v1/worlds/${encodeURIComponent(world)}/${endpoint}`, body))
+      return bridgeAnswer(await this.bridgeRequests.run(() => this.request(method, path, body, signal), signal))
     } catch (failure) {
       return errorAnswer(failure instanceof LinkError && failure.status > 0 ? failure.status : 503, (failure as Error).message)
     }
@@ -88,12 +93,14 @@ export class RemoteServer {
     this.transport = null
   }
 
-  private async request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<LinkAnswer> {
+  private async request(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<LinkAnswer> {
     const transport = await this.connected()
     try {
-      return await transport.request({ method, path, headers: { Authorization: `Bearer ${this.record.token}` }, body })
+      return await transport.request({ method, path, headers: { Authorization: `Bearer ${this.record.token}` }, body, signal })
     } catch (failure) {
-      this.dropConnection()
+      if (!isCancelled(failure)) {
+        this.dropConnection()
+      }
       throw failure
     }
   }

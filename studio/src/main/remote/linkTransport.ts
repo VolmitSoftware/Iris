@@ -11,6 +11,8 @@ export interface LinkRequest {
   path: string
   headers: Record<string, string>
   body?: unknown
+  /** Ends the request early; the transport then rejects with a {@link cancelledError}. */
+  signal?: AbortSignal
 }
 
 /** An open event stream; closing it is safe more than once. */
@@ -40,6 +42,16 @@ export class LinkError extends Error {
   ) {
     super(message)
   }
+}
+
+const CANCELLED = 'cancelled'
+
+export function cancelledError(): LinkError {
+  return new LinkError(0, CANCELLED, 'The request was cancelled')
+}
+
+export function isCancelled(failure: unknown): boolean {
+  return failure instanceof LinkError && failure.code === CANCELLED
 }
 
 /** The error an editor link answer carries, as {@code {"error":{"code","message"}}}. */

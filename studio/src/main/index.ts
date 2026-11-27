@@ -1,18 +1,10 @@
 import { app, BrowserWindow, clipboard, ipcMain, nativeTheme, shell } from 'electron'
-import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DEFAULT_UI_SCALE, isUiScale, type AboutInfo, type GraphicsInfo, type LocalBridge, type StoredShortcuts, type ThemeChoice, type UiScale } from '../shared/bridge'
-import {
-  dedicatedGpuDriver,
-  runsOnDedicatedGpu,
-  showEveryVulkanDriver,
-  showOnlyVulkanDriver,
-  withDedicatedGpuSwitches,
-  withoutDedicatedGpuSwitches
-} from './dedicatedGpu'
+import { dedicatedGpuDriver, LINUX_VULKAN_SWITCHES, showEveryVulkanDriver, showOnlyVulkanDriver } from './dedicatedGpu'
 import { PairedServerStore } from './remote/pairedServerStore'
 import { RemoteStudio } from './remote/remoteStudio'
 
@@ -26,9 +18,6 @@ const SETTINGS_INDENT = 2
 const LINK_PREFIX = 'iris-studio://'
 /** Where a server that starts the studio hands it the link, out of sight of other users, unlike the command line. */
 const LINK_VARIABLE = 'IRIS_STUDIO_LINK'
-/** Set on a studio started again on the dedicated GPU: the process that started it, which it closes with. */
-const PARENT_VARIABLE = 'IRIS_STUDIO_PARENT_PID'
-const PARENT_CHECK_MILLIS = 2000
 const EXTERNAL_PROTOCOLS = ['https:', 'http:']
 const DARK_BACKGROUND = '#1e1f22'
 const WINDOW_SIZE = { width: 1440, height: 880, minWidth: 820, minHeight: 520 }
@@ -36,6 +25,7 @@ const WINDOW_SIZE = { width: 1440, height: 880, minWidth: 820, minHeight: 520 }
 let window: BrowserWindow | null = null
 let pendingLink: string | null = findLink(process.argv) ?? linkFrom(process.env[LINK_VARIABLE])
 const dedicatedGpu = dedicatedGpuDriver()
+const drawsOnDedicatedGpu = dedicatedGpu !== null && choosesDedicatedGpu()
 
 function findLink(argv: string[]): string | null {
   return argv.find((argument) => argument.startsWith(LINK_PREFIX)) ?? null
@@ -156,28 +146,26 @@ function relaunchWith(args: string[]): void {
   app.relaunch({ execPath: process.env.APPIMAGE, args })
 }
 
-function restartOnGpu(dedicated: boolean): void {
-  const args = process.argv.slice(1)
-  // The restarted studio outlives this one and any supervisor, and opens on the studio's own list, not the old link.
-  delete process.env[PARENT_VARIABLE]
-  delete process.env[LINK_VARIABLE]
+// The GPU process takes the Vulkan drivers it may use from the environment it starts with, which the app passes on.
+function showVulkanDriversFor(dedicated: boolean): void {
   if (dedicated && dedicatedGpu !== null) {
     showOnlyVulkanDriver(process.env, dedicatedGpu)
-    relaunchWith(withDedicatedGpuSwitches(args))
   } else {
     showEveryVulkanDriver(process.env)
-    relaunchWith(withoutDedicatedGpuSwitches(args))
   }
-  app.exit(0)
 }
 
 async function useDedicatedGpu(dedicated: boolean): Promise<void> {
   await saveSetting(DEDICATED_GPU_KEY, dedicated)
-  restartOnGpu(dedicated)
+  showVulkanDriversFor(dedicated)
+  // The restarted studio opens on the studio's own list, not the link it was started with.
+  delete process.env[LINK_VARIABLE]
+  relaunchWith(process.argv.slice(1))
+  app.exit(0)
 }
 
 function graphicsInfo(): GraphicsInfo {
-  return { canUseDedicatedGpu: dedicatedGpu !== null, usesDedicatedGpu: runsOnDedicatedGpu(process.argv) }
+  return { canUseDedicatedGpu: dedicatedGpu !== null, usesDedicatedGpu: drawsOnDedicatedGpu }
 }
 
 function createWindow(): void {
@@ -223,47 +211,16 @@ function deliverLink(link: string): void {
   window.focus()
 }
 
-/**
- * Runs the studio again on the dedicated GPU as a child and stays until it ends, so whoever started the studio, such as
- * a server that closes the windows it opened when it stops, still holds a process that ends the studio with it.
- */
-function superviseOnGpu(driver: string): void {
-  app.disableHardwareAcceleration()
-  const env: NodeJS.ProcessEnv = { ...process.env, [PARENT_VARIABLE]: String(process.pid) }
-  showOnlyVulkanDriver(env, driver)
-  const child = spawn(process.execPath, withDedicatedGpuSwitches(process.argv.slice(1)), { env, stdio: 'inherit' })
-  child.on('exit', (code) => app.exit(code ?? 0))
-  child.on('error', (failure) => {
-    console.error('Could not start the studio on the dedicated GPU', failure)
-    app.exit(1)
-  })
-  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
-    process.on(signal, () => {
-      child.kill(signal)
-      app.exit(0)
-    })
-  }
+if (process.platform === 'linux') {
+  LINUX_VULKAN_SWITCHES.forEach(([name, value]) => app.commandLine.appendSwitch(name, value))
+}
+if (drawsOnDedicatedGpu) {
+  showVulkanDriversFor(true)
 }
 
-/** Quits once the process that started this studio on the dedicated GPU is gone, however it ended. */
-function closeWithParent(): void {
-  const parent = Number(process.env[PARENT_VARIABLE])
-  if (!Number.isInteger(parent) || parent <= 0) {
-    return
-  }
-  setInterval(() => {
-    if (!isRunning(parent)) {
-      app.quit()
-    }
-  }, PARENT_CHECK_MILLIS)
-}
-
-if (dedicatedGpu !== null && choosesDedicatedGpu() && !runsOnDedicatedGpu(process.argv)) {
-  superviseOnGpu(dedicatedGpu)
-} else if (!app.requestSingleInstanceLock({ link: pendingLink })) {
+if (!app.requestSingleInstanceLock({ link: pendingLink })) {
   app.quit()
 } else {
-  closeWithParent()
   app.setAsDefaultProtocolClient('iris-studio')
   app.on('second-instance', (_event, argv, _workingDirectory, additionalData) => {
     const link = findLink(argv) ?? handedLink(additionalData)

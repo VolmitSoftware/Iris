@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DEFAULT_UI_SCALE, isUiScale, type AboutInfo, type GraphicsInfo, type LocalBridge, type StoredShortcuts, type ThemeChoice, type UiScale } from '../shared/bridge'
-import { dedicatedGpuDriver, LINUX_VULKAN_SWITCHES, showEveryVulkanDriver, showOnlyVulkanDriver } from './dedicatedGpu'
+import { dedicatedGpuDriver, LINUX_VULKAN_SWITCHES, runsOnX11, showEveryVulkanDriver, showOnlyVulkanDriver, withX11 } from './dedicatedGpu'
 import { PairedServerStore } from './remote/pairedServerStore'
 import { RemoteStudio } from './remote/remoteStudio'
 
@@ -211,14 +211,18 @@ function deliverLink(link: string): void {
   window.focus()
 }
 
-if (process.platform === 'linux') {
+const isLinux = process.platform === 'linux'
+if (isLinux) {
   LINUX_VULKAN_SWITCHES.forEach(([name, value]) => app.commandLine.appendSwitch(name, value))
 }
 if (drawsOnDedicatedGpu) {
   showVulkanDriversFor(true)
 }
 
-if (!app.requestSingleInstanceLock({ link: pendingLink })) {
+if (isLinux && !runsOnX11(process.argv)) {
+  relaunchWith(withX11(process.argv.slice(1)))
+  app.exit(0)
+} else if (!app.requestSingleInstanceLock({ link: pendingLink })) {
   app.quit()
 } else {
   app.setAsDefaultProtocolClient('iris-studio')

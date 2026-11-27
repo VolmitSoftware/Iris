@@ -16,10 +16,22 @@ const VULKAN_DRIVER_VARIABLES = ['VK_DRIVER_FILES', 'VK_ICD_FILENAMES']
  * to the integrated GPU itself, as it does for games.
  */
 export const LINUX_VULKAN_SWITCHES: readonly (readonly [name: string, value: string])[] = [
-  ['ozone-platform', 'x11'],
   ['use-angle', 'vulkan'],
   ['enable-features', 'Vulkan,VulkanFromANGLE,DefaultANGLEVulkan']
 ]
+
+// Electron picks the display platform before the app's code runs, so this one switch has to be in the arguments.
+const X11_SWITCH = '--ozone-platform=x11'
+const PLATFORM_SWITCH_NAMES = ['--ozone-platform', '--ozone-platform-hint']
+
+export function runsOnX11(argv: string[]): boolean {
+  return argv.includes(X11_SWITCH)
+}
+
+/** The arguments with the X11 display switch in place of any display platform the studio was started with. */
+export function withX11(argv: string[]): string[] {
+  return [...argv.filter((option) => !PLATFORM_SWITCH_NAMES.includes(option.split('=')[0])), X11_SWITCH]
+}
 
 /** NVIDIA's Vulkan driver file on a Linux machine with an NVIDIA GPU; null where there is no such GPU or driver. */
 export function dedicatedGpuDriver(): string | null {

@@ -1,11 +1,11 @@
-import type { CaveCells, CaveFaces } from './caveMesh'
+import type { CaveCells } from './caveMesh'
 import type { CaveMeshRequest } from './caveMeshWorker'
 
 const MOST_WORKERS = 4
 
 interface Job {
   request: CaveMeshRequest
-  resolve(faces: CaveFaces): void
+  resolve(quads: Uint32Array): void
   reject(error: Error): void
 }
 
@@ -21,14 +21,14 @@ export class CaveMeshWorkers {
     const count = Math.max(1, Math.min(MOST_WORKERS, (navigator.hardwareConcurrency || 2) - 1))
     for (let index = 0; index < count; index++) {
       const worker = new Worker(new URL('./caveMeshWorker.ts', import.meta.url), { type: 'module' })
-      worker.onmessage = (event: MessageEvent<{ faces: CaveFaces }>) => this.settle(worker, (job) => job.resolve(event.data.faces))
+      worker.onmessage = (event: MessageEvent<{ quads: Uint32Array }>) => this.settle(worker, (job) => job.resolve(event.data.quads))
       worker.onerror = (event) => this.settle(worker, (job) => job.reject(new Error(event.message)))
       this.workers.push(worker)
       this.idle.push(worker)
     }
   }
 
-  build(cells: CaveCells): Promise<CaveFaces> {
+  build(cells: CaveCells): Promise<Uint32Array> {
     return new Promise((resolve, reject) => {
       this.queue.push({ request: { id: this.nextId++, cells }, resolve, reject })
       this.startNext()

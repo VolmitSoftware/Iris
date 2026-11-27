@@ -1,9 +1,10 @@
-import { BufferAttribute, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshBasicMaterial, type Box3 } from 'three'
+import { Box3, Group, Vector3 } from 'three'
 import type { Share } from '../map/census'
 import type { CameraLink, ViewportContent } from '../studio/SceneViewport'
 import { CameraSight } from './cameraSight'
-import { HOLE_BLOCK_VALUE, HOLE_MASK_WORDS, holeMaskOf, VALUES_PER_VERTEX, type CaveCells, type CaveFaces } from './caveMesh'
+import { caveQuadFormat, holeMaskOf, type CaveCells } from './caveMesh'
 import { CaveMeshWorkers } from './caveMeshWorkers'
+import { QuadLayer, type QuadHandle } from './quadLayer'
 import { INTS_PER_BLOCK, type CaveScene } from './sceneDecoding'
 import { planCover, type CoverBudget, type DrawnTile, type TileState } from './terrainCover'
 import { blocksPerColumn, originXOf, originZOf, tileKey, type TerrainTile } from './terrainTiles'
@@ -41,22 +42,20 @@ const CAVE_BUDGET: CoverBudget = { mostColumnPixels: 2, mostColumnsPerPixel: 1, 
 const TILES_IN_FLIGHT = 6
 const PLAN_INTERVAL_MILLISECONDS = 100
 const MISSING_BAND_COLOR = 0xff00ff
+const MISSING_BAND = CAVE_BANDS.length
 // Carved tiles kept for going back, beyond the ones in sight.
 const KEPT_TILES = 384
 
+/** A tile carved on the server: its cells until their quads are built, then only the quads, kept on the GPU. */
 interface CarvedTile {
   tile: TerrainTile
-  cells: CaveCells
+  cells: CaveCells | null
+  quads: QuadHandle | null
   /** How many blocks of ground each band's cells stand over, counted once when the tile arrives. */
   bandBlocks: Map<string, number>
   usedAt: number
 }
 
-interface DrawnCave {
-  placed: Mesh
-  /** The hole blocks finer tiles draw, which the GPU leaves out. */
-  holeMask: Uint32Array
-}
 
 /**
  * The caves where the camera looks, carved tile by tile on the server and picked the way the terrain picks its tiles
@@ -67,10 +66,10 @@ interface DrawnCave {
 export class CaveStream {
   readonly content: ViewportContent
   private readonly group = new Group()
+  private readonly quads = new QuadLayer(caveQuadFormat([...CAVE_BANDS.map((band) => band.color), MISSING_BAND_COLOR]))
   private readonly carved = new Map<string, CarvedTile>()
   private readonly workers = new CaveMeshWorkers()
   private readonly loading = new Map<string, AbortController>()
-  private readonly drawn = new Map<string, DrawnCave>()
   private readonly building = new Set<string>()
   private wanted: TerrainTile[] = []
   private draws: DrawnTile[] = []
@@ -83,6 +82,7 @@ export class CaveStream {
 
   constructor(private readonly options: CaveStreamOptions) {
     this.group.matrixAutoUpdate = false
+    this.group.add(this.quads.object)
     this.content = { object: this.group, bounds: options.bounds, isGround: true, follow: (camera) => this.follow(camera) }
   }
 
@@ -96,8 +96,8 @@ export class CaveStream {
     }
     this.loading.forEach((loading) => loading.abort())
     this.workers.dispose()
-    this.drawn.forEach((drawn) => disposeCave(drawn))
-    this.drawn.clear()
+    this.carved.clear()
+    this.quads.dispose()
   }
 
   private follow(camera: CameraLink): () => void {
@@ -202,68 +202,58 @@ export class CaveStream {
       })
   }
 
-  // A tile's faces are built once; finer tiles hide parts of it through its hole mask, which costs the GPU nothing to change.
+  // A tile's quads are built once and stay on the GPU while the tile is kept, drawn only while it is in the plan; finer
+  // tiles hide parts of it through its hole mask, which costs the GPU nothing to change.
   private redraw(): void {
     const drawnKeys = new Set<string>()
     for (const draw of this.draws) {
       const key = tileKey(draw.tile)
       drawnKeys.add(key)
-      const drawn = this.drawn.get(key)
-      if (drawn === undefined) {
-        this.build(key)
+      const kept = this.carved.get(key)
+      if (kept?.quads === null) {
+        this.build(key, kept)
         continue
       }
-      drawn.holeMask.set(holeMaskOf(draw.holes))
-    }
-    for (const [key, drawn] of this.drawn) {
-      if (!drawnKeys.has(key)) {
-        disposeCave(drawn)
-        this.drawn.delete(key)
+      if (kept !== undefined) {
+        this.quads.hideHoleBlocks(kept.quads, holeMaskOf(draw.holes))
       }
     }
-    this.group.clear()
-    this.drawn.forEach((drawn) => this.group.add(drawn.placed))
+    for (const [key, kept] of this.carved) {
+      if (kept.quads !== null) {
+        this.quads.show(kept.quads, drawnKeys.has(key))
+      }
+    }
     this.camera?.redraw()
     this.options.onChange(this.wanted.length, this.bandShares())
   }
 
-  private build(key: string): void {
-    const kept = this.carved.get(key)
-    if (kept === undefined || this.building.has(key)) {
+  // Once built, the cells go: the quads hold all that is drawn of them, in a fraction of the memory.
+  private build(key: string, kept: CarvedTile): void {
+    const { cells } = kept
+    if (cells === null || this.building.has(key)) {
       return
     }
     this.building.add(key)
     this.workers
-      .build(kept.cells)
-      .then((faces) => {
-        const stillDrawn = this.draws.some((other) => tileKey(other.tile) === key)
-        if (this.disposed || !stillDrawn) {
+      .build(cells)
+      .then((quads) => {
+        if (this.disposed || this.carved.get(key) !== kept) {
           return
         }
-        this.drawn.set(key, this.placed(faces, kept.tile))
+        kept.quads = this.placed(quads, kept.tile, cells.size)
+        kept.cells = null
         this.redraw()
       })
       .catch((failure: Error) => !this.disposed && this.options.onError(failure.message))
       .finally(() => this.building.delete(key))
   }
 
-  /** A tile's faces where its tile lies, its cells scaled to the blocks they stand for. */
-  private placed(faces: CaveFaces, tile: TerrainTile): DrawnCave {
-    const geometry = new BufferGeometry()
-    const corners = new InterleavedBuffer(faces.positions, VALUES_PER_VERTEX)
-    geometry.setAttribute('position', new InterleavedBufferAttribute(corners, 3, 0))
-    geometry.setAttribute(HOLE_BLOCK_ATTRIBUTE, new InterleavedBufferAttribute(corners, 1, HOLE_BLOCK_VALUE))
-    geometry.setAttribute('color', new InterleavedBufferAttribute(new InterleavedBuffer(faces.colors, VALUES_PER_VERTEX), 3, 0, true))
-    geometry.setIndex(new BufferAttribute(faces.indices, 1))
-    geometry.computeBoundingSphere()
-    const holeMask = new Uint32Array(HOLE_MASK_WORDS)
-    const mesh = new Mesh(geometry, holeMaskedMaterial(holeMask))
-    mesh.position.set(originXOf(tile), this.options.floorY, originZOf(tile))
-    mesh.scale.setScalar(blocksPerColumn(tile.level))
-    // A tile never moves, so its place is worked out once instead of every frame.
-    mesh.matrixAutoUpdate = false
-    mesh.updateMatrix()
-    return { placed: mesh, holeMask }
+  /** A tile's quads where its tile lies, its cells scaled to the blocks they stand for. */
+  private placed(quads: Uint32Array, tile: TerrainTile, size: CaveCells['size']): QuadHandle {
+    const cellBlocks = blocksPerColumn(tile.level)
+    const origin = new Vector3(originXOf(tile), this.options.floorY, originZOf(tile))
+    const far = new Vector3(...size).multiplyScalar(cellBlocks).add(origin)
+    return this.quads.add(quads, { origin: origin.toArray(), scale: [cellBlocks, cellBlocks, cellBlocks], bounds: new Box3(origin, far) })
   }
 
   private bandShares(): Share[] {
@@ -284,37 +274,13 @@ export class CaveStream {
   private forgetOldest(): void {
     const inSight = new Set(this.draws.map((draw) => tileKey(draw.tile)))
     const spare = [...this.carved.entries()].filter(([key]) => !inSight.has(key)).sort(([, a], [, b]) => a.usedAt - b.usedAt)
-    for (const [key] of spare.slice(0, Math.max(0, spare.length - KEPT_TILES))) {
+    for (const [key, kept] of spare.slice(0, Math.max(0, spare.length - KEPT_TILES))) {
+      if (kept.quads !== null) {
+        this.quads.remove(kept.quads)
+      }
       this.carved.delete(key)
     }
   }
-}
-
-const HOLE_BLOCK_ATTRIBUTE = 'holeBlock'
-
-function disposeCave(drawn: DrawnCave): void {
-  drawn.placed.geometry.dispose()
-  ;(drawn.placed.material as MeshBasicMaterial).dispose()
-}
-
-/**
- * Plain vertex colours, leaving out the faces whose hole block is set in the {@code holeMask} uniform: they collapse to
- * a point outside the view, which the GPU drops before drawing anything.
- */
-function holeMaskedMaterial(holeMask: Uint32Array): MeshBasicMaterial {
-  const material = new MeshBasicMaterial({ vertexColors: true })
-  // Every tile's material compiles to the one program; only the mask each hands it differs.
-  material.customProgramCacheKey = () => HOLE_BLOCK_ATTRIBUTE
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.holeMask = { value: holeMask }
-    shader.vertexShader = shader.vertexShader
-      .replace('void main() {', `attribute float ${HOLE_BLOCK_ATTRIBUTE};\nuniform uint holeMask[${HOLE_MASK_WORDS}];\nvoid main() {`)
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>\nint block = int(${HOLE_BLOCK_ATTRIBUTE});\nif (((holeMask[block >> 5] >> uint(block & 31)) & 1u) == 1u) {\n  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n}`
-      )
-  }
-  return material
 }
 
 /** A tile as it arrives: its cells as the mesh workers read them, and its band counts for the legend. */
@@ -325,6 +291,9 @@ function carvedTile(tile: TerrainTile, scene: CaveScene, usedAt: number): Carved
     cellsPerBand[scene.blocks[offset]]++
   }
   const bandBlocks = new Map(scene.palette.map((block, index) => [block, cellsPerBand[index] * cellArea]))
-  const bandColors = scene.palette.map((block) => CAVE_BANDS.find((band) => band.block === block)?.color ?? MISSING_BAND_COLOR)
-  return { tile, cells: { blocks: scene.blocks, drawnFaces: scene.drawnFaces, size: scene.max, bandColors }, bandBlocks, usedAt }
+  const bands = scene.palette.map((block) => {
+    const band = CAVE_BANDS.findIndex((candidate) => candidate.block === block)
+    return band < 0 ? MISSING_BAND : band
+  })
+  return { tile, cells: { blocks: scene.blocks, drawnFaces: scene.drawnFaces, size: scene.max, bands }, quads: null, bandBlocks, usedAt }
 }

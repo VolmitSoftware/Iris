@@ -1,3 +1,4 @@
+import type { QuadFormat } from './quadLayer'
 import type { ColumnArea } from './terrainTiles'
 
 /** A tile's columns are grouped in blocks this many wide, the smallest hole a finer tile cuts in a cave tile. */
@@ -13,32 +14,26 @@ export interface CaveCells {
   /** Per cell the faces to draw, one bit per side as the bridge sends them (CaveScene). */
   drawnFaces: Uint8Array
   size: [number, number, number]
-  /** Each band's colour as 0xRRGGBB, by the band index the cells name. */
-  bandColors: number[]
+  /** Each band's place in the colours the caves are drawn in ({@link caveQuadFormat}), by the band index the cells name. */
+  bands: number[]
 }
 
-/**
- * A tile's cave faces, ready for a buffer geometry: per vertex its corner in cells and the hole block its face lies in,
- * and its colour padded to four bytes, since the GPU converts vertex data that is not four-byte aligned on every frame.
- */
-export interface CaveFaces {
-  positions: Uint16Array
-  colors: Uint8Array
-  indices: Uint32Array
-}
-
-// Each side's light, as Minecraft shades a cube: the top brightest, the bottom darkest.
-const AXIS_LIGHTS: readonly [number, number][] = [
-  [0.6, 0.6],
-  [1, 0.5],
-  [0.8, 0.8]
-]
-const CORNERS_PER_QUAD = 4
-const INDICES_PER_QUAD = 6
+// Each side's light by face (faceOf), as Minecraft shades a cube: the top brightest, the bottom darkest.
+const FACE_LIGHTS = [0.6, 0.6, 1, 0.5, 0.8, 0.8]
 const INTS_PER_CELL = 4
-export const VALUES_PER_VERTEX = 4
-/** Where in a vertex's four position values its hole block is. */
-export const HOLE_BLOCK_VALUE = 3
+
+/** Words a cave quad is packed in: its corner, side and band, then its size. */
+export const CAVE_WORDS_PER_QUAD = 2
+const X_SHIFT = 0
+const Z_SHIFT = 8
+const Y_SHIFT = 16
+const FACE_SHIFT = 26
+const BAND_SHIFT = 29
+const ACROSS_SHIFT = 0
+const ALONG_SHIFT = 10
+const HORIZONTAL_MASK = 0xff
+const VERTICAL_MASK = 0x3ff
+const FACE_MASK = 0x7
 
 /**
  * The outside of a tile's carved cells: the faces the bridge marks, those against rock and on the tile's sides, and never
@@ -46,15 +41,69 @@ export const HOLE_BLOCK_VALUE = 3
  * in one plane are one quad, which more than halves what the GPU draws for caves; a quad never spans two hole blocks,
  * so finer tiles can hide the blocks they draw without the faces being built again.
  */
-export function caveFaces(cells: CaveCells): CaveFaces {
+export function caveFaces(cells: CaveCells): Uint32Array {
   const grid = new CellGrid(cells)
   const quads = new QuadList()
   for (let axis = 0; axis < 3; axis++) {
     for (const sign of [1, -1] as const) {
-      addMergedFaces(grid, axis, sign, cells.bandColors, quads)
+      addMergedFaces(grid, axis, sign, cells.bands, quads)
     }
   }
-  return quads.faces()
+  return quads.words()
+}
+
+/**
+ * How a quad layer reads cave quads ({@link caveFaces}): each face lit by its side, in the colour of its band among
+ * {@code bandColors}, and in the hole block of the cell it is a side of.
+ */
+export function caveQuadFormat(bandColors: readonly number[]): QuadFormat {
+  const colors = bandColors.map((color) => `vec3(${[16, 8, 0].map((shift) => (((color >> shift) & 0xff) / 255).toFixed(4)).join(', ')})`)
+  return {
+    wordsPerQuad: CAVE_WORDS_PER_QUAD,
+    readQuad: `
+const vec3 BAND_COLORS[${colors.length}] = vec3[${colors.length}](${colors.join(', ')});
+const float FACE_LIGHTS[6] = float[6](${FACE_LIGHTS.map((light) => light.toFixed(2)).join(', ')});
+vec3 unitAlong(int axis) {
+  return axis == 0 ? vec3(1.0, 0.0, 0.0) : axis == 1 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+}
+Quad readQuad(uvec4 words, int corner) {
+  Quad quad;
+  int face = int((words.x >> ${FACE_SHIFT}u) & ${FACE_MASK}u);
+  int axis = face >> 1;
+  bool positive = (face & 1) == 0;
+  ivec3 low = ivec3(words.x >> ${X_SHIFT}u & ${HORIZONTAL_MASK}u, words.x >> ${Y_SHIFT}u & ${VERTICAL_MASK}u, words.x >> ${Z_SHIFT}u & ${HORIZONTAL_MASK}u);
+  vec3 along = unitAlong((axis + 2) % 3) * float(words.y >> ${ALONG_SHIFT}u & ${VERTICAL_MASK}u);
+  quad.origin = vec3(low) + (positive ? vec3(0.0) : along);
+  quad.edgeU = unitAlong((axis + 1) % 3) * float(words.y >> ${ACROSS_SHIFT}u & ${VERTICAL_MASK}u);
+  quad.edgeV = positive ? along : -along;
+  quad.color = BAND_COLORS[int(words.x >> ${BAND_SHIFT}u)] * FACE_LIGHTS[face];
+  int cellX = low.x - (axis == 0 && positive ? 1 : 0);
+  int cellZ = low.z - (axis == 2 && positive ? 1 : 0);
+  quad.holeBlock = (cellZ / ${HOLE_BLOCK_CELLS}) * ${HOLE_BLOCKS_ACROSS} + cellX / ${HOLE_BLOCK_CELLS};
+  return quad;
+}
+`
+  }
+}
+
+/** A cave quad's corners in cells, in the order it is drawn, and the hole block it lies in, read as the GPU reads it. */
+export function caveQuadAt(quads: Uint32Array, index: number): { corners: number[][]; holeBlock: number; band: number } {
+  const low = quads[index * CAVE_WORDS_PER_QUAD]
+  const high = quads[index * CAVE_WORDS_PER_QUAD + 1]
+  const face = (low >>> FACE_SHIFT) & FACE_MASK
+  const axis = face >> 1
+  const positive = (face & 1) === 0
+  const corner = [(low >>> X_SHIFT) & HORIZONTAL_MASK, (low >>> Y_SHIFT) & VERTICAL_MASK, (low >>> Z_SHIFT) & HORIZONTAL_MASK]
+  const across = [0, 0, 0]
+  const along = [0, 0, 0]
+  across[(axis + 1) % 3] = (high >>> ACROSS_SHIFT) & VERTICAL_MASK
+  along[(axis + 2) % 3] = (high >>> ALONG_SHIFT) & VERTICAL_MASK
+  const origin = positive ? corner : corner.map((value, at) => value + along[at])
+  const edgeV = positive ? along : along.map((value) => -value)
+  const corners = [origin, origin.map((value, at) => value + across[at]), origin.map((value, at) => value + across[at] + edgeV[at]), origin.map((value, at) => value + edgeV[at])]
+  const cellX = corner[0] - (axis === 0 && positive ? 1 : 0)
+  const cellZ = corner[2] - (axis === 2 && positive ? 1 : 0)
+  return { corners, holeBlock: holeBlockOf(cellX, cellZ), band: low >>> BAND_SHIFT }
 }
 
 /** Which band each spot of the tile holds, plus one, or nothing where no carved cell is drawn, and which faces it draws. */
@@ -111,13 +160,12 @@ function blockEdgeAfter(axis: number, start: number): number {
 
 // Slice by slice along the axis, the faces looking toward {@code sign} are laid out in a mask and merged greedily into
 // the widest rectangles of one band.
-function addMergedFaces(grid: CellGrid, axis: number, sign: 1 | -1, bandColors: number[], quads: QuadList): void {
+function addMergedFaces(grid: CellGrid, axis: number, sign: 1 | -1, bands: number[], quads: QuadList): void {
   const across = (axis + 1) % 3
   const along = (axis + 2) % 3
   const [acrossSize, alongSize] = [grid.size[across], grid.size[along]]
   const mask = new Uint8Array(acrossSize * alongSize)
   const position = [0, 0, 0]
-  const light = AXIS_LIGHTS[axis][sign === 1 ? 0 : 1]
   const face = faceOf(axis, sign)
   for (let slice = 0; slice < grid.size[axis]; slice++) {
     for (let i = 0; i < acrossSize; i++) {
@@ -141,7 +189,11 @@ function addMergedFaces(grid: CellGrid, axis: number, sign: 1 | -1, bandColors: 
         for (let row = i; row < i + height; row++) {
           mask.fill(0, row * alongSize + j, row * alongSize + j + width)
         }
-        quads.add(axis, sign, plane, [i, i + height], [j, j + width], bandColors[band - 1], light)
+        const corner = [0, 0, 0]
+        corner[axis] = plane
+        corner[across] = i
+        corner[along] = j
+        quads.add(corner, face, height, width, bands[band - 1])
         j += width
       }
     }
@@ -175,64 +227,30 @@ function rowsMatching(mask: Uint8Array, i: number, j: number, width: number, acr
   return height
 }
 
-/** Quads gathered into growing arrays. */
+/** Quads packed into a growing array of words. */
 class QuadList {
-  private positions = new Uint16Array(4096 * CORNERS_PER_QUAD * VALUES_PER_VERTEX)
-  private colors = new Uint8Array(4096 * CORNERS_PER_QUAD * VALUES_PER_VERTEX)
+  private packed = new Uint32Array(4096 * CAVE_WORDS_PER_QUAD)
   private count = 0
 
-  // The corners go around counter-clockwise seen from the side the face looks toward, so its front faces outward.
-  add(axis: number, sign: 1 | -1, plane: number, acrossSpan: [number, number], alongSpan: [number, number], color: number, light: number): void {
+  // A face lies at its lowest corner and runs {@code across} and {@code along} the two axes after its own.
+  add(corner: number[], face: number, across: number, along: number, band: number): void {
     this.growFor(this.count + 1)
-    const across = (axis + 1) % 3
-    const along = (axis + 2) % 3
-    const corners: [number, number][] = [
-      [acrossSpan[0], alongSpan[0]],
-      [acrossSpan[1], alongSpan[0]],
-      [acrossSpan[1], alongSpan[1]],
-      [acrossSpan[0], alongSpan[1]]
-    ]
-    if (sign === -1) {
-      corners.reverse()
-    }
-    const rgb = [((color >> 16) & 0xff) * light, ((color >> 8) & 0xff) * light, (color & 0xff) * light]
-    // A face on a cell's far side lies on the next cell's plane, but belongs to the hole block of its own cell.
-    const start = [0, 0, 0]
-    start[axis] = sign === 1 ? plane - 1 : plane
-    start[across] = acrossSpan[0]
-    start[along] = alongSpan[0]
-    const block = holeBlockOf(start[0], start[2])
-    for (let corner = 0; corner < CORNERS_PER_QUAD; corner++) {
-      const vertex = (this.count * CORNERS_PER_QUAD + corner) * VALUES_PER_VERTEX
-      this.positions[vertex + axis] = plane
-      this.positions[vertex + across] = corners[corner][0]
-      this.positions[vertex + along] = corners[corner][1]
-      this.positions[vertex + HOLE_BLOCK_VALUE] = block
-      this.colors.set(rgb, vertex)
-    }
+    const at = this.count * CAVE_WORDS_PER_QUAD
+    this.packed[at] = (corner[0] << X_SHIFT) | (corner[2] << Z_SHIFT) | (corner[1] << Y_SHIFT) | (face << FACE_SHIFT) | (band << BAND_SHIFT)
+    this.packed[at + 1] = (across << ACROSS_SHIFT) | (along << ALONG_SHIFT)
     this.count++
   }
 
-  faces(): CaveFaces {
-    const indices = new Uint32Array(this.count * INDICES_PER_QUAD)
-    for (let quad = 0; quad < this.count; quad++) {
-      const first = quad * CORNERS_PER_QUAD
-      indices.set([first, first + 1, first + 2, first, first + 2, first + 3], quad * INDICES_PER_QUAD)
-    }
-    const vertexValues = this.count * CORNERS_PER_QUAD * VALUES_PER_VERTEX
-    return { positions: this.positions.slice(0, vertexValues), colors: this.colors.slice(0, vertexValues), indices }
+  words(): Uint32Array {
+    return this.packed.slice(0, this.count * CAVE_WORDS_PER_QUAD)
   }
 
   private growFor(quads: number): void {
-    const needed = quads * CORNERS_PER_QUAD * VALUES_PER_VERTEX
-    if (needed <= this.positions.length) {
+    if (quads * CAVE_WORDS_PER_QUAD <= this.packed.length) {
       return
     }
-    const positions = new Uint16Array(this.positions.length * 2)
-    positions.set(this.positions)
-    this.positions = positions
-    const colors = new Uint8Array(this.colors.length * 2)
-    colors.set(this.colors)
-    this.colors = colors
+    const packed = new Uint32Array(this.packed.length * 2)
+    packed.set(this.packed)
+    this.packed = packed
   }
 }

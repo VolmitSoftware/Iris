@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { caveFaces, faceOf, HOLE_BLOCK_VALUE, holeMaskOf, VALUES_PER_VERTEX, type CaveCells } from './caveMesh'
+import { CAVE_WORDS_PER_QUAD, caveFaces, caveQuadAt, faceOf, holeMaskOf, type CaveCells } from './caveMesh'
 
 type Cell = [number, number, number, number]
 
@@ -15,11 +15,16 @@ function cellsOf(cells: Cell[], size: [number, number, number] = [4, 4, 4]): Cav
       return listed.has(beside.join(',')) ? faces : faces | (1 << faceOf(axis, sign))
     }, 0)
   )
-  return { blocks: Int32Array.from(cells.flat()), drawnFaces, size, bandColors: [0xff0000, 0x0000ff] }
+  return { blocks: Int32Array.from(cells.flat()), drawnFaces, size, bands: [0, 1] }
 }
 
 function quadCount(cells: CaveCells): number {
-  return caveFaces(cells).indices.length / 6
+  return caveFaces(cells).length / CAVE_WORDS_PER_QUAD
+}
+
+function quadsOf(cells: CaveCells): ReturnType<typeof caveQuadAt>[] {
+  const quads = caveFaces(cells)
+  return Array.from({ length: quads.length / CAVE_WORDS_PER_QUAD }, (_, index) => caveQuadAt(quads, index))
 }
 
 describe('caveFaces', () => {
@@ -44,20 +49,14 @@ describe('caveFaces', () => {
 
   it('splits faces at the edges of hole blocks, and marks each with its block', () => {
     const row = Array.from({ length: 16 }, (_, x): [number, number, number, number] => [x, 0, 0, 0])
-    const { positions, indices } = caveFaces(cellsOf(row, [16, 1, 1]))
-    expect(indices.length / 6).toBe(10)
-    const blocks = new Set<number>()
-    for (let vertex = 0; vertex < positions.length; vertex += VALUES_PER_VERTEX) {
-      blocks.add(positions[vertex + HOLE_BLOCK_VALUE])
-    }
-    expect([...blocks].sort()).toEqual([0, 1])
+    const quads = quadsOf(cellsOf(row, [16, 1, 1]))
+    expect(quads.length).toBe(10)
+    expect([...new Set(quads.map((quad) => quad.holeBlock))].sort()).toEqual([0, 1])
   })
 
   it('faces each side outward', () => {
-    const { positions, indices } = caveFaces(cellsOf([[1, 1, 1, 0]]))
-    for (let first = 0; first < indices.length; first += 6) {
-      const corner = (index: number): number[] => Array.from(positions.slice(indices[first + index] * VALUES_PER_VERTEX, indices[first + index] * VALUES_PER_VERTEX + 3))
-      const [a, b, c] = [corner(0), corner(1), corner(2)]
+    for (const { corners } of quadsOf(cellsOf([[1, 1, 1, 0]]))) {
+      const [a, b, c] = corners
       const ab = a.map((value, axis) => b[axis] - value)
       const ac = a.map((value, axis) => c[axis] - value)
       const normal = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]]
@@ -66,10 +65,21 @@ describe('caveFaces', () => {
     }
   })
 
+  it('covers the cell it is a side of', () => {
+    for (const { corners } of quadsOf(cellsOf([[2, 3, 1, 1]], [8, 8, 8]))) {
+      for (const corner of corners) {
+        corner.forEach((value, axis) => expect(value - [2, 3, 1][axis]).toBeOneOf([0, 1]))
+      }
+    }
+  })
+
+  it('keeps the band of its cells', () => {
+    expect(new Set(quadsOf(cellsOf([[0, 0, 0, 1]])).map((quad) => quad.band))).toEqual(new Set([1]))
+  })
+
   it('puts the far side of a cell in its own hole block', () => {
-    const { positions } = caveFaces(cellsOf([[7, 0, 0, 0]], [16, 1, 1]))
-    for (let vertex = 0; vertex < positions.length; vertex += VALUES_PER_VERTEX) {
-      expect(positions[vertex + HOLE_BLOCK_VALUE]).toBe(0)
+    for (const quad of quadsOf(cellsOf([[7, 0, 0, 0]], [16, 1, 1]))) {
+      expect(quad.holeBlock).toBe(0)
     }
   })
 })

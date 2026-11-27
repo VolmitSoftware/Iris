@@ -7,6 +7,6 @@ export interface CaveMeshRequest {
 
 self.onmessage = (event: MessageEvent<CaveMeshRequest>) => {
   const { id, cells } = event.data
-  const faces = caveFaces(cells)
-  self.postMessage({ id, faces }, { transfer: [faces.positions.buffer, faces.colors.buffer, faces.indices.buffer] })
+  const quads = caveFaces(cells)
+  self.postMessage({ id, quads }, { transfer: [quads.buffer] })
 }

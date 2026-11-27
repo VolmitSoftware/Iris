@@ -171,30 +171,30 @@ export function terrainQuadAt(quads: Uint32Array, quad: number): { corners: numb
 export const TERRAIN_QUAD_FORMAT: QuadFormat = {
   wordsPerQuad: TERRAIN_WORDS_PER_QUAD,
   readQuad: `
-vec3 unitAlong(int axis) {
-  return axis == 0 ? vec3(1.0, 0.0, 0.0) : axis == 1 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+fn unitAlong(axis: u32) -> vec3<f32> {
+  return select(select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 0.0), axis == 1u), vec3<f32>(1.0, 0.0, 0.0), axis == 0u);
 }
-vec3 rgbOf(uint packed) {
-  return vec3(float(packed >> 16u & 255u), float(packed >> 8u & 255u), float(packed & 255u)) / 255.0;
+fn rgbOf(packed: u32) -> vec3<f32> {
+  return vec3<f32>(f32((packed >> 16u) & 255u), f32((packed >> 8u) & 255u), f32(packed & 255u)) / 255.0;
 }
-vec3 rgbOf565(uint packed) {
-  return vec3(float(packed >> 11u & 31u) / 31.0, float(packed >> 5u & 63u) / 63.0, float(packed & 31u) / 31.0);
+fn rgbOf565(packed: u32) -> vec3<f32> {
+  return vec3<f32>(f32((packed >> 11u) & 31u) / 31.0, f32((packed >> 5u) & 63u) / 63.0, f32(packed & 31u) / 31.0);
 }
-Quad readQuad(uvec4 words, int corner) {
-  Quad quad;
-  int face = int(words.x >> ${FACE_SHIFT}u & 7u);
-  int axis = face >> 1;
-  bool positive = (face & 1) == 0;
-  vec3 low = vec3(float(words.x & ${ACROSS_MASK}u), float(words.y & ${HEIGHT_MASK}u), float(words.x >> ${ACROSS_BITS}u & ${ACROSS_MASK}u));
-  vec3 extent = vec3(float(words.z & ${ACROSS_MASK}u), float(words.y >> ${HEIGHT_BITS}u & ${HEIGHT_MASK}u), float(words.z >> ${ACROSS_BITS}u & ${ACROSS_MASK}u));
-  vec3 along = unitAlong((axis + 2) % 3) * extent;
-  quad.origin = low + (positive ? vec3(0.0) : along);
-  quad.edgeU = unitAlong((axis + 1) % 3) * extent;
-  quad.edgeV = positive ? along : -along;
-  vec3 bottom = rgbOf(words.w & ${RGB_MASK}u);
-  vec3 top = (words.x & ${ONE_COLOUR_BIT}u) != 0u ? bottom : rgbOf565((words.w >> ${TOP_SHIFT}u) << 8u | words.z >> ${TOP_SHIFT}u);
-  float cornerY = quad.origin.y + (corner == 1 || corner == 2 ? quad.edgeU.y : 0.0) + (corner >= 2 ? quad.edgeV.y : 0.0);
-  quad.color = cornerY > low.y ? top : bottom;
+fn readQuad(words: vec4<u32>, corner: u32) -> Quad {
+  var quad: Quad;
+  let face = (words.x >> ${FACE_SHIFT}u) & 7u;
+  let axis = face >> 1u;
+  let positive = (face & 1u) == 0u;
+  let low = vec3<f32>(f32(words.x & ${ACROSS_MASK}u), f32(words.y & ${HEIGHT_MASK}u), f32((words.x >> ${ACROSS_BITS}u) & ${ACROSS_MASK}u));
+  let extent = vec3<f32>(f32(words.z & ${ACROSS_MASK}u), f32((words.y >> ${HEIGHT_BITS}u) & ${HEIGHT_MASK}u), f32((words.z >> ${ACROSS_BITS}u) & ${ACROSS_MASK}u));
+  let along = unitAlong((axis + 2u) % 3u) * extent;
+  quad.origin = low + select(along, vec3<f32>(0.0), positive);
+  quad.edgeU = unitAlong((axis + 1u) % 3u) * extent;
+  quad.edgeV = select(-along, along, positive);
+  let bottom = rgbOf(words.w & ${RGB_MASK}u);
+  let top = select(rgbOf565(((words.w >> ${TOP_SHIFT}u) << 8u) | (words.z >> ${TOP_SHIFT}u)), bottom, (words.x & ${ONE_COLOUR_BIT}u) != 0u);
+  let cornerY = quad.origin.y + select(0.0, quad.edgeU.y, corner == 1u || corner == 2u) + select(0.0, quad.edgeV.y, corner >= 2u);
+  quad.color = select(bottom, top, cornerY > low.y);
   quad.holeBlock = -1;
   return quad;
 }

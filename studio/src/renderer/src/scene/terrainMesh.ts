@@ -1,4 +1,6 @@
-import { DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, ShaderChunk, type BufferGeometry, type Object3D } from 'three'
+import { DoubleSide, FrontSide, Group, InterpolationSamplingMode, InterpolationSamplingType, Mesh, MeshBasicMaterial, type BufferGeometry, type Material, type Object3D } from 'three'
+import { MeshBasicNodeMaterial } from 'three/webgpu'
+import { texture, uv, varying } from 'three/tsl'
 import type { BlockLook } from './blockLooks'
 import { groundFaces, waterFaces } from './columnFaces'
 import { ColumnField } from './columnField'
@@ -153,11 +155,11 @@ export function stayPut(object: Object3D): void {
 }
 
 const UNPICTURED = {}
-const sharedMaterials = new WeakMap<object, Map<GeometryKind, MeshBasicMaterial>>()
+const sharedMaterials = new WeakMap<object, Map<GeometryKind, Material>>()
 
 // Tiles of a kind are drawn alike, so they share their materials: a material of its own made every new tile set its
 // shader up anew, which took a frame's worth of time while the ground streamed in.
-function sharedMaterialOf(kind: GeometryKind, pictures: TerrainPictures | null): MeshBasicMaterial {
+function sharedMaterialOf(kind: GeometryKind, pictures: TerrainPictures | null): Material {
   const owner = pictures ?? UNPICTURED
   let byKind = sharedMaterials.get(owner)
   if (byKind === undefined) {
@@ -174,16 +176,14 @@ function sharedMaterialOf(kind: GeometryKind, pictures: TerrainPictures | null):
 
 // Cut-out parts are drawn where their pictures are not open, so the grass between its blades and the leaves between their
 // twigs show what lies behind.
-function materialOf(kind: GeometryKind, pictures: TerrainPictures | null): MeshBasicMaterial {
+function materialOf(kind: GeometryKind, pictures: TerrainPictures | null): Material {
   switch (kind) {
     case 'coloured':
       return new MeshBasicMaterial({ vertexColors: true, side: FrontSide })
     case 'textured':
-      return withPicturesReadInsideFaces(new MeshBasicMaterial({ vertexColors: true, side: FrontSide, map: pictures?.texture ?? null }))
+      return picturedMaterial(pictures, false)
     case 'cutOut':
-      return withPicturesReadInsideFaces(
-        new MeshBasicMaterial({ vertexColors: true, map: pictures?.texture ?? null, alphaMap: pictures?.cutouts ?? null, alphaTest: CUTOUT_ALPHA, side: FrontSide })
-      )
+      return picturedMaterial(pictures, true)
     case 'water':
       // One pass for both faces: a flat sheet gains nothing from three drawing its back and then its front, and each of
       // those passes set the shader up anew, on every tile of water every frame.
@@ -191,16 +191,19 @@ function materialOf(kind: GeometryKind, pictures: TerrainPictures | null): MeshB
   }
 }
 
-const PICTURE_COORDINATES = /varying vec2 (vMapUv|vAlphaMapUv);/g
-const CENTROID_COORDINATES = 'centroid varying vec2 $1;'
-
 // With antialiasing, a pixel only partly on a face is shaded at its centre, which can lie off the face, and the picture
 // is read past the face's edge. Far off, where a block face is a pixel or less, that is the picture beside it in the atlas,
 // and the ground and trees are speckled with other blocks' colours. Centroid coordinates are read where the face is.
-function withPicturesReadInsideFaces(material: MeshBasicMaterial): MeshBasicMaterial {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <uv_pars_vertex>', ShaderChunk.uv_pars_vertex.replace(PICTURE_COORDINATES, CENTROID_COORDINATES))
-    shader.fragmentShader = shader.fragmentShader.replace('#include <uv_pars_fragment>', ShaderChunk.uv_pars_fragment.replace(PICTURE_COORDINATES, CENTROID_COORDINATES))
+function picturedMaterial(pictures: TerrainPictures | null, cutOut: boolean): Material {
+  const material = new MeshBasicNodeMaterial({ vertexColors: true, side: FrontSide })
+  if (pictures === null) {
+    return material
+  }
+  const pictureUv = varying(uv(), 'pictureUv').setInterpolation(InterpolationSamplingType.PERSPECTIVE, InterpolationSamplingMode.CENTROID)
+  material.colorNode = texture(pictures.texture, pictureUv)
+  if (cutOut) {
+    material.opacityNode = texture(pictures.cutouts, pictureUv).g
+    material.alphaTest = CUTOUT_ALPHA
   }
   return material
 }

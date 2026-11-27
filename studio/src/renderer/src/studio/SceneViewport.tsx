@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { Box3, ColorManagement, LinearSRGBColorSpace, MOUSE, PerspectiveCamera, Ray, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three'
+import { Box3, ColorManagement, LinearSRGBColorSpace, MOUSE, PerspectiveCamera, Ray, Raycaster, Scene, Sphere, Vector2, Vector3, type Object3D } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { WebGPURenderer } from 'three/webgpu'
 import type { SightView } from '../scene/cameraSight'
+import { studioGpu } from '../scene/studioGpu'
 import { surfaceAlong } from '../scene/surfacePick'
 
 // Colours are worked out as Minecraft does, on the values a screen shows: a texture times its tint times the light
@@ -33,6 +35,7 @@ const MOVES_ON_DRAG = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.ROTATE, RIGHT: MOUSE.ROTA
 
 const LEFT_BUTTON = 0
 const RIGHT_BUTTON = 2
+const NO_WEBGPU_TEXT = '3D needs WebGPU, which this machine does not offer'
 
 function picks(event: PointerEvent): boolean {
   return event.button === LEFT_BUTTON && !event.shiftKey && !event.ctrlKey && !event.metaKey
@@ -208,9 +211,13 @@ interface CameraPose {
   bounds: Box3 | null
 }
 
-/** The renderer, camera and controls of one viewport. What it shows belongs to whoever built it, who frees it. */
+/**
+ * The renderer, camera and controls of one viewport. What it shows belongs to whoever built it, who frees it. The
+ * renderer comes once the GPU device does; until then the controls already follow the mouse and nothing is drawn.
+ */
 class Stage {
-  private readonly renderer = new WebGLRenderer({ antialias: true, alpha: true })
+  private renderer: WebGPURenderer | null = null
+  private disposed = false
   private readonly camera = new PerspectiveCamera(FIELD_OF_VIEW_DEGREES, 1, NEAREST_CLIP, 10_000)
   private readonly scene = new Scene()
   private readonly controls: OrbitControls
@@ -231,20 +238,15 @@ class Stage {
   constructor(private readonly host: HTMLDivElement) {
     // Nothing moves the scene itself; left to update, it would recompute every object's place each frame.
     this.scene.matrixAutoUpdate = false
-    this.renderer.outputColorSpace = LinearSRGBColorSpace
-    this.renderer.setPixelRatio(window.devicePixelRatio)
-    this.renderer.setClearAlpha(0)
-    this.renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
-    host.appendChild(this.renderer.domElement)
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement)
+    this.controls = new OrbitControls(this.camera, host)
     this.controls.zoomToCursor = true
     this.navigateAs(false)
-    this.renderer.domElement.addEventListener('pointerdown', (event) => {
+    host.addEventListener('pointerdown', (event) => {
       this.pressedAt = picks(event) ? { x: event.clientX, y: event.clientY } : null
       this.spotPressedAt = asksAboutSpot(event) ? { x: event.clientX, y: event.clientY } : null
       this.pivotOnSurfaceInMiddle()
     })
-    this.renderer.domElement.addEventListener('pointerup', (event) => {
+    host.addEventListener('pointerup', (event) => {
       this.pickIfClicked(event)
       this.askAboutSpotIfClicked(event)
     })
@@ -255,7 +257,37 @@ class Stage {
     })
     this.resizes = new ResizeObserver(() => this.stretchToHost())
     this.resizes.observe(host)
+    void this.startRenderer()
+  }
+
+  private async startRenderer(): Promise<void> {
+    let device: GPUDevice
+    try {
+      device = await studioGpu()
+    } catch {
+      this.showWithoutWebGpu()
+      return
+    }
+    const renderer = new WebGPURenderer({ device, antialias: true, alpha: true })
+    await renderer.init()
+    if (this.disposed) {
+      renderer.dispose()
+      return
+    }
+    renderer.outputColorSpace = LinearSRGBColorSpace
+    renderer.setPixelRatio(window.devicePixelRatio)
+    renderer.setClearAlpha(0)
+    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
+    this.host.appendChild(renderer.domElement)
+    this.renderer = renderer
     this.fitBufferToHost()
+  }
+
+  private showWithoutWebGpu(): void {
+    const note = document.createElement('div')
+    note.className = 'flex h-full items-center justify-center text-sm text-muted-foreground'
+    note.textContent = NO_WEBGPU_TEXT
+    this.host.appendChild(note)
   }
 
   show(content: ViewportContent | null): void {
@@ -389,7 +421,7 @@ class Stage {
     if (this.shown === null) {
       return null
     }
-    const bounds = this.renderer.domElement.getBoundingClientRect()
+    const bounds = this.host.getBoundingClientRect()
     const pointer = new Vector2(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1)
     const caster = new Raycaster()
     this.camera.updateMatrixWorld()
@@ -427,10 +459,10 @@ class Stage {
     this.resizes.disconnect()
     window.clearTimeout(this.bufferFitTimer)
     this.controls.dispose()
-    this.renderer.dispose()
-    // Chromium keeps only so many WebGL contexts, so a closed tab's goes now instead of whenever it is collected.
-    this.renderer.forceContextLoss()
-    this.renderer.domElement.remove()
+    this.disposed = true
+    this.renderer?.dispose()
+    this.renderer?.domElement.remove()
+    this.renderer = null
   }
 
   private stretchToHost(): void {
@@ -445,7 +477,7 @@ class Stage {
   private fitBufferToHost(): void {
     const width = this.host.clientWidth
     const height = this.host.clientHeight
-    if (width === 0 || height === 0) {
+    if (width === 0 || height === 0 || this.renderer === null) {
       return
     }
     this.renderer.setSize(width, height, false)
@@ -468,7 +500,7 @@ class Stage {
     this.frameRequested = true
     requestAnimationFrame(() => {
       this.frameRequested = false
-      this.renderer.render(this.scene, this.camera)
+      this.renderer?.render(this.scene, this.camera)
     })
   }
 }

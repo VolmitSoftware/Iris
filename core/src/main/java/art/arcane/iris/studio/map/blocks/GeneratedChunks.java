@@ -69,6 +69,9 @@ final class GeneratedChunks implements ColumnTops {
     private static final int BLOCKS_ACROSS = 1 << CHUNK_SHIFT;
     private static final int CHUNK_MASK = BLOCKS_ACROSS - 1;
     private static final int RINGED_ACROSS = BLOCKS_ACROSS + 2;
+    // Retracing serves a tile a block a pixel, the finest there is.
+    private static final double RETRACE_PRIORITY_STEP = 1D;
+    private static final BooleanSupplier NEVER_CANCELLED = () -> false;
     private static final int UNKNOWN_HEIGHT = Integer.MIN_VALUE;
     // A chunk's top is about 5 KB, and each block raised over its ground adds a height and a shared key. A view with
     // blocks out to the horizon holds tens of thousands of chunks.
@@ -238,23 +241,30 @@ final class GeneratedChunks implements ColumnTops {
         // A chunk traces the sky's open air within itself, so a hollow whose only way out crosses its edge, such as a
         // pit dug under an overhang, seems closed off. Each chunk such a hollow leads into is traced again from where the
         // open air beside it touches the hollow, until none is left; the hollows it opens can lead on into the next.
+        // A round traces its chunks side by side from what the chunks beside them held when it began.
         private void reachHollowsAcrossEdges(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
-            boolean anyReached = true;
-            for (int round = 0; anyReached && round < MOST_REACHING_ROUNDS; round++) {
-                anyReached = false;
+            for (int round = 0; round < MOST_REACHING_ROUNDS; round++) {
+                Long2ObjectMap<Int2ByteMap> seeds = new Long2ObjectOpenHashMap<>();
                 for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                     for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-                        anyReached |= retraceFromNeighbours(chunkX, chunkZ);
+                        Int2ByteMap reached = newlyReachedFromNeighbours(chunkX, chunkZ);
+                        if (reached != null) {
+                            seeds.put(keyOf(chunkX, chunkZ), reached);
+                        }
                     }
                 }
+                if (seeds.isEmpty()) {
+                    return;
+                }
+                retraceAll(seeds);
             }
         }
 
-        private boolean retraceFromNeighbours(int chunkX, int chunkZ) {
-            long key = keyOf(chunkX, chunkZ);
-            ChunkTop chunk = knownChunk(key);
+        // Null when the chunk was already traced from every cell its neighbours' open air reaches, at least as bright.
+        private Int2ByteMap newlyReachedFromNeighbours(int chunkX, int chunkZ) {
+            ChunkTop chunk = knownChunk(keyOf(chunkX, chunkZ));
             if (chunk == null) {
-                return false;
+                return null;
             }
             Int2ByteMap reached = new Int2ByteOpenHashMap();
             for (int side = ChunkBorders.NORTH; side <= ChunkBorders.EAST; side++) {
@@ -263,14 +273,38 @@ final class GeneratedChunks implements ColumnTops {
                     keepBrightest(reached, chunk.visible().borders().reachedFrom(beside.visible().borders(), side));
                 }
             }
-            if (reached.isEmpty()) {
-                return false;
+            if (isAlreadyTracedFrom(chunk, reached)) {
+                return null;
             }
             keepBrightest(reached, chunk.reachedBeside());
-            ChunkTop retraced = generateUnchecked(key, reached);
-            chunks.put(key, retraced);
-            tops.put(key, retraced);
+            return reached;
+        }
+
+        private static boolean isAlreadyTracedFrom(ChunkTop chunk, Int2ByteMap reached) {
+            Int2ByteMap traced = chunk.reachedBeside();
+            for (Int2ByteMap.Entry cell : reached.int2ByteEntrySet()) {
+                if (!traced.containsKey(cell.getIntKey()) || traced.get(cell.getIntKey()) < cell.getByteValue()) {
+                    return false;
+                }
+            }
             return true;
+        }
+
+        private void retraceAll(Long2ObjectMap<Int2ByteMap> seeds) {
+            List<Future<?>> retracing = new ArrayList<>(seeds.size());
+            for (Long2ObjectMap.Entry<Int2ByteMap> seed : seeds.long2ObjectEntrySet()) {
+                long key = seed.getLongKey();
+                ChunkTask task = new ChunkTask(() -> {
+                    ChunkTop retraced = generateUnchecked(key, seed.getValue());
+                    chunks.put(key, retraced);
+                    tops.put(key, retraced);
+                }, RETRACE_PRIORITY_STEP);
+                GENERATORS.execute(task);
+                retracing.add(task);
+            }
+            for (Future<?> task : retracing) {
+                awaitUnlessCancelled(task, NEVER_CANCELLED);
+            }
         }
 
         // A cell on a chunk's corner touches two chunks beside it, and takes the brighter light.

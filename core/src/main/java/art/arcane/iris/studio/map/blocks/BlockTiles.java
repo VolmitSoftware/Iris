@@ -17,9 +17,7 @@
  */
 package art.arcane.iris.studio.map.blocks;
 
-import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
@@ -28,7 +26,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 
@@ -37,7 +34,6 @@ import java.util.function.BooleanSupplier;
  * each tile is sampled on its caller's, its chunks on threads of their own.
  */
 public final class BlockTiles {
-    private static final Map<String, String> KEYS_PLAYERS_SEE = new ConcurrentHashMap<>();
     private final GeneratedChunks generated;
 
     public BlockTiles(Engine engine) {
@@ -153,14 +149,6 @@ public final class BlockTiles {
         };
     }
 
-    // A plugin's block is generated as itself but written as a vanilla state, which is what the studio can draw.
-    private static String keyPlayersSee(String key) {
-        return KEYS_PLAYERS_SEE.computeIfAbsent(key, known -> {
-            NativeBlockState state = B.getStateOrNull(known, false);
-            return state != null && state.isCustom() ? state.placementBaseState().key() : known;
-        });
-    }
-
     static void checkCancelled(BooleanSupplier cancelled) {
         if (cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) {
             throw new CancellationException("Map tile render cancelled");
@@ -182,7 +170,7 @@ public final class BlockTiles {
         }
 
         List<String> names() {
-            return names.stream().map(BlockTiles::keyPlayersSee).toList();
+            return List.copyOf(names);
         }
     }
 

@@ -86,8 +86,6 @@ final class GeneratedChunks implements ColumnTops {
     private static final int GENERATING_THREADS = Math.max(2, Runtime.getRuntime().availableProcessors() / 2);
     private static final long IDLE_THREAD_SECONDS = 30;
     private static final long CANCEL_CHECK_MILLIS = 250;
-    // A hollow winding back and forth across chunk edges takes a round a crossing; past this many the rest stays closed.
-    private static final int MOST_REACHING_ROUNDS = 8;
     private static final ThreadPoolExecutor GENERATORS = idleEndingThreads();
 
     private final Engine engine;
@@ -241,29 +239,26 @@ final class GeneratedChunks implements ColumnTops {
         // A chunk traces the sky's open air within itself, so a hollow whose only way out crosses its edge, such as a
         // pit dug under an overhang, seems closed off. Each chunk such a hollow leads into is traced again from where the
         // open air beside it touches the hollow, until none is left; the hollows it opens can lead on into the next.
-        // A round traces its chunks side by side from what the chunks beside them held when it began.
+        // Open air that crosses one edge reaches the hollow behind it; following it on from chunk to chunk would run
+        // through whole cave systems open to the sky, which show nothing from above. So a chunk is traced again once at
+        // most, side by side with the others, from what the chunks beside it held then.
         private void reachHollowsAcrossEdges(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
-            for (int round = 0; round < MOST_REACHING_ROUNDS; round++) {
-                Long2ObjectMap<Int2ByteMap> seeds = new Long2ObjectOpenHashMap<>();
-                for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
-                    for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-                        Int2ByteMap reached = newlyReachedFromNeighbours(chunkX, chunkZ);
-                        if (reached != null) {
-                            seeds.put(keyOf(chunkX, chunkZ), reached);
-                        }
+            Long2ObjectMap<Int2ByteMap> seeds = new Long2ObjectOpenHashMap<>();
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+                    Int2ByteMap reached = reachedFromNeighbours(chunkX, chunkZ);
+                    if (reached != null) {
+                        seeds.put(keyOf(chunkX, chunkZ), reached);
                     }
                 }
-                if (seeds.isEmpty()) {
-                    return;
-                }
-                retraceAll(seeds);
             }
+            retraceAll(seeds);
         }
 
-        // Null when the chunk was already traced from every cell its neighbours' open air reaches, at least as bright.
-        private Int2ByteMap newlyReachedFromNeighbours(int chunkX, int chunkZ) {
+        // Null when the chunk was traced again already, or the open air beside it reaches none of its cells.
+        private Int2ByteMap reachedFromNeighbours(int chunkX, int chunkZ) {
             ChunkTop chunk = knownChunk(keyOf(chunkX, chunkZ));
-            if (chunk == null) {
+            if (chunk == null || !chunk.reachedBeside().isEmpty()) {
                 return null;
             }
             Int2ByteMap reached = new Int2ByteOpenHashMap();
@@ -273,21 +268,7 @@ final class GeneratedChunks implements ColumnTops {
                     keepBrightest(reached, chunk.visible().borders().reachedFrom(beside.visible().borders(), side));
                 }
             }
-            if (isAlreadyTracedFrom(chunk, reached)) {
-                return null;
-            }
-            keepBrightest(reached, chunk.reachedBeside());
-            return reached;
-        }
-
-        private static boolean isAlreadyTracedFrom(ChunkTop chunk, Int2ByteMap reached) {
-            Int2ByteMap traced = chunk.reachedBeside();
-            for (Int2ByteMap.Entry cell : reached.int2ByteEntrySet()) {
-                if (!traced.containsKey(cell.getIntKey()) || traced.get(cell.getIntKey()) < cell.getByteValue()) {
-                    return false;
-                }
-            }
-            return true;
+            return reached.isEmpty() ? null : reached;
         }
 
         private void retraceAll(Long2ObjectMap<Int2ByteMap> seeds) {

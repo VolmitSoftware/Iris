@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1024" height="1024">
+  <defs>
+    <linearGradient id="hexagon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c08b"/>
+      <stop offset="1" stop-color="#2b8bc2"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="23" height="23" rx="5" fill="#1e1f22"/>
+  <g transform="translate(2.4 2.4) scale(0.8)">
+    <path d="M12 5 18.06 8.5V15.5L12 19 5.94 15.5V8.5Z" fill="url(#hexagon)"/>
+    <path d="M12.2 2.57 3.94 7.35V10.2" fill="none" stroke="#dfe1e5" stroke-width="2.2" stroke-linejoin="miter"/>
+    <path d="M11.8 21.43 20.06 16.65V13.8" fill="none" stroke="#dfe1e5" stroke-width="2.2" stroke-linejoin="miter"/>
+  </g>
+</svg>

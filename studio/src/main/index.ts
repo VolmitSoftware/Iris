@@ -124,14 +124,19 @@ function aboutInfo(): AboutInfo {
   return { version: app.getVersion(), electron: process.versions.electron, chromium: process.versions.chrome }
 }
 
+/** An AppImage runs from a mount that goes away once this process exits, so the restart starts the AppImage file itself. */
+function relaunchWith(args: string[]): void {
+  app.relaunch({ execPath: process.env.APPIMAGE, args })
+}
+
 function restartOnGpu(dedicated: boolean): void {
   const args = process.argv.slice(1)
   if (dedicated && dedicatedGpu !== null) {
     showOnlyVulkanDriver(process.env, dedicatedGpu)
-    app.relaunch({ args: withDedicatedGpuSwitches(args) })
+    relaunchWith(withDedicatedGpuSwitches(args))
   } else {
     showEveryVulkanDriver(process.env)
-    app.relaunch({ args: withoutDedicatedGpuSwitches(args) })
+    relaunchWith(withoutDedicatedGpuSwitches(args))
   }
   app.exit(0)
 }

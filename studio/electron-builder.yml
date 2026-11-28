@@ -1,0 +1,30 @@
+appId: art.arcane.iris.studio
+productName: Iris Studio
+artifactName: iris-studio-${version}-${arch}.${ext}
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+  - "!node_modules/**"
+protocols:
+  - name: Iris Studio
+    schemes:
+      - iris-studio
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Development
+  maintainer: Volmit Software
+  executableName: iris-studio
+  syncDesktopName: true
+mac:
+  target: dmg
+  category: public.app-category.developer-tools
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

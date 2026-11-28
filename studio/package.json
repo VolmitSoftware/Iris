@@ -3,6 +3,9 @@
   "productName": "Iris Studio",
   "version": "0.1.0",
   "description": "The studio app for Iris worlds: maps, objects and editors, connected to a running server",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/VolmitSoftware/Iris",
+  "desktopName": "iris-studio.desktop",
   "private": true,
   "type": "module",
   "main": "out/main/index.js",
@@ -11,7 +14,9 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package": "electron-vite build && electron-builder --publish never",
+    "package:linux": "electron-vite build && electron-builder --linux --publish never"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.4",
@@ -21,6 +26,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.2.1",
     "electron": "^45.2.3",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "tailwindcss": "^4.3.4",
     "typescript": "^7.0.2",

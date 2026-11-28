@@ -49,7 +49,7 @@ public class MantleCarvingComponentBoundaryRadiusTest {
         ChunkContext context = mock(ChunkContext.class);
         when(context.getComplex()).thenReturn(complex);
 
-        int[] heights = MantleCarvingComponent.prepareChunkSurfaceHeights(2, -3, context, new int[256]);
+        int[] heights = MantleCarvingComponent.prepareChunkSurfaceHeights(2, -3, complex, new int[256]);
 
         for (int height : heights) {
             assertEquals(70, height);

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.cave.field.CngNoiseFactory;
@@ -148,7 +149,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 scratch.caveCeilingField, scratch.caveCeilings) ? scratch.caveCeilings : null;
         ListedCaveCarving carving = caveCarving();
         PrecisionStopwatch resolveStopwatch = PrecisionStopwatch.start();
-        CaveListing listing = carving.list(new EngineCaveTerrain(engine, complex, scratch.resolverState), x, z);
+        CaveListing listing = carving.list(new EngineCaveTerrain(engine, complex, IrisDimensionCarvingResolver.threadState(engine)), x, z);
         engine.getMetrics().getCarveResolve().put(resolveStopwatch.getMilliseconds());
         carveListing(carving, listing, writer, x, z, complex, chunkSurfaceHeights, caveCeilings, scratch);
         rasterizeSubterrain(writer, x, z, complex, caveCeilings);
@@ -167,7 +168,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         }
         ChunkScratch scratch = new ChunkScratch();
         ListedCaveCarving carving = caveCarving();
-        CaveListing listing = carving.list(new EngineCaveTerrain(getEngineMantle().getEngine(), complex, scratch.resolverState), chunkX, chunkZ);
+        CaveListing listing = carving.list(new EngineCaveTerrain(getEngineMantle().getEngine(), complex, IrisDimensionCarvingResolver.threadState(getEngineMantle().getEngine())), chunkX, chunkZ);
         if (listing.isEmpty()) {
             return;
         }
@@ -291,7 +292,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         IrisData data = engine.getData();
         CaveWorld world = new CaveWorld(engine.getWorld().minHeight(), engine.getHeight(), engine.getSeedManager().getCarve(),
                 dimension.getFluidHeight(), dimension.getCaveLavaHeight());
-        return new ListedCaveCarving(dimension.getCaves(), onlyDimensionListsCaves(dimension, data), world, new CngNoiseFactory(data),
+        return new ListedCaveCarving(dimension.getCaves(), onlyDimensionListsCaves(dimension, data), world, new CngNoiseFactory(PackRuntime.of(engine, data)),
                 key -> data.getCaveLoader().load(key), key -> data.getBiomeLoader().load(key) != null, CAVE_PROBLEMS);
     }
 
@@ -425,7 +426,6 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         private final double[][] neighbourHeights = new double[NEIGHBOURS][CHUNK_AREA];
         private final Object[][] neighbourObjects = new Object[NEIGHBOURS][CHUNK_AREA];
         private final long[][] neighbourSubmerged = new long[NEIGHBOURS][4];
-        private final IrisDimensionCarvingResolver.State resolverState = new IrisDimensionCarvingResolver.State();
         private boolean inUse;
 
         private void release() {

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.cave;
 
+import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.field.CaveCarver;
 import art.arcane.iris.generation.cave.field.CavePart;
 import art.arcane.iris.generation.cave.field.CngNoiseFactory;
@@ -66,7 +67,7 @@ public final class CaveSceneView implements SceneView {
         int surfaceY = Math.min(engine.getHeight() - 1, engine.getDimension().getFluidHeight() + SURFACE_ABOVE_SEA_BLOCKS);
         HeightSpan span = HeightSpan.of(cave, engine.getMinHeight(), surfaceY);
         long seed = CaveCarver.seedOf(engine.getSeedManager().getCarve(), request.key());
-        CaveCarver carver = new CaveCarver(cave, new CngNoiseFactory(engine.getData()), seed, engine.getMinHeight(), engine.getHeight());
+        CaveCarver carver = new CaveCarver(cave, new CngNoiseFactory(PackRuntime.of(engine)), seed, engine.getMinHeight(), engine.getHeight());
         int originX = Math.floorMod(request.variant(), VARIANTS) * VARIANT_SPACING_BLOCKS;
         CarvedSpace carved = new CarvedSpace(request.size(), span);
         carveSquare(carver, originX, surfaceY, carved);

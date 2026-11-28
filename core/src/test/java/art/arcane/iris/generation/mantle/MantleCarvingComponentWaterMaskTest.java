@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.cave.IrisCave;
@@ -90,6 +91,7 @@ public class MantleCarvingComponentWaterMaskTest {
         when(caves.load("halls")).thenReturn(TestSettings.of(IrisCave.class, HALLS));
         when(data.getCaveLoader()).thenReturn(caves);
         when(engine.getData()).thenReturn(data);
+        when(engine.getPackRuntime()).thenReturn(PackRuntime.forEngine(engine, data));
         hydrology = mock(HydrologyRuntime.class);
         when(hydrology.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
         complex = mock(IrisComplex.class);

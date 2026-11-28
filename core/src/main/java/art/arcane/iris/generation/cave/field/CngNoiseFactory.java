@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.cave.field;
 
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
-import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 
@@ -27,25 +27,25 @@ import java.util.function.Supplier;
 
 /**
  * Noise of cave fields from Iris's own generators: a style builds the same {@link CNG} the rest of Iris builds from it,
- * seeded from an {@link RNG} of the seed. The pack's data resolves expressions and image maps; without it only plain styles work.
+ * seeded from an {@link RNG} of the seed. The pack runtime resolves expressions and image maps; without a pack only plain styles work.
  */
 public final class CngNoiseFactory implements NoiseFactory {
     private static final double NO_EXTRA_SCALE = 1D;
 
-    private final IrisData data;
+    private final PackRuntime runtime;
 
-    public CngNoiseFactory(IrisData data) {
-        this.data = data;
+    public CngNoiseFactory(PackRuntime runtime) {
+        this.runtime = runtime;
     }
 
     /** Noise with no pack behind it: the plain styles, but no expressions and no image maps. */
     public static CngNoiseFactory standalone() {
-        return new CngNoiseFactory(null);
+        return new CngNoiseFactory(PackRuntime.standalone(null));
     }
 
     @Override
     public NoiseSampler sampler(IrisGeneratorStyle style, long seed) {
-        return new CngSampler(style.create(new RNG(seed), data), () -> style.createNoCache(new RNG(seed), data), NO_EXTRA_SCALE);
+        return new CngSampler(style.create(new RNG(seed), runtime), () -> style.createNoCache(new RNG(seed), runtime), NO_EXTRA_SCALE);
     }
 
     /**

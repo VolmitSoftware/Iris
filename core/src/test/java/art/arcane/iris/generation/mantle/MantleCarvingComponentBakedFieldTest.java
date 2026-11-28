@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.bake.BakePlane;
 import art.arcane.iris.generation.bake.ChunkBakeCache;
 import art.arcane.iris.generation.bake.PlaneSource;
@@ -147,6 +148,7 @@ public class MantleCarvingComponentBakedFieldTest {
         when(engine.getSeedManager()).thenReturn(seeds);
         IrisData data = data(regionLists);
         when(engine.getData()).thenReturn(data);
+        when(engine.getPackRuntime()).thenReturn(PackRuntime.forEngine(engine, data));
         HydrologyRuntime hydrology = FakeHydrology.disabled();
         IrisComplex complex = mock(IrisComplex.class);
         when(complex.allowsMantleChunkWrite(anyInt(), anyInt())).thenReturn(true);

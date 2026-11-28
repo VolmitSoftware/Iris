@@ -81,6 +81,8 @@ import java.util.function.BooleanSupplier;
  */
 public final class StudioBridge implements AutoCloseable {
     private static final String API = "/v1/";
+    /** The version of this API, sent with the world; it goes up only for a change that breaks apps built for the one before. */
+    public static final int PROTOCOL = 1;
     private static final int TOKEN_BYTES = 24;
     private static final int DEFAULT_TILE_SIZE = 128;
     private static final int LARGEST_TILE_SIZE = 512;
@@ -314,6 +316,7 @@ public final class StudioBridge implements AutoCloseable {
     private WorldInfo worldInfo(StudioWorld.Session session) {
         Engine engine = session.engine();
         return new WorldInfo(
+                PROTOCOL,
                 world.name(),
                 engine.getDimension().getLoadKey(),
                 engine.getDimension().getName(),
@@ -863,7 +866,7 @@ public final class StudioBridge implements AutoCloseable {
     }
 
     /** @param seed as text, as JavaScript numbers cannot hold every long */
-    private record WorldInfo(String world, String dimension, String dimensionName, int packVersion, String seed, int minY, int height,
+    private record WorldInfo(int protocol, String world, String dimension, String dimensionName, int packVersion, String seed, int minY, int height,
                              int fluidHeight, int tileSize, boolean hasPlayers, boolean hydrology, List<ViewInfo> views) {
     }
 

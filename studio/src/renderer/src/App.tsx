@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { parseStudioLink, type BridgeConnection } from '../../shared/bridge'
 import { BridgeClient } from './bridge/BridgeClient'
+import { protocolProblem } from './bridge/protocol'
 import type { WorldInfo } from './bridge/types'
 import { ConnectScreen } from './studio/ConnectScreen'
 import { MapStudio } from './studio/MapStudio'
@@ -10,6 +11,16 @@ import { shortcutStore } from './studio/useBindings'
 interface Session {
   client: BridgeClient
   world: WorldInfo
+}
+
+/** The session with the client's world, once the studio knows it speaks the server's protocol. */
+async function openSession(client: BridgeClient): Promise<Session> {
+  const world = await client.world()
+  const problem = protocolProblem(world.protocol)
+  if (problem !== null) {
+    throw new Error(problem)
+  }
+  return { client, world }
 }
 
 /** The studio: a connect screen until a bridge answers, then the map of its world. */
@@ -24,7 +35,7 @@ export function App(): React.JSX.Element {
     setError(null)
     const client = new BridgeClient(connection)
     try {
-      setSession({ client, world: await client.world() })
+      setSession(await openSession(client))
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
     } finally {
@@ -33,8 +44,7 @@ export function App(): React.JSX.Element {
   }, [])
 
   const openPack = useCallback(async (client: BridgeClient, packKey: string) => {
-    const opened = new BridgeClient(await client.openPack(packKey))
-    setSession({ client: opened, world: await opened.world() })
+    setSession(await openSession(new BridgeClient(await client.openPack(packKey))))
   }, [])
 
   const connectLink = useCallback(

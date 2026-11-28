@@ -310,6 +310,8 @@ export interface StudioPack {
 }
 
 export interface WorldInfo {
+  /** The bridge protocol the server speaks; absent from a server from before protocols were numbered. */
+  protocol?: number
   world: string
   dimension: string
   dimensionName: string

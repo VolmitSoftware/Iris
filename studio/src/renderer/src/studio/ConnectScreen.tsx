@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { BridgeConnection, LocalBridge, PairedServer } from '../../../shared/bridge'
 import { Glyph } from './Glyph'
+import { SettingsDialog } from './SettingsDialog'
+import type { Theme } from './theme'
 
 const BRIDGE_POLL_MILLIS = 2000
 /** Paired servers are asked over the network, so less often than the files on this machine are read. */
@@ -15,6 +17,7 @@ interface ConnectScreenProps {
   pairings: number
   onConnect(connection: BridgeConnection): void
   onLink(link: string): void
+  theme: Theme
 }
 
 /** A paired server's studio worlds, or why they could not be listed. */
@@ -26,16 +29,22 @@ interface ServerWorlds {
 
 /**
  * Lists the worlds servers on this machine and paired servers opened to the studio, and takes a pasted link or
- * pairing code for any other. A single world on this machine is opened right away, once.
+ * pairing code for any other. A single world on this machine is opened right away, once. The settings open here
+ * too, as a studio too old for the server can only be updated before it connects.
  */
-export function ConnectScreen({ connecting, error, pairings, onConnect, onLink }: ConnectScreenProps): React.JSX.Element {
+export function ConnectScreen({ connecting, error, pairings, onConnect, onLink, theme }: ConnectScreenProps): React.JSX.Element {
   const bridges = useLocalBridges(onConnect)
   const [servers, forget] = usePairedServers(pairings)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [link, setLink] = useState('')
   const nothingFound = bridges.length === 0 && servers.length === 0
 
   return (
-    <div className="flex h-full items-center justify-center">
+    <div className="relative flex h-full items-center justify-center">
+      <Button variant="ghost" size="icon" className="absolute top-1.5 right-1.5" title="Settings" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+        <Glyph glyph="settings" large />
+      </Button>
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} views={[]} theme={theme} />
       <div className="w-[440px] rounded-lg bg-card p-6">
         <h1 className="text-[15px] font-semibold">Open a world</h1>
         <p className="mt-1 text-secondary-text">

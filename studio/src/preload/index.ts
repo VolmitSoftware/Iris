@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { RemoteResult, StoredShortcuts, StudioHost, ThemeChoice, UiScale } from '../shared/bridge'
+import type { UpdateSettings, UpdateStatus } from '../shared/updates'
 
 const host: StudioHost = {
   listBridges: () => ipcRenderer.invoke('studio:list-bridges'),
@@ -24,7 +25,18 @@ const host: StudioHost = {
   remoteWorlds: (serverId) => ipcRenderer.invoke('studio:remote-worlds', serverId),
   remoteFetch: (serverId, world, endpoint, method, body, requestId) => ipcRenderer.invoke('studio:remote-fetch', serverId, world, endpoint, method, body, requestId),
   remoteCancel: (requestId) => ipcRenderer.send('studio:remote-cancel', requestId),
-  remoteListen
+  remoteListen,
+  updateSettings: () => ipcRenderer.invoke('studio:update-settings'),
+  setUpdateSettings: (settings: UpdateSettings) => ipcRenderer.send('studio:set-update-settings', settings),
+  updateStatus: () => ipcRenderer.invoke('studio:current-update-status'),
+  onUpdateStatus: (listener) => {
+    const forward = (_event: IpcRendererEvent, status: UpdateStatus): void => listener(status)
+    ipcRenderer.on('studio:update-status', forward)
+    return () => ipcRenderer.removeListener('studio:update-status', forward)
+  },
+  checkForUpdates: () => ipcRenderer.send('studio:check-for-updates'),
+  downloadUpdate: () => ipcRenderer.send('studio:download-update'),
+  installUpdate: () => ipcRenderer.send('studio:install-update')
 }
 
 interface EarlyEvent {

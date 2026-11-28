@@ -1,3 +1,5 @@
+import type { UpdateSettings, UpdateStatus } from './updates'
+
 /** A bridge a server on this machine opened, as its connection file or a studio link describes it. */
 export interface LocalBridge {
   kind: 'local'
@@ -91,6 +93,15 @@ export interface StudioHost {
   remoteCancel(requestId: number): void
   /** Streams the world's events until the returned stop is called; {@code onClosed} runs when the server ends them. */
   remoteListen(serverId: string, world: string, onEvent: (name: string, data: unknown) => void, onClosed: () => void): Promise<RemoteResult<() => void>>
+  updateSettings(): Promise<UpdateSettings>
+  /** Saves the settings and points the updater at them, checking at once when the remote or channel changed. */
+  setUpdateSettings(settings: UpdateSettings): void
+  updateStatus(): Promise<UpdateStatus>
+  onUpdateStatus(listener: (status: UpdateStatus) => void): () => void
+  checkForUpdates(): void
+  downloadUpdate(): void
+  /** Quits, installs the downloaded update and starts the new version. */
+  installUpdate(): void
 }
 
 const LINK_PROTOCOL = 'iris-studio:'

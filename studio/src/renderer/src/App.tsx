@@ -95,7 +95,7 @@ export function App(): React.JSX.Element {
   }, [connectLink])
 
   if (session === null) {
-    return <ConnectScreen connecting={connecting} error={error} pairings={pairings} onConnect={connect} onLink={connectLink} />
+    return <ConnectScreen connecting={connecting} error={error} pairings={pairings} onConnect={connect} onLink={connectLink} theme={theme} />
   }
   return (
     <MapStudio

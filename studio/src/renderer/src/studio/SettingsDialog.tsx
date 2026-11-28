@@ -1,17 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Info, Keyboard, MonitorCog, Palette } from 'lucide-react'
+import { CloudDownload, Info, Keyboard, MonitorCog, Palette } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { UI_SCALES, type AboutInfo, type GraphicsInfo, type ThemeChoice, type UiScale } from '../../../shared/bridge'
 import type { ViewInfo } from '../bridge/types'
 import intellijNotice from '../icons/intellij/NOTICE.txt?raw'
 import { KeymapPage } from './KeymapSettings'
-import { SettingGroup, SettingRow, SettingsPage } from './SettingsLayout'
+import { Choice, SettingGroup, SettingRow, SettingsPage } from './SettingsLayout'
 import type { Theme } from './theme'
+import { UpdatesPage } from './UpdateSettings'
 
-type PageId = 'appearance' | 'keymap' | 'graphics' | 'about'
+type PageId = 'appearance' | 'keymap' | 'graphics' | 'updates' | 'about'
 
 interface PageLink {
   id: PageId
@@ -22,7 +22,8 @@ interface PageLink {
 const STUDIO_PAGES: PageLink[] = [
   { id: 'appearance', label: 'Appearance', icon: <Palette /> },
   { id: 'keymap', label: 'Keymap', icon: <Keyboard /> },
-  { id: 'graphics', label: 'Graphics', icon: <MonitorCog /> }
+  { id: 'graphics', label: 'Graphics', icon: <MonitorCog /> },
+  { id: 'updates', label: 'Updates', icon: <CloudDownload /> }
 ]
 const ABOUT_PAGE: PageLink = { id: 'about', label: 'About', icon: <Info /> }
 
@@ -36,7 +37,8 @@ interface SettingsDialogProps {
   onOpenChange(open: boolean): void
   views: ViewInfo[]
   theme: Theme
-  onResetLayout(): void
+  /** Left out where no tool windows are open, such as the connect screen. */
+  onResetLayout?(): void
 }
 
 /** The studio's own settings, a page each, saved as they change. */
@@ -62,6 +64,7 @@ export function SettingsDialog({ open, onOpenChange, views, theme, onResetLayout
         {page === 'appearance' && <AppearancePage theme={theme} onResetLayout={onResetLayout} />}
         {page === 'keymap' && <KeymapPage views={views} />}
         {page === 'graphics' && <GraphicsPage />}
+        {page === 'updates' && <UpdatesPage />}
         {page === 'about' && <AboutPage />}
       </DialogContent>
     </Dialog>
@@ -84,7 +87,7 @@ function PageButton({ link, chosen, onChoose }: { link: PageLink; chosen: boolea
   )
 }
 
-function AppearancePage({ theme, onResetLayout }: { theme: Theme; onResetLayout(): void }): React.JSX.Element {
+function AppearancePage({ theme, onResetLayout }: { theme: Theme; onResetLayout?(): void }): React.JSX.Element {
   const [scale, chooseScale] = useUiScale()
   return (
     <SettingsPage title="Appearance" description="How the studio looks.">
@@ -95,11 +98,13 @@ function AppearancePage({ theme, onResetLayout }: { theme: Theme; onResetLayout(
         <SettingRow label="UI scale" detail="The size of text and controls">
           {scale !== null && <Choice value={scale} options={[...UI_SCALES]} label={(choice) => `${Math.round(choice * PERCENT)}%`} onChange={chooseScale} />}
         </SettingRow>
-        <SettingRow label="Tool windows" detail="Puts every tool window back where it started">
-          <Button variant="outline" size="sm" onClick={onResetLayout}>
-            Reset layout
-          </Button>
-        </SettingRow>
+        {onResetLayout !== undefined && (
+          <SettingRow label="Tool windows" detail="Puts every tool window back where it started">
+            <Button variant="outline" size="sm" onClick={onResetLayout}>
+              Reset layout
+            </Button>
+          </SettingRow>
+        )}
       </SettingGroup>
     </SettingsPage>
   )
@@ -115,37 +120,6 @@ function useUiScale(): [UiScale | null, (scale: UiScale) => void] {
     window.studio.setUiScale(next)
   }
   return [scale, choose]
-}
-
-interface ChoiceProps<T> {
-  value: T
-  options: T[]
-  label(option: T): string
-  onChange(option: T): void
-}
-
-/** One of a few options, as segments with the chosen one filled. */
-function Choice<T extends string | number>({ value, options, label, onChange }: ChoiceProps<T>): React.JSX.Element {
-  return (
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      className="w-64"
-      value={String(value)}
-      onValueChange={(chosen) => {
-        const option = options.find((candidate) => String(candidate) === chosen)
-        if (option !== undefined) {
-          onChange(option)
-        }
-      }}
-    >
-      {options.map((option) => (
-        <ToggleGroupItem key={String(option)} value={String(option)}>
-          {label(option)}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  )
 }
 
 function GraphicsPage(): React.JSX.Element {

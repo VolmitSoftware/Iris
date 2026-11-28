@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 interface SettingsPageProps {
   title: string
@@ -40,7 +41,7 @@ export function SettingGroup({ title, children }: { title?: string; children: Re
 
 interface SettingRowProps {
   label: string
-  detail?: string
+  detail?: ReactNode
   children: ReactNode
 }
 
@@ -54,5 +55,36 @@ export function SettingRow({ label, detail, children }: SettingRowProps): React.
       </div>
       <div className="flex shrink-0 items-center">{children}</div>
     </div>
+  )
+}
+
+interface ChoiceProps<T> {
+  value: T
+  options: readonly T[]
+  label(option: T): string
+  onChange(option: T): void
+}
+
+/** One of a few options, as segments with the chosen one filled. */
+export function Choice<T extends string | number>({ value, options, label, onChange }: ChoiceProps<T>): React.JSX.Element {
+  return (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      className="w-64"
+      value={String(value)}
+      onValueChange={(chosen) => {
+        const option = options.find((candidate) => String(candidate) === chosen)
+        if (option !== undefined) {
+          onChange(option)
+        }
+      }}
+    >
+      {options.map((option) => (
+        <ToggleGroupItem key={String(option)} value={String(option)}>
+          {label(option)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }

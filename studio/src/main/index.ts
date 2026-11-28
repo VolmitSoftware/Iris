@@ -7,6 +7,8 @@ import { DEFAULT_UI_SCALE, isUiScale, type AboutInfo, type GraphicsInfo, type Lo
 import { dedicatedGpuDriver, LINUX_VULKAN_SWITCHES, runsOnX11, showEveryVulkanDriver, showOnlyVulkanDriver, withX11 } from './dedicatedGpu'
 import { PairedServerStore } from './remote/pairedServerStore'
 import { RemoteStudio } from './remote/remoteStudio'
+import { readUpdateSettings, type UpdateStatus } from '../shared/updates'
+import { StudioUpdater } from './updates'
 
 const CONNECTION_FOLDER = join(homedir(), '.iris', 'studio', 'bridges')
 const SETTINGS_FILE = 'studio.json'
@@ -14,6 +16,7 @@ const PAIRED_SERVERS_FILE = 'paired-servers.json'
 const SHORTCUTS_KEY = 'shortcuts'
 const DEDICATED_GPU_KEY = 'dedicatedGpu'
 const UI_SCALE_KEY = 'uiScale'
+const UPDATES_KEY = 'updates'
 const SETTINGS_INDENT = 2
 const LINK_PREFIX = 'iris-studio://'
 /** Where a server that starts the studio hands it the link, out of sight of other users, unlike the command line. */
@@ -26,6 +29,7 @@ let window: BrowserWindow | null = null
 let pendingLink: string | null = findLink(process.argv) ?? linkFrom(process.env[LINK_VARIABLE])
 const dedicatedGpu = dedicatedGpuDriver()
 const drawsOnDedicatedGpu = dedicatedGpu !== null && choosesDedicatedGpu()
+const updater = new StudioUpdater((status: UpdateStatus) => window?.webContents.send('studio:update-status', status))
 
 function findLink(argv: string[]): string | null {
   return argv.find((argument) => argument.startsWith(LINK_PREFIX)) ?? null
@@ -164,6 +168,12 @@ async function useDedicatedGpu(dedicated: boolean): Promise<void> {
   app.exit(0)
 }
 
+async function setUpdateSettings(settings: unknown): Promise<void> {
+  const valid = readUpdateSettings(settings)
+  await saveSetting(UPDATES_KEY, valid)
+  updater.apply(valid)
+}
+
 function graphicsInfo(): GraphicsInfo {
   return { canUseDedicatedGpu: dedicatedGpu !== null, usesDedicatedGpu: drawsOnDedicatedGpu }
 }
@@ -257,7 +267,16 @@ if (isLinux && !runsOnX11(process.argv)) {
   ipcMain.handle('studio:about', aboutInfo)
   ipcMain.on('studio:copy-text', (_event, text: string) => clipboard.writeText(text))
   new RemoteStudio(new PairedServerStore(join(app.getPath('userData'), PAIRED_SERVERS_FILE)), () => window?.webContents ?? null).register(ipcMain)
+  ipcMain.handle('studio:update-settings', async () => readUpdateSettings((await readSettings())[UPDATES_KEY]))
+  ipcMain.on('studio:set-update-settings', (_event, settings: unknown) => void setUpdateSettings(settings))
+  ipcMain.handle('studio:current-update-status', () => updater.currentStatus())
+  ipcMain.on('studio:check-for-updates', () => updater.check())
+  ipcMain.on('studio:download-update', () => updater.download())
+  ipcMain.on('studio:install-update', () => updater.install())
 
-  void app.whenReady().then(createWindow)
+  void app.whenReady().then(() => {
+    createWindow()
+    updater.apply(readUpdateSettings(readSettingsNow()[UPDATES_KEY]))
+  })
   app.on('window-all-closed', () => app.quit())
 }

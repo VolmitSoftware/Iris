@@ -8,6 +8,11 @@ files:
   - out/**
   - package.json
   - "!node_modules/**"
+publish:
+  provider: github
+  owner: VolmitSoftware
+  repo: Iris
+  releaseType: release
 protocols:
   - name: Iris Studio
     schemes:
@@ -21,7 +26,9 @@ linux:
   executableName: iris-studio
   syncDesktopName: true
 mac:
-  target: dmg
+  target:
+    - dmg
+    - zip
   category: public.app-category.developer-tools
 win:
   target: nsis

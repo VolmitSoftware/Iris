@@ -49,6 +49,16 @@ public final class DataFixerV263 extends DataFixerV1217 {
         return fixed;
     }
 
+    /** 26.3 renamed the bed rule's explodes flag to destroy_on_use; the old key is ignored there. */
+    @Override
+    public void fixDimension(Dimension dimension, JSONObject json) {
+        super.fixDimension(dimension, json);
+        JSONObject bedRule = json.getJSONObject("attributes").optJSONObject("minecraft:gameplay/bed_rule");
+        if (bedRule != null && bedRule.has("explodes")) {
+            bedRule.put("destroy_on_use", bedRule.remove("explodes"));
+        }
+    }
+
     private static void color(JSONObject object, String key) {
         if (object.opt(key) instanceof Number value) {
             object.put(key, String.format(Locale.ROOT, "#%06x", value.intValue() & 0xFFFFFF));

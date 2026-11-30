@@ -16,6 +16,7 @@ import art.arcane.volmlib.util.math.RNG;
 import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.api.CraftEngineFurniture;
 import net.momirealms.craftengine.bukkit.api.CraftEngineItems;
+import net.momirealms.craftengine.bukkit.api.event.AsyncResourcePackGenerateEvent;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import net.momirealms.craftengine.bukkit.item.BukkitItemDefinition;
 import net.momirealms.craftengine.bukkit.entity.furniture.BukkitFurniture;
@@ -37,8 +38,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -61,7 +64,10 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
     private static final String PERSISTENT_PROPERTY = "persistent";
     private static final ContentRegistry EMPTY_CONTENT = new ContentRegistry(Set.of(), Set.of(), false);
 
+    private static final String DEFAULT_GENERATED_PACK = "generated/resource_pack.zip";
+
     private volatile ContentRegistry content = EMPTY_CONTENT;
+    private volatile Path generatedPack;
 
     public CraftEngineDataProvider() {
         super("CraftEngine");
@@ -151,6 +157,28 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
     public boolean hasBlockTag(@NotNull BlockData data, @NotNull NamespacedKey tag) {
         ImmutableBlockState state = customStateOf(data);
         return state != null && state.settings().tags().contains(Key.of(tag.getNamespace(), tag.getKey()));
+    }
+
+    @Override
+    public Optional<String> clientBlockState(@NotNull BlockData data) {
+        ImmutableBlockState state = customStateOf(data);
+        return state == null ? Optional.empty() : Optional.of(state.visualBlockState().getAsString());
+    }
+
+    @EventHandler
+    public void onPackGenerated(AsyncResourcePackGenerateEvent event) {
+        generatedPack = event.zipFilePath();
+    }
+
+    // CraftEngine says where it wrote its pack each time it builds one; until it has, the pack is where it writes it by default.
+    @Override
+    public Optional<Path> clientResourcePack() {
+        Path built = generatedPack;
+        if (built != null) {
+            return Optional.of(built);
+        }
+        Plugin plugin = getPlugin();
+        return plugin == null ? Optional.empty() : Optional.of(plugin.getDataFolder().toPath().resolve(DEFAULT_GENERATED_PACK));
     }
 
     private static ImmutableBlockState customStateOf(BlockData data) {

@@ -1585,6 +1585,7 @@ failed_fragment = "  nepavyko {failed}"
 "commandpack.update_world_unchanged" = "§aPasaulis '{world}' jau naudoja {pack} v{version} su tais pačiais generavimo nustatymais. Paleisti iš naujo nereikia."
 
 [iris.runtime.studio]
+app_server_guis_off = "Serverio atidaromi langai išjungti: iris.json faile nustatyk gui.useServerLaunchedGuis į true."
 app_download_off = "Studio programos atsisiuntimas išjungtas: iris.json faile nustatykite studio.downloadApp į true."
 app_no_display = "Šis serveris neturi ekrano, kuriame būtų galima atidaryti Studio programą."
 app_downloading = "Studio programa dar atsisiunčiama; netrukus bandykite dar kartą."

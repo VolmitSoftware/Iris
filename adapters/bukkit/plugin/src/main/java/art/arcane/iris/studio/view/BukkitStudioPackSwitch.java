@@ -77,7 +77,7 @@ public final class BukkitStudioPackSwitch implements StudioPackSwitch {
 
     private static StudioBridge bridgeTo(World world, UUID openerId) {
         try {
-            return StudioBridges.open(world.getName(), IrisToolbelt.access(world)::getEngine, openerId);
+            return StudioBridges.open(world.getName(), BukkitStudioWorlds.engines(world.getName()), openerId);
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         }

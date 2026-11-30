@@ -34,7 +34,8 @@ import java.util.function.Supplier;
 
 /**
  * The open bridges, one per world. Each is announced in a connection file under {@code ~/.iris/studio/bridges}, which
- * a studio app on the same machine lists to connect without a pasted link; the file goes when the bridge closes.
+ * a studio app on the same machine lists to connect without a pasted link; the file goes when the bridge closes, and
+ * the bridge goes when its world does.
  */
 public final class StudioBridges {
     private static final Path CONNECTION_FOLDER = Path.of(System.getProperty("user.home"), ".iris", "studio", "bridges");
@@ -46,19 +47,22 @@ public final class StudioBridges {
     }
 
     /**
-     * The bridge to {@code worldName}, started when it has none yet.
+     * The bridge to {@code worldName}, started when it has none yet. The connection file names the token of the
+     * player who opened it last, the one most likely at this machine's studio app.
      *
-     * @param engines  the world's engine now, or null while it has none
+     * @param engines  the world's engine whenever asked, or null while it has none; taken over by an open bridge
+     *                 whose own engines have none running any more
      * @param openerId the player the studio's teleports move, or null for the console
      */
     public static synchronized StudioBridge open(String worldName, Supplier<Engine> engines, UUID openerId) throws IOException {
-        StudioBridge open = OPEN.get(worldName);
-        if (open != null) {
-            return open;
+        StudioBridge bridge = OPEN.get(worldName);
+        if (bridge == null) {
+            bridge = StudioBridge.start(new StudioWorld(worldName, engines));
+            OPEN.put(worldName, bridge);
+        } else {
+            bridge.useEnginesWhenStale(engines);
         }
-        StudioBridge bridge = StudioBridge.start(new StudioWorld(worldName, engines, openerId));
-        OPEN.put(worldName, bridge);
-        announce(bridge);
+        announce(bridge, openerId);
         return bridge;
     }
 
@@ -69,6 +73,14 @@ public final class StudioBridges {
 
     static StudioPackSwitch packSwitch() {
         return packSwitch;
+    }
+
+    /** Closes the bridge to a world that unloaded, so it lets go of the world's engine; see {@link StudioBridge#closesWithWorld()}. */
+    public static synchronized void worldClosed(String worldName) {
+        StudioBridge bridge = OPEN.get(worldName);
+        if (bridge != null && bridge.closesWithWorld()) {
+            close(worldName);
+        }
     }
 
     public static synchronized void close(String worldName) {
@@ -89,11 +101,17 @@ public final class StudioBridges {
         OPEN.clear();
     }
 
-    private static void announce(StudioBridge bridge) {
+    /** Tells where the bridge listens without its token, which the connection file and the link alone carry. */
+    public static void logWhereToConnect(StudioBridge bridge) {
+        IrisLogging.info("Iris Studio for %s listens on port %d; the studio app on this machine lists it under its open worlds",
+                bridge.worldName(), bridge.port());
+    }
+
+    private static void announce(StudioBridge bridge, UUID openerId) {
         try {
             Files.createDirectories(CONNECTION_FOLDER);
             Path file = connectionFile(bridge);
-            Connection connection = new Connection(bridge.worldName(), bridge.port(), bridge.token(), bridge.link(),
+            Connection connection = new Connection(bridge.worldName(), bridge.port(), bridge.token(openerId), bridge.link(openerId),
                     ProcessHandle.current().pid(), System.currentTimeMillis());
             Files.deleteIfExists(file);
             createReadableByOwnerOnly(file);

@@ -193,6 +193,8 @@ def generateNoiseNatives = tasks.register('generateNoiseNatives') {
 // The studio app ships inside the Bukkit jar. The Electron build it runs on is 100+ MB per platform, so it stays out
 // and is pinned instead: StudioAppInstaller downloads the host's archive from Electron's release at startup and
 // checks it against these checksums.
+// A build without Node, such as one that only publishes the libraries, passes -PbundleStudioApp=false and ships no app.
+boolean bundlesStudioApp = providers.gradleProperty('bundleStudioApp').map { String value -> value.toBoolean() }.getOrElse(true)
 File studioAppDirectory = file('studio')
 List<String> electronPlatforms = ['linux-x64', 'linux-arm64', 'win32-x64', 'win32-arm64', 'darwin-x64', 'darwin-arm64']
 Provider<String> electronVersion = providers.fileContents(layout.projectDirectory.file('studio/package-lock.json')).asText.map { String lock ->
@@ -265,11 +267,13 @@ tasks.named('jar', Jar).configure {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     includeEmptyDirs = false
     from(jarJar)
-    from(bundleStudioApp) {
-        into('META-INF/iris')
-    }
-    from(pinElectronRuntime) {
-        into('META-INF/iris')
+    if (bundlesStudioApp) {
+        from(bundleStudioApp) {
+            into('META-INF/iris')
+        }
+        from(pinElectronRuntime) {
+            into('META-INF/iris')
+        }
     }
     from(provider { included.resolve().collect { zipTree(it) } }) {
         exclude('META-INF/INDEX.LIST')
@@ -592,8 +596,6 @@ List<String> requiredBukkitArtifactEntries = [
     'slimjar-resolutions.dat',
     'META-INF/iris/native-runtime.properties',
     NoiseNativeArtifacts.MANIFEST,
-    'META-INF/iris/studio-app.zip',
-    'META-INF/iris/studio-app.properties',
     'META-INF/volmit/volmlib.properties',
     'iris-language-source.properties',
     'agent.jar',
@@ -613,7 +615,8 @@ List<String> requiredBukkitArtifactEntries = [
     'art/arcane/volmlib/util/director/runtime/DirectorRuntimeEngine.class',
     'art/arcane/volmlib/util/mantle/io/Lz4IOWorkerCodecSupport.class',
     'art/arcane/volmlib/util/matter/Matter.class'
-] + requiredCommandHandlerEntries + requiredMantleComponentEntries
+] + requiredCommandHandlerEntries + requiredMantleComponentEntries +
+        (bundlesStudioApp ? ['META-INF/iris/studio-app.zip', 'META-INF/iris/studio-app.properties'] : [])
 
 tasks.register('verifyBukkitArtifact') {
     group = 'verification'

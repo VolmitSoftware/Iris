@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Waves } from 'lucide-react'
 import type { BridgeClient, MapLayerQuery, WorldRect } from '../bridge/BridgeClient'
-import type { MapHover, MapLabel, Marker, ViewInfo, WorldInfo } from '../bridge/types'
+import { serves, type MapHover, type MapLabel, type Marker, type ViewInfo, type WorldInfo } from '../bridge/types'
 import type { Share } from '../map/census'
 import type { MapController, MapStatus } from '../map/MapController'
 import type { MapLinks } from '../map/mapLinks'
@@ -46,7 +46,9 @@ interface MapViewProps {
 export function MapView({ client, world, view, packRevision, regions, players, detailed, links, onStatus, onArea, tell }: MapViewProps): React.JSX.Element {
   const tab = useTab()
   const controller = useRef<MapController | null>(null)
-  const [toggles, setToggles] = useRememberedState<StudioToggles>(`${tab.id}:toggles`, OPENING_TOGGLES)
+  const [chosenToggles, setToggles] = useRememberedState<StudioToggles>(`${tab.id}:toggles`, OPENING_TOGGLES)
+  const servesBlockTiles = serves(world, 'blockTiles')
+  const toggles = useMemo(() => (servesBlockTiles ? chosenToggles : { ...chosenToggles, blocks: false }), [chosenToggles, servesBlockTiles])
   const [highlight, setHighlight] = useState<Highlight | null>(null)
   const [shares, setShares] = useState<Share[]>([])
   const [entities, setEntities] = useState<Marker[]>([])
@@ -148,13 +150,15 @@ export function MapView({ client, world, view, packRevision, regions, players, d
           toggle('shading')
           return
         case 'blocks':
-          toggle('blocks')
+          if (servesBlockTiles) {
+            toggle('blocks')
+          }
           return
         case 'borders':
           toggle('regionBorders')
       }
     },
-    [toggle, highlightUnderCursor, moved, tell]
+    [toggle, highlightUnderCursor, moved, tell, servesBlockTiles]
   )
   useTabCommands(tab, run)
 
@@ -198,6 +202,7 @@ export function MapView({ client, world, view, packRevision, regions, players, d
           <MapTools
             toggles={toggles}
             hasPlayers={world.hasPlayers}
+            servesBlockTiles={servesBlockTiles}
             linked={linked}
             onLink={() => setLinked((current) => !current)}
             onToggle={toggle}

@@ -78,6 +78,7 @@ public final class RuntimeUiMessages {
     public static final TextKey DUST_OBJECTS_IN_CHUNK = TextKey.of("iris.runtime.dust.objects_in_chunk", "Objects in chunk: {objects}");
     public static final TextKey DUST_COPY_BUTTON = TextKey.of("iris.runtime.dust.copy_button", "[Click to copy these stats]");
     public static final TextKey DUST_COPY_HOVER = TextKey.of("iris.runtime.dust.copy_hover", "Copy block stats to clipboard");
+    public static final TextKey STUDIO_APP_SERVER_GUIS_OFF = TextKey.of("iris.runtime.studio.app_server_guis_off", "Server launched windows are off: set gui.useServerLaunchedGuis to true in iris.json.");
     public static final TextKey STUDIO_APP_DOWNLOAD_OFF = TextKey.of("iris.runtime.studio.app_download_off", "Studio app download is off: set studio.downloadApp to true in iris.json.");
     public static final TextKey STUDIO_APP_NO_DISPLAY = TextKey.of("iris.runtime.studio.app_no_display", "This server has no display to open the studio app on.");
     public static final TextKey STUDIO_APP_DOWNLOADING = TextKey.of("iris.runtime.studio.app_downloading", "Studio app is still downloading; try again in a moment.");
@@ -204,6 +205,7 @@ public final class RuntimeUiMessages {
             DUST_OBJECTS_IN_CHUNK,
             DUST_COPY_BUTTON,
             DUST_COPY_HOVER,
+            STUDIO_APP_SERVER_GUIS_OFF,
             STUDIO_APP_DOWNLOAD_OFF,
             STUDIO_APP_NO_DISPLAY,
             STUDIO_APP_DOWNLOADING,

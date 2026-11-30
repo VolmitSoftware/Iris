@@ -7,7 +7,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import type { BridgeClient } from '../bridge/BridgeClient'
-import type { WorldInfo } from '../bridge/types'
+import { serves, type WorldInfo } from '../bridge/types'
 import { MapController, type MapListener, type MapPlacement, type SpotSubjects } from '../map/MapController'
 import type { Highlight } from '../map/tileStyle'
 import { useRememberedRef } from './rememberedState'
@@ -122,7 +122,9 @@ function SpotMenu({ spot, viewId, props }: { spot: ContextSpot; viewId: string; 
         <ContextMenuItem onSelect={() => props.onHighlight(region)}>{highlightText(region, props.highlight)}</ContextMenuItem>
       )}
       <ContextMenuItem onSelect={() => props.onTeleport(spot.point)}>Teleport here</ContextMenuItem>
-      <ContextMenuItem onSelect={() => props.onOpenFile(spot.point)}>{viewId === 'regions' ? 'Open region file' : 'Open biome file'}</ContextMenuItem>
+      {serves(props.world, 'openInEditor') && (
+        <ContextMenuItem onSelect={() => props.onOpenFile(spot.point)}>{viewId === 'regions' ? 'Open region file' : 'Open biome file'}</ContextMenuItem>
+      )}
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => props.onCopy(coordinates)}>Copy coordinates ({coordinates})</ContextMenuItem>
     </>
@@ -185,7 +187,7 @@ function useMouse(
       const point = canvasPoint({ clientX: event.clientX, clientY: event.clientY, currentTarget: canvas })
       if (event.ctrlKey || event.metaKey) {
         latest.current.onTeleport(point)
-      } else if (event.altKey) {
+      } else if (event.altKey && serves(latest.current.world, 'openInEditor')) {
         latest.current.onOpenFile(point)
       }
     }

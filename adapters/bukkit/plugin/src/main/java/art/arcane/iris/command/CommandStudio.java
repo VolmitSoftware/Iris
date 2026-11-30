@@ -26,6 +26,7 @@ import art.arcane.iris.studio.bridge.StudioBridge;
 import art.arcane.iris.studio.bridge.StudioBridges;
 import art.arcane.iris.studio.bridge.StudioLaunch;
 import art.arcane.iris.studio.bridge.StudioWindow;
+import art.arcane.iris.studio.view.BukkitStudioWorlds;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
@@ -431,21 +432,20 @@ public class CommandStudio implements DirectorExecutor {
             return;
         }
         UUID openerId = sender().isPlayer() ? player().getUniqueId() : null;
-        PlatformChunkGenerator generator = IrisToolbelt.access(world);
         StudioBridge bridge;
         try {
-            bridge = StudioBridges.open(world.getName(), generator::getEngine, openerId);
+            bridge = StudioBridges.open(world.getName(), BukkitStudioWorlds.engines(world.getName()), openerId);
         } catch (IOException error) {
             IrisLogging.warn("Could not open the studio bridge: %s", error.getMessage());
             return;
         }
-        StudioLaunch launch = StudioWindow.show(bridge);
+        StudioLaunch launch = StudioWindow.show(bridge, openerId);
         if (launch.opened()) {
             sender().sendMessage(IrisLanguage.text(openedMessage));
             return;
         }
-        IrisLogging.info("Iris Studio link for %s: %s", world.getName(), bridge.link());
-        sendStudioLink(launch, bridge.link());
+        StudioBridges.logWhereToConnect(bridge);
+        sendStudioLink(launch, bridge.link(openerId));
     }
 
     private void sendStudioLink(StudioLaunch launch, String link) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { BridgeClient, MapLayerQuery, WorldRect } from '../bridge/BridgeClient'
-import type { MapTile, WorldInfo } from '../bridge/types'
+import { serves, type MapTile, type WorldInfo } from '../bridge/types'
 import { heightBandShares } from '../map/census'
 import { mapTileSource, type TileLayer } from '../map/mapTileSource'
 import type { GroundInView } from '../scene/groundInView'
@@ -64,7 +64,9 @@ export function WorldStudio3D({ title, client, world, mapArea, packRevision, onS
     () => focusAround(centre.x, centre.z, world.fluidHeight - BLOCKS_BELOW_FLUID_IN_FOCUS, world.fluidHeight + BLOCKS_ABOVE_FLUID_IN_FOCUS),
     [centre, world.fluidHeight]
   )
-  const showsBlocks = coloring === 'blocks'
+  const servesBlockTiles = serves(world, 'blockTiles')
+  const servesCaves = serves(world, 'caves')
+  const showsBlocks = servesBlockTiles && coloring === 'blocks'
   const layer = useMemo<TileLayer>(
     () => ({ view: 'biomes', preview: null, heights: true, pickNoise: false, blocks: showsBlocks ? 'generated' : null, shape: showsBlocks, revision: packRevision }),
     [packRevision, showsBlocks]
@@ -130,20 +132,24 @@ export function WorldStudio3D({ title, client, world, mapArea, packRevision, onS
                 <ToggleGroupItem value="height" className={HEADER_CHOICE}>
                   Height
                 </ToggleGroupItem>
-                <ToggleGroupItem value="blocks" className={HEADER_CHOICE} title="The blocks the world generates">
-                  Blocks
-                </ToggleGroupItem>
+                {servesBlockTiles && (
+                  <ToggleGroupItem value="blocks" className={HEADER_CHOICE} title="The blocks the world generates">
+                    Blocks
+                  </ToggleGroupItem>
+                )}
               </ToggleGroup>
             )}
-            <Toggle
-              size="sm"
-              className={HEADER_CHOICE}
-              pressed={showsCaves}
-              title="The caves of the generated chunks around the middle of the view, coloured by height"
-              onPressedChange={(pressed) => (pressed ? showCavesAt(caveArea?.size ?? OPENING_CAVE_SIZE) : setShowsCaves(false))}
-            >
-              Caves
-            </Toggle>
+            {servesCaves && (
+              <Toggle
+                size="sm"
+                className={HEADER_CHOICE}
+                pressed={showsCaves}
+                title="The caves of the generated chunks around the middle of the view, coloured by height"
+                onPressedChange={(pressed) => (pressed ? showCavesAt(caveArea?.size ?? OPENING_CAVE_SIZE) : setShowsCaves(false))}
+              >
+                Caves
+              </Toggle>
+            )}
           </>
         }
       >

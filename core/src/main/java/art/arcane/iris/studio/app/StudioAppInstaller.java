@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
@@ -42,17 +43,26 @@ public final class StudioAppInstaller {
     static final String MANIFEST = "META-INF/iris/studio-app.properties";
     private static final String DATA_FOLDER = "studio";
     private static final String STAGING_SUFFIX = ".part";
+    /** How long a failed install stands before asking for the app tries it again, so a passing outage does not last until a restart. */
+    static final long RETRY_AFTER_NANOS = TimeUnit.MINUTES.toNanos(1);
 
     private static StudioAppState state = StudioAppState.NOT_STARTED;
     private static StudioAppInstall installed;
     private static String unavailableReason = "";
+    private static long unavailableSinceNanos;
 
     private StudioAppInstaller() {
     }
 
-    /** Starts the install unless it is done, running, or off; the state it leaves, for a caller about to open the app. */
+    /**
+     * Starts the install unless it is done, running, off, or failed within the last minute; the state it leaves, for a
+     * caller about to open the app.
+     */
     public static synchronized StudioAppState installInBackground() {
-        if (state == StudioAppState.DOWNLOADING || state == StudioAppState.READY || state == StudioAppState.UNAVAILABLE) {
+        if (state == StudioAppState.DOWNLOADING || state == StudioAppState.READY) {
+            return state;
+        }
+        if (state == StudioAppState.UNAVAILABLE && !isRetryDue(unavailableSinceNanos, System.nanoTime())) {
             return state;
         }
         state = blockedState();
@@ -69,6 +79,10 @@ public final class StudioAppInstaller {
 
     public static synchronized String unavailableReason() {
         return unavailableReason;
+    }
+
+    static boolean isRetryDue(long failedAtNanos, long nowNanos) {
+        return nowNanos - failedAtNanos >= RETRY_AFTER_NANOS;
     }
 
     static boolean hasDisplay(String operatingSystem, Map<String, String> environment) {
@@ -158,6 +172,7 @@ public final class StudioAppInstaller {
     private static synchronized void unavailable(String reason) {
         installed = null;
         unavailableReason = reason;
+        unavailableSinceNanos = System.nanoTime();
         state = StudioAppState.UNAVAILABLE;
         IrisLogging.warn("Studio app unavailable: %s", reason);
     }

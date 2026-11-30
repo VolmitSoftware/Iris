@@ -1,4 +1,4 @@
 jdk:
   - openjdk25
 install:
-  - ./gradlew --no-daemon build publishToMavenLocal -PuseLocalVolmLib=false
+  - ./gradlew --no-daemon build publishToMavenLocal -PuseLocalVolmLib=false -PbundleStudioApp=false

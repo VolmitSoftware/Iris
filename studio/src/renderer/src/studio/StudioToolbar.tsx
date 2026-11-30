@@ -60,6 +60,8 @@ function PackTint({ colour }: { colour: string }): React.JSX.Element {
 interface MapToolsProps {
   toggles: StudioToggles
   hasPlayers: boolean
+  /** Whether the server draws tiles with the blocks it generates. */
+  servesBlockTiles: boolean
   /** Whether the map moves with the other linked maps. */
   linked: boolean
   onLink(): void
@@ -69,7 +71,7 @@ interface MapToolsProps {
 }
 
 /** The map's own buttons, for the header of its island. */
-export function MapTools({ toggles, hasPlayers, linked, onLink, onToggle, onRefresh, onResetZoom }: MapToolsProps): React.JSX.Element {
+export function MapTools({ toggles, hasPlayers, servesBlockTiles, linked, onLink, onToggle, onRefresh, onResetZoom }: MapToolsProps): React.JSX.Element {
   return (
     <>
       <ToolToggle action="grid" hint="Show chunk and region borders" pressed={toggles.grid} onPressed={() => onToggle('grid')}>
@@ -81,9 +83,11 @@ export function MapTools({ toggles, hasPlayers, linked, onLink, onToggle, onRefr
       <ToolToggle action="shading" hint="Shade hills and valleys" pressed={toggles.shading} onPressed={() => onToggle('shading')}>
         <Mountain />
       </ToolToggle>
-      <ToolToggle action="blocks" hint="Show the blocks the world generates, zoomed in to a block a pixel" pressed={toggles.blocks} onPressed={() => onToggle('blocks')}>
-        <Blocks />
-      </ToolToggle>
+      {servesBlockTiles && (
+        <ToolToggle action="blocks" hint="Show the blocks the world generates, zoomed in to a block a pixel" pressed={toggles.blocks} onPressed={() => onToggle('blocks')}>
+          <Blocks />
+        </ToolToggle>
+      )}
       <Separator orientation="vertical" className="mx-1 h-4!" />
       <ToolToggle action="entities" hint="Show mobs and other entities" pressed={toggles.entities} disabled={!hasPlayers} onPressed={() => onToggle('entities')}>
         <PawPrint />

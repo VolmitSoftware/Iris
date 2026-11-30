@@ -35,6 +35,7 @@ import art.arcane.iris.studio.scene.SceneSizes;
 import art.arcane.iris.studio.scene.SceneView;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.GuiMarker;
+import art.arcane.iris.studio.view.GuiOverlay;
 import art.arcane.iris.studio.view.PregenRenderSnapshot;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.volmlib.util.function.NoiseProvider;
@@ -60,8 +61,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -72,6 +75,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * An Iris Studio app's connection to one world: HTTP on the loopback interface, on a free port, each request carrying
@@ -144,8 +148,15 @@ public final class StudioBridge implements AutoCloseable {
             new ViewInfo("imageMaps","Image maps", "Terrain height, biomes or masks painted from a PNG, previewed over the world area they cover",
                     "GENERATORS", "Generators"));
 
+    /** The studio's optional features, such as caves, block tiles or opening pack files; this bridge serves none of them. */
+    private static final List<String> FEATURES = List.of();
+
     private final StudioWorld world;
-    private final String token;
+    /** One token per player the bridge was opened for, so each studio's teleports move its own player. */
+    private final Map<String, Opener> openersByToken = new ConcurrentHashMap<>();
+    private final Map<Opener, String> tokensByOpener = new ConcurrentHashMap<>();
+    private final AtomicInteger packSwitchesRunning = new AtomicInteger();
+    private volatile boolean worldClosed;
     private final Gson gson = new GsonBuilder().serializeNulls().create();
     private final HttpServer server;
     private final int port;
@@ -159,7 +170,6 @@ public final class StudioBridge implements AutoCloseable {
 
     private StudioBridge(StudioWorld world) throws IOException {
         this.world = world;
-        this.token = newToken();
         this.events = new StudioEvents(world, gson);
         this.server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         this.port = server.getAddress().getPort();
@@ -186,17 +196,43 @@ public final class StudioBridge implements AutoCloseable {
         return port;
     }
 
-    public String token() {
-        return token;
+    /**
+     * The token of the studio opened for {@code openerId}, made the first time that player asks.
+     *
+     * @param openerId the player the studio's teleports move, or null for the console
+     */
+    public String token(UUID openerId) {
+        Opener opener = new Opener(openerId);
+        return tokensByOpener.computeIfAbsent(opener, key -> {
+            String token = newToken();
+            openersByToken.put(token, key);
+            return token;
+        });
     }
 
-    /** What the studio app opens to connect. */
-    public String link() {
-        return "iris-studio://127.0.0.1:" + port() + "/?token=" + token;
+    /** What the studio app opens to connect as {@code openerId}; it holds the token, so it is never logged. */
+    public String link(UUID openerId) {
+        return "iris-studio://127.0.0.1:" + port() + "/?token=" + token(openerId);
+    }
+
+    /** Asks {@code engines} for the world's engine from now on when the one in use has none running any more. */
+    void useEnginesWhenStale(Supplier<Engine> engines) {
+        world.useEnginesWhenStale(engines);
+    }
+
+    /**
+     * Closes the bridge now that its world is gone, or once a pack switch it runs has answered, as that answer names
+     * the bridge of the new world and must get out first.
+     *
+     * @return whether the bridge closes now
+     */
+    boolean closesWithWorld() {
+        worldClosed = true;
+        return packSwitchesRunning.get() == 0;
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         if (closed) {
             return;
         }
@@ -224,10 +260,11 @@ public final class StudioBridge implements AutoCloseable {
                 exchange.close();
                 return;
             }
-            if (!isAuthorized(exchange)) {
+            Opener opener = openerOf(exchange);
+            if (opener == null) {
                 throw new RequestError(STATUS_UNAUTHORIZED, "Missing or wrong token");
             }
-            route(exchange);
+            route(exchange, opener);
         } catch (RequestError error) {
             sendJson(exchange, error.status, new ErrorBody(error.getMessage()));
         } catch (CancellationException stopped) {
@@ -240,7 +277,7 @@ public final class StudioBridge implements AutoCloseable {
         }
     }
 
-    private void route(HttpExchange exchange) throws IOException {
+    private void route(HttpExchange exchange, Opener opener) throws IOException {
         String endpoint = exchange.getRequestURI().getPath().substring(API.length());
         Query query = Query.of(exchange.getRequestURI());
         if (endpoint.startsWith(ASSETS_ENDPOINT)) {
@@ -254,7 +291,7 @@ public final class StudioBridge implements AutoCloseable {
             case "hover" -> sendJson(exchange, STATUS_OK, hover(get(exchange).engine(), query));
             case "picks" -> sendJson(exchange, STATUS_OK, new PickInspection("", List.of()));
             case "regions" -> sendJson(exchange, STATUS_OK, StudioHover.previewableRegions(get(exchange).engine()));
-            case "entities" -> sendJson(exchange, STATUS_OK, entities(get(exchange)));
+            case "entities" -> sendJson(exchange, STATUS_OK, entities(get(exchange), opener));
             case "scenes" -> sendJson(exchange, STATUS_OK, scenes.infos());
             case "scene-entries" -> sendJson(exchange, STATUS_OK, sceneEntries(get(exchange).engine(), query));
             case "scene" -> sendBytes(exchange, "application/octet-stream", scene(get(exchange).engine(), query).encode(gson));
@@ -281,9 +318,9 @@ public final class StudioBridge implements AutoCloseable {
             case "image-map-preview" -> sendBytes(exchange, "image/png", imageMapPreview(get(exchange).engine(), query));
             case "saved-worlds" -> sendJson(exchange, STATUS_OK, List.of());
             case "events" -> streamEvents(exchange);
-            case "teleport" -> teleport(exchange, query);
+            case "teleport" -> teleport(exchange, query, opener);
             case "packs" -> sendJson(exchange, STATUS_OK, packs(exchange));
-            case "open-pack" -> openPack(exchange, query);
+            case "open-pack" -> openPack(exchange, query, opener);
             case "open" -> throw new RequestError(STATUS_NOT_FOUND, "Opening a pack file from the studio is not available in Iris v4");
             default -> throw new RequestError(STATUS_NOT_FOUND, "No such endpoint: " + endpoint);
         }
@@ -326,9 +363,10 @@ public final class StudioBridge implements AutoCloseable {
                 engine.getHeight(),
                 engine.getDimension().getFluidHeight(),
                 DEFAULT_TILE_SIZE,
-                session.overlay() != null,
+                session.overlay(null) != null,
                 session.tiles().hydrologyEnabled(),
-                VIEWS
+                VIEWS,
+                FEATURES
         );
     }
 
@@ -626,12 +664,13 @@ public final class StudioBridge implements AutoCloseable {
         return droppedTiles.get(requestId, id -> new AtomicBoolean());
     }
 
-    private List<GuiMarker> entities(StudioWorld.Session session) {
-        if (session.overlay() == null) {
+    private List<GuiMarker> entities(StudioWorld.Session session, Opener opener) {
+        GuiOverlay overlay = session.overlay(opener.playerId());
+        if (overlay == null) {
             return List.of();
         }
         CompletableFuture<List<GuiMarker>> found = new CompletableFuture<>();
-        session.overlay().requestEntities(found::complete);
+        overlay.requestEntities(found::complete);
         try {
             return found.get(ENTITY_WAIT_MILLIS, TimeUnit.MILLISECONDS);
         } catch (TimeoutException slow) {
@@ -644,12 +683,12 @@ public final class StudioBridge implements AutoCloseable {
         }
     }
 
-    private void teleport(HttpExchange exchange, Query query) throws IOException {
-        StudioWorld.Session session = post(exchange);
-        if (session.overlay() == null) {
+    private void teleport(HttpExchange exchange, Query query, Opener opener) throws IOException {
+        GuiOverlay overlay = post(exchange).overlay(opener.playerId());
+        if (overlay == null) {
             throw new RequestError(STATUS_NOT_FOUND, "This server cannot do that from the studio");
         }
-        session.overlay().teleport(query.number("x"), query.number("z"));
+        overlay.teleport(query.number("x"), query.number("z"));
         sendJson(exchange, STATUS_OK, new MessageBody(null));
     }
 
@@ -659,19 +698,33 @@ public final class StudioBridge implements AutoCloseable {
         return packSwitch == null ? List.of() : packSwitch.packs();
     }
 
-    /** Replaces the studio world with one of another pack and answers with the new world's bridge, then closes this one. */
-    private void openPack(HttpExchange exchange, Query query) throws IOException {
+    /**
+     * Replaces the studio world with one of another pack and answers with the new world's bridge, then closes this one.
+     * The old world closes while the new one opens; this bridge stays up until the answer is out.
+     */
+    private void openPack(HttpExchange exchange, Query query, Opener opener) throws IOException {
         requireMethod(exchange, "POST");
         StudioPackSwitch packSwitch = StudioBridges.packSwitch();
         if (packSwitch == null) {
             throw new RequestError(STATUS_NOT_FOUND, "This server cannot switch packs from the studio");
         }
-        StudioBridge opened = awaitPackOpen(packSwitch.open(query.text("pack"), world.openerId()));
-        sendJson(exchange, STATUS_OK, new OpenedBridge(opened.worldName(), opened.port(), opened.token()));
-        if (opened != this) {
-            CompletableFuture.runAsync(() -> StudioBridges.close(worldName()),
-                    CompletableFuture.delayedExecutor(REPLACED_BRIDGE_GRACE_SECONDS, TimeUnit.SECONDS));
+        packSwitchesRunning.incrementAndGet();
+        boolean replaced = false;
+        try {
+            StudioBridge opened = awaitPackOpen(packSwitch.open(query.text("pack"), opener.playerId()));
+            replaced = opened != this;
+            sendJson(exchange, STATUS_OK, new OpenedBridge(opened.worldName(), opened.port(), opened.token(opener.playerId())));
+        } finally {
+            packSwitchesRunning.decrementAndGet();
+            if (replaced || worldClosed) {
+                closeAfterGrace();
+            }
         }
+    }
+
+    private void closeAfterGrace() {
+        CompletableFuture.runAsync(() -> StudioBridges.close(worldName()),
+                CompletableFuture.delayedExecutor(REPLACED_BRIDGE_GRACE_SECONDS, TimeUnit.SECONDS));
     }
 
     private static StudioBridge awaitPackOpen(CompletableFuture<StudioBridge> opening) {
@@ -681,7 +734,7 @@ public final class StudioBridge implements AutoCloseable {
             Throwable cause = failure.getCause() == null ? failure : failure.getCause();
             throw new RequestError(STATUS_CONFLICT, "Could not open the pack: " + cause.getMessage());
         } catch (TimeoutException slow) {
-            throw new RequestError(STATUS_UNAVAILABLE, "The pack is still opening; the server will show it when it is ready");
+            throw new RequestError(STATUS_UNAVAILABLE, "The pack is still opening; pick it from the world list once it is ready");
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new RequestError(STATUS_UNAVAILABLE, "The bridge stopped while the pack opened");
@@ -699,11 +752,20 @@ public final class StudioBridge implements AutoCloseable {
         events.listen(body);
     }
 
-    private boolean isAuthorized(HttpExchange exchange) {
+    /** Who the request's token was made for; null when it carries none of this bridge's tokens. */
+    private Opener openerOf(HttpExchange exchange) {
         String header = exchange.getRequestHeaders().getFirst("Authorization");
-        String expected = "Bearer " + token;
-        return header != null && MessageDigest.isEqual(
-                header.getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8));
+        if (header == null) {
+            return null;
+        }
+        byte[] given = header.getBytes(StandardCharsets.UTF_8);
+        Opener found = null;
+        for (Map.Entry<String, Opener> entry : openersByToken.entrySet()) {
+            if (MessageDigest.isEqual(given, ("Bearer " + entry.getKey()).getBytes(StandardCharsets.UTF_8))) {
+                found = entry.getValue();
+            }
+        }
+        return found;
     }
 
     private static void allowAnyOrigin(Headers headers) {
@@ -840,6 +902,10 @@ public final class StudioBridge implements AutoCloseable {
     private record ErrorBody(String error) {
     }
 
+    /** @param playerId the player a studio's teleports move, or null for the console */
+    private record Opener(UUID playerId) {
+    }
+
     private record OpenedBridge(String world, int port, String token) {
     }
 
@@ -866,8 +932,10 @@ public final class StudioBridge implements AutoCloseable {
     }
 
     /** @param seed as text, as JavaScript numbers cannot hold every long */
+    /** @param features what this bridge serves beyond the views, such as caves or tiles with blocks; none here */
     private record WorldInfo(int protocol, String world, String dimension, String dimensionName, int packVersion, String seed, int minY, int height,
-                             int fluidHeight, int tileSize, boolean hasPlayers, boolean hydrology, List<ViewInfo> views) {
+                             int fluidHeight, int tileSize, boolean hasPlayers, boolean hydrology, List<ViewInfo> views,
+                             List<String> features) {
     }
 
     private record ViewInfo(String id, String label, String description, String group, String groupLabel) {

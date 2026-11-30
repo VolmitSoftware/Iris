@@ -105,7 +105,7 @@ repositories {
         name = 'NeoForged'
         url = uri('https://maven.neoforged.net/releases/')
     }
-    maven { url = uri('https://repo.codemc.org/repository/maven-public/') }
+    maven { url = uri('https://repo.codemc.io/repository/maven-public/') }
     maven { url = uri('https://jitpack.io') }
     maven { url = uri('https://hub.spigotmc.org/nexus/content/repositories/snapshots/') }
 }

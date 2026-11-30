@@ -248,11 +248,11 @@ export function MapView({ client, world, view, packRevision, regions, players, d
         )}
       </ViewIsland>
       {inspectsPicks && hasPickSections(inspection) && (
-        <DetailPanel className="w-[250px] flex-[7]">
+        <DetailPanel className="flex-[7]">
           <PickInspector title={previewName ?? view.label} inspection={inspection} />
         </DetailPanel>
       )}
-      <DetailPanel className="w-[250px] flex-[3]">
+      <DetailPanel className="flex-[3]">
         <Legend className="flex-1" title={legendTitle(layer)} shares={shares} selection={{ highlight, onSelect: choose }} />
       </DetailPanel>
     </>

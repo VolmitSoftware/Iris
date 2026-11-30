@@ -5,10 +5,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { Glyph } from './Glyph'
 
-/** Where a view puts its own lists: the island beside the stripe. Null for a tab that is not the focused pane's shown one. */
+/** Where a view puts its own lists: the Contents tool window. Null for a tab that is not the focused pane's shown one, or while the window is hidden. */
 export const SidebarSlot = createContext<HTMLElement | null>(null)
 
-/** Where a view puts what it says about what it shows: the column on the window's right. Null as for {@link SidebarSlot}. */
+/** Where a view puts what it says about what it shows: the Details tool window. Null as for {@link SidebarSlot}. */
 export const DetailSlot = createContext<HTMLElement | null>(null)
 
 /** What a pane gives the island of the tab it shows: its tabs, which stand in for the island's title. */
@@ -20,7 +20,7 @@ export interface PaneChrome {
 
 export const PaneChromeContext = createContext<PaneChrome | null>(null)
 
-/** A section of the left island under the views, filled by the view that is shown. */
+/** A section of the Contents tool window, filled by the view that is shown. */
 export function SidebarPanel({ className, children }: { className?: string; children: React.ReactNode }): React.JSX.Element | null {
   const slot = useContext(SidebarSlot)
   if (slot === null) {
@@ -29,13 +29,13 @@ export function SidebarPanel({ className, children }: { className?: string; chil
   return createPortal(<section className={cn('flex min-h-0 flex-col overflow-hidden', className)}>{children}</section>, slot)
 }
 
-/** A card in the column on the window's right, shown while its tab is the focused one. */
+/** A section of the Details tool window, shown while its tab is the focused one. */
 export function DetailPanel({ className, children }: { className?: string; children: React.ReactNode }): React.JSX.Element | null {
   const slot = useContext(DetailSlot)
   if (slot === null) {
     return null
   }
-  return createPortal(<Panel className={cn('min-h-0 flex-1', className)}>{children}</Panel>, slot)
+  return createPortal(<section className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', className)}>{children}</section>, slot)
 }
 
 /** One choice of a switch in an island's header: plain until chosen and filled then. */

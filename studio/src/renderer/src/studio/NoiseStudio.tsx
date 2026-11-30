@@ -128,7 +128,7 @@ export function NoiseStudio({ title, client, packRevision, onSummary, tell }: No
         </header>
         <SourceList sources={sources} current={source?.id ?? null} onSelect={(id) => tab.choose(id)} onKeep={(id) => tab.choose(id, true)} />
       </SidebarPanel>
-      <DetailPanel className="w-[250px]">
+      <DetailPanel>
         <SeedField seed={seed} usesSeed={source?.usesSeed ?? true} onChange={setSeed} />
         <PaletteList current={paletteId} source={source} scale={scale} onSelect={setPaletteId} />
       </DetailPanel>

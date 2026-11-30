@@ -39,7 +39,7 @@ export function ImageMapStudio({ title, client, packRevision, onSummary, tell }:
       <SidebarPanel className="flex-1">
         <EntryBrowser className="flex-1" title={title} entries={entries} current={entry?.key ?? null} onSelect={(key) => tab.choose(key)} onKeep={(key) => tab.choose(key, true)} />
       </SidebarPanel>
-      <DetailPanel className="w-[250px]">{details !== null && <Facts details={details} />}</DetailPanel>
+      <DetailPanel>{details !== null && <Facts details={details} />}</DetailPanel>
     </>
   )
 }

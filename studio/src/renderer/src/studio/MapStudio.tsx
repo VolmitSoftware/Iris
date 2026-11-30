@@ -3,7 +3,7 @@ import type { BridgeClient, WorldRect } from '../bridge/BridgeClient'
 import type { MapLabel, Marker, ModuleViewInfo, SceneViewInfo, ServerUsage, StudioPack, ViewInfo, WorldInfo } from '../bridge/types'
 import type { MapStatus, MapToggles } from '../map/MapController'
 import { MapLinks } from '../map/mapLinks'
-import { cn } from '@/lib/utils'
+import { LayoutGrid, ListTree, PanelRight } from 'lucide-react'
 import { Glyph } from './Glyph'
 import { HelpDialog } from './HelpDialog'
 import { ImageMapStudio } from './ImageMapStudio'
@@ -23,7 +23,9 @@ import { StudioToolbar } from './StudioToolbar'
 import { TabCommands, TabContext, type TabHandle } from './tabContext'
 import type { Theme } from './theme'
 import { useBindings } from './useBindings'
-import { ViewList } from './ViewList'
+import { DEFAULT_LAYOUT, isAcross, type DockEdge, type ToolWindowId } from './dockLayout'
+import { DockedLayout, SlotBody, useDockLayout, type ToolWindowSpec } from './ToolWindows'
+import { ViewsWindow } from './ViewList'
 import { WorldStudio3D } from './WorldStudio3D'
 import {
   activateTab,
@@ -44,12 +46,12 @@ import {
   type Workbench
 } from './workbench'
 
-/**
- * The island beside the stripe meets it flush with square corners, as IntelliJ's tool windows meet theirs, and so do
- * the panes on the left edge while there is no island there; the row's gap is 1.5.
- */
-const ISLAND_FLUSH_WITH_STRIPE = '[&>nav]:-mr-1.5 [&>nav+div:not(:empty)]:rounded-l-none [&:has(>nav+div:empty)_[data-left-edge]]:rounded-l-none'
 const NOTICE_MILLIS = 4000
+const TOOL_WINDOWS: Record<ToolWindowId, ToolWindowSpec> = {
+  views: { label: 'Views', Icon: LayoutGrid, collapsesWhenEmpty: false },
+  contents: { label: 'Contents', Icon: ListTree, collapsesWhenEmpty: true },
+  details: { label: 'Details', Icon: PanelRight, collapsesWhenEmpty: true }
+}
 
 interface MapStudioProps {
   client: BridgeClient
@@ -105,6 +107,7 @@ export function MapStudio({ client, world, theme, onOpenPack, onDisconnect }: Ma
   const [sidebarSlot, setSidebarSlot] = useState<HTMLElement | null>(null)
   const [detailSlot, setDetailSlot] = useState<HTMLElement | null>(null)
   const [openingPack, setOpeningPack] = useState<StudioPack | null>(null)
+  const [dockLayout, setDockLayout] = useDockLayout()
   const links = useMemo(() => new MapLinks(), [])
   const lastMapArea = useRef<WorldRect | null>(null)
   const loadSceneViews = useCallback(() => client.sceneViews(), [client])
@@ -218,34 +221,51 @@ export function MapStudio({ client, world, theme, onOpenPack, onDisconnect }: Ma
   const focusedReport = reports[focused.id] ?? {}
   const showsMap = showsMapOf(focused.viewId)
   const label = focused.title ?? viewLabel(focused.viewId)
+  const renderToolWindow = (id: ToolWindowId, edge: DockEdge): React.ReactNode => {
+    switch (id) {
+      case 'views':
+        return <ViewsWindow views={views} current={focused.viewId} onOpen={openView} onKeep={keepView} />
+      case 'contents':
+        return <SlotBody slotRef={setSidebarSlot} across={isAcross(edge)} />
+      case 'details':
+        return <SlotBody slotRef={setDetailSlot} across={isAcross(edge)} />
+    }
+  }
   return (
     <div className="flex h-full flex-col">
       <StudioToolbar world={world} openingPack={openingPack} loadPacks={loadPacks} onOpenPack={openPack} onHelp={() => setHelpOpen(true)} onSettings={() => setSettingsOpen(true)} />
-      <div className={cn('relative flex min-h-0 flex-1 gap-1.5 pr-1.5', ISLAND_FLUSH_WITH_STRIPE)}>
-        {openingPack !== null && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/70 backdrop-motion">
-            <div className="popup flex items-center gap-2 px-4 py-3 dialog-motion">
-              <Glyph glyph="refresh" className="animate-spin" />
-              Opening {openingPack.name}…
-            </div>
-          </div>
-        )}
-        {!connected && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/70 backdrop-motion">
-            <div className="popup p-5 text-center dialog-motion">
-              <p className="font-medium">Lost the connection to the server</p>
-              <button className="mt-3 text-link hover:underline" onClick={onDisconnect}>
-                Back to the world list
-              </button>
-            </div>
-          </div>
-        )}
-        <ViewList views={views} current={focused.viewId} onOpen={openView} onKeep={keepView} slotRef={setSidebarSlot} />
+      <DockedLayout
+        layout={dockLayout}
+        onLayout={setDockLayout}
+        windows={TOOL_WINDOWS}
+        renderBody={renderToolWindow}
+        overlays={
+          <>
+            {openingPack !== null && (
+              <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/70 backdrop-motion">
+                <div className="popup flex items-center gap-2 px-4 py-3 dialog-motion">
+                  <Glyph glyph="refresh" className="animate-spin" />
+                  Opening {openingPack.name}…
+                </div>
+              </div>
+            )}
+            {!connected && (
+              <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/70 backdrop-motion">
+                <div className="popup p-5 text-center dialog-motion">
+                  <p className="font-medium">Lost the connection to the server</p>
+                  <button className="mt-3 text-link hover:underline" onClick={onDisconnect}>
+                    Back to the world list
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        }
+      >
         <TabCommands.Provider value={commands.register}>
           <PaneLayout workbench={workbench} change={change} viewLabel={viewLabel} renderTab={renderTab} keepsRunning={(tab) => showsMapOf(tab.viewId)} />
         </TabCommands.Provider>
-        <div ref={setDetailSlot} className="flex shrink-0 flex-col gap-1.5 empty:hidden" />
-      </div>
+      </DockedLayout>
       <StatusBar
         viewLabel={showsMap ? label : statusLabel(viewLabel(focused.viewId), focusedReport.summary ?? null)}
         status={showsMap ? (focusedReport.status ?? null) : null}
@@ -254,7 +274,7 @@ export function MapStudio({ client, world, theme, onOpenPack, onDisconnect }: Ma
         progress={showsMap ? null : (focusedReport.progress ?? null)}
       />
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} views={views} />
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} views={views} theme={theme} />
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} views={views} theme={theme} onResetLayout={() => setDockLayout(DEFAULT_LAYOUT)} />
     </div>
   )
 }

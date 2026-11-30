@@ -158,7 +158,7 @@ export function WorldStudio3D({ title, client, world, mapArea, packRevision, onS
           </div>
         )}
       </ViewIsland>
-      <DetailPanel className="w-[250px]">
+      <DetailPanel>
         {showsCaves ? (
           <Legend title="Caves by height" shares={caveShares} emptyText={caves.status === null ? 'No caves here' : 'Generating the caves…'} className="flex-1" />
         ) : inspectsPicks && hasPickSections(inspection) ? (

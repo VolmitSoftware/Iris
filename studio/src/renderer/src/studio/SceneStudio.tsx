@@ -176,7 +176,7 @@ export function SceneStudio({ client, view, packRevision, onSummary, tell }: Sce
           />
         )}
       </div>
-      <DetailPanel className={view.form ? 'w-[300px]' : 'w-[250px]'}>
+      <DetailPanel>
         {view.form === true && <ProfileFormPanel className="flex-[5]" state={profileForm} onChange={changeSetting} onResetAll={() => setTyped({ owner: typedOwner, values: NO_OVERRIDES })} />}
         {view.baked && entry !== null && <BakeMeter timing={bakeTiming} />}
         <BlockList scene={scene} blocks={blockLooks} farLeavesOnly={farLeavesOnly} onFarLeavesOnly={setFarLeavesOnly} />

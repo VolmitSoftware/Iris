@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Info, Keyboard, MonitorCog, Palette } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
@@ -35,10 +36,11 @@ interface SettingsDialogProps {
   onOpenChange(open: boolean): void
   views: ViewInfo[]
   theme: Theme
+  onResetLayout(): void
 }
 
 /** The studio's own settings, a page each, saved as they change. */
-export function SettingsDialog({ open, onOpenChange, views, theme }: SettingsDialogProps): React.JSX.Element {
+export function SettingsDialog({ open, onOpenChange, views, theme, onResetLayout }: SettingsDialogProps): React.JSX.Element {
   const [page, setPage] = useState<PageId>('appearance')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -57,7 +59,7 @@ export function SettingsDialog({ open, onOpenChange, views, theme }: SettingsDia
           <div className="flex-1" />
           <PageButton link={ABOUT_PAGE} chosen={page === ABOUT_PAGE.id} onChoose={setPage} />
         </nav>
-        {page === 'appearance' && <AppearancePage theme={theme} />}
+        {page === 'appearance' && <AppearancePage theme={theme} onResetLayout={onResetLayout} />}
         {page === 'keymap' && <KeymapPage views={views} />}
         {page === 'graphics' && <GraphicsPage />}
         {page === 'about' && <AboutPage />}
@@ -82,7 +84,7 @@ function PageButton({ link, chosen, onChoose }: { link: PageLink; chosen: boolea
   )
 }
 
-function AppearancePage({ theme }: { theme: Theme }): React.JSX.Element {
+function AppearancePage({ theme, onResetLayout }: { theme: Theme; onResetLayout(): void }): React.JSX.Element {
   const [scale, chooseScale] = useUiScale()
   return (
     <SettingsPage title="Appearance" description="How the studio looks.">
@@ -92,6 +94,11 @@ function AppearancePage({ theme }: { theme: Theme }): React.JSX.Element {
         </SettingRow>
         <SettingRow label="UI scale" detail="The size of text and controls">
           {scale !== null && <Choice value={scale} options={[...UI_SCALES]} label={(choice) => `${Math.round(choice * PERCENT)}%`} onChange={chooseScale} />}
+        </SettingRow>
+        <SettingRow label="Tool windows" detail="Puts every tool window back where it started">
+          <Button variant="outline" size="sm" onClick={onResetLayout}>
+            Reset layout
+          </Button>
         </SettingRow>
       </SettingGroup>
     </SettingsPage>

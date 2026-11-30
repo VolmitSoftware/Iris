@@ -43,7 +43,7 @@ export function PregenStudio({ title, client, onSummary, tell }: PregenStudioPro
           {snapshot === null && <p className="text-[12px] text-secondary-text">No pregeneration is running. Start one with /iris pregen start.</p>}
         </div>
       </ViewIsland>
-      <DetailPanel className="w-[250px]">{snapshot !== null && <Progress snapshot={snapshot} onPause={() => void client.pregenPause().catch((failure: Error) => tell(failure.message))} />}</DetailPanel>
+      <DetailPanel>{snapshot !== null && <Progress snapshot={snapshot} onPause={() => void client.pregenPause().catch((failure: Error) => tell(failure.message))} />}</DetailPanel>
     </>
   )
 }

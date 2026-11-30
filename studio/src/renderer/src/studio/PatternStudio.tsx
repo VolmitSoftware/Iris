@@ -85,7 +85,7 @@ export function PatternStudio({ client, view, packRevision, onSummary, tell }: P
       <SidebarPanel className="flex-1">
         <EntryBrowser className="flex-1" title={view.label} entries={entries} current={entry?.key ?? null} onSelect={(key) => tab.choose(key)} onKeep={(key) => tab.choose(key, true)} />
       </SidebarPanel>
-      <DetailPanel className="w-[250px]">
+      <DetailPanel>
         <EntryFacts entry={entry} />
         <Legend blocks={legend} looks={blockColors} />
       </DetailPanel>

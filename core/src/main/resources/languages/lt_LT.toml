@@ -55,6 +55,7 @@
 #   {befb}  Suformatuota variklio laiko žymos dalis prieš laužtinius skliaustus.
 #   {before}  Reikšmė prieš pakeitimą arba nepasiekiami medžio blokai prieš taisymą.
 #   {biome}  Rodomo biomo pavadinimas arba identifikatorius.
+#   {biomes}  Biomai, kurių pakeitimai įsigalioja tik paleidus serverį iš naujo.
 #   {block}  Tikrinamo bloko tipas arba aprašymas.
 #   {blockX}  Bloko arba teleportacijos vietos X koordinatė.
 #   {blockY}  Bloko arba teleportacijos vietos Y koordinatė.

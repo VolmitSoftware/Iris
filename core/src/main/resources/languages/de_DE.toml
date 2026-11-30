@@ -50,6 +50,7 @@
 #   {befb}  Formatierter Teil einer Engine-Zeitmessungsbezeichnung vor dem Klammerteil.
 #   {before}  Wert vor der Änderung oder unerreichbare Baumblöcke vor der Reparatur.
 #   {biome}  Name oder Kennung des angezeigten Bioms.
+#   {biomes}  Biome, deren Änderungen erst nach einem Serverneustart gelten.
 #   {block}  Typ oder Beschreibung des untersuchten Blocks.
 #   {blockX}  X-Koordinate des Blocks oder Teleportationsziels.
 #   {blockY}  Y-Koordinate des Blocks oder Teleportationsziels.

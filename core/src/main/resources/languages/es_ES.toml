@@ -50,6 +50,7 @@
 #   {befb}  Parte con formato de una etiqueta de tiempos del motor situada antes del fragmento entre corchetes.
 #   {before}  Valor anterior al cambio o bloques del árbol inaccesibles antes de repararlo.
 #   {biome}  Nombre o identificador del bioma mostrado.
+#   {biomes}  Biomas cuyos cambios solo se aplican tras reiniciar el servidor.
 #   {block}  Tipo o descripción del bloque inspeccionado.
 #   {blockX}  Coordenada X del bloque o del destino de teletransporte.
 #   {blockY}  Coordenada Y del bloque o del destino de teletransporte.

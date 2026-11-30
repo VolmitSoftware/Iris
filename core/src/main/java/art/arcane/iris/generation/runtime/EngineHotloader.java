@@ -27,6 +27,7 @@ import art.arcane.iris.generation.runtime.IrisEngine.LifecycleState;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.StructureReachability;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -50,6 +51,7 @@ import static art.arcane.iris.generation.runtime.EngineShutdownSequence.runClean
 final class EngineHotloader {
     private final IrisEngine engine;
     private final Object studioTransitionLock = new Object();
+    private ActivatedStudioSource activatedStudioSource;
 
     EngineHotloader(IrisEngine engine) {
         this.engine = engine;
@@ -235,7 +237,8 @@ final class EngineHotloader {
                 long startedAt = System.nanoTime();
                 engine.requireRunning("hotload the Studio pack");
                 GenerationHistory history = router.history();
-                update = StudioGenerationUpdate.prepare(engine, history);
+                StudioPackValidation validation = StudioPackValidation.configured();
+                update = StudioGenerationUpdate.prepare(engine, history, activatedStudioSource, validation);
                 if (update == null) {
                     return;
                 }
@@ -264,11 +267,11 @@ final class EngineHotloader {
                     IrisSettings settings = IrisSettings.get();
                     int transitionWidth = settings.getStudio().isBlendChanges()
                             ? settings.getGenerator().getGenerationTransitionWidthBlocks() : 0;
-                    history.stageUpdate(update.source(), update.fingerprint(), update.dimensionContract(),
+                    history.stageVerifiedUpdate(update.pack(), update.dimensionContract(),
                             update.registryContract(), transitionWidth);
                 }
                 long stagedAt = System.nanoTime();
-                cutover.promotePending();
+                GenerationActivation activated = cutover.promotePending();
                 long promotedAt = System.nanoTime();
                 synchronized (engine.lifecycleLock) {
                     if (engine.lifecycleState != LifecycleState.HOTLOADING) {
@@ -290,6 +293,10 @@ final class EngineHotloader {
                 StudioRestartRequirement requirement = StudioRestartRequirement.pending(update.pendingBiomes());
                 publishRestartRequirement(requirement);
                 broadcastStudioHotload(false, restartNote(requirement));
+                activatedStudioSource = update.activatedAs(activated.epochId());
+                if (validation == StudioPackValidation.AFTER_ACTIVATION) {
+                    auditActivatedPack(history, activated);
+                }
             } catch (Throwable failure) {
                 if (previous != null) {
                     synchronized (engine.lifecycleLock) {
@@ -334,6 +341,18 @@ final class EngineHotloader {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Never throws: it runs after the activation is durable, where any failure would mark the engine failed.
+     */
+    private void auditActivatedPack(GenerationHistory history, GenerationActivation activated) {
+        try {
+            new StudioPackAudit(engine, history, activated.epochId(), message -> broadcastStudioHotload(true, message))
+                    .runInBackground();
+        } catch (Throwable auditFailure) {
+            IrisLogging.reportError("Failed to start the Studio pack validation.", auditFailure);
         }
     }
 

@@ -55,6 +55,7 @@
 #   {befb}  Motor zamanlama etiketinin köşeli parantezli bölümünden önceki biçimlendirilmiş kısmı.
 #   {before}  Değişiklikten önceki değer veya onarım öncesi erişilemeyen ağaç blokları.
 #   {biome}  Gösterilen biyomun adı veya kimliği.
+#   {biomes}  Değişiklikleri yalnızca sunucu yeniden başlatıldıktan sonra geçerli olan biyomlar.
 #   {block}  İncelenen bloğun türü veya açıklaması.
 #   {blockX}  Bloğun veya ışınlanma hedefinin X koordinatı.
 #   {blockY}  Bloğun veya ışınlanma hedefinin Y koordinatı.

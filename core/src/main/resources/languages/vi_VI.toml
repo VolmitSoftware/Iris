@@ -53,6 +53,7 @@
 #   {befb}  Phần văn bản đã định dạng trước đoạn trong ngoặc của nhãn thời gian xử lý.
 #   {before}  Giá trị trước thay đổi hoặc số khối cây chưa nối được trước sửa chữa.
 #   {biome}  Tên hoặc mã định danh quần xã đang hiển thị.
+#   {biomes}  Các quần xã có thay đổi chỉ áp dụng sau khi khởi động lại máy chủ.
 #   {block}  Loại hoặc mô tả khối đang kiểm tra.
 #   {blockX}  Tọa độ X của khối hoặc điểm dịch chuyển.
 #   {blockY}  Tọa độ Y của khối hoặc điểm dịch chuyển.

@@ -25,7 +25,7 @@ import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.volmlib.nativelib.terrain.SurvivalAnswer;
+import art.arcane.volmlib.nativelib.block.SurvivalAnswer;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.spi.IrisServices;

@@ -2,7 +2,7 @@ package art.arcane.iris.probe;
 
 import art.arcane.volmlib.nativelib.common.block.GroundSurvival;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
-import art.arcane.volmlib.nativelib.terrain.SurvivalAnswer;
+import art.arcane.volmlib.nativelib.block.SurvivalAnswer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.LevelReader;

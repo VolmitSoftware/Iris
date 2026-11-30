@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import updaterModule, { type ProgressInfo, type UpdateInfo } from 'electron-updater'
-import { AUTOMATIC_CHECK_INTERVAL_HOURS, updateFeed, type UpdateSettings, type UpdateStatus } from '../shared/updates'
+import { AUTOMATIC_CHECK_INTERVAL_HOURS, chosenRemote, updateFeed, type UpdateSettings, type UpdateStatus } from '../shared/updates'
 
 const { autoUpdater } = updaterModule
 
@@ -48,7 +48,7 @@ export class StudioUpdater {
       this.publish({ phase: 'unsupported' })
       return
     }
-    const feedChanged = previous === null || previous.remote !== settings.remote || previous.channel !== settings.channel
+    const feedChanged = previous === null || chosenRemote(previous) !== chosenRemote(settings) || previous.channel !== settings.channel
     if (feedChanged) {
       this.followFeed(settings)
     }
@@ -82,7 +82,7 @@ export class StudioUpdater {
   }
 
   private followFeed(settings: UpdateSettings): void {
-    const feed = updateFeed(settings.remote)
+    const feed = updateFeed(chosenRemote(settings))
     if (feed === null) {
       this.publish({ phase: 'failed', message: 'The update remote is not valid' })
       return

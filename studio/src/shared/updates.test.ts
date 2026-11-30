@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_UPDATE_SETTINGS, readUpdateSettings, updateFeed } from './updates'
+import { chosenRemote, DEFAULT_UPDATE_SETTINGS, OFFICIAL_UPDATE_REMOTE, readUpdateSettings, updateFeed } from './updates'
 
 describe('updateFeed', () => {
   it('reads owner/repo as a GitHub repository', () => {
@@ -36,7 +36,24 @@ describe('readUpdateSettings', () => {
   })
 
   it('keeps what is valid and puts back what is not', () => {
-    const settings = readUpdateSettings({ remote: 'http://example.net', channel: 'beta', checkAutomatically: false, installOnQuit: 'yes' })
+    const settings = readUpdateSettings({ customRemote: 'http://example.net', channel: 'beta', checkAutomatically: false, installOnQuit: 'yes' })
     expect(settings).toEqual({ ...DEFAULT_UPDATE_SETTINGS, channel: 'beta', checkAutomatically: false })
+  })
+
+  it('reads the official releases unless a custom remote is chosen', () => {
+    const custom = readUpdateSettings({ source: 'custom', customRemote: 'https://downloads.example.net/studio/' })
+    const official = readUpdateSettings({ source: 'official', customRemote: 'https://downloads.example.net/studio/' })
+    expect(chosenRemote(custom)).toBe('https://downloads.example.net/studio/')
+    expect(chosenRemote(official)).toBe(OFFICIAL_UPDATE_REMOTE)
+    expect(official.customRemote).toBe('https://downloads.example.net/studio/')
+  })
+
+  it('falls back to the official releases when custom has no remote', () => {
+    expect(readUpdateSettings({ source: 'custom', customRemote: '' }).source).toBe('official')
+  })
+
+  it('takes a lone remote from an older file as the custom one', () => {
+    expect(readUpdateSettings({ remote: 'https://downloads.example.net/studio/' })).toMatchObject({ source: 'custom', customRemote: 'https://downloads.example.net/studio/' })
+    expect(readUpdateSettings({ remote: OFFICIAL_UPDATE_REMOTE }).source).toBe('official')
   })
 })

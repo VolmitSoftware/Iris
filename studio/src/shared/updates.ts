@@ -1,25 +1,31 @@
 /** Where the studio looks for new versions: a GitHub repository's releases, or a folder of release files on a web server. */
 export type UpdateFeed = { provider: 'github'; owner: string; repo: string } | { provider: 'generic'; url: string }
 
+export type UpdateSource = 'official' | 'custom'
+
+export const UPDATE_SOURCES: readonly UpdateSource[] = ['official', 'custom']
+
 export type UpdateChannel = 'stable' | 'beta'
 
 export const UPDATE_CHANNELS: readonly UpdateChannel[] = ['stable', 'beta']
 
 export interface UpdateSettings {
-  /** A GitHub owner/repo, or the URL of a folder holding the release files electron-builder writes. */
-  remote: string
+  source: UpdateSource
+  /** Kept while the official source is chosen, so switching back finds it again; empty until one is entered. */
+  customRemote: string
   channel: UpdateChannel
   checkAutomatically: boolean
   downloadAutomatically: boolean
   installOnQuit: boolean
 }
 
-export const DEFAULT_UPDATE_REMOTE = 'VolmitSoftware/Iris'
+export const OFFICIAL_UPDATE_REMOTE = 'VolmitSoftware/Iris'
 
 export const AUTOMATIC_CHECK_INTERVAL_HOURS = 6
 
 export const DEFAULT_UPDATE_SETTINGS: UpdateSettings = {
-  remote: DEFAULT_UPDATE_REMOTE,
+  source: 'official',
+  customRemote: '',
   channel: 'stable',
   checkAutomatically: true,
   downloadAutomatically: true,
@@ -70,17 +76,34 @@ function githubFeedOf(url: URL): UpdateFeed | null {
   return repository === null ? null : { provider: 'github', owner: repository[1], repo: repository[2] }
 }
 
+/** The remote the updater reads: the official releases, or the custom remote when that is chosen. */
+export function chosenRemote(settings: UpdateSettings): string {
+  return settings.source === 'custom' ? settings.customRemote : OFFICIAL_UPDATE_REMOTE
+}
+
 /** The update settings a settings file holds, each one that is missing or malformed back at its default. */
 export function readUpdateSettings(stored: unknown): UpdateSettings {
   const settings = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
   const defaults = DEFAULT_UPDATE_SETTINGS
+  const customRemote = validRemote(settings.customRemote) ?? validRemote(settings.remote) ?? defaults.customRemote
   return {
-    remote: typeof settings.remote === 'string' && updateFeed(settings.remote) !== null ? settings.remote.trim() : defaults.remote,
+    ...sourceOf(settings, customRemote),
     channel: UPDATE_CHANNELS.includes(settings.channel as UpdateChannel) ? (settings.channel as UpdateChannel) : defaults.channel,
     checkAutomatically: booleanOr(settings.checkAutomatically, defaults.checkAutomatically),
     downloadAutomatically: booleanOr(settings.downloadAutomatically, defaults.downloadAutomatically),
     installOnQuit: booleanOr(settings.installOnQuit, defaults.installOnQuit)
   }
+}
+
+function validRemote(value: unknown): string | null {
+  return typeof value === 'string' && updateFeed(value) !== null && value.trim() !== OFFICIAL_UPDATE_REMOTE ? value.trim() : null
+}
+
+/** Custom only with a remote to read; files saved before the choice existed held just a remote, custom when it differs. */
+function sourceOf(settings: Record<string, unknown>, customRemote: string): Pick<UpdateSettings, 'source' | 'customRemote'> {
+  const stored = UPDATE_SOURCES.includes(settings.source as UpdateSource) ? (settings.source as UpdateSource) : null
+  const wantsCustom = stored === 'custom' || (stored === null && validRemote(settings.remote) !== null)
+  return { source: wantsCustom && customRemote !== '' ? 'custom' : 'official', customRemote }
 }
 
 function booleanOr(value: unknown, fallback: boolean): boolean {

@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react'
-import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import {
   AUTOMATIC_CHECK_INTERVAL_HOURS,
-  DEFAULT_UPDATE_REMOTE,
+  OFFICIAL_UPDATE_REMOTE,
   UPDATE_CHANNELS,
+  UPDATE_SOURCES,
   updateFeed,
   type UpdateChannel,
   type UpdateSettings,
+  type UpdateSource,
   type UpdateStatus
 } from '../../../shared/updates'
 import { Choice, SettingGroup, SettingRow, SettingsPage } from './SettingsLayout'
 
 const CHANNEL_LABELS: Record<UpdateChannel, string> = { stable: 'Stable', beta: 'Beta' }
+const SOURCE_LABELS: Record<UpdateSource, string> = { official: 'Official', custom: 'Custom' }
 const CHECK_TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
 
 /** Where the studio gets new versions from, and how much of updating it does on its own. */
@@ -28,9 +30,7 @@ export function UpdatesPage(): React.JSX.Element {
       {settings !== null && (
         <>
           <SettingGroup title="Source">
-            <SettingRow label="Update remote" detail="GitHub owner/repo, or an https:// release folder">
-              <RemoteInput remote={settings.remote} onCommit={(remote) => change({ remote })} />
-            </SettingRow>
+            <UpdateSourceSetting settings={settings} onChange={change} />
             <SettingRow label="Channel" detail="Beta gets test builds first">
               <Choice value={settings.channel} options={UPDATE_CHANNELS} label={(channel) => CHANNEL_LABELS[channel]} onChange={(channel) => change({ channel })} />
             </SettingRow>
@@ -109,33 +109,59 @@ function StatusRow({ status, version, installsOnQuit }: StatusRowProps): React.J
   }
 }
 
-/** Edits the remote as text and saves it on Enter or leaving the field, once it names a feed. */
-function RemoteInput({ remote, onCommit }: { remote: string; onCommit(remote: string): void }): React.JSX.Element {
+/**
+ * Official or custom, with the custom remote's field shown only while custom is chosen. Choosing custom before a
+ * remote was ever entered waits for one, so the updater never reads an empty remote.
+ */
+function UpdateSourceSetting({ settings, onChange }: { settings: UpdateSettings; onChange(change: Partial<UpdateSettings>): void }): React.JSX.Element {
+  const [shown, setShown] = useState<UpdateSource>(settings.source)
+  useEffect(() => setShown(settings.source), [settings.source])
+  const choose = (source: UpdateSource): void => {
+    setShown(source)
+    if (source === 'official' || settings.customRemote !== '') {
+      onChange({ source })
+    }
+  }
+  const detail = shown === 'official' ? `Releases of ${OFFICIAL_UPDATE_REMOTE} on GitHub` : 'A remote you host, such as a fork or a test server'
+  return (
+    <>
+      <SettingRow label="Update source" detail={detail}>
+        <Choice value={shown} options={UPDATE_SOURCES} label={(source) => SOURCE_LABELS[source]} onChange={choose} />
+      </SettingRow>
+      {shown === 'custom' && <CustomRemoteField remote={settings.customRemote} onCommit={(customRemote) => onChange({ source: 'custom', customRemote })} />}
+    </>
+  )
+}
+
+/** The custom remote across the page's width, as addresses run long; saved on Enter or leaving the field, once valid. */
+function CustomRemoteField({ remote, onCommit }: { remote: string; onCommit(remote: string): void }): React.JSX.Element {
   const [draft, setDraft] = useState(remote)
+  const [checked, setChecked] = useState(false)
   useEffect(() => setDraft(remote), [remote])
-  const valid = updateFeed(draft) !== null
+  const text = draft.trim()
+  const invalid = checked && text !== '' && updateFeed(text) === null
   const commit = (): void => {
-    if (valid && draft.trim() !== remote) {
-      onCommit(draft.trim())
+    setChecked(true)
+    if (updateFeed(text) !== null && text !== remote) {
+      onCommit(text)
     }
   }
   return (
-    <div className="flex w-64 items-center gap-1">
+    <div className="flex flex-col gap-1 pb-2">
       <Input
-        aria-label="Update remote"
-        aria-invalid={!valid}
+        aria-label="Custom remote"
+        aria-invalid={invalid}
+        autoFocus={remote === ''}
         spellCheck={false}
         value={draft}
-        placeholder={DEFAULT_UPDATE_REMOTE}
+        placeholder="owner/repo or https://…"
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => event.key === 'Enter' && commit()}
       />
-      {remote !== DEFAULT_UPDATE_REMOTE && (
-        <Button variant="ghost" size="icon-sm" title="Use the default remote" aria-label="Use the default remote" onClick={() => onCommit(DEFAULT_UPDATE_REMOTE)}>
-          <RotateCcw />
-        </Button>
-      )}
+      <div className={invalid ? 'text-[12px] text-destructive' : 'text-[12px] text-muted-foreground'}>
+        {invalid ? 'Use a GitHub owner/repo, or an https:// address' : 'A GitHub owner/repo, or an https:// folder of release files'}
+      </div>
     </div>
   )
 }

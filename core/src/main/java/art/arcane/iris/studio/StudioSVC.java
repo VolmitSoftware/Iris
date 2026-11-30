@@ -25,6 +25,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.IrisWorldStorage;
@@ -100,6 +101,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -114,6 +116,7 @@ public class StudioSVC implements IrisService {
     private static final long DOWNLOAD_SHUTDOWN_POLL_SECONDS = 15L;
     private static final Pattern PROJECT_NAME = Pattern.compile("[a-z0-9_-]+");
     private static final AtomicCache<Integer> counter = new AtomicCache<>();
+    private static final long BLOCK_PLUGIN_WAIT_SECONDS = 120L;
     private final StudioTransitionQueue studioTransitions = new StudioTransitionQueue();
     private static final long STALE_TEMP_CLEANUP_TIMEOUT_SECONDS = 120L;
     private static volatile CompletableFuture<Void> staleTempCleanup = CompletableFuture.completedFuture(null);
@@ -794,10 +797,7 @@ public class StudioSVC implements IrisService {
         boolean force = openKind == StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD;
         Optional<String> unforcedStartupDenial = ServerConfigurator.worldCreationDenialReason(false);
         Optional<String> startupDenial = ServerConfigurator.worldCreationDenialReason(force);
-        IrisDimension dimension = IrisToolbelt.getDimension(dimm);
-        String packName = dimension == null || dimension.getLoader() == null
-                ? dimm
-                : dimension.getLoader().getDataFolder().getName();
+        String packName = packNameOf(dimm);
         PackValidationResult validation = PackValidationRegistry.get(packName);
         BrokenPackException failure = resolvePackAdmissionFailure(
                 packName, startupDenial, validation);
@@ -820,6 +820,57 @@ public class StudioSVC implements IrisService {
                         MessageArgument.untrusted("dimm", packName)), validateCommand)
                 .build());
         return failure;
+    }
+
+    private static String packNameOf(String dimm) {
+        IrisDimension dimension = IrisToolbelt.getDimension(dimm);
+        return dimension == null || dimension.getLoader() == null
+                ? dimm
+                : dimension.getLoader().getDataFolder().getName();
+    }
+
+    /** Holds a Studio open while the pack only misses blocks of a plugin that is still loading or not yet revalidated. */
+    private static Optional<CompletableFuture<Void>> waitForBlockPlugins(VolmitSender sender, String dimm) {
+        String packName = packNameOf(dimm);
+        CompletableFuture<PackValidationResult> revalidated = PackValidationRegistry.nextResult(packName);
+        PackValidationResult validation = PackValidationRegistry.get(packName);
+        if (!awaitsBlockPlugins(validation) && !predatesBlockPlugins(validation)) {
+            return Optional.empty();
+        }
+        sender.sendInfo(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_WAITING_FOR_BLOCK_PLUGINS,
+                MessageArgument.untrusted("dimm", packName)));
+        long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(BLOCK_PLUGIN_WAIT_SECONDS);
+        return Optional.of(untilDeadline(revalidated, deadlineNanos)
+                .thenCompose(ignored -> blockPluginsLoaded(packName, deadlineNanos)));
+    }
+
+    private static boolean awaitsBlockPlugins(PackValidationResult validation) {
+        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        return validation != null && !validation.isLoadable() && external != null && external.awaitsBlocksFor(validation);
+    }
+
+    private static boolean predatesBlockPlugins(PackValidationResult validation) {
+        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        return validation != null && !validation.isLoadable() && external != null
+                && external.providesBlocksMissingFrom(validation);
+    }
+
+    /** Completes once revalidation no longer waits on a block plugin, or when the deadline passes. */
+    private static CompletableFuture<Void> blockPluginsLoaded(String packName, long deadlineNanos) {
+        CompletableFuture<PackValidationResult> revalidated = PackValidationRegistry.nextResult(packName);
+        if (System.nanoTime() >= deadlineNanos || !awaitsBlockPlugins(PackValidationRegistry.get(packName))) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return untilDeadline(revalidated, deadlineNanos)
+                .thenCompose(ignored -> blockPluginsLoaded(packName, deadlineNanos));
+    }
+
+    private static CompletableFuture<PackValidationResult> untilDeadline(
+            CompletableFuture<PackValidationResult> revalidated,
+            long deadlineNanos
+    ) {
+        long remainingNanos = Math.max(0L, deadlineNanos - System.nanoTime());
+        return revalidated.copy().completeOnTimeout(null, remainingNanos, TimeUnit.NANOSECONDS);
     }
 
     private static void announceOpen(VolmitSender sender, String dimm, long seed) {
@@ -864,6 +915,22 @@ public class StudioSVC implements IrisService {
             Consumer<World> onDone
     ) throws IrisException {
         long requestedAtNanos = System.nanoTime();
+        Optional<CompletableFuture<Void>> blockPluginWait = waitForBlockPlugins(sender, dimm);
+        if (blockPluginWait.isPresent()) {
+            blockPluginWait.get().thenRun(() -> J.s(() -> openAdmitted(sender, seed, dimm, openKind, onDone, requestedAtNanos)));
+            return;
+        }
+        openAdmitted(sender, seed, dimm, openKind, onDone, requestedAtNanos);
+    }
+
+    private void openAdmitted(
+            VolmitSender sender,
+            long seed,
+            String dimm,
+            StudioOpenCoordinator.StudioOpenKind openKind,
+            Consumer<World> onDone,
+            long requestedAtNanos
+    ) {
         if (reportPackAdmissionFailure(sender, dimm, openKind) != null) {
             return;
         }
@@ -898,6 +965,25 @@ public class StudioSVC implements IrisService {
             Consumer<World> onDone
     ) {
         long requestedAtNanos = System.nanoTime();
+        Optional<CompletableFuture<Void>> blockPluginWait = waitForBlockPlugins(sender, dimension);
+        if (blockPluginWait.isPresent()) {
+            return blockPluginWait.get()
+                    .thenCompose(ignored -> J.sfut(() -> openTrackedAdmitted(
+                            sender, seed, dimension, openKind, beforeOpen, onDone, requestedAtNanos)))
+                    .thenCompose(Function.identity());
+        }
+        return openTrackedAdmitted(sender, seed, dimension, openKind, beforeOpen, onDone, requestedAtNanos);
+    }
+
+    private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openTrackedAdmitted(
+            VolmitSender sender,
+            long seed,
+            String dimension,
+            StudioOpenCoordinator.StudioOpenKind openKind,
+            Runnable beforeOpen,
+            Consumer<World> onDone,
+            long requestedAtNanos
+    ) {
         BrokenPackException failure = reportPackAdmissionFailure(sender, dimension, openKind);
         if (failure != null) {
             return CompletableFuture.failedFuture(failure);

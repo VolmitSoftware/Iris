@@ -57,6 +57,7 @@ public class IrisWorldGeneratorResolverTest {
     @Test
     public void snapshotDeferralRequiresAnUnresolvedBlockWithAPendingProvider() {
         ExternalDataSVC external = mock(ExternalDataSVC.class);
+        when(external.awaitsBlocksFor(any())).thenCallRealMethod();
         when(external.hasPendingBlockProvider("itemsadder:example/stone")).thenReturn(true);
         PackValidationResult unavailable = new PackValidationResult("pack", List.of("unavailable"), List.of(), 1L,
                 List.of(new CompatFinding(CompatRegistry.BLOCK, "itemsadder:example/stone",

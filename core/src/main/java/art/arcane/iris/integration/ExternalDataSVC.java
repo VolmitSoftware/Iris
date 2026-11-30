@@ -28,6 +28,8 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.pack.validation.CompatRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -107,6 +109,20 @@ public class ExternalDataSVC implements IrisService {
 
     public long contentRevision() {
         return contentRevision.get();
+    }
+
+    /** Whether {@code validation} misses blocks of a provider that has not registered its blocks yet. */
+    public boolean awaitsBlocksFor(PackValidationResult validation) {
+        return validation != null && validation.getCompatFindings().stream()
+                .anyMatch(finding -> finding.registry() == CompatRegistry.BLOCK && hasPendingBlockProvider(finding.key()));
+    }
+
+    /** Whether a plugin now provides a block that {@code validation} reported missing, so the result predates that plugin. */
+    public boolean providesBlocksMissingFrom(PackValidationResult validation) {
+        return validation != null && validation.getCompatFindings().stream()
+                .filter(finding -> finding.registry() == CompatRegistry.BLOCK)
+                .map(finding -> Identifier.fromString(finding.key()))
+                .anyMatch(block -> !"minecraft".equals(block.namespace()) && findBlockProvider(block) != null);
     }
 
     public boolean hasPendingBlockProvider(String blockKey) {

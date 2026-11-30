@@ -24,7 +24,6 @@ import art.arcane.iris.configuration.IrisSettings;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.lifecycle.WorldLifecycleStaging;
-import art.arcane.iris.pack.validation.CompatRegistry;
 import art.arcane.iris.world.lifecycle.WorldReplacementSeed;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.localization.ChatReport;
@@ -716,9 +715,7 @@ public final class IrisWorldGeneratorResolver {
     }
 
     static boolean hasPendingExternalContent(PackValidationResult validation, ExternalDataSVC external) {
-        return validation != null && external != null && validation.getCompatFindings().stream()
-                .anyMatch(finding -> finding.registry() == CompatRegistry.BLOCK
-                        && external.hasPendingBlockProvider(finding.key()));
+        return external != null && external.awaitsBlocksFor(validation);
     }
 
     private BukkitChunkGenerator deferFrozenWorldGenerator(

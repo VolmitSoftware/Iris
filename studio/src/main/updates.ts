@@ -16,7 +16,8 @@ const NO_RELEASE_CODES = new Set([
 ])
 const NO_BUILD_CODE = 'ERR_UPDATER_ASSET_NOT_FOUND'
 const UNREACHABLE = /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION_/
-const BUSY_PHASES: ReadonlySet<UpdateStatus['phase']> = new Set(['checking', 'downloading', 'ready'])
+/** A downloaded update still lets checks run, so a newer release published meanwhile replaces it. */
+const BUSY_PHASES: ReadonlySet<UpdateStatus['phase']> = new Set(['checking', 'downloading'])
 
 /** Finds, downloads and installs new studio versions from the remote the update settings name. */
 export class StudioUpdater {

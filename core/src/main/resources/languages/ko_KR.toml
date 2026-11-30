@@ -1586,10 +1586,9 @@ failed_fragment = "  실패 {failed}"
 "commandpack.update_world_unchanged" = "§a월드 '{world}'는 이미 같은 생성 설정으로 {pack} v{version}을 사용 중입니다. 재시작할 필요가 없습니다."
 
 [iris.runtime.studio]
-restart_needed = "재시작 필요: {biomes}"
-hotloaded_restart_needed = "§eStudio 다시 불러옴 · 재시작 필요: {biomes}"
-hotload_blocked_restart_needed = "§cStudio 다시 불러오기 차단됨 · 재시작 필요: {biomes}"
 opening = "§6Studio §b여는 중"
+restart_needed = "재시작 필요: {value}"
+hotloaded_restart_needed = "§eStudio 핫 리로드 완료 · 재시작 필요: {value}"
 opening_progress = "§6Studio §b여는 중§7 {percent}%"
 failed_progress = "§6Studio §c실패§7 {percent}%"
 ready_progress = "§6Studio §a준비 완료§7 100%"

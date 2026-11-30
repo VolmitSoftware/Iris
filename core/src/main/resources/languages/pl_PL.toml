@@ -1588,10 +1588,9 @@ failed_fragment = "  nieudane {failed}"
 "commandpack.update_world_unchanged" = "§aŚwiat '{world}' już używa {pack} v{version} z tymi samymi ustawieniami generowania. Restart nie jest potrzebny."
 
 [iris.runtime.studio]
-restart_needed = "wymagany restart: {biomes}"
-hotloaded_restart_needed = "§eStudio przeładowane · wymagany restart: {biomes}"
-hotload_blocked_restart_needed = "§cPrzeładowanie Studio zablokowane · wymagany restart: {biomes}"
 opening = "§6Studio §bOTWIERANIE"
+restart_needed = "wymagany restart: {value}"
+hotloaded_restart_needed = "§eStudio ponownie wczytane · wymagany restart: {value}"
 opening_progress = "§6Studio §bOTWIERANIE§7 {percent}%"
 failed_progress = "§6Studio §cNIEPOWODZENIE§7 {percent}%"
 ready_progress = "§6Studio §aGOTOWE§7 100%"

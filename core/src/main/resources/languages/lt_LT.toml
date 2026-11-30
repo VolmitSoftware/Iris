@@ -1588,10 +1588,9 @@ failed_fragment = "  nepavyko {failed}"
 "commandpack.update_world_unchanged" = "§aPasaulis '{world}' jau naudoja {pack} v{version} su tais pačiais generavimo nustatymais. Paleisti iš naujo nereikia."
 
 [iris.runtime.studio]
-restart_needed = "reikia paleisti iš naujo: {biomes}"
-hotloaded_restart_needed = "§eStudio įkelta iš naujo · reikia paleisti iš naujo: {biomes}"
-hotload_blocked_restart_needed = "§cStudio įkėlimas iš naujo užblokuotas · reikia paleisti iš naujo: {biomes}"
 opening = "§6Studio §bATIDAROMA"
+restart_needed = "reikia paleisti iš naujo: {value}"
+hotloaded_restart_needed = "§eStudio įkelta iš naujo · reikia paleisti iš naujo: {value}"
 opening_progress = "§6Studio §bATIDAROMA§7 {percent}%"
 failed_progress = "§6Studio §cNEPAVYKO§7 {percent}%"
 ready_progress = "§6Studio §aPARUOŠTA§7 100%"

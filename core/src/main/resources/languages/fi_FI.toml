@@ -1588,10 +1588,9 @@ failed_fragment = "  epäonnistui {failed}"
 "commandpack.update_world_unchanged" = "§aMaailma '{world}' käyttää jo pakettia {pack} v{version} samoilla generointiasetuksilla. Uudelleenkäynnistystä ei tarvita."
 
 [iris.runtime.studio]
-restart_needed = "uudelleenkäynnistys tarvitaan: {biomes}"
-hotloaded_restart_needed = "§eStudio ladattu uudelleen · uudelleenkäynnistys tarvitaan: {biomes}"
-hotload_blocked_restart_needed = "§cStudion uudelleenlataus estetty · uudelleenkäynnistys tarvitaan: {biomes}"
 opening = "§6Studio §bAVATAAN"
+restart_needed = "uudelleenkäynnistys tarvitaan: {value}"
+hotloaded_restart_needed = "§eStudio ladattu uudelleen · uudelleenkäynnistys tarvitaan: {value}"
 opening_progress = "§6Studio §bAVATAAN§7 {percent}%"
 failed_progress = "§6Studio §cEPÄONNISTUI§7 {percent}%"
 ready_progress = "§6Studio §aVALMIS§7 100%"

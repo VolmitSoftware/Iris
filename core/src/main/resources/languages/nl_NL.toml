@@ -1583,10 +1583,9 @@ failed_fragment = "  mislukt {failed}"
 "commandpack.update_world_unchanged" = "§aWereld '{world}' gebruikt al {pack} v{version} met dezelfde generatie-instellingen. Herstarten is niet nodig."
 
 [iris.runtime.studio]
-restart_needed = "herstart nodig: {biomes}"
-hotloaded_restart_needed = "§eStudio herladen · herstart nodig: {biomes}"
-hotload_blocked_restart_needed = "§cStudio-herladen geblokkeerd · herstart nodig: {biomes}"
 opening = "§6Studio §bOPENEN"
+restart_needed = "herstart nodig: {value}"
+hotloaded_restart_needed = "§eStudio opnieuw geladen · herstart nodig: {value}"
 opening_progress = "§6Studio §bOPENEN§7 {percent}%"
 failed_progress = "§6Studio §cMISLUKT§7 {percent}%"
 ready_progress = "§6Studio §aGEREED§7 100%"

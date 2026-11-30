@@ -1586,10 +1586,9 @@ failed_fragment = "  lỗi {failed}"
 "commandpack.update_world_unchanged" = "§aThế giới '{world}' đã dùng {pack} v{version} với cùng thiết lập tạo địa hình. Không cần khởi động lại."
 
 [iris.runtime.studio]
-restart_needed = "cần khởi động lại: {biomes}"
-hotloaded_restart_needed = "§eStudio đã tải lại · cần khởi động lại: {biomes}"
-hotload_blocked_restart_needed = "§cTải lại Studio bị chặn · cần khởi động lại: {biomes}"
 opening = "§6Studio §bĐANG MỞ"
+restart_needed = "cần khởi động lại: {value}"
+hotloaded_restart_needed = "§eĐã tải lại Studio · cần khởi động lại: {value}"
 opening_progress = "§6Studio §bĐANG MỞ§7 {percent}%"
 failed_progress = "§6Studio §cTHẤT BẠI§7 {percent}%"
 ready_progress = "§6Studio §aSẴN SÀNG§7 100%"

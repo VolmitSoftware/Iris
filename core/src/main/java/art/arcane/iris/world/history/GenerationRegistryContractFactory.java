@@ -208,6 +208,7 @@ public final class GenerationRegistryContractFactory {
         Map<GenerationRegistryContract.PhysicalResourceKey, GenerationRegistryContract.GeneratedSource>
                 generatedSources = new LinkedHashMap<>();
         Map<String, Set<String>> biomeTags = new TreeMap<>();
+        Map<String, String> customBiomeStandIns = new TreeMap<>();
         String packName = requiredData.getDataFolder().getName();
         List<IrisBiome> reachableBiomes = new ArrayList<>(requiredDimension.getReachableBiomes(() -> requiredData));
         for (IrisDimension registryDimension : registryDimensions(requiredData, requiredDimension)) {
@@ -246,7 +247,8 @@ public final class GenerationRegistryContractFactory {
                     requiredGenerationRegistry,
                     requiredAliasPolicy,
                     biomeSelection,
-                    biomeTags
+                    biomeTags,
+                    customBiomeStandIns
             );
         }
         addNativeStructures(
@@ -259,7 +261,8 @@ public final class GenerationRegistryContractFactory {
         ReferencedPlatformKeys referenced = referencedPlatformKeys(packRoot, requiredRegistries);
         addPlatformDefinitions(definitions, BLOCK_REGISTRY, referenced.blockKeys(), requiredGenerationRegistry);
         addPlatformDefinitions(definitions, ENTITY_TYPE_REGISTRY, referenced.entityKeys(), requiredGenerationRegistry);
-        GenerationRegistryContract captured = contract(definitions, generatedSources, requiredGenerationRegistry).withBiomeTags(biomeTags);
+        GenerationRegistryContract captured = contract(definitions, generatedSources, requiredGenerationRegistry).withBiomeTags(biomeTags)
+                .withCustomBiomeStandIns(customBiomeStandIns);
         if (!requiredPackFingerprint.equals(packFingerprintAfterCapture(requiredData, packRoot))) {
             throw new IOException("Iris generation registry capture rejected a changed pack.");
         }
@@ -817,7 +820,8 @@ public final class GenerationRegistryContractFactory {
             PlatformGenerationRegistry registry,
             CustomBiomeAliasPolicy aliasPolicy,
             CustomBiomeSelection biomeSelection,
-            Map<String, Set<String>> biomeTags
+            Map<String, Set<String>> biomeTags,
+            Map<String, String> customBiomeStandIns
     ) throws IOException {
         TreeSet<String> platformBiomeKeys = new TreeSet<>();
         Map<String, String> customResourceKeys = new LinkedHashMap<>();
@@ -838,8 +842,17 @@ public final class GenerationRegistryContractFactory {
                 SelectedCustomBiome selected = biomeSelection.select(
                         dimensionKey,
                         customBiomeId,
-                        customBiomeDefinition(data, dimension, customBiome, fixer, registry)
+                        customBiomeDefinition(data, dimension, customBiome, fixer, registry),
+                        biome.getVanillaDerivativeKey()
                 );
+                String logicalKey = dimensionKey.toLowerCase(Locale.ROOT)
+                        + ":" + customBiomeId.toLowerCase(Locale.ROOT);
+                if (selected.isStandIn()) {
+                    platformBiomeKeys.add(selected.standInKey());
+                    customBiomeStandIns.put(logicalKey, selected.standInKey());
+                    customResourceKeys.putIfAbsent(logicalKey, selected.standInKey());
+                    continue;
+                }
                 CustomBiomeDefinition generated = selected.definition();
                 putGeneratedDefinition(
                         definitions,
@@ -857,8 +870,6 @@ public final class GenerationRegistryContractFactory {
                 } else {
                     addEffectiveTags(tags, customBiome, biome);
                 }
-                String logicalKey = dimensionKey.toLowerCase(Locale.ROOT)
-                        + ":" + customBiomeId.toLowerCase(Locale.ROOT);
                 customResourceKeys.merge(
                         logicalKey,
                         generated.physicalKey().resourceKey(),
@@ -1707,6 +1718,12 @@ public final class GenerationRegistryContractFactory {
             GenerationRegistryContract.PhysicalResourceKey physicalKey = key(BIOME_REGISTRY, resourceKey);
             GenerationRegistryContract.GeneratedSource source = contract.generatedSources().get(physicalKey);
             if (source == null || !semanticFingerprint.equals(source.semanticSha256())) {
+                String standIn = contract.customBiomeStandIns()
+                        .get(dimension + ":" + requiredBiome.getId().toLowerCase(Locale.ROOT));
+                if (standIn != null) {
+                    dimensionKeys.put(requiredBiome, standIn);
+                    return standIn;
+                }
                 physicalKey = requireSoleRecordedKey(dimension, requiredBiome.getId());
                 source = contract.generatedSources().get(physicalKey);
             }
@@ -1762,24 +1779,69 @@ public final class GenerationRegistryContractFactory {
     private record ReferencedPlatformKeys(Set<String> blockKeys, Set<String> entityKeys) {
     }
 
-    interface CustomBiomeSelection {
-        CustomBiomeSelection CURRENT = (dimensionKey, customBiomeId, current) -> SelectedCustomBiome.current(current);
-
-        SelectedCustomBiome select(String dimensionKey, String customBiomeId, CustomBiomeDefinition current)
-                throws IOException;
+    /**
+     * The registry key a retained epoch's datapack emits for a custom biome. A biome the epoch generates through a
+     * stand-in has no recorded entry, so the datapack emits its current definition for the server to load.
+     */
+    public static String retainedCustomBiomeResourceKey(
+            GenerationRegistryContract retained,
+            IrisDimension dimension,
+            IrisBiomeCustom customBiome,
+            String currentResourceKey
+    ) {
+        String logicalKey = dimension.getLoadKey().toLowerCase(Locale.ROOT)
+                + ":" + customBiome.getId().toLowerCase(Locale.ROOT);
+        if (retained.customBiomeStandIns().containsKey(logicalKey)) {
+            return currentResourceKey;
+        }
+        return dimension.getLoader().customBiomeResourceKey(dimension, customBiome);
     }
 
-    record SelectedCustomBiome(CustomBiomeDefinition definition, Collection<String> loadedTags) {
+    public static String retainedGeneratedSource(
+            GenerationRegistryContract retained,
+            String registryKey,
+            String resourceKey,
+            String currentSource,
+            IDataFixer fixer
+    ) throws IOException {
+        GenerationRegistryContract.PhysicalResourceKey key = key(registryKey, resourceKey);
+        boolean standInSource = BIOME_REGISTRY.equals(registryKey)
+                && !retained.customBiomeStandIns().isEmpty()
+                && !retained.definitions().containsKey(key);
+        return standInSource ? currentSource : renderGeneratedSource(retained, key, fixer);
+    }
+
+    interface CustomBiomeSelection {
+        CustomBiomeSelection CURRENT =
+                (dimensionKey, customBiomeId, current, standInKey) -> SelectedCustomBiome.current(current);
+
+        SelectedCustomBiome select(
+                String dimensionKey,
+                String customBiomeId,
+                CustomBiomeDefinition current,
+                String standInKey
+        ) throws IOException;
+    }
+
+    record SelectedCustomBiome(CustomBiomeDefinition definition, Collection<String> loadedTags, String standInKey) {
         static SelectedCustomBiome current(CustomBiomeDefinition definition) {
-            return new SelectedCustomBiome(definition, null);
+            return new SelectedCustomBiome(definition, null, null);
         }
 
         static SelectedCustomBiome loaded(CustomBiomeDefinition definition, Collection<String> tags) {
-            return new SelectedCustomBiome(definition, List.copyOf(tags));
+            return new SelectedCustomBiome(definition, List.copyOf(tags), null);
+        }
+
+        static SelectedCustomBiome standIn(String platformBiomeKey) {
+            return new SelectedCustomBiome(null, null, requireText(platformBiomeKey, "Stand-in biome key"));
         }
 
         boolean retainsLoadedDefinition() {
             return loadedTags != null;
+        }
+
+        boolean isStandIn() {
+            return standInKey != null;
         }
     }
 }

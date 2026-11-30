@@ -1588,10 +1588,9 @@ failed_fragment = "  נכשל {failed}"
 "commandpack.update_world_unchanged" = "§aהעולם '{world}' כבר משתמש בחבילה {pack} v{version} עם אותן הגדרות יצירה. אין צורך בהפעלה מחדש."
 
 [iris.runtime.studio]
-restart_needed = "נדרשת הפעלה מחדש: {biomes}"
-hotloaded_restart_needed = "§eStudio נטען מחדש · נדרשת הפעלה מחדש: {biomes}"
-hotload_blocked_restart_needed = "§cטעינה מחדש של Studio נחסמה · נדרשת הפעלה מחדש: {biomes}"
 opening = "§6Studio §bנפתח"
+restart_needed = "נדרשת הפעלה מחדש: {value}"
+hotloaded_restart_needed = "§eStudio נטען מחדש · נדרשת הפעלה מחדש: {value}"
 opening_progress = "§6Studio §bנפתח§7 {percent}%"
 failed_progress = "§6Studio §cנכשל§7 {percent}%"
 ready_progress = "§6Studio §aמוכן§7 100%"

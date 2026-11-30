@@ -1586,10 +1586,9 @@ failed_fragment = "  失败 {failed}"
 "commandpack.update_world_unchanged" = "§a世界 '{world}' 已使用 {pack} v{version}，且生成设置相同。无需重启。"
 
 [iris.runtime.studio]
-restart_needed = "需要重启: {biomes}"
-hotloaded_restart_needed = "§eStudio 已热加载 · 需要重启: {biomes}"
-hotload_blocked_restart_needed = "§cStudio 热加载被阻止 · 需要重启: {biomes}"
 opening = "§6Studio §b正在打开"
+restart_needed = "需要重启：{value}"
+hotloaded_restart_needed = "§eStudio 已热重载 · 需要重启：{value}"
 opening_progress = "§6Studio §b正在打开§7  {percent}%"
 failed_progress = "§6Studio §c失败§7  {percent}%"
 ready_progress = "§6Studio §a就绪§7  100%"

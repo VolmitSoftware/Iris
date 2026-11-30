@@ -13,6 +13,7 @@ public final class ConsoleGlyphs {
     public static final String CHECK = "\u2714";
     public static final String WARNING = "\u25b2";
     public static final String CROSS = "\u2716";
+    public static final String DIAMOND = "\u25c6";
     public static final String ELLIPSIS = "\u2026";
 
     private static final Map<String, String> ASCII_FALLBACKS = asciiFallbacks();
@@ -59,6 +60,7 @@ public final class ConsoleGlyphs {
         fallbacks.put(CHECK, "+");
         fallbacks.put(WARNING, "!");
         fallbacks.put(CROSS, "x");
+        fallbacks.put(DIAMOND, "*");
         fallbacks.put(ELLIPSIS, "...");
         fallbacks.put("\u2039", "[");
         fallbacks.put("\u203a", "]");

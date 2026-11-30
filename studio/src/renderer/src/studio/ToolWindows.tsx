@@ -47,8 +47,6 @@ const STRIPE_BUTTON = 'flex size-[30px] shrink-0 items-center justify-center rou
 export interface ToolWindowSpec {
   label: string
   Icon: LucideIcon
-  /** Whether the window shrinks to its header while the view shown gives it nothing. */
-  collapsesWhenEmpty: boolean
 }
 
 /** The tool windows' layout, kept for the next time the studio opens. */
@@ -375,7 +373,6 @@ function EdgeResizer({ edge, onResize }: { edge: DockEdge; onResize(size: number
 
 /**
  * The gap between two windows on an edge, dragged to move the line between them; tells their lengths along the edge.
- * Styles hide it beside a window that shrank to its header, as that one has no length to give.
  */
 function WindowSplitter({ across, onSplit }: { across: boolean; onSplit(beforePixels: number, afterPixels: number): void }): React.JSX.Element {
   const drag = useRef<{ start: number; before: number; total: number } | null>(null)
@@ -436,12 +433,10 @@ function WindowFrame({ id, spec, growth, menu, dragged, onDragStart, onHide, chi
   return (
     <section
       data-dock-window={id}
-      data-collapses-when-empty={spec.collapsesWhenEmpty || undefined}
       aria-label={spec.label}
       style={{ '--growth': growth } as React.CSSProperties}
       className={cn(
         'flex min-h-0 min-w-0 flex-[var(--growth)_1_0%] flex-col overflow-hidden rounded-[10px] bg-card transition-opacity',
-        spec.collapsesWhenEmpty && 'has-[[data-window-body]:empty]:flex-none',
         dragged && 'opacity-50'
       )}
     >

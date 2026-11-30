@@ -236,9 +236,3 @@
     color: var(--icon-tint, var(--icon));
   }
 }
-
-/* A tool window shrunk to its header has no length to give, so the splitters beside it go. */
-[data-collapses-when-empty]:has([data-window-body]:empty) + [data-dock-splitter],
-[data-dock-splitter]:has(+ [data-collapses-when-empty] [data-window-body]:empty) {
-  display: none;
-}

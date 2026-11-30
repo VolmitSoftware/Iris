@@ -48,9 +48,9 @@ import {
 
 const NOTICE_MILLIS = 4000
 const TOOL_WINDOWS: Record<ToolWindowId, ToolWindowSpec> = {
-  views: { label: 'Views', Icon: LayoutGrid, collapsesWhenEmpty: false },
-  contents: { label: 'Contents', Icon: ListTree, collapsesWhenEmpty: true },
-  details: { label: 'Details', Icon: PanelRight, collapsesWhenEmpty: true }
+  views: { label: 'Views', Icon: LayoutGrid },
+  contents: { label: 'Contents', Icon: ListTree },
+  details: { label: 'Details', Icon: PanelRight }
 }
 
 interface MapStudioProps {

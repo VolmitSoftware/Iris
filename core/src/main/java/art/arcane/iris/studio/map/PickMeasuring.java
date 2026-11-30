@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.map;
 
+import art.arcane.iris.pack.value.Weighted;
 import art.arcane.iris.studio.map.NoisePickSpread.Option;
 import art.arcane.volmlib.util.math.Rarity;
 import art.arcane.iris.studio.render.RenderType;
@@ -25,6 +26,7 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 
 import java.util.ArrayList;
@@ -41,12 +43,45 @@ final class PickMeasuring {
     }
 
     static Option regionOption(Engine engine, IrisRegion region) {
-        return new Option(region.getLoadKey(), region.getName(), regionColor(engine, region), Rarity.get(region));
+        return regionOption(engine, region, 1D / Rarity.get(region));
     }
 
     static Option biomeOption(Engine engine, IrisBiome biome) {
+        return biomeOption(engine, biome, 1D / Rarity.get(biome));
+    }
+
+    /**
+     * The dimension's regions in the order the region noise meets them, weighted as the noise splits between them.
+     */
+    static List<Option> regionOptions(Engine engine) {
+        IrisDimension dimension = engine.getDimension();
+        if (dimension.hasWeightedRegions()) {
+            return dimension.getWeightedRegions(engine.getData()).stream()
+                    .map((Weighted<IrisRegion> entry) -> regionOption(engine, entry.value(), entry.weight()))
+                    .toList();
+        }
+        return engine.getComplex().noisePickedRegions().stream().map(region -> regionOption(engine, region)).toList();
+    }
+
+    /**
+     * One of the region's biome lists in the order its noise meets them, weighted as the noise splits between them.
+     */
+    static List<Option> biomeOptions(Engine engine, IrisRegion region, InferredType type) {
+        if (region.hasWeightedBiomes(type)) {
+            return region.getWeightedBiomes(engine.getData(), type).stream()
+                    .map((Weighted<IrisBiome> entry) -> biomeOption(engine, entry.value(), entry.weight()))
+                    .toList();
+        }
+        return engine.getComplex().noisePickedBiomes(region, type).stream().map(biome -> biomeOption(engine, biome)).toList();
+    }
+
+    private static Option regionOption(Engine engine, IrisRegion region, double weight) {
+        return new Option(region.getLoadKey(), region.getName(), regionColor(engine, region), weight);
+    }
+
+    private static Option biomeOption(Engine engine, IrisBiome biome, double weight) {
         return new Option(biome.getLoadKey(), biome.getName(), biome.getColor(engine, RenderType.BIOME).getRGB() & 0xFFFFFF,
-                Rarity.get(biome));
+                weight);
     }
 
     static int regionColor(Engine engine, IrisRegion region) {
@@ -59,9 +94,7 @@ final class PickMeasuring {
     static List<TypedSpread> biomeSpreads(Engine engine, IrisComplex complex, IrisRegion region) {
         List<TypedSpread> spreads = new ArrayList<>();
         for (InferredType type : PLACED_TYPES) {
-            List<Option> options = complex.noisePickedBiomes(region, type).stream()
-                    .map(biome -> biomeOption(engine, biome))
-                    .toList();
+            List<Option> options = biomeOptions(engine, region, type);
             if (!options.isEmpty()) {
                 spreads.add(new TypedSpread(type,
                         NoisePickSpread.of(typeName(type) + " biome noise in view", options)));

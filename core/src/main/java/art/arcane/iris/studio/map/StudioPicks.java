@@ -18,7 +18,6 @@
 
 package art.arcane.iris.studio.map;
 
-import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.InferredType;
@@ -62,8 +61,7 @@ public final class StudioPicks {
         if (complex.getFocusRegion() != null) {
             return new Inspection("One region is focused", List.of());
         }
-        List<Option> regions = complex.noisePickedRegions().stream().map(region -> PickMeasuring.regionOption(engine, region)).toList();
-        NoisePickSpread spread = NoisePickSpread.of("Region noise", regions);
+        NoisePickSpread spread = NoisePickSpread.of("Region noise", PickMeasuring.regionOptions(engine));
         area.forEachSpot((x, z) -> spread.add(complex.getRegionStyleStream().get(x, z)));
         return new Inspection("Region noise by weight", List.of(new Section(null, 1D, 0, List.of(spreadOf(spread, REGION)))));
     }
@@ -145,10 +143,7 @@ public final class StudioPicks {
         }
 
         private NoisePickSpread spreadOf(InferredType list) {
-            List<Option> biomes = engine.getComplex().noisePickedBiomes(region, list).stream()
-                    .map((IrisBiome biome) -> PickMeasuring.biomeOption(engine, biome))
-                    .toList();
-            return NoisePickSpread.of(PickMeasuring.typeName(list) + " biome noise", biomes);
+            return NoisePickSpread.of(PickMeasuring.typeName(list) + " biome noise", PickMeasuring.biomeOptions(engine, region, list));
         }
 
         private static int distinctOptions(List<Spread> spreads) {

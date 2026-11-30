@@ -216,7 +216,7 @@ public final class MapTileRenderer {
         }
     }
 
-    // Regions and biomes are picked by splitting a noise by rarity.
+    // Regions and biomes are picked by splitting a noise by rarity or weight.
     private PickNoise pickNoise(TileGrid grid, MapLayer layer) {
         IrisComplex complex = engine.getComplex();
         if (layer.type() == TileType.REGION) {

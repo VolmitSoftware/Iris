@@ -33,6 +33,8 @@ public final class GenerationRevisionScope {
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashRenderer.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashComposer.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashPackScanner.java",
+            "core/src/main/java/art/arcane/iris/diagnostics/splash/SplashBuild.java",
+            "core/src/main/java/art/arcane/iris/diagnostics/BuildChannel.java",
             "adapters/modded-common/src/main/java/art/arcane/iris/modded/ModdedIrisSplash.java",
             "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandDebug.java",
             "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandDeveloper.java",

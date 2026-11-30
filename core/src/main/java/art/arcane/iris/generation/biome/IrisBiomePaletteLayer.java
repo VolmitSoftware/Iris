@@ -120,6 +120,17 @@ public class IrisBiomePaletteLayer {
         return generator.fit(localBlockData, x / localZoom, y / localZoom, z / localZoom);
     }
 
+    /**
+     * The noise from 0 to 1 that {@link #get} picks the block from with {@code generator}, at the same coordinates: a
+     * seeded style reads flat noise at the spot, any other style 3D noise through the zoom.
+     */
+    public double blockNoise(CNG generator, double x, double y, double z) {
+        if (style.isSeeded()) {
+            return generator.noise(x, z);
+        }
+        return generator.noise(x / zoom, y / zoom, z / zoom);
+    }
+
     /** How many blocks one step of the layer's block noise spans: its zoom, or 1 for a seeded style, which is read flat. */
     public double blocksPerSample() {
         return style.isSeeded() ? 1 : zoom;

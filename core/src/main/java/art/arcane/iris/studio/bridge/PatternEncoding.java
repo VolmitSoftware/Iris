@@ -40,7 +40,7 @@ final class PatternEncoding {
     }
 
     static byte[] encode(PalettePatterns.Pattern pattern, int blocksPerColumn, Gson gson) {
-        byte[] header = gson.toJson(new Header(pattern.columns(), blocksPerColumn, pattern.blocks(), pattern.blocks(), PalettePatterns.NO_BLOCK))
+        byte[] header = gson.toJson(new Header(pattern.columns(), blocksPerColumn, pattern.blocks(), pattern.drawnAs(), PalettePatterns.NO_BLOCK))
                 .getBytes(StandardCharsets.UTF_8);
         ByteBuffer buffer = ByteBuffer.allocate(aligned(Integer.BYTES + header.length) + pattern.picks().length * Short.BYTES)
                 .order(ByteOrder.LITTLE_ENDIAN);

@@ -22,6 +22,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.util.ArrayList;
@@ -49,10 +50,11 @@ public final class PalettePatterns {
     }
 
     /**
-     * @param blocks the block states the picks index
-     * @param picks  each column's block, row by row from the north west, or {@link #NO_BLOCK}
+     * @param blocks  the blocks the picks index, as the palette names them
+     * @param drawnAs the full state of each block that players see, such as {@code minecraft:grass_block[snowy=false]}
+     * @param picks   each column's block, row by row from the north west, or {@link #NO_BLOCK}
      */
-    public record Pattern(int columns, List<String> blocks, short[] picks) {
+    public record Pattern(int columns, List<String> blocks, List<String> drawnAs, short[] picks) {
     }
 
     public static List<Entry> entries(Engine engine) {
@@ -90,7 +92,18 @@ public final class PalettePatterns {
                         originX + column * blocksPerColumn, originZ + row * blocksPerColumn);
             }
         }
-        return Optional.of(new Pattern(columns, blocks.stream().map(IrisBlockData::stateKey).toList(), picks));
+        List<String> drawnAs = blocks.stream().map(block -> drawnAs(block, data)).toList();
+        return Optional.of(new Pattern(columns, blocks.stream().map(IrisBlockData::stateKey).toList(), drawnAs, picks));
+    }
+
+    // A block model is chosen by every property, so the state carries the defaults the palette leaves out; a plugin's
+    // block is drawn as the vanilla block it is placed as.
+    private static String drawnAs(IrisBlockData block, IrisData data) {
+        NativeBlockState state = block.getBlockData(data);
+        if (state == null) {
+            return block.stateKey();
+        }
+        return (state.isCustom() ? state.placementBaseState() : state).key();
     }
 
     private static short pickAt(BiomePalettePlacement placement, int[] entryBySlot, int depth, int blockX, int blockZ) {

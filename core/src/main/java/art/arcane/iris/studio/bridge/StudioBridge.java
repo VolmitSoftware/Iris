@@ -24,6 +24,7 @@ import art.arcane.iris.studio.map.blocks.BlockSource;
 import art.arcane.iris.studio.map.blocks.BlockTiles;
 import art.arcane.iris.studio.map.StudioAssets;
 import art.arcane.iris.studio.map.StudioHover;
+import art.arcane.iris.studio.map.StudioPicks;
 import art.arcane.iris.studio.imagemap.ImageMapPreviews;
 import art.arcane.iris.studio.map.PalettePatterns;
 import art.arcane.iris.studio.noise.NoiseSources;
@@ -291,7 +292,7 @@ public final class StudioBridge implements AutoCloseable {
             case "tile" -> sendBytes(exchange, "application/octet-stream", tile(get(exchange), query));
             case "tile-cancel" -> cancelTile(exchange, query);
             case "hover" -> sendJson(exchange, STATUS_OK, hover(get(exchange).engine(), query));
-            case "picks" -> sendJson(exchange, STATUS_OK, new PickInspection("", List.of()));
+            case "picks" -> sendJson(exchange, STATUS_OK, picks(get(exchange).engine(), query));
             case "regions" -> sendJson(exchange, STATUS_OK, StudioHover.previewableRegions(get(exchange).engine()));
             case "entities" -> sendJson(exchange, STATUS_OK, entities(get(exchange), opener));
             case "scenes" -> sendJson(exchange, STATUS_OK, scenes.infos());
@@ -397,6 +398,23 @@ public final class StudioBridge implements AutoCloseable {
             throw new RequestError(STATUS_BAD_REQUEST, "This world has no region " + preview);
         }
         return StudioHover.sample(engine, query.number("x"), query.number("z"), preview, !VIEW_REGIONS.equals(view) || preview != null);
+    }
+
+    private static StudioPicks.Inspection picks(Engine engine, Query query) {
+        String view = viewOf(query);
+        String preview = previewOf(query);
+        if (!VIEW_BIOMES.equals(view) && !VIEW_REGIONS.equals(view)) {
+            throw new RequestError(STATUS_BAD_REQUEST, "Only the biome and region views pick by noise");
+        }
+        if (preview != null && engine.getData().getRegionLoader().load(preview) == null) {
+            throw new RequestError(STATUS_BAD_REQUEST, "This world has no region " + preview);
+        }
+        try {
+            StudioPicks.Area area = new StudioPicks.Area(query.number("minX"), query.number("minZ"), query.number("maxX"), query.number("maxZ"));
+            return StudioPicks.measure(engine, VIEW_REGIONS.equals(view), preview, area);
+        } catch (IllegalArgumentException badArea) {
+            throw new RequestError(STATUS_BAD_REQUEST, badArea.getMessage());
+        }
     }
 
     private byte[] tile(StudioWorld.Session session, Query query) {
@@ -945,9 +963,6 @@ public final class StudioBridge implements AutoCloseable {
 
     /** Where a deleted entry's file went. */
     private record TrashedBody(String to) {
-    }
-
-    private record PickInspection(String detail, List<Object> sections) {
     }
 
     /** @param seed as text, as JavaScript numbers cannot hold every long */

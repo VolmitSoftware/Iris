@@ -150,8 +150,8 @@ public final class StudioBridge implements AutoCloseable {
             new ViewInfo("imageMaps","Image maps", "Terrain height, biomes or masks painted from a PNG, previewed over the world area they cover",
                     "GENERATORS", "Generators"));
 
-    /** The studio's optional features, such as caves, block tiles or opening pack files; this bridge serves none of them. */
-    private static final List<String> FEATURES = List.of();
+    /** The studio's optional features that this bridge serves: the generated blocks on map tiles. */
+    private static final List<String> FEATURES = List.of("blockTiles");
 
     private final StudioWorld world;
     /** One token per player the bridge was opened for, so each studio's teleports move its own player. */
@@ -951,7 +951,7 @@ public final class StudioBridge implements AutoCloseable {
     }
 
     /** @param seed as text, as JavaScript numbers cannot hold every long */
-    /** @param features what this bridge serves beyond the views, such as caves or tiles with blocks; none here */
+    /** @param features what this bridge serves beyond the views, such as tiles with blocks */
     private record WorldInfo(int protocol, String world, String dimension, String dimensionName, int packVersion, String seed, int minY, int height,
                              int fluidHeight, int tileSize, boolean hasPlayers, boolean hydrology, List<ViewInfo> views,
                              List<String> features) {

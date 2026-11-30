@@ -38,6 +38,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.stream.Stream;
@@ -60,14 +61,15 @@ final class BridgeForwarder {
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
 
-    CompletionStage<EditorResponse> forward(BridgeCall call) {
+    /** @param openerId the player the call works as, or null for the console */
+    CompletionStage<EditorResponse> forward(BridgeCall call, UUID openerId) {
         Optional<StudioBridge> bridge = StudioBridges.find(call.world());
         if (bridge.isEmpty()) {
             return CompletableFuture.completedFuture(worldNotOpen(call.world()));
         }
         HttpRequest request;
         try {
-            request = bridgeRequest(bridge.get(), call.endpoint())
+            request = bridgeRequest(bridge.get(), call.endpoint(), openerId)
                     .timeout(REQUEST_TIMEOUT)
                     .header("Content-Type", "application/json")
                     .method(call.method(), body(call.body()))
@@ -80,12 +82,12 @@ final class BridgeForwarder {
                 .exceptionally(failure -> bridgeUnavailable());
     }
 
-    CompletionStage<EditorEventStream> streamEvents(String world, EditorEventSink sink) {
+    CompletionStage<EditorEventStream> streamEvents(String world, UUID openerId, EditorEventSink sink) {
         Optional<StudioBridge> bridge = StudioBridges.find(world);
         if (bridge.isEmpty()) {
             return CompletableFuture.completedFuture(EditorEventStream.refused(worldNotOpen(world)));
         }
-        HttpRequest request = bridgeRequest(bridge.get(), EVENTS_ENDPOINT).GET().build();
+        HttpRequest request = bridgeRequest(bridge.get(), EVENTS_ENDPOINT, openerId).GET().build();
         return http.sendAsync(request, HttpResponse.BodyHandlers.ofLines())
                 .thenApply(response -> opened(response, sink))
                 .exceptionally(failure -> EditorEventStream.refused(bridgeUnavailable()));
@@ -112,9 +114,9 @@ final class BridgeForwarder {
         }
     }
 
-    private static HttpRequest.Builder bridgeRequest(StudioBridge bridge, String endpoint) {
+    private static HttpRequest.Builder bridgeRequest(StudioBridge bridge, String endpoint, UUID openerId) {
         return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + bridge.port() + "/v1/" + endpoint))
-                .header("Authorization", "Bearer " + bridge.token());
+                .header("Authorization", "Bearer " + bridge.token(openerId));
     }
 
     private static HttpRequest.BodyPublisher body(Optional<JsonElement> body) {

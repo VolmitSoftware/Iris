@@ -29,6 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -46,6 +47,8 @@ public final class StudioWindow {
     private static final String RUN_AS_PLAIN_NODE = "ELECTRON_RUN_AS_NODE";
     /** Read by the app's main process; the name is part of the app's contract with the server. */
     private static final String LINK_VARIABLE = "IRIS_STUDIO_LINK";
+    /** The app restarts itself on Linux unless started on X11, which would leave the server a process that already ended. */
+    private static final String LINUX_DISPLAY_SWITCH = "--ozone-platform=x11";
     private static final List<Process> STARTED = new ArrayList<>();
 
     private StudioWindow() {
@@ -107,9 +110,17 @@ public final class StudioWindow {
         STARTED.clear();
     }
 
+    private static boolean isLinux() {
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
+    }
+
     private static Process start(String electron, Path app, String link) throws IOException {
         Files.createDirectories(LOG_FILE.getParent());
-        ProcessBuilder builder = new ProcessBuilder(electron, app.toString())
+        List<String> command = new ArrayList<>(List.of(electron, app.toString()));
+        if (isLinux()) {
+            command.add(LINUX_DISPLAY_SWITCH);
+        }
+        ProcessBuilder builder = new ProcessBuilder(command)
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.to(LOG_FILE.toFile()));
         builder.environment().remove(RUN_AS_PLAIN_NODE);

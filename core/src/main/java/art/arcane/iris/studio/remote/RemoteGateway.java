@@ -38,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.regex.Pattern;
@@ -100,9 +101,10 @@ final class RemoteGateway implements EditorRequestHandler {
     @Override
     public CompletionStage<EditorEventStream> openEvents(EditorRequest request, EditorEventSink sink) {
         String address = address(request);
+        EditorTokens.Token<String> paired;
         try {
             pairingRate.guard(address);
-            authenticate(request);
+            paired = authenticate(request);
         } catch (EditorRefusal refused) {
             if (refused.code() == EditorRefusal.Code.UNAUTHORIZED) {
                 pairingRate.failed(address);
@@ -114,7 +116,7 @@ final class RemoteGateway implements EditorRequestHandler {
             return CompletableFuture.completedFuture(new EditorEventStream(new EditorResponse(200, Map.of(), Optional.empty()), () -> {
             }));
         }
-        return forwarder.streamEvents(world.get(), sink);
+        return forwarder.streamEvents(world.get(), pairedPlayer(paired), sink);
     }
 
     private CompletionStage<EditorResponse> route(EditorRequest request) throws EditorRefusal, IOException {
@@ -126,18 +128,23 @@ final class RemoteGateway implements EditorRequestHandler {
         if (method.equals("POST") && route.equals(PAIR_ROUTE)) {
             return CompletableFuture.completedFuture(pair(request));
         }
-        authenticate(request);
+        EditorTokens.Token<String> paired = authenticate(request);
         if (method.equals("GET") && route.equals(WORLDS_ROUTE)) {
             return CompletableFuture.completedFuture(EditorResponse.json(200, worlds()));
         }
         if (route.startsWith(WORLD_ROUTE_PREFIX)) {
-            return forwarder.forward(bridgeCall(request));
+            return forwarder.forward(bridgeCall(request), pairedPlayer(paired));
         }
         return CompletableFuture.completedFuture(EditorResponse.error(404, "not-found", "The studio has no " + method + " " + route + "."));
     }
 
     private static boolean isOpen(EditorRequest head) {
         return head.route().equals(HELLO_ROUTE) || head.route().equals(PAIR_ROUTE);
+    }
+
+    /** The player who paired the app, whose studio the app works as, or null for a pairing made from the console. */
+    private static UUID pairedPlayer(EditorTokens.Token<String> paired) {
+        return paired.admin().orElse(null);
     }
 
     private EditorTokens.Token<String> authenticate(EditorRequest request) throws EditorRefusal {

@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Ray, Vector3, type Mesh } from 'three'
+import { PerspectiveCamera, Ray, Vector3, type BatchedMesh, type Object3D } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import type { TileSource } from '../map/TileStore'
 import type { CameraLink } from '../studio/SceneViewport'
@@ -70,6 +70,11 @@ function setUp(
     quickLayerOf,
     focus: focusAround(0, 0, 0, 128),
     onPending: (pending) => pendingCounts.push(pending),
+    nextFrame: (callback) => {
+      const timer = setTimeout(callback, 0)
+      return () => clearTimeout(timer)
+    },
+    planIntervalMilliseconds: 0,
     onError: (message) => {
       throw new Error(message)
     }
@@ -96,7 +101,14 @@ async function settle(): Promise<void> {
   }
 }
 
-const meshesOf = (stream: TerrainStream<FlatTile, FlatLayer>): Mesh[] => stream.content.object.children.flatMap((tile) => tile.children as Mesh[])
+/** How many tile parts the stream draws, in all its batches. */
+function drawnPartsOf(stream: TerrainStream<FlatTile, FlatLayer>): number {
+  let parts = 0
+  stream.content.object.traverse((object: Object3D) => {
+    parts += (object as BatchedMesh).isBatchedMesh ? (object as BatchedMesh).instanceCount : 0
+  })
+  return parts
+}
 
 describe('terrain stream', () => {
   it('draws nothing until it has a layer and a style, then the tiles in sight as they arrive', async () => {
@@ -107,7 +119,7 @@ describe('terrain stream', () => {
     stream.showLayer({ name: 'one', height: 70, gate: open })
     await settle()
     expect(requested.length).toBeGreaterThan(0)
-    expect(stream.content.object.children.length).toBeGreaterThan(0)
+    expect(drawnPartsOf(stream)).toBeGreaterThan(0)
   })
 
   it('asks for the coarsest tiles first and reports what is still on its way', async () => {
@@ -125,11 +137,11 @@ describe('terrain stream', () => {
     stream.restyle(flatStyle)
     stream.showLayer({ name: 'one', height: 70, gate: open })
     await settle()
-    const drawn = stream.content.object.children.length
+    const drawn = drawnPartsOf(stream)
     let release = (): void => {}
     stream.showLayer({ name: 'two', height: 90, gate: new Promise<void>((resolve) => (release = resolve)) })
     await settle()
-    expect(stream.content.object.children.length).toBe(drawn)
+    expect(drawnPartsOf(stream)).toBe(drawn)
     const ray = new Ray(new Vector3(10, 300, 10), new Vector3(0, -1, 0))
     expect(stream.content.surfaceAlong!(ray, 1000)!.y).toBeCloseTo(71, 3)
     release()
@@ -280,6 +292,6 @@ describe('terrain stream', () => {
     stream.showLayer({ name: 'two', height: 90, gate: open })
     await settle()
     expect(requested.length).toBe(asked)
-    expect(meshesOf(stream)).toHaveLength(0)
+    expect(drawnPartsOf(stream)).toBe(0)
   })
 })

@@ -75,7 +75,7 @@ public final class StudioHover {
         return new Label("REGION", option.key(), option.name(), option.color() & RGB);
     }
 
-    private static Label label(String kind, NoisePickSpread.Option option) {
+    static Label label(String kind, NoisePickSpread.Option option) {
         return new Label(kind, option.key(), option.name(), option.color() & RGB);
     }
 

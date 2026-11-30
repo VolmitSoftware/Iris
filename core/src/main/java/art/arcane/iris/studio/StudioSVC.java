@@ -57,6 +57,7 @@ import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
+import art.arcane.iris.studio.remote.RemoteStudio;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
@@ -157,11 +158,13 @@ public class StudioSVC implements IrisService {
             }
             return null;
         });
+        RemoteStudio.start();
     }
 
     @Override
     public void onDisable() {
         quiesceDownloadsForShutdown();
+        RemoteStudio.stop();
         StudioBridges.closeAll();
         IrisLogging.debug("Studio Mode Active: Closing Projects");
         boolean stopping = IrisToolbelt.isServerStopping();

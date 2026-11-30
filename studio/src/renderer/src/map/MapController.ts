@@ -30,6 +30,12 @@ export interface MapStatus {
   cursorZ: number
 }
 
+export interface MapPlacement {
+  centerX: number
+  centerZ: number
+  blocksPerPixel: number
+}
+
 export interface MapListener {
   onStatus(status: MapStatus): void
   onShares(shares: Share[]): void
@@ -116,7 +122,14 @@ export class MapController {
     this.canvas.height = Math.round(height * ratio)
     this.view.width = width
     this.view.height = height
-    this.redraw()
+    this.drawNowAfterResize()
+  }
+
+  // Sizing a canvas wipes its pixels, so waiting for the next frame would show it blank while a pane is resized.
+  private drawNowAfterResize(): void {
+    if (!this.closed) {
+      this.draw()
+    }
   }
 
   /** Shows a view; the region view previews {@code preview} everywhere when it is not null. */
@@ -205,6 +218,18 @@ export class MapController {
 
   resetZoom(): void {
     this.view.blocksPerPixel = DEFAULT_BLOCKS_PER_PIXEL
+    this.redraw()
+  }
+
+  /** Where the map looks and how far it is zoomed, to look there again or to show another map there. */
+  placement(): MapPlacement {
+    return { centerX: this.view.centerX, centerZ: this.view.centerZ, blocksPerPixel: this.view.blocksPerPixel }
+  }
+
+  place(placement: MapPlacement): void {
+    this.view.centerX = placement.centerX
+    this.view.centerZ = placement.centerZ
+    this.view.blocksPerPixel = clampBlocksPerPixel(placement.blocksPerPixel)
     this.redraw()
   }
 

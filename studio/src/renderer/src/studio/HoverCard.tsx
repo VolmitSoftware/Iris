@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Kbd } from '@/components/ui/kbd'
 import type { MapHover, MapLabel } from '../bridge/types'
 import { hexColor } from './colors'
@@ -21,8 +21,7 @@ const EDGE_MARGIN_PIXELS = 8
 
 interface Row {
   label: string
-  value: string
-  mono?: boolean
+  value: ReactNode
 }
 
 /** The spot under the cursor: its biome and ground, and with Shift held, the rest of what the server knows. */
@@ -50,31 +49,27 @@ export function HoverCard({ hover, point, viewId, previewing, detailed, minY }: 
   const groups = detailed ? detailGroups(hover) : []
   const parent = replacedParent(hover.pickPath)
   return (
-    <div
-      ref={card}
-      className="pointer-events-none absolute z-10 w-80 overflow-hidden rounded-lg border border-overlay-border bg-popover text-popover-foreground shadow-lg"
-      style={position}
-    >
-      <div className="px-3.5 pt-3 pb-2.5">
-      <Header subject={subject} region={labelsRegions ? null : hover.region} />
-      {parent !== null && <p className="mt-0.5 truncate text-[12px] text-secondary-text">child of {parent}</p>}
-      <p className="mt-0.5 truncate text-[12px] text-secondary-text tabular-nums">{ground(hover, minY)}</p>
-      <PickRows path={hover.pickPath} />
-      {groups.map((group) => (
-        <section key={group.title} className="mt-2.5">
-          <h3 className="text-[11px] font-semibold text-muted-foreground">{group.title}</h3>
-          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
-            {group.rows.map((row) => (
-              <div key={row.label} className="contents">
-                <dt className="text-secondary-text">{row.label}</dt>
-                <dd className={row.mono ? 'truncate font-mono text-[11.5px]' : 'truncate'}>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+    <div ref={card} data-hover-card className="pointer-events-none absolute z-10 w-72 overflow-hidden popup" style={position}>
+      <div className="px-3 pt-2.5 pb-2.5">
+        <Header subject={subject} region={labelsRegions ? null : hover.region} />
+        {parent !== null && <p className="truncate text-[12px] text-secondary-text">child of {parent}</p>}
+        <p className="truncate text-[12px] text-secondary-text tabular-nums">{ground(hover, minY)}</p>
+        <div className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 text-[12px]">
+          <PickRows path={hover.pickPath} />
+          {groups.map((rows, index) => (
+            <Fragment key={index}>
+              <div className="col-span-3 my-1 h-px bg-border" />
+              {rows.map((row) => (
+                <Fragment key={row.label}>
+                  <span className="text-muted-foreground">{row.label}</span>
+                  <span className="col-span-2 flex min-w-0 tabular-nums">{row.value}</span>
+                </Fragment>
+              ))}
+            </Fragment>
+          ))}
+        </div>
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t bg-background/40 px-3.5 py-1.5 text-[11px] text-secondary-text">
+      <div className="flex gap-3 border-t px-3 py-1.5 text-[11px] text-muted-foreground">
         {!detailed && <Hint keyText="Shift" label="More" />}
         {highlightKey !== '' && <Hint keyText={highlightKey} label="Highlight" />}
         <Hint keyText="Alt+Click" label="Open file" />
@@ -85,9 +80,9 @@ export function HoverCard({ hover, point, viewId, previewing, detailed, minY }: 
 
 function Header({ subject, region }: { subject: MapLabel | null; region: MapLabel | null }): React.JSX.Element {
   return (
-    <div className="flex items-baseline gap-2">
-      {subject !== null && <span className="size-2.5 shrink-0 translate-y-[1px] rounded-[3px]" style={{ backgroundColor: hexColor(subject.color) }} />}
-      <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{subject?.name ?? 'Nothing here'}</span>
+    <div className="flex items-center gap-2">
+      {subject !== null && <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: hexColor(subject.color) }} />}
+      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{subject?.name ?? 'Nothing here'}</span>
       {region !== null && <span className="shrink-0 truncate text-[12px] text-secondary-text">{region.name}</span>}
     </div>
   )
@@ -96,7 +91,7 @@ function Header({ subject, region }: { subject: MapLabel | null; region: MapLabe
 function Hint({ keyText, label }: { keyText: string; label: string }): React.JSX.Element {
   return (
     <span className="flex items-center gap-1">
-      <Kbd className="h-4 min-w-4 text-[10.5px]">{keyText}</Kbd>
+      <Kbd className="h-4 min-w-0 bg-transparent px-0 text-[11px] font-semibold text-secondary-text">{keyText}</Kbd>
       {label}
     </span>
   )
@@ -109,8 +104,10 @@ function ground(hover: MapHover, minY: number): string {
   return `Y ${Math.round(hover.height + minY)} · ${signed} from water · ${Math.round(hover.slopeDegrees)}°`
 }
 
-function detailGroups(hover: MapHover): { title: string; rows: Row[] }[] {
-  const groups: { title: string; rows: Row[] }[] = []
+/** The rows Shift adds, in groups a rule divides: what the ground is, where it is, and the files that made it. */
+function detailGroups(hover: MapHover): Row[][] {
+  const blockX = Math.floor(hover.worldX)
+  const blockZ = Math.floor(hover.worldZ)
   const terrain: Row[] = []
   if (hover.caveBiome !== null && hover.caveBiome.key !== hover.biome?.key) {
     terrain.push({ label: 'Cave biome', value: hover.caveBiome.name })
@@ -118,28 +115,37 @@ function detailGroups(hover: MapHover): { title: string; rows: Row[] }[] {
   if (hover.vanillaBiome !== null) {
     terrain.push({ label: 'Minecraft', value: hover.vanillaBiome.replace('minecraft:', '').replaceAll('_', ' ') })
   }
-  if (terrain.length > 0) {
-    groups.push({ title: 'Terrain', rows: terrain })
-  }
-  const blockX = Math.floor(hover.worldX)
-  const blockZ = Math.floor(hover.worldZ)
-  groups.push({
-    title: 'Location',
-    rows: [
-      { label: 'Block', value: `${blockX}, ${blockZ}` },
-      { label: 'Chunk', value: `${blockX >> 4}, ${blockZ >> 4}` },
-      { label: 'Region file', value: `r.${blockX >> 9}.${blockZ >> 9}.mca`, mono: true }
-    ]
-  })
+  const location: Row[] = [
+    { label: 'Block', value: `${blockX}, ${blockZ}` },
+    { label: 'Chunk', value: <ChunkValue chunkX={blockX >> 4} chunkZ={blockZ >> 4} /> }
+  ]
   const files: Row[] = []
   if (hover.biomeFile !== null) {
-    files.push({ label: 'Biome', value: hover.biomeFile, mono: true })
+    files.push({ label: 'Biome', value: <FilePath path={hover.biomeFile} /> })
   }
   if (hover.regionFile !== null) {
-    files.push({ label: 'Region', value: hover.regionFile, mono: true })
+    files.push({ label: 'Region', value: <FilePath path={hover.regionFile} /> })
   }
-  if (files.length > 0) {
-    groups.push({ title: 'Files', rows: files })
-  }
-  return groups
+  return [terrain, location, files].filter((rows) => rows.length > 0)
+}
+
+/** The chunk, and after it the region file that holds it, as both say where on disk the spot is. */
+function ChunkValue({ chunkX, chunkZ }: { chunkX: number; chunkZ: number }): React.JSX.Element {
+  return (
+    <>
+      <span>{`${chunkX}, ${chunkZ}`}</span>
+      <span className="ml-2 truncate text-muted-foreground">{`r.${chunkX >> 5}.${chunkZ >> 5}.mca`}</span>
+    </>
+  )
+}
+
+/** A pack file with its folder dimmed; a long folder gives way first, so the file's own name stays readable. */
+function FilePath({ path }: { path: string }): React.JSX.Element {
+  const slash = path.lastIndexOf('/')
+  return (
+    <>
+      <span className="min-w-0 truncate text-muted-foreground">{path.slice(0, slash + 1)}</span>
+      <span className="shrink-0">{path.slice(slash + 1)}</span>
+    </>
+  )
 }

@@ -1583,6 +1583,7 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.update_world_unchanged" = "§aワールド '{world}' は同じ生成設定の {pack} v{version} を使用しています。再起動は不要です。"
 
 [iris.runtime.studio]
+app_server_guis_off = "サーバーが開くウィンドウはオフです: iris.json の gui.useServerLaunchedGuis を true にしてください。"
 app_download_off = "Studio アプリのダウンロードがオフです: iris.json の studio.downloadApp を true にしてください。"
 app_no_display = "このサーバーには Studio アプリを開くディスプレイがありません。"
 app_downloading = "Studio アプリはまだダウンロード中です。少し待ってから再試行してください。"

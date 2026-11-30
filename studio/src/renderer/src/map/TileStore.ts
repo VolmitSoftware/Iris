@@ -26,6 +26,9 @@ interface StoredTile<Tile> {
 const MAXIMUM_IN_FLIGHT = 6
 // A 3D view holds a couple of hundred tiles of blocks, half a megabyte each, and turning back should not sample them again.
 const CACHE_BYTES = 1024 * 1024 * 1024
+// A busy or unreachable server answers again soon, so its tiles are asked for once more after a pause, never given up.
+const PASSING_FAILURE_STATUSES = new Set([429, 502, 503, 504])
+const RETRY_DELAY_MILLIS = 2_000
 
 /**
  * Tiles fetched from the bridge as a view needs them, kept within a memory budget, and drawn as the current style
@@ -36,10 +39,14 @@ export class TileStore<Tile, Layer, Style> {
   private readonly inFlight = new Map<string, { controller: AbortController; layerKey: string }>()
   /** Asked for again only after a refresh, which changes every key, so a broken tile is not fetched on every frame. */
   private readonly failed = new Set<string>()
+  private readonly retryAt = new Map<string, number>()
+  private retryTimer: ReturnType<typeof setTimeout> | null = null
   private wanted: { key: string; address: TileAddress; layer: Layer }[] = []
   private storedBytes = 0
   private useClock = 0
   private changes = 0
+  // Planning asks after tiles by the hundred thousand, and building a layer's key each time took most of a frame.
+  private readonly layerKeys = new WeakMap<object, string>()
 
   constructor(
     private readonly source: TileSource<Tile, Layer, Style>,
@@ -48,7 +55,20 @@ export class TileStore<Tile, Layer, Style> {
   ) {}
 
   key(address: TileAddress, layer: Layer): string {
-    return `${this.source.layerKey(layer)}/${address.blocksPerPixel}/${address.tileX}/${address.tileZ}`
+    return `${this.keyOfLayer(layer)}/${address.blocksPerPixel}/${address.tileX}/${address.tileZ}`
+  }
+
+  // Layers are replaced, never changed in place, so a layer's key holds for as long as the layer does.
+  private keyOfLayer(layer: Layer): string {
+    if (typeof layer !== 'object' || layer === null) {
+      return this.source.layerKey(layer)
+    }
+    let key = this.layerKeys.get(layer)
+    if (key === undefined) {
+      key = this.source.layerKey(layer)
+      this.layerKeys.set(layer, key)
+    }
+    return key
   }
 
   /** The tile if it has arrived, marked as just used. */
@@ -124,6 +144,8 @@ export class TileStore<Tile, Layer, Style> {
     }
     this.inFlight.clear()
     this.failed.clear()
+    this.retryAt.clear()
+    this.stopRetryTimer()
     this.tiles.clear()
     this.wanted = []
     this.storedBytes = 0
@@ -139,7 +161,7 @@ export class TileStore<Tile, Layer, Style> {
     for (const entry of this.wanted) {
       const layerKey = this.source.layerKey(entry.layer)
       const inFlight = inFlightByLayer.get(layerKey) ?? 0
-      if (this.inFlight.has(entry.key) || inFlight >= MAXIMUM_IN_FLIGHT) {
+      if (this.inFlight.has(entry.key) || inFlight >= MAXIMUM_IN_FLIGHT || this.waitsToRetry(entry.key)) {
         continue
       }
       inFlightByLayer.set(layerKey, inFlight + 1)
@@ -154,10 +176,15 @@ export class TileStore<Tile, Layer, Style> {
       .fetch(address, layer, controller.signal)
       .then((tile) => this.store(key, address, layer, tile))
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          this.failed.add(key)
-          this.onError(error instanceof BridgeError ? error.message : 'The server did not answer')
+        if (controller.signal.aborted) {
+          return
         }
+        if (isPassing(error)) {
+          this.retryLater(key)
+          return
+        }
+        this.failed.add(key)
+        this.onError(error instanceof BridgeError ? error.message : 'The server did not answer')
       })
       .finally(() => {
         if (this.inFlight.get(key)?.controller === controller) {
@@ -169,7 +196,40 @@ export class TileStore<Tile, Layer, Style> {
       })
   }
 
+  private waitsToRetry(key: string): boolean {
+    const at = this.retryAt.get(key)
+    return at !== undefined && at > performance.now()
+  }
+
+  private retryLater(key: string): void {
+    this.retryAt.set(key, performance.now() + RETRY_DELAY_MILLIS)
+    this.retryTimer ??= setTimeout(() => this.retryDue(), RETRY_DELAY_MILLIS)
+  }
+
+  // The view plans again on a change and so wants the tiles whose pause is over; the timer waits on for those still pausing.
+  private retryDue(): void {
+    this.retryTimer = null
+    const now = performance.now()
+    for (const [key, at] of this.retryAt) {
+      if (at <= now) {
+        this.retryAt.delete(key)
+      }
+    }
+    if (this.retryAt.size > 0) {
+      this.retryTimer = setTimeout(() => this.retryDue(), Math.min(...this.retryAt.values()) - now)
+    }
+    this.onChange()
+  }
+
+  private stopRetryTimer(): void {
+    if (this.retryTimer !== null) {
+      clearTimeout(this.retryTimer)
+      this.retryTimer = null
+    }
+  }
+
   private store(key: string, address: TileAddress, layer: Layer, tile: Tile): void {
+    this.retryAt.delete(key)
     const bytes = this.source.bytesOf(tile)
     this.tiles.set(key, { tile, address, layerKey: this.source.layerKey(layer), bytes, lastUsed: ++this.useClock, picture: null, pictureStyle: '' })
     this.storedBytes += bytes
@@ -191,6 +251,10 @@ export class TileStore<Tile, Layer, Style> {
       this.changes++
     }
   }
+}
+
+function isPassing(error: unknown): boolean {
+  return error instanceof BridgeError && PASSING_FAILURE_STATUSES.has(error.status)
 }
 
 function paint(canvas: HTMLCanvasElement, pixels: ImageData): void {

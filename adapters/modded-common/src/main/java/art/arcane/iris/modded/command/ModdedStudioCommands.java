@@ -23,7 +23,6 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldView;
 
 import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.bridge.StudioBridge;
 import art.arcane.iris.studio.bridge.StudioBridges;
 import art.arcane.iris.studio.bridge.StudioLaunch;
@@ -286,22 +285,32 @@ public final class ModdedStudioCommands {
         NativeWorld level = source.world();
         NativeProtocolPlayer player = source.player();
         UUID openerId = player == null ? null : player.id();
-        ModdedGuiHost.bindContext(worldView(source.server(), level), engine, openerId);
+        WorldView view = worldView(source.server(), level);
+        ModdedGuiHost.bindContext(view, engine, openerId);
         StudioBridge bridge;
         try {
-            bridge = StudioBridges.open(level.name(), () -> engine, openerId);
+            bridge = StudioBridges.open(level.name(), () -> boundEngineOf(level, view, openerId), openerId);
         } catch (IOException error) {
             IrisModdedCommands.fail(source, "Could not open the studio bridge: " + error.getMessage());
             return 0;
         }
-        StudioLaunch launch = StudioWindow.show(bridge);
+        StudioLaunch launch = StudioWindow.show(bridge, openerId);
         if (!launch.opened()) {
-            IrisLogging.info("Iris Studio link for %s: %s", level.name(), bridge.link());
-            sendStudioLink(source, launch, bridge.link());
+            StudioBridges.logWhereToConnect(bridge);
+            sendStudioLink(source, launch, bridge.link(openerId));
             return 0;
         }
         IrisModdedCommands.ok(source, openedMessage);
         return 1;
+    }
+
+    /** The level's engine now, bound for the studio's overlays, as a hotload replaces the engine the command saw. */
+    private static Engine boundEngineOf(NativeWorld level, WorldView view, UUID openerId) {
+        Engine engine = IrisModdedCommands.engineFor(level);
+        if (engine != null) {
+            ModdedGuiHost.bindContext(view, engine, openerId);
+        }
+        return engine;
     }
 
     private static void sendStudioLink(NativeCommandSource source, StudioLaunch launch, String link) {

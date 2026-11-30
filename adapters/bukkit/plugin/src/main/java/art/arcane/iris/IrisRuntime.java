@@ -79,6 +79,8 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.studio.view.BukkitGuiHost;
+import art.arcane.iris.studio.view.BukkitStudioPackSwitch;
+import art.arcane.iris.studio.view.BukkitStudioWorlds;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.studio.wand.WandSVC;
@@ -977,6 +979,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return;
         }
         BukkitGuiHost.install();
+        BukkitStudioPackSwitch.install();
+        plugin.registerListener(new BukkitStudioWorlds());
         StudioAppInstaller.installInBackground();
         // super.onEnable() already registers this instance as a listener.
         plugin.enablePlugin();

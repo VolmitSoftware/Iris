@@ -35,4 +35,12 @@ public class StudioAppInstallerTest {
         assertTrue(StudioAppInstaller.hasDisplay("Windows 11", Map.of()));
         assertTrue(StudioAppInstaller.hasDisplay("Mac OS X", Map.of()));
     }
+
+    @Test
+    public void aFailedInstallIsTriedAgainOnlyAfterTheCooldown() {
+        long failedAt = 1_000L;
+
+        assertFalse(StudioAppInstaller.isRetryDue(failedAt, failedAt + StudioAppInstaller.RETRY_AFTER_NANOS - 1));
+        assertTrue(StudioAppInstaller.isRetryDue(failedAt, failedAt + StudioAppInstaller.RETRY_AFTER_NANOS));
+    }
 }

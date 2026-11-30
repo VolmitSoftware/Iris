@@ -10,11 +10,28 @@ const NVIDIA_VULKAN_DRIVER_PREFIX = 'nvidia_icd'
 const VULKAN_DRIVER_VARIABLES = ['VK_DRIVER_FILES', 'VK_ICD_FILENAMES']
 
 /**
- * Chromium on Wayland hands the desktop buffers made on the GPU it draws with, and a desktop that composites on the
- * integrated GPU cannot show buffers of an NVIDIA GPU: the window stays empty. Through XWayland with Chromium drawing
- * on Vulkan, NVIDIA's Vulkan driver copies each frame to the integrated GPU itself, as it does for games.
+ * Chromium on Linux offers WebGPU, which the studio draws its 3D views with, only on Vulkan. Through XWayland: Chromium
+ * on Wayland hands the desktop buffers made on the GPU it draws with, and a desktop that composites on the integrated
+ * GPU cannot show buffers of an NVIDIA GPU, so the window stays empty; on X11, NVIDIA's Vulkan driver copies each frame
+ * to the integrated GPU itself, as it does for games.
  */
-export const DEDICATED_GPU_SWITCHES = ['--ozone-platform=x11', '--use-angle=vulkan', '--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan']
+export const LINUX_VULKAN_SWITCHES: readonly (readonly [name: string, value: string])[] = [
+  ['use-angle', 'vulkan'],
+  ['enable-features', 'Vulkan,VulkanFromANGLE,DefaultANGLEVulkan']
+]
+
+// Electron picks the display platform before the app's code runs, so this one switch has to be in the arguments.
+const X11_SWITCH = '--ozone-platform=x11'
+const PLATFORM_SWITCH_NAMES = ['--ozone-platform', '--ozone-platform-hint']
+
+export function runsOnX11(argv: string[]): boolean {
+  return argv.includes(X11_SWITCH)
+}
+
+/** The arguments with the X11 display switch in place of any display platform the studio was started with. */
+export function withX11(argv: string[]): string[] {
+  return [...argv.filter((option) => !PLATFORM_SWITCH_NAMES.includes(option.split('=')[0])), X11_SWITCH]
+}
 
 /** NVIDIA's Vulkan driver file on a Linux machine with an NVIDIA GPU; null where there is no such GPU or driver. */
 export function dedicatedGpuDriver(): string | null {
@@ -43,23 +60,6 @@ export function showEveryVulkanDriver(env: NodeJS.ProcessEnv): void {
   }
 }
 
-export function runsOnDedicatedGpu(argv: string[]): boolean {
-  return DEDICATED_GPU_SWITCHES.every((option) => argv.includes(option))
-}
-
-/** The arguments with the dedicated GPU's switches in place of any the studio was started with under the same names. */
-export function withDedicatedGpuSwitches(argv: string[]): string[] {
-  const names = DEDICATED_GPU_SWITCHES.map(switchName)
-  return [...argv.filter((option) => !names.includes(switchName(option))), ...DEDICATED_GPU_SWITCHES]
-}
-
-export function withoutDedicatedGpuSwitches(argv: string[]): string[] {
-  return argv.filter((option) => !DEDICATED_GPU_SWITCHES.includes(option))
-}
-
-function switchName(option: string): string {
-  return option.split('=')[0]
-}
 
 function hasNvidiaGpu(): boolean {
   try {

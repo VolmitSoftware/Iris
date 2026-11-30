@@ -22,18 +22,22 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.app.StudioAppInstall;
 import art.arcane.iris.studio.app.StudioAppInstaller;
+import art.arcane.iris.studio.view.GuiHost;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Opens the Iris Studio window on a bridge, from the studio checkout the settings name or else from the app the
- * server downloaded at startup. The app keeps one window:
+ * server downloaded at startup, unless server launched windows are off. The app keeps one window:
  * a second start hands its link to the open window and exits. Windows the server started close when it stops, as
- * their bridges go with it.
+ * their bridges go with it. The link reaches the app in its environment, which other users of the machine can't
+ * read, unlike its command line.
  */
 public final class StudioWindow {
     private static final Path LOG_FILE = Path.of(System.getProperty("user.home"), ".iris", "studio", "window.log");
@@ -41,18 +45,29 @@ public final class StudioWindow {
     private static final String BUILT_MAIN = "out/main/index.js";
     /** Set by terminals that are Electron apps themselves; left in, Electron would start as plain Node with no window. */
     private static final String RUN_AS_PLAIN_NODE = "ELECTRON_RUN_AS_NODE";
+    /** Read by the app's main process; the name is part of the app's contract with the server. */
+    private static final String LINK_VARIABLE = "IRIS_STUDIO_LINK";
+    /** The app restarts itself on Linux unless started on X11, which would leave the server a process that already ended. */
+    private static final String LINUX_DISPLAY_SWITCH = "--ozone-platform=x11";
     private static final List<Process> STARTED = new ArrayList<>();
 
     private StudioWindow() {
     }
 
-    public static synchronized StudioLaunch show(StudioBridge bridge) {
+    /** @param openerId the player the window's teleports move, or null for the console */
+    public static synchronized StudioLaunch show(StudioBridge bridge, UUID openerId) {
+        if (!IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
+            return StudioLaunch.SERVER_GUIS_OFF;
+        }
+        if (GuiHost.isDesktopSuppressed()) {
+            return StudioLaunch.NO_DISPLAY;
+        }
         IrisSettings.IrisSettingsStudio settings = IrisSettings.get().getStudio();
         String checkout = settings.getStudioApp();
         if (checkout != null && !checkout.isBlank()) {
-            return showCheckout(Path.of(checkout), electronBinary(settings), bridge.link());
+            return showCheckout(Path.of(checkout), electronBinary(settings), bridge.link(openerId));
         }
-        return showDownloaded(bridge.link());
+        return showDownloaded(bridge.link(openerId));
     }
 
     private static StudioLaunch showCheckout(Path app, String electron, String link) {
@@ -95,12 +110,21 @@ public final class StudioWindow {
         STARTED.clear();
     }
 
+    private static boolean isLinux() {
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
+    }
+
     private static Process start(String electron, Path app, String link) throws IOException {
         Files.createDirectories(LOG_FILE.getParent());
-        ProcessBuilder builder = new ProcessBuilder(electron, app.toString(), link)
+        List<String> command = new ArrayList<>(List.of(electron, app.toString()));
+        if (isLinux()) {
+            command.add(LINUX_DISPLAY_SWITCH);
+        }
+        ProcessBuilder builder = new ProcessBuilder(command)
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.to(LOG_FILE.toFile()));
         builder.environment().remove(RUN_AS_PLAIN_NODE);
+        builder.environment().put(LINK_VARIABLE, link);
         return builder.start();
     }
 

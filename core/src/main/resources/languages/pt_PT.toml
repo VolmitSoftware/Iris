@@ -1580,6 +1580,7 @@ failed_fragment = "  falhou {failed}"
 "commandpack.update_world_unchanged" = "§aO mundo '{world}' já utiliza {pack} v{version} com as mesmas definições de geração. Não é necessário reiniciar."
 
 [iris.runtime.studio]
+app_server_guis_off = "As janelas abertas pelo servidor estão desligadas: define gui.useServerLaunchedGuis como true no iris.json."
 app_download_off = "A transferência da app Studio está desligada: define studio.downloadApp como true no iris.json."
 app_no_display = "Este servidor não tem ecrã onde abrir a app Studio."
 app_downloading = "A app Studio ainda está a ser transferida; tenta novamente daqui a pouco."

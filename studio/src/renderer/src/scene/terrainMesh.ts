@@ -1,4 +1,6 @@
-import { DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, ShaderChunk, type BufferGeometry } from 'three'
+import { DoubleSide, FrontSide, Group, InterpolationSamplingMode, InterpolationSamplingType, Mesh, MeshBasicMaterial, type BufferGeometry, type Material, type Object3D } from 'three'
+import { MeshBasicNodeMaterial } from 'three/webgpu'
+import { texture, uv, varying } from 'three/tsl'
 import type { BlockLook } from './blockLooks'
 import { groundFaces, waterFaces } from './columnFaces'
 import { ColumnField } from './columnField'
@@ -11,6 +13,7 @@ import { runFaces, type SurfaceRuns } from './runFaces'
 import { voxelGeometries, type SurfaceVoxels } from './voxelMesh'
 
 import type { TerrainPictures } from './terrainAtlas'
+import type { PackedTerrainPart } from './terrainQuads'
 import type { ColumnArea } from './terrainTiles'
 import { WATER_SURFACE_COLOR, WATER_SURFACE_OPACITY } from './waterTint'
 
@@ -61,6 +64,8 @@ const CUTOUT_ALPHA = 0.5
 export interface TerrainMesh {
   object: Group
   field: ColumnField
+  /** Parts packed as quads, drawn by a quad layer rather than as meshes in {@link object}. */
+  packed: PackedTerrainPart[]
   dispose(): void
 }
 
@@ -84,6 +89,8 @@ export interface TerrainGeometry {
   field: ColumnField
   /** Each part's faces; where a part has a placement, its corners are in the steps of a compact geometry. */
   parts: { kind: GeometryKind; geometry: BufferGeometry; placement?: CompactPlacement }[]
+  /** Coloured parts packed as quads in place of their geometry, where they were built away from where they are drawn. */
+  packed?: PackedTerrainPart[]
 }
 
 /** The faces {@link buildTerrainMesh} draws, without materials, so they can be built away from where they are drawn. */
@@ -120,54 +127,83 @@ function present<T>(parts: (T | null)[]): T[] {
 }
 
 /** The geometry drawn in its materials; textured and cut-out parts need {@code pictures}. */
-export function meshOfGeometry({ field, parts }: TerrainGeometry, pictures: TerrainPictures | null): TerrainMesh {
+export function meshOfGeometry({ field, parts, packed = [] }: TerrainGeometry, pictures: TerrainPictures | null): TerrainMesh {
   const group = new Group()
-  const materials = parts.map(({ kind }) => materialOf(kind, pictures))
+  const materials = parts.map(({ kind }) => sharedMaterialOf(kind, pictures))
   parts.forEach(({ geometry, placement }, index) => {
     const mesh = new Mesh(geometry, materials[index])
     if (placement !== undefined) {
       mesh.position.set(...placement.origin)
       mesh.scale.set(...placement.scale)
     }
+    stayPut(mesh)
     group.add(mesh)
   })
+  stayPut(group)
   return {
     object: group,
     field,
-    dispose: () => {
-      parts.forEach(({ geometry }) => geometry.dispose())
-      materials.forEach((material) => material.dispose())
-    }
+    packed,
+    dispose: () => parts.forEach(({ geometry }) => geometry.dispose())
   }
+}
+
+/** Fixes an object's place once, since a tile never moves: three.js would otherwise work it out again every frame. */
+export function stayPut(object: Object3D): void {
+  object.matrixAutoUpdate = false
+  object.updateMatrix()
+}
+
+const UNPICTURED = {}
+const sharedMaterials = new WeakMap<object, Map<GeometryKind, Material>>()
+
+// Tiles of a kind are drawn alike, so they share their materials: a material of its own made every new tile set its
+// shader up anew, which took a frame's worth of time while the ground streamed in.
+function sharedMaterialOf(kind: GeometryKind, pictures: TerrainPictures | null): Material {
+  const owner = pictures ?? UNPICTURED
+  let byKind = sharedMaterials.get(owner)
+  if (byKind === undefined) {
+    byKind = new Map()
+    sharedMaterials.set(owner, byKind)
+  }
+  let material = byKind.get(kind)
+  if (material === undefined) {
+    material = materialOf(kind, pictures)
+    byKind.set(kind, material)
+  }
+  return material
 }
 
 // Cut-out parts are drawn where their pictures are not open, so the grass between its blades and the leaves between their
 // twigs show what lies behind.
-function materialOf(kind: GeometryKind, pictures: TerrainPictures | null): MeshBasicMaterial {
+function materialOf(kind: GeometryKind, pictures: TerrainPictures | null): Material {
   switch (kind) {
     case 'coloured':
       return new MeshBasicMaterial({ vertexColors: true, side: FrontSide })
     case 'textured':
-      return withPicturesReadInsideFaces(new MeshBasicMaterial({ vertexColors: true, side: FrontSide, map: pictures?.texture ?? null }))
+      return picturedMaterial(pictures, false)
     case 'cutOut':
-      return withPicturesReadInsideFaces(
-        new MeshBasicMaterial({ vertexColors: true, map: pictures?.texture ?? null, alphaMap: pictures?.cutouts ?? null, alphaTest: CUTOUT_ALPHA, side: FrontSide })
-      )
+      return picturedMaterial(pictures, true)
     case 'water':
-      return new MeshBasicMaterial({ color: WATER_SURFACE_COLOR, transparent: true, opacity: WATER_SURFACE_OPACITY, depthWrite: false, side: DoubleSide })
+      // One pass for both faces: a flat sheet gains nothing from three drawing its back and then its front, and each of
+      // those passes set the shader up anew, on every tile of water every frame.
+      return new MeshBasicMaterial({ color: WATER_SURFACE_COLOR, transparent: true, opacity: WATER_SURFACE_OPACITY, depthWrite: false, side: DoubleSide, forceSinglePass: true })
   }
 }
-
-const PICTURE_COORDINATES = /varying vec2 (vMapUv|vAlphaMapUv);/g
-const CENTROID_COORDINATES = 'centroid varying vec2 $1;'
 
 // With antialiasing, a pixel only partly on a face is shaded at its centre, which can lie off the face, and the picture
 // is read past the face's edge. Far off, where a block face is a pixel or less, that is the picture beside it in the atlas,
 // and the ground and trees are speckled with other blocks' colours. Centroid coordinates are read where the face is.
-function withPicturesReadInsideFaces(material: MeshBasicMaterial): MeshBasicMaterial {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <uv_pars_vertex>', ShaderChunk.uv_pars_vertex.replace(PICTURE_COORDINATES, CENTROID_COORDINATES))
-    shader.fragmentShader = shader.fragmentShader.replace('#include <uv_pars_fragment>', ShaderChunk.uv_pars_fragment.replace(PICTURE_COORDINATES, CENTROID_COORDINATES))
+function picturedMaterial(pictures: TerrainPictures | null, cutOut: boolean): Material {
+  const material = new MeshBasicNodeMaterial({ vertexColors: true, side: FrontSide })
+  if (pictures === null) {
+    return material
+  }
+  const pictureUv = varying(uv(), 'pictureUv').setInterpolation(InterpolationSamplingType.PERSPECTIVE, InterpolationSamplingMode.CENTROID)
+  material.colorNode = texture(pictures.texture, pictureUv)
+  if (cutOut) {
+    material.opacityNode = texture(pictures.cutouts, pictureUv).g
+    material.alphaTest = CUTOUT_ALPHA
   }
   return material
 }

@@ -1,4 +1,3 @@
-import { RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,11 +11,14 @@ import { NOISE_PALETTES, noiseScale, type NoisePaletteId, type NoiseScale } from
 import { NoiseTerrain } from '../noise/noiseTerrain'
 import { createNoiseView, noiseTileSource, type NoiseLayer, type NoiseStatus, type NoiseView } from '../noise/noiseTiles'
 import { focusAround, type TerrainStyle } from '../scene/terrainStream'
+import { Glyph } from './Glyph'
 import { hexColor } from './colors'
 import { SceneViewport } from './SceneViewport'
 import { TiledCanvas } from './TiledCanvas'
 import { Separator } from '@/components/ui/separator'
-import { HEADER_CHOICE, Panel, SidebarPanel, ViewIsland } from './Sidebar'
+import { DetailPanel, HEADER_CHOICE, SidebarPanel, ViewIsland } from './Sidebar'
+import { useRememberedState } from './rememberedState'
+import { useSettledEntry, useTab } from './tabContext'
 import { useLongPending, useTerrainStream } from './useTerrainStream'
 
 type NoiseDisplay = 'flat' | 'terrain'
@@ -44,8 +46,9 @@ interface NoiseStudioProps {
 /** The pack's noise and the built-in styles, from above or as terrain. */
 export function NoiseStudio({ title, client, packRevision, onSummary, tell }: NoiseStudioProps): React.JSX.Element {
   const sources = useNoiseSources(client, packRevision, tell)
-  const [chosenId, setChosenId] = useState<string | null>(null)
-  const source = sources.find((candidate) => candidate.id === chosenId) ?? sources[0] ?? null
+  const tab = useTab()
+  const source = sources.find((candidate) => candidate.id === tab.entry) ?? sources[0] ?? null
+  useSettledEntry(tab, source?.id ?? null, source?.name ?? null)
   const [seed, setSeed] = useState(DEFAULT_SEED)
   const [paletteId, setPaletteId] = useState<NoisePaletteId>('terrain')
   const [display, setDisplay] = useState<NoiseDisplay>('flat')
@@ -86,13 +89,14 @@ export function NoiseStudio({ title, client, packRevision, onSummary, tell }: No
   return (
     <>
       <ViewIsland
-        title={source === null ? title : `${title} · ${source.name}`}
+        title={title}
+        subtitle={source?.name}
         tools={
           <>
             {display === 'terrain' && source?.blockRange === null && <ReliefControl blocks={reliefBlocks} onChange={setReliefBlocks} />}
             {display === 'flat' && (
-              <Button variant="ghost" size="icon-sm" className="size-7" title="Back to 0, 0" onClick={() => controllerRef.current?.resetView()}>
-                <RotateCcw />
+              <Button variant="ghost" size="icon-sm" className="size-6" title="Back to 0, 0" onClick={() => controllerRef.current?.resetView()}>
+                <Glyph glyph="reset" />
               </Button>
             )}
             <Separator orientation="vertical" className="mx-1 h-4!" />
@@ -122,12 +126,12 @@ export function NoiseStudio({ title, client, packRevision, onSummary, tell }: No
           <h2 className="text-[13px] font-semibold">Noise</h2>
           <p className="text-[11.5px] text-secondary-text">{NUMBER.format(sources.length)} sources</p>
         </header>
-        <SourceList sources={sources} current={source?.id ?? null} onSelect={setChosenId} />
+        <SourceList sources={sources} current={source?.id ?? null} onSelect={(id) => tab.choose(id)} onKeep={(id) => tab.choose(id, true)} />
       </SidebarPanel>
-      <Panel className="w-[250px]">
+      <DetailPanel>
         <SeedField seed={seed} usesSeed={source?.usesSeed ?? true} onChange={setSeed} />
         <PaletteList current={paletteId} source={source} scale={scale} onSelect={setPaletteId} />
-      </Panel>
+      </DetailPanel>
     </>
   )
 }
@@ -166,7 +170,7 @@ function SeedField({ seed, usesSeed, onChange }: { seed: string; usesSeed: boole
           onKeyDown={(event) => event.key === 'Enter' && commit()}
         />
         <Button variant="outline" size="icon-sm" title="Random seed" disabled={!usesSeed} onClick={() => onChange(randomSeed())}>
-          <RefreshCw />
+          <Glyph glyph="refresh" />
         </Button>
       </div>
       {!usesSeed && <p className="pt-1.5 text-[11.5px] text-secondary-text">Keeps the world&apos;s seed</p>}
@@ -224,15 +228,23 @@ function gradientOf(scale: NoiseScale): string {
   return `linear-gradient(to right, ${stops.join(', ')})`
 }
 
-function SourceList({ sources, current, onSelect }: { sources: NoiseSource[]; current: string | null; onSelect(id: string): void }): React.JSX.Element {
-  const [filter, setFilter] = useState('')
+interface SourceListProps {
+  sources: NoiseSource[]
+  current: string | null
+  onSelect(id: string): void
+  /** Opens the source in a tab that stays, on a double click. */
+  onKeep(id: string): void
+}
+
+function SourceList({ sources, current, onSelect, onKeep }: SourceListProps): React.JSX.Element {
+  const [filter, setFilter] = useRememberedState('noise:filter', '')
   const shown = sources.filter((source) => source.name.toLowerCase().includes(filter.trim().toLowerCase()))
   const categories = [...new Set(shown.map((source) => source.category))]
   return (
     <section className="flex min-h-0 flex-1 flex-col border-t">
       <div className="relative px-3 pt-2.5 pb-1.5">
         <span className="pointer-events-none absolute top-[15px] left-5">
-          <Search className="size-3.5" />
+          <Glyph glyph="search" className="size-3.5" />
         </span>
         <Input value={filter} placeholder="Search" className="h-7 pl-7 text-[12px] md:text-[12px]" onChange={(event) => setFilter(event.target.value)} />
       </div>
@@ -248,6 +260,7 @@ function SourceList({ sources, current, onSelect }: { sources: NoiseSource[]; cu
                     key={source.id}
                     title={source.id}
                     onClick={() => onSelect(source.id)}
+                    onDoubleClick={() => onKeep(source.id)}
                     className={cn('flex h-[26px] w-full items-center rounded-md px-2 text-left', source.id === current ? 'bg-selection' : 'hover:bg-accent')}
                   >
                     <span className="truncate">{source.name}</span>
@@ -317,7 +330,7 @@ function NoiseTerrainView({
   return (
     <div className="absolute inset-0">
       <SceneViewport content={content} framing={content} />
-      {sampling && <div className={cn(PILL, 'top-3 left-1/2 -translate-x-1/2')}>Sampling {source.name}</div>}
+      {sampling && <div className={cn(PILL, 'top-3 left-1/2 -translate-x-1/2 notice-motion')}>Sampling {source.name}</div>}
     </div>
   )
 }

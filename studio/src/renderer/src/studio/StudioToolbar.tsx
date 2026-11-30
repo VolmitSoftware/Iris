@@ -13,6 +13,7 @@ import { useKeyText } from './useBindings'
 import { IrisLogo } from './IrisLogo'
 import { PackSwitcher } from './PackSwitcher'
 import { badgeColour } from './packBadges'
+import { UpdateButton } from './UpdateSettings'
 
 const TOOL_TOGGLE = 'size-6 min-w-6 p-0 hover:bg-accent hover:text-foreground data-[state=on]:bg-selection data-[state=on]:text-foreground'
 
@@ -27,16 +28,18 @@ interface StudioToolbarProps {
   onOpenPack(pack: StudioPack): void
   onHelp(): void
   onSettings(): void
+  onUpdates(): void
 }
 
 /** The window's bar: the pack the studio is on, which switches to another, and the studio's own buttons. */
-export function StudioToolbar({ world, openingPack, loadPacks, onOpenPack, onHelp, onSettings }: StudioToolbarProps): React.JSX.Element {
+export function StudioToolbar({ world, openingPack, loadPacks, onOpenPack, onHelp, onSettings, onUpdates }: StudioToolbarProps): React.JSX.Element {
   return (
     <header className="relative isolate flex h-10 shrink-0 items-center gap-1 px-1.5">
       <PackTint colour={badgeColour(openingPack?.key ?? world.dimension)} />
       <IrisLogo className="mx-[5px] size-5" />
       <PackSwitcher world={world} opening={openingPack} loadPacks={loadPacks} onOpenPack={onOpenPack} />
       <div className="flex-1" />
+      <UpdateButton onOpen={onUpdates} />
       <MainToolbarButton action="help" hint="Show every mouse and key shortcut" onClick={onHelp}>
         <Glyph glyph="help" large />
       </MainToolbarButton>

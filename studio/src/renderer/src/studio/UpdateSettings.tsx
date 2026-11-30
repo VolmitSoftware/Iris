@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
+import { CircleFadingArrowUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
 import {
   AUTOMATIC_CHECK_INTERVAL_HOURS,
   OFFICIAL_UPDATE_REMOTE,
@@ -164,6 +167,38 @@ function CustomRemoteField({ remote, onCommit }: { remote: string; onCommit(remo
       </div>
     </div>
   )
+}
+
+/** The top bar's sign that a new studio version is found, coming or waiting to install; it opens the updates page. */
+export function UpdateButton({ onOpen }: { onOpen(): void }): React.JSX.Element | null {
+  const status = useUpdateStatus()
+  const hint = status === null ? null : updateHint(status)
+  if (hint === null) {
+    return null
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon-sm" className="size-[30px]" aria-label={hint} onClick={onOpen}>
+          <CircleFadingArrowUp className={cn('size-5 text-primary', status?.phase === 'downloading' && 'motion-safe:animate-pulse')} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{hint}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function updateHint(status: UpdateStatus): string | null {
+  switch (status.phase) {
+    case 'available':
+      return `Iris Studio ${status.version} available`
+    case 'downloading':
+      return `Downloading Iris Studio ${status.version} · ${status.percent}%`
+    case 'ready':
+      return `Iris Studio ${status.version} ready · restart to update`
+    default:
+      return null
+  }
 }
 
 function useUpdateSettings(): [UpdateSettings | null, (change: Partial<UpdateSettings>) => void] {

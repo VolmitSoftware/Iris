@@ -14,7 +14,7 @@ import { PatternStudio } from './PatternStudio'
 import { PregenStudio } from './PregenStudio'
 import { SavedWorldStudio } from './SavedWorldStudio'
 import { SceneStudio } from './SceneStudio'
-import { SettingsDialog } from './SettingsDialog'
+import { SettingsDialog, useSettingsOpening } from './SettingsDialog'
 import { isTypingInto, shortcutRows, viewOfShortcutId, windowShortcutFor, type ShortcutAction } from './shortcuts'
 import { forgetTab } from './rememberedState'
 import { DetailSlot, SidebarSlot } from './Sidebar'
@@ -99,7 +99,7 @@ export function MapStudio({ client, world, theme, onOpenPack, onDisconnect }: Ma
   const [usage, setUsage] = useState<ServerUsage | null>(null)
   const [detailed, setDetailed] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settings = useSettingsOpening()
   const [notice, setNotice] = useState<string | null>(null)
   const [connected, setConnected] = useState(true)
   const [packRevision, setPackRevision] = useState(0)
@@ -233,7 +233,7 @@ export function MapStudio({ client, world, theme, onOpenPack, onDisconnect }: Ma
   }
   return (
     <div className="flex h-full flex-col">
-      <StudioToolbar world={world} openingPack={openingPack} loadPacks={loadPacks} onOpenPack={openPack} onHelp={() => setHelpOpen(true)} onSettings={() => setSettingsOpen(true)} />
+      <StudioToolbar world={world} openingPack={openingPack} loadPacks={loadPacks} onOpenPack={openPack} onHelp={() => setHelpOpen(true)} onSettings={() => settings.show()} onUpdates={() => settings.show('updates')} />
       <DockedLayout
         layout={dockLayout}
         onLayout={setDockLayout}
@@ -274,7 +274,7 @@ export function MapStudio({ client, world, theme, onOpenPack, onDisconnect }: Ma
         progress={showsMap ? null : (focusedReport.progress ?? null)}
       />
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} views={views} />
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} views={views} theme={theme} onResetLayout={() => setDockLayout(DEFAULT_LAYOUT)} />
+      <SettingsDialog open={settings.open} openOn={settings.openOn} onOpenChange={settings.onOpenChange} views={views} theme={theme} onResetLayout={() => setDockLayout(DEFAULT_LAYOUT)} />
     </div>
   )
 }

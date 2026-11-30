@@ -11,10 +11,10 @@ import { Choice, SettingGroup, SettingRow, SettingsPage } from './SettingsLayout
 import type { Theme } from './theme'
 import { UpdatesPage } from './UpdateSettings'
 
-type PageId = 'appearance' | 'keymap' | 'graphics' | 'updates' | 'about'
+export type SettingsPageId = 'appearance' | 'keymap' | 'graphics' | 'updates' | 'about'
 
 interface PageLink {
-  id: PageId
+  id: SettingsPageId
   label: string
   icon: ReactNode
 }
@@ -39,11 +39,35 @@ interface SettingsDialogProps {
   theme: Theme
   /** Left out where no tool windows are open, such as the connect screen. */
   onResetLayout?(): void
+  /** The page it opens on; without one it opens on the page it showed last. */
+  openOn?: SettingsPageId
+}
+
+export interface SettingsOpening {
+  open: boolean
+  openOn: SettingsPageId | undefined
+  /** Opens the settings, on a page or on the one they showed last. */
+  show(page?: SettingsPageId): void
+  onOpenChange(open: boolean): void
+}
+
+export function useSettingsOpening(): SettingsOpening {
+  const [state, setState] = useState<{ open: boolean; openOn: SettingsPageId | undefined }>({ open: false, openOn: undefined })
+  return {
+    ...state,
+    show: (page) => setState({ open: true, openOn: page }),
+    onOpenChange: (open) => setState((current) => ({ ...current, open }))
+  }
 }
 
 /** The studio's own settings, a page each, saved as they change. */
-export function SettingsDialog({ open, onOpenChange, views, theme, onResetLayout }: SettingsDialogProps): React.JSX.Element {
-  const [page, setPage] = useState<PageId>('appearance')
+export function SettingsDialog({ open, onOpenChange, views, theme, onResetLayout, openOn }: SettingsDialogProps): React.JSX.Element {
+  const [page, setPage] = useState<SettingsPageId>('appearance')
+  useEffect(() => {
+    if (open && openOn !== undefined) {
+      setPage(openOn)
+    }
+  }, [open, openOn])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -71,7 +95,7 @@ export function SettingsDialog({ open, onOpenChange, views, theme, onResetLayout
   )
 }
 
-function PageButton({ link, chosen, onChoose }: { link: PageLink; chosen: boolean; onChoose(page: PageId): void }): React.JSX.Element {
+function PageButton({ link, chosen, onChoose }: { link: PageLink; chosen: boolean; onChoose(page: SettingsPageId): void }): React.JSX.Element {
   return (
     <button
       className={cn(

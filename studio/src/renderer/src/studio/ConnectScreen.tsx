@@ -3,8 +3,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { BridgeConnection, LocalBridge, PairedServer } from '../../../shared/bridge'
 import { Glyph } from './Glyph'
-import { SettingsDialog } from './SettingsDialog'
+import { SettingsDialog, useSettingsOpening } from './SettingsDialog'
 import type { Theme } from './theme'
+import { UpdateButton } from './UpdateSettings'
 
 const BRIDGE_POLL_MILLIS = 2000
 /** Paired servers are asked over the network, so less often than the files on this machine are read. */
@@ -35,16 +36,19 @@ interface ServerWorlds {
 export function ConnectScreen({ connecting, error, pairings, onConnect, onLink, theme }: ConnectScreenProps): React.JSX.Element {
   const bridges = useLocalBridges(onConnect)
   const [servers, forget] = usePairedServers(pairings)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settings = useSettingsOpening()
   const [link, setLink] = useState('')
   const nothingFound = bridges.length === 0 && servers.length === 0
 
   return (
     <div className="relative flex h-full items-center justify-center">
-      <Button variant="ghost" size="icon" className="absolute top-1.5 right-1.5" title="Settings" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
-        <Glyph glyph="settings" large />
-      </Button>
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} views={[]} theme={theme} />
+      <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+        <UpdateButton onOpen={() => settings.show('updates')} />
+        <Button variant="ghost" size="icon" title="Settings" aria-label="Settings" onClick={() => settings.show()}>
+          <Glyph glyph="settings" large />
+        </Button>
+      </div>
+      <SettingsDialog open={settings.open} openOn={settings.openOn} onOpenChange={settings.onOpenChange} views={[]} theme={theme} />
       <div className="w-[440px] rounded-lg bg-card p-6">
         <h1 className="text-[15px] font-semibold">Open a world</h1>
         <p className="mt-1 text-secondary-text">

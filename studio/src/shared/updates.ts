@@ -15,19 +15,22 @@ export interface UpdateSettings {
   customRemote: string
   channel: UpdateChannel
   checkAutomatically: boolean
+  /** How long a running studio waits between automatic checks; one of CHECK_INTERVALS_MINUTES. */
+  checkIntervalMinutes: number
   downloadAutomatically: boolean
   installOnQuit: boolean
 }
 
 export const OFFICIAL_UPDATE_REMOTE = 'VolmitSoftware/Iris'
 
-export const AUTOMATIC_CHECK_INTERVAL_HOURS = 6
+export const CHECK_INTERVALS_MINUTES: readonly number[] = [15, 60, 360, 1440]
 
 export const DEFAULT_UPDATE_SETTINGS: UpdateSettings = {
   source: 'official',
   customRemote: '',
   channel: 'stable',
   checkAutomatically: true,
+  checkIntervalMinutes: 360,
   downloadAutomatically: true,
   installOnQuit: true
 }
@@ -90,6 +93,9 @@ export function readUpdateSettings(stored: unknown): UpdateSettings {
     ...sourceOf(settings, customRemote),
     channel: UPDATE_CHANNELS.includes(settings.channel as UpdateChannel) ? (settings.channel as UpdateChannel) : defaults.channel,
     checkAutomatically: booleanOr(settings.checkAutomatically, defaults.checkAutomatically),
+    checkIntervalMinutes: CHECK_INTERVALS_MINUTES.includes(settings.checkIntervalMinutes as number)
+      ? (settings.checkIntervalMinutes as number)
+      : defaults.checkIntervalMinutes,
     downloadAutomatically: booleanOr(settings.downloadAutomatically, defaults.downloadAutomatically),
     installOnQuit: booleanOr(settings.installOnQuit, defaults.installOnQuit)
   }

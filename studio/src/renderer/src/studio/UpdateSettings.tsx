@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import {
-  AUTOMATIC_CHECK_INTERVAL_HOURS,
+  CHECK_INTERVALS_MINUTES,
   OFFICIAL_UPDATE_REMOTE,
   UPDATE_CHANNELS,
   UPDATE_SOURCES,
@@ -20,6 +20,7 @@ import { Choice, SettingGroup, SettingRow, SettingsPage } from './SettingsLayout
 
 const CHANNEL_LABELS: Record<UpdateChannel, string> = { stable: 'Stable', beta: 'Beta' }
 const SOURCE_LABELS: Record<UpdateSource, string> = { official: 'Official', custom: 'Custom' }
+const INTERVAL_LABELS: Record<number, string> = { 15: '15 min', 60: '1 hour', 360: '6 hours', 1440: 'Daily' }
 const CHECK_TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
 
 /** Where the studio gets new versions from, and how much of updating it does on its own. */
@@ -39,9 +40,19 @@ export function UpdatesPage(): React.JSX.Element {
             </SettingRow>
           </SettingGroup>
           <SettingGroup title="Automatic">
-            <SettingRow label="Check for updates" detail={`On start and every ${AUTOMATIC_CHECK_INTERVAL_HOURS} hours`}>
+            <SettingRow label="Check for updates" detail="On start and while the studio runs">
               <Switch aria-label="Check for updates" checked={settings.checkAutomatically} onCheckedChange={(checkAutomatically) => change({ checkAutomatically })} />
             </SettingRow>
+            {settings.checkAutomatically && (
+              <SettingRow label="Check every">
+                <Choice
+                  value={settings.checkIntervalMinutes}
+                  options={CHECK_INTERVALS_MINUTES}
+                  label={(minutes) => INTERVAL_LABELS[minutes]}
+                  onChange={(checkIntervalMinutes) => change({ checkIntervalMinutes })}
+                />
+              </SettingRow>
+            )}
             <SettingRow label="Download updates" detail="In the background, once found">
               <Switch aria-label="Download updates" checked={settings.downloadAutomatically} onCheckedChange={(downloadAutomatically) => change({ downloadAutomatically })} />
             </SettingRow>

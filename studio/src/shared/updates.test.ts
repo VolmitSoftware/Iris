@@ -40,6 +40,11 @@ describe('readUpdateSettings', () => {
     expect(settings).toEqual({ ...DEFAULT_UPDATE_SETTINGS, channel: 'beta', checkAutomatically: false })
   })
 
+  it('keeps a check interval it offers and puts back any other', () => {
+    expect(readUpdateSettings({ checkIntervalMinutes: 15 }).checkIntervalMinutes).toBe(15)
+    expect(readUpdateSettings({ checkIntervalMinutes: 7 }).checkIntervalMinutes).toBe(DEFAULT_UPDATE_SETTINGS.checkIntervalMinutes)
+  })
+
   it('reads the official releases unless a custom remote is chosen', () => {
     const custom = readUpdateSettings({ source: 'custom', customRemote: 'https://downloads.example.net/studio/' })
     const official = readUpdateSettings({ source: 'official', customRemote: 'https://downloads.example.net/studio/' })

@@ -1,10 +1,10 @@
 import { app } from 'electron'
 import updaterModule, { type ProgressInfo, type UpdateInfo } from 'electron-updater'
-import { AUTOMATIC_CHECK_INTERVAL_HOURS, chosenRemote, updateFeed, type UpdateSettings, type UpdateStatus } from '../shared/updates'
+import { chosenRemote, updateFeed, type UpdateSettings, type UpdateStatus } from '../shared/updates'
 
 const { autoUpdater } = updaterModule
 
-const MILLIS_PER_HOUR = 60 * 60 * 1000
+const MILLIS_PER_MINUTE = 60 * 1000
 const STABLE_CHANNEL = 'latest'
 const BETA_CHANNEL = 'beta'
 const MAX_FAILURE_LENGTH = 160
@@ -55,7 +55,7 @@ export class StudioUpdater {
       this.followFeed(settings)
     }
     if (settings.checkAutomatically) {
-      this.startAutomaticChecks(feedChanged || !previous?.checkAutomatically)
+      this.startAutomaticChecks(settings.checkIntervalMinutes, feedChanged || !previous?.checkAutomatically)
     }
   }
 
@@ -122,11 +122,11 @@ export class StudioUpdater {
     }
   }
 
-  private startAutomaticChecks(checkNow: boolean): void {
+  private startAutomaticChecks(intervalMinutes: number, checkNow: boolean): void {
     if (checkNow) {
       this.check()
     }
-    this.automaticChecks = setInterval(() => this.check(), AUTOMATIC_CHECK_INTERVAL_HOURS * MILLIS_PER_HOUR)
+    this.automaticChecks = setInterval(() => this.check(), intervalMinutes * MILLIS_PER_MINUTE)
   }
 
   private stopAutomaticChecks(): void {

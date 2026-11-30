@@ -444,6 +444,10 @@ public final class BukkitRuntimeMessages {
             "iris.bukkit.runtime.studiosvc.cannot_open_studio_pack_has_blocking_errors",
             "Can't open Studio for " + "{dimm}" + ": the pack has blocking errors"
     );
+    public static final TextKey STUDIO_S_V_C_WAITING_FOR_BLOCK_PLUGINS = TextKey.of(
+            "iris.bukkit.runtime.studiosvc.waiting_for_block_plugins",
+            "Waiting for block plugins to finish loading before opening Studio for " + "{dimm}"
+    );
     public static final TextKey STUDIO_S_V_C_MESSAGE = TextKey.of(
             "iris.bukkit.runtime.studiosvc.message",
             " - " + "{reason}"
@@ -688,6 +692,7 @@ public final class BukkitRuntimeMessages {
             STUDIO_S_V_C_LOOKING_PACKAGE,
             STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD,
             STUDIO_S_V_C_CANNOT_OPEN_STUDIO_PACK_HAS_BLOCKING_ERRORS,
+            STUDIO_S_V_C_WAITING_FOR_BLOCK_PLUGINS,
             STUDIO_S_V_C_MESSAGE,
             STUDIO_S_V_C_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE,
             STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT,

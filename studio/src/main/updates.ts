@@ -24,6 +24,7 @@ export class StudioUpdater {
   private status: UpdateStatus = { phase: 'idle' }
   private settings: UpdateSettings | null = null
   private automaticChecks: ReturnType<typeof setInterval> | null = null
+  private installing = false
 
   constructor(private readonly onStatus: (status: UpdateStatus) => void) {
     autoUpdater.on('checking-for-update', () => this.publish({ phase: 'checking' }))
@@ -73,13 +74,37 @@ export class StudioUpdater {
     autoUpdater.downloadUpdate().catch(() => undefined)
   }
 
-  /** Lets go of the single-instance lock first, or the updated studio could start while this one still holds it and quit. */
-  install(): void {
+  /**
+   * Restarts into the newest release: the remote is checked first, as the downloaded update may be older than one
+   * published since, and a newer one is downloaded before the restart. Without the remote it installs what it has.
+   */
+  async install(): Promise<void> {
+    if (this.status.phase !== 'ready' || this.installing) {
+      return
+    }
+    this.installing = true
+    await this.downloadNewest()
+    this.installing = false
     if (this.status.phase !== 'ready') {
       return
     }
+    // Lets go of the single-instance lock first, or the updated studio could start while this one still holds it and quit.
     app.releaseSingleInstanceLock()
     autoUpdater.quitAndInstall(true, true)
+  }
+
+  /** A release the remote has, downloaded unless it already is; the downloaded one stays when the remote can't be read. */
+  private async downloadNewest(): Promise<void> {
+    const pending = this.status
+    const found = await autoUpdater.checkForUpdates().catch(() => null)
+    if (found === null || !found.isUpdateAvailable) {
+      this.publish(pending)
+      return
+    }
+    if (found.downloadPromise === undefined || found.downloadPromise === null) {
+      this.publish({ phase: 'downloading', version: found.updateInfo.version, percent: 0 })
+    }
+    await (found.downloadPromise ?? autoUpdater.downloadUpdate()).catch(() => undefined)
   }
 
   private followFeed(settings: UpdateSettings): void {

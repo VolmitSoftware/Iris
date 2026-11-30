@@ -272,7 +272,7 @@ if (isLinux && !runsOnX11(process.argv)) {
   ipcMain.handle('studio:current-update-status', () => updater.currentStatus())
   ipcMain.on('studio:check-for-updates', () => updater.check())
   ipcMain.on('studio:download-update', () => updater.download())
-  ipcMain.on('studio:install-update', () => updater.install())
+  ipcMain.on('studio:install-update', () => void updater.install())
 
   void app.whenReady().then(() => {
     createWindow()

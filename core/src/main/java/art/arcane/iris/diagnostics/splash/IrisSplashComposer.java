@@ -1,9 +1,9 @@
 package art.arcane.iris.diagnostics.splash;
 
-import art.arcane.iris.BuildConstants;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.pack.BuiltInPackUpdates;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -20,6 +20,11 @@ public final class IrisSplashComposer {
     private static final int SHORT_COMMIT_LENGTH = 7;
     private static final int LABEL_WIDTH = 14;
     private static final String FACT_GAP = "   ";
+    private static final String DEVELOPMENT_TAG_SUFFIX = " DEV";
+    private static final String DIRTY_MARK = "+dirty";
+    private static final long SECONDS_PER_MINUTE = 60;
+    private static final long SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
+    private static final long SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 
     private IrisSplashComposer() {
     }
@@ -29,7 +34,12 @@ public final class IrisSplashComposer {
     }
 
     public static String[] composeInfo(String version, String serverLine, InfoStyle style, List<List<Detail>> detailRows) {
-        String[] info = composeHeader(version, serverLine, style);
+        return composeInfo(version, serverLine, style, SplashBuild.current(), detailRows);
+    }
+
+    public static String[] composeInfo(String version, String serverLine, InfoStyle style, SplashBuild build,
+                                       List<List<Detail>> detailRows) {
+        String[] info = composeHeader(version, serverLine, style, build);
         int rows = Math.min(detailRows.size(), SPARE_INFO_ROWS);
         for (int row = 0; row < rows; row++) {
             info[FIRST_SPARE_INFO_ROW + row] = style.linePrefix() + styledRow(detailRows.get(row), style);
@@ -70,28 +80,59 @@ public final class IrisSplashComposer {
         return text + " ".repeat(Math.max(1, width - text.length()));
     }
 
-    private static String shortCommit() {
-        String commit = BuildConstants.COMMIT;
+    private static String shortCommit(String commit) {
         return commit.length() > SHORT_COMMIT_LENGTH ? commit.substring(0, SHORT_COMMIT_LENGTH) : commit;
     }
 
-    private static String[] composeHeader(String version, String serverLine, InfoStyle style) {
-        String releaseTrain = releaseTrain(version);
+    private static String[] composeHeader(String version, String serverLine, InfoStyle style, SplashBuild build) {
         String prefix = style.linePrefix();
         String java = javaVersion() < 0 ? "unknown" : String.valueOf(javaVersion());
         return new String[]{
-                prefix + style.title(" Iris, ") + style.subtitle("Dimension Engine ") + style.tag("[" + releaseTrain + "]"),
+                prefix + style.title(" Iris, ") + style.subtitle("Dimension Engine ") + style.tag("[" + titleTag(version, build) + "]"),
                 prefix + styledRow(List.of(Detail.headline("Version", version)), style),
                 prefix + styledRow(List.of(new Detail("By", "Volmit Software (Arcane Arts)")), style),
                 prefix + styledRow(List.of(new Detail("Web", "volmitsoftware.com")), style),
                 prefix + styledRow(List.of(Detail.headline("Server", serverLine)), style),
                 prefix + styledRow(List.of(new Detail("Java", java), new Detail("Date", startupDate())), style),
-                prefix + styledRow(List.of(new Detail("Commit", shortCommit() + "/" + BuildConstants.ENVIRONMENT)), style),
+                prefix + styledRow(buildFacts(build), style),
                 "",
                 "",
                 "",
                 ""
         };
+    }
+
+    private static String titleTag(String version, SplashBuild build) {
+        String releaseTrain = releaseTrain(version);
+        return build.channel().isDevelopment() ? releaseTrain + DEVELOPMENT_TAG_SUFFIX : releaseTrain;
+    }
+
+    private static List<Detail> buildFacts(SplashBuild build) {
+        String commit = shortCommit(build.commit());
+        if (!build.channel().isDevelopment()) {
+            return List.of(new Detail("Commit", commit + "/" + build.environment()));
+        }
+        List<Detail> facts = new ArrayList<>();
+        facts.add(new Detail("Commit", build.dirty() ? commit + DIRTY_MARK : commit));
+        if (build.hasBranch()) {
+            facts.add(new Detail("Branch", build.branch()));
+        }
+        build.age().ifPresent(age -> facts.add(new Detail("Built", compactAge(age) + " ago")));
+        return facts;
+    }
+
+    static String compactAge(Duration age) {
+        long seconds = Math.max(0, age.toSeconds());
+        if (seconds < SECONDS_PER_MINUTE) {
+            return seconds + "s";
+        }
+        if (seconds < SECONDS_PER_HOUR) {
+            return seconds / SECONDS_PER_MINUTE + "m";
+        }
+        if (seconds < SECONDS_PER_DAY) {
+            return seconds / SECONDS_PER_HOUR + "h";
+        }
+        return seconds / SECONDS_PER_DAY + "d";
     }
 
     public static String compose(String[] splash, String[] info) {

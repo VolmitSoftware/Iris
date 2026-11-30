@@ -1,5 +1,6 @@
 package art.arcane.iris.world.safeguard;
 
+import art.arcane.iris.diagnostics.BuildChannel;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.diagnostics.splash.IrisSplashRenderer;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -14,6 +15,11 @@ public enum Mode {
     STABLE(C.IRIS, C.AQUA),
     WARNING(C.GOLD, C.YELLOW),
     UNSTABLE(C.RED, C.GOLD);
+
+    private static final C RELEASE_FIN_SHADE = C.DARK_GRAY;
+    private static final C RELEASE_FIN_HIGHLIGHT = C.GRAY;
+    private static final C DEVELOPMENT_FIN_SHADE = C.DARK_PURPLE;
+    private static final C DEVELOPMENT_FIN_HIGHLIGHT = C.LIGHT_PURPLE;
 
     private final C color;
     private final C glow;
@@ -94,12 +100,13 @@ public enum Mode {
     }
 
     private String splashTone(char glyph) {
+        boolean development = BuildChannel.current().isDevelopment();
         return switch (glyph) {
-            case '=' -> C.GRAY.toString();
             case '*' -> glow.toString();
             case '%', '@' -> color.toString();
             case '(', ')' -> C.WHITE.toString();
-            default -> C.DARK_GRAY.toString();
+            case '=' -> (development ? DEVELOPMENT_FIN_HIGHLIGHT : RELEASE_FIN_HIGHLIGHT).toString();
+            default -> (development ? DEVELOPMENT_FIN_SHADE : RELEASE_FIN_SHADE).toString();
         };
     }
 

@@ -235,6 +235,18 @@ tasks.named('processResources').configure { Task resources ->
 }
 def templateSource = file('src/main/templates')
 def templateDest = layout.buildDirectory.dir('generated/sources/templates')
+def sourceHashesProvided = { -> providers.environmentVariable('MULTIPLEXOR_SOURCE_HASHES').isPresent() }
+def gitOutput = { String... arguments ->
+    try {
+        Process process = new ProcessBuilder(['git', '-C', rootProject.projectDir.absolutePath] + arguments.toList())
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start()
+        String output = new String(process.inputStream.readAllBytes(), StandardCharsets.UTF_8).trim()
+        return process.waitFor() == 0 ? output : null
+    } catch (Exception ignored) {
+        return null
+    }
+}
 def generateTemplates = tasks.register('generateTemplates', Copy) {
     inputs.properties([
         environment: providers.provider {
@@ -282,6 +294,23 @@ def generateTemplates = tasks.register('generateTemplates', Copy) {
 
             logger.error('Git commit hash not found', failure)
             return 'unknown'
+        },
+        branch: providers.provider {
+            if (sourceHashesProvided()) {
+                return ''
+            }
+            String branch = gitOutput('rev-parse', '--abbrev-ref', 'HEAD')
+            if (branch == null || branch == 'HEAD') {
+                return ''
+            }
+            return branch.replace('\\', '\\\\').replace('"', '\\"')
+        },
+        dirty: providers.provider {
+            if (sourceHashesProvided()) {
+                return false
+            }
+            String status = gitOutput('status', '--porcelain')
+            return status != null && !status.isEmpty()
         },
         minecraftVersion: providers.gradleProperty('minecraftVersion'),
     ])

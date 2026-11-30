@@ -23,9 +23,9 @@ public class ConsoleGlyphsTest {
     public void asciiConsoleGetsAsciiGlyphsThatKeepTheGutterWidth() {
         String gutter = ConsoleGlyphs.CROSS + " failed\n" + ConsoleGlyphs.BRANCH + " item\n" + ConsoleGlyphs.BAR + "   more\n"
                 + ConsoleGlyphs.LAST_BRANCH + " Loading" + ConsoleGlyphs.ELLIPSIS + "\n" + ConsoleGlyphs.CHECK + " done\n"
-                + ConsoleGlyphs.WARNING + " careful";
+                + ConsoleGlyphs.WARNING + " careful\n" + ConsoleGlyphs.DIAMOND + " facts";
 
-        assertEquals("x failed\n| item\n|   more\n` Loading...\n+ done\n! careful",
+        assertEquals("x failed\n| item\n|   more\n` Loading...\n+ done\n! careful\n* facts",
                 ConsoleGlyphs.forCharset(StandardCharsets.US_ASCII).fit(gutter));
     }
 

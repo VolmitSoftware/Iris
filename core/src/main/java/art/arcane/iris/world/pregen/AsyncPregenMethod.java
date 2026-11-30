@@ -139,8 +139,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         this.chunkAccessMode = chunkAsyncMethodSelection.mode();
         int detectedWorkerPoolThreads = resolveWorkerPoolThreads();
         int detectedCpuThreads = Math.max(1, Runtime.getRuntime().availableProcessors());
-        this.pregenWorkerThreads = pregenWorkerThreadTarget(detectedCpuThreads, MantleHeapPressure.memoryBudgetBytes(),
-                !foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
+        this.pregenWorkerThreads = workerThreadTarget(!foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
         int workerThreadsForCap = foliaRuntime
                 ? resolveFoliaConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads)
                 : resolvePaperLikeConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads);
@@ -648,6 +647,17 @@ public class AsyncPregenMethod implements PregeneratorMethod {
 
     static int nextAdaptiveInFlightLimit(int current, int concurrencyCap) {
         return Math.min(Math.max(1, concurrencyCap), Math.max(1, current) + 1);
+    }
+
+    /** The chunk worker count a pregeneration on this server raises the pool to, known before any run starts. */
+    public static int plannedWorkerThreads() {
+        boolean foliaRuntime = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen()) == IrisRuntimeSchedulerMode.FOLIA;
+        return workerThreadTarget(!foliaRuntime);
+    }
+
+    private static int workerThreadTarget(boolean expanded) {
+        return pregenWorkerThreadTarget(Math.max(1, Runtime.getRuntime().availableProcessors()),
+                MantleHeapPressure.memoryBudgetBytes(), expanded);
     }
 
     static int pregenWorkerThreadTarget(int availableProcessors, long maximumHeapBytes, boolean expanded) {

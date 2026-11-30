@@ -3,9 +3,12 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.diagnostics.DiagnosticsReport;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.command.DirectorExecutor;
+import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.world.IrisWorldGeneratorResolver;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
 import art.arcane.volmlib.util.director.help.DirectorMiniMenu;
@@ -27,6 +30,13 @@ public final class CommandDebug implements DirectorExecutor {
     public void version(@Param(name = "sender", contextual = true) CommandSender sender) {
         ComponentMessenger.sendMarkup(sender, DirectorMiniMenu.version(
                 "Iris", Iris.instance.getDescription().getVersion(), DirectorMiniMenu.Theme.irisGreen()));
+    }
+
+    @Director(sync = true, description = "Print build and system facts", descriptionKey = "iris.director.commanddebug.director.info")
+    public void info() {
+        VolmitSender sender = sender();
+        DiagnosticsReport.sections(IrisWorldGeneratorResolver::awaitsExternalContent)
+                .forEach(section -> sender.sendReport(section.report()));
     }
 
     @Director(description = "Toggle debug", descriptionKey = "iris.director.commandiris.director.toggle_debug")

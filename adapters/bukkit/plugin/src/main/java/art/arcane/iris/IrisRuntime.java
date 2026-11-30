@@ -22,6 +22,8 @@ import art.arcane.iris.api.terrain.IrisTerrainService;
 import art.arcane.iris.command.CommandSVC;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.configuration.SettingsHotloadWatch;
+import art.arcane.iris.diagnostics.BuildChannel;
+import art.arcane.iris.diagnostics.DiagnosticsReport;
 import art.arcane.iris.diagnostics.LogFilterSVC;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.diagnostics.splash.IrisSplashPackScanner;
@@ -840,11 +842,20 @@ public final class IrisRuntime implements IrisPluginRuntime {
         timings.mark("startupTasks");
         IrisLanguage.checkUpstream();
         timings.report();
+        if (BuildChannel.current().isDevelopment()) {
+            J.attempt(IrisRuntime::printDiagnostics);
+        }
+    }
+
+    private static void printDiagnostics() {
+        DiagnosticsReport.sections(IrisWorldGeneratorResolver::awaitsExternalContent)
+                .forEach(section -> section.report().consoleLines().forEach(IrisLogging::notice));
     }
 
     private static DebugDumpContributor.Report captureDebugReport() {
         String language = IrisLanguage.debugReport();
-        return () -> IrisSafeguard.debugReport() + "\n" + language;
+        String diagnostics = DiagnosticsReport.plainText(IrisWorldGeneratorResolver::awaitsExternalContent);
+        return () -> IrisSafeguard.debugReport() + "\n" + language + "\n" + diagnostics;
     }
 
     private static final class EnableTimings {

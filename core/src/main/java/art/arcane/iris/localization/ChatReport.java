@@ -24,7 +24,9 @@ public final class ChatReport {
         SUCCESS(C.IRIS, C.DARK_GREEN, ConsoleGlyphs.CHECK),
         INFO(C.AQUA, C.AQUA, ""),
         WARNING(C.GOLD, C.GOLD, ConsoleGlyphs.WARNING),
-        ERROR(C.RED, C.RED, ConsoleGlyphs.CROSS);
+        ERROR(C.RED, C.RED, ConsoleGlyphs.CROSS),
+        /** Build and system facts wear the purple of the development splash fins. */
+        DIAGNOSTIC(C.LIGHT_PURPLE, C.LIGHT_PURPLE, ConsoleGlyphs.DIAMOND);
 
         private final C color;
         private final C consoleColor;
@@ -69,6 +71,37 @@ public final class ChatReport {
         }
     }
 
+    /** How much a part of an entry's value asks to be read: the fact itself, an aside, or something to look at. */
+    public enum Emphasis {
+        PLAIN,
+        MUTED,
+        WARNING
+    }
+
+    public record ValuePart(String text, Emphasis emphasis) {
+        public static ValuePart plain(String text) {
+            return new ValuePart(text, Emphasis.PLAIN);
+        }
+
+        public static ValuePart muted(String text) {
+            return new ValuePart(text, Emphasis.MUTED);
+        }
+
+        public static ValuePart warning(String text) {
+            return new ValuePart(text, Emphasis.WARNING);
+        }
+
+        /** Plain parts keep the value color of their layout: Iris in chat, white on the console. */
+        private String styled(C plainColor) {
+            C color = switch (emphasis) {
+                case PLAIN -> plainColor;
+                case MUTED -> C.GRAY;
+                case WARNING -> Tone.WARNING.consoleColor();
+            };
+            return color + cleanInline(text);
+        }
+    }
+
     /** A blank chat line. A single space, because some clients drop fully empty messages. */
     public static final Line SPACER = new Line(" ", null);
 
@@ -83,13 +116,24 @@ public final class ChatReport {
     }
 
     /** One report entry. Chat shows its styled lines; the console draws them as a branch, a labelled entry as an aligned label row. */
-    private record Entry(List<String> styledLines, String label, String value) {
+    private record Entry(List<String> styledLines, String label, String consoleValue) {
         static Entry styled(List<String> styledLines) {
             return new Entry(List.copyOf(styledLines), null, null);
         }
 
         static Entry labelled(String label, String value) {
-            return new Entry(List.of(ChatReport.label(label, value)), clean(label), clean(value));
+            return new Entry(List.of(ChatReport.label(label, value)), clean(label), C.WHITE + clean(value));
+        }
+
+        static Entry labelled(String label, List<ValuePart> value) {
+            String chatLine = C.GRAY + clean(label) + C.DARK_GRAY + ": " + styledParts(value, C.IRIS);
+            return new Entry(List.of(chatLine), clean(label), styledParts(value, C.WHITE));
+        }
+
+        private static String styledParts(List<ValuePart> value, C plainColor) {
+            StringBuilder styled = new StringBuilder();
+            value.forEach(part -> styled.append(part.styled(plainColor)));
+            return styled.toString();
         }
 
         /** The branch's lines from column 2 on: the first sits on the branch, the rest on the trunk. */
@@ -109,9 +153,9 @@ public final class ChatReport {
         private List<String> labelRow() {
             if (label.length() < CONSOLE_LABEL_WIDTH) {
                 String padding = " ".repeat(CONSOLE_LABEL_WIDTH - label.length());
-                return List.of(C.GRAY + label + padding + C.WHITE + value);
+                return List.of(C.GRAY + label + padding + consoleValue);
             }
-            return List.of(C.GRAY + label, " ".repeat(CONSOLE_LABEL_WIDTH) + C.WHITE + value);
+            return List.of(C.GRAY + label, " ".repeat(CONSOLE_LABEL_WIDTH) + consoleValue);
         }
     }
 
@@ -140,13 +184,17 @@ public final class ChatReport {
     }
 
     public static String clean(String text) {
+        return cleanInline(text).strip();
+    }
+
+    /** Like {@link #clean(String)}, but keeps the surrounding spaces a value part needs to join its neighbours. */
+    private static String cleanInline(String text) {
         if (text == null) {
             return "";
         }
         return LEGACY_COLOR.matcher(text).replaceAll("")
                 .replace("<", "‹")
-                .replace(">", "›")
-                .strip();
+                .replace(">", "›");
     }
 
     public static String label(String label, String value) {
@@ -341,6 +389,12 @@ public final class ChatReport {
 
         public Builder entry(String label, Object value) {
             entries.add(Entry.labelled(label, String.valueOf(value)));
+            return this;
+        }
+
+        /** A labelled entry whose value parts each keep their own emphasis. */
+        public Builder entry(String label, List<ValuePart> value) {
+            entries.add(Entry.labelled(label, List.copyOf(value)));
             return this;
         }
 

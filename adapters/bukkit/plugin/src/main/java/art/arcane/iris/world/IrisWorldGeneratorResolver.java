@@ -710,6 +710,11 @@ public final class IrisWorldGeneratorResolver {
         return new BukkitChunkGenerator(world, false, snapshotRoot, dimension.getLoadKey(), history);
     }
 
+    /** Whether a pack fails validation only because a block provider plugin has not registered its blocks yet. */
+    public static boolean awaitsExternalContent(PackValidationResult validation) {
+        return hasPendingExternalContent(validation, IrisServices.getOrNull(ExternalDataSVC.class));
+    }
+
     static boolean hasPendingExternalContent(PackValidationResult validation, ExternalDataSVC external) {
         return validation != null && external != null && validation.getCompatFindings().stream()
                 .anyMatch(finding -> finding.registry() == CompatRegistry.BLOCK

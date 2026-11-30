@@ -25,6 +25,7 @@ import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.nativelib.terrain.SurvivalAnswer;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.spi.IrisServices;
@@ -429,7 +430,18 @@ public final class BukkitBlockState implements NativeBlockState {
 
     @Override
     public boolean canPlaceOnto(NativeBlockState onto) {
-        return BukkitBlockResolution.canPlaceOnto(data.getMaterial(), ((BlockData) onto.nativeHandle()).getMaterial());
+        BlockData plant = realBlockOf(data);
+        BlockData ground = realBlockOf((BlockData) onto.nativeHandle());
+        SurvivalAnswer serverRule = INMS.isBound() ? INMS.get().canSurviveOn(plant, ground) : SurvivalAnswer.UNANSWERED;
+        return switch (serverRule) {
+            case SURVIVES -> true;
+            case FAILS -> false;
+            case UNANSWERED -> BukkitBlockResolution.canPlaceOnto(plant.getMaterial(), ground.getMaterial());
+        };
+    }
+
+    private static BlockData realBlockOf(BlockData data) {
+        return data instanceof IrisCustomData custom ? custom.getBase() : data;
     }
 
     @Override

@@ -21,6 +21,7 @@ package art.arcane.iris.generation.noise;
 import art.arcane.iris.generation.image.IrisImageMap;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
@@ -116,7 +117,7 @@ public class IrisGeneratorStyle {
         }
 
         try {
-            var loader = data.getExpressionLoader();
+            ResourceLoader<IrisExpression> loader = data.getExpressionLoader();
             IrisExpression source = loader == null ? null : loader.load(expression);
             if (source == null || source.getClass() != IrisExpression.class
                     || source.getVariables() == null || source.getFunctions() == null) {

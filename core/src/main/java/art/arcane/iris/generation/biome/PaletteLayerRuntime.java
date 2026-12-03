@@ -34,9 +34,12 @@ public final class PaletteLayerRuntime {
     private final PackRuntime runtime;
     private final SeedTable<CNG> layerGenerators;
     private final SeedTable<CNG> heightGenerators;
+    private final boolean shareExpressionGenerator;
 
     public PaletteLayerRuntime(IrisBiomePaletteLayer layer, PackRuntime runtime) {
         this.runtime = runtime;
+        this.shareExpressionGenerator = layer.getStyle() != null
+                && layer.getStyle().canShareExpressionGenerator(runtime.data());
         this.layerGenerators = new SeedTable<>(LAYER_SEED_CAPACITY, LAYER_RECENT_SLOTS,
                 seed -> layer.createLayerGenerator(seed, runtime));
         this.heightGenerators = new SeedTable<>(HEIGHT_SEED_CAPACITY, IrisBiomePaletteLayer::createHeightGenerator);
@@ -48,7 +51,7 @@ public final class PaletteLayerRuntime {
     }
 
     public CNG layerGenerator(long seed) {
-        return layerGenerators.get(seed);
+        return layerGenerators.get(shareExpressionGenerator ? 0L : seed);
     }
 
     public CNG heightGenerator(long seed) {

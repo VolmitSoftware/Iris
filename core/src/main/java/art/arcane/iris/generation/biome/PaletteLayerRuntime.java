@@ -18,30 +18,37 @@
 
 package art.arcane.iris.generation.biome;
 
+import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.SeedTable;
 import art.arcane.volmlib.util.noise.CNG;
 
 /**
  * What one engine derives from an {@link IrisBiomePaletteLayer}: the block selection and depth generators of the
- * seeds that sample it.
+ * seeds that sample it. A column walk asks for one layer seed per depth, so the layer table holds the layer's whole
+ * thickness for a few parent seeds instead of rebuilding a generator on every depth step.
  */
 public final class PaletteLayerRuntime {
     private static final int LAYER_SEED_CAPACITY = 32;
     private static final int LAYER_RECENT_SLOTS = 32;
+    private static final int MAX_LAYER_RECENT_SLOTS = 4096;
+    private static final int PARENT_SEEDS_PER_LAYER = 4;
     private static final int HEIGHT_SEED_CAPACITY = 32;
 
     private final PackRuntime runtime;
     private final SeedTable<CNG> layerGenerators;
     private final SeedTable<CNG> heightGenerators;
-    private final boolean shareExpressionGenerator;
+    private final boolean shareGenerator;
 
     public PaletteLayerRuntime(IrisBiomePaletteLayer layer, PackRuntime runtime) {
         this.runtime = runtime;
-        this.shareExpressionGenerator = layer.getStyle() != null
-                && layer.getStyle().canShareExpressionGenerator(runtime.data());
-        this.layerGenerators = new SeedTable<>(LAYER_SEED_CAPACITY, LAYER_RECENT_SLOTS,
-                seed -> layer.createLayerGenerator(seed, runtime));
+        IrisGeneratorStyle style = layer.getStyle();
+        // A seeded style rolls from its own seed and the world seed, never the caller's, so every depth builds the same noise.
+        this.shareGenerator = style != null
+                && (style.isSeeded() || style.canShareExpressionGenerator(runtime.data()));
+        int depthSeeds = Math.max(1, Math.max(layer.getMinHeight(), layer.getMaxHeight()));
+        this.layerGenerators = new SeedTable<>(Math.max(LAYER_SEED_CAPACITY, depthSeeds * PARENT_SEEDS_PER_LAYER),
+                recentSlots(depthSeeds), seed -> layer.createLayerGenerator(seed, runtime));
         this.heightGenerators = new SeedTable<>(HEIGHT_SEED_CAPACITY, IrisBiomePaletteLayer::createHeightGenerator);
     }
 
@@ -51,10 +58,16 @@ public final class PaletteLayerRuntime {
     }
 
     public CNG layerGenerator(long seed) {
-        return layerGenerators.get(shareExpressionGenerator ? 0L : seed);
+        return layerGenerators.get(shareGenerator ? 0L : seed);
     }
 
     public CNG heightGenerator(long seed) {
         return heightGenerators.get(seed);
+    }
+
+    /** Consecutive depth seeds land in distinct slots when the slot count covers the thickness. */
+    private static int recentSlots(int depthSeeds) {
+        int covering = Integer.highestOneBit(Math.min(depthSeeds, MAX_LAYER_RECENT_SLOTS) - 1) << 1;
+        return Math.clamp(covering, LAYER_RECENT_SLOTS, MAX_LAYER_RECENT_SLOTS);
     }
 }

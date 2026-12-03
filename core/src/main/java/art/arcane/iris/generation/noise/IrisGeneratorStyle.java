@@ -42,7 +42,9 @@ import lombok.experimental.Accessors;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Snippet("style")
@@ -97,6 +99,46 @@ public class IrisGeneratorStyle {
 
     public CNG createNoCache(RNG rng, PackRuntime runtime) {
         return createNoCache(rng, runtime, 1, 0, false);
+    }
+
+    /**
+     * Whether this style can share an expression generator across caller seeds within a pack runtime.
+     */
+    public boolean canShareExpressionGenerator(IrisData data) {
+        return expression != null && canShareExpressionGenerator(data, new HashSet<>());
+    }
+
+    private boolean canShareExpressionGenerator(IrisData data, Set<String> activeExpressions) {
+        if (getClass() != IrisGeneratorStyle.class || expression == null || data == null
+                || fracture != null || cellularFrequency != 0D || cacheSize != 0
+                || !activeExpressions.add(expression)) {
+            return false;
+        }
+
+        try {
+            var loader = data.getExpressionLoader();
+            IrisExpression source = loader == null ? null : loader.load(expression);
+            if (source == null || source.getClass() != IrisExpression.class
+                    || source.getVariables() == null || source.getFunctions() == null) {
+                return false;
+            }
+            for (IrisExpressionLoad variable : source.getVariables()) {
+                if (variable.getEngineValue() != null || variable.getEngineStreamValue() != null
+                        || (variable.getStyleValue() != null
+                        && !variable.getStyleValue().canShareExpressionGenerator(data, activeExpressions))) {
+                    return false;
+                }
+            }
+            for (IrisExpressionFunction function : source.getFunctions()) {
+                if (function.getEngineStreamValue() != null || function.getStyleValue() == null
+                        || !function.getStyleValue().canShareExpressionGenerator(data, activeExpressions)) {
+                    return false;
+                }
+            }
+            return true;
+        } finally {
+            activeExpressions.remove(expression);
+        }
     }
 
     public CNG createScaledGenerator(RNG rng, PackRuntime runtime, double scaleFactor) {

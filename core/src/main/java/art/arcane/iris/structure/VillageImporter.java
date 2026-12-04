@@ -38,15 +38,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
-import org.bukkit.structure.Structure;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Deque;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,16 +82,12 @@ public final class VillageImporter {
             StructureImporter.Mode mode,
             StructureImporter.Ownership ownership
     ) {
-        StructureImporter.Mode activeMode = mode == null ? StructureImporter.Mode.ADD_ONLY : mode;
-        List<StructureLoss> losses = new ArrayList<>();
-        boolean retryableFailure = false;
         NativeStructureReader.Session session;
-        String writeNote = "";
         try {
             session = NativeAdapters.require(NativeStructureReader.class).open();
         } catch (Exception e) {
             reportFailure(e);
-            return failed("Failed to access server registries: " + e, losses, true);
+            return failed("Failed to access server registries: " + e, List.of(), true);
         }
 
         NativeStructureReader.Structure nativeStructure;
@@ -106,305 +96,116 @@ public final class VillageImporter {
         try {
             nativeStructure = session.structure(structureKey.toString());
             if (nativeStructure == null) {
-                return failed("No structure registered for key " + structureKey, losses);
+                return failed("No structure registered for key " + structureKey, List.of());
             }
             if (!nativeStructure.jigsaw()) {
                 return failed("Structure " + structureKey + " is not a jigsaw structure ("
-                        + nativeStructure.typeName() + "); use 'import' for single-template structures", losses);
+                        + nativeStructure.typeName() + "); use 'import' for single-template structures", List.of());
             }
             maxDepth = nativeStructure.maxDepth();
             maxDistanceFromCenter = nativeStructure.maxDistanceFromCenter();
         } catch (Exception e) {
             reportFailure(e);
-            return failed("Failed to read jigsaw structure graph: " + e, losses, true);
+            return failed("Failed to read jigsaw structure graph: " + e, List.of(), true);
         }
 
-        java.util.Random random = new java.util.Random(structureKey.hashCode());
         String startPoolKey;
         try {
             startPoolKey = nativeStructure.startPoolKey();
         } catch (Exception e) {
             reportFailure(e);
-            return failed("Could not resolve the start pool key for " + structureKey + ": " + e, losses, true);
+            return failed("Could not resolve the start pool key for " + structureKey + ": " + e, List.of(), true);
         }
         if (startPoolKey == null) {
-            return failed("Could not resolve the start pool key for " + structureKey, losses);
+            return failed("Could not resolve the start pool key for " + structureKey, List.of());
         }
 
-        Set<String> visitedPools = new HashSet<>();
-        Deque<String> poolQueue = new ArrayDeque<>();
-        poolQueue.add(startPoolKey);
-
-        Map<String, Map<String, Object>> emittedPools = new LinkedHashMap<>();
-        Map<String, Map<String, Object>> emittedPieces = new LinkedHashMap<>();
-        Map<String, IrisObject> emittedObjects = new LinkedHashMap<>();
-        Map<String, ImportedTemplate> importedTemplates = new LinkedHashMap<>();
-        Set<StructureCapability> capabilities = new HashSet<>();
-        capabilities.add(StructureCapability.BLOCKS);
-        capabilities.add(StructureCapability.CONNECTORS);
-        capabilities.add(StructureCapability.IRIS_PLACEMENT);
-        List<String> fatalErrors = new ArrayList<>();
-        losses.add(StructureLoss.warning(
-                StructureCapability.NATIVE_PLACEMENT,
-                "native_placement_settings_not_imported",
-                "Native jigsaw placement settings other than the start pool, maximum depth, and maximum distance are not represented by the Iris assembly."));
-        int pieceBlocks = 0;
-        int emittedPoolMembers = 0;
-
-        while (!poolQueue.isEmpty()) {
-            String poolKey = poolQueue.poll();
-            if (!visitedPools.add(poolKey)) {
-                continue;
-            }
-            NativeStructureReader.Pool pool;
-            try {
-                pool = session.pool(poolKey);
-            } catch (Exception e) {
-                reportFailure(e);
-                retryableFailure = true;
-                fatalErrors.add("pool " + poolKey + ": " + e.getMessage());
-                continue;
-            }
-            if (pool == null) {
-                fatalErrors.add("pool " + poolKey + " is not registered");
-                continue;
-            }
-
-            String irisPoolName = poolName(name, poolKey);
-            List<Object> pieceEntries = new ArrayList<>();
-
-            String fallbackKey = null;
-            try {
-                fallbackKey = pool.fallbackKey();
-            } catch (Exception e) {
-                reportFailure(e);
-                retryableFailure = true;
-                losses.add(StructureLoss.warning(
-                        StructureCapability.CONNECTORS,
-                        "fallback_pool_not_imported",
-                        "The fallback for source pool " + poolKey + " could not be resolved: " + failureDetail(e))
-                        .affecting("jigsaw-pools/" + irisPoolName + ".json"));
-            }
-            if (fallbackKey != null && !fallbackKey.equals(poolKey)) {
-                poolQueue.add(fallbackKey);
-            }
-
-            List<NativeStructureReader.Entry> templates;
-            try {
-                templates = pool.entries();
-            } catch (Exception e) {
-                reportFailure(e);
-                retryableFailure = true;
-                fatalErrors.add("templates " + poolKey + ": " + e.getMessage());
-                templates = List.of();
-            }
-
-            for (NativeStructureReader.Entry pair : templates) {
-                NativeStructureReader.Element element;
-                int weight;
-                try {
-                    element = pair.element();
-                    weight = Math.max(1, pair.weight());
-                } catch (Exception e) {
-                    reportFailure(e);
-                    retryableFailure = true;
-                    losses.add(StructureLoss.warning(
-                            StructureCapability.LIST_ELEMENTS,
-                            "pool_entry_not_imported",
-                            "A source entry in pool " + poolKey + " could not be read: " + failureDetail(e))
-                            .affecting("jigsaw-pools/" + irisPoolName + ".json"));
-                    continue;
-                }
-                if (element == null) {
-                    continue;
-                }
-                PoolElementResolution elementResolution;
-                try {
-                    elementResolution = resolvePoolElement(element);
-                } catch (Exception e) {
-                    reportFailure(e);
-                    retryableFailure = true;
-                    losses.add(StructureLoss.warning(
-                            StructureCapability.BLOCKS,
-                            "template_location_not_imported",
-                            "A source template location in pool " + poolKey + " could not be read: " + failureDetail(e))
-                            .affecting("jigsaw-pools/" + irisPoolName + ".json"));
-                    continue;
-                }
-                if (elementResolution.omittedElements() > 0) {
-                    losses.add(listElementFallbackLoss(elementResolution, poolKey)
-                            .affecting("jigsaw-pools/" + irisPoolName + ".json"));
-                }
-                NativeStructureReader.Element physicalElement = elementResolution.physicalElement();
-                String templateLocation = elementResolution.templateLocation();
-                if (templateLocation == null) {
-                    String elementType = physicalElement == null
-                            ? element.typeName()
-                            : physicalElement.typeName();
-                    if (elementType.endsWith("EmptyPoolElement")) {
-                        pieceEntries.add(emptyPoolEntry(weight));
-                        emittedPoolMembers++;
-                    } else {
-                        StructureCapability unsupportedCapability = unsupportedCapability(elementType);
-                        losses.add(StructureLoss.warning(
-                                unsupportedCapability,
-                                "unsupported_pool_element",
-                                "Skipped unsupported " + elementType + " in source pool " + poolKey + ".")
-                                .affecting("jigsaw-pools/" + irisPoolName + ".json"));
-                    }
-                    continue;
-                }
-                NamespacedKey pieceNbtKey = NamespacedKey.fromString(templateLocation.toLowerCase());
-                if (pieceNbtKey == null) {
-                    fatalErrors.add("invalid piece key " + templateLocation + " in pool " + poolKey);
-                    continue;
-                }
-                String irisPieceName = pieceName(name, templateLocation);
-
-                ImportedTemplate importedTemplate = importedTemplates.get(irisPieceName);
-                if (importedTemplate == null) {
-                    Structure sourceTemplate;
-                    try {
-                        sourceTemplate = Bukkit.getStructureManager().loadStructure(pieceNbtKey);
-                    } catch (Exception e) {
-                        reportFailure(e);
-                        retryableFailure = true;
-                        fatalErrors.add(templateLocation + ": failed to load structure template: " + failureDetail(e));
-                        continue;
-                    }
-                    if (sourceTemplate == null || sourceTemplate.getPalettes().isEmpty()) {
-                        fatalErrors.add(templateLocation + ": no loadable structure template was registered");
-                        continue;
-                    }
-
-                    StructureImporter.CapturedStructure captured;
-                    try {
-                        captured = StructureImporter.captureStructure(sourceTemplate);
-                    } catch (Exception e) {
-                        reportFailure(e);
-                        retryableFailure = true;
-                        fatalErrors.add(templateLocation + ": failed to capture structure template: " + failureDetail(e));
-                        continue;
-                    }
-                    for (StructureLoss loss : captured.losses()) {
-                        losses.add(loss.affecting("objects/" + irisPieceName + ".iob"));
-                    }
-
-                    Connectors result = readConnectors(element, random, name, irisPieceName);
-                    retryableFailure |= result.retryableFailure();
-                    importedTemplate = new ImportedTemplate(
-                            captured.object(),
-                            captured.blocks(),
-                            captured.nonAirBlocks(),
-                            result.json(),
-                            captured.capabilities());
-                    importedTemplates.put(irisPieceName, importedTemplate);
-                    poolQueue.addAll(result.targetPoolKeys());
-                    losses.addAll(result.losses());
-                }
-
-                PoolMemberNormalization normalization = normalizePoolMember(
-                        poolKey,
-                        irisPoolName,
-                        poolKey.equals(startPoolKey),
-                        templates.size(),
-                        fallbackKey,
-                        templateLocation,
-                        irisPieceName,
-                        weight,
-                        importedTemplate.nonAirBlocks(),
-                        importedTemplate.connectors());
-                losses.addAll(normalization.losses());
-                if (!emittedPieces.containsKey(irisPieceName)) {
-                    pieceBlocks += importedTemplate.emittedBlocks(normalization);
-                    capabilities.addAll(importedTemplate.emittedCapabilities(normalization));
-                    if (normalization.disposition() == PoolMemberDisposition.PHYSICAL) {
-                        emittedObjects.put(irisPieceName, importedTemplate.object());
-                        emittedPieces.put(irisPieceName, pieceJson(
-                                irisPieceName,
-                                importedTemplate.connectors(),
-                                importedTemplate.nonAirBlocks()));
-                    }
-                }
-                if (!normalization.poolEntry().isEmpty()) {
-                    pieceEntries.add(normalization.poolEntry());
-                    emittedPoolMembers++;
-                }
-            }
-
-            Map<String, Object> poolJson = new LinkedHashMap<>();
-            poolJson.put("pieces", pieceEntries);
-            if (fallbackKey != null && !fallbackKey.equals(poolKey)) {
-                poolJson.put("fallback", poolName(name, fallbackKey));
-            }
-            emittedPools.put(irisPoolName, poolJson);
+        VillageGraphCapture graph = new VillageGraphCapture(session, name, startPoolKey, new java.util.Random(structureKey.hashCode()));
+        graph.capture();
+        if (graph.incomplete()) {
+            return failed("Failed to capture the complete graph for " + structureKey + ": " + graph.incompleteReason(),
+                    graph.losses(), graph.retryableFailure());
         }
+        if (graph.emittedPoolMembers() == 0) {
+            return failed("Imported 0 attachable or empty pool members for " + structureKey, graph.losses());
+        }
+        VillageRoot root = new VillageRoot(structureKey, name, startPoolKey, maxDepth, maxDistanceFromCenter);
+        return writeGraph(data, ownership, writeMode(mode), root, graph);
+    }
 
-        if (!fatalErrors.isEmpty()) {
-            return failed("Failed to capture the complete graph for " + structureKey + ": " + fatalErrors.getFirst()
-                    + (fatalErrors.size() == 1 ? "" : " (" + (fatalErrors.size() - 1) + " more)"), losses,
-                    retryableFailure);
-        }
-        if (emittedPoolMembers == 0) {
-            return failed("Imported 0 attachable or empty pool members for " + structureKey, losses);
-        }
-        for (StructureLoss loss : losses) {
-            if (loss.capability() == StructureCapability.CONNECTORS) {
-                capabilities.remove(StructureCapability.CONNECTORS);
-                break;
-            }
-        }
+    /** The imported structure's identity and the limits its graph is assembled under. */
+    private record VillageRoot(
+            NamespacedKey structureKey,
+            String name,
+            String startPoolKey,
+            int maxDepth,
+            int maxDistanceFromCenter
+    ) {
+    }
 
+    private static StructureWriteMode writeMode(StructureImporter.Mode mode) {
+        return mode == StructureImporter.Mode.OVERWRITE ? StructureWriteMode.OVERWRITE : StructureWriteMode.ADD_ONLY;
+    }
+
+    private static Result writeGraph(
+            IrisData data,
+            StructureImporter.Ownership ownership,
+            StructureWriteMode writeMode,
+            VillageRoot root,
+            VillageGraphCapture graph
+    ) {
+        List<StructureLoss> losses = graph.losses();
+        String writeNote;
         try {
-            StructureKey sourceKey = StructureKey.parse(structureKey.toString());
-            StructureSource.Kind sourceKind = structureKey.getNamespace().equals("minecraft")
-                    ? StructureSource.Kind.VANILLA : StructureSource.Kind.DATAPACK;
-            StructureSource source = new StructureSource(sourceKind, sourceKey, Bukkit.getBukkitVersion(), "");
-            Map<String, byte[]> objectResources = new LinkedHashMap<>();
-            for (Map.Entry<String, IrisObject> entry : emittedObjects.entrySet()) {
-                objectResources.put(entry.getKey(), serialize(entry.getValue()));
-            }
-            Map<String, Object> rootStructure = structureJson(
-                    structureKey.toString(),
-                    poolName(name, startPoolKey),
-                    maxDepth,
-                    maxDistanceFromCenter);
-            StructureResourceBundle bundle = buildBundle(
-                    new StructureKey("iris", name),
-                    source,
-                    objectResources,
-                    emittedPieces,
-                    emittedPools,
-                    rootStructure,
-                    capabilities,
-                    losses);
+            StructureResourceBundle bundle = bundle(root, graph);
             StructureResourceBundleGraphCompiler.requireViable(bundle);
-            StructureWriteMode writeMode = activeMode == StructureImporter.Mode.OVERWRITE
-                    ? StructureWriteMode.OVERWRITE : StructureWriteMode.ADD_ONLY;
             StructureWriteResult writeResult = ownership.write(data, bundle, writeMode);
             reportWriteFailure(writeResult);
             if (!writeResult.successful()) {
-                return new Result(false, writeFailureMessage(name, writeResult), emittedPools.size(),
-                        emittedPieces.size(), losses, writeResult.failure().isPresent());
+                return new Result(false, writeFailureMessage(root.name(), writeResult), graph.poolCount(),
+                        graph.pieceCount(), losses, writeResult.failure().isPresent());
             }
             if (writeResult.committed()) {
                 data.invalidateStructureResources();
             }
             writeNote = writeResultNote(writeResult);
         } catch (StructureGraphValidationException e) {
-            return new Result(false, "Failed writing jigsaw resources for '" + name + "': " + e.getMessage(),
-                    emittedPools.size(), emittedPieces.size(), losses, retryableFailure);
+            return new Result(false, "Failed writing jigsaw resources for '" + root.name() + "': " + e.getMessage(),
+                    graph.poolCount(), graph.pieceCount(), losses, graph.retryableFailure());
         } catch (Exception e) {
             reportFailure(e);
-            return new Result(false, "Failed writing jigsaw resources for '" + name + "': " + e,
-                    emittedPools.size(), emittedPieces.size(), losses, true);
+            return new Result(false, "Failed writing jigsaw resources for '" + root.name() + "': " + e,
+                    graph.poolCount(), graph.pieceCount(), losses, true);
         }
 
-        String msg = "Imported jigsaw structure " + structureKey + " as '" + name + "': " + emittedPieces.size() + " pieces, " + emittedPools.size() + " pools, " + pieceBlocks + " blocks";
+        String msg = "Imported jigsaw structure " + root.structureKey() + " as '" + root.name() + "': " + graph.pieceCount() + " pieces, " + graph.poolCount() + " pools, " + graph.pieceBlocks() + " blocks";
         if (!losses.isEmpty()) {
             msg += " (" + losses.size() + " fidelity warning(s) recorded)";
         }
-        return new Result(true, msg + writeNote, emittedPools.size(), emittedPieces.size(), losses);
+        return new Result(true, msg + writeNote, graph.poolCount(), graph.pieceCount(), losses);
+    }
+
+    private static StructureResourceBundle bundle(VillageRoot root, VillageGraphCapture graph) throws IOException {
+        Set<StructureCapability> capabilities = graph.capabilities();
+        StructureKey sourceKey = StructureKey.parse(root.structureKey().toString());
+        StructureSource.Kind sourceKind = root.structureKey().getNamespace().equals("minecraft")
+                ? StructureSource.Kind.VANILLA : StructureSource.Kind.DATAPACK;
+        StructureSource source = new StructureSource(sourceKind, sourceKey, Bukkit.getBukkitVersion(), "");
+        Map<String, byte[]> objectResources = graph.serializedObjects();
+        Map<String, Object> rootStructure = structureJson(
+                root.structureKey().toString(),
+                poolName(root.name(), root.startPoolKey()),
+                root.maxDepth(),
+                root.maxDistanceFromCenter());
+        return buildBundle(
+                new StructureKey("iris", root.name()),
+                source,
+                objectResources,
+                graph.pieces(),
+                graph.pools(),
+                rootStructure,
+                capabilities,
+                graph.losses());
     }
 
     static StructureResourceBundle buildBundle(
@@ -433,14 +234,6 @@ public final class VillageImporter {
         }
         bundle.textResource("structures/" + bundleKey.path() + ".json", GSON.toJson(structure));
         return bundle.build();
-    }
-
-    private record Connectors(
-            List<Map<String, Object>> json,
-            Set<String> targetPoolKeys,
-            List<StructureLoss> losses,
-            boolean retryableFailure
-    ) {
     }
 
     record ImportedTemplate(
@@ -479,72 +272,6 @@ public final class VillageImporter {
             poolEntry = Collections.unmodifiableMap(new LinkedHashMap<>(poolEntry));
             losses = List.copyOf(losses);
         }
-    }
-
-    private static Connectors readConnectors(
-            NativeStructureReader.Element element,
-            java.util.Random random,
-            String baseName,
-            String pieceName
-    ) {
-        List<Map<String, Object>> connectors = new ArrayList<>();
-        Set<String> targets = new HashSet<>();
-        List<StructureLoss> losses = new ArrayList<>();
-        boolean retryableFailure = false;
-        String affectedResource = "jigsaw-pieces/" + pieceName + ".json";
-        try {
-            NativeStructureReader.ConnectorSet extracted = element.connectors(random::nextLong);
-            if (extracted.status() == NativeStructureReader.ConnectorStatus.UNSUPPORTED) {
-                losses.add(StructureLoss.warning(
-                        StructureCapability.CONNECTORS,
-                        "connector_extraction_unavailable",
-                        "The source pool element does not expose jigsaw connector extraction on this server version.")
-                        .affecting(affectedResource));
-                return new Connectors(connectors, targets, losses, false);
-            }
-            if (extracted.status() == NativeStructureReader.ConnectorStatus.MISSING) {
-                losses.add(StructureLoss.warning(
-                        StructureCapability.CONNECTORS,
-                        "connector_extraction_returned_null",
-                        "The source pool element returned no connector collection.")
-                        .affecting(affectedResource));
-                return new Connectors(connectors, targets, losses, false);
-            }
-            for (NativeStructureReader.Connector jigsaw : extracted.connectors()) {
-                String[] rawPoolKey = new String[1];
-                try {
-                    Map<String, Object> connector = connectorFrom(jigsaw, baseName, rawPoolKey);
-                    connectors.add(connector);
-                    if (rawPoolKey[0] != null && !rawPoolKey[0].isEmpty()) {
-                        targets.add(rawPoolKey[0]);
-                    }
-                } catch (Exception e) {
-                    reportFailure(e);
-                    retryableFailure = true;
-                    losses.add(StructureLoss.warning(
-                            StructureCapability.CONNECTORS,
-                            "connector_not_imported",
-                            "A source jigsaw connector could not be converted: " + failureDetail(e))
-                            .affecting(affectedResource));
-                }
-            }
-        } catch (Exception e) {
-            reportFailure(e);
-            retryableFailure = true;
-            losses.add(StructureLoss.warning(
-                    StructureCapability.CONNECTORS,
-                    "connector_extraction_failed",
-                    "Source jigsaw connectors could not be extracted: " + failureDetail(e))
-                    .affecting(affectedResource));
-        }
-        return new Connectors(connectors, targets, losses, retryableFailure);
-    }
-
-    private static Map<String, Object> connectorFrom(NativeStructureReader.Connector jigsaw, String baseName, String[] rawPoolKeyOut) throws Exception {
-        NativeStructureReader.ConnectorData value = jigsaw.read();
-        rawPoolKeyOut[0] = value.pool();
-        return connectorJson(value.x(), value.y(), value.z(), value.front(), value.top(), value.pool(), baseName,
-                value.name(), value.target(), value.joint(), readConnectorMetadata(value.metadata()));
     }
 
     static Map<String, Object> connectorJson(
@@ -767,22 +494,6 @@ public final class VillageImporter {
         return root;
     }
 
-    private static StructureCapability unsupportedCapability(String elementType) {
-        if (elementType.endsWith("ListPoolElement")) {
-            return StructureCapability.LIST_ELEMENTS;
-        }
-        if (elementType.endsWith("FeaturePoolElement")) {
-            return StructureCapability.FEATURE_ELEMENTS;
-        }
-        return StructureCapability.BLOCKS;
-    }
-
-    private static byte[] serialize(IrisObject object) throws IOException {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        object.write(output);
-        return output.toByteArray();
-    }
-
     private static Result failed(String message, List<StructureLoss> losses) {
         return new Result(false, message, 0, 0, losses);
     }
@@ -791,7 +502,7 @@ public final class VillageImporter {
         return new Result(false, message, 0, 0, losses, retryableFailure);
     }
 
-    private static void reportFailure(Throwable failure) {
+    static void reportFailure(Throwable failure) {
         IrisLogging.reportError(failure);
         if (shouldPrintFullTrace(failure)) {
         }
@@ -838,7 +549,7 @@ public final class VillageImporter {
         return "Failed writing jigsaw import for '" + name + "': " + failure;
     }
 
-    private static String failureDetail(Throwable failure) {
+    static String failureDetail(Throwable failure) {
         String message = failure.getMessage();
         return message == null || message.isBlank() ? failure.getClass().getSimpleName() : message;
     }

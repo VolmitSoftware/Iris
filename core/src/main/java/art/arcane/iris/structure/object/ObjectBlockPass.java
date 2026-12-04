@@ -24,6 +24,15 @@ final class ObjectBlockPass {
     private final PlacementPalette palette;
     private final String[] markers;
     private final PlacementLifecycle lifecycle;
+    private final boolean warped;
+    private final boolean hasEdits;
+    private final CNG surfaceWarp;
+    private final double warpHalf;
+    private final boolean waterlogCandidate;
+    private final double[] exact;
+    private final int[] tileBlocks;
+    private final TileData[] tileValues;
+    private int tileCursor;
 
     ObjectBlockPass(
             PlacementContext context,
@@ -39,97 +48,108 @@ final class ObjectBlockPass {
         this.palette = state.palette;
         this.markers = state.config.getMarkers().isNotEmpty() && state.placer.getEngine() != null
                 ? ObjectMarkerPlacement.resolve(context, state.config, bake) : null;
+        this.warped = !state.config.getWarp().isFlat();
+        this.hasEdits = !state.config.getEdit().isEmpty();
+        this.surfaceWarp = warped ? state.config.getSurfaceWarp(context.rng, context.runtime.scopeFor(context.self.getLoader())) : null;
+        this.warpHalf = warped ? state.config.getWarp().getMultiplier() / 2D : 0D;
+        this.waterlogCandidate = state.config.isWaterloggable() || state.config.isUnderwater();
+        this.exact = warped || hasEdits ? bake.exact(context.self, state.spin) : null;
+        this.tileBlocks = bake.tileBlocks();
+        this.tileValues = bake.tileValues();
     }
 
+    /** Places every baked block in order, stopping as soon as a block-written hook rejects the placement. */
     void process() {
-        boolean warped = !state.config.getWarp().isFlat();
-        boolean hasEdits = !state.config.getEdit().isEmpty();
-        CNG surfaceWarp = warped ? state.config.getSurfaceWarp(context.rng, context.runtime.scopeFor(context.self.getLoader())) : null;
-        double warpHalf = warped ? state.config.getWarp().getMultiplier() / 2D : 0D;
-        boolean waterlogCandidate = state.config.isWaterloggable() || state.config.isUnderwater();
-        double[] exact = warped || hasEdits ? bake.exact(context.self, state.spin) : null;
-        int[] tileBlocks = bake.tileBlocks();
-        TileData[] tileValues = bake.tileValues();
-        int tileCursor = 0;
         int count = bake.count();
-
         for (int index = 0; index < count; index++) {
-            int entry = bake.paletteIndex(index);
-            TileData tile = null;
-            if (tileBlocks != null && tileCursor < tileBlocks.length && tileBlocks[tileCursor] == index) {
-                tile = tileValues[tileCursor++];
-            }
-
-            NativeBlockState data = palette.decayed(entry);
-            boolean edited = false;
-            if (hasEdits) {
-                EditResult result = applyEdits(exact, index, data, tile);
-                data = result.data();
-                tile = result.tile();
-                edited = result.edited();
-            }
-
-            PlacementPalette.Facts facts = edited ? palette.factsOf(data) : palette.facts(entry);
-            NativeBlockState rotated = facts.rotated();
-            if (rotated == null) {
-                continue;
-            }
-            int xx = context.x + bake.offsetX(index);
-            int yy = state.y + bake.offsetY(index);
-            int zz = context.z + bake.offsetZ(index);
-
-            if (warped) {
-                double exactX = exact[index * 3];
-                double exactY = exact[index * 3 + 1];
-                double exactZ = exact[index * 3 + 2];
-                xx = (int) (xx + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + context.x, exactY + state.y, exactZ + context.z));
-                zz = (int) (zz + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + context.z, exactY + state.y, exactX + context.x));
-            }
-
-            if (state.paintProjection != null) {
-                int surface = state.paintProjection.surfaceY(xx, zz);
-                if (surface == IrisPaintSurfaceProjection.MISSING) {
-                    continue;
-                }
-                if (!BlockStates.isVineBlock(rotated)) {
-                    yy = bake.offsetY(index) + Math.floorDiv(context.self.h, 2) + surface + state.yrand;
-                }
-            }
-
-            if (state.config.isMeld() && !is(ObjectPlaceMode.STRUCTURE_PIECE) && !state.placer.isSolid(xx, yy, zz)) {
-                continue;
-            }
-
-            boolean canopy = bake.canopy(index);
-            if (canopy && !state.placer.beginTreeCanopy(new BlockPosition(xx, yy, zz))) {
-                continue;
-            }
-
-            try {
-                data = rotated;
-                if (facts.waterloggable()) {
-                    data = waterlogCandidate || facts.authoredWaterlogged()
-                            ? IrisProceduralBlocks.normalizeWaterlogging(data, state.placer.get(xx, yy, zz), waterlogCandidate)
-                            : facts.dry();
-                }
-
-                if (!is(ObjectPlaceMode.STRUCTURE_PIECE) && BlockStates.isVineBlock(data)) {
-                    data = attachVineFaces(state.placer, data, xx, yy, zz);
-                }
-
-                String marker = markers == null ? null : markers[index];
-                if (handleCustomData(data, facts.air(), tile, marker, xx, yy, zz)) {
-                    lifecycle.run(PlacementStage.BLOCK_WRITTEN, context, state, new PlacementBlockWrite(xx, yy, zz, data));
-                    if (state.isRejected()) {
-                        return;
-                    }
-                }
-            } finally {
-                if (canopy) {
-                    state.placer.endTreeCanopy();
-                }
+            TileData tile = nextTile(index);
+            if (!placeBlock(index, tile)) {
+                return;
             }
         }
+    }
+
+    private TileData nextTile(int index) {
+        if (tileBlocks != null && tileCursor < tileBlocks.length && tileBlocks[tileCursor] == index) {
+            return tileValues[tileCursor++];
+        }
+        return null;
+    }
+
+    /** Returns false once the placement was rejected; skipped blocks keep the pass going. */
+    private boolean placeBlock(int index, TileData bakedTile) {
+        int entry = bake.paletteIndex(index);
+        NativeBlockState data = palette.decayed(entry);
+        TileData tile = bakedTile;
+        boolean edited = false;
+        if (hasEdits) {
+            EditResult result = applyEdits(exact, index, data, tile);
+            data = result.data();
+            tile = result.tile();
+            edited = result.edited();
+        }
+
+        PlacementPalette.Facts facts = edited ? palette.factsOf(data) : palette.facts(entry);
+        NativeBlockState rotated = facts.rotated();
+        if (rotated == null) {
+            return true;
+        }
+        int xx = context.x + bake.offsetX(index);
+        int yy = state.y + bake.offsetY(index);
+        int zz = context.z + bake.offsetZ(index);
+        if (warped) {
+            double exactX = exact[index * 3];
+            double exactY = exact[index * 3 + 1];
+            double exactZ = exact[index * 3 + 2];
+            xx = (int) (xx + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + context.x, exactY + state.y, exactZ + context.z));
+            zz = (int) (zz + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + context.z, exactY + state.y, exactX + context.x));
+        }
+
+        if (state.paintProjection != null) {
+            int surface = state.paintProjection.surfaceY(xx, zz);
+            if (surface == IrisPaintSurfaceProjection.MISSING) {
+                return true;
+            }
+            if (!BlockStates.isVineBlock(rotated)) {
+                yy = bake.offsetY(index) + Math.floorDiv(context.self.h, 2) + surface + state.yrand;
+            }
+        }
+
+        if (state.config.isMeld() && !is(ObjectPlaceMode.STRUCTURE_PIECE) && !state.placer.isSolid(xx, yy, zz)) {
+            return true;
+        }
+
+        boolean canopy = bake.canopy(index);
+        if (canopy && !state.placer.beginTreeCanopy(new BlockPosition(xx, yy, zz))) {
+            return true;
+        }
+        try {
+            return writeBlock(index, facts, tile, xx, yy, zz);
+        } finally {
+            if (canopy) {
+                state.placer.endTreeCanopy();
+            }
+        }
+    }
+
+    private boolean writeBlock(int index, PlacementPalette.Facts facts, TileData tile, int xx, int yy, int zz) {
+        NativeBlockState data = facts.rotated();
+        if (facts.waterloggable()) {
+            data = waterlogCandidate || facts.authoredWaterlogged()
+                    ? IrisProceduralBlocks.normalizeWaterlogging(data, state.placer.get(xx, yy, zz), waterlogCandidate)
+                    : facts.dry();
+        }
+
+        if (!is(ObjectPlaceMode.STRUCTURE_PIECE) && BlockStates.isVineBlock(data)) {
+            data = attachVineFaces(state.placer, data, xx, yy, zz);
+        }
+
+        String marker = markers == null ? null : markers[index];
+        if (handleCustomData(data, facts.air(), tile, marker, xx, yy, zz)) {
+            lifecycle.run(PlacementStage.BLOCK_WRITTEN, context, state, new PlacementBlockWrite(xx, yy, zz, data));
+            return !state.isRejected();
+        }
+        return true;
     }
 
     private boolean is(ObjectPlaceMode mode) {

@@ -13,7 +13,7 @@ public final class BiomeStage implements CompileStage {
     public void apply(PackCompileContext context) {
         BiomeDecision decision = new BiomeDecisionCompiler(context.styles()).compile(context);
         context.setBiomeDecision(decision);
-        BiomeDefinitionCompiler.Definitions definitions = BiomeDefinitionCompiler.forTarget(context.capabilities().target())
+        BiomeDefinitionCompiler.Definitions definitions = BiomeDefinitionCompiler.forTarget(context.capabilities().target(), context.platform())
                 .compile(context, decision.base().loadKeyByBiomeId());
         context.setBiomes(definitions.biomes());
         context.jsonResources().addAll(definitions.tags());

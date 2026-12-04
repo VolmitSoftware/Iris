@@ -49,6 +49,8 @@ final class DatapackTransactions {
 
     static final int MAX_TRANSACTION_COUNT = 1_024;
 
+    private static final int MAX_EDITABLE_PARTICIPANTS = 10_000;
+
     static final ReentrantLock TRANSACTION_LOCK = new ReentrantLock();
 
     private DatapackTransactions() {
@@ -232,11 +234,22 @@ final class DatapackTransactions {
             Path transactionRoot,
             CoordinatorJournal journal
     ) throws IOException {
+        requireCompleteJournal(transactionRoot, journal);
+        requireTransactionIdentity(transactionRoot, journal);
+        requireParticipantBounds(worldFolders, journal);
+        validateDirectories(root, worldFolders, journal);
+        validateEditables(committedManifest, transactionRoot, journal);
+    }
+
+    private static void requireCompleteJournal(Path transactionRoot, CoordinatorJournal journal) throws IOException {
         if (journal.schemaVersion != TRANSACTION_SCHEMA || journal.transactionId == null
                 || journal.operation == null || journal.phase == null || journal.id == null
                 || journal.url == null || journal.directories == null || journal.editables == null) {
             throw new IOException("Incomplete datapack transaction journal at " + transactionRoot);
         }
+    }
+
+    private static void requireTransactionIdentity(Path transactionRoot, CoordinatorJournal journal) throws IOException {
         UUID transactionId;
         try {
             transactionId = UUID.fromString(journal.transactionId);
@@ -249,13 +262,19 @@ final class DatapackTransactions {
         if (!journal.id.equals(DatapackArchive.sanitizeId(journal.id)) || DatapackArchive.RESERVED_IDS.contains(journal.id)) {
             throw new IOException("Invalid datapack transaction entry id " + journal.id);
         }
-        if (journal.directories.size() > worldFolders.size() + 1 || journal.editables.size() > 10_000) {
+    }
+
+    private static void requireParticipantBounds(List<File> worldFolders, CoordinatorJournal journal) throws IOException {
+        if (journal.directories.size() > worldFolders.size() + 1 || journal.editables.size() > MAX_EDITABLE_PARTICIPANTS) {
             throw new IOException("Datapack transaction journal contains too many participants");
         }
         if (journal.operation == CoordinatorOperation.INSTALL && !journal.editables.isEmpty()) {
             throw new IOException("Datapack install transaction unexpectedly contains editable participants");
         }
+    }
 
+    /** Directory participants may only target this entry's staging copy or its copy in a world's datapack folder. */
+    private static void validateDirectories(File root, List<File> worldFolders, CoordinatorJournal journal) throws IOException {
         Set<Path> allowedTargets = new HashSet<>();
         allowedTargets.add(new File(new File(root, "staging"), journal.id).toPath().toAbsolutePath().normalize());
         for (File worldFolder : worldFolders) {
@@ -267,6 +286,13 @@ final class DatapackTransactions {
             DatapackCoordinatorResolution.validateCoordinatorDirectory(
                     directory, journal.operation, allowedTargets, seenTargets, seenTargetIdentities);
         }
+    }
+
+    private static void validateEditables(
+            Manifest committedManifest,
+            Path transactionRoot,
+            CoordinatorJournal journal
+    ) throws IOException {
         Set<String> seenEditables = new HashSet<>();
         Set<Path> allowedEditableRoots = journal.editables.isEmpty()
                 ? Set.of() : DatapackCoordinatorResolution.authoritativeEditableRoots(committedManifest, journal);
@@ -276,36 +302,57 @@ final class DatapackTransactions {
                     || !seenEditables.add(editable.packRoot)) {
                 throw new IOException("Invalid duplicate editable participant in datapack transaction");
             }
-            Path packRoot = coordinatorPath(editable.packRoot, "editable pack root");
-            Path realPackRoot = Files.isDirectory(packRoot, LinkOption.NOFOLLOW_LINKS)
-                    ? packRoot.toRealPath() : packRoot;
-            if (Files.isSymbolicLink(packRoot) || !Files.isDirectory(packRoot, LinkOption.NOFOLLOW_LINKS)
-                    || !packRoot.equals(realPackRoot) || !allowedEditableRoots.contains(realPackRoot)) {
-                throw new IOException("Invalid editable pack root in datapack transaction: " + packRoot);
-            }
-            try {
-                UUID.fromString(editable.transactionId);
-                UUID.fromString(editable.claimId);
-            } catch (IllegalArgumentException e) {
-                throw new IOException("Invalid editable transaction recovery identity", e);
-            }
-            StructureTransactionWriter writer = new StructureTransactionWriter(packRoot);
-            boolean recoveryDataPresent = writer.verifyRecoveryOwner(
-                    new StructureTransactionWriter.PreparedRemovalToken(
-                            packRoot,
-                            UUID.fromString(editable.transactionId)
-                    ),
-                    new StructureTransactionWriter.RecoveryOwner(
-                            transactionRoot,
-                            UUID.fromString(journal.transactionId),
-                            UUID.fromString(editable.claimId)
-                    ),
-                    committedManifest.findById(journal.id) == null
-                            && journal.phase == CoordinatorPhase.PUBLISHED
-            );
-            if (!recoveryDataPresent && journal.phase != CoordinatorPhase.COMMITTED) {
-                throw new IOException("Editable structure recovery data disappeared before commit");
-            }
+            Path packRoot = authorizedEditablePackRoot(editable, allowedEditableRoots);
+            requireEditableRecoveryIdentity(editable);
+            requireEditableRecoveryData(committedManifest, transactionRoot, journal, editable, packRoot);
+        }
+    }
+
+    private static Path authorizedEditablePackRoot(CoordinatorEditable editable, Set<Path> allowedEditableRoots)
+            throws IOException {
+        Path packRoot = coordinatorPath(editable.packRoot, "editable pack root");
+        Path realPackRoot = Files.isDirectory(packRoot, LinkOption.NOFOLLOW_LINKS)
+                ? packRoot.toRealPath() : packRoot;
+        if (Files.isSymbolicLink(packRoot) || !Files.isDirectory(packRoot, LinkOption.NOFOLLOW_LINKS)
+                || !packRoot.equals(realPackRoot) || !allowedEditableRoots.contains(realPackRoot)) {
+            throw new IOException("Invalid editable pack root in datapack transaction: " + packRoot);
+        }
+        return packRoot;
+    }
+
+    private static void requireEditableRecoveryIdentity(CoordinatorEditable editable) throws IOException {
+        try {
+            UUID.fromString(editable.transactionId);
+            UUID.fromString(editable.claimId);
+        } catch (IllegalArgumentException e) {
+            throw new IOException("Invalid editable transaction recovery identity", e);
+        }
+    }
+
+    /** Recovery data may only be gone once the transaction has committed. */
+    private static void requireEditableRecoveryData(
+            Manifest committedManifest,
+            Path transactionRoot,
+            CoordinatorJournal journal,
+            CoordinatorEditable editable,
+            Path packRoot
+    ) throws IOException {
+        StructureTransactionWriter writer = new StructureTransactionWriter(packRoot);
+        boolean recoveryDataPresent = writer.verifyRecoveryOwner(
+                new StructureTransactionWriter.PreparedRemovalToken(
+                        packRoot,
+                        UUID.fromString(editable.transactionId)
+                ),
+                new StructureTransactionWriter.RecoveryOwner(
+                        transactionRoot,
+                        UUID.fromString(journal.transactionId),
+                        UUID.fromString(editable.claimId)
+                ),
+                committedManifest.findById(journal.id) == null
+                        && journal.phase == CoordinatorPhase.PUBLISHED
+        );
+        if (!recoveryDataPresent && journal.phase != CoordinatorPhase.COMMITTED) {
+            throw new IOException("Editable structure recovery data disappeared before commit");
         }
     }
 

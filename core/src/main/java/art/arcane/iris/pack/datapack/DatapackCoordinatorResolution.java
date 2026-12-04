@@ -93,53 +93,23 @@ final class DatapackCoordinatorResolution {
             Set<Path> seenTargets,
             Set<Path> seenTargetIdentities
     ) throws IOException {
-        if (directory == null || directory.target == null || directory.backup == null
-                || directory.originalHash == null || directory.desiredHash == null
-                || directory.originalMarkerHash == null || directory.desiredMarkerHash == null
-                || directory.originalIdentity == null || directory.desiredIdentity == null
-                || directory.targetRoot == null || directory.scratchRoot == null
-                || directory.targetRootIdentity == null || directory.scratchRootIdentity == null) {
-            throw new IOException("Incomplete directory participant in datapack transaction");
-        }
-        Path target = DatapackTransactions.coordinatorPath(directory.target, "target");
-        if (!allowedTargets.contains(target) || !seenTargets.add(target)) {
-            throw new IOException("Datapack transaction target is outside its configured roots: " + target);
-        }
-        File targetFile = target.toFile();
-        File targetParent = targetFile.getParentFile();
-        Path targetRootIdentity = DatapackTransactions.coordinatorPath(directory.targetRoot, "target root");
-        if (!seenTargetIdentities.add(targetRootIdentity.resolve(target.getFileName()).normalize())) {
-            throw new IOException("Aliased datapack transaction target " + target);
-        }
+        requireCompleteDirectory(directory);
+        Path target = claimTarget(directory, allowedTargets, seenTargets, seenTargetIdentities);
+        File targetParent = target.toFile().getParentFile();
         validateRecoveryContainer(
                 targetParent.toPath(),
-                targetRootIdentity,
+                DatapackTransactions.coordinatorPath(directory.targetRoot, "target root"),
                 true,
                 "datapack target root"
         );
         DatapackInstallPlanner.verifyDirectoryContainerIdentity(
                 targetParent, directory.targetRoot, directory.targetRootIdentity, "datapack target root");
-        File scratchRoot = new File(
-                targetParent.getParentFile() == null ? targetParent : targetParent.getParentFile(),
-                operation == CoordinatorOperation.INSTALL ? ".iris-datapack-install" : ".iris-datapack-remove"
-        );
-        Path expectedScratch = scratchRoot.toPath().toAbsolutePath().normalize();
+        Path expectedScratch = operationScratch(targetParent, operation).toPath().toAbsolutePath().normalize();
         Path backup = DatapackTransactions.coordinatorPath(directory.backup, "backup");
         if (!Objects.equals(backup.getParent(), expectedScratch) || Files.isSymbolicLink(backup)) {
             throw new IOException("Invalid datapack transaction backup path " + backup);
         }
-        Path pending = null;
-        if (operation == CoordinatorOperation.INSTALL) {
-            if (directory.pending == null || directory.pending.isBlank()) {
-                throw new IOException("Install transaction is missing its pending directory");
-            }
-            pending = DatapackTransactions.coordinatorPath(directory.pending, "pending directory");
-            if (!Objects.equals(pending.getParent(), expectedScratch) || Files.isSymbolicLink(pending)) {
-                throw new IOException("Invalid datapack transaction pending path " + pending);
-            }
-        } else if (directory.pending != null && !directory.pending.isBlank()) {
-            throw new IOException("Removal transaction unexpectedly contains a pending directory");
-        }
+        Path pending = pendingDirectory(directory, operation, expectedScratch);
         boolean scratchRequired = Files.exists(backup, LinkOption.NOFOLLOW_LINKS)
                 || pending != null && Files.exists(pending, LinkOption.NOFOLLOW_LINKS);
         validateRecoveryContainer(
@@ -153,6 +123,74 @@ final class DatapackCoordinatorResolution {
                     expectedScratch.toFile(), directory.scratchRoot,
                     directory.scratchRootIdentity, "datapack transaction scratch root");
         }
+    }
+
+    private static void requireCompleteDirectory(CoordinatorDirectory directory) throws IOException {
+        if (directory == null || anyMissing(directory.target, directory.backup,
+                directory.originalHash, directory.desiredHash,
+                directory.originalMarkerHash, directory.desiredMarkerHash,
+                directory.originalIdentity, directory.desiredIdentity,
+                directory.targetRoot, directory.scratchRoot,
+                directory.targetRootIdentity, directory.scratchRootIdentity)) {
+            throw new IOException("Incomplete directory participant in datapack transaction");
+        }
+    }
+
+    private static boolean anyMissing(String... values) {
+        for (String value : values) {
+            if (value == null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Each target may appear once, both by its path and by its root's identity, so no two participants alias. */
+    private static Path claimTarget(
+            CoordinatorDirectory directory,
+            Set<Path> allowedTargets,
+            Set<Path> seenTargets,
+            Set<Path> seenTargetIdentities
+    ) throws IOException {
+        Path target = DatapackTransactions.coordinatorPath(directory.target, "target");
+        if (!allowedTargets.contains(target) || !seenTargets.add(target)) {
+            throw new IOException("Datapack transaction target is outside its configured roots: " + target);
+        }
+        Path targetRootIdentity = DatapackTransactions.coordinatorPath(directory.targetRoot, "target root");
+        if (!seenTargetIdentities.add(targetRootIdentity.resolve(target.getFileName()).normalize())) {
+            throw new IOException("Aliased datapack transaction target " + target);
+        }
+        return target;
+    }
+
+    private static File operationScratch(File targetParent, CoordinatorOperation operation) {
+        return new File(
+                targetParent.getParentFile() == null ? targetParent : targetParent.getParentFile(),
+                operation == CoordinatorOperation.INSTALL ? ".iris-datapack-install" : ".iris-datapack-remove"
+        );
+    }
+
+    /** Installs publish from a pending copy in their scratch; removals never carry one. */
+    private static Path pendingDirectory(
+            CoordinatorDirectory directory,
+            CoordinatorOperation operation,
+            Path expectedScratch
+    ) throws IOException {
+        boolean declared = directory.pending != null && !directory.pending.isBlank();
+        if (operation != CoordinatorOperation.INSTALL) {
+            if (declared) {
+                throw new IOException("Removal transaction unexpectedly contains a pending directory");
+            }
+            return null;
+        }
+        if (!declared) {
+            throw new IOException("Install transaction is missing its pending directory");
+        }
+        Path pending = DatapackTransactions.coordinatorPath(directory.pending, "pending directory");
+        if (!Objects.equals(pending.getParent(), expectedScratch) || Files.isSymbolicLink(pending)) {
+            throw new IOException("Invalid datapack transaction pending path " + pending);
+        }
+        return pending;
     }
 
     static void validateRecoveryContainer(

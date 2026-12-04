@@ -117,6 +117,34 @@ public class IrisObjectShapingTest {
         assertSame(second, IrisObjectShaping.smartBoredVariant(source));
     }
 
+    @Test
+    public void stiltFillerCoversNaturalRockSoilAndMasonryOnly() {
+        List<String> fillers = List.of("stone", "cobblestone", "mossy_cobblestone", "deepslate", "cobbled_deepslate",
+                "andesite", "diorite", "granite", "tuff", "calcite", "dripstone_block", "basalt", "smooth_basalt",
+                "blackstone", "netherrack", "end_stone", "obsidian", "crying_obsidian", "terracotta", "clay", "dirt",
+                "coarse_dirt", "rooted_dirt", "mud", "packed_mud", "gravel", "sand", "red_sand", "suspicious_sand",
+                "moss_block", "snow_block", "ice", "packed_ice", "blue_ice", "magma_block", "sculk", "soul_sand",
+                "soul_soil", "amethyst_block", "bedrock", "stone_bricks", "white_terracotta", "sandstone",
+                "cut_red_sandstone", "deepslate_tiles");
+        for (String filler : fillers) {
+            assertTrue(filler, IrisObjectShaping.isStiltFiller(material("minecraft:" + filler)));
+        }
+        assertTrue(IrisObjectShaping.isStiltFiller(material("stone")));
+        assertTrue(IrisObjectShaping.isStiltFiller(material("mod:polished_bricks")));
+        List<String> others = List.of("minecraft:bricks", "minecraft:oak_log", "minecraft:grass_block", "minecraft:air",
+                "minecraft:water", "minecraft:stone_slab", "minecraft:sandstone_stairs", "minecraft:polished_andesite",
+                "minecraft:terracotta_pot", "minecraft:smooth_stone");
+        for (String other : others) {
+            assertFalse(other, IrisObjectShaping.isStiltFiller(material(other)));
+        }
+    }
+
+    private static NativeBlockState material(String key) {
+        NativeBlockState state = mock(NativeBlockState.class);
+        when(state.materialKey()).thenReturn(key);
+        return state;
+    }
+
     private static void closeAxis(Map<Cell, NativeBlockState> blocks, int axis) {
         List<Cell> occupied = new ArrayList<>(blocks.keySet());
         for (Cell start : occupied) {

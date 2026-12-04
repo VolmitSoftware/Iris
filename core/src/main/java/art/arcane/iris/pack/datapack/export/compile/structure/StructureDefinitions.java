@@ -1,8 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.structure;
 
 import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.VanillaDataSource;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -36,8 +36,8 @@ final class StructureDefinitions {
         }
     }
 
-    static StructureDefinitions of(DatapackBundle bundle, DataVersion target) {
-        return new StructureDefinitions(bundle.files(), vanillaFor(target));
+    static StructureDefinitions of(DatapackBundle bundle, DataVersion target, PlatformSource platforms) {
+        return new StructureDefinitions(bundle.files(), vanillaFor(target, platforms));
     }
 
     static String path(String key) {
@@ -85,11 +85,11 @@ final class StructureDefinitions {
         }
     }
 
-    private static Optional<VanillaDataSource> vanillaFor(DataVersion target) {
-        if (!IrisPlatforms.isBound()) {
+    private static Optional<VanillaDataSource> vanillaFor(DataVersion target, PlatformSource platforms) {
+        if (!platforms.isBound()) {
             return Optional.empty();
         }
-        IrisPlatform platform = IrisPlatforms.get();
+        IrisPlatform platform = platforms.get();
         boolean running = DataVersion.forMinecraftVersion(platform.minecraftVersion()) == target;
         return running ? Optional.ofNullable(platform.vanillaData()) : Optional.empty();
     }

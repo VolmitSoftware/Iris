@@ -448,11 +448,9 @@ CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionVa
 CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionValidator#validateDimensionStack(File, String, JSONObject, Set<String>, List<String>)	17
 AvoidCatchingThrowable	art.arcane.iris.pack.PackDownloadExecution	PackDownloadExecution#run	1
 CyclomaticComplexity	art.arcane.iris.pack.PackDownloader	PackDownloader#publishPreparedPack(File, Path, Path, PreparedPack, boolean, Consumer<String>, DownloadCancellation, DownloadProgressListener)	21
-CyclomaticComplexity	art.arcane.iris.pack.PackDownloader	PackDownloader#unpackArchive(Path, Path, ArchiveLimits, DownloadCancellation)	31
 ExcessiveParameterList	art.arcane.iris.pack.PackDownloader	PackDownloader#downloadLocked	1
 ExcessiveParameterList	art.arcane.iris.pack.PackDownloader	PackDownloader#installExtractedPack	1
 ExcessiveParameterList	art.arcane.iris.pack.PackDownloader	PackDownloader#publishPreparedPack	1
-NcssCount	art.arcane.iris.pack.PackDownloader	PackDownloader#unpackArchive(Path, Path, ArchiveLimits, DownloadCancellation)	61
 CyclomaticComplexity	art.arcane.iris.pack.PackExportClosure	PackExportClosure#collectDimensionKeys(IrisDimension, Function<String, IrisDimension>)	15
 CyclomaticComplexity	art.arcane.iris.pack.PackFingerprints	PackFingerprints#computePackContentSnapshot(File)	15
 CyclomaticComplexity	art.arcane.iris.pack.PackHydrologyValidator	PackHydrologyValidator#range(String, Object, Floor, boolean, List<String>)	16
@@ -469,20 +467,13 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchi
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#requireLocalDatapackPath(URI)	15
 NcssCount	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#download(String, File, String, String)	61
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackCoordinatorResolution	DatapackCoordinatorResolution#coordinatorCommitDecision(Manifest, CoordinatorJournal)	16
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackCoordinatorResolution	DatapackCoordinatorResolution#validateCoordinatorDirectory(CoordinatorDirectory, CoordinatorOperation, Set<Path>, Set<Path>, Set<Path>)	36
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	20
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	25
 ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle	1
 NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	71
 NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	75
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstall	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	32
-NcssCount	art.arcane.iris.pack.datapack.DatapackInstall	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	65
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	DatapackInstallPlanner#prepareInstall(File, File, Entry, String, boolean, VerifiedStagingInstall)	37
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	DatapackInstallPlanner#publishInstallPlan(InstallPlan)	15
-NcssCount	art.arcane.iris.pack.datapack.DatapackInstallPlanner	DatapackInstallPlanner#prepareInstall(File, File, Entry, String, boolean, VerifiedStagingInstall)	82
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#directoryHash(File)	36
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#readOwnershipOrNull(File)	19
-NcssCount	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#directoryHash(File)	61
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackPackMetadata	DatapackPackMetadata#validatePackMetadata(File)	23
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#finishCommittedRemoval(String, ManifestWrite, DirectoryRemoval, EditableImportRemoval, DatapackCoordinator, Throwable)	20
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#removeOutcomeLocked(VolmitSender, String, File, List<File>)	15
@@ -491,9 +482,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	Datap
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingGuard	DatapackStagingGuard#validateInstallParticipants(List<File>, VerifiedStagingInstall, Entry)	16
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingReapply	DatapackStagingReapply#metadataDigest(File)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackStartupValidation	DatapackStartupValidation#cacheStartupValidation	1
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStructureImports	DatapackStructureImports#autoImportDatapackStructuresLocked()	46
-NcssCount	art.arcane.iris.pack.datapack.DatapackStructureImports	DatapackStructureImports#autoImportDatapackStructuresLocked()	132
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackTransactions	DatapackTransactions#validateCoordinatorJournal(File, List<File>, Manifest, Path, CoordinatorJournal)	44
 ExcessiveParameterList	art.arcane.iris.pack.datapack.InstallExecution	InstallExecution#InstallExecution	1
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#resolve(String, String)	22
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#selectFile(JsonObject)	16
@@ -675,11 +663,9 @@ CyclomaticComplexity	art.arcane.iris.structure.StructureCaptureImporter	Structur
 CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#captureStructure(Structure)	21
 CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#importStructure(IrisData, NamespacedKey, String, Mode, boolean, Ownership)	15
 AvoidCatchingThrowable	art.arcane.iris.structure.StructureIndexService	StructureIndexService#writeOnce	1
-CyclomaticComplexity	art.arcane.iris.structure.VillageImporter	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	49
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#buildBundle	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#connectorJson	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#normalizePoolMember	1
-NcssCount	art.arcane.iris.structure.VillageImporter	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	191
 CyclomaticComplexity	art.arcane.iris.structure.authoring.StructureResourceBundle	StructureResourceBundle#validatePathSegment(String, String)	18
 CyclomaticComplexity	art.arcane.iris.structure.authoring.StructureTransactionReadSet	StructureTransactionReadSet#validatePath(String, boolean)	18
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validateObject(String, IrisObject, List<VanillaJigsawExportDiagnostic>)	15
@@ -698,13 +684,11 @@ AvoidCatchingThrowable	art.arcane.iris.structure.object.IrisObjectIO	IrisObjectI
 EmptyCatchBlock	art.arcane.iris.structure.object.IrisObjectIO	IrisObjectIO#resolvePaletteState	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectPlacementRunner	IrisObjectPlacementRunner#place	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectPlacementRunner	IrisObjectPlacementRunner#placeAutomatic	1
-CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#getHexFace(IrisBlockVector)	35
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(BlockData, int, int, int)	26
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(IrisBlockVector, int, int, int)	23
 NcssCount	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(BlockData, int, int, int)	77
 NcssCount	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(IrisBlockVector, int, int, int)	62
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectShaping	IrisObjectShaping#ensureSmartBoredLocked(IrisObject)	24
-CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectShaping	IrisObjectShaping#isStiltFiller(NativeBlockState)	45
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectTransforms	IrisObjectTransforms#scaled(IrisObject, double, IrisObjectPlacementScaleInterpolator, ScaleOrigin)	17
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectVacuum	IrisObjectVacuum#columnInfluence	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectVacuum	IrisObjectVacuum#columnTargetY	1
@@ -713,8 +697,6 @@ ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisS
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport#intersectsUnevenWater	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport#isUnsupported	2
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport.Stencil#isColumnUnsupported	1
-CyclomaticComplexity	art.arcane.iris.structure.object.ObjectBlockPass	ObjectBlockPass#process()	30
-NcssCount	art.arcane.iris.structure.object.ObjectBlockPass	ObjectBlockPass#process()	60
 CyclomaticComplexity	art.arcane.iris.structure.object.ObjectMarkerPlacement	ObjectMarkerPlacement#resolve(PlacementContext, IrisObjectPlacement, ObjectPlacementBake)	18
 CyclomaticComplexity	art.arcane.iris.structure.object.ObjectPlacementBake	ObjectPlacementBake.Layout#build(IrisObject)	17
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementContext	PlacementContext#PlacementContext	2
@@ -722,11 +704,7 @@ ExcessiveParameterList	art.arcane.iris.structure.object.PlacementContext	Placeme
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleNativeStructureProtection	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	28
 NcssCount	art.arcane.iris.structure.object.PlacementModuleNativeStructureProtection	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	76
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModulePaint	PlacementModulePaint#transformedPaintSupport	1
-CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fill(PlacementContext, PlacementState, Void)	74
-CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fillCaveColumn(PlacementState, NativeBlockState, NativeBlockState, int, int, int, long, boolean, boolean)	18
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#seat(PlacementContext, PlacementState, Void)	25
-ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fillCaveColumn	1
-NcssCount	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fill(PlacementContext, PlacementState, Void)	170
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleSurfaceSupport	PlacementModuleSurfaceSupport#hydrologyRejection(PlacementContext, PlacementState)	15
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleVacuum	PlacementModuleVacuum#vacuumTerrain(IrisObject, IObjectPlacer, IrisObjectPlacement, int, int, int, int, int, int, int, int)	16
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModuleVacuum	PlacementModuleVacuum#vacuumTerrain	1

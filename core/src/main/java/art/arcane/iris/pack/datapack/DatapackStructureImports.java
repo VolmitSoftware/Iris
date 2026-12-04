@@ -21,7 +21,6 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.BulkStructureImporter;
@@ -32,14 +31,11 @@ import art.arcane.iris.structure.authoring.StructureTransactionWriter;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -72,183 +68,12 @@ final class DatapackStructureImports {
         if (manifest.entries.isEmpty()) {
             return recovered;
         }
-        Map<String, Entry> manifestEntriesByUrl = new HashMap<>();
-        for (Entry entry : manifest.entries) {
-            if (entry.url != null) {
-                manifestEntriesByUrl.put(entry.url, entry);
-            }
-        }
-
+        DatapackStructureImportPass pass = new DatapackStructureImportPass(root, manifest, autoImportEnabled);
         List<IrisData> packs;
         try (Stream<IrisData> stream = ServerConfigurator.allPacks()) {
             packs = stream.filter(Objects::nonNull).toList();
         }
-        if (!autoImportEnabled && !hasRemovedImportState(packs, manifest.entries)) {
-            return recovered;
-        }
-
-        Map<String, Entry> entriesByUrl = new HashMap<>();
-        File stagingRoot = new File(root, "staging");
-        boolean stagingStateChanged = false;
-        boolean manifestStagingMetadataChanged = false;
-        for (Entry entry : manifest.entries) {
-            if (entry.url == null) {
-                continue;
-            }
-            StagingInspection inspection = DatapackStagingGuard.inspectUsableStaging(new File(stagingRoot, entry.id), entry);
-            stagingStateChanged |= inspection.ownershipCorrected();
-            manifestStagingMetadataChanged |= inspection.manifestChanged();
-            if (inspection.usable()) {
-                entriesByUrl.put(entry.url, entry);
-            }
-        }
-
-        int attemptedPacks = 0;
-        int completedPacks = 0;
-        int cleanupTargets = 0;
-        Set<String> completedUrls = new HashSet<>();
-        Set<String> failedUrls = new HashSet<>();
-        for (IrisData data : packs) {
-            Set<String> configured = DatapackImportSources.configuredImports(data);
-            String targetId = data.getDataFolder().toPath().toAbsolutePath().normalize().toString();
-            for (Entry entry : manifest.entries) {
-                if (!configured.contains(entry.url) && hasImportState(entry, targetId)) {
-                    cleanupTargets++;
-                }
-            }
-            if (!cleanupRemovedImports(data, targetId, configured, manifest.entries, manifestEntriesByUrl)) {
-                for (Entry entry : manifest.entries) {
-                    if (!configured.contains(entry.url) && hasImportState(entry, targetId)) {
-                        failedUrls.add(entry.url);
-                    }
-                }
-            }
-            if (!autoImportEnabled) {
-                continue;
-            }
-
-            Set<String> pendingUrls = new HashSet<>();
-            for (String url : configured) {
-                Entry entry = entriesByUrl.get(url);
-                if (entry != null && importPending(entry, targetId)) {
-                    pendingUrls.add(url);
-                }
-            }
-            if (pendingUrls.isEmpty()) {
-                continue;
-            }
-            for (String pendingUrl : pendingUrls) {
-                Entry entry = entriesByUrl.get(pendingUrl);
-                prepareImportRecoveryInventory(entry, targetId);
-            }
-            try {
-                DatapackManifestStore.writeManifestChecked(root, manifest);
-            } catch (IOException e) {
-                failedUrls.addAll(pendingUrls);
-                IrisLogging.reportError("Datapack structure import for pack '"
-                        + data.getDataFolder().getPath()
-                        + "' was blocked because its recovery inventory could not be persisted.", e);
-                continue;
-            }
-            Set<String> structureKeys = new TreeSet<>();
-            Set<String> templateKeys = new TreeSet<>();
-            for (Entry entry : manifest.entries) {
-                if (!configured.contains(entry.url)) {
-                    continue;
-                }
-                structureKeys.addAll(DatapackManifestStore.copyList(entry.structureKeys));
-                templateKeys.addAll(DatapackManifestStore.copyList(entry.templateKeys));
-            }
-            attemptedPacks++;
-            try {
-                BulkStructureImporter.Report report = BulkStructureImporter.importManagedDatapackStructures(
-                        data,
-                        StructureImporter.Mode.OVERWRITE,
-                        BukkitPlatform.console(),
-                        structureKeys,
-                        templateKeys
-                );
-                Set<String> successfulPendingUrls = new HashSet<>(pendingUrls);
-                Set<String> incompleteUrls = new HashSet<>();
-                for (String pendingUrl : pendingUrls) {
-                    Entry entry = entriesByUrl.get(pendingUrl);
-                    Map<String, String> desired = importBundleInventory(entry);
-                    if (!report.successfulBundles().entrySet().containsAll(desired.entrySet())) {
-                        successfulPendingUrls.remove(pendingUrl);
-                        incompleteUrls.add(pendingUrl);
-                        failedUrls.add(pendingUrl);
-                    }
-                }
-                if (report.failed() > 0 && incompleteUrls.isEmpty()) {
-                    successfulPendingUrls.clear();
-                    incompleteUrls.addAll(pendingUrls);
-                    failedUrls.addAll(pendingUrls);
-                }
-                if (!incompleteUrls.isEmpty()) {
-                    boolean reconciled = reconcileFailedImportInventories(
-                            root, manifest, data, targetId, incompleteUrls, entriesByUrl);
-                    if (report.retryRequired() || !reconciled) {
-                        IrisLogging.error("Datapack structure import for pack '%s' reported %d incomplete source(s) and remains pending because a retryable runtime failure occurred.",
-                                data.getDataFolder().getPath(), incompleteUrls.size());
-                    } else if (recordDeterministicImportAttempts(
-                            root, manifest, targetId, incompleteUrls, entriesByUrl)) {
-                        IrisLogging.warn("Datapack structure import for pack '"
-                                + data.getDataFolder().getPath() + "' left " + incompleteUrls.size()
-                                + " source(s) incomplete after deterministic validation failures. Iris will retain the partial editable imports without retrying until the datapack source, importer format, or target pack changes.");
-                    }
-                }
-                Map<String, String> sharedBundles = desiredBundles(configured, entriesByUrl);
-                boolean packCompleted = false;
-                for (String pendingUrl : successfulPendingUrls) {
-                    Entry entry = entriesByUrl.get(pendingUrl);
-                    Map<String, String> desired = importBundleInventory(entry);
-                    Map<String, String> previous = entry.importedBundles.getOrDefault(targetId, Map.of());
-                    Map<String, String> stale = new TreeMap<>(previous);
-                    stale.keySet().removeAll(desired.keySet());
-                    stale.keySet().removeAll(sharedBundles.keySet());
-                    Map<String, String> remaining = cleanupImportedBundles(data, stale);
-                    if (!remaining.isEmpty()) {
-                        failedUrls.add(pendingUrl);
-                        continue;
-                    }
-                    entry.importedBundles.put(targetId, desired);
-                    recordSuccessfulImport(entry, targetId);
-                    completedUrls.add(pendingUrl);
-                    packCompleted = true;
-                }
-                if (packCompleted) {
-                    completedPacks++;
-                }
-            } catch (RuntimeException e) {
-                failedUrls.addAll(pendingUrls);
-                IrisLogging.reportError("Datapack structure import failed for pack '"
-                        + data.getDataFolder().getPath() + "'; the manifest remains pending for retry.", e);
-                reconcileFailedImportInventories(root, manifest, data, targetId, pendingUrls, entriesByUrl);
-            }
-        }
-
-        for (Entry entry : manifest.entries) {
-            if (failedUrls.contains(entry.url)) {
-                entry.structuresImported = false;
-            } else if (completedUrls.contains(entry.url)) {
-                entry.structuresImported = true;
-            }
-        }
-        if (attemptedPacks == 0 && cleanupTargets == 0) {
-            if (manifestStagingMetadataChanged) {
-                DatapackManifestStore.writeManifest(root, manifest);
-            }
-            return recovered || stagingStateChanged || manifestStagingMetadataChanged;
-        }
-        DatapackManifestStore.writeManifest(root, manifest);
-        if (attemptedPacks == 0) {
-            IrisLogging.info("Datapack editable-import cleanup reconciled " + cleanupTargets + " removed source target(s).");
-            return true;
-        }
-        IrisLogging.info("Datapack structure import refreshed " + completedUrls.size() + " source(s) across "
-                + completedPacks + "/" + attemptedPacks
-                + " pack(s). Reference the imported keys from a 'structures' placement to position them manually.");
-        return true;
+        return pass.run(packs, recovered);
     }
 
     static boolean hasRemovedImportState(List<IrisData> packs, List<Entry> entries) {

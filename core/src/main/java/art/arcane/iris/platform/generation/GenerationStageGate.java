@@ -89,7 +89,7 @@ final class GenerationStageGate {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             IrisLogging.reportError(e);
-        } catch (Exception | Error e) {
+        } catch (Throwable e) {
             IrisLogging.reportError(e);
         } finally {
             if (acquired) {
@@ -173,7 +173,7 @@ final class GenerationStageGate {
             if (!outward.isCancelled()) {
                 failure = e;
             }
-        } catch (Exception | Error e) {
+        } catch (Throwable e) {
             failure = e;
         } finally {
             if (acquired) {

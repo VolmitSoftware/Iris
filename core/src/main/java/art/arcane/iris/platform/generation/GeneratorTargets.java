@@ -48,7 +48,7 @@ final class GeneratorTargets {
                         + dimensionKey + "': " + packRoot);
             }
             return new EngineTarget(world, dimension, data);
-        } catch (Exception | Error failure) {
+        } catch (Throwable failure) {
             if (!data.isClosed()) {
                 data.close();
             }

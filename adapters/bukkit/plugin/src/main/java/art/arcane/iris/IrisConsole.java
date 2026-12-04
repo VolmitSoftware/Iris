@@ -75,11 +75,11 @@ final class IrisConsole {
                     Level.INFO,
                     markup,
                     null);
-        } catch (Exception | Error e) {
+        } catch (Throwable e) {
             try {
                 String plainPrefix = ComponentText.legacy(logPrefix()).plain();
                 Logger.getLogger("Iris").log(Level.INFO, plainPrefix + IrisLogging.clean(string));
-            } catch (Exception | Error inner) {
+            } catch (Throwable inner) {
                 System.err.println("[Iris] Failed to emit log message: " + inner.getMessage());
                 inner.printStackTrace(System.err);
             }
@@ -107,7 +107,7 @@ final class IrisConsole {
         try {
             frame = DEBUG_STACK_WALKER.walk(stream -> stream.dropWhile(IrisConsole::isDebugForwarder)
                     .findFirst().orElse(null));
-        } catch (Exception | Error unavailable) {
+        } catch (Throwable unavailable) {
             frame = null;
         }
 

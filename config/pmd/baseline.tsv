@@ -7,6 +7,8 @@ AvoidCatchingThrowable	art.arcane.iris.FailedEnableLock	FailedEnableLock#irisWor
 AvoidCatchingThrowable	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequence#armStartupFailure	1
 AvoidCatchingThrowable	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequence#bootstrap	1
 CyclomaticComplexity	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequence#requireUsableWorldStorage(BukkitStartupPaths)	17
+AvoidCatchingThrowable	art.arcane.iris.IrisConsole	IrisConsole#debug	1
+AvoidCatchingThrowable	art.arcane.iris.IrisConsole	IrisConsole#msg	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#awaitServerShutdownBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#callEvent	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#drainWorldGenerators	1
@@ -584,6 +586,9 @@ AvoidCatchingThrowable	art.arcane.iris.platform.generation.EngineBukkitOps	Engin
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#runScheduledMaterializationPasses	1
 CyclomaticComplexity	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#populateInventory(Engine, Inventory, List<ItemStack>, RNG)	16
 ExcessiveParameterList	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#addItems	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GenerationStageGate	GenerationStageGate#runExclusively	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GenerationStageGate	GenerationStageGate#runWhileExclusive	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GeneratorTargets	GeneratorTargets#loadHistoryTarget	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.PlatformChunkGenerator	PlatformChunkGenerator#hotloadComplexAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.protocol.IrisCursorRequestService	IrisCursorRequestService#drainPending	1
 AvoidCatchingThrowable	art.arcane.iris.probe.CaveFluidProbe	CaveFluidProbe#main	1

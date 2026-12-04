@@ -28,13 +28,13 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
-public class BukkitChunkGeneratorGenerationStageGateTest {
+public class GenerationStageGateTest {
     @Test
     public void activeStageDelaysExclusiveControl() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(2, closing::get);
-        BukkitChunkGenerator.GenerationStagePermit stage = gate.acquireStage("active");
+        GenerationStageGate gate =
+                new GenerationStageGate(2, closing::get);
+        GenerationStagePermit stage = gate.acquireStage("active");
         CountDownLatch exclusiveEntered = new CountDownLatch(1);
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -70,9 +70,9 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void exclusiveWaiterRunsBeforeLaterGenerationStage() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(2, closing::get);
-        BukkitChunkGenerator.GenerationStagePermit activeStage = gate.acquireStage("active");
+        GenerationStageGate gate =
+                new GenerationStageGate(2, closing::get);
+        GenerationStagePermit activeStage = gate.acquireStage("active");
         CountDownLatch exclusiveEntered = new CountDownLatch(1);
         CountDownLatch releaseExclusive = new CountDownLatch(1);
         CountDownLatch laterStageAttempting = new CountDownLatch(1);
@@ -100,7 +100,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
             Future<?> laterStage = executor.submit(() -> {
                 laterStageAttempting.countDown();
-                try (BukkitChunkGenerator.GenerationStagePermit ignored = gate.acquireStage("later")) {
+                try (GenerationStagePermit ignored = gate.acquireStage("later")) {
                     order.add("stage");
                     laterStageEntered.countDown();
                 }
@@ -128,9 +128,9 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void generationStageCanBeReleasedTwiceFromAnotherThread() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, closing::get);
-        BukkitChunkGenerator.GenerationStagePermit stage = gate.acquireStage("async");
+        GenerationStageGate gate =
+                new GenerationStageGate(1, closing::get);
+        GenerationStagePermit stage = gate.acquireStage("async");
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
         try {
@@ -154,12 +154,12 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void exclusiveControlSuccessReleasesGateBeforeSynchronousCompletionDependent() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, closing::get);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, closing::get);
         CompletableFuture<Void> outward = new CompletableFuture<>();
         CountDownLatch dependentEntered = new CountDownLatch(1);
         outward.thenRun(() -> {
-            try (BukkitChunkGenerator.GenerationStagePermit ignored = gate.acquireStage("success-dependent")) {
+            try (GenerationStagePermit ignored = gate.acquireStage("success-dependent")) {
                 dependentEntered.countDown();
             }
         });
@@ -167,7 +167,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
         try {
             Future<?> operation = executor.submit(() ->
-                    BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> {
+                    gate.completeExclusively(() -> {
                     }, outward));
             operation.get(2, TimeUnit.SECONDS);
 
@@ -182,14 +182,14 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void exclusiveControlFailureReleasesGateBeforeSynchronousCompletionDependent() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, closing::get);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, closing::get);
         CompletableFuture<Void> outward = new CompletableFuture<>();
         IllegalStateException expected = new IllegalStateException("exclusive failure");
         AtomicReference<Throwable> observed = new AtomicReference<>();
         CountDownLatch dependentEntered = new CountDownLatch(1);
         outward.whenComplete((ignored, failure) -> {
-            try (BukkitChunkGenerator.GenerationStagePermit stage = gate.acquireStage("failure-dependent")) {
+            try (GenerationStagePermit stage = gate.acquireStage("failure-dependent")) {
                 observed.set(failure);
                 dependentEntered.countDown();
             }
@@ -198,7 +198,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
         try {
             Future<?> operation = executor.submit(() ->
-                    BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> {
+                    gate.completeExclusively(() -> {
                         throw expected;
                     }, outward));
             operation.get(2, TimeUnit.SECONDS);
@@ -215,10 +215,10 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
     @Test
     public void timedExclusiveRetainsPriorityDuringStaggeredGenerationDrain() throws Exception {
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(3, () -> false);
-        BukkitChunkGenerator.GenerationStagePermit first = gate.acquireStage("first-active");
-        BukkitChunkGenerator.GenerationStagePermit last = gate.acquireStage("last-active");
+        GenerationStageGate gate =
+                new GenerationStageGate(3, () -> false);
+        GenerationStagePermit first = gate.acquireStage("first-active");
+        GenerationStagePermit last = gate.acquireStage("last-active");
         CompletableFuture<Void> outward = new CompletableFuture<>();
         CountDownLatch exclusiveEntered = new CountDownLatch(1);
         CountDownLatch releaseExclusive = new CountDownLatch(1);
@@ -227,9 +227,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
         ExecutorService executor = Executors.newFixedThreadPool(3);
 
         try {
-            Future<?> exclusive = executor.submit(() -> BukkitChunkGenerator.completeExclusiveControlFuture(
-                    gate,
-                    () -> {
+            Future<?> exclusive = executor.submit(() -> gate.completeExclusively(() -> {
                         order.add("exclusive");
                         exclusiveEntered.countDown();
                         try {
@@ -244,7 +242,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
                     TimeUnit.SECONDS));
             awaitQueueLength(gate, 1);
             Runnable reader = () -> {
-                try (BukkitChunkGenerator.GenerationStagePermit ignored = gate.acquireStage("later-reader")) {
+                try (GenerationStagePermit ignored = gate.acquireStage("later-reader")) {
                     order.add("reader");
                     readerEntered.countDown();
                 }
@@ -278,18 +276,16 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void timedExclusiveControlDoesNotReleaseAnUnacquiredPermit() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, closing::get);
-        BukkitChunkGenerator.GenerationStagePermit stage = gate.acquireStage("timeout-holder");
+        GenerationStageGate gate =
+                new GenerationStageGate(1, closing::get);
+        GenerationStagePermit stage = gate.acquireStage("timeout-holder");
         CompletableFuture<Void> outward = new CompletableFuture<>();
         AtomicBoolean operationRan = new AtomicBoolean(false);
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
         try {
             Future<?> operation = executor.submit(() ->
-                    BukkitChunkGenerator.completeExclusiveControlFuture(
-                            gate,
-                            () -> operationRan.set(true),
+                    gate.completeExclusively(() -> operationRan.set(true),
                             outward,
                             50L,
                             TimeUnit.MILLISECONDS));
@@ -311,16 +307,16 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
     @Test
     public void untimedExclusiveCancellationRemovesWaiterWithoutLeakingInterruptOrPermits() throws Exception {
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, () -> false);
-        BukkitChunkGenerator.GenerationStagePermit active = gate.acquireStage("active");
+        GenerationStageGate gate =
+                new GenerationStageGate(1, () -> false);
+        GenerationStagePermit active = gate.acquireStage("active");
         CompletableFuture<Void> pending = new CompletableFuture<>();
         AtomicBoolean operationRan = new AtomicBoolean();
         AtomicBoolean interrupted = new AtomicBoolean();
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
             Future<?> worker = executor.submit(() -> {
-                BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> operationRan.set(true), pending);
+                gate.completeExclusively(() -> operationRan.set(true), pending);
                 interrupted.set(Thread.currentThread().isInterrupted());
             });
             awaitQueueLength(gate, 1);
@@ -343,15 +339,15 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
     @Test
     public void untimedCancellationAfterAdmissionDoesNotInterruptCutover() throws Exception {
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, () -> false);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, () -> false);
         CompletableFuture<Void> pending = new CompletableFuture<>();
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicBoolean interrupted = new AtomicBoolean();
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
-            Future<?> worker = executor.submit(() -> BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> {
+            Future<?> worker = executor.submit(() -> gate.completeExclusively(() -> {
                 entered.countDown();
                 try {
                     assertTrue(release.await(2L, TimeUnit.SECONDS));
@@ -378,13 +374,13 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
     @Test
     public void preCancelledUntimedControlDoesNotQueueOrRun() {
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, () -> false);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, () -> false);
         CompletableFuture<Void> pending = new CompletableFuture<>();
         AtomicBoolean operationRan = new AtomicBoolean();
         pending.cancel(true);
 
-        BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> operationRan.set(true), pending);
+        gate.completeExclusively(() -> operationRan.set(true), pending);
 
         assertFalse(operationRan.get());
         assertEquals(0, gate.queueLength());
@@ -393,13 +389,13 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
     @Test
     public void cancelledUntimedControlReportsAnAdmittedCutoverFailure() {
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, () -> false);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, () -> false);
         CompletableFuture<Void> pending = new CompletableFuture<>();
         IllegalStateException failure = new IllegalStateException("Admitted cutover failed");
 
         try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> {
+            gate.completeExclusively(() -> {
                 pending.cancel(true);
                 throw failure;
             }, pending);
@@ -414,9 +410,9 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void cancelledExclusiveControlStopsWaitingWithoutReleasingAStagePermit() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, closing::get);
-        BukkitChunkGenerator.GenerationStagePermit stage = gate.acquireStage("cancellation-holder");
+        GenerationStageGate gate =
+                new GenerationStageGate(1, closing::get);
+        GenerationStagePermit stage = gate.acquireStage("cancellation-holder");
         CompletableFuture<Void> outward = new CompletableFuture<>();
         AtomicBoolean operationRan = new AtomicBoolean(false);
         AtomicBoolean interruptedAfterCancellation = new AtomicBoolean(true);
@@ -424,9 +420,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
         try {
             Future<?> operation = executor.submit(() -> {
-                BukkitChunkGenerator.completeExclusiveControlFuture(
-                        gate,
-                        () -> operationRan.set(true),
+                gate.completeExclusively(() -> operationRan.set(true),
                         outward,
                         30L,
                         TimeUnit.SECONDS);
@@ -450,9 +444,9 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
     @Test
     public void externalInterruptStillRestoresTheAcquisitionWorkerFlag() throws Exception {
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, () -> false);
-        BukkitChunkGenerator.GenerationStagePermit stage = gate.acquireStage("interrupt-holder");
+        GenerationStageGate gate =
+                new GenerationStageGate(1, () -> false);
+        GenerationStagePermit stage = gate.acquireStage("interrupt-holder");
         CompletableFuture<Void> outward = new CompletableFuture<>();
         AtomicReference<Thread> worker = new AtomicReference<>();
         AtomicBoolean interruptedAfterAcquisition = new AtomicBoolean(false);
@@ -462,7 +456,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
         try {
             Future<?> operation = executor.submit(() -> {
                 worker.set(Thread.currentThread());
-                BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> operationRan.set(true),
+                gate.completeExclusively(() -> operationRan.set(true),
                         outward, 30L, TimeUnit.SECONDS);
                 interruptedAfterAcquisition.set(Thread.currentThread().isInterrupted());
             });
@@ -485,8 +479,8 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
     @Test
     public void cancellationAfterAcquisitionDoesNotInterruptTheRunningOperation() throws Exception {
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, () -> false);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, () -> false);
         CompletableFuture<Void> outward = new CompletableFuture<>();
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
@@ -495,7 +489,7 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
 
         try {
             Future<?> operation = executor.submit(() -> {
-                BukkitChunkGenerator.completeExclusiveControlFuture(gate, () -> {
+                gate.completeExclusively(() -> {
                     entered.countDown();
                     try {
                         assertTrue(release.await(2L, TimeUnit.SECONDS));
@@ -525,15 +519,15 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void queuedStageRemainsAdmittedWhileShutdownIsOnlyQuiesced() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, closing::get);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, closing::get);
         gate.acquireExclusive();
         boolean exclusiveHeld = true;
-        BukkitChunkGenerator.GenerationStagePermit admitted = null;
+        GenerationStagePermit admitted = null;
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
         try {
-            Future<BukkitChunkGenerator.GenerationStagePermit> stage =
+            Future<GenerationStagePermit> stage =
                     executor.submit(() -> gate.acquireStage("paper-queued-before-shutdown-boundary"));
             awaitQueueLength(gate, 1);
 
@@ -559,13 +553,13 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     @Test
     public void queuedStageIsRejectedAfterCloseBegins() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
-        BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(1, closing::get);
+        GenerationStageGate gate =
+                new GenerationStageGate(1, closing::get);
         gate.acquireExclusive();
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
         try {
-            Future<BukkitChunkGenerator.GenerationStagePermit> stage =
+            Future<GenerationStagePermit> stage =
                     executor.submit(() -> gate.acquireStage("queued"));
             awaitQueueLength(gate, 1);
 
@@ -590,13 +584,13 @@ public class BukkitChunkGeneratorGenerationStageGateTest {
     public void generationStageGateRequiresAtLeastOnePermit() {
         IllegalArgumentException failure = assertThrows(
                 IllegalArgumentException.class,
-                () -> new BukkitChunkGenerator.GenerationStageGate(0, () -> false));
+                () -> new GenerationStageGate(0, () -> false));
 
         assertTrue(failure.getMessage().contains("must be positive"));
     }
 
     private static void awaitQueueLength(
-            BukkitChunkGenerator.GenerationStageGate gate,
+            GenerationStageGate gate,
             int expected
     ) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);

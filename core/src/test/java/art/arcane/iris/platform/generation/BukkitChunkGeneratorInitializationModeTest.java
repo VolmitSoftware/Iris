@@ -38,7 +38,7 @@ public class BukkitChunkGeneratorInitializationModeTest {
         studio.setBoolean(generator, true);
         Field loadLock = BukkitChunkGenerator.class.getDeclaredField("loadLock");
         loadLock.setAccessible(true);
-        loadLock.set(generator, new BukkitChunkGenerator.GenerationStageGate(2, generator::isClosing));
+        loadLock.set(generator, new GenerationStageGate(2, generator::isClosing));
         doReturn(false).when(generator).usesFlatStudioTerrain();
         World world = mock(World.class);
         when(world.getMinHeight()).thenReturn(-64);

@@ -250,7 +250,6 @@ NcssCount	core/src/main/java/art/arcane/iris/generation/noise/GeneratorProgram.j
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/noise/IrisGeneratorStyle.java	IrisGeneratorStyle#createNoCache(RNG, PackRuntime, int, int, boolean)	16
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/DimensionStackLayout.java	DimensionStackLayout#create(int, int, List<LayerInput>, int[])	22
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	28
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#implode	1
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	133
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/EngineDecorator.java	EngineDecorator#decorate	2
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadSilently()	21
@@ -262,12 +261,11 @@ CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/Engin
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#close()	68
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/GenerationCacheWarmer.java	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	20
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/GenerationFailures.java	GenerationFailures#skipWarning	1
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	623
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	597
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	55
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#cornerBlockHeight(GridBoundsCache, Engine, int, double, double, long)	17
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#chunkCornerBounds	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#resolveSurfaceBiome	1
-NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	1630
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	1591
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	128
 UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#naturalHeightBounds(Engine, KList<IrisShapedGeneratorStyle>, double, double)	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#IrisEngine	391

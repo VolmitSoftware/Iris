@@ -62,7 +62,6 @@ import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
-import art.arcane.iris.pack.value.IrisRaritySelection;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.terrain.ContinentGenerator;
@@ -87,10 +86,8 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.volmlib.util.interpolation.IrisInterpolation;
 import art.arcane.volmlib.util.interpolation.NoiseBounds;
 import art.arcane.volmlib.util.interpolation.NoiseBoundsProvider;
-import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import lombok.AccessLevel;
@@ -116,13 +113,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiFunction;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "gridBoundsCache", "sharedCornerBounds", "sharedBaseHeights", "sharedBoundsBiomes", "regionBounds", "contextRegionStream", "terrainProgram", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "frozenInterpolators", "frozenGenerators", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
-@ToString(exclude = {"data", "gridBoundsCache", "sharedCornerBounds", "sharedBaseHeights", "sharedBoundsBiomes", "regionBounds", "contextRegionStream", "terrainProgram", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "frozenInterpolators", "frozenGenerators", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@EqualsAndHashCode(exclude = {"data", "gridBoundsCache", "sharedCornerBounds", "sharedBaseHeights", "sharedBoundsBiomes", "regionBounds", "contextRegionStream", "terrainProgram", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "frozenInterpolators", "frozenGenerators", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@ToString(exclude = {"data", "gridBoundsCache", "sharedCornerBounds", "sharedBaseHeights", "sharedBoundsBiomes", "regionBounds", "contextRegionStream", "terrainProgram", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "frozenInterpolators", "frozenGenerators", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
 public final class IrisComplex implements DataProvider {
     private static final NoiseBounds ZERO_NOISE_BOUNDS = new NoiseBounds(0D, 0D);
     private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
@@ -132,14 +128,8 @@ public final class IrisComplex implements DataProvider {
     private static final int TERRAIN_COLUMN_CACHE_SIZE = 524_288;
     /** One million corners: about 20 MB, roughly a 4000 by 4000 block area at the 4-block grid. */
     private static final int SHARED_CORNER_BOUNDS_CAPACITY = 1 << 20;
-    /** The slope streams measure the rise across a run of this many blocks, so gradient is slope over run. */
-    private static final double SLOPE_RUN = 3D;
-    /** A sheer coast would let shoreMinimumWidth buy unbounded height, so the shore band stops climbing here. */
-    private static final double MAX_SHORE_BAND_GRADIENT = 3D;
     private static final double SEAM_DAM_REACH = GenerationBlend.newEpochWeight(1D, TransitionDisplacementField.SEAM_BLEND_WIDTH);
     private static final int CONTAINMENT_DISTANCE = 2;
-    static final double SHORE_NOISE_LOWEST = -0.5D;
-    static final double SHORE_NOISE_HIGHEST = 1.5D;
     private static final Comparator<IrisInterpolator> INTERPOLATOR_ORDER = Comparator
             .comparing((IrisInterpolator interpolator) -> interpolator.getFunction().name())
             .thenComparingDouble(IrisInterpolator::getHorizontalScale);
@@ -295,6 +285,8 @@ public final class IrisComplex implements DataProvider {
     private transient IrisImageMapRuntime imageMapRuntime;
     @Getter(AccessLevel.NONE)
     private final transient BiomeChildSelector childSelector;
+    @Getter(AccessLevel.NONE)
+    private final transient SurfaceBiomeResolver surfaceBiomeResolver;
 
     public IrisComplex(Engine engine) {
         this(engine, false, null, false);
@@ -325,7 +317,6 @@ public final class IrisComplex implements DataProvider {
         this.transitionGenerationPlan = transitionGenerationPlan;
         int cacheSize = noiseCacheSize(engine, IrisSettings.get().getPerformance().getNoiseCacheSize(), detached);
         IrisBiome emptyBiome = new IrisBiome().setInferredType(InferredType.CAVE);
-        UUID focusUUID = UUID.nameUUIDFromBytes("focus".getBytes());
         this.rng = new RNG(engine.getSeedManager().getComplex());
         this.data = engine.getData();
         this.packRuntime = PackRuntime.of(engine, data);
@@ -529,6 +520,7 @@ public final class IrisComplex implements DataProvider {
         naturalSlopeStream = GenerationStreams.cache2DDouble(naturalHeightStream.slope(3), "naturalSlopeStream", engine, cacheSize);
         // Terrain3D column heights resolve the surface biome, so the shore band reads the pre-terrain3D slope or it recurses.
         shoreSlopeStream = terrain3DEnabled ? baseTerrainHeightStream.slope(3) : naturalSlopeStream;
+        surfaceBiomeResolver = new SurfaceBiomeResolver(landBiomeStream, seaBiomeStream, shoreBiomeStream, shoreSlopeStream);
         trueBiomeSource = focusedBiomes != null ? focusedBiomes
                 : heightStream.convertAware2D((terrainHeight, x, z) -> resolveHydrologySurfaceBiome(terrainHeight, x, z));
         trueBiomeStream = new BakedStream<>(bakeCache, BakePlane.TRUE_BIOME, trueBiomeSource);
@@ -1318,11 +1310,12 @@ public final class IrisComplex implements DataProvider {
         if (focusBiome != null) {
             return base;
         }
-        IrisBiome surface = resolveSurfaceBiome(heightStream.getDouble(x, z), base.biome(), region, x, z, fluidHeight,
+        SurfaceBiomeResolver regionSurface = new SurfaceBiomeResolver(
                 createInferredBiomeStream(region, InferredType.LAND),
                 createInferredBiomeStream(region, InferredType.SEA),
                 createInferredBiomeStream(region, InferredType.SHORE),
                 shoreSlopeStream);
+        IrisBiome surface = regionSurface.resolve(heightStream.getDouble(x, z), base.biome(), region, x, z, fluidHeight);
         return surface == base.biome() ? base : new BiomePick(childSelector.implode(surface, x, z), surface.getInferredType());
     }
 
@@ -1891,115 +1884,8 @@ public final class IrisComplex implements DataProvider {
     }
 
     private IrisBiome fixBiomeType(double height, IrisBiome biome, IrisRegion region, double x, double z, double fluidHeight) {
-        IrisBiome resolved = resolveSurfaceBiome(
-                height,
-                biome,
-                region,
-                x,
-                z,
-                fluidHeight,
-                landBiomeStream,
-                seaBiomeStream,
-                shoreBiomeStream,
-                shoreSlopeStream);
+        IrisBiome resolved = surfaceBiomeResolver.resolve(height, biome, region, x, z, fluidHeight);
         return resolved == biome ? biome : childSelector.implode(resolved, x, z);
-    }
-
-    /**
-     * The highest column the shore band still covers. Shore height alone is a vertical window, so a steep
-     * coast gets a beach only a fraction of a block wide; shoreMinimumWidth trades the local gradient back into
-     * height so the beach keeps that width across the ground. Zero width never reads the slope, and neither
-     * does a column that is already inside the vertical window or too high for any widening to reach.
-     */
-    static double shoreBandTop(
-            double height,
-            IrisRegion region,
-            double x,
-            double z,
-            double fluidHeight,
-            ProceduralStream<Double> shoreSlopes
-    ) {
-        double bandTop = fluidHeight + region.getShoreHeight(x, z);
-        double shoreMinimumWidth = region.getShoreMinimumWidth();
-
-        if (shoreMinimumWidth <= 0
-                || height <= bandTop
-                || height < fluidHeight - 1
-                || height > bandTop + shoreMinimumWidth * MAX_SHORE_BAND_GRADIENT) {
-            return bandTop;
-        }
-
-        return bandTop + shoreMinimumWidth * Math.min(shoreSlopes.getDouble(x, z) / SLOPE_RUN, MAX_SHORE_BAND_GRADIENT);
-    }
-
-    static boolean aboveShoreBand(
-            double height,
-            IrisRegion region,
-            double x,
-            double z,
-            double fluidHeight,
-            ProceduralStream<Double> shoreSlopes
-    ) {
-        if (region.getShoreMinimumWidth() <= 0) {
-            double minimum = region.getShoreHeightMin();
-            double maximum = region.getShoreHeightMax();
-            double lowestTop = fluidHeight + shoreHeightAt(minimum, maximum, SHORE_NOISE_LOWEST);
-            double highestTop = fluidHeight + shoreHeightAt(minimum, maximum, SHORE_NOISE_HIGHEST);
-            if (height > Math.max(lowestTop, highestTop)) {
-                return true;
-            }
-            if (height <= Math.min(lowestTop, highestTop)) {
-                return false;
-            }
-        }
-        return height > shoreBandTop(height, region, x, z, fluidHeight, shoreSlopes);
-    }
-
-    private static double shoreHeightAt(double minimum, double maximum, double noise) {
-        return minimum == maximum ? minimum : IrisInterpolation.lerp(minimum, maximum, noise);
-    }
-
-    static IrisBiome resolveSurfaceBiome(
-            double height,
-            IrisBiome biome,
-            IrisRegion region,
-            double x,
-            double z,
-            double fluidHeight,
-            ProceduralStream<IrisBiome> landBiomes,
-            ProceduralStream<IrisBiome> seaBiomes,
-            ProceduralStream<IrisBiome> shoreBiomes,
-            ProceduralStream<Double> shoreSlopes
-    ) {
-        if (biome == null || region == null) {
-            return biome;
-        }
-
-        if (height >= fluidHeight - 1 && !biome.isShore()) {
-            if (!aboveShoreBand(height, region, x, z, fluidHeight, shoreSlopes)) {
-                return convertedOrKept(shoreBiomes.get(x, z), biome);
-            }
-            if (!biome.isLand()) {
-                return landBiomes.get(x, z);
-            }
-        } else if (!biome.isLand() && aboveShoreBand(height, region, x, z, fluidHeight, shoreSlopes)) {
-            return landBiomes.get(x, z);
-        }
-
-        if (height < fluidHeight && !biome.isAquatic()) {
-            return convertedOrKept(seaBiomes.get(x, z), biome);
-        }
-
-        if (height == fluidHeight && !biome.isShore()) {
-            return convertedOrKept(shoreBiomes.get(x, z), biome);
-        }
-
-        return biome;
-    }
-
-    // A null conversion comes from NO_BIOMES: the region lists no biomes of that type, so the column keeps its own.
-    private static IrisBiome convertedOrKept(IrisBiome converted, IrisBiome biome) {
-        return converted == null ? biome : converted;
     }
 
     private double interpolateGenerators(Engine engine, IrisInterpolator interpolator, int interpolatorIndex, IrisGenerator[] generators, double x, double z, long seed) {

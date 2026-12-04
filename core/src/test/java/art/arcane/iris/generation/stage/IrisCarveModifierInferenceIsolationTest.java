@@ -19,6 +19,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.junit.ClassRule;
 import org.junit.Test;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -92,9 +93,11 @@ public class IrisCarveModifierInferenceIsolationTest {
         ProceduralStream<IrisBiome> landStream = mock(ProceduralStream.class);
         doReturn(fallback).when(landStream).get(anyDouble(), anyDouble());
         IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        Field landBiomeStream = IrisComplex.class.getDeclaredField("landBiomeStream");
-        landBiomeStream.setAccessible(true);
-        landBiomeStream.set(complex, landStream);
+        Field surfaceBiomeResolver = IrisComplex.class.getDeclaredField("surfaceBiomeResolver");
+        surfaceBiomeResolver.setAccessible(true);
+        Constructor<?> resolver = surfaceBiomeResolver.getType().getDeclaredConstructors()[0];
+        resolver.setAccessible(true);
+        surfaceBiomeResolver.set(complex, resolver.newInstance(landStream, null, null, null));
         IrisRegion region = mock(IrisRegion.class);
         doReturn(0D).when(region).getShoreHeight(anyDouble(), anyDouble());
         Method fixBiomeType = IrisComplex.class.getDeclaredMethod(

@@ -175,8 +175,7 @@ public final class DimensionTerrainContext implements DataProvider {
 
         Map<IrisInterpolator, Set<IrisGenerator>> generators = new HashMap<>();
         Set<IrisBiome> allBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
-        Map<IrisBiome, BiomeChildSelector.ChildSelectionPlan> childSelectionPlans =
-                Collections.synchronizedMap(new IdentityHashMap<>());
+        BiomeChildSelector childSelector = new BiomeChildSelector(dimensionRuntime, IrisBiome.childStyleSeed(rng, 123), dataProvider);
         KList<IrisRegion> preparedRegions = new KList<>();
         if (focusRegion != null) {
             preparedRegions.add(focusRegion);
@@ -281,8 +280,7 @@ public final class DimensionTerrainContext implements DataProvider {
                                     ? stream.get(x, z)
                                     : inferredStreams.get(InferredType.LAND).get(x, z);
                         })
-                        .convertAware2D((biome, x, z) -> implode(
-                                biome, x, z, rng, dimensionRuntime, dataProvider, childSelectionPlans, 3))
+                        .convertAware2D((biome, x, z) -> implode(childSelector, biome, x, z))
                 : ProceduralStream.of(
                         (x, z) -> focusBiome,
                         Interpolated.of(value -> 0D, value -> focusBiome)
@@ -361,7 +359,8 @@ public final class DimensionTerrainContext implements DataProvider {
             return mappedTerrainHeight(imageMapRuntime, proceduralHeight, x, z);
         }, Interpolated.DOUBLE), cachePrefix + "ImageMappedHeightStream", engine, cacheSize);
         // heightStream is cached and never resolves the surface biome, so the shore band can read its slope.
-        ProceduralStream<Double> shoreSlopeStream = heightStream.slope(3);
+        SurfaceBiomeResolver surfaceBiomes = new SurfaceBiomeResolver(
+                landBiomeStream, seaBiomeStream, shoreBiomeStream, heightStream.slope(3));
         ProceduralStream<IrisBiome> finalBiomeStream = focusBiome == null
                 ? GenerationStreams.cache2D(heightStream.convertAware2D((height, x, z) -> {
                     IrisBiome mappedBiome = imageMapRuntime.sampleBiome(x, z);
@@ -369,21 +368,10 @@ public final class DimensionTerrainContext implements DataProvider {
                         return mappedBiome;
                     }
                     IrisBiome baseBiome = baseBiomeStream.get(x, z);
-                    IrisBiome resolvedBiome = IrisComplex.resolveSurfaceBiome(
-                            height,
-                            baseBiome,
-                            regionStream.get(x, z),
-                            x,
-                            z,
-                            fluidHeight,
-                            landBiomeStream,
-                            seaBiomeStream,
-                            shoreBiomeStream,
-                            shoreSlopeStream
-                    );
+                    IrisBiome resolvedBiome = surfaceBiomes.resolve(height, baseBiome, regionStream.get(x, z), x, z, fluidHeight);
                     return resolvedBiome == baseBiome
                             ? baseBiome
-                            : implode(resolvedBiome, x, z, rng, dimensionRuntime, dataProvider, childSelectionPlans, 3);
+                            : implode(childSelector, resolvedBiome, x, z);
                 }), cachePrefix + "ImageMappedFinalBiomeStream", engine, cacheSize)
                 : GenerationStreams.cache2D(ProceduralStream.of(
                         (x, z) -> focusBiome,
@@ -603,53 +591,8 @@ public final class DimensionTerrainContext implements DataProvider {
         return region == null || region.isCompatExcluded() ? null : region;
     }
 
-    private static IrisBiome implode(
-            IrisBiome biome,
-            double x,
-            double z,
-            RNG rng,
-            PackRuntime runtime,
-            DataProvider dataProvider,
-            Map<IrisBiome, BiomeChildSelector.ChildSelectionPlan> childSelectionPlans,
-            int remainingDepth
-    ) {
-        if (biome == null || remainingDepth < 0 || biome.getChildren().isEmpty()) {
-            return biome;
-        }
-
-        BiomeChildSelector.ChildSelectionPlan selectionPlan = childSelectionPlans.get(biome);
-        if (selectionPlan == null) {
-            synchronized (childSelectionPlans) {
-                selectionPlan = childSelectionPlans.get(biome);
-                if (selectionPlan == null) {
-                    KList<IrisBiome> options = new KList<>();
-                    for (IrisBiome child : biome.getRealChildren(dataProvider)) {
-                        if (child != null) {
-                            options.add(child);
-                        }
-                    }
-                    options.add(biome);
-                    selectionPlan = BiomeChildSelector.ChildSelectionPlan.create(options);
-                    childSelectionPlans.put(biome, selectionPlan);
-                }
-            }
-        }
-
-        IrisBiome selected = selectionPlan.select(
-                biome.getChildrenGenerator(runtime, rng, 123, biome.getChildShrinkFactor()), x, z);
-        if (selected == null) {
-            return biome;
-        }
-        return implode(
-                selected.withInferredType(biome.getInferredType()),
-                x,
-                z,
-                rng,
-                runtime,
-                dataProvider,
-                childSelectionPlans,
-                remainingDepth - 1
-        );
+    private static IrisBiome implode(BiomeChildSelector childSelector, IrisBiome biome, double x, double z) {
+        return biome == null ? null : childSelector.implode(biome, x, z);
     }
 
     public double getNormalTerrainHeight(double x, double z) {

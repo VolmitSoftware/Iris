@@ -4,7 +4,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class TransientWorldCleanupSupport {
@@ -93,6 +92,6 @@ public final class TransientWorldCleanupSupport {
             return null;
         }
 
-        return normalized.toLowerCase(Locale.ROOT).equals(normalized) ? normalized : normalized;
+        return normalized;
     }
 }

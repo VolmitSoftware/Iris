@@ -638,7 +638,7 @@ public enum C {
     }
 
     public static C randomColor() {
-        return COLORS[(int) (Math.random() * (COLORS.length - 1))];
+        return COLORS[(int) (Math.random() * COLORS.length)];
     }
 
     /**

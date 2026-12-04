@@ -58,6 +58,18 @@ final class ModdedGeneratorLevels {
         return level;
     }
 
+    /** A query may wait for the level to bind only off the server thread, which is the thread that binds it. */
+    static void requireAwaitableBind(NativeModdedServer server, String dimensionKey, String operation) {
+        if (server == null) {
+            throw new IllegalStateException("Iris generator '" + dimensionKey + "' cannot answer "
+                    + operation + " without an active server");
+        }
+        if (server.isServerThread()) {
+            throw new IllegalStateException("Iris generator '" + dimensionKey + "' cannot answer "
+                    + operation + " on the server thread before its NativeWorld is bound");
+        }
+    }
+
     static void requireGeneratorLevel(NativeWorld level, String levelKey, String dimensionKey, Predicate<NativeWorld> represents) {
         if (!levelKey.equals(level.name())) {
             throw new IllegalStateException("Iris generator '" + dimensionKey + "' resolved level '"

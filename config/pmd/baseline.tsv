@@ -371,8 +371,6 @@ CyclomaticComplexity	art.arcane.iris.localization.IrisLanguage	IrisLanguage#tran
 CyclomaticComplexity	art.arcane.iris.localization.IrisLanguageGuide	IrisLanguageGuide#replaceHeader(String, String, String)	19
 AvoidCatchingThrowable	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#bindEngine	1
 AvoidCatchingThrowable	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#repointAndBind	1
-CyclomaticComplexity	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#IrisModdedChunkGenerator	237
-CyclomaticComplexity	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#bindEngine(NativeWorld)	16
 AvoidCatchingThrowable	art.arcane.iris.modded.MainWorldService	MainWorldService#reconcileEarly	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedBlockBreakHandler	ModdedBlockBreakHandler#evaluateSafely	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionInjection	ModdedDimensionInjection#complete	2

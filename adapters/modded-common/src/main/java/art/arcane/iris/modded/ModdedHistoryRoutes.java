@@ -29,6 +29,18 @@ final class ModdedHistoryRoutes {
     private ModdedHistoryRoutes() {
     }
 
+    /** Only a transient studio engine may generate outside generation history; any other engine in that mode is refused. */
+    static boolean allowsBypass(ModdedGenerationMode generationMode, Engine current) {
+        if (generationMode != ModdedGenerationMode.TRANSIENT_STUDIO) {
+            return false;
+        }
+        if (current instanceof IrisEngine irisEngine && irisEngine.isStudio()) {
+            return true;
+        }
+        throw new IllegalStateException("Only an explicitly transient Iris Studio engine may bypass "
+                + "generation-history routing.");
+    }
+
     static GenerationHistoryRuntimeRouter requireRouter(Engine current, String operation) {
         if (!(current instanceof IrisEngine irisEngine)) {
             throw new IllegalStateException("Iris " + operation + " requires an IrisEngine runtime.");

@@ -21,6 +21,8 @@ package art.arcane.iris.modded;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 
+import java.util.function.Function;
+
 /** Turns failures from modded chunk stages and data queries into the exceptions Minecraft sees. */
 final class ModdedGenerationFailures {
     private ModdedGenerationFailures() {
@@ -39,12 +41,17 @@ final class ModdedGenerationFailures {
         if (failure instanceof GenerationSessionException) {
             return new IllegalStateException("Iris " + operation + " query could not acquire its engine runtime.", failure);
         }
-        if (failure instanceof RuntimeException runtime) {
-            return runtime;
+        return unchecked(failure, checked -> new IllegalStateException("Iris " + operation + " query failed.", checked));
+    }
+
+    /** Errors are thrown from here, unchecked failures come back as they are, and checked ones are wrapped. */
+    static RuntimeException unchecked(Throwable failure, Function<Throwable, RuntimeException> wrapChecked) {
+        if (failure instanceof RuntimeException runtimeFailure) {
+            return runtimeFailure;
         }
         if (failure instanceof Error error) {
             throw error;
         }
-        return new IllegalStateException("Iris " + operation + " query failed.", failure);
+        return wrapChecked.apply(failure);
     }
 }

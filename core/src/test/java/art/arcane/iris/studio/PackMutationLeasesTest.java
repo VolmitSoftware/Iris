@@ -7,7 +7,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-public class StudioSVCPackDownloadContractTest {
+public class PackMutationLeasesTest {
     @Test
     public void stackedDownloadUsesLocalizedBusyMessage() {
         LifecycleOperationCoordinator.ActiveOperation download = new LifecycleOperationCoordinator.ActiveOperation(
@@ -25,11 +25,11 @@ public class StudioSVCPackDownloadContractTest {
 
         assertEquals(
                 IrisLanguage.plain(PackDownloadMessages.IN_PROGRESS),
-                StudioSVC.packMutationBusyMessage(download)
+                PackMutationLeases.busyMessage(download)
         );
         assertEquals(
                 "Iris pack changes are busy with world_create for 'iris_world'. Try again when it completes.",
-                StudioSVC.packMutationBusyMessage(worldCreation)
+                PackMutationLeases.busyMessage(worldCreation)
         );
     }
 }

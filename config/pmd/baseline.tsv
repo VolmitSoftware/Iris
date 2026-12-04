@@ -719,22 +719,7 @@ NcssCount	art.arcane.iris.structure.placement.StructureAssembler	StructureAssemb
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#addCenterAnchor	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#anchorsInColumn	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#centerAnchorsInColumn	1
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#createFrom	1
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#createProject	1
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#createStarterProject	1
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#destroyStudioWorld	2
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#executePackMutation	1
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#installIntoDirectory	2
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#onDisable	2
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#rollbackFailedPublication	1
-AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC#runPackMutation	2
 AvoidCatchingThrowable	art.arcane.iris.studio.StudioSVC	StudioSVC.StudioTransitionQueue#execute	1
-CyclomaticComplexity	art.arcane.iris.studio.StudioSVC	StudioSVC#StudioSVC	325
-CyclomaticComplexity	art.arcane.iris.studio.StudioSVC	StudioSVC#createProject(VolmitSender, String, String, File)	21
-CyclomaticComplexity	art.arcane.iris.studio.StudioSVC	StudioSVC#installIntoDirectory(VolmitSender, IrisDimension, File, boolean)	23
-NcssCount	art.arcane.iris.studio.StudioSVC	StudioSVC#createProject(VolmitSender, String, String, File)	66
-NcssCount	art.arcane.iris.studio.StudioSVC	StudioSVC#installIntoDirectory(VolmitSender, IrisDimension, File, boolean)	80
-UnusedPrivateField	art.arcane.iris.studio.StudioSVC	StudioSVC#counter	1
 ExcessiveParameterList	art.arcane.iris.studio.generation.JigsawStudioGenerator	JigsawStudioGenerator#JigsawStudioGenerator	1
 ExcessiveParameterList	art.arcane.iris.studio.generation.JigsawStudioGenerator	JigsawStudioGenerator#paintRectangle	1
 ExcessiveParameterList	art.arcane.iris.studio.generation.ObjectStudioGenerator	ObjectStudioGenerator#placeSlice	1

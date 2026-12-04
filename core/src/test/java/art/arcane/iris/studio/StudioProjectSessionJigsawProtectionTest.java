@@ -20,7 +20,7 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 import org.bukkit.entity.Player;
 
-import java.lang.reflect.Field;
+import java.io.File;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class StudioSVCJigsawProtectionTest {
+public class StudioProjectSessionJigsawProtectionTest {
     private static final UUID OWNER = UUID.fromString("33333333-3333-3333-3333-333333333333");
 
     private JigsawStudioService jigsawService;
@@ -59,14 +59,14 @@ public class StudioSVCJigsawProtectionTest {
     }
 
     @Test
-    public void directStudioCloseRequiresJigsawCloseAuthorization() throws ReflectiveOperationException {
+    public void directStudioCloseRequiresJigsawCloseAuthorization() {
         JigsawStudioActivation.Request request = activateOwnedStudio();
         IrisProject project = mock(IrisProject.class);
         when(project.getName()).thenReturn("overworld");
-        StudioSVC studio = new StudioSVC();
-        setActiveProject(studio, project);
+        StudioProjectSession session = new StudioProjectSession(File::new);
+        session.adopt(project);
 
-        CompletionException blocked = assertThrows(CompletionException.class, () -> studio.close().join());
+        CompletionException blocked = assertThrows(CompletionException.class, () -> session.close().join());
 
         assertTrue(blocked.getCause().getMessage().contains("owner-controlled"));
         verify(project, never()).close();
@@ -77,27 +77,27 @@ public class StudioSVCJigsawProtectionTest {
         StudioOpenCoordinator.StudioCloseResult closeResult = successfulClose();
         when(project.close()).thenReturn(CompletableFuture.completedFuture(closeResult));
 
-        assertEquals(closeResult, studio.close().join());
-        assertNull(studio.getActiveProject());
+        assertEquals(closeResult, session.close().join());
+        assertNull(session.activeProject());
         verify(project).close();
     }
 
     @Test
-    public void ordinaryStudioCloseBehaviorIsUnchanged() throws ReflectiveOperationException {
+    public void ordinaryStudioCloseBehaviorIsUnchanged() {
         IrisProject project = mock(IrisProject.class);
         when(project.getName()).thenReturn("ordinary");
         StudioOpenCoordinator.StudioCloseResult closeResult = successfulClose();
         when(project.close()).thenReturn(CompletableFuture.completedFuture(closeResult));
-        StudioSVC studio = new StudioSVC();
-        setActiveProject(studio, project);
+        StudioProjectSession session = new StudioProjectSession(File::new);
+        session.adopt(project);
 
-        assertEquals(closeResult, studio.close().join());
-        assertNull(studio.getActiveProject());
+        assertEquals(closeResult, session.close().join());
+        assertNull(session.activeProject());
         verify(project).close();
     }
 
     @Test
-    public void ownerCanReplaceJigsawStudioThroughOrdinaryStudioOpen() throws ReflectiveOperationException {
+    public void ownerCanReplaceJigsawStudioThroughOrdinaryStudioOpen() {
         activateOwnedStudio();
         IrisProject project = mock(IrisProject.class);
         when(project.getName()).thenReturn("overworld");
@@ -108,11 +108,11 @@ public class StudioSVCJigsawProtectionTest {
         VolmitSender sender = mock(VolmitSender.class);
         when(sender.isPlayer()).thenReturn(true);
         when(sender.player()).thenReturn(player);
-        StudioSVC studio = new StudioSVC();
-        setActiveProject(studio, project);
+        StudioProjectSession session = new StudioProjectSession(File::new);
+        session.adopt(project);
 
-        assertEquals(closeResult, studio.closeActiveProjectForReplacement(sender).join());
-        assertNull(studio.getActiveProject());
+        assertEquals(closeResult, session.closeForReplacement(sender).join());
+        assertNull(session.activeProject());
         verify(project).close();
     }
 
@@ -137,12 +137,5 @@ public class StudioSVCJigsawProtectionTest {
 
     private static StudioOpenCoordinator.StudioCloseResult successfulClose() {
         return new StudioOpenCoordinator.StudioCloseResult(null, true, true, false, null);
-    }
-
-    private static void setActiveProject(StudioSVC studio, IrisProject project)
-            throws ReflectiveOperationException {
-        Field field = StudioSVC.class.getDeclaredField("activeProject");
-        field.setAccessible(true);
-        field.set(studio, project);
     }
 }

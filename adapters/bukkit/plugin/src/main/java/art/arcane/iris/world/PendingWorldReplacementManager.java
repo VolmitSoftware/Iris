@@ -50,7 +50,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -117,7 +116,7 @@ public final class PendingWorldReplacementManager implements Listener {
                 requestedName,
                 IrisWorldStorage.levelRoot().getName()
         );
-        ExactWorldSlotPathPolicy.resolve(IrisWorldStorage.levelRoot().toPath(), toWorldSlotKey(worldKey));
+        ExactWorldSlotPathPolicy.resolve(IrisWorldStorage.levelRoot().toPath(), ReplacementSlotRules.toWorldSlotKey(worldKey));
         return worldKey;
     }
 
@@ -129,7 +128,7 @@ public final class PendingWorldReplacementManager implements Listener {
     ) throws IOException {
         VolmitSender requiredSender = Objects.requireNonNull(sender, "sender");
         NamespacedKey requiredWorldKey = Objects.requireNonNull(worldKey, "worldKey");
-        WorldSlotKey requiredWorldSlotKey = toWorldSlotKey(requiredWorldKey);
+        WorldSlotKey requiredWorldSlotKey = ReplacementSlotRules.toWorldSlotKey(requiredWorldKey);
         IrisDimension requiredDimension = Objects.requireNonNull(dimension, "dimension");
         OptionalLong seedSelection = requestedSeed == null
                 ? OptionalLong.empty()
@@ -152,8 +151,8 @@ public final class PendingWorldReplacementManager implements Listener {
                     throw new IOException("A replacement is already pending for " + requiredWorldKey + ".");
                 }
                 ExactWorldSlotPathPolicy.Target target = resolveTarget(requiredWorldSlotKey);
-                requireCompatibleEnvironment(target.slotKind(), requiredDimension.getEnvironment());
-                requireVanillaSlotEnabled(target.slotKind());
+                ReplacementSlotRules.requireCompatibleEnvironment(target.slotKind(), requiredDimension.getEnvironment());
+                VanillaSlotAvailability.requireEnabled(target.slotKind());
                 UUID transactionId = UUID.randomUUID();
                 ReplacementPaths paths = WorldReplacementFilesystem.paths(target, transactionId);
                 WorldReplacementFilesystem.requireExistingTarget(paths);
@@ -191,7 +190,7 @@ public final class PendingWorldReplacementManager implements Listener {
                         throw new IOException("Iris could not stage the dimension pack.");
                     }
                     IrisDimension installed = publication.dimension();
-                    requireCompatibleEnvironment(target.slotKind(), installed.getEnvironment());
+                    ReplacementSlotRules.requireCompatibleEnvironment(target.slotKind(), installed.getEnvironment());
                     if (target.slotKind() == SlotKind.VANILLA_OVERWORLD) {
                         progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PLAYERS);
                         WorldReplacementEntryGuard.stage(target.levelRoot(), paths.stage(), transactionId);
@@ -390,7 +389,7 @@ public final class PendingWorldReplacementManager implements Listener {
     private void prepareLoadedOverworldEntry() {
         World world;
         try {
-            world = WorldIdentity.resolve(toNamespacedKey(OVERWORLD_KEY)).orElse(null);
+            world = WorldIdentity.resolve(ReplacementSlotRules.toNamespacedKey(OVERWORLD_KEY)).orElse(null);
         } catch (Throwable failure) {
             failOverworldEntryPreparation(failure);
             return;
@@ -404,7 +403,7 @@ public final class PendingWorldReplacementManager implements Listener {
         WorldReplacementEntryGuard.Entry guard = overworldEntryGuard;
         if (guard == null
                 || guard.transactionId().equals(overworldEntryAwaitingVerification)
-                || !OVERWORLD_KEY.equals(toWorldSlotKey(WorldIdentity.key(world)))) {
+                || !OVERWORLD_KEY.equals(ReplacementSlotRules.toWorldSlotKey(WorldIdentity.key(world)))) {
             return;
         }
         CompletableFuture<Location> targetFuture;
@@ -604,7 +603,7 @@ public final class PendingWorldReplacementManager implements Listener {
     public void onWorldLoad(WorldLoadEvent event) {
         WorldSlotKey worldKey;
         try {
-            worldKey = toWorldSlotKey(WorldIdentity.key(event.getWorld()));
+            worldKey = ReplacementSlotRules.toWorldSlotKey(WorldIdentity.key(event.getWorld()));
         } catch (Exception failure) {
             Iris.reportError("Failed to capture a loaded world identity for replacement verification.", failure);
             return;
@@ -767,7 +766,7 @@ public final class PendingWorldReplacementManager implements Listener {
     private void captureLoadedPublishedWorldOnGlobal(Transaction transaction) {
         World world;
         try {
-            world = WorldIdentity.resolve(toNamespacedKey(transaction.worldKey())).orElse(null);
+            world = WorldIdentity.resolve(ReplacementSlotRules.toNamespacedKey(transaction.worldKey())).orElse(null);
         } catch (Throwable failure) {
             dispatchRuntimeCaptureFailure(transaction, failure);
             return;
@@ -778,7 +777,7 @@ public final class PendingWorldReplacementManager implements Listener {
         }
         PublishedWorldRuntimeState runtimeState;
         try {
-            runtimeState = capturePublishedWorldRuntime(world);
+            runtimeState = PublishedWorldRuntimeState.capture(world);
         } catch (Throwable failure) {
             dispatchRuntimeCaptureFailure(transaction, failure);
             return;
@@ -821,34 +820,10 @@ public final class PendingWorldReplacementManager implements Listener {
         }
     }
 
-    static PublishedWorldRuntimeState capturePublishedWorldRuntime(World world) {
-        World requiredWorld = Objects.requireNonNull(world, "world");
-        WorldSlotKey worldKey = toWorldSlotKey(WorldIdentity.key(requiredWorld));
-        boolean irisWorld = IrisToolbelt.isIrisWorld(requiredWorld);
-        long seed = requiredWorld.getSeed();
-        World.Environment bukkitEnvironment = requiredWorld.getEnvironment();
-        PlatformChunkGenerator generator = irisWorld ? IrisToolbelt.access(requiredWorld) : null;
-        String dimension = null;
-        IrisEnvironment dimensionEnvironment = null;
-        if (generator != null) {
-            IrisDimension runtimeDimension = generator.getTarget().getDimension();
-            dimension = runtimeDimension.getLoadKey();
-            dimensionEnvironment = runtimeDimension.getEnvironment();
-        }
-        return new PublishedWorldRuntimeState(
-                worldKey,
-                irisWorld,
-                seed,
-                bukkitEnvironment,
-                dimension,
-                dimensionEnvironment
-        );
-    }
-
     private void verifyPublishedWorld(PublishedWorldRuntimeState runtimeState, Transaction transaction) {
         try {
             ExactWorldSlotPathPolicy.Target target = resolveTransactionTarget(transaction);
-            validatePublishedWorldRuntime(runtimeState, transaction, target.slotKind());
+            PublishedWorldRuntimeState.validate(runtimeState, transaction, target.slotKind());
             ReplacementPaths paths = WorldReplacementFilesystem.paths(target, transaction.id());
             String fingerprint = WorldReplacementFilesystem.fingerprintPack(
                     IrisWorldStorage.requireActiveGenerationPackRoot(
@@ -883,35 +858,6 @@ public final class PendingWorldReplacementManager implements Listener {
                     + " was verified, but its cleanup journal could not be advanced."
                     + " The retained backup was not removed.", failure);
         }
-    }
-
-    static void validatePublishedWorldRuntime(
-            PublishedWorldRuntimeState runtimeState,
-            Transaction transaction,
-            SlotKind slotKind
-    ) throws IOException {
-        PublishedWorldRuntimeState requiredRuntimeState = Objects.requireNonNull(runtimeState, "runtimeState");
-        Transaction requiredTransaction = Objects.requireNonNull(transaction, "transaction");
-        SlotKind requiredSlotKind = Objects.requireNonNull(slotKind, "slotKind");
-        if (!requiredTransaction.worldKey().equals(requiredRuntimeState.worldKey())) {
-            throw new IOException("Loaded world identity does not match the replacement journal.");
-        }
-        if (!requiredRuntimeState.irisWorld()) {
-            throw new IOException("The replaced world did not load with an Iris generator.");
-        }
-        if (requiredRuntimeState.seed() != requiredTransaction.seed()) {
-            throw new IOException("The replaced world loaded with an unexpected seed.");
-        }
-        World.Environment expectedEnvironment = expectedEnvironment(requiredTransaction.worldKey());
-        if (expectedEnvironment != null && requiredRuntimeState.bukkitEnvironment() != expectedEnvironment) {
-            throw new IOException("The replaced world loaded with an unexpected environment.");
-        }
-        if (requiredRuntimeState.dimension() == null
-                || requiredRuntimeState.dimensionEnvironment() == null
-                || !requiredTransaction.dimension().equals(requiredRuntimeState.dimension())) {
-            throw new IOException("The replaced world loaded an unexpected Iris dimension.");
-        }
-        requireCompatibleEnvironment(requiredSlotKind, requiredRuntimeState.dimensionEnvironment());
     }
 
     private synchronized void finishRuntimeVerification(UUID transactionId) {
@@ -1034,7 +980,7 @@ public final class PendingWorldReplacementManager implements Listener {
     }
 
     private Transaction findTransaction(NamespacedKey worldKey) throws IOException {
-        return findTransaction(toWorldSlotKey(worldKey));
+        return findTransaction(ReplacementSlotRules.toWorldSlotKey(worldKey));
     }
 
     private Transaction findTransaction(WorldSlotKey worldKey) throws IOException {
@@ -1120,97 +1066,9 @@ public final class PendingWorldReplacementManager implements Listener {
         }
     }
 
-    static void requireCompatibleEnvironment(SlotKind slotKind, IrisEnvironment environment) {
-        IrisEnvironment expected = switch (slotKind) {
-            case VANILLA_OVERWORLD -> IrisEnvironment.NORMAL;
-            case VANILLA_NETHER -> IrisEnvironment.NETHER;
-            case VANILLA_END -> IrisEnvironment.THE_END;
-            case IRIS_MANAGED -> null;
-        };
-        if (expected != null && environment != expected) {
-            throw new IllegalArgumentException("The " + slotKind.name().toLowerCase(Locale.ENGLISH)
-                    + " slot requires a pack environment of " + expected.name() + ".");
-        }
-    }
-
-    /**
-     * Captures vanilla-slot availability on the main thread at startup so staging never blocks
-     * on a main-thread hop while holding the manager monitor. The context is stable for the
-     * process lifetime because slot replacements only commit across a restart.
-     */
+    /** Captures vanilla-slot availability on the main thread at startup so staging never blocks on a main-thread hop. */
     public void captureVanillaLevelContext() {
-        try {
-            vanillaLevelContext = new VanillaLevelContext(
-                    Iris.instance.getServer().getAllowNether(),
-                    Iris.instance.getServer().getAllowEnd()
-            );
-        } catch (Exception failure) {
-            Iris.reportError("Could not capture vanilla-slot availability at startup;"
-                    + " world replacement staging will resolve it on demand.", failure);
-        }
-    }
-
-    private static void requireVanillaSlotEnabled(SlotKind slotKind) throws IOException {
-        if (slotKind != SlotKind.VANILLA_NETHER && slotKind != SlotKind.VANILLA_END) {
-            return;
-        }
-        VanillaLevelContext context = vanillaLevelContext;
-        if (context == null) {
-            context = resolveVanillaLevelContext();
-            vanillaLevelContext = context;
-        }
-        requireVanillaSlotEnabled(slotKind, context.allowNether(), context.allowEnd());
-    }
-
-    static void requireVanillaSlotEnabled(SlotKind slotKind, boolean allowNether, boolean allowEnd)
-            throws IOException {
-        if (slotKind == SlotKind.VANILLA_NETHER && !allowNether) {
-            throw new IOException("allow-nether must be true before the vanilla Nether can be replaced.");
-        }
-        if (slotKind == SlotKind.VANILLA_END && !allowEnd) {
-            throw new IOException("Bukkit allow-end must be true before the vanilla End can be replaced.");
-        }
-    }
-
-    private static VanillaLevelContext resolveVanillaLevelContext() throws IOException {
-        CompletableFuture<VanillaLevelContext> contextFuture = Scheduler.sfut(() -> new VanillaLevelContext(
-                Iris.instance.getServer().getAllowNether(),
-                Iris.instance.getServer().getAllowEnd()
-        ));
-        if (contextFuture == null) {
-            throw new IOException("Could not schedule vanilla-slot availability resolution.");
-        }
-        try {
-            return contextFuture.get(30L, TimeUnit.SECONDS);
-        } catch (InterruptedException failure) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Vanilla-slot availability resolution was interrupted.", failure);
-        } catch (ExecutionException | TimeoutException failure) {
-            throw new IOException("Could not resolve vanilla-slot availability.", failure);
-        }
-    }
-
-    private static World.Environment expectedEnvironment(WorldSlotKey worldKey) {
-        if (WorldSlotKey.minecraft("overworld").equals(worldKey)) {
-            return World.Environment.NORMAL;
-        }
-        if (WorldSlotKey.minecraft("the_nether").equals(worldKey)) {
-            return World.Environment.NETHER;
-        }
-        if (WorldSlotKey.minecraft("the_end").equals(worldKey)) {
-            return World.Environment.THE_END;
-        }
-        return null;
-    }
-
-    private static WorldSlotKey toWorldSlotKey(NamespacedKey worldKey) {
-        NamespacedKey requiredWorldKey = Objects.requireNonNull(worldKey, "worldKey");
-        return new WorldSlotKey(requiredWorldKey.getNamespace(), requiredWorldKey.getKey());
-    }
-
-    private static NamespacedKey toNamespacedKey(WorldSlotKey worldKey) {
-        WorldSlotKey requiredWorldKey = Objects.requireNonNull(worldKey, "worldKey");
-        return new NamespacedKey(requiredWorldKey.namespace(), requiredWorldKey.key());
+        VanillaSlotAvailability.capture();
     }
 
     private static String detail(Throwable failure) {
@@ -1231,11 +1089,6 @@ public final class PendingWorldReplacementManager implements Listener {
             Objects.requireNonNull(worldName, "worldName");
             Objects.requireNonNull(dimension, "dimension");
         }
-    }
-
-    private static volatile VanillaLevelContext vanillaLevelContext;
-
-    private record VanillaLevelContext(boolean allowNether, boolean allowEnd) {
     }
 
     record ReplacementEntryRedirect(
@@ -1282,17 +1135,4 @@ public final class PendingWorldReplacementManager implements Listener {
         }
     }
 
-    record PublishedWorldRuntimeState(
-            WorldSlotKey worldKey,
-            boolean irisWorld,
-            long seed,
-            World.Environment bukkitEnvironment,
-            String dimension,
-            IrisEnvironment dimensionEnvironment
-    ) {
-        PublishedWorldRuntimeState {
-            Objects.requireNonNull(worldKey, "worldKey");
-            Objects.requireNonNull(bukkitEnvironment, "bukkitEnvironment");
-        }
-    }
 }

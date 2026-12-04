@@ -592,10 +592,9 @@ ExcessiveParameterList	art.arcane.iris.probe.CaveFluidProbe	CaveFluidProbe#chunk
 AvoidCatchingThrowable	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#count(Survey, Area)	32
 NcssCount	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#count(Survey, Area)	105
+CyclomaticComplexity	art.arcane.iris.probe.CaveStiltBlocks	CaveStiltBlocks#classify(String)	17
+CyclomaticComplexity	art.arcane.iris.probe.CaveStiltBlocks	CaveStiltBlocks#color(String)	20
 AvoidCatchingThrowable	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#main	1
-CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#CaveStiltProbe	252
-CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#classify(String)	17
-CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#color(String)	20
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#noteLine(String[], String, int, int, int, Map<String, AtomicLong>, int)	28
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanChunk(Engine, GeneratedChunk, List<Run>, Map<Long, ColumnHash[]>, Map<String, Instance>, Map<String, AtomicLong>)	22
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanColumn(Engine, String[], String[], int, int, int, int, int, List<Run>, Map<String, AtomicLong>)	16

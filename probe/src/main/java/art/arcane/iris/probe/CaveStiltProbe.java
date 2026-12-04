@@ -7,17 +7,12 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterSlice;
 
-import javax.imageio.ImageIO;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -53,9 +48,6 @@ public final class CaveStiltProbe {
     private static final int STEM_RUN = 6;
     private static final int FLORA_RUN = 3;
     private static final int ROCK_RUN = 6;
-    private static final int SHEET_HALF = 20;
-    private static final int SHEET_UP = 22;
-    private static final int SHEET_SCALE = 8;
     private static final byte MASK_OBJECT = 1;
     private static final List<String> DRY_SAMPLES = Collections.synchronizedList(new ArrayList<>());
     private static final List<String> FLOATER_SAMPLES = Collections.synchronizedList(new ArrayList<>());
@@ -84,7 +76,7 @@ public final class CaveStiltProbe {
         System.exit(code);
     }
 
-    private record Run(int x, int z, int bottom, int top, String block, String kind, int exposed, int lonely, String biome, String source, String object) {
+    record Run(int x, int z, int bottom, int top, String block, String kind, int exposed, int lonely, String biome, String source, String object) {
         int length() {
             return top - bottom + 1;
         }
@@ -145,12 +137,12 @@ public final class CaveStiltProbe {
             writeColumns(new File(out, "columns-" + seed + ".bin"), columns);
             summarize(seed, runs, instances, cellCounts, chunksBox.count());
             writeInstances(new File(out, "objects-" + seed + ".tsv"), instances);
-            renderSamples(engine, runs, new File(out, "img"), seed, images);
+            CaveStiltRenders.renderSamples(engine, runs, new File(out, "img"), seed, images);
             return reports.size();
         }
     }
 
-    private static long columnKey(int x, int z) {
+    static long columnKey(int x, int z) {
         return ((long) x << 32) | (z & 0xffffffffL);
     }
 
@@ -171,7 +163,7 @@ public final class CaveStiltProbe {
         String[] markers = new String[16 * 16 * height];
         try {
             mantle.iterate(HydrologyCaveCell.class, (lx, y, lz, cell) -> {
-                if (cell != null && cell.action() == HydrologyCaveAction.DRY_AIR && y < height && !isOpen(names[index(lx, y, lz)])) {
+                if (cell != null && cell.action() == HydrologyCaveAction.DRY_AIR && y < height && !CaveStiltBlocks.isOpen(names[index(lx, y, lz)])) {
                     cellCounts.computeIfAbsent("dry-grotto-cell-solid " + names[index(lx, y, lz)], ignored -> new AtomicLong()).incrementAndGet();
                     if (DRY_SAMPLES.size() < 12) {
                         DRY_SAMPLES.add(names[index(lx, y, lz)] + " " + ((chunk.chunkX() << 4) + lx) + "," + y + "," + ((chunk.chunkZ() << 4) + lz));
@@ -229,7 +221,7 @@ public final class CaveStiltProbe {
     }
 
     private static void noteInstance(Map<String, Instance> instances, String marker, String[] names, String[] markers, int lx, int y, int lz, int x, int z, int height) {
-        if (y + 1 < height && !marker.equals(markers[index(lx, y + 1, lz)]) && !isOpen(names[index(lx, y + 1, lz)])) {
+        if (y + 1 < height && !marker.equals(markers[index(lx, y + 1, lz)]) && !CaveStiltBlocks.isOpen(names[index(lx, y + 1, lz)])) {
             Instance top = instances.computeIfAbsent(marker, ignored -> new Instance());
             synchronized (top) {
                 top.touchingUp++;
@@ -244,40 +236,20 @@ public final class CaveStiltProbe {
             Instance trunk = instances.computeIfAbsent(marker, ignored -> new Instance());
             synchronized (trunk) {
                 trunk.trunkBottoms++;
-                if (!isOpen(below)) {
+                if (!CaveStiltBlocks.isOpen(below)) {
                     trunk.trunkSupported++;
                 }
             }
         }
         Instance instance = instances.computeIfAbsent(marker, ignored -> new Instance());
         synchronized (instance) {
-            int kind = isOpen(below) ? 0 : 1;
-            instance.cells.put((long) y << 42 | (columnKey(x, z) & 0x3ffffffffffL), new int[]{y, kind, classify(names[index(lx, y, lz)]).equals("other") ? 1 : 0});
+            int kind = CaveStiltBlocks.isOpen(below) ? 0 : 1;
+            instance.cells.put((long) y << 42 | (columnKey(x, z) & 0x3ffffffffffL), new int[]{y, kind, CaveStiltBlocks.classify(names[index(lx, y, lz)]).equals("other") ? 1 : 0});
         }
     }
 
     private static int index(int lx, int y, int lz) {
         return y << 8 | lx << 4 | lz;
-    }
-
-    private static boolean isOpen(String name) {
-        return name.endsWith(":air") || name.endsWith("cave_air") || name.endsWith(":water") || name.endsWith(":lava");
-    }
-
-    static String classify(String name) {
-        String plain = name.substring(name.indexOf(':') + 1);
-        if (plain.endsWith("_ore") || plain.equals("ancient_debris")) {
-            return "ore";
-        }
-        if (plain.equals("mushroom_stem") || plain.endsWith("_mushroom_block") || plain.endsWith("_stem") || plain.endsWith("_hyphae")
-                || plain.endsWith("_wart_block") || plain.equals("shroomlight")) {
-            return "stem";
-        }
-        if (plain.endsWith("_log") || plain.endsWith("_wood") || plain.endsWith("_leaves") || plain.equals("hay_block") || plain.endsWith("_mushroom")
-                || plain.contains("fungus") || plain.equals("moss_block") || plain.endsWith("_roots")) {
-            return "flora";
-        }
-        return "other";
     }
 
     private static void scanColumn(Engine engine, String[] names, String[] markers, int lx, int lz, int x, int z, int top, List<Run> runs,
@@ -289,8 +261,8 @@ public final class CaveStiltProbe {
             while (end + 1 < top && names[index(lx, end + 1, lz)].equals(name)) {
                 end++;
             }
-            if (!isOpen(name)) {
-                String kind = classify(name);
+            if (!CaveStiltBlocks.isOpen(name)) {
+                String kind = CaveStiltBlocks.classify(name);
                 int minimum = switch (kind) {
                     case "ore" -> ORE_RUN;
                     case "stem" -> STEM_RUN;
@@ -326,8 +298,8 @@ public final class CaveStiltProbe {
     }
 
     private static boolean exposedCell(String[] names, int lx, int y, int lz) {
-        return (lx > 0 && isOpen(names[index(lx - 1, y, lz)])) || (lx < 15 && isOpen(names[index(lx + 1, y, lz)]))
-                || (lz > 0 && isOpen(names[index(lx, y, lz - 1)])) || (lz < 15 && isOpen(names[index(lx, y, lz + 1)]));
+        return (lx > 0 && CaveStiltBlocks.isOpen(names[index(lx - 1, y, lz)])) || (lx < 15 && CaveStiltBlocks.isOpen(names[index(lx + 1, y, lz)]))
+                || (lz > 0 && CaveStiltBlocks.isOpen(names[index(lx, y, lz - 1)])) || (lz < 15 && CaveStiltBlocks.isOpen(names[index(lx, y, lz + 1)]));
     }
 
     private static boolean lonelyCell(String[] names, String name, int lx, int y, int lz) {
@@ -341,13 +313,13 @@ public final class CaveStiltProbe {
             for (int lz = 1; lz < 15; lz++) {
                 for (int y = 1; y < height - 1; y++) {
                     String name = names[index(lx, y, lz)];
-                    if (isOpen(name) || !(classify(name).equals("ore") || name.endsWith("packed_ice"))) {
+                    if (CaveStiltBlocks.isOpen(name) || !(CaveStiltBlocks.classify(name).equals("ore") || name.endsWith("packed_ice"))) {
                         continue;
                     }
-                    int open = (isOpen(names[index(lx - 1, y, lz)]) ? 1 : 0) + (isOpen(names[index(lx + 1, y, lz)]) ? 1 : 0)
-                            + (isOpen(names[index(lx, y, lz - 1)]) ? 1 : 0) + (isOpen(names[index(lx, y, lz + 1)]) ? 1 : 0)
-                            + (isOpen(names[index(lx, y - 1, lz)]) ? 1 : 0) + (isOpen(names[index(lx, y + 1, lz)]) ? 1 : 0);
-                    if (classify(name).equals("ore")) {
+                    int open = (CaveStiltBlocks.isOpen(names[index(lx - 1, y, lz)]) ? 1 : 0) + (CaveStiltBlocks.isOpen(names[index(lx + 1, y, lz)]) ? 1 : 0)
+                            + (CaveStiltBlocks.isOpen(names[index(lx, y, lz - 1)]) ? 1 : 0) + (CaveStiltBlocks.isOpen(names[index(lx, y, lz + 1)]) ? 1 : 0)
+                            + (CaveStiltBlocks.isOpen(names[index(lx, y - 1, lz)]) ? 1 : 0) + (CaveStiltBlocks.isOpen(names[index(lx, y + 1, lz)]) ? 1 : 0);
+                    if (CaveStiltBlocks.classify(name).equals("ore")) {
                         noteLine(names, name, lx, y, lz, counts, height);
                     }
                     if (open >= 5) {
@@ -408,7 +380,7 @@ public final class CaveStiltProbe {
     private static long sheet(File pack, String dimension, long seed, int x, int y, int z, File file) throws Exception {
         try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(pack, dimension, LOG);
              RealPackProbeSupport.EngineSession session = workspace.openEngine(seed, false, "sheet")) {
-            render(session.engine(), new Run(x, z, y, y, "column", "other", 0, 0, "", "", ""), file);
+            CaveStiltRenders.render(session.engine(), new Run(x, z, y, y, "column", "other", 0, 0, "", "", ""), file);
         }
         return 0L;
     }
@@ -458,13 +430,13 @@ public final class CaveStiltProbe {
                     if (entry.getValue().isOccluding()) {
                         lowest = Math.min(lowest, entry.getKey().getBlockY());
                     }
-                    if (classify(IrisProceduralBlocks.materialKey(entry.getValue())).equals("ore")) {
+                    if (CaveStiltBlocks.classify(IrisProceduralBlocks.materialKey(entry.getValue())).equals("ore")) {
                         ores++;
                     }
                 }
                 int bottom = 0;
                 for (Map.Entry<IrisBlockVector, NativeBlockState> entry : object.getBlocks()) {
-                    if (entry.getKey().getBlockY() == lowest && classify(IrisProceduralBlocks.materialKey(entry.getValue())).equals("ore")) {
+                    if (entry.getKey().getBlockY() == lowest && CaveStiltBlocks.classify(IrisProceduralBlocks.materialKey(entry.getValue())).equals("ore")) {
                         bottom++;
                     }
                 }
@@ -725,99 +697,5 @@ public final class CaveStiltProbe {
             }
         }
         return digest;
-    }
-
-    private static void renderSamples(Engine engine, List<Run> runs, File out, long seed, int images) throws Exception {
-        if (images <= 0) {
-            return;
-        }
-        out.mkdirs();
-        Map<String, Integer> taken = new HashMap<>();
-        List<Run> ranked = new ArrayList<>();
-        for (Run run : runs) {
-            if (!run.kind().equals("other") && !run.source().equals("natural")) {
-                ranked.add(run);
-            }
-        }
-        for (Run run : runs) {
-            if (run.kind().equals("ore") && run.length() >= 4) {
-                ranked.add(run);
-            }
-        }
-        ranked.sort(Comparator.comparingInt(Run::length).reversed());
-        int written = 0;
-        for (Run run : ranked) {
-            String key = run.source() + "/" + run.block();
-            if (taken.merge(key, 1, Integer::sum) > 2 || written >= images) {
-                continue;
-            }
-            render(engine, run, new File(out, seed + "-" + run.source() + "-" + run.block().replace(':', '_') + "-" + run.x() + "_" + run.bottom() + "_" + run.z() + ".png"));
-            written++;
-        }
-    }
-
-    private static void render(Engine engine, Run run, File file) throws Exception {
-        int y0 = Math.max(0, run.bottom() - 10);
-        int y1 = y0 + SHEET_UP * 2;
-        int wide = SHEET_HALF * 2 + 1;
-        int high = y1 - y0 + 1;
-        Map<Long, RealPackProbeSupport.GeneratedChunk> chunks = new HashMap<>();
-        BufferedImage image = new BufferedImage((wide * 2 + 2) * SHEET_SCALE, high * SHEET_SCALE + 60, BufferedImage.TYPE_INT_RGB);
-        Graphics2D graphics = image.createGraphics();
-        graphics.setColor(new Color(0x101014));
-        graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
-        for (int view = 0; view < 2; view++) {
-            for (int across = -SHEET_HALF; across <= SHEET_HALF; across++) {
-                for (int y = y0; y <= y1; y++) {
-                    int x = view == 0 ? run.x() + across : run.x();
-                    int z = view == 0 ? run.z() : run.z() + across;
-                    String name = name(engine, chunks, x, y, z);
-                    graphics.setColor(new Color(color(name)));
-                    int px = (across + SHEET_HALF + view * (wide + 2)) * SHEET_SCALE;
-                    int py = (y1 - y) * SHEET_SCALE;
-                    graphics.fillRect(px, py, SHEET_SCALE, SHEET_SCALE);
-                    if (across == 0 && y >= run.bottom() && y <= run.top()) {
-                        graphics.setColor(Color.WHITE);
-                        graphics.drawRect(px, py, SHEET_SCALE - 1, SHEET_SCALE - 1);
-                    }
-                }
-            }
-        }
-        graphics.setColor(Color.WHITE);
-        graphics.drawString(run.block() + " x" + run.length() + " at " + run.x() + "," + run.bottom() + ".." + run.top() + "," + run.z() + " " + run.source() + " " + run.object(), 6, high * SHEET_SCALE + 18);
-        graphics.drawString("biome " + run.biome() + "  left: x-y slice, right: z-y slice", 6, high * SHEET_SCALE + 38);
-        graphics.dispose();
-        ImageIO.write(image, "png", file);
-    }
-
-    private static String name(Engine engine, Map<Long, RealPackProbeSupport.GeneratedChunk> chunks, int x, int y, int z) {
-        long key = columnKey(x >> 4, z >> 4);
-        RealPackProbeSupport.GeneratedChunk chunk = chunks.computeIfAbsent(key, ignored -> RealPackProbeSupport.generateChunk(engine, x >> 4, z >> 4));
-        if (y >= chunk.height()) {
-            return "minecraft:air";
-        }
-        NativeBlockState state = chunk.blocks().get(x & 15, y, z & 15);
-        return state == null ? "minecraft:air" : IrisProceduralBlocks.materialKey(state);
-    }
-
-    private static int color(String name) {
-        if (isOpen(name)) {
-            return name.endsWith(":water") ? 0x2f62c8 : name.endsWith(":lava") ? 0xe0600f : 0x16161c;
-        }
-        String plain = name.substring(name.indexOf(':') + 1);
-        if (plain.endsWith("_ore")) {
-            return 0xf0d020;
-        }
-        return switch (plain) {
-            case "mushroom_stem" -> 0xe8e0c8;
-            case "red_mushroom_block" -> 0xc02020;
-            case "brown_mushroom_block" -> 0x8a6a48;
-            case "stone", "deepslate", "andesite", "tuff", "diorite", "granite" -> 0x60606a;
-            case "dirt", "coarse_dirt", "podzol", "grass_block", "mycelium", "moss_block" -> 0x5a7040;
-            default -> {
-                int hash = plain.hashCode();
-                yield 0x404040 | (hash & 0x7f7f7f);
-            }
-        };
     }
 }

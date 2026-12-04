@@ -121,9 +121,12 @@ public class IrisEngineBiomeEnvironmentAsyncTest {
         private final SavedBiomeRuntime biomes = mock(SavedBiomeRuntime.class);
 
         private Fixture() throws Exception {
-            Field field = IrisEngine.class.getDeclaredField("generationHistoryRuntimeRouter");
+            GenerationHistoryAttachment history = new GenerationHistoryAttachment();
+            history.attach(router, ignored -> {
+            });
+            Field field = IrisEngine.class.getDeclaredField("generationHistory");
             field.setAccessible(true);
-            field.set(engine, router);
+            field.set(engine, history);
             when(router.biomes()).thenReturn(biomes);
             when(engine.getWorld()).thenReturn(IrisWorld.builder().name("test").minHeight(-64).maxHeight(320).build());
             doCallRealMethod().when(engine).getBiomeEnvironmentAsync(anyInt(), anyInt(), anyInt());

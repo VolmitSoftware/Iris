@@ -14,7 +14,6 @@ import org.mockito.MockedStatic;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -28,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -41,9 +41,9 @@ public class EngineHotloaderRecoveryTest {
 
         fixture.failPromotion();
 
-        assertEquals(IrisEngine.LifecycleState.RUNNING, fixture.engine.lifecycleState);
-        assertSame(fixture.previousRuntime, fixture.engine.runtime);
-        assertFalse(fixture.closing.get());
+        assertEquals(EngineLifecycle.State.RUNNING, fixture.lifecycle.state());
+        assertSame(fixture.previousRuntime, fixture.runtimes.active());
+        assertFalse(fixture.lifecycle.isClosing());
         try (GenerationSessionLease lease = new BukkitGenerationPolicy(fixture.engine, null)
                 .acquireLease("bukkit_nms_build_surface")) {
             assertNotEquals(previousSession, lease.sessionId());
@@ -58,8 +58,8 @@ public class EngineHotloaderRecoveryTest {
 
         fixture.failPromotion();
 
-        assertEquals(IrisEngine.LifecycleState.FAILED, fixture.engine.lifecycleState);
-        assertTrue(fixture.closing.get());
+        assertEquals(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
+        assertTrue(fixture.lifecycle.isClosing());
         assertThrows(IllegalStateException.class, () -> new BukkitGenerationPolicy(fixture.engine, null)
                 .acquireLease("bukkit_nms_build_surface"));
     }
@@ -72,8 +72,8 @@ public class EngineHotloaderRecoveryTest {
 
         fixture.failPromotion();
 
-        assertEquals(IrisEngine.LifecycleState.FAILED, fixture.engine.lifecycleState);
-        assertTrue(fixture.closing.get());
+        assertEquals(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
+        assertTrue(fixture.lifecycle.isClosing());
         assertSame(historyFailure, fixture.failure.getSuppressed()[0]);
     }
 
@@ -87,8 +87,9 @@ public class EngineHotloaderRecoveryTest {
         private final IrisEngine engine = mock(IrisEngine.class);
         private final EngineRuntime previousRuntime = mock(EngineRuntime.class);
         private final GenerationSessionManager sessions = new GenerationSessionManager(true);
-        private final AtomicBoolean closing = new AtomicBoolean();
         private final EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
+        private final EngineLifecycle lifecycle = new EngineLifecycle(sessions, background);
+        private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
         private final GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         private final GenerationHistory history = mock(GenerationHistory.class);
         private final GenerationManifest previousManifest = mock(GenerationManifest.class);
@@ -98,14 +99,17 @@ public class EngineHotloaderRecoveryTest {
         private final IOException failure = new IOException("Unable to capture terrain boundary");
 
         private RecoveryFixture(long currentActivationId) throws Exception {
-            setField(engine, "lifecycleLock", new Object());
+            setField(engine, "lifecycle", lifecycle);
+            setField(engine, "runtimes", runtimes);
+            setField(engine, "nativeStructures", new EngineNativeStructures(false));
+            setField(engine, "engineDataStore", mock(EngineDataStore.class));
             setField(engine, "backgroundTasks", background);
             setField(engine, "runtimeBuilder", new EngineRuntimeBuilder(engine));
-            engine.runtime = previousRuntime;
-            engine.lifecycleState = IrisEngine.LifecycleState.RUNNING;
+            runtimes.replaceActive(previousRuntime);
+            lifecycle.resume();
+            clearInvocations(background);
             when(engine.isStudio()).thenReturn(true);
-            when(engine.isClosing()).thenAnswer(invocation -> closing.get());
-            when(engine.getClosing()).thenReturn(closing);
+            when(engine.isClosing()).thenAnswer(invocation -> lifecycle.isClosing());
             when(engine.getGenerationSessions()).thenReturn(sessions);
             when(engine.acquireGenerationLease(anyString())).thenAnswer(invocation ->
                     sessions.acquireForEngine(engine, invocation.getArgument(0, String.class)));
@@ -126,7 +130,7 @@ public class EngineHotloaderRecoveryTest {
             when(stagedManifest.activeActivation()).thenReturn(currentActivation);
             when(history.manifest()).thenReturn(previousManifest, stagedManifest);
             doAnswer(invocation -> {
-                closing.set(true);
+                lifecycle.suspendAdmission();
                 sessions.sealAndAwait(invocation.getArgument(0, String.class), 1000L);
                 return null;
             }).when(engine).sealForTransition(anyString(), anyBoolean());

@@ -1,5 +1,7 @@
 package art.arcane.iris.world.history;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
@@ -444,7 +446,7 @@ public final class GenerationSemanticCaptureTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    public void unsealedPoiQueryUsesMantleWithWorldHorizontalCoordinates() {
+    public void unsealedPoiQueryUsesMantleWithWorldHorizontalCoordinates() throws ReflectiveOperationException {
         IrisEngine engine = mock(IrisEngine.class);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         GenerationHistory history = mock(GenerationHistory.class);
@@ -463,6 +465,7 @@ public final class GenerationSemanticCaptureTest {
             return null;
         }).when(mantle).iterateChunk(eq(-2), eq(3), eq(MatterStructurePOI.class), any());
         doCallRealMethod().when(engine).getPOIsAt(anyInt(), anyInt());
+        withoutAttachedHistoryRouter(engine);
 
         assertEquals(Set.of(new ChunkGenerationSemantics.PointOfInterest("buried_treasure", new ChunkGenerationSemantics.BlockPosition(-30, 70, 51))), engine.getPOIsAt(-2, 3));
     }
@@ -684,5 +687,13 @@ public final class GenerationSemanticCaptureTest {
                 return raster.waterHead((int) Math.floor(x) & 15, (int) Math.floor(z) & 15);
             }));
         }
+    }
+
+    private static void withoutAttachedHistoryRouter(IrisEngine engine) throws ReflectiveOperationException {
+        Field field = IrisEngine.class.getDeclaredField("generationHistory");
+        field.setAccessible(true);
+        Constructor<?> attachment = field.getType().getDeclaredConstructor();
+        attachment.setAccessible(true);
+        field.set(engine, attachment.newInstance());
     }
 }

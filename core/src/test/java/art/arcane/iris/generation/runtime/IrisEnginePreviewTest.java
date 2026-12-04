@@ -32,9 +32,12 @@ public class IrisEnginePreviewTest {
         GenerationSessionLease lease = mock(GenerationSessionLease.class);
         BiomeEnvironment environment = new BiomeEnvironment(1L, mock(IrisBiome.class), mock(IrisRegion.class),
                 mock(IrisDimension.class), mock(IrisData.class));
-        Field field = IrisEngine.class.getDeclaredField("generationHistoryRuntimeRouter");
+        GenerationHistoryAttachment history = new GenerationHistoryAttachment();
+        history.attach(router, ignored -> {
+        });
+        Field field = IrisEngine.class.getDeclaredField("generationHistory");
         field.setAccessible(true);
-        field.set(engine, router);
+        field.set(engine, history);
         when(engine.acquireGenerationLease("pregen_preview")).thenReturn(lease);
         when(router.biomes()).thenReturn(biomes);
         when(biomes.readSurfaceBiome(eq(-24), eq(40), any())).thenAnswer(invocation -> {

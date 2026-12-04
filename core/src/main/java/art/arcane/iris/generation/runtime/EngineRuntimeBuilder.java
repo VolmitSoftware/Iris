@@ -21,7 +21,6 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.runtime.GenerationRuntime.BiomeMaxes;
-import art.arcane.iris.generation.runtime.IrisEngine.LifecycleState;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
@@ -57,12 +56,12 @@ final class EngineRuntimeBuilder {
         this.engine = engine;
     }
 
-    EngineRuntime buildRuntime(PreparedHydrologyCacheIdentity cacheIdentity) {
+    EngineRuntime buildInitialRuntime(InitialRuntime initialRuntime, PreparedHydrologyCacheIdentity cacheIdentity) {
         return buildRuntime(
                 engine.getTarget(),
-                engine.getInitialMantleStorageDirectory(),
-                engine.getInitialKernelVersion(),
-                engine.getInitialTransitionPlan(),
+                initialRuntime.mantleStorageDirectory(),
+                initialRuntime.kernelVersion(),
+                initialRuntime.transitionPlan(),
                 null,
                 cacheIdentity);
     }
@@ -225,25 +224,16 @@ final class EngineRuntimeBuilder {
                 engine.shutdownSequence.retainUnpublishedRuntime(next);
                 retirementFailure = EngineShutdownSequence.appendFailure(retirementFailure, cleanupFailure);
             }
-            engine.lifecycleState = LifecycleState.FAILED;
+            engine.lifecycle.fail();
             throw new IllegalStateException("Failed to retire the previous Iris engine runtime.", retirementFailure);
         }
-        if (engine.runtime == previous) {
-            engine.runtime = null;
-        }
 
-        engine.runtime = next;
-        engine.publishedTarget = next.generation().target();
-        engine.getGenerationSessions().activateNextSession();
-        engine.lifecycleState = LifecycleState.RUNNING;
-        engine.getClosing().set(false);
-        engine.backgroundTasks.openBackgroundTaskAdmission();
+        engine.runtimes.publish(next);
+        engine.lifecycle.resume();
         try {
             next.worldManager().start();
         } catch (Throwable e) {
-            engine.getClosing().set(true);
-            engine.backgroundTasks.closeBackgroundTaskAdmission();
-            engine.lifecycleState = LifecycleState.FAILED;
+            engine.lifecycle.halt();
             Throwable cleanupFailure = null;
             try {
                 engine.getGenerationSessions().sealAndAwait(
@@ -258,9 +248,7 @@ final class EngineRuntimeBuilder {
                 cleanupFailure = engine.shutdownSequence.closeRuntime(next, null);
             }
             if (cleanupFailure == null) {
-                if (engine.runtime == next) {
-                    engine.runtime = null;
-                }
+                engine.runtimes.clearActiveIf(next);
             } else {
                 e.addSuppressed(cleanupFailure);
             }
@@ -302,11 +290,8 @@ final class EngineRuntimeBuilder {
             retirementFailure = EngineShutdownSequence.runCleanup(retirementFailure, effects::close);
             throw new IllegalStateException("Failed to retire Studio runtime services.", retirementFailure);
         }
-        engine.runtime = next;
-        engine.getGenerationSessions().activateNextSession();
-        engine.lifecycleState = LifecycleState.RUNNING;
-        engine.getClosing().set(false);
-        engine.backgroundTasks.openBackgroundTaskAdmission();
+        engine.runtimes.replaceActive(next);
+        engine.lifecycle.resume();
         scheduleRuntimeTasks(next);
     }
 
@@ -382,19 +367,12 @@ final class EngineRuntimeBuilder {
     }
 
     void restoreRuntimeAfterFailedTransition(EngineRuntime previous) {
-        engine.runtime = previous;
-        if (engine.getGenerationSessions().activeLeases() == 0) {
-            engine.getGenerationSessions().activateNextSession();
-            engine.lifecycleState = LifecycleState.RUNNING;
-            engine.getClosing().set(false);
-            engine.backgroundTasks.openBackgroundTaskAdmission();
-            return;
-        }
-        engine.lifecycleState = LifecycleState.FAILED;
+        engine.runtimes.replaceActive(previous);
+        engine.lifecycle.recoverFromFailedTransition();
     }
 
     EngineRuntime requireRuntime(String operation) {
-        EngineRuntime current = engine.runtime;
+        EngineRuntime current = engine.runtimes.active();
         if (current == null) {
             throw new IllegalStateException("Cannot " + operation + " without an active Iris runtime for "
                     + engine.getWorld().name() + ".");
@@ -411,6 +389,13 @@ final class EngineRuntimeBuilder {
             throw new IllegalArgumentException("Unsupported executable Iris generation kernel "
                     + version + ".", failure);
         }
+    }
+
+    record InitialRuntime(
+            Path mantleStorageDirectory,
+            GenerationKernelRegistry.Version kernelVersion,
+            TransitionGenerationPlan transitionPlan
+    ) {
     }
 
     static final class RuntimeAssembly {

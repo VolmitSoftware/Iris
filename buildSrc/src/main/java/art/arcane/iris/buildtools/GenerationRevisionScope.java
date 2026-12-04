@@ -22,7 +22,7 @@ public final class GenerationRevisionScope {
     );
     private static final List<String> OPERATIONAL_EXCLUSIONS = List.of(
             "core/src/main/java/art/arcane/iris/generation/runtime/EngineDiagnostics.java",
-            "core/src/main/java/art/arcane/iris/generation/runtime/EngineMetricsReport.java",
+            "core/src/main/java/art/arcane/iris/generation/runtime/EngineGenerationStats.java",
             "core/src/main/java/art/arcane/iris/world/IrisStartupValidation.java",
             "core/src/main/java/art/arcane/iris/world/safeguard/IrisSafeguard.java",
             "core/src/main/java/art/arcane/iris/world/safeguard/Mode.java",

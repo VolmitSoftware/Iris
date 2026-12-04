@@ -21,7 +21,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
@@ -60,7 +59,7 @@ public class EngineRuntimeBuilderStudioServiceTest {
                 fixture.builder.refreshStudioRuntimeServices();
             }
 
-            assertSame(fixture.replacement, fixture.engine.runtime.worldManager());
+            assertSame(fixture.replacement, fixture.runtimes.active().worldManager());
             assertEquals(List.of(fixture.replacement), fixture.registered);
             assertEquals(1, requests.get());
             assertFalse(teleport.isDone());
@@ -81,14 +80,14 @@ public class EngineRuntimeBuilderStudioServiceTest {
     public void failedReplacementStartKeepsThePreviousListenerRegistered() throws Exception {
         try (Fixture fixture = new Fixture()) {
             fixture.replacement.failRegistration = true;
-            EngineRuntime previous = fixture.engine.runtime;
+            EngineRuntime previous = fixture.runtimes.active();
             try (GenerationTransitionGate.Transition ignored = fixture.sessions.transitionGate().beginTransition(2_000L)) {
                 fixture.sessions.sealAndAwait("Studio generation cutover", 2_000L);
 
                 assertThrows(IllegalStateException.class, fixture.builder::refreshStudioRuntimeServices);
             }
 
-            assertSame(previous, fixture.engine.runtime);
+            assertSame(previous, fixture.runtimes.active());
             assertEquals(List.of(fixture.previous), fixture.registered);
             assertEquals(0, fixture.previous.closes);
             assertEquals(1, fixture.replacement.closes);
@@ -101,7 +100,7 @@ public class EngineRuntimeBuilderStudioServiceTest {
     private static final class Fixture implements AutoCloseable {
         private final IrisEngine engine = mock(IrisEngine.class);
         private final GenerationSessionManager sessions = new GenerationSessionManager(true);
-        private final AtomicBoolean closing = new AtomicBoolean(true);
+        private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
         private final List<TestWorldManager> registered = new CopyOnWriteArrayList<>();
         private final EngineEffects previousEffects = mock(EngineEffects.class);
         private final EngineEffects nextEffects = mock(EngineEffects.class);
@@ -117,19 +116,19 @@ public class EngineRuntimeBuilderStudioServiceTest {
             when(engine.getTarget()).thenReturn(target);
             when(target.getWorld()).thenReturn(irisWorld);
             when(engine.isStudio()).thenReturn(true);
-            when(engine.isClosing()).thenAnswer(invocation -> closing.get());
             when(engine.isShuttingDown()).thenCallRealMethod();
-            when(engine.getClosing()).thenReturn(closing);
             when(engine.getGenerationSessions()).thenReturn(sessions);
-            engine.lifecycleState = IrisEngine.LifecycleState.HOTLOADING;
             EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
             when(background.scheduleTrackedTask(any(Runnable.class))).thenReturn(true);
-            Field backgroundField = IrisEngine.class.getDeclaredField("backgroundTasks");
-            backgroundField.setAccessible(true);
-            backgroundField.set(engine, background);
+            EngineLifecycle lifecycle = new EngineLifecycle(sessions, background);
+            lifecycle.beginHotload();
+            when(engine.isClosing()).thenAnswer(invocation -> lifecycle.isClosing());
+            setField("backgroundTasks", background);
+            setField("lifecycle", lifecycle);
+            setField("runtimes", runtimes);
             previous = new TestWorldManager(engine, registered);
             replacement = new TestWorldManager(engine, registered);
-            engine.runtime = new EngineRuntime(mock(GenerationRuntime.class), previousEffects, previous);
+            runtimes.replaceActive(new EngineRuntime(mock(GenerationRuntime.class), previousEffects, previous));
             previous.start();
             builder = new EngineRuntimeBuilder(engine);
             EngineEffectsProvider effectsProvider = mock(EngineEffectsProvider.class);
@@ -139,6 +138,12 @@ public class EngineRuntimeBuilderStudioServiceTest {
             services = mockStatic(IrisServices.class);
             services.when(() -> IrisServices.get(EngineEffectsProvider.class)).thenReturn(effectsProvider);
             services.when(() -> IrisServices.get(EngineWorldManagerProvider.class)).thenReturn(managerProvider);
+        }
+
+        private void setField(String name, Object value) throws ReflectiveOperationException {
+            Field field = IrisEngine.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(engine, value);
         }
 
         private void teleportDuringRetirement(CompletableFuture<Boolean> teleport, AtomicInteger requests) {

@@ -34,11 +34,12 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * On-disk persistence for a single engine's {@link IrisEngineData}. Loads are double-checked against
- * the engine's volatile field and serialized on a dedicated lock, and every write goes through an
- * atomic temp-file move so a crash mid-save can never truncate the live engine data.
+ * On-disk persistence for a single engine: its {@link IrisEngineData} and the one prefetch save per runtime.
+ * Loads are double-checked against the cached data and serialized on a dedicated lock, and every write goes
+ * through an atomic temp-file move so a crash mid-save can never truncate the live engine data.
  */
 final class EngineDataStore {
     private static final String ENGINE_DATA_DIRECTORY = "iris/engine-data";
@@ -49,18 +50,20 @@ final class EngineDataStore {
      * directory going missing is a delete, whether or not the server has already put the world folder back.
      */
     private volatile boolean engineDataEstablished;
+    private volatile IrisEngineData engineData;
+    private final AtomicBoolean prefetchSaveStarted = new AtomicBoolean(false);
 
     EngineDataStore(IrisEngine engine) {
         this.engine = engine;
     }
 
     IrisEngineData getEngineData() {
-        IrisEngineData loaded = engine.engineData;
+        IrisEngineData loaded = engineData;
         if (loaded != null) {
             return loaded;
         }
         synchronized (engineDataLock) {
-            loaded = engine.engineData;
+            loaded = engineData;
             if (loaded != null) {
                 return loaded;
             }
@@ -96,7 +99,7 @@ final class EngineDataStore {
                     }
                 }
             }
-            engine.engineData = loaded;
+            engineData = loaded;
             return loaded;
         }
     }
@@ -141,6 +144,22 @@ final class EngineDataStore {
                 throw new IllegalStateException("Failed to save Iris engine data: " + f.getAbsolutePath(), e);
             }
         }
+    }
+
+    void savePrefetchOnce() {
+        if (!prefetchSaveStarted.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            engine.getData().savePrefetch(engine);
+        } catch (Throwable e) {
+            prefetchSaveStarted.set(false);
+            throw EngineShutdownSequence.propagate(e);
+        }
+    }
+
+    void allowPrefetchResave() {
+        prefetchSaveStarted.set(false);
     }
 
     void releaseEngineData() {

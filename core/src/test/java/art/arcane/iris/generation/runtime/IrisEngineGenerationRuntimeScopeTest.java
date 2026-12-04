@@ -15,7 +15,6 @@ import art.arcane.iris.testsupport.PlatformBinding;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
-import art.arcane.iris.structure.nativegen.NativeStructureVolumeMemo;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationAdmission;
@@ -39,8 +38,6 @@ import org.junit.Test;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,7 +49,6 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.IntConsumer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -228,7 +224,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, selected.runtime);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         when(router.biomes()).thenReturn(mock(SavedBiomeRuntime.class));
-        setField(engine, "generationHistoryRuntimeRouter", router);
+        engine.generationHistory.attach(router, history -> {
+        });
         doReturn(null).when(engine).getDimensionStackContext();
         doReturn(false).when(engine).answersFromNaturalTerrain(anyInt(), anyInt());
         doCallRealMethod().when(selected.complex).isNaturalTerrainContext();
@@ -272,7 +269,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         when(router.biomes()).thenReturn(mock(SavedBiomeRuntime.class));
-        setField(engine, "generationHistoryRuntimeRouter", router);
+        engine.generationHistory.attach(router, history -> {
+        });
         ProceduralStream<IrisBiome> caves = mock(ProceduralStream.class);
         IrisBiome cave = mock(IrisBiome.class);
         when(cave.getLoadKey()).thenReturn("cave");
@@ -306,7 +304,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
         when(router.biomes()).thenReturn(saved);
-        setField(engine, "generationHistoryRuntimeRouter", router);
+        engine.generationHistory.attach(router, history -> {
+        });
         doReturn(null).when(engine).getDimensionStackContext();
         doReturn(false).when(engine).answersFromNaturalTerrain(anyInt(), anyInt());
         ChunkContext context = mock(ChunkContext.class);
@@ -356,7 +355,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
         when(router.biomes()).thenReturn(saved);
-        setField(engine, "generationHistoryRuntimeRouter", router);
+        engine.generationHistory.attach(router, history -> {
+        });
         BiomeEnvironment environment = new BiomeEnvironment(4L, mock(IrisBiome.class),
                 mock(IrisRegion.class), mock(IrisDimension.class), mock(IrisData.class));
         when(saved.resolve(19, -64, -3, true)).thenReturn(Optional.of(environment));
@@ -574,7 +574,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         AtomicBoolean lifecycleLockHeld = new AtomicBoolean(true);
         engine.addGenerationRuntimeRetirementListener(runtimeId -> {
             retiredRuntime.set(runtimeId);
-            lifecycleLockHeld.set(Thread.holdsLock(engine.lifecycleLock));
+            lifecycleLockHeld.set(Thread.holdsLock(engine.lifecycle.lock()));
         });
         doAnswer(invocation -> {
             assertEquals(2, retiredRuntime.get());
@@ -682,9 +682,9 @@ public class IrisEngineGenerationRuntimeScopeTest {
         GenerationHistoryRuntimeRouter router = historyRouter(engine);
         engine.attachGenerationHistoryRuntimeRouter(router);
 
-        assertTrue(engine.beginShutdown());
-        engine.closeAttachedGenerationHistoryRuntimeRouter();
-        engine.closeAttachedGenerationHistoryRuntimeRouter();
+        assertTrue(engine.lifecycle.beginShutdown());
+        engine.generationHistory.closeAttached();
+        engine.generationHistory.closeAttached();
 
         verify(router).close();
     }
@@ -699,7 +699,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IllegalStateException failure = assertThrows(IllegalStateException.class, engine::hotloadComplex);
 
         assertTrue(failure.getMessage().contains("immutable Iris generation history"));
-        assertSame(active.runtime, engine.runtime.generation());
+        assertSame(active.runtime, engine.runtimes.active().generation());
         verify(active.complex, never()).close();
     }
 
@@ -726,7 +726,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         Thread reader = new Thread(read, "History router lookup");
 
         try {
-            synchronized (engine.generationHistoryRuntimeRouterLock) {
+            synchronized (engine.generationHistory) {
                 reader.start();
                 assertSame(router, read.get(5, TimeUnit.SECONDS).orElseThrow());
             }
@@ -749,7 +749,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         Thread reader = new Thread(read, "History coordinate read");
 
         try {
-            synchronized (engine.generationHistoryRuntimeRouterLock) {
+            synchronized (engine.generationHistory) {
                 reader.start();
                 assertSame(scope, read.get(5, TimeUnit.SECONDS));
             }
@@ -766,7 +766,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         ExecutorService reader = Executors.newSingleThreadExecutor();
         try {
-            synchronized (engine.generationHistoryRuntimeRouterLock) {
+            synchronized (engine.generationHistory) {
                 assertNull(reader.submit(() -> engine.openGenerationHistoryCoordinateScope(-17, 32))
                         .get(5, TimeUnit.SECONDS));
                 assertTrue(reader.submit(engine::getGenerationHistoryRuntimeRouter).get(5, TimeUnit.SECONDS).isEmpty());
@@ -786,7 +786,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         engine.detachGenerationHistoryRuntimeRouter(router);
         ExecutorService reader = Executors.newSingleThreadExecutor();
         try {
-            synchronized (engine.generationHistoryRuntimeRouterLock) {
+            synchronized (engine.generationHistory) {
                 ExecutionException failure = assertThrows(ExecutionException.class, () -> reader.submit(
                         () -> engine.openGenerationHistoryCoordinateScope(-17, 32)).get(5, TimeUnit.SECONDS));
                 assertTrue(failure.getCause() instanceof IllegalStateException);
@@ -806,7 +806,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         EngineShutdownSequence shutdownSequence = new EngineShutdownSequence(engine);
 
-        Throwable failure = shutdownSequence.closeRuntime(engine.runtime, active.mantle, null);
+        Throwable failure = shutdownSequence.closeRuntime(engine.runtimes.active(), active.mantle, null);
 
         assertNull(failure);
         verify(active.mantle, never()).saveAllNow();
@@ -840,8 +840,6 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisWorld activeWorld = active.target.getWorld();
         when(detached.target.getWorld()).thenReturn(activeWorld);
-        setField(engine, "closing", new AtomicBoolean(false));
-        engine.lifecycleState = IrisEngine.LifecycleState.RUNNING;
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -857,8 +855,6 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisWorld activeWorld = active.target.getWorld();
         when(detached.target.getWorld()).thenReturn(activeWorld);
-        setField(engine, "closing", new AtomicBoolean(false));
-        engine.lifecycleState = IrisEngine.LifecycleState.RUNNING;
         EngineRuntimeBuilder runtimeBuilder = mock(EngineRuntimeBuilder.class);
         setField(engine, "runtimeBuilder", runtimeBuilder);
         IllegalStateException failure = new IllegalStateException("build failed");
@@ -884,7 +880,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
         when(router.biomes()).thenReturn(saved);
-        setField(engine, "generationHistoryRuntimeRouter", router);
+        engine.generationHistory.attach(router, history -> {
+        });
         BiomeEnvironment environment = new BiomeEnvironment(4L, mock(IrisBiome.class),
                 mock(IrisRegion.class), mock(IrisDimension.class), mock(IrisData.class));
         when(saved.resolve(19, -44, -3, false)).thenReturn(Optional.of(environment));
@@ -912,7 +909,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
         when(router.biomes()).thenReturn(saved);
-        setField(engine, "generationHistoryRuntimeRouter", router);
+        engine.generationHistory.attach(router, history -> {
+        });
         SavedBiomeUnavailableException failure = new SavedBiomeUnavailableException("Missing historical biome", false);
         when(saved.resolve(19, 20, -3, false)).thenThrow(failure);
 
@@ -978,36 +976,25 @@ public class IrisEngineGenerationRuntimeScopeTest {
             EngineWorldManager worldManager
     ) throws Exception {
         IrisEngine engine = mock(IrisEngine.class, CALLS_REAL_METHODS);
-        setField(engine, "lifecycleLock", new Object());
-        setField(engine, "generationHistoryRuntimeRouterLock", new Object());
+        EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class));
+        lifecycle.resume();
+        setField(engine, "lifecycle", lifecycle);
         setField(engine, "threadState", new EngineThreadState());
-        Set<GenerationRuntime> detached = Collections.synchronizedSet(
-                Collections.newSetFromMap(new IdentityHashMap<GenerationRuntime, Boolean>()));
-        setField(engine, "detachedGenerationRuntimes", detached);
-        Set<GenerationRuntime> retiring = Collections.synchronizedSet(
-                Collections.newSetFromMap(new IdentityHashMap<GenerationRuntime, Boolean>()));
-        setField(engine, "retiringGenerationRuntimes", retiring);
-        setField(engine, "generationRuntimeRetirementListeners", new CopyOnWriteArraySet<IntConsumer>());
+        EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(generationRuntime.target());
+        runtimes.replaceActive(new EngineRuntime(generationRuntime, effects, worldManager));
+        setField(engine, "runtimes", runtimes);
+        setField(engine, "generationHistory", new GenerationHistoryAttachment());
         setField(engine, "shutdownSequence", new EngineShutdownSequence(engine));
         setField(engine, "hotloader", new EngineHotloader(engine));
-        setField(engine, "nativeStructureBootstrapBarrier", new NativeStructureBootstrapBarrier());
-        setField(engine, "nativeStructureVolumeMemo", new NativeStructureVolumeMemo());
-        setField(engine, "closing", new AtomicBoolean(false));
-        engine.lifecycleState = IrisEngine.LifecycleState.RUNNING;
-        engine.runtime = new EngineRuntime(generationRuntime, effects, worldManager);
-        engine.publishedTarget = generationRuntime.target();
+        setField(engine, "nativeStructures", new EngineNativeStructures(false));
         return engine;
     }
 
-    @SuppressWarnings("unchecked")
     private static IrisEngine.GenerationRuntimeBinding detachedBinding(
             IrisEngine engine,
             GenerationRuntime runtime
-    ) throws Exception {
-        Field field = IrisEngine.class.getDeclaredField("detachedGenerationRuntimes");
-        field.setAccessible(true);
-        Set<GenerationRuntime> detached = (Set<GenerationRuntime>) field.get(engine);
-        detached.add(runtime);
+    ) {
+        engine.runtimes.addDetached(runtime);
         return new IrisEngine.GenerationRuntimeBinding(engine, runtime);
     }
 

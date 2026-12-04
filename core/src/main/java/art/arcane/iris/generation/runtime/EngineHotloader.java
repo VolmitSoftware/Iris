@@ -23,7 +23,6 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
 import art.arcane.iris.generation.runtime.GenerationRuntime.BiomeMaxes;
 import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
-import art.arcane.iris.generation.runtime.IrisEngine.LifecycleState;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.StructureReachability;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -35,6 +34,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.IrisContext;
 
+import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 import static art.arcane.iris.generation.runtime.EngineShutdownSequence.runCleanup;
@@ -47,9 +47,26 @@ import static art.arcane.iris.generation.runtime.EngineShutdownSequence.runClean
 final class EngineHotloader {
     private final IrisEngine engine;
     private final Object studioTransitionLock = new Object();
+    private volatile Path studioSource;
+    private volatile boolean studioCutoverActive;
 
     EngineHotloader(IrisEngine engine) {
         this.engine = engine;
+    }
+
+    void configureStudioSource(Path source) {
+        if (studioSource != null && !studioSource.equals(source)) {
+            throw new IllegalStateException("The Studio authoring pack is already configured.");
+        }
+        studioSource = source;
+    }
+
+    Path studioSource() {
+        return studioSource;
+    }
+
+    boolean isStudioCutoverActive() {
+        return studioCutoverActive;
     }
 
     void hotload() {
@@ -62,13 +79,13 @@ final class EngineHotloader {
             hotloadSilently();
             return;
         }
-        engine.awaitNativeStructureBootstrap("complex hotload");
-        synchronized (engine.lifecycleLock) {
+        engine.nativeStructures.awaitBootstrap("complex hotload");
+        synchronized (engine.lifecycle.lock()) {
             engine.requireRunning("rebuild the biome complex");
             requireMutableGenerationRuntime("rebuild the biome complex");
-            engine.requireNativeStructureBootstrapComplete("complex hotload");
-            engine.lifecycleState = LifecycleState.HOTLOADING;
-            EngineRuntime previous = engine.runtime;
+            engine.nativeStructures.requireBootstrapComplete("complex hotload");
+            engine.lifecycle.beginHotload();
+            EngineRuntime previous = engine.runtimes.active();
             GenerationRuntime previousGeneration = previous.generation();
             RuntimeAssembly assembly = null;
             boolean published = false;
@@ -105,21 +122,16 @@ final class EngineHotloader {
                 }
                 Throwable retirementFailure = runCleanup(null, previousGeneration.complex()::close);
                 if (retirementFailure != null) {
-                    engine.lifecycleState = LifecycleState.FAILED;
+                    engine.lifecycle.fail();
                     throw new IllegalStateException("Failed to retire the previous Iris biome complex.", retirementFailure);
                 }
-                engine.runtime = next;
+                engine.runtimes.replaceActive(next);
                 published = true;
                 next.generation().complex().openHydrologyPlanStore();
-                engine.getGenerationSessions().activateNextSession();
-                engine.lifecycleState = LifecycleState.RUNNING;
-                engine.getClosing().set(false);
-                engine.backgroundTasks.openBackgroundTaskAdmission();
+                engine.lifecycle.resume();
             } catch (Throwable e) {
                 if (published) {
-                    engine.lifecycleState = LifecycleState.FAILED;
-                    engine.getClosing().set(true);
-                    engine.backgroundTasks.closeBackgroundTaskAdmission();
+                    engine.lifecycle.halt();
                 } else {
                     if (assembly != null && assembly.complex != previousGeneration.complex()) {
                         Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, null);
@@ -127,7 +139,7 @@ final class EngineHotloader {
                             e.addSuppressed(cleanupFailure);
                         }
                     }
-                    if (engine.lifecycleState != LifecycleState.FAILED) {
+                    if (!engine.lifecycle.hasFailed()) {
                         engine.runtimeBuilder.restoreRuntimeAfterFailedTransition(previous);
                     }
                 }
@@ -142,13 +154,13 @@ final class EngineHotloader {
             hotloadStudio(router);
             return;
         }
-        engine.awaitNativeStructureBootstrap("hotload");
-        synchronized (engine.lifecycleLock) {
+        engine.nativeStructures.awaitBootstrap("hotload");
+        synchronized (engine.lifecycle.lock()) {
             engine.requireRunning("hotload");
             requireMutableGenerationRuntime("hotload");
-            engine.requireNativeStructureBootstrapComplete("hotload");
-            engine.lifecycleState = LifecycleState.HOTLOADING;
-            EngineRuntime previousRuntime = engine.runtime;
+            engine.nativeStructures.requireBootstrapComplete("hotload");
+            engine.lifecycle.beginHotload();
+            EngineRuntime previousRuntime = engine.runtimes.active();
             IrisDimension previousDimension = engine.getDimension();
             IrisData previousData = engine.getData();
             IrisData replacementData = null;
@@ -175,7 +187,7 @@ final class EngineHotloader {
                     IrisLogging.error("Failed to completely release the previous Iris data runtime.");
                     IrisLogging.reportError(previousDataFailure);
                 }
-                engine.getPrefetchSaveStarted().set(false);
+                engine.engineDataStore.allowPrefetchResave();
                 engine.getEngineData().getStatistics().hotloaded();
                 if (engine.getWorld().hasPlatformWorld()) {
                     if (!engine.backgroundTasks.scheduleTrackedTask(() -> {
@@ -198,13 +210,13 @@ final class EngineHotloader {
                     }
                     IrisStructureLocator.invalidate(engine);
                     StructureReachability.invalidate(engine);
-                    if (engine.lifecycleState != LifecycleState.FAILED) {
+                    if (!engine.lifecycle.hasFailed()) {
                         Throwable rollbackFailure = runCleanup(null, engine.getMantle()::hotload);
                         if (rollbackFailure == null) {
                             engine.runtimeBuilder.restoreRuntimeAfterFailedTransition(previousRuntime);
                         } else {
-                            engine.runtime = previousRuntime;
-                            engine.lifecycleState = LifecycleState.FAILED;
+                            engine.runtimes.replaceActive(previousRuntime);
+                            engine.lifecycle.fail();
                             e.addSuppressed(rollbackFailure);
                         }
                     }
@@ -237,24 +249,24 @@ final class EngineHotloader {
                     return;
                 }
                 long preparedAt = System.nanoTime();
-                engine.awaitNativeStructureBootstrap("Studio generation cutover");
+                engine.nativeStructures.awaitBootstrap("Studio generation cutover");
                 engine.backgroundTasks.closeBackgroundTaskAdmission();
                 backgroundAdmissionClosed = true;
                 engine.backgroundTasks.drainBackgroundTasks("Studio generation cutover")
                         .requireComplete("Studio generation cutover");
                 cutover = router.beginStudioCutover(IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS);
-                synchronized (engine.lifecycleLock) {
+                synchronized (engine.lifecycle.lock()) {
                     engine.requireRunning("prepare the Studio pack cutover");
-                    previous = engine.runtime;
-                    engine.studioGenerationTransition = true;
-                    engine.lifecycleState = LifecycleState.HOTLOADING;
+                    previous = engine.runtimes.active();
+                    studioCutoverActive = true;
+                    engine.lifecycle.beginHotload();
                 }
                 engine.sealForTransition("Studio generation cutover", false);
                 long drainedAt = System.nanoTime();
                 IrisBoundarySignatureSampler.checkpoint(engine);
                 long checkpointedAt = System.nanoTime();
-                synchronized (engine.lifecycleLock) {
-                    if (engine.lifecycleState != LifecycleState.HOTLOADING || engine.runtime != previous) {
+                synchronized (engine.lifecycle.lock()) {
+                    if (!engine.lifecycle.isHotloading() || engine.runtimes.active() != previous) {
                         throw new IllegalStateException("Studio engine changed while its generation cutover was draining.");
                     }
                     engine.prepareRuntimeHotload();
@@ -267,14 +279,14 @@ final class EngineHotloader {
                 long stagedAt = System.nanoTime();
                 cutover.promotePending();
                 long promotedAt = System.nanoTime();
-                synchronized (engine.lifecycleLock) {
-                    if (engine.lifecycleState != LifecycleState.HOTLOADING) {
+                synchronized (engine.lifecycle.lock()) {
+                    if (!engine.lifecycle.isHotloading()) {
                         throw new IllegalStateException("Studio engine changed while its generation cutover was publishing.");
                     }
                     IrisStructureLocator.invalidate(engine);
                     StructureReachability.invalidate(engine);
                     engine.runtimeBuilder.refreshStudioRuntimeServices();
-                    engine.getPrefetchSaveStarted().set(false);
+                    engine.engineDataStore.allowPrefetchResave();
                     engine.getEngineData().getStatistics().hotloaded();
                     engine.getPlatformHooks().applyWorldBoundary(engine);
                 }
@@ -287,9 +299,8 @@ final class EngineHotloader {
                 broadcastStudioHotload(false, "");
             } catch (Throwable failure) {
                 if (previous != null) {
-                    synchronized (engine.lifecycleLock) {
-                        if (engine.lifecycleState == LifecycleState.HOTLOADING
-                                || engine.lifecycleState == LifecycleState.RUNNING) {
+                    synchronized (engine.lifecycle.lock()) {
+                        if (engine.lifecycle.isServing()) {
                             boolean activeGenerationUnchanged = false;
                             try {
                                 GenerationManifest currentManifest = router.history().manifest();
@@ -301,22 +312,19 @@ final class EngineHotloader {
                             if (activeGenerationUnchanged) {
                                 engine.runtimeBuilder.restoreRuntimeAfterFailedTransition(previous);
                             } else {
-                                engine.lifecycleState = LifecycleState.FAILED;
-                                engine.getClosing().set(true);
-                                engine.backgroundTasks.closeBackgroundTaskAdmission();
+                                engine.lifecycle.halt();
                             }
                         }
                     }
-                } else if (backgroundAdmissionClosed && engine.lifecycleState == LifecycleState.RUNNING
-                        && !engine.getClosing().get()) {
+                } else if (backgroundAdmissionClosed && engine.lifecycle.isRunning()) {
                     engine.backgroundTasks.openBackgroundTaskAdmission();
                 }
                 IrisLogging.reportError("Studio generation update failed for '" + engine.getWorld().name() + "'.", failure);
                 broadcastStudioHotload(true, failure.getClass().getSimpleName() + ": " + failure.getMessage());
                 throw EngineShutdownSequence.propagate(failure);
             } finally {
-                synchronized (engine.lifecycleLock) {
-                    engine.studioGenerationTransition = false;
+                synchronized (engine.lifecycle.lock()) {
+                    studioCutoverActive = false;
                 }
                 if (cutover != null) {
                     cutover.close();

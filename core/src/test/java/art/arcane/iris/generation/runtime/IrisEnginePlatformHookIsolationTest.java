@@ -50,7 +50,7 @@ public class IrisEnginePlatformHookIsolationTest {
         assertNoClassLinks(EngineBackgroundTasks.class, BUKKIT_ENGINE_CLASSES);
         assertNoClassLinks(EngineDataStore.class, BUKKIT_ENGINE_CLASSES);
         assertNoClassLinks(EngineHotloader.class, BUKKIT_ENGINE_CLASSES);
-        assertNoClassLinks(EngineMetricsReport.class, BUKKIT_ENGINE_CLASSES);
+        assertNoClassLinks(EngineGenerationStats.class, BUKKIT_ENGINE_CLASSES);
         assertNoClassLinks(EngineRuntimeBuilder.class, BUKKIT_ENGINE_CLASSES);
         assertNoClassLinks(EngineShutdownSequence.class, BUKKIT_ENGINE_CLASSES);
         assertNoClassLinks(EngineTickRegistry.class, BUKKIT_ENGINE_CLASSES);

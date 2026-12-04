@@ -32,16 +32,21 @@ public class EngineHotloaderRetirementTest {
     @Test
     public void studioPromotionDrainsHydrologyWorkersOutsideLifecycleLock() throws Exception {
         IrisEngine engine = mock(IrisEngine.class);
-        Object lifecycleLock = new Object();
-        setField(engine, "lifecycleLock", lifecycleLock);
         EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
         when(background.drainBackgroundTasks(anyString())).thenReturn(
                 new EngineBackgroundTasks.BackgroundTaskDrain(null, true));
+        EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class), background);
+        Object lifecycleLock = lifecycle.lock();
+        setField(engine, "lifecycle", lifecycle);
         setField(engine, "backgroundTasks", background);
         EngineRuntimeBuilder runtimeBuilder = mock(EngineRuntimeBuilder.class);
         setField(engine, "runtimeBuilder", runtimeBuilder);
-        engine.runtime = mock(EngineRuntime.class);
-        engine.lifecycleState = IrisEngine.LifecycleState.RUNNING;
+        EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
+        runtimes.replaceActive(mock(EngineRuntime.class));
+        setField(engine, "runtimes", runtimes);
+        setField(engine, "nativeStructures", new EngineNativeStructures(false));
+        setField(engine, "engineDataStore", mock(EngineDataStore.class));
+        lifecycle.resume();
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         GenerationHistory history = mock(GenerationHistory.class);
         when(router.history()).thenReturn(history);
@@ -53,7 +58,6 @@ public class EngineHotloaderRetirementTest {
         when(engine.getDimension()).thenReturn(mock(IrisDimension.class));
         when(engine.getEngineData()).thenReturn(mock(IrisEngineData.class, RETURNS_DEEP_STUBS));
         when(engine.getPlatformHooks()).thenReturn(mock(EnginePlatformHooks.class));
-        when(engine.getPrefetchSaveStarted()).thenReturn(new AtomicBoolean());
         GenerationHistoryRuntimeRouter.StudioCutover cutover = mock(
                 GenerationHistoryRuntimeRouter.StudioCutover.class);
         when(router.beginStudioCutover(anyLong())).thenReturn(cutover);

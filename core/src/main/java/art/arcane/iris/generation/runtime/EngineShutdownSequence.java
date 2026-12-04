@@ -25,7 +25,6 @@ import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDrain;
 import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
-import art.arcane.iris.generation.runtime.IrisEngine.LifecycleState;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.world.history.GenerationAdmission;
@@ -74,32 +73,26 @@ final class EngineShutdownSequence {
     }
 
     synchronized void close() {
-        if (!engine.beginShutdown()) {
+        if (!engine.lifecycle.beginShutdown()) {
             return;
         }
-        Throwable routerFailure = runCleanup(null, engine::drainNativeStructureBootstrap);
+        Throwable routerFailure = runCleanup(null, this::drainNativeStructureBootstrap);
         if (routerFailure == null) {
             routerFailure = stopWorldManager();
         }
         if (routerFailure == null) {
-            routerFailure = runCleanup(null, engine::closeAttachedGenerationHistoryRuntimeRouter);
+            routerFailure = runCleanup(null, engine.generationHistory::closeAttached);
         }
         if (routerFailure != null) {
-            synchronized (engine.lifecycleLock) {
-                engine.lifecycleState = LifecycleState.FAILED;
-            }
+            engine.lifecycle.fail();
             reportIncompleteClose(routerFailure);
             return;
         }
         Throwable failure;
-        synchronized (engine.lifecycleLock) {
-            if (engine.closed) {
-                return;
-            }
-            engine.lifecycleState = LifecycleState.CLOSING;
-            engine.getClosing().set(true);
+        if (!engine.lifecycle.beginShutdown()) {
+            return;
         }
-        engine.backgroundTasks.closeBackgroundTaskAdmission();
+        engine.lifecycle.suspendAdmission();
         EngineTickRegistry.unregisterTicking(engine);
         // Best-effort like every other step: a pregen join timeout must not escape the
         // shutdown before anything is saved or released. On failure, save what
@@ -107,9 +100,9 @@ final class EngineShutdownSequence {
         // may still hold the mantle, so the releases are skipped).
         Throwable pregenFailure = runCleanup(null, () -> engine.getPlatformHooks().shutdownPregenerator(engine));
         if (pregenFailure != null) {
-            engine.lifecycleState = LifecycleState.FAILED;
+            engine.lifecycle.fail();
             failure = pregenFailure;
-            failure = runCleanup(failure, engine::savePrefetchOnce);
+            failure = runCleanup(failure, engine.engineDataStore::savePrefetchOnce);
             failure = runCleanup(failure, engine::saveEngineData);
             failure = runCleanup(failure, () -> engine.getMantle().saveAllNow());
             reportIncompleteClose(failure);
@@ -137,7 +130,7 @@ final class EngineShutdownSequence {
             // A live lease may be mid-write, so the mantle must not be closed at it — but
             // dirty plates can still be flushed (saveAll is synchronized) so terrain since
             // the last periodic save is not lost. The close stays incomplete and retryable.
-            engine.lifecycleState = LifecycleState.FAILED;
+            engine.lifecycle.fail();
             failure = runCleanup(drainFailure, () -> engine.getMantle().saveAllNow());
             reportIncompleteClose(failure);
             return;
@@ -154,7 +147,7 @@ final class EngineShutdownSequence {
                     () -> NativeStructureOwnershipStore.close(engine));
             failure = appendFailure(failure, ownershipFailure);
             if (ownershipFailure == null) {
-                Throwable prefetchFailure = runCleanup(null, engine::savePrefetchOnce);
+                Throwable prefetchFailure = runCleanup(null, engine.engineDataStore::savePrefetchOnce);
                 Throwable engineDataFailure = runCleanup(null, engine::saveEngineData);
                 failure = appendFailure(failure, prefetchFailure);
                 failure = appendFailure(failure, engineDataFailure);
@@ -180,16 +173,21 @@ final class EngineShutdownSequence {
                 && preservationReleased) {
             failure = releaseGenerationAdmissions(failure);
             if (failure == null) {
-                synchronized (engine.lifecycleLock) {
-                    engine.closed = true;
-                    engine.lifecycleState = LifecycleState.CLOSED;
-                }
+                engine.lifecycle.markClosed();
                 failure = appendFailure(failure, runCleanup(null, this::releaseStructureRegistries));
                 IrisLogging.debug("Engine Fully Shutdown!");
             }
         }
         if (failure != null) {
             reportIncompleteClose(failure);
+        }
+    }
+
+    private void drainNativeStructureBootstrap() {
+        Throwable failure = engine.nativeStructures.awaitBootstrapForClose();
+        if (failure != null) {
+            IrisLogging.reportError("Native structure bootstrap failed for " + engine.getWorld().name()
+                    + "; its workers have stopped and engine cleanup will continue.", failure);
         }
     }
 
@@ -222,10 +220,8 @@ final class EngineShutdownSequence {
     }
 
     void cleanupFailedConstruction(Throwable original) {
-        engine.getClosing().set(true);
-        engine.backgroundTasks.closeBackgroundTaskAdmission();
+        engine.lifecycle.abandonConstruction();
         EngineTickRegistry.unregisterTicking(engine);
-        engine.lifecycleState = LifecycleState.FAILED;
         Throwable cleanupFailure = null;
         boolean sessionsDrained = true;
         try {
@@ -264,7 +260,7 @@ final class EngineShutdownSequence {
             if (runtimeReleased && targetReleased && engineDataReleased && preservationReleased) {
                 cleanupFailure = releaseGenerationAdmissions(cleanupFailure);
                 if (generationAdmissions.isEmpty()) {
-                    engine.closed = true;
+                    engine.lifecycle.markReleasedAfterFailedConstruction();
                     cleanupFailure = appendFailure(cleanupFailure, runCleanup(null, this::releaseStructureRegistries));
                 }
             }
@@ -294,7 +290,7 @@ final class EngineShutdownSequence {
         if (assemblyFailure == null) {
             incompleteAssemblies.remove(assembly);
         } else if (engine != null) {
-            engine.lifecycleState = LifecycleState.FAILED;
+            engine.lifecycle.fail();
         }
         return appendFailure(failure, assemblyFailure);
     }
@@ -304,7 +300,8 @@ final class EngineShutdownSequence {
     }
 
     boolean retainsData(IrisData data) {
-        if (engine.runtime != null && engine.runtime.generation().data() == data) {
+        GenerationRuntime active = engine.runtimes.activeGeneration();
+        if (active != null && active.data() == data) {
             return true;
         }
         for (RuntimeAssembly assembly : incompleteAssemblies) {
@@ -337,7 +334,7 @@ final class EngineShutdownSequence {
         if (engineRuntime == null) {
             return failure;
         }
-        Throwable serviceFailure = engineRuntime == engine.runtime
+        Throwable serviceFailure = engineRuntime == engine.runtimes.active()
                 ? stopWorldManager()
                 : runCleanup(null, engineRuntime.worldManager()::close);
         serviceFailure = runCleanup(serviceFailure, engineRuntime.effects()::close);
@@ -376,8 +373,8 @@ final class EngineShutdownSequence {
     }
 
     DetachedRuntimeClose claimDetachedRuntimeClose(GenerationRuntime runtime, boolean rejectConcurrent) {
-        synchronized (engine.lifecycleLock) {
-            if (!engine.detachedGenerationRuntimes.contains(runtime)) {
+        synchronized (engine.lifecycle.lock()) {
+            if (!engine.runtimes.isDetached(runtime)) {
                 return new DetachedRuntimeClose(CompletableFuture.completedFuture(null), false);
             }
             CompletableFuture<Throwable> existing = detachedRuntimeCloses.get(runtime);
@@ -390,18 +387,15 @@ final class EngineShutdownSequence {
             CompletableFuture<Throwable> completion = new CompletableFuture<>();
             detachedRuntimeCloses.put(runtime, completion);
             if (rejectConcurrent) {
-                engine.retiringGenerationRuntimes.add(runtime);
+                engine.runtimes.beginRetirement(runtime);
             }
             return new DetachedRuntimeClose(completion, true);
         }
     }
 
     void finishDetachedRuntimeClose(GenerationRuntime runtime, DetachedRuntimeClose close, Throwable failure) {
-        synchronized (engine.lifecycleLock) {
-            if (failure == null) {
-                engine.detachedGenerationRuntimes.remove(runtime);
-            }
-            engine.retiringGenerationRuntimes.remove(runtime);
+        synchronized (engine.lifecycle.lock()) {
+            engine.runtimes.finishRetirement(runtime, failure == null);
             close.completion().complete(failure);
             detachedRuntimeCloses.remove(runtime);
         }
@@ -454,20 +448,21 @@ final class EngineShutdownSequence {
         if (detachedFailure != null) {
             return appendFailure(failure, detachedFailure);
         }
-        Throwable runtimeFailure = closeRuntime(engine.runtime, null);
+        Throwable runtimeFailure = closeRuntime(engine.runtimes.active(), null);
         if (runtimeFailure != null) {
             return appendFailure(failure, runtimeFailure);
         }
-        engine.runtime = null;
+        engine.runtimes.clearActive();
         runtimeReleased = true;
         return failure;
     }
 
     private Throwable stopWorldManager() {
-        if (worldManagerStopped || engine.runtime == null) {
+        EngineRuntime active = engine.runtimes.active();
+        if (worldManagerStopped || active == null) {
             return null;
         }
-        Throwable failure = runCleanup(null, engine.runtime.worldManager()::close);
+        Throwable failure = runCleanup(null, active.worldManager()::close);
         if (failure == null) {
             worldManagerStopped = true;
         }
@@ -523,17 +518,18 @@ final class EngineShutdownSequence {
         Throwable failure = null;
         for (RuntimeAssembly assembly : incompleteAssemblies.toArray(new RuntimeAssembly[0])) {
             Throwable assemblyFailure = closeAssembly(assembly, null);
-            if (assemblyFailure == null && assembly.target != engine.publishedTarget) {
+            if (assemblyFailure == null && assembly.target != engine.runtimes.publishedTarget()) {
                 incompleteTargets.add(assembly.target);
             }
             failure = appendFailure(failure, assemblyFailure);
         }
-        EngineMantle retainedMantle = engine.runtime == null ? null : engine.runtime.generation().mantle();
+        GenerationRuntime active = engine.runtimes.activeGeneration();
+        EngineMantle retainedMantle = active == null ? null : active.mantle();
         for (EngineRuntime unpublished : unpublishedRuntimes.toArray(new EngineRuntime[0])) {
             Throwable runtimeFailure = closeRuntime(unpublished, retainedMantle, null);
             if (runtimeFailure == null) {
                 unpublishedRuntimes.remove(unpublished);
-                if (unpublished.generation().target() != engine.publishedTarget) {
+                if (unpublished.generation().target() != engine.runtimes.publishedTarget()) {
                     incompleteTargets.add(unpublished.generation().target());
                 }
             }
@@ -555,7 +551,7 @@ final class EngineShutdownSequence {
     }
 
     private Throwable closeDetachedGenerationRuntimes(Throwable failure) {
-        GenerationRuntime[] detachedRuntimes = engine.detachedGenerationRuntimes.toArray(new GenerationRuntime[0]);
+        GenerationRuntime[] detachedRuntimes = engine.runtimes.detachedSnapshot();
         for (GenerationRuntime detached : detachedRuntimes) {
             DetachedRuntimeClose close = claimDetachedRuntimeClose(detached, false);
             Throwable detachedFailure;
@@ -583,7 +579,7 @@ final class EngineShutdownSequence {
         if (targetReleased) {
             return failure;
         }
-        Throwable targetFailure = runCleanup(null, engine.publishedTarget::close);
+        Throwable targetFailure = runCleanup(null, engine.runtimes.publishedTarget()::close);
         if (targetFailure != null) {
             return appendFailure(failure, targetFailure);
         }

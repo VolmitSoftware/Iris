@@ -2,6 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import org.junit.Test;
 
+import java.lang.reflect.Field;
 import java.util.concurrent.TimeoutException;
 
 import static org.junit.Assert.assertFalse;
@@ -11,31 +12,46 @@ import static org.mockito.Mockito.when;
 
 public class IrisEngineLifecycleGateTest {
     @Test
-    public void studioSessionSealDoesNotMeanWorldShutdown() {
-        IrisEngine engine = mock(IrisEngine.class);
-        when(engine.isShuttingDown()).thenCallRealMethod();
-        when(engine.isClosing()).thenReturn(true);
-        engine.lifecycleState = IrisEngine.LifecycleState.HOTLOADING;
+    public void studioSessionSealDoesNotMeanWorldShutdown() throws Exception {
+        EngineLifecycle lifecycle = lifecycle();
+        IrisEngine engine = engine(lifecycle);
+        lifecycle.beginHotload();
 
         assertTrue(engine.isClosing());
         assertFalse(engine.isShuttingDown());
 
-        engine.lifecycleState = IrisEngine.LifecycleState.CLOSING;
+        lifecycle.beginShutdown();
         assertTrue(engine.isShuttingDown());
-        engine.lifecycleState = IrisEngine.LifecycleState.CLOSED;
+        lifecycle.markClosed();
         assertTrue(engine.isShuttingDown());
-        engine.lifecycleState = IrisEngine.LifecycleState.FAILED;
-        assertTrue(engine.isShuttingDown());
+
+        EngineLifecycle failed = lifecycle();
+        failed.fail();
+        assertTrue(engine(failed).isShuttingDown());
     }
 
     @Test
-    public void closedWorldRejectsNavigationRegardlessOfLifecyclePublication() {
-        IrisEngine engine = mock(IrisEngine.class);
-        when(engine.isShuttingDown()).thenCallRealMethod();
-        engine.lifecycleState = IrisEngine.LifecycleState.RUNNING;
-        engine.closed = true;
+    public void closedWorldRejectsNavigationRegardlessOfLifecyclePublication() throws Exception {
+        EngineLifecycle lifecycle = lifecycle();
+        IrisEngine engine = engine(lifecycle);
+        lifecycle.resume();
+        lifecycle.markReleasedAfterFailedConstruction();
 
         assertTrue(engine.isShuttingDown());
+    }
+
+    private static EngineLifecycle lifecycle() {
+        return new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class));
+    }
+
+    private static IrisEngine engine(EngineLifecycle lifecycle) throws ReflectiveOperationException {
+        IrisEngine engine = mock(IrisEngine.class);
+        when(engine.isShuttingDown()).thenCallRealMethod();
+        when(engine.isClosing()).thenCallRealMethod();
+        Field field = IrisEngine.class.getDeclaredField("lifecycle");
+        field.setAccessible(true);
+        field.set(engine, lifecycle);
+        return engine;
     }
 
     @Test

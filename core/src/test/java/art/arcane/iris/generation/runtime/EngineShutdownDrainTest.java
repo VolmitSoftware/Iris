@@ -65,6 +65,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -135,7 +136,7 @@ public class EngineShutdownDrainTest {
             closing.get(5, TimeUnit.SECONDS);
             verify(fixture.complex).close();
             verify(fixture.mantle).close();
-            assertTrue(fixture.engine.closed);
+            assertTrue(fixture.lifecycle.isClosed());
         }
     }
 
@@ -149,7 +150,7 @@ public class EngineShutdownDrainTest {
              MockedStatic<NativeStructureVolumeIndex> volumes = mockStatic(NativeStructureVolumeIndex.class)) {
             fixture.shutdown.close();
 
-            assertTrue(fixture.engine.closed);
+            assertTrue(fixture.lifecycle.isClosed());
             ownership.verify(() -> NativeStructureOwnershipStore.release(fixture.engine));
             locator.verify(() -> IrisStructureLocator.invalidate(fixture.engine));
             reachability.verify(() -> StructureReachability.invalidate(fixture.engine));
@@ -169,8 +170,8 @@ public class EngineShutdownDrainTest {
             Future<?> continuation = worker.submit(() -> {
                 try (IrisEngine.GenerationRuntimeScope ignored = fixture.engine.openGenerationRuntimeScope(binding)) {
                     assertSame(binding, fixture.engine.threadState.binding());
-                    assertSame(fixture.runtime, fixture.engine.runtime);
-                    assertTrue(fixture.engine.getClosing().get());
+                    assertSame(fixture.runtime, fixture.runtimes.active());
+                    assertTrue(fixture.lifecycle.isClosing());
                     assertThrows(IllegalStateException.class, () -> fixture.engine.requireRunning("start generation"));
                 }
             });
@@ -180,7 +181,7 @@ public class EngineShutdownDrainTest {
 
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
-            assertTrue(fixture.engine.closed);
+            assertTrue(fixture.lifecycle.isClosed());
             assertThrows(IllegalStateException.class, () -> fixture.engine.openGenerationRuntimeScope(binding));
         } finally {
             worker.shutdownNow();
@@ -208,7 +209,7 @@ public class EngineShutdownDrainTest {
             concurrentClose.get(5, TimeUnit.SECONDS).get(5, TimeUnit.SECONDS);
             verify(fixture.complex).close();
             verify(fixture.mantle).close();
-            assertTrue(fixture.engine.closed);
+            assertTrue(fixture.lifecycle.isClosed());
         } finally {
             closer.shutdownNow();
             assertTrue(closer.awaitTermination(5, TimeUnit.SECONDS));
@@ -220,7 +221,7 @@ public class EngineShutdownDrainTest {
         ShutdownFixture fixture = new ShutdownFixture();
         GenerationRuntime detached = generation(target(), mock(EngineMantle.class));
         IrisComplex detachedComplex = detached.complex();
-        fixture.engine.detachedGenerationRuntimes.add(detached);
+        fixture.runtimes.addDetached(detached);
         CountDownLatch retirementStarted = new CountDownLatch(1);
         CountDownLatch allowRetirement = new CountDownLatch(1);
         CountDownLatch backgroundDrained = new CountDownLatch(1);
@@ -251,7 +252,7 @@ public class EngineShutdownDrainTest {
             shutdown.get(5, TimeUnit.SECONDS);
             verify(detached.complex()).close();
             verify(detached.target()).close();
-            assertTrue(fixture.engine.closed);
+            assertTrue(fixture.lifecycle.isClosed());
         } finally {
             allowRetirement.countDown();
             workers.shutdownNow();
@@ -264,53 +265,52 @@ public class EngineShutdownDrainTest {
         ShutdownFixture fixture = new ShutdownFixture();
         GenerationRuntime detached = generation(target(), mock(EngineMantle.class));
         IrisComplex detachedComplex = detached.complex();
-        fixture.engine.detachedGenerationRuntimes.add(detached);
+        fixture.runtimes.addDetached(detached);
         doThrow(new IllegalStateException("Background work is still active")).doNothing()
                 .when(detachedComplex).close();
 
         assertThrows(IllegalStateException.class, () -> fixture.engine.closeDetachedGenerationRuntime(
                 new IrisEngine.GenerationRuntimeBinding(fixture.engine, detached)));
-        assertTrue(fixture.engine.detachedGenerationRuntimes.contains(detached));
+        assertTrue(fixture.runtimes.isDetached(detached));
         verify(detached.target(), never()).close();
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
         verify(detached.complex(), times(2)).close();
         verify(detached.target()).close();
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
     }
 
     @Test
     public void settledStructureBootstrapFailureDoesNotPreventEngineCleanup() throws Exception {
         ShutdownFixture fixture = new ShutdownFixture();
         NativeStructureBootstrapBarrier barrier = new NativeStructureBootstrapBarrier();
-        setField(fixture.engine, "nativeStructureBootstrapBarrier", barrier);
+        setField(fixture.engine, "nativeStructures", new EngineNativeStructures(barrier, false));
         CompletableFuture<Void> rings = new CompletableFuture<>();
         barrier.start(() -> {
         }, () -> rings);
         rings.completeExceptionally(new IllegalStateException("Ring worker failed"));
-        doCallRealMethod().when(fixture.engine).drainNativeStructureBootstrap();
 
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
 
-        verify(fixture.engine).closeAttachedGenerationHistoryRuntimeRouter();
+        verify(fixture.history).closeAttached();
         verify(fixture.mantle).close();
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
     }
 
     @Test
     public void untrackedStructureBootstrapKeepsItsRuntimeAndRouterOpen() throws Exception {
         ShutdownFixture fixture = new ShutdownFixture();
         doThrow(new IllegalStateException("Bootstrap could not be tracked"))
-                .when(fixture.engine).drainNativeStructureBootstrap();
+                .when(fixture.nativeStructures).awaitBootstrapForClose();
 
         assertThrows(IllegalStateException.class, fixture.shutdown::close);
 
-        verify(fixture.engine, never()).closeAttachedGenerationHistoryRuntimeRouter();
+        verify(fixture.history, never()).closeAttached();
         verify(fixture.mantle, never()).close();
-        assertFalse(fixture.engine.closed);
+        assertFalse(fixture.lifecycle.isClosed());
     }
 
     @Test
@@ -318,19 +318,19 @@ public class EngineShutdownDrainTest {
         ShutdownFixture fixture = new ShutdownFixture();
         AtomicBoolean ringsRunning = new AtomicBoolean(true);
         doAnswer(invocation -> {
-            assertFalse(Thread.holdsLock(fixture.engine.lifecycleLock));
+            assertFalse(Thread.holdsLock(fixture.lifecycle.lock()));
             ringsRunning.set(false);
             return null;
-        }).when(fixture.engine).drainNativeStructureBootstrap();
+        }).when(fixture.nativeStructures).awaitBootstrapForClose();
         doAnswer(invocation -> {
             assertFalse("Ring workers still need their generation-history router", ringsRunning.get());
             return null;
-        }).when(fixture.engine).closeAttachedGenerationHistoryRuntimeRouter();
+        }).when(fixture.history).closeAttached();
 
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
     }
 
     @Test
@@ -344,18 +344,18 @@ public class EngineShutdownDrainTest {
         doAnswer(invocation -> {
             assertFalse("Router drain must not wait for a queued region callback", queuedRoute.get());
             return null;
-        }).when(fixture.engine).closeAttachedGenerationHistoryRuntimeRouter();
+        }).when(fixture.history).closeAttached();
 
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
 
-        InOrder shutdownOrder = inOrder(fixture.manager, fixture.engine, fixture.sessions);
+        InOrder shutdownOrder = inOrder(fixture.manager, fixture.history, fixture.sessions);
         shutdownOrder.verify(fixture.manager).close();
-        shutdownOrder.verify(fixture.engine).closeAttachedGenerationHistoryRuntimeRouter();
+        shutdownOrder.verify(fixture.history).closeAttached();
         shutdownOrder.verify(fixture.sessions).sealAndAwait("close", IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS, true);
         verify(fixture.manager).close();
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
     }
 
     @Test
@@ -364,17 +364,17 @@ public class EngineShutdownDrainTest {
         doThrow(new IllegalStateException("World manager still has work")).doNothing().when(fixture.manager).close();
 
         assertThrows(IllegalStateException.class, fixture.shutdown::close);
-        verify(fixture.engine, never()).closeAttachedGenerationHistoryRuntimeRouter();
+        verify(fixture.history, never()).closeAttached();
         verify(fixture.mantle, never()).close();
-        assertFalse(fixture.engine.closed);
+        assertFalse(fixture.lifecycle.isClosed());
 
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
 
         verify(fixture.manager, times(2)).close();
-        verify(fixture.engine).closeAttachedGenerationHistoryRuntimeRouter();
-        assertTrue(fixture.engine.closed);
+        verify(fixture.history).closeAttached();
+        assertTrue(fixture.lifecycle.isClosed());
     }
 
     @Test
@@ -388,7 +388,7 @@ public class EngineShutdownDrainTest {
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
         GenerationHistory reopened = GenerationHistory.open(history.paths().dimensionRoot());
         reopened.prepareCurrentGenerator(32);
         try (GenerationHistory.GenerationStage ignored = reopened.openStage(3, 4)) {
@@ -599,14 +599,14 @@ public class EngineShutdownDrainTest {
         verify(assembly.mantle).close();
         verify(detachedTarget).close();
         verify(detachedTarget.getData()).close();
-        assertTrue(fixture.engine.closed);
-        assertNull(fixture.engine.runtime);
+        assertTrue(fixture.lifecycle.isClosed());
+        assertNull(fixture.runtimes.active());
     }
 
     @Test
     public void failedManagerStartKeepsPublishedRuntimeWhenCleanupFails() throws Exception {
         ShutdownFixture fixture = new ShutdownFixture();
-        fixture.engine.runtime = null;
+        fixture.runtimes.clearActive();
         IllegalStateException startFailure = new IllegalStateException("Manager start failed");
         IllegalStateException closeFailure = new IllegalStateException("Planner still active");
         doThrow(startFailure).when(fixture.manager).start();
@@ -617,22 +617,22 @@ public class EngineShutdownDrainTest {
 
         assertSame(startFailure, failure.getCause());
         assertSame(closeFailure, startFailure.getSuppressed()[0]);
-        assertSame(fixture.runtime, fixture.engine.runtime);
+        assertSame(fixture.runtime, fixture.runtimes.active());
         assertTrue(fixture.shutdown.retainsData(fixture.target.getData()));
         verify(fixture.mantle, never()).close();
         doNothing().when(fixture.complex).close();
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
-        assertNull(fixture.engine.runtime);
-        assertTrue(fixture.engine.closed);
+        assertNull(fixture.runtimes.active());
+        assertTrue(fixture.lifecycle.isClosed());
         verify(fixture.target).close();
     }
 
     @Test
     public void failedStartDrainRetainsResourcesUntilGenerationStops() throws Exception {
         ShutdownFixture fixture = new ShutdownFixture();
-        fixture.engine.runtime = null;
+        fixture.runtimes.clearActive();
         doThrow(new IllegalStateException("Manager start failed")).when(fixture.manager).start();
         doThrow(new GenerationSessionException("Generation still active", false)).when(fixture.sessions)
                 .sealAndAwait("failed world manager start", IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS, true);
@@ -640,14 +640,14 @@ public class EngineShutdownDrainTest {
         assertThrows(IllegalStateException.class,
                 () -> new EngineRuntimeBuilder(fixture.engine).publishRuntime(fixture.runtime, null));
 
-        assertSame(fixture.runtime, fixture.engine.runtime);
+        assertSame(fixture.runtime, fixture.runtimes.active());
         verify(fixture.manager, never()).close();
         verifyNoInteractions(fixture.complex, fixture.mantle);
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
-        assertNull(fixture.engine.runtime);
-        assertTrue(fixture.engine.closed);
+        assertNull(fixture.runtimes.active());
+        assertTrue(fixture.lifecycle.isClosed());
     }
 
     @Test
@@ -664,7 +664,7 @@ public class EngineShutdownDrainTest {
         assertThrows(IllegalStateException.class,
                 () -> new EngineRuntimeBuilder(fixture.engine).publishRuntime(next, fixture.runtime));
 
-        assertSame(fixture.runtime, fixture.engine.runtime);
+        assertSame(fixture.runtime, fixture.runtimes.active());
         assertTrue(fixture.shutdown.retainsData(nextTarget.getData()));
         verifyNoInteractions(fixture.mantle);
         doNothing().when(fixture.complex).close();
@@ -677,7 +677,7 @@ public class EngineShutdownDrainTest {
         verify(fixture.target).close();
         verify(fixture.mantle).saveAllNow();
         verify(fixture.mantle).close();
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
     }
 
     @Test
@@ -688,14 +688,14 @@ public class EngineShutdownDrainTest {
         IllegalStateException original = new IllegalStateException("Construction failed");
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.cleanupFailedConstruction(original);
-            assertSame(fixture.runtime, fixture.engine.runtime);
-            assertFalse(fixture.engine.closed);
+            assertSame(fixture.runtime, fixture.runtimes.active());
+            assertFalse(fixture.lifecycle.isClosed());
             verifyNoInteractions(fixture.complex, fixture.mantle);
             verify(fixture.target, never()).close();
             fixture.shutdown.cleanupFailedConstruction(original);
         }
-        assertNull(fixture.engine.runtime);
-        assertTrue(fixture.engine.closed);
+        assertNull(fixture.runtimes.active());
+        assertTrue(fixture.lifecycle.isClosed());
         verify(fixture.mantle).close();
         verify(fixture.target).close();
     }
@@ -710,8 +710,8 @@ public class EngineShutdownDrainTest {
 
         assertThrows(IllegalStateException.class, () -> new EngineHotloader(fixture.engine).hotloadComplex());
 
-        assertSame(fixture.runtime, fixture.engine.runtime);
-        assertSame(IrisEngine.LifecycleState.FAILED, fixture.engine.lifecycleState);
+        assertSame(fixture.runtime, fixture.runtimes.active());
+        assertSame(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
         doNothing().when(fixture.complex).close();
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             assertThrows(IllegalStateException.class, fixture.shutdown::close);
@@ -721,7 +721,7 @@ public class EngineShutdownDrainTest {
             doNothing().when(replacement).close();
             fixture.shutdown.close();
         }
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
         verify(replacement, times(3)).close();
         verify(fixture.mantle).close();
     }
@@ -741,15 +741,15 @@ public class EngineShutdownDrainTest {
 
         assertSame(buildFailure, failure.getCause());
         assertSame(drainFailure, buildFailure.getSuppressed()[0]);
-        assertSame(IrisEngine.LifecycleState.FAILED, fixture.engine.lifecycleState);
-        assertSame(fixture.runtime, fixture.engine.runtime);
+        assertSame(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
+        assertSame(fixture.runtime, fixture.runtimes.active());
         verify(fixture.sessions, never()).activateNextSession();
         verify(fixture.complex, never()).close();
         doNothing().when(replacement).close();
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
         verify(replacement, times(2)).close();
         verify(fixture.mantle).close();
     }
@@ -764,8 +764,8 @@ public class EngineShutdownDrainTest {
 
         assertThrows(IllegalStateException.class, () -> new EngineHotloader(fixture.engine).hotloadComplex());
 
-        assertSame(fixture.runtime, fixture.engine.runtime);
-        assertSame(IrisEngine.LifecycleState.RUNNING, fixture.engine.lifecycleState);
+        assertSame(fixture.runtime, fixture.runtimes.active());
+        assertSame(EngineLifecycle.State.RUNNING, fixture.lifecycle.state());
         verify(replacement).close();
         verify(fixture.complex, never()).close();
         verify(fixture.mantle, never()).close();
@@ -779,14 +779,14 @@ public class EngineShutdownDrainTest {
         fixture.prepareComplexHotload(replacement);
         doAnswer(invocation -> {
             assertFalse("Ring workers need the lifecycle lock while hotload waits",
-                    Thread.holdsLock(fixture.engine.lifecycleLock));
+                    Thread.holdsLock(fixture.lifecycle.lock()));
             return null;
-        }).when(fixture.engine).awaitNativeStructureBootstrap("complex hotload");
+        }).when(fixture.nativeStructures).awaitBootstrap("complex hotload");
 
         new EngineHotloader(fixture.engine).hotloadComplex();
 
-        assertSame(replacement, fixture.engine.runtime.generation().complex());
-        assertSame(IrisEngine.LifecycleState.RUNNING, fixture.engine.lifecycleState);
+        assertSame(replacement, fixture.runtimes.active().generation().complex());
+        assertSame(EngineLifecycle.State.RUNNING, fixture.lifecycle.state());
         verify(fixture.complex).close();
         verify(replacement, never()).close();
         verify(fixture.mantle, never()).close();
@@ -818,7 +818,7 @@ public class EngineShutdownDrainTest {
         InOrder order = inOrder(fixture.complex, nextComplex);
         order.verify(fixture.complex).close();
         order.verify(nextComplex).openHydrologyPlanStore();
-        assertSame(next, fixture.engine.runtime);
+        assertSame(next, fixture.runtimes.active());
     }
 
     @Test
@@ -830,15 +830,15 @@ public class EngineShutdownDrainTest {
 
         assertThrows(IllegalStateException.class, () -> new EngineHotloader(fixture.engine).hotloadComplex());
 
-        assertSame(replacement, fixture.engine.runtime.generation().complex());
-        assertSame(IrisEngine.LifecycleState.FAILED, fixture.engine.lifecycleState);
-        assertTrue(fixture.engine.getClosing().get());
+        assertSame(replacement, fixture.runtimes.active().generation().complex());
+        assertSame(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
+        assertTrue(fixture.lifecycle.isClosing());
         verify(fixture.complex).close();
         verify(replacement, never()).close();
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
-        assertTrue(fixture.engine.closed);
+        assertTrue(fixture.lifecycle.isClosed());
         verify(replacement).close();
     }
 
@@ -902,6 +902,11 @@ public class EngineShutdownDrainTest {
         private final EngineWorldManager manager = mock(EngineWorldManager.class);
         private final EngineRuntime runtime = new EngineRuntime(generation, mock(EngineEffects.class), manager);
         private final GenerationSessionManager sessions = mock(GenerationSessionManager.class);
+        private final EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
+        private final EngineLifecycle lifecycle = new EngineLifecycle(sessions, background);
+        private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(target);
+        private final GenerationHistoryAttachment history = spy(new GenerationHistoryAttachment());
+        private final EngineNativeStructures nativeStructures = spy(new EngineNativeStructures(false));
         private final EngineShutdownSequence shutdown = new EngineShutdownSequence(engine);
 
         private GenerationKernelRegistry.RuntimeKernel prepareComplexHotload(IrisComplex replacement) throws Exception {
@@ -923,36 +928,31 @@ public class EngineShutdownDrainTest {
             GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
             when(router.engine()).thenReturn(engine);
             when(router.history()).thenReturn(history);
-            setField(engine, "generationHistoryRuntimeRouterLock", new Object());
             doCallRealMethod().when(engine).attachGenerationHistoryRuntimeRouter(router);
             engine.attachGenerationHistoryRuntimeRouter(router);
         }
 
         private ShutdownFixture() throws Exception {
-            EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
             when(background.drainBackgroundTasks(anyString()))
                     .thenReturn(new EngineBackgroundTasks.BackgroundTaskDrain(null, true));
             setField(engine, "backgroundTasks", background);
             setField(engine, "shutdownSequence", shutdown);
             setField(engine, "engineDataStore", mock(EngineDataStore.class));
-            setField(engine, "lifecycleLock", new Object());
             setField(engine, "threadState", new EngineThreadState());
-            setField(engine, "detachedGenerationRuntimes", ConcurrentHashMap.newKeySet());
-            setField(engine, "retiringGenerationRuntimes", ConcurrentHashMap.newKeySet());
-            AtomicBoolean closing = new AtomicBoolean();
-            setField(engine, "closing", closing);
-            when(engine.getClosing()).thenReturn(closing);
+            setField(engine, "lifecycle", lifecycle);
+            setField(engine, "runtimes", runtimes);
+            setField(engine, "generationHistory", history);
+            setField(engine, "nativeStructures", nativeStructures);
             when(engine.getGenerationSessions()).thenReturn(sessions);
             when(engine.getPlatformHooks()).thenReturn(mock(EnginePlatformHooks.class));
             when(engine.getMantle()).thenReturn(mantle);
             IrisWorld world = target.getWorld();
             when(engine.getWorld()).thenReturn(world);
-            doCallRealMethod().when(engine).beginShutdown();
             doCallRealMethod().when(engine).requireRunning(anyString());
             doCallRealMethod().when(engine).closeDetachedGenerationRuntime(any());
-            engine.runtime = runtime;
-            engine.lifecycleState = IrisEngine.LifecycleState.RUNNING;
-            engine.publishedTarget = target;
+            runtimes.publish(runtime);
+            lifecycle.resume();
+            clearInvocations(sessions, background);
         }
     }
 

@@ -90,7 +90,7 @@ final class GenerationKernelV1 implements GenerationKernelRegistry.RuntimeFactor
         } catch (Throwable failure) {
             configuredFailure = failure;
             IrisLogging.reportError(failure);
-            if (engine.getModeFallbackLogged().compareAndSet(false, true)) {
+            if (engine.claimModeFallbackReport()) {
                 IrisLogging.warn("Failed to initialize configured dimension mode for "
                         + engine.getDimension().getLoadKey() + ", falling back to OVERWORLD mode.");
             }

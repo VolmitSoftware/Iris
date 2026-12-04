@@ -83,7 +83,7 @@ public class IrisEngineEntryHydrologyTest {
         HydrologyRuntime hydrology = hydrology(engine);
         IllegalStateException cause = new IllegalStateException("planning failed");
         doAnswer(invocation -> {
-            closing(engine).set(true);
+            engine.lifecycle.suspendAdmission();
             throw cause;
         }).when(hydrology).rasterAt(0, 0);
         AtomicReference<Callable<Void>> queued = new AtomicReference<>();
@@ -130,7 +130,7 @@ public class IrisEngineEntryHydrologyTest {
                  MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
                 engine.startEntryHydrology(0, 0);
                 assertEquals(0, sessions.activeLeases());
-                closing(engine).set(true);
+                engine.lifecycle.suspendAdmission();
                 tasks.closeBackgroundTaskAdmission();
                 sessions.sealAndAwait("transition", 0L, teardown);
                 queued.get().call();
@@ -150,7 +150,9 @@ public class IrisEngineEntryHydrologyTest {
             IrisEngine engine = engine(tasks);
             GenerationSessionException rejected = new GenerationSessionException("sealed", false);
             when(engine.acquireGenerationLease(any())).thenAnswer(invocation -> {
-                closing(engine).set(transition);
+                if (transition) {
+                    engine.lifecycle.suspendAdmission();
+                }
                 throw rejected;
             });
             AtomicReference<Callable<Void>> queued = new AtomicReference<>();
@@ -215,8 +217,8 @@ public class IrisEngineEntryHydrologyTest {
             Future<Void> worker = executor.submit(queued.get());
             assertTrue(admitted.await(5, TimeUnit.SECONDS));
             Future<?> drain = executor.submit(() -> {
-                synchronized (engine.lifecycleLock) {
-                    closing(engine).set(true);
+                synchronized (engine.lifecycle.lock()) {
+                    engine.lifecycle.suspendAdmission();
                     tasks.closeBackgroundTaskAdmission();
                     sessions.sealAndAwait("hotload", 5000L);
                     tasks.drainBackgroundTasks("hotload").requireComplete("hotload");
@@ -266,26 +268,19 @@ public class IrisEngineEntryHydrologyTest {
         return hydrology;
     }
 
-    private AtomicBoolean closing(IrisEngine engine) throws Exception {
-        Field field = IrisEngine.class.getDeclaredField("closing");
-        field.setAccessible(true);
-        return (AtomicBoolean) field.get(engine);
-    }
-
     private IrisEngine engine(EngineBackgroundTasks tasks) throws Exception {
         IrisEngine engine = mock(IrisEngine.class);
         Field field = IrisEngine.class.getDeclaredField("backgroundTasks");
         field.setAccessible(true);
         field.set(engine, tasks);
-        Field closing = IrisEngine.class.getDeclaredField("closing");
-        closing.setAccessible(true);
-        closing.set(engine, new AtomicBoolean());
         Field scopes = IrisEngine.class.getDeclaredField("threadState");
         scopes.setAccessible(true);
         scopes.set(engine, new EngineThreadState());
-        Field lifecycle = IrisEngine.class.getDeclaredField("lifecycleLock");
+        EngineLifecycle running = new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class));
+        running.resume();
+        Field lifecycle = IrisEngine.class.getDeclaredField("lifecycle");
         lifecycle.setAccessible(true);
-        lifecycle.set(engine, new Object());
+        lifecycle.set(engine, running);
         doCallRealMethod().when(engine).startEntryHydrology(anyInt(), anyInt());
         return engine;
     }

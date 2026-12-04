@@ -34,8 +34,6 @@ import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -198,14 +196,16 @@ public class IrisCarveWallPaletteScopeTest {
             doReturn(section).when(chunk).get(0);
             active = runtime(MockPackData.create(), mock(IrisComplex.class), engineMantle);
             detached = runtime(MockPackData.create(), mock(IrisComplex.class), engineMantle);
-            field(engine, IrisEngine.class, "lifecycleLock", new Object());
+            field(engine, IrisEngine.class, "lifecycle",
+                    new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class)));
             field(engine, IrisEngine.class, "threadState", new EngineThreadState());
-            field(engine, IrisEngine.class, "detachedGenerationRuntimes", Collections.newSetFromMap(new IdentityHashMap<>()));
-            field(engine, IrisEngine.class, "retiringGenerationRuntimes", Collections.newSetFromMap(new IdentityHashMap<>()));
-            engine.detachedGenerationRuntimes.add(detached);
+            field(engine, IrisEngine.class, "generationHistory", new GenerationHistoryAttachment());
+            EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
+            runtimes.addDetached(detached);
             EngineRuntime published = mock(EngineRuntime.class);
             doReturn(active).when(published).generation();
-            engine.runtime = published;
+            runtimes.replaceActive(published);
+            field(engine, IrisEngine.class, "runtimes", runtimes);
             doReturn(IrisWorld.builder().minHeight(-64).maxHeight(0).build()).when(engine).getWorld();
             doReturn(64).when(engine).getHeight();
             doReturn(mock(EnginePlatformHooks.class)).when(engine).getPlatformHooks();

@@ -255,12 +255,12 @@ NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrain
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/Engine.java	Engine#getBiomeOrMantleColumn(int, int, int, IrisBiome[], IrisRegion[])	17
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/EngineDecorator.java	EngineDecorator#decorate	2
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadSilently()	21
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	19
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadSilently()	67
-NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	80
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	78
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#cleanupFailedConstruction(Throwable)	17
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#close()	28
-NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#close()	74
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#close()	68
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/GenerationCacheWarmer.java	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	20
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/GenerationFailures.java	GenerationFailures#skipWarning	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	639
@@ -271,12 +271,7 @@ ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/Iri
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	1685
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	128
 UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#naturalHeightBounds(Engine, KList<IrisShapedGeneratorStyle>, double, double)	1
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#IrisEngine	439
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#buildDetachedGenerationRuntime(EngineTarget, Path, Version, TransitionGenerationPlan)	18
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#generate(int, int, Hunk<NativeBlockState>, Hunk<NativeBiome>, boolean)	16
-NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#IrisEngine(EngineTarget, InitializationMode, Path, Version, TransitionGenerationPlan)	72
-UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#EngineSafe()	1
-UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#warmupChunk(int, int)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#IrisEngine	391
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/PreparedHydrologyCacheIdentity.java	PreparedHydrologyCacheIdentity#fromInputs	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/PreservationSVC.java	PreservationSVC#shutdownResources(long)	25
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/WorldEntitySpawner.java	WorldEntitySpawner#onAsyncTick()	24

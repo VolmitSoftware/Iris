@@ -50,8 +50,6 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
-import art.arcane.iris.generation.context.IrisContext;
-import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformRegistry;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformRuntime;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformer;
@@ -753,33 +751,8 @@ public final class IrisComplex implements DataProvider {
         return transformStreams == null ? TerrainTransformStreams.UNTRANSFORMED : transformStreams.fluidHeight(x, z);
     }
 
-    private boolean readsReadyTerrainOnly() {
-        if (!terrainEngine.getPlatformHooks().isMainThread()) {
-            return false;
-        }
-        IrisContext context = IrisContext.get();
-        if (context == null || context.getEngine() != terrainEngine) {
-            return true;
-        }
-        ChunkContext chunk = context.getChunkContext();
-        if (chunk != null) {
-            return chunk.getComplex() != this || chunk.isNaturalTerrain();
-        }
-        if (context.getGenerationSessionId() == 0L || terrainEngine.getComplex() != this) {
-            return true;
-        }
-        if (terrainEngine instanceof IrisEngine irisEngine && irisEngine.threadState.assembly() != null
-                && irisEngine.threadState.assembly().mode == null) {
-            return true;
-        }
-        return terrainEngine.getMode() == null;
-    }
-
     boolean isNaturalTerrainContext() {
-        IrisContext context = IrisContext.get();
-        return context != null && context.getChunkContext() != null
-                && context.getChunkContext().getComplex() == this
-                && context.getChunkContext().isNaturalTerrain();
+        return TerrainReadContext.generatesNaturalTerrainOf(this);
     }
 
     public boolean isHistoricalChunk(int chunkX, int chunkZ) {
@@ -1042,7 +1015,7 @@ public final class IrisComplex implements DataProvider {
 
         @Override
         public boolean readsReadyTerrainOnly() {
-            return IrisComplex.this.readsReadyTerrainOnly();
+            return TerrainReadContext.readsReadyTerrainOnly(terrainEngine, IrisComplex.this);
         }
 
         @Override

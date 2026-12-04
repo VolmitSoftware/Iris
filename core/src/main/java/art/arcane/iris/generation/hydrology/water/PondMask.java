@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.hydrology.water;
 
+import art.arcane.iris.generation.hydrology.grid.DemGrid;
+
 import java.util.Arrays;
 
 public record PondMask(int originX, int originZ, int step, int width, int depth, long[] bits) {
@@ -19,6 +21,17 @@ public record PondMask(int originX, int originZ, int step, int width, int depth,
         }
         int index = j * width + i;
         return (bits[index >>> 6] & (1L << index)) != 0L;
+    }
+
+    /** Marks a disc of {@code radius} blocks around every node of this mask on {@code grid}. */
+    public void markOn(DemGrid grid, boolean[] cells, float radius) {
+        for (int j = 0; j < depth; j++) {
+            for (int i = 0; i < width; i++) {
+                if (node(i, j)) {
+                    grid.markDisc(cells, originX + i * step, originZ + j * step, radius);
+                }
+            }
+        }
     }
 
     public boolean grownNode(int i, int j) {

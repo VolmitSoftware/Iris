@@ -65,4 +65,22 @@ public final class DemGrid {
     public float[] values() {
         return values;
     }
+
+    /** Sets every cell of {@code cells} whose corner lies within {@code radius} blocks of (x, z). */
+    public void markDisc(boolean[] cells, float x, float z, float radius) {
+        int minI = Math.max(0, (int) Math.floor((x - radius - originX) / cell));
+        int maxI = Math.min(width - 1, (int) Math.ceil((x + radius - originX) / cell));
+        int minJ = Math.max(0, (int) Math.floor((z - radius - originZ) / cell));
+        int maxJ = Math.min(depth - 1, (int) Math.ceil((z + radius - originZ) / cell));
+        float squared = radius * radius;
+        for (int j = minJ; j <= maxJ; j++) {
+            float dz = originZ + j * cell - z;
+            for (int i = minI; i <= maxI; i++) {
+                float dx = originX + i * cell - x;
+                if (dx * dx + dz * dz <= squared) {
+                    cells[j * width + i] = true;
+                }
+            }
+        }
+    }
 }

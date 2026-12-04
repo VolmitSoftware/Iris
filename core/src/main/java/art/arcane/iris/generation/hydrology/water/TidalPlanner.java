@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.water;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
+import art.arcane.iris.generation.hydrology.grid.SiteMemo;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
@@ -12,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -78,12 +78,7 @@ public final class TidalPlanner {
     private final long seed;
     private final float gradedHeight;
     private final float territory;
-    private final Map<Long, Anchor> anchors = new LinkedHashMap<>(MEMO_SITES, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Anchor> eldest) {
-            return size() > MEMO_SITES;
-        }
-    };
+    private final SiteMemo<Anchor> anchors = new SiteMemo<>(MEMO_SITES, this::locate);
 
     public TidalPlanner(HydrologySettings settings, HeightLattice fine) {
         this.settings = Objects.requireNonNull(settings, "settings");
@@ -136,7 +131,7 @@ public final class TidalPlanner {
         boolean nearestIsForeign = false;
         for (int siteZ = centreZ - FOREIGN_SITES; siteZ <= centreZ + FOREIGN_SITES; siteZ++) {
             for (int siteX = centreX - FOREIGN_SITES; siteX <= centreX + FOREIGN_SITES; siteX++) {
-                Anchor anchor = anchor(siteX, siteZ);
+                Anchor anchor = anchors.at(siteX, siteZ);
                 if (!anchor.active()) {
                     continue;
                 }
@@ -174,28 +169,13 @@ public final class TidalPlanner {
         List<Anchor> own = new ArrayList<>();
         for (int siteZ = minSiteZ; siteZ <= maxSiteZ; siteZ++) {
             for (int siteX = minSiteX; siteX <= maxSiteX; siteX++) {
-                Anchor anchor = anchor(siteX, siteZ);
+                Anchor anchor = anchors.at(siteX, siteZ);
                 if (anchor.active() && anchor.owner().equals(window)) {
                     own.add(anchor);
                 }
             }
         }
         return own;
-    }
-
-    private Anchor anchor(int siteX, int siteZ) {
-        long key = ((long) siteX << 32) | (siteZ & 0xFFFFFFFFL);
-        synchronized (anchors) {
-            Anchor known = anchors.get(key);
-            if (known != null) {
-                return known;
-            }
-        }
-        Anchor anchor = locate(siteX, siteZ);
-        synchronized (anchors) {
-            anchors.put(key, anchor);
-        }
-        return anchor;
     }
 
     private Anchor locate(int siteX, int siteZ) {
@@ -235,21 +215,8 @@ public final class TidalPlanner {
 
     private List<Anchor> rivals(Anchor anchor) {
         double reach = 2D * (config.length().max() + 2 * CELL) + territory;
-        int spacing = config.spacing();
-        int minSiteX = Math.floorDiv((int) Math.floor(anchor.x() - reach), spacing);
-        int maxSiteX = Math.floorDiv((int) Math.ceil(anchor.x() + reach), spacing);
-        int minSiteZ = Math.floorDiv((int) Math.floor(anchor.z() - reach), spacing);
-        int maxSiteZ = Math.floorDiv((int) Math.ceil(anchor.z() + reach), spacing);
-        List<Anchor> rivals = new ArrayList<>();
-        for (int siteZ = minSiteZ; siteZ <= maxSiteZ; siteZ++) {
-            for (int siteX = minSiteX; siteX <= maxSiteX; siteX++) {
-                Anchor other = anchor(siteX, siteZ);
-                if (other.active() && (other.siteX() != anchor.siteX() || other.siteZ() != anchor.siteZ())) {
-                    rivals.add(other);
-                }
-            }
-        }
-        return rivals;
+        return anchors.around(anchor.x(), anchor.z(), reach, config.spacing(), other -> other.active()
+                && (other.siteX() != anchor.siteX() || other.siteZ() != anchor.siteZ()));
     }
 
     private boolean inTerritory(Anchor anchor, List<Anchor> rivals, double x, double z) {
@@ -304,19 +271,13 @@ public final class TidalPlanner {
             float band = Math.min(river.tier().bankBand(), CLEARANCE_BAND) + CLEARANCE_MARGIN + WALK_WIDTH;
             for (int point = 0; point < river.xs().length; point += 2) {
                 float apart = river.grade()[point] - settings.seaLevel() <= LOW_RIVER ? CLEARANCE_MARGIN + LOW_RIVER_BAND : band;
-                mark(grid, wet, river.xs()[point], river.zs()[point], river.halfWidth()[point] + apart);
+                grid.markDisc(wet, river.xs()[point], river.zs()[point], river.halfWidth()[point] + apart);
             }
         }
         for (Pond pond : network.ponds()) {
             PondMask mask = pond.mask();
             float radius = 1.5f * mask.step() + Math.max(settings.ponds().shore().taper(), CLEARANCE_BAND) + CLEARANCE_MARGIN;
-            for (int j = 0; j < mask.depth(); j++) {
-                for (int i = 0; i < mask.width(); i++) {
-                    if (mask.node(i, j)) {
-                        mark(grid, wet, mask.originX() + i * mask.step(), mask.originZ() + j * mask.step(), radius);
-                    }
-                }
-            }
+            mask.markOn(grid, wet, radius);
         }
         return wet;
     }
@@ -353,24 +314,6 @@ public final class TidalPlanner {
             for (int j = depth - 1; j >= 0; j--) {
                 last = across[j * width + i] ? j : last;
                 wet[j * width + i] |= last - j <= radius;
-            }
-        }
-    }
-
-    private static void mark(DemGrid grid, boolean[] wet, float x, float z, float radius) {
-        int cell = grid.cell();
-        int minI = Math.max(0, (int) Math.floor((x - radius - grid.originX()) / cell));
-        int maxI = Math.min(grid.width() - 1, (int) Math.ceil((x + radius - grid.originX()) / cell));
-        int minJ = Math.max(0, (int) Math.floor((z - radius - grid.originZ()) / cell));
-        int maxJ = Math.min(grid.depth() - 1, (int) Math.ceil((z + radius - grid.originZ()) / cell));
-        float squared = radius * radius;
-        for (int j = minJ; j <= maxJ; j++) {
-            float dz = grid.originZ() + j * cell - z;
-            for (int i = minI; i <= maxI; i++) {
-                float dx = grid.originX() + i * cell - x;
-                if (dx * dx + dz * dz <= squared) {
-                    wet[j * grid.width() + i] = true;
-                }
             }
         }
     }

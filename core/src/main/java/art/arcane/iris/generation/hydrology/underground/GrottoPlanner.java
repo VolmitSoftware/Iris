@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.underground;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
+import art.arcane.iris.generation.hydrology.grid.SiteMemo;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
@@ -18,9 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 public final class GrottoPlanner {
@@ -109,12 +108,7 @@ public final class GrottoPlanner {
     private final long seed;
     private final int sea;
     private final float territory;
-    private final Map<Long, Anchor> anchors = new LinkedHashMap<>(MEMO_SITES, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Anchor> eldest) {
-            return size() > MEMO_SITES;
-        }
-    };
+    private final SiteMemo<Anchor> anchors = new SiteMemo<>(MEMO_SITES, this::locate);
 
     public GrottoPlanner(HydrologySettings settings, HeightLattice fine, TidalPlanner tidal) {
         this.tidal = Objects.requireNonNull(tidal, "tidal");
@@ -159,7 +153,7 @@ public final class GrottoPlanner {
         List<Anchor> own = new ArrayList<>();
         for (int siteZ = minSiteZ; siteZ <= maxSiteZ; siteZ++) {
             for (int siteX = minSiteX; siteX <= maxSiteX; siteX++) {
-                Anchor anchor = anchor(siteX, siteZ);
+                Anchor anchor = anchors.at(siteX, siteZ);
                 if (anchor.active() && anchor.owner().equals(window) && !crowded(anchor)) {
                     own.add(anchor);
                 }
@@ -178,7 +172,7 @@ public final class GrottoPlanner {
         long rank = rank(anchor);
         for (int siteZ = minSiteZ; siteZ <= maxSiteZ; siteZ++) {
             for (int siteX = minSiteX; siteX <= maxSiteX; siteX++) {
-                Anchor other = anchor(siteX, siteZ);
+                Anchor other = anchors.at(siteX, siteZ);
                 if (other.active() && (other.siteX() != anchor.siteX() || other.siteZ() != anchor.siteZ())
                         && Math.hypot(other.x() - anchor.x(), other.z() - anchor.z()) < apart && rank(other) > rank) {
                     return true;
@@ -190,21 +184,6 @@ public final class GrottoPlanner {
 
     private long rank(Anchor anchor) {
         return CellHash.mix(seed, SALT_RANK, anchor.siteX(), anchor.siteZ());
-    }
-
-    private Anchor anchor(int siteX, int siteZ) {
-        long key = ((long) siteX << 32) | (siteZ & 0xFFFFFFFFL);
-        synchronized (anchors) {
-            Anchor known = anchors.get(key);
-            if (known != null) {
-                return known;
-            }
-        }
-        Anchor anchor = locate(siteX, siteZ);
-        synchronized (anchors) {
-            anchors.put(key, anchor);
-        }
-        return anchor;
     }
 
     private Anchor locate(int siteX, int siteZ) {
@@ -300,21 +279,8 @@ public final class GrottoPlanner {
 
     private List<Anchor> rivals(Anchor anchor) {
         double reach = 2D * config.length().max() + 2D * territory;
-        int spacing = config.spacing();
-        int minSiteX = Math.floorDiv((int) Math.floor(anchor.x() - reach), spacing);
-        int maxSiteX = Math.floorDiv((int) Math.ceil(anchor.x() + reach), spacing);
-        int minSiteZ = Math.floorDiv((int) Math.floor(anchor.z() - reach), spacing);
-        int maxSiteZ = Math.floorDiv((int) Math.ceil(anchor.z() + reach), spacing);
-        List<Anchor> rivals = new ArrayList<>();
-        for (int siteZ = minSiteZ; siteZ <= maxSiteZ; siteZ++) {
-            for (int siteX = minSiteX; siteX <= maxSiteX; siteX++) {
-                Anchor other = anchor(siteX, siteZ);
-                if (other.active() && (other.siteX() != anchor.siteX() || other.siteZ() != anchor.siteZ()) && !crowded(other)) {
-                    rivals.add(other);
-                }
-            }
-        }
-        return rivals;
+        return anchors.around(anchor.x(), anchor.z(), reach, config.spacing(), other -> other.active()
+                && (other.siteX() != anchor.siteX() || other.siteZ() != anchor.siteZ()) && !crowded(other));
     }
 
     private boolean inTerritory(Anchor anchor, List<Anchor> rivals, double x, double z) {
@@ -338,13 +304,7 @@ public final class GrottoPlanner {
         for (Pond pond : network.ponds()) {
             PondMask mask = pond.mask();
             float radius = 1.5f * mask.step() + Math.min(settings.ponds().shore().taper(), CLEAR_BAND) + CLEAR_MARGIN;
-            for (int j = 0; j < mask.depth(); j++) {
-                for (int i = 0; i < mask.width(); i++) {
-                    if (mask.node(i, j)) {
-                        mark(grid, blocked, mask.originX() + i * mask.step(), mask.originZ() + j * mask.step(), radius);
-                    }
-                }
-            }
+            mask.markOn(grid, blocked, radius);
         }
         return blocked;
     }
@@ -352,25 +312,7 @@ public final class GrottoPlanner {
     private static void markReach(DemGrid grid, boolean[] blocked, Reach reach) {
         float band = Math.min(reach.tier().bankBand(), CLEAR_BAND) + CLEAR_MARGIN;
         for (int point = 0; point < reach.xs().length; point += 2) {
-            mark(grid, blocked, reach.xs()[point], reach.zs()[point], reach.halfWidth()[point] + band);
-        }
-    }
-
-    private static void mark(DemGrid grid, boolean[] blocked, float x, float z, float radius) {
-        int cell = grid.cell();
-        int minI = Math.max(0, (int) Math.floor((x - radius - grid.originX()) / cell));
-        int maxI = Math.min(grid.width() - 1, (int) Math.ceil((x + radius - grid.originX()) / cell));
-        int minJ = Math.max(0, (int) Math.floor((z - radius - grid.originZ()) / cell));
-        int maxJ = Math.min(grid.depth() - 1, (int) Math.ceil((z + radius - grid.originZ()) / cell));
-        float squared = radius * radius;
-        for (int j = minJ; j <= maxJ; j++) {
-            float dz = grid.originZ() + j * cell - z;
-            for (int i = minI; i <= maxI; i++) {
-                float dx = grid.originX() + i * cell - x;
-                if (dx * dx + dz * dz <= squared) {
-                    blocked[j * grid.width() + i] = true;
-                }
-            }
+            grid.markDisc(blocked, reach.xs()[point], reach.zs()[point], reach.halfWidth()[point] + band);
         }
     }
 

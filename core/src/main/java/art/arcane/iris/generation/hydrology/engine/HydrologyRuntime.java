@@ -266,22 +266,15 @@ public final class HydrologyRuntime {
     }
 
     public ChunkWaterRaster rasterSnapshot(int chunkX, int chunkZ) {
-        if (cache == null) {
-            return ChunkWaterRaster.EMPTY;
-        }
-        if (closed) {
-            return ChunkWaterRaster.PROVISIONAL;
-        }
-        long key = key(chunkX, chunkZ);
-        ChunkWaterRaster known = remembered(key, last.get());
-        if (known == null) {
-            ChunkWaterRaster landed = queue(chunkX, chunkZ, key, false);
-            return landed == null ? ChunkWaterRaster.PROVISIONAL : landed;
-        }
-        return known;
+        return rasterWithoutWaiting(chunkX, chunkZ, false);
     }
 
     public ChunkWaterRaster rasterPreview(int chunkX, int chunkZ) {
+        return rasterWithoutWaiting(chunkX, chunkZ, true);
+    }
+
+    /** The remembered raster, or one queued for building and provisional until it lands. */
+    private ChunkWaterRaster rasterWithoutWaiting(int chunkX, int chunkZ, boolean preview) {
         if (cache == null) {
             return ChunkWaterRaster.EMPTY;
         }
@@ -291,7 +284,7 @@ public final class HydrologyRuntime {
         long key = key(chunkX, chunkZ);
         ChunkWaterRaster known = remembered(key, last.get());
         if (known == null) {
-            ChunkWaterRaster landed = queue(chunkX, chunkZ, key, true);
+            ChunkWaterRaster landed = queue(chunkX, chunkZ, key, preview);
             return landed == null ? ChunkWaterRaster.PROVISIONAL : landed;
         }
         return known;

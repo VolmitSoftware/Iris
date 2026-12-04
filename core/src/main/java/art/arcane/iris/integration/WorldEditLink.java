@@ -45,7 +45,7 @@ public class WorldEditLink {
                     (int) min.getClass().getDeclaredMethod("y").invoke(max),
                     (int) min.getClass().getDeclaredMethod("z").invoke(max)
             );
-        } catch (Throwable e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             if (errorThrottle.flip()) {
                 IrisLogging.error("Could not get selection");
                 IrisLogging.reportError(e);

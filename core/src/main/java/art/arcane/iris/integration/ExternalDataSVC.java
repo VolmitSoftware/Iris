@@ -457,7 +457,7 @@ public class ExternalDataSVC implements IrisService {
             ExternalDataProvider provider = providerClass.getDeclaredConstructor().newInstance();
             IrisLogging.debug(definition.pluginId() + " found, loading " + providerClass.getSimpleName() + "...");
             activateProvider(provider);
-        } catch (Throwable error) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             IrisLogging.reportError("Failed to create Iris external data provider " + definition.className() + ".", error);
         }
     }
@@ -477,7 +477,7 @@ public class ExternalDataSVC implements IrisService {
             activeProviders.add(provider);
             IrisLogging.debug("Enabled ExternalDataProvider for %s.", provider.getPluginId());
             notifyContentChanged();
-        } catch (Throwable error) {
+        } catch (RuntimeException | LinkageError error) {
             IrisLogging.reportError("Failed to enable Iris external data provider " + provider.getPluginId() + ".", error);
         }
     }

@@ -81,7 +81,7 @@ public class MultiverseCoreLink {
         try {
             MultiverseWorld multiverseWorld = resolve(manager, worldName);
             return multiverseWorld != null && remove(manager, multiverseWorld, worldName);
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             // Studio teardown is not allowed to fail over a Multiverse bookkeeping entry.
             IrisLogging.warn("Multiverse refused to drop \"%s\": %s", worldName, describe(failure));
             return false;
@@ -105,7 +105,7 @@ public class MultiverseCoreLink {
         MultiverseWorld multiverseWorld;
         try {
             multiverseWorld = resolve(manager, worldName);
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             // Only a refusal Multiverse states is worth stopping a removal for; an unusable link is not.
             IrisLogging.warn("Could not look %s up in Multiverse: %s; its worlds.yml entry was left as-is.",
                     worldName, describe(failure));
@@ -152,7 +152,7 @@ public class MultiverseCoreLink {
 
             applyIrisWorldSettings(multiverseWorld, generator);
             manager.saveWorldsConfig().get();
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             IrisLogging.warn("Multiverse registration failed for %s: %s; the world is unaffected.",
                     String.valueOf(configuredWorldName), describe(failure));
         }
@@ -190,7 +190,7 @@ public class MultiverseCoreLink {
         try {
             levelName = IrisWorldStorage.levelRoot().getName();
             owned = IrisWorlds.get().getWorlds();
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             IrisLogging.warn("Could not read the Iris world registry for Multiverse reconciliation: %s",
                     describe(failure));
             return 0;
@@ -204,7 +204,7 @@ public class MultiverseCoreLink {
             try {
                 worldKey = WorldIdentity.parse(entry.getKey());
                 worldName = IrisWorldStorage.configuredWorldName(worldKey, levelName);
-            } catch (Throwable unreadable) {
+            } catch (RuntimeException | LinkageError unreadable) {
                 // Not a world with a Bukkit startup name; Multiverse cannot be holding an entry for it.
                 IrisLogging.debug("Skipping Iris world registry entry " + entry.getKey()
                         + " for Multiverse reconciliation: " + describe(unreadable));
@@ -226,7 +226,7 @@ public class MultiverseCoreLink {
                 if (adoptLoadedWorld(manager, multiverseWorld, worldKey)) {
                     adopted++;
                 }
-            } catch (Throwable failure) {
+            } catch (RuntimeException | LinkageError failure) {
                 IrisLogging.warn("Could not correct the Multiverse entry for %s: %s",
                         worldName, describe(failure));
             }
@@ -234,7 +234,7 @@ public class MultiverseCoreLink {
         if (corrected > 0) {
             try {
                 manager.saveWorldsConfig().get();
-            } catch (Throwable failure) {
+            } catch (Exception | LinkageError failure) {
                 IrisLogging.warn("Could not save worlds.yml after Multiverse reconciliation: %s",
                         describe(failure));
             }
@@ -274,7 +274,7 @@ public class MultiverseCoreLink {
                     ownedWorldEnvironment(worldKey, ownedWorldPack(worldKey)))) {
                 manager.saveWorldsConfig().get();
             }
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             IrisLogging.warn("Could not prepare the Multiverse entry for %s: %s",
                     String.valueOf(configuredWorldName), describe(failure));
         }
@@ -315,7 +315,7 @@ public class MultiverseCoreLink {
                 manager.saveWorldsConfig().get();
             }
             return adopted;
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             IrisLogging.warn("Could not hand %s to Multiverse: %s",
                     String.valueOf(configuredWorldName), describe(failure));
             return false;
@@ -325,7 +325,7 @@ public class MultiverseCoreLink {
     private static String ownedWorldPack(NamespacedKey worldKey) {
         try {
             return IrisWorlds.get().getWorlds().get(worldKey.toString());
-        } catch (Throwable unreadable) {
+        } catch (Exception unreadable) {
             IrisLogging.reportError("Could not read the Iris world registry for " + worldKey
                     + "; Multiverse keeps whatever generator it already recorded.", unreadable);
             return null;
@@ -383,7 +383,7 @@ public class MultiverseCoreLink {
         try {
             IrisDimension dimension = IrisWorlds.get().getDimension(worldKey.toString(), pack);
             return dimension == null ? null : BukkitEnvironment.from(dimension.getEnvironment());
-        } catch (Throwable unreadable) {
+        } catch (Exception unreadable) {
             IrisLogging.reportError("Could not read the Iris dimension for " + worldKey
                     + "; Multiverse keeps whatever environment it already recorded.", unreadable);
             return null;

@@ -1142,7 +1142,7 @@ public final class IrisWorldRemovalService {
             try {
                 SnapshotDirectoryTreeDeleter.delete(quarantine);
                 return new DeleteDisposition(false, quarantine);
-            } catch (Throwable deletionFailure) {
+            } catch (Exception deletionFailure) {
                 IrisLogging.reportError(
                         "Immediate Iris world deletion failed; startup cleanup remains queued for " + quarantine + ".",
                         deletionFailure

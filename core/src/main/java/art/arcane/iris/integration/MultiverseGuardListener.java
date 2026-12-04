@@ -118,7 +118,7 @@ public final class MultiverseGuardListener implements Listener {
                 manager.saveWorldsConfig().get();
             }
             IrisLogging.debug("Reset Multiverse auto-load and adjust-spawn for " + multiverseWorld.getName());
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             IrisLogging.warn("Could not apply Iris settings to the Multiverse import of %s: %s",
                     multiverseWorld.getName(), failure.getClass().getSimpleName());
         }
@@ -228,7 +228,7 @@ public final class MultiverseGuardListener implements Listener {
             // event, so the whole tail runs back on the main thread exactly as /iris load's does.
             loader.load(worldName).whenComplete((result, failure) ->
                     J.s(() -> settleLoad(target.get(), worldName, result, failure)));
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             refuse(sender, "Iris could not load " + worldName + ": " + describe(failure),
                     "Load it with /iris load " + worldName + ", or restart the server.");
         }
@@ -287,7 +287,7 @@ public final class MultiverseGuardListener implements Listener {
             return IrisWorldStorage.configuredWorldName(
                     IrisWorldStorage.managedKeyFromName(worldName, levelName),
                     levelName);
-        } catch (Throwable notAnIrisName) {
+        } catch (RuntimeException | LinkageError notAnIrisName) {
             return worldName;
         }
     }
@@ -429,7 +429,7 @@ public final class MultiverseGuardListener implements Listener {
     private static boolean isIrisOwnedName(String worldName) {
         try {
             return MultiverseCoreLink.isIrisOwnedWorldName(worldName, IrisWorldStorage.levelRoot());
-        } catch (Throwable unavailable) {
+        } catch (RuntimeException | LinkageError unavailable) {
             return false;
         }
     }
@@ -471,7 +471,7 @@ public final class MultiverseGuardListener implements Listener {
             for (String line : lines) {
                 target.sendMessage(line);
             }
-        } catch (Throwable undeliverable) {
+        } catch (RuntimeException | LinkageError undeliverable) {
             IrisLogging.debug("Falling back to plain delivery for a Multiverse guard message: "
                     + describe(undeliverable));
             for (String line : lines) {

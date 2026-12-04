@@ -1,6 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -153,19 +154,11 @@ public final class LifecycleOperationCoordinator {
     }
 
     private void runIdleCallback(Runnable callback) {
-        try {
-            callback.run();
-        } catch (Throwable failure) {
-            IrisLogging.reportError("Lifecycle idle callback failed.", failure);
-        }
+        TaskBoundary.run("Lifecycle idle callback failed.", callback);
     }
 
     private void runRestartCallback(Runnable callback, ActiveOperation operation) {
-        try {
-            callback.run();
-        } catch (Throwable failure) {
-            IrisLogging.reportError("Lifecycle restart dispatch failed for operation " + operation.id() + ".", failure);
-        }
+        TaskBoundary.run("Lifecycle restart dispatch failed for operation " + operation.id() + ".", callback);
     }
 
     public enum Domain {

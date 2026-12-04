@@ -59,7 +59,7 @@ public final class CapabilitySnapshot {
         WorldsProviderLookup worlds;
         try {
             worlds = resolveWorldsProvider(Bukkit.getServicesManager(), CapabilitySnapshot.class.getClassLoader());
-        } catch (Throwable e) {
+        } catch (Exception | LinkageError e) {
             worlds = WorldsProviderLookup.inactive(e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 

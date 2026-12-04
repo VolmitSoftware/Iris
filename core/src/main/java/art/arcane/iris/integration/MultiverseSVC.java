@@ -83,7 +83,7 @@ public class MultiverseSVC implements IrisService {
             Listener listener = new MultiverseGuardListener(link);
             BukkitPlatform.volmitPlugin().registerListener(listener);
             guard = listener;
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             // A Multiverse whose world events Iris cannot bind to is a Multiverse Iris must not touch.
             IrisLogging.warn("Multiverse world events are not bindable (%s); Iris will not guard its"
                     + " destructive commands.", failure.getClass().getSimpleName());
@@ -100,7 +100,7 @@ public class MultiverseSVC implements IrisService {
         guard = null;
         try {
             BukkitPlatform.volmitPlugin().unregisterListener(listener);
-        } catch (Throwable alreadyUnregistered) {
+        } catch (RuntimeException | LinkageError alreadyUnregistered) {
             // Shutdown ordering already unregisters every handler.
             IrisLogging.debug("Multiverse guard listener was already unregistered: "
                     + alreadyUnregistered.getClass().getName());

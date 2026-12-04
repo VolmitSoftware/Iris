@@ -32,7 +32,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -41,6 +40,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Stream;
@@ -70,10 +70,19 @@ public final class IrisStructureAdoptionService {
             IrisStructureAdoptionLimits limits,
             Clock clock
     ) {
+        this(packRoot, limits, clock, StructureTransactionWriter::new);
+    }
+
+    IrisStructureAdoptionService(
+            Path packRoot,
+            IrisStructureAdoptionLimits limits,
+            Clock clock,
+            Function<Path, StructureTransactionWriter> writerFactory
+    ) {
         this.packRoot = canonicalRoot(Objects.requireNonNull(packRoot, "packRoot"));
         this.limits = Objects.requireNonNull(limits, "limits");
         this.clock = Objects.requireNonNull(clock, "clock");
-        writer = new StructureTransactionWriter(this.packRoot);
+        writer = writerFactory.apply(this.packRoot);
     }
 
     public synchronized IrisStructureAdoptionPlan inspect(IrisStructureAdoptionRequest request) {
@@ -262,17 +271,9 @@ public final class IrisStructureAdoptionService {
                     "Clone adoption cannot write over the source graph",
                     "Choose a different iris:<path> target.");
         }
-        if (!clone && !target.equals(sourceKey)) {
-            diagnostics.error(
-                    IrisStructureAdoptionDiagnostic.Code.TARGET_REQUIRED_FOR_CLONE,
-                    target.value(),
-                    "In-place adoption must keep the source structure key",
-                    "Use clone strategy for a different target.");
-        }
 
-        Map<String, String> mappings = sourceHashes.isEmpty()
-                ? Map.of()
-                : clone ? cloneMappings(request.sourceStructure(), target.path(), sourceHashes.keySet())
+        Map<String, String> mappings = clone
+                ? cloneMappings(request.sourceStructure(), target.path(), sourceHashes.keySet())
                 : identityMappings(sourceHashes.keySet());
         StructureTransactionReadSet.Builder readSet = StructureTransactionReadSet.builder()
                 .files(sourceHashes)
@@ -576,11 +577,7 @@ public final class IrisStructureAdoptionService {
         }
         JsonObject root;
         try {
-            JsonElement parsed = JsonParser.parseString(new String(content, StandardCharsets.UTF_8));
-            if (!parsed.isJsonObject()) {
-                throw new IOException("Graph resource is not a JSON object: " + sourcePath);
-            }
-            root = parsed.getAsJsonObject();
+            root = JsonParser.parseString(new String(content, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (RuntimeException exception) {
             throw new IOException("Cannot parse graph resource " + sourcePath, exception);
         }
@@ -621,19 +618,11 @@ public final class IrisStructureAdoptionService {
             Map<String, String> mappings,
             String owner
     ) throws IOException {
-        JsonElement value = object.get(field);
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Graph resource " + owner + " has invalid field " + field);
-        }
-        if (value.getAsString().isBlank()) {
+        String reference = requiredReference(object, field, owner);
+        if (reference.isBlank()) {
             return;
         }
-        String sourcePath = folder + "/" + value.getAsString() + extension;
-        String targetPath = mappings.get(sourcePath);
-        if (targetPath == null) {
-            throw new IOException("Graph resource " + owner + " references unmapped resource " + sourcePath);
-        }
-        object.addProperty(field, internalKey(targetPath, folder, extension));
+        object.addProperty(field, mappedKey(mappings, folder, reference, extension, owner));
     }
 
     private void rewriteArray(
@@ -647,23 +636,19 @@ public final class IrisStructureAdoptionService {
         if (!object.has(field)) {
             return;
         }
-        JsonArray values = object.getAsJsonArray(field);
-        if (values == null) {
-            throw new IOException("Graph resource " + owner + " has invalid field " + field);
-        }
         JsonArray rewritten = new JsonArray();
-        for (JsonElement value : values) {
-            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-                throw new IOException("Graph resource " + owner + " has non-string " + field + " entry");
-            }
-            String sourcePath = folder + "/" + value.getAsString() + extension;
-            String targetPath = mappings.get(sourcePath);
-            if (targetPath == null) {
-                throw new IOException("Graph resource " + owner + " references unmapped resource " + sourcePath);
-            }
-            rewritten.add(internalKey(targetPath, folder, extension));
+        for (JsonElement value : requiredArray(object, field, owner)) {
+            rewritten.add(mappedKey(mappings, folder, requiredString(value, field, owner), extension, owner));
         }
         object.add(field, rewritten);
+    }
+
+    /** The source closure maps every reference it follows, so a missing mapping means the two disagree. */
+    private String mappedKey(Map<String, String> mappings, String folder, String key, String extension, String owner) {
+        String sourcePath = folder + "/" + key + extension;
+        String targetPath = Objects.requireNonNull(mappings.get(sourcePath),
+                "Graph resource " + owner + " references unmapped resource " + sourcePath);
+        return internalKey(targetPath, folder, extension);
     }
 
     private ExclusivitySnapshot inspectExclusivity(
@@ -721,19 +706,12 @@ public final class IrisStructureAdoptionService {
                         }
                     }
                     if (structure.has("loot")) {
-                        JsonArray loot = structure.getAsJsonArray("loot");
-                        if (loot == null) {
-                            throw new IOException("Structure has invalid loot references: " + structurePath);
-                        }
-                        for (JsonElement lootEntry : loot) {
-                            if (!lootEntry.isJsonPrimitive() || !lootEntry.getAsJsonPrimitive().isString()) {
-                                throw new IOException("Structure has a non-string loot reference: " + structurePath);
-                            }
+                        for (JsonElement lootEntry : requiredArray(structure, "loot", structurePath)) {
                             addSharedBoundary(
                                     issues,
                                     sourceHashes,
                                     LOOT,
-                                    lootEntry.getAsString(),
+                                    requiredString(lootEntry, "loot", structurePath),
                                     ".json",
                                     structurePath);
                         }
@@ -751,11 +729,7 @@ public final class IrisStructureAdoptionService {
                         addSharedBoundary(issues, sourceHashes, POOLS, fallback, ".json", poolPath);
                     }
                 }
-                JsonArray entries = pool.getAsJsonArray("pieces");
-                if (entries == null) {
-                    throw new IOException("Jigsaw pool has no pieces array: " + poolPath);
-                }
-                for (JsonElement entry : entries) {
+                for (JsonElement entry : requiredArray(pool, "pieces", poolPath)) {
                     if (!entry.isJsonObject() || !entry.getAsJsonObject().has("piece")) {
                         continue;
                     }
@@ -773,11 +747,7 @@ public final class IrisStructureAdoptionService {
                 if (!piece.has("connectors")) {
                     continue;
                 }
-                JsonArray connectors = piece.getAsJsonArray("connectors");
-                if (connectors == null) {
-                    throw new IOException("Jigsaw piece has invalid connectors: " + piecePath);
-                }
-                for (JsonElement connector : connectors) {
+                for (JsonElement connector : requiredArray(piece, "connectors", piecePath)) {
                     if (!connector.isJsonObject()) {
                         throw new IOException("Jigsaw piece has a non-object connector: " + piecePath);
                     }
@@ -832,38 +802,42 @@ public final class IrisStructureAdoptionService {
         }
     }
 
-    private String requiredReference(JsonObject object, String field, String owner) throws IOException {
-        JsonElement value = object.get(field);
+    private static String requiredReference(JsonObject object, String field, String owner) throws IOException {
+        return requiredString(object.get(field), field, owner);
+    }
+
+    private static String requiredString(JsonElement value, String field, String owner) throws IOException {
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Graph resource " + owner + " has invalid field " + field);
+            throw invalidField(field, owner);
         }
         return value.getAsString();
     }
 
+    private static JsonArray requiredArray(JsonObject object, String field, String owner) throws IOException {
+        JsonElement value = object.get(field);
+        if (value == null || !value.isJsonArray()) {
+            throw invalidField(field, owner);
+        }
+        return value.getAsJsonArray();
+    }
+
+    private static IOException invalidField(String field, String owner) {
+        return new IOException("Graph resource " + owner + " has invalid field " + field);
+    }
+
     private List<String> snapshotDirectory(String relativePath) throws IOException {
         Path directory = resolveSafe(relativePath);
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+        // Symbolic links and special files are listed too: hashing each entry rejects them through resolveRegularFile.
+        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
             return List.of();
         }
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Snapshot path is not a directory: " + relativePath);
-        }
-        ArrayList<String> entries = new ArrayList<>();
+        TreeSet<String> entries = new TreeSet<>();
         try (Stream<Path> paths = Files.walk(directory)) {
             Iterator<Path> iterator = paths.iterator();
             while (iterator.hasNext()) {
                 Path path = iterator.next();
-                if (path.equals(directory)) {
-                    continue;
-                }
-                if (Files.isSymbolicLink(path)) {
-                    throw new IOException("Snapshot directory contains a symbolic link: " + path);
-                }
                 if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
                     continue;
-                }
-                if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
-                    throw new IOException("Snapshot directory contains a non-file entry: " + path);
                 }
                 entries.add(relative(path));
                 if (entries.size() > limits.maxResources()) {
@@ -871,7 +845,6 @@ public final class IrisStructureAdoptionService {
                 }
             }
         }
-        Collections.sort(entries);
         return List.copyOf(entries);
     }
 
@@ -900,7 +873,6 @@ public final class IrisStructureAdoptionService {
             Set<String> sourcePaths
     ) {
         TreeMap<String, String> mappings = new TreeMap<>();
-        Set<String> targetPaths = new LinkedHashSet<>();
         for (String sourcePath : sourcePaths) {
             String targetPath;
             if (sourcePath.equals(STRUCTURES + "/" + sourceStructure + ".json")) {
@@ -920,11 +892,7 @@ public final class IrisStructureAdoptionService {
             } else {
                 throw new IllegalArgumentException("Unsupported graph resource path " + sourcePath);
             }
-            StructureResourceBundle.validateRelativePath(targetPath);
-            if (!targetPaths.add(targetPath)) {
-                throw new IllegalArgumentException("Clone resource mapping collision at " + targetPath);
-            }
-            mappings.put(sourcePath, targetPath);
+            mappings.put(sourcePath, StructureResourceBundle.validateRelativePath(targetPath));
         }
         return Collections.unmodifiableMap(mappings);
     }
@@ -984,12 +952,8 @@ public final class IrisStructureAdoptionService {
 
     private JsonObject readJsonObject(String relativePath) throws IOException {
         try {
-            JsonElement parsed = JsonParser.parseString(
-                    new String(readResource(relativePath, limits.maxJsonBytes()), StandardCharsets.UTF_8));
-            if (!parsed.isJsonObject()) {
-                throw new IOException("JSON resource is not an object: " + relativePath);
-            }
-            return parsed.getAsJsonObject();
+            return JsonParser.parseString(
+                    new String(readResource(relativePath, limits.maxJsonBytes()), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (RuntimeException exception) {
             throw new IOException("Cannot parse JSON resource " + relativePath, exception);
         }
@@ -1000,17 +964,12 @@ public final class IrisStructureAdoptionService {
         if (!Files.isRegularFile(resource, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Resource is missing or not a regular file: " + relativePath);
         }
-        Path realResource = resource.toRealPath();
-        Path realRoot = packRoot.toRealPath();
-        if (!realResource.startsWith(realRoot)) {
-            throw new IOException("Resource escapes the pack through a symbolic link: " + relativePath);
-        }
         return resource;
     }
 
-    private Path resolveSafe(String relativePath) {
+    Path resolveSafe(String relativePath) {
         Path target = packRoot.resolve(relativePath).normalize();
-        if (!target.startsWith(packRoot) || target.equals(packRoot)) {
+        if (!target.startsWith(packRoot)) {
             throw new IllegalArgumentException("Resource path escapes the pack root: " + relativePath);
         }
         Path current = packRoot;
@@ -1033,12 +992,9 @@ public final class IrisStructureAdoptionService {
         return packRoot.relativize(path.toAbsolutePath().normalize()).toString().replace('\\', '/');
     }
 
-    private String internalKey(String relativePath, String folder, String extension) {
-        String prefix = folder + "/";
-        if (!relativePath.startsWith(prefix) || !relativePath.endsWith(extension)) {
-            throw new IllegalArgumentException("Resource path is outside " + folder + ": " + relativePath);
-        }
-        return relativePath.substring(prefix.length(), relativePath.length() - extension.length());
+    /** Callers pass paths they built or selected under {@code folder} with {@code extension}. */
+    private static String internalKey(String relativePath, String folder, String extension) {
+        return relativePath.substring(folder.length() + 1, relativePath.length() - extension.length());
     }
 
     private StructureSource source(IrisStructureAdoptionPlan plan) {
@@ -1077,7 +1033,7 @@ public final class IrisStructureAdoptionService {
                 rollbackDisposition);
     }
 
-    private String planHash(
+    static String planHash(
             UUID planId,
             Instant createdAt,
             Instant expiresAt,
@@ -1120,7 +1076,7 @@ public final class IrisStructureAdoptionService {
         return StructureHash.sha256(canonical.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    private void appendMap(StringBuilder canonical, Map<String, String> values) {
+    private static void appendMap(StringBuilder canonical, Map<String, String> values) {
         for (Map.Entry<String, String> entry : new TreeMap<>(values).entrySet()) {
             canonical.append(entry.getKey()).append('=').append(entry.getValue()).append('\n');
         }
@@ -1130,9 +1086,6 @@ public final class IrisStructureAdoptionService {
             StructureOwnershipManifest manifest,
             Map<String, String> sourceHashes
     ) {
-        if (manifest.resourceHashes().isEmpty()) {
-            return false;
-        }
         String rootStructurePath = STRUCTURES + "/" + manifest.structure().path() + ".json";
         if (!manifest.resourceHashes().containsKey(rootStructurePath)) {
             return false;

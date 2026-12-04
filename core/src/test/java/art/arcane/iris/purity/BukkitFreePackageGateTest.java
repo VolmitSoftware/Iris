@@ -63,8 +63,6 @@ public class BukkitFreePackageGateTest {
             "captures structures through the Bukkit structure and world API";
     private static final String RELOCATED_LIBRARY_USER =
             "Bukkit-only, but calls a library that only core's shaded jar relocates; plugin classes are not relocated";
-    private static final String BUKKIT_ONLY_PENDING_MOVE =
-            "Bukkit-only; moves to the Bukkit plugin once its size and failure-handling limits are met";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("art/arcane/iris/command/DirectorExecutor", BUKKIT_SENDER),
@@ -95,7 +93,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/generation/runtime/WorldChunkMaintenance", BUKKIT_WORLD_SERVICE),
             Map.entry("art/arcane/iris/generation/runtime/WorldEntitySpawner", BUKKIT_WORLD_SERVICE),
             Map.entry("art/arcane/iris/generation/runtime/WorldTeleportWarmup", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/validation/GoldenHashScanner", BUKKIT_ONLY_PENDING_MOVE),
             Map.entry("art/arcane/iris/pack/IrisPackBenchmarking", "benchmarks a pack by creating a Bukkit world"),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/ServerConfigurator", BUKKIT_SERVER_INSTALL),
@@ -107,8 +104,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/platform/bootstrap/SlimJar", "loads runtime libraries through the hosting Bukkit plugin"),
             Map.entry("art/arcane/iris/platform/reflect/KeyedType", "resolves pack keys against Bukkit Keyed registries"),
             Map.entry("art/arcane/iris/structure/BulkStructureImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/FeatureImporter", BUKKIT_ONLY_PENDING_MOVE),
-            Map.entry("art/arcane/iris/structure/StructureCaptureImporter", BUKKIT_ONLY_PENDING_MOVE),
             Map.entry("art/arcane/iris/structure/StructureImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/VillageImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/object/IrisObject", PACK_TYPE_EDGE),

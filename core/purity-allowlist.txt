@@ -26,7 +26,6 @@ art/arcane/iris/generation/runtime/WorldBlockDropRouter.java
 art/arcane/iris/generation/runtime/WorldChunkMaintenance.java
 art/arcane/iris/generation/runtime/WorldEntitySpawner.java
 art/arcane/iris/generation/runtime/WorldTeleportWarmup.java
-art/arcane/iris/generation/validation/GoldenHashScanner.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataSVC.java
 art/arcane/iris/integration/MultiverseCoreLink.java
@@ -76,8 +75,6 @@ art/arcane/iris/platform/registry/Particles.java
 art/arcane/iris/platform/registry/RegistryTypeAdapter.java
 art/arcane/iris/platform/registry/RegistryUtil.java
 art/arcane/iris/structure/BulkStructureImporter.java
-art/arcane/iris/structure/FeatureImporter.java
-art/arcane/iris/structure/StructureCaptureImporter.java
 art/arcane/iris/structure/StructureImporter.java
 art/arcane/iris/structure/VillageImporter.java
 art/arcane/iris/structure/object/IrisObject.java
@@ -150,7 +147,6 @@ art/arcane/iris/world/event/IrisLootEvent.java
 art/arcane/iris/world/lifecycle/BukkitPublicBackend.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java
 art/arcane/iris/world/lifecycle/CapabilitySnapshot.java
-art/arcane/iris/world/lifecycle/IrisWorldRemovalService.java
 art/arcane/iris/world/lifecycle/PaperLibBootstrap.java
 art/arcane/iris/world/lifecycle/PaperLikeRuntimeBackend.java
 art/arcane/iris/world/lifecycle/WorldLifecycleBackend.java
@@ -168,7 +164,6 @@ art/arcane/iris/world/pregen/AsyncPregenMethod.java
 art/arcane/iris/world/pregen/HybridPregenMethod.java
 art/arcane/iris/world/pregen/MedievalPregenMethod.java
 art/arcane/iris/world/runtime/BukkitPublicRuntimeControlBackend.java
-art/arcane/iris/world/runtime/ChunkClearer.java
 art/arcane/iris/world/runtime/ChunkJobReporter.java
 art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java
 art/arcane/iris/world/runtime/PaperLikeRuntimeControlBackend.java

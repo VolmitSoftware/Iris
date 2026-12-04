@@ -37,7 +37,6 @@ art.arcane.iris.platform.generation.BukkitChunkGenerator$2	BUKKIT_API	org.bukkit
 art.arcane.iris.platform.generation.DummyBiomeProvider	BUKKIT_API	org.bukkit.generator.BiomeProvider
 art.arcane.iris.platform.generation.EngineBukkitOps	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.platform.generation.EngineBukkitOps$2	BUKKIT_API	org.bukkit.block.BlockFace
-art.arcane.iris.structure.FeatureImporter	BUKKIT_API	org.bukkit.generator.WorldInfo
 art.arcane.iris.structure.object.IrisObjectRotation$1	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.structure.object.IrisObjectRotation$Faces	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.studio.PackDownloadProgressReporter	BUKKIT_API	org.bukkit.entity.Entity
@@ -83,8 +82,6 @@ art.arcane.iris.world.event.IrisLootEvent	BUKKIT_API	org.bukkit.event.Event
 art.arcane.iris.world.event.IrisLootEvent$1	BUKKIT_API	org.bukkit.loot.LootTable
 art.arcane.iris.world.event.IrisLootEvent$2	BUKKIT_API	org.bukkit.inventory.InventoryHolder
 art.arcane.iris.world.lifecycle.BukkitWorldConfiguration	BUKKIT_API	org.bukkit.configuration.InvalidConfigurationException
-art.arcane.iris.world.lifecycle.IrisWorldRemovalService	BUKKIT_API	org.bukkit.generator.WorldInfo
-art.arcane.iris.world.lifecycle.IrisWorldRemovalService$BukkitRemovalBackend	BUKKIT_API	org.bukkit.generator.WorldInfo
 art.arcane.iris.world.lifecycle.PaperLibBootstrap	PAPERLIB_API	io.papermc.lib.environments.Environment
 art.arcane.iris.world.lifecycle.PaperLibBootstrap$ModernPaperEnvironment	PAPERLIB_API	io.papermc.lib.environments.PaperEnvironment
 art.arcane.iris.world.lifecycle.WorldLifecycleService	BUKKIT_API	org.bukkit.generator.WorldInfo

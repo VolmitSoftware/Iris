@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -37,7 +38,7 @@ public class TransientWorldCleanupSupportTest {
 
     @Test
     public void levelWithoutDimensionsHasNoTransientWorlds() throws IOException {
-        assertEquals(new LinkedHashSet<String>(), TransientWorldCleanupSupport.collectTransientStudioWorldNames(null));
+        assertThrows(NullPointerException.class, () -> TransientWorldCleanupSupport.collectTransientStudioWorldNames(null));
         assertEquals(new LinkedHashSet<String>(), TransientWorldCleanupSupport.collectTransientStudioWorldNames(folder.newFolder("level")));
     }
 

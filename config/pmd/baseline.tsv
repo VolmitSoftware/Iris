@@ -281,21 +281,11 @@ NcssCount	art.arcane.iris.generation.runtime.WorldEntitySpawner	WorldEntitySpawn
 UnusedPrivateField	art.arcane.iris.generation.runtime.WorldEntitySpawner	WorldEntitySpawner#cooldown	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisBiomeActuator	IrisBiomeActuator#applyDimensionStackBiomes	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisBiomeActuator	IrisBiomeActuator#writeHistoricalColumn	1
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#IrisCarveModifier	277
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#addCrossChunkBoundaryWalls(Mantle<Matter>, CaveTerrainSnapshot, CarveWallBuffer, CarveColumnMask[], int, int, int[])	18
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#decorateNaturalCaves(int, int, Hunk<NativeBlockState>, ChunkContext)	23
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	17
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#paintBoundaryZone(Hunk<NativeBlockState>, CaveTerrainSnapshot, CarveWallBuffer, int, int, int, int, int, int, CaveInputs, Long2ObjectOpenHashMap<IrisBiome>, Map<String, IrisBiome>, CaveLayerMemo)	21
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#processZone(Hunk<NativeBlockState>, CaveTerrainSnapshot, CaveZone, int, int, int, int, CaveInputs, Long2ObjectOpenHashMap<IrisBiome>, Map<String, IrisBiome>, CaveLayerMemo)	23
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.CarveResolver#apply(int, int, int, MatterCavern, HydrologyCaveCell)	28
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.CaveInputs#resolve(int, int, int)	16
-ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#paintBoundaryZone	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#preserveSubterrain	1
-ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#processBoundaryColumnFromMask	1
-ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#processColumnFromMask	1
-ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#processZone	1
-ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#resolveCaveBoundaryBiome	1
-NcssCount	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	69
+NcssCount	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	65
 UnusedPrivateField	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.WallPainter#data	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#onActuate(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	25
 UnusedPrivateField	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#rng	1

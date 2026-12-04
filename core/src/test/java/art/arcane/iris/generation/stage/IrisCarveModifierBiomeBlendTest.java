@@ -9,7 +9,6 @@ import art.arcane.volmlib.util.math.RNG;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,7 +20,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -43,10 +41,7 @@ public class IrisCarveModifierBiomeBlendTest {
             int z = call.getArgument(2);
             return samples.get()[sampleIndex(x - position[0], z - position[2])];
         }).when(engine).getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class));
-        RNG parent = new RNG(SEED);
-        RNG control = new RNG(SEED);
-        assertEquals(control.nextInt(), parent.nextInt());
-        IrisCarveModifier modifier = modifier(engine, parent);
+        withComplex(engine);
         for (int sign : new int[]{1, -1}) {
             for (int roll = 0; roll < 8; roll++) {
                 int[] coordinate = coordinate(roll, sign);
@@ -57,13 +52,12 @@ public class IrisCarveModifierBiomeBlendTest {
                     samples.set(values);
                     IrisBiome selected = roll < 4 ? center : values[roll - 3];
                     assertSame(selected == null ? center : selected,
-                            resolve(modifier, coordinate, new Long2ObjectOpenHashMap<>()));
+                            resolve(engine, coordinate, new Long2ObjectOpenHashMap<>()));
                 }
                 samples.set(new IrisBiome[]{null, first, second, first, second});
-                assertNull(resolve(modifier, coordinate, new Long2ObjectOpenHashMap<>()));
+                assertNull(resolve(engine, coordinate, new Long2ObjectOpenHashMap<>()));
             }
         }
-        assertEquals(control.nextLong(), parent.nextLong());
     }
 
     @Test
@@ -75,11 +69,11 @@ public class IrisCarveModifierBiomeBlendTest {
             queries.add(BlockPosition.toLong(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
             return center;
         }).when(engine).getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class));
-        IrisCarveModifier modifier = modifier(engine, new RNG(SEED));
+        withComplex(engine);
         for (int roll = 0; roll < 8; roll++) {
             int[] coordinate = coordinate(roll, -1);
             queries.clear();
-            assertSame(center, resolve(modifier, coordinate, new Long2ObjectOpenHashMap<>()));
+            assertSame(center, resolve(engine, coordinate, new Long2ObjectOpenHashMap<>()));
             List<Long> expected = new ArrayList<>();
             expected.add(BlockPosition.toLong(coordinate[0], coordinate[1], coordinate[2]));
             if (roll >= 4) {
@@ -96,14 +90,14 @@ public class IrisCarveModifierBiomeBlendTest {
         Engine engine = mock(Engine.class);
         doAnswer(call -> biomeAt(biomes, call.getArgument(0), call.getArgument(1), call.getArgument(2)))
                 .when(engine).getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class));
-        IrisCarveModifier modifier = modifier(engine, new RNG(SEED));
+        withComplex(engine);
         Long2ObjectOpenHashMap<IrisBiome> cache = new Long2ObjectOpenHashMap<>();
         Long2ObjectOpenHashMap<IrisBiome> eagerCache = new Long2ObjectOpenHashMap<>();
         for (int x = -16; x < 0; x++) {
             for (int z = -32; z < -16; z++) {
                 for (int y : new int[]{-12, 3, 17, 40}) {
                     int[] coordinate = {x, y, z};
-                    assertSame(eager(biomes, coordinate, eagerCache), resolve(modifier, coordinate, cache));
+                    assertSame(eager(biomes, coordinate, eagerCache), resolve(engine, coordinate, cache));
                 }
             }
         }
@@ -120,28 +114,18 @@ public class IrisCarveModifierBiomeBlendTest {
             }
             return new IrisBiome();
         }).when(engine).getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class));
-        IrisCarveModifier modifier = modifier(engine, new RNG(SEED));
+        withComplex(engine);
         assertSame(failure, assertThrows(IllegalStateException.class,
-                () -> resolve(modifier, coordinate, new Long2ObjectOpenHashMap<>())));
+                () -> resolve(engine, coordinate, new Long2ObjectOpenHashMap<>())));
     }
 
-    private static IrisCarveModifier modifier(Engine engine, RNG rng) throws ReflectiveOperationException {
-        IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
-        doReturn(engine).when(modifier).getEngine();
+    private static void withComplex(Engine engine) {
         doReturn(mock(IrisComplex.class)).when(engine).getComplex();
-        Field field = IrisCarveModifier.class.getDeclaredField("rng");
-        field.setAccessible(true);
-        field.set(modifier, rng);
-        Field seed = IrisCarveModifier.class.getDeclaredField("caveBlendSeed");
-        seed.setAccessible(true);
-        seed.setLong(modifier, SEED);
-        return modifier;
     }
 
-    private static IrisBiome resolve(IrisCarveModifier modifier, int[] coordinate,
-                                     Long2ObjectOpenHashMap<IrisBiome> cache) {
-        return modifier.resolveCaveBoundaryBiome(null, coordinate[0], coordinate[1], coordinate[2],
-                new IrisCarveModifier.CaveInputs(modifier.getEngine()), cache, new HashMap<>());
+    private static IrisBiome resolve(Engine engine, int[] coordinate, Long2ObjectOpenHashMap<IrisBiome> cache) {
+        return new CaveBiomeLookup(new CaveInputs(engine), SEED, cache, new HashMap<>())
+                .cavernBiome(null, coordinate[0], coordinate[1], coordinate[2]);
     }
 
     private static int[] coordinate(int roll, int sign) {

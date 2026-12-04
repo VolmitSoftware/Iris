@@ -13,6 +13,7 @@ import art.arcane.iris.generation.mantle.CarveOwnership;
 import art.arcane.iris.generation.mantle.CaveTerrainSnapshot;
 import art.arcane.iris.generation.mantle.MantleWriter;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -26,6 +27,8 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
+import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -323,17 +326,17 @@ public class IrisCarveModifierHydrologyTest {
         IrisCarveModifier.CaveZone zone = new IrisCarveModifier.CaveZone();
         zone.setFloor(POOL_FLOOR);
         zone.setCeiling(POOL_TOP);
-        IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
         Set<String> requestedFluids = new HashSet<>();
-        doReturn(complexRecordingFluids(requestedFluids)).when(modifier).getComplex();
-        Method normalize = IrisCarveModifier.class.getDeclaredMethod("normalizeCaveZoneWaterlogging", Hunk.class,
-                CaveTerrainSnapshot.class, IrisCarveModifier.CaveZone.class, int.class, int.class, int.class, int.class);
-        normalize.setAccessible(true);
+        Engine engine = mock(Engine.class);
+        doReturn(complexRecordingFluids(requestedFluids)).when(engine).getComplex();
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, SECTIONS * 16, 16);
+        CaveZonePainter painter = new CaveZonePainter(output, terrain,
+                new CaveBiomeLookup(new CaveInputs(engine), 0L, new Long2ObjectOpenHashMap<>(), new HashMap<>()),
+                new CaveLayerMemo(), new RNG(0L), null);
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                normalize.invoke(modifier, output, terrain, zone, x, z, x, z);
+                painter.normalizeWaterlogging(zone, x, z, x, z);
             }
         }
 

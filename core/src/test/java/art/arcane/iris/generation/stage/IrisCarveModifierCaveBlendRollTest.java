@@ -22,7 +22,7 @@ public class IrisCarveModifierCaveBlendRollTest {
             int z = coordinate(random, sample + 3);
             assertEquals(seed + " @ " + x + "," + y + "," + z,
                     new RNG(seed).nextParallelRNG(BlockPosition.toLong(x, y, z)).nextInt(),
-                    IrisCarveModifier.caveBlendRandom(seed, x, y, z));
+                    CaveBiomeLookup.caveBlendRandom(seed, x, y, z));
         }
     }
 
@@ -36,7 +36,7 @@ public class IrisCarveModifierCaveBlendRollTest {
                 for (int y : edges) {
                     for (int z : edges) {
                         assertEquals(new RNG(seed).nextParallelRNG(BlockPosition.toLong(x, y, z)).nextInt(),
-                                IrisCarveModifier.caveBlendRandom(seed, x, y, z));
+                                CaveBiomeLookup.caveBlendRandom(seed, x, y, z));
                     }
                 }
             }

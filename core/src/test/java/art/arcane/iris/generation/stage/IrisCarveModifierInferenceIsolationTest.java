@@ -11,7 +11,9 @@ import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.testsupport.PlatformBinding;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
+import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.MatterCavern;
@@ -27,7 +29,6 @@ import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
@@ -47,46 +48,15 @@ public class IrisCarveModifierInferenceIsolationTest {
         doReturn(mock(IrisDimension.class)).when(engine).getDimension();
         doReturn(mock(IrisComplex.class)).when(engine).getComplex();
         doReturn(IrisWorld.builder().minHeight(-256).maxHeight(512).build()).when(engine).getWorld();
-        IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
-        doReturn(engine).when(modifier).getEngine();
-
         Map<String, IrisBiome> customBiomes = new HashMap<>();
         customBiomes.put("shared", biome);
         CarveWallBuffer walls = new CarveWallBuffer(1);
         walls.put(0, 1, 0, new MatterCavern(true, "shared", (byte) 0));
-        Method paintBoundaryZone = IrisCarveModifier.class.getDeclaredMethod(
-                "paintBoundaryZone",
-                Hunk.class,
-                CaveTerrainSnapshot.class,
-                CarveWallBuffer.class,
-                int.class,
-                int.class,
-                int.class,
-                int.class,
-                int.class,
-                int.class,
-                IrisCarveModifier.CaveInputs.class,
-                Long2ObjectOpenHashMap.class,
-                Map.class,
-                CaveLayerMemo.class
-        );
-        paintBoundaryZone.setAccessible(true);
-        paintBoundaryZone.invoke(
-                modifier,
-                mock(Hunk.class),
-                CaveTerrainSnapshot.capture(mock(MantleChunk.class), 0, 0),
-                walls,
-                0,
-                0,
-                0,
-                0,
-                1,
-                1,
-                new IrisCarveModifier.CaveInputs(engine),
-                new Long2ObjectOpenHashMap<IrisBiome>(),
-                customBiomes,
-                new CaveLayerMemo()
-        );
+        @SuppressWarnings("unchecked")
+        Hunk<NativeBlockState> output = mock(Hunk.class);
+        CaveBiomeLookup biomes = new CaveBiomeLookup(new CaveInputs(engine), 0L, new Long2ObjectOpenHashMap<>(), customBiomes);
+        new CaveZonePainter(output, CaveTerrainSnapshot.capture(mock(MantleChunk.class), 0, 0), biomes, new CaveLayerMemo(),
+                new RNG(0L), null).paintBoundaryZone(walls, 0, 0, 0, 0, 1, 1);
 
         IrisBiome fallback = new IrisBiome();
         ProceduralStream<IrisBiome> landStream = mock(ProceduralStream.class);

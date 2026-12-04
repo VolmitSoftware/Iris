@@ -45,17 +45,17 @@ public class IrisCarveModifierLayerMemoTest {
         IrisBiome biome = new IrisBiome().setLayers(new KList<IrisBiomePaletteLayer>().qadd(top).qadd(under));
         IrisDimension dimension = new IrisDimension().setSurfaceLayerFallback(IrisSurfaceLayerFallback.TOP_LAYER);
 
-        assertTrue(IrisCarveModifier.hasHeightFreeFloorLayers(biome));
+        assertTrue(CaveZonePainter.hasHeightFreeFloorLayers(biome));
         KList<NativeBlockState> reference = biome.generateLayers(dimension, 14D, -9D, rng, 3, 0, data.standalonePackRuntime(), complex);
         for (int floor = -64; floor < 320; floor += 7) {
             assertEquals(reference, biome.generateLayers(dimension, 14D, -9D, rng, 3, floor, data.standalonePackRuntime(), complex));
         }
 
         biome.setLockLayers(true);
-        assertFalse(IrisCarveModifier.hasHeightFreeFloorLayers(biome));
+        assertFalse(CaveZonePainter.hasHeightFreeFloorLayers(biome));
         biome.setLockLayers(false);
         biome.setLayers(new KList<IrisBiomePaletteLayer>().qadd(top).qadd(layer(data, 1, new IrisSlopeClip(0D, 2D))));
-        assertFalse(IrisCarveModifier.hasHeightFreeFloorLayers(biome));
+        assertFalse(CaveZonePainter.hasHeightFreeFloorLayers(biome));
     }
 
     @Test

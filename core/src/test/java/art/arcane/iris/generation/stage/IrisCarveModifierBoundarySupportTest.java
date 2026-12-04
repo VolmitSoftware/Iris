@@ -20,11 +20,9 @@ import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
-import art.arcane.volmlib.util.math.RNG;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,7 +33,6 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -44,7 +41,7 @@ import static org.mockito.Mockito.verify;
 public class IrisCarveModifierBoundarySupportTest {
     @Test
     @SuppressWarnings("unchecked")
-    public void boundaryBiomeUsesCustomMatterAtItsOwnY() throws ReflectiveOperationException {
+    public void boundaryBiomeUsesCustomMatterAtItsOwnY() {
         IrisBiome customFloor = mock(IrisBiome.class);
         IrisBiome resolvedCeiling = mock(IrisBiome.class);
         IrisData data = mock(IrisData.class);
@@ -56,15 +53,7 @@ public class IrisCarveModifierBoundarySupportTest {
         doReturn(data).when(engine).getData();
         doReturn(resolvedCeiling).when(engine).getCaveBiome(anyInt(), eq(42), anyInt(), any(IrisDimensionCarvingResolver.State.class));
 
-        IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
-        doReturn(engine).when(modifier).getEngine();
         doReturn(mock(IrisComplex.class)).when(engine).getComplex();
-        Field rng = IrisCarveModifier.class.getDeclaredField("rng");
-        rng.setAccessible(true);
-        rng.set(modifier, new RNG(71L));
-        Field seed = IrisCarveModifier.class.getDeclaredField("caveBlendSeed");
-        seed.setAccessible(true);
-        seed.setLong(modifier, 71L);
 
         IrisMatterSupport.ensureRegistered();
         Matter floorMatter = new IrisMatter(16, 16, 16);
@@ -81,12 +70,10 @@ public class IrisCarveModifierBoundarySupportTest {
 
         Long2ObjectOpenHashMap<IrisBiome> caveBiomeCache = new Long2ObjectOpenHashMap<>();
         Map<String, IrisBiome> customBiomeCache = new HashMap<>();
-        IrisCarveModifier.CaveInputs resolverState = new IrisCarveModifier.CaveInputs(engine);
+        CaveBiomeLookup biomes = new CaveBiomeLookup(new CaveInputs(engine), 71L, caveBiomeCache, customBiomeCache);
 
-        IrisBiome floor = modifier.resolveCaveBoundaryBiome(
-                terrain, 1, 6, 2, 40, 44, resolverState, caveBiomeCache, customBiomeCache);
-        IrisBiome ceiling = modifier.resolveCaveBoundaryBiome(
-                terrain, 1, 42, 2, 40, 44, resolverState, caveBiomeCache, customBiomeCache);
+        IrisBiome floor = biomes.boundaryBiome(terrain, 1, 6, 2, 40, 44);
+        IrisBiome ceiling = biomes.boundaryBiome(terrain, 1, 42, 2, 40, 44);
 
         assertSame(customFloor, floor);
         assertSame(resolvedCeiling, ceiling);
@@ -102,19 +89,15 @@ public class IrisCarveModifierBoundarySupportTest {
         doReturn(true).when(complex).isTerrain3DOpening(40, 42, 44);
         doReturn(biomes).when(complex).getTrueBiomeStream();
         doReturn(surface).when(biomes).get(40, 44);
-        IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
         Engine engine = mock(Engine.class);
-        doReturn(engine).when(modifier).getEngine();
         doReturn(complex).when(engine).getComplex();
         doReturn(room).when(engine).getSubterrainBiome(40, 42, 44);
-        IrisCarveModifier.CaveInputs inputs = new IrisCarveModifier.CaveInputs(engine);
+        CaveInputs inputs = new CaveInputs(engine);
 
-        assertSame(room, modifier.resolveCaveBoundaryBiome(
-                new MatterCavern(true, "carving/other", (byte) 0), 40, 42, 44,
-                inputs, new Long2ObjectOpenHashMap<>(), new HashMap<>()));
-        assertSame(room, modifier.resolveCaveBoundaryBiome(
-                null, 40, 42, 44,
-                inputs, new Long2ObjectOpenHashMap<>(), new HashMap<>()));
+        assertSame(room, new CaveBiomeLookup(inputs, 0L, new Long2ObjectOpenHashMap<>(), new HashMap<>())
+                .cavernBiome(new MatterCavern(true, "carving/other", (byte) 0), 40, 42, 44));
+        assertSame(room, new CaveBiomeLookup(inputs, 0L, new Long2ObjectOpenHashMap<>(), new HashMap<>())
+                .cavernBiome(null, 40, 42, 44));
     }
 
     @Test
@@ -126,14 +109,11 @@ public class IrisCarveModifierBoundarySupportTest {
         doReturn(true).when(complex).isTerrain3DOpening(40, 42, 44);
         doReturn(biomes).when(complex).getTrueBiomeStream();
         doReturn(surface).when(biomes).get(40, 44);
-        IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
         Engine engine = mock(Engine.class);
-        doReturn(engine).when(modifier).getEngine();
         doReturn(complex).when(engine).getComplex();
 
-        IrisBiome biome = modifier.resolveCaveBoundaryBiome(
-                new MatterCavern(true, "carving/deep", (byte) 0), 40, 42, 44,
-                new IrisCarveModifier.CaveInputs(engine), new Long2ObjectOpenHashMap<>(), new HashMap<>());
+        IrisBiome biome = new CaveBiomeLookup(new CaveInputs(engine), 0L, new Long2ObjectOpenHashMap<>(), new HashMap<>())
+                .cavernBiome(new MatterCavern(true, "carving/deep", (byte) 0), 40, 42, 44);
 
         assertSame(surface, biome);
     }
@@ -145,8 +125,8 @@ public class IrisCarveModifierBoundarySupportTest {
         doReturn(natural).when(complex).naturalTerrainColumn(anyInt(), anyInt());
         doReturn(true).when(complex).hydrologyOwnsTerrain(40, 44);
 
-        assertNull(IrisCarveModifier.naturalOpeningColumn(complex, 40, 44));
-        assertSame(natural, IrisCarveModifier.naturalOpeningColumn(complex, 41, 44));
+        assertNull(CaveBiomeLookup.naturalOpeningColumn(complex, 40, 44));
+        assertSame(natural, CaveBiomeLookup.naturalOpeningColumn(complex, 41, 44));
     }
 
     @Test
@@ -194,11 +174,11 @@ public class IrisCarveModifierBoundarySupportTest {
         NativeBlockState stone = state("minecraft:stone", true);
 
         doReturn(air).when(output).getRaw(0, 4, 0);
-        assertFalse(IrisCarveModifier.canReplaceCaveFloorLayer(output, 0, 5, 0, sand));
-        assertTrue(IrisCarveModifier.canReplaceCaveFloorLayer(output, 0, 5, 0, stone));
+        assertFalse(CaveZonePainter.canReplaceCaveFloorLayer(output, 0, 5, 0, sand));
+        assertTrue(CaveZonePainter.canReplaceCaveFloorLayer(output, 0, 5, 0, stone));
 
         doReturn(solid).when(output).getRaw(0, 4, 0);
-        assertTrue(IrisCarveModifier.canReplaceCaveFloorLayer(output, 0, 5, 0, sand));
+        assertTrue(CaveZonePainter.canReplaceCaveFloorLayer(output, 0, 5, 0, sand));
     }
 
     @Test
@@ -224,10 +204,10 @@ public class IrisCarveModifierBoundarySupportTest {
         NativeBlockState sand = state("minecraft:sand", true);
         NativeBlockState water = state("minecraft:water", false, true);
 
-        assertTrue(IrisCarveModifier.canReplaceHydrologyGuard(guard, stone));
-        assertFalse(IrisCarveModifier.canReplaceHydrologyGuard(guard, sand));
-        assertFalse(IrisCarveModifier.canReplaceHydrologyGuard(guard, water));
-        assertTrue(IrisCarveModifier.canReplaceHydrologyGuard(null, sand));
+        assertTrue(CaveZonePainter.canReplaceHydrologyGuard(guard, stone));
+        assertFalse(CaveZonePainter.canReplaceHydrologyGuard(guard, sand));
+        assertFalse(CaveZonePainter.canReplaceHydrologyGuard(guard, water));
+        assertTrue(CaveZonePainter.canReplaceHydrologyGuard(null, sand));
     }
 
     @Test
@@ -241,11 +221,11 @@ public class IrisCarveModifierBoundarySupportTest {
 
         doReturn(dirt).when(output).getRaw(0, 4, 0);
 
-        assertSame(dirt, IrisCarveModifier.resolveSubmergedCaveFloorLayer(
+        assertSame(dirt, CaveZonePainter.resolveSubmergedCaveFloorLayer(
                 output, 0, 5, 0, grass, wet));
-        assertSame(dirt, IrisCarveModifier.resolveSubmergedCaveFloorLayer(
+        assertSame(dirt, CaveZonePainter.resolveSubmergedCaveFloorLayer(
                 output, 0, 5, 0, moss, wet));
-        assertSame(grass, IrisCarveModifier.resolveSubmergedCaveFloorLayer(
+        assertSame(grass, CaveZonePainter.resolveSubmergedCaveFloorLayer(
                 output, 0, 5, 0, grass, new HydrologyCaveCell(HydrologyCaveAction.DRY_AIR, "water")));
     }
 

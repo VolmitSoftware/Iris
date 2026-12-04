@@ -50,7 +50,7 @@ public class IrisCarveModifierCaveInputsTest {
                 when(layout.surfaceLayer()).thenReturn(layer);
                 return layout;
             });
-            IrisCarveModifier.CaveInputs inputs = new IrisCarveModifier.CaveInputs(fixture.engine);
+            CaveInputs inputs = new CaveInputs(fixture.engine);
             IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
             for (int x : new int[]{-35, -32, -17, -16, 0, 16, 1024, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
                 for (int z : new int[]{-35, -16, 0, 3, 1024, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
@@ -65,7 +65,7 @@ public class IrisCarveModifierCaveInputsTest {
     @Test
     public void repeatedHeightsReuseCapturedColumnAndIgnoreAmbientRuntimeReplacement() {
         try (Fixture fixture = new Fixture()) {
-            IrisCarveModifier.CaveInputs inputs = new IrisCarveModifier.CaveInputs(fixture.engine);
+            CaveInputs inputs = new CaveInputs(fixture.engine);
             IrisComplex replacement = mock(IrisComplex.class);
             when(fixture.engine.getComplex()).thenReturn(replacement);
             when(fixture.engine.getDimension()).thenReturn(new IrisDimension());
@@ -90,7 +90,7 @@ public class IrisCarveModifierCaveInputsTest {
             root.setChildRecursionDepth(0);
             root.setWorldYRange(new IrisRange(-64, -48));
             fixture.dimension.setCarving(new KList<>(List.of(root)));
-            IrisCarveModifier.CaveInputs inputs = new IrisCarveModifier.CaveInputs(fixture.engine);
+            CaveInputs inputs = new CaveInputs(fixture.engine);
             when(fixture.engine.getDimension()).thenReturn(new IrisDimension());
             when(fixture.engine.getData()).thenReturn(mock(IrisData.class));
             assertSame(configured, inputs.resolve(-31, 0, 6));
@@ -105,11 +105,11 @@ public class IrisCarveModifierCaveInputsTest {
         IrisBiome custom = biome("custom", 0);
         Engine generic = mock(Engine.class);
         when(generic.getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class))).thenReturn(custom);
-        assertSame(custom, new IrisCarveModifier.CaveInputs(generic).resolve(1, 2, 3));
+        assertSame(custom, new CaveInputs(generic).resolve(1, 2, 3));
         try (Fixture fixture = new Fixture()) {
             when(fixture.hooks.isMainThread()).thenReturn(true);
             when(fixture.engine.getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class))).thenReturn(custom);
-            assertSame(custom, new IrisCarveModifier.CaveInputs(fixture.engine).resolve(1, 2, 3));
+            assertSame(custom, new CaveInputs(fixture.engine).resolve(1, 2, 3));
             assertEquals(0, fixture.samples.get());
         }
     }
@@ -120,7 +120,7 @@ public class IrisCarveModifierCaveInputsTest {
             when(fixture.context.isNaturalTerrain()).thenReturn(false);
             IrisBiome historical = biome("historical", 0);
             when(fixture.engine.getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class))).thenReturn(historical);
-            assertSame(historical, new IrisCarveModifier.CaveInputs(fixture.engine).resolve(-17, 20, 16));
+            assertSame(historical, new CaveInputs(fixture.engine).resolve(-17, 20, 16));
             assertEquals(0, fixture.samples.get());
         }
     }
@@ -131,7 +131,7 @@ public class IrisCarveModifierCaveInputsTest {
             when(fixture.context.isNaturalTerrain()).thenReturn(false);
             IrisBiome historical = biome("historical", 0);
             when(fixture.engine.getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class))).thenReturn(historical);
-            IrisCarveModifier.CaveInputs inputs = IrisCarveModifier.CaveInputs.forContentChunk(fixture.engine, -2, 1);
+            CaveInputs inputs = CaveInputs.forContentChunk(fixture.engine, -2, 1);
             IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
             for (int x = -32; x <= -17; x++) {
                 for (int z = 16; z <= 31; z += 5) {
@@ -159,7 +159,7 @@ public class IrisCarveModifierCaveInputsTest {
             IrisBiome feature = biome("feature", 0);
             doReturn(feature).when(fixture.engine).getSubterrainBiome(-20, 33, 18);
             doReturn(feature).when(fixture.scalar).getSubterrainBiome(-20, 33, 18);
-            IrisCarveModifier.CaveInputs inputs = IrisCarveModifier.CaveInputs.forContentChunk(fixture.engine, -2, 1);
+            CaveInputs inputs = CaveInputs.forContentChunk(fixture.engine, -2, 1);
             IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
             for (int x = -35; x <= -13; x++) {
                 for (int z = 13; z <= 35; z += 2) {
@@ -180,7 +180,7 @@ public class IrisCarveModifierCaveInputsTest {
             when(fixture.engine.hasGenerationHistoryRouting()).thenReturn(true);
             IrisBiome historical = biome("historical", 0);
             when(fixture.engine.getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class))).thenReturn(historical);
-            assertSame(historical, IrisCarveModifier.CaveInputs.forTerrainChunk(fixture.engine, -2, 1).resolve(-20, 20, 18));
+            assertSame(historical, CaveInputs.forTerrainChunk(fixture.engine, -2, 1).resolve(-20, 20, 18));
             assertEquals(0, fixture.samples.get());
         }
     }

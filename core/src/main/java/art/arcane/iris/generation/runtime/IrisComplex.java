@@ -166,20 +166,9 @@ public final class IrisComplex implements DataProvider {
     private ProceduralStream<Double> naturalHeightStream;
     private ProceduralStream<Double> baseTerrainHeightStream;
     private final transient Engine terrainEngine;
-    @Setter(AccessLevel.NONE)
-    private final transient TerrainTransformRuntime terrainTransform;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    private final transient ProceduralStream<Double> transformedHeightStream;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    private final transient ProceduralStream<Integer> transformedRoundedHeightStream;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    private final transient ProceduralStream<Double> transformedTopStream;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    private final transient ProceduralStream<Double> transformedSlopeStream;
+    private final transient TerrainTransformStreams transformStreams;
     @Getter(AccessLevel.NONE)
     private transient Terrain3DRuntime terrain3D;
     private ProceduralStream<Double> unblendedNaturalHeightStream;
@@ -441,25 +430,20 @@ public final class IrisComplex implements DataProvider {
                 )), "heightFluidStream", engine, cacheSize);
         maxHeightStream = ProceduralStream.ofDouble((x, z) -> height);
         //@done
-        TerrainTransformer transformer = engine.getDimension().getTerrainTransform() == null ? null
-                : TerrainTransformRegistry.discover().resolve(engine.getDimension().getTerrainTransform());
-        terrainTransform = transformer == null ? null
-                : new TerrainTransformRuntime(new TerrainTransformRuntime.Options(engine, this), transformer);
-        transformedHeightStream = transformer == null ? null : ProceduralStream.ofDouble((x, z) -> {
-            int transformed = transformedHeight((int) Math.floor(x), (int) Math.floor(z), true);
-            return transformed == Integer.MIN_VALUE ? heightStream.getDouble(x, z) : transformed;
-        });
-        transformedRoundedHeightStream = transformer == null ? null : ProceduralStream.ofDouble((x, z) -> {
-            int transformed = transformedHeight((int) Math.floor(x), (int) Math.floor(z), true);
-            return transformed == Integer.MIN_VALUE ? roundedHeighteightStream.get(x, z) : transformed;
-        }).round();
-        transformedTopStream = transformer == null ? null : ProceduralStream.ofDouble((x, z) -> {
-            int transformed = transformedHeight((int) Math.floor(x), (int) Math.floor(z), false);
-            return transformed == Integer.MIN_VALUE ? heightFluidStream.getDouble(x, z) : transformed;
-        });
-        ProceduralStream<Double> effectiveSlope = transformer == null ? null : transformedHeightStream.slope(3);
-        transformedSlopeStream = transformer == null ? null : ProceduralStream.ofDouble((x, z) ->
-                isNaturalTerrainContext() ? slopeStream.getDouble(x, z) : effectiveSlope.getDouble(x, z));
+        transformStreams = compileTerrainTransform(engine);
+    }
+
+    private TerrainTransformStreams compileTerrainTransform(Engine engine) {
+        if (engine.getDimension().getTerrainTransform() == null) {
+            return null;
+        }
+        TerrainTransformer transformer = TerrainTransformRegistry.discover().resolve(engine.getDimension().getTerrainTransform());
+        if (transformer == null) {
+            return null;
+        }
+        return new TerrainTransformStreams(
+                new TerrainTransformRuntime(new TerrainTransformRuntime.Options(engine, this), transformer),
+                new NaturalTerrainUnderTransform());
     }
 
     /**
@@ -1047,8 +1031,12 @@ public final class IrisComplex implements DataProvider {
         return heightStream;
     }
 
+    public TerrainTransformRuntime getTerrainTransform() {
+        return transformStreams == null ? null : transformStreams.runtime();
+    }
+
     public ProceduralStream<Double> getHeightStream() {
-        return terrainTransform == null ? heightStream : transformedHeightStream;
+        return transformStreams == null ? heightStream : transformStreams.heightStream();
     }
 
     ProceduralStream<Double> getRawSlopeStream() {
@@ -1056,40 +1044,27 @@ public final class IrisComplex implements DataProvider {
     }
 
     public ProceduralStream<Integer> getRoundedHeighteightStream() {
-        return terrainTransform == null ? roundedHeighteightStream : transformedRoundedHeightStream;
+        return transformStreams == null ? roundedHeighteightStream : transformStreams.roundedHeightStream();
     }
 
     public ProceduralStream<Double> getHeightFluidStream() {
-        return terrainTransform == null ? heightFluidStream : transformedTopStream;
+        return transformStreams == null ? heightFluidStream : transformStreams.topStream();
     }
 
     public ProceduralStream<Double> getSlopeStream() {
-        return terrainTransform == null ? slopeStream : transformedSlopeStream;
+        return transformStreams == null ? slopeStream : transformStreams.slopeStream();
     }
 
     public int transformedHeight(int x, int z, boolean ignoreFluid) {
-        if (terrainTransform == null || isNaturalTerrainContext()) {
-            return Integer.MIN_VALUE;
-        }
-        return readsReadyTerrainOnly()
-                ? terrainTransform.readyHeight(x, z, ignoreFluid)
-                : terrainTransform.height(x, z, ignoreFluid);
+        return transformStreams == null ? TerrainTransformStreams.UNTRANSFORMED : transformStreams.height(x, z, ignoreFluid);
     }
 
     public Terrain3DColumn transformedColumn(int x, int z) {
-        if (terrainTransform == null || isNaturalTerrainContext()) {
-            return null;
-        }
-        return readsReadyTerrainOnly()
-                ? terrainTransform.readyColumn(x, z) : terrainTransform.column(x, z);
+        return transformStreams == null ? null : transformStreams.column(x, z);
     }
 
     public int transformedFluidHeight(int x, int z) {
-        if (terrainTransform == null || isNaturalTerrainContext()) {
-            return Integer.MIN_VALUE;
-        }
-        return readsReadyTerrainOnly()
-                ? terrainTransform.readyFluidHeight(x, z) : terrainTransform.fluidHeight(x, z);
+        return transformStreams == null ? TerrainTransformStreams.UNTRANSFORMED : transformStreams.fluidHeight(x, z);
     }
 
     private boolean readsReadyTerrainOnly() {
@@ -1544,9 +1519,42 @@ public final class IrisComplex implements DataProvider {
         }
     }
 
+    /** The natural streams a transformed column falls back to, read from this complex when the column is sampled. */
+    private final class NaturalTerrainUnderTransform implements TerrainTransformStreams.NaturalTerrain {
+        @Override
+        public boolean generatesNaturalTerrain() {
+            return isNaturalTerrainContext();
+        }
+
+        @Override
+        public boolean readsReadyTerrainOnly() {
+            return IrisComplex.this.readsReadyTerrainOnly();
+        }
+
+        @Override
+        public double height(double x, double z) {
+            return heightStream.getDouble(x, z);
+        }
+
+        @Override
+        public int roundedHeight(double x, double z) {
+            return roundedHeighteightStream.get(x, z);
+        }
+
+        @Override
+        public double top(double x, double z) {
+            return heightFluidStream.getDouble(x, z);
+        }
+
+        @Override
+        public double slope(double x, double z) {
+            return slopeStream.getDouble(x, z);
+        }
+    }
+
     public void close() {
-        if (terrainTransform != null) {
-            terrainTransform.close();
+        if (transformStreams != null) {
+            transformStreams.close();
         }
         hydrologyRuntime.close();
         if (terrain3D != null) {

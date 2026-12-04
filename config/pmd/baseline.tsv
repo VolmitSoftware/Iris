@@ -252,9 +252,9 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationSessionManag
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationSessionManager	GenerationSessionManager#acquireForEngine	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationSessionManager	GenerationSessionManager#continueSession	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationSessionManager	GenerationSessionManager#tryAcquireForEngine	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex	361
-CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	51
-NcssCount	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	115
+CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex	353
+CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	44
+NcssCount	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	109
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#generate	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineMantle	IrisEngineMantle#IrisEngineMantle	1

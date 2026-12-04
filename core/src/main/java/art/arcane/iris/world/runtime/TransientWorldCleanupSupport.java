@@ -1,7 +1,6 @@
 package art.arcane.iris.world.runtime;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -17,7 +16,7 @@ public final class TransientWorldCleanupSupport {
     }
 
     public static String transientStudioBaseWorldName(String worldName) {
-        if (worldName == null || worldName.isBlank()) {
+        if (worldName == null) {
             return null;
         }
 
@@ -36,16 +35,8 @@ public final class TransientWorldCleanupSupport {
     }
 
     public static List<String> worldFamilyNames(String worldName) {
-        ArrayList<String> names = new ArrayList<>();
         String normalized = normalizeWorldName(worldName);
-        if (normalized == null) {
-            return names;
-        }
-
-        names.add(normalized);
-        names.add(normalized + "_nether");
-        names.add(normalized + "_the_end");
-        return names;
+        return normalized == null ? List.of() : List.of(normalized, normalized + "_nether", normalized + "_the_end");
     }
 
     public static LinkedHashSet<String> collectTransientStudioWorldNames(File levelRoot) {

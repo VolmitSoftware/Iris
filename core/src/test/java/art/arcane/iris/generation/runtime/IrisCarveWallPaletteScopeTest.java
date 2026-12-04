@@ -199,7 +199,8 @@ public class IrisCarveWallPaletteScopeTest {
             field(engine, IrisEngine.class, "lifecycle",
                     new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class),
                             new EngineRuntimeRegistry(null)));
-            field(engine, IrisEngine.class, "threadState", new EngineThreadState());
+            EngineThreadState threadState = new EngineThreadState();
+            field(engine, IrisEngine.class, "threadState", threadState);
             field(engine, IrisEngine.class, "generationHistory", new GenerationHistoryAttachment());
             EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
             runtimes.addDetached(detached);
@@ -207,6 +208,7 @@ public class IrisCarveWallPaletteScopeTest {
             doReturn(active).when(published).generation();
             runtimes.replaceActive(published);
             field(engine, IrisEngine.class, "runtimes", runtimes);
+            field(engine, IrisEngine.class, "runtimeView", new EngineRuntimeView(threadState, runtimes));
             doReturn(IrisWorld.builder().minHeight(-64).maxHeight(0).build()).when(engine).getWorld();
             doReturn(64).when(engine).getHeight();
             doReturn(mock(EnginePlatformHooks.class)).when(engine).getPlatformHooks();

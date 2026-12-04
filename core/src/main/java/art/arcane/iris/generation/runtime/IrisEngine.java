@@ -20,7 +20,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
-import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
@@ -95,6 +94,7 @@ public class IrisEngine implements Engine {
     final EngineThreadState threadState = new EngineThreadState();
     final EngineBackgroundTasks backgroundTasks = new EngineBackgroundTasks();
     final GenerationHistoryAttachment generationHistory = new GenerationHistoryAttachment();
+    final EngineRuntimeView runtimeView;
     private final EngineGenerationStats stats = new EngineGenerationStats();
     final EngineRuntimeRegistry runtimes;
     final EngineLifecycle lifecycle;
@@ -169,6 +169,7 @@ public class IrisEngine implements Engine {
         this.initializationMode = requiredMode;
         this.studio = requiredMode.studio();
         this.runtimes = new EngineRuntimeRegistry(requiredTarget);
+        this.runtimeView = new EngineRuntimeView(threadState, runtimes);
         Path initialMantleStorageDirectory = IrisEngineMantle.normalizeStorageDirectory(mantleStorageDirectory);
         GenerationKernelRegistry.Version initialKernelVersion = Objects.requireNonNull(kernelVersion, "generation kernel version");
         this.platformHooks = this.environment.services().platformHooks();
@@ -485,17 +486,17 @@ public class IrisEngine implements Engine {
     @BlockCoordinates
     @Override
     public SubterrainCell getSubterrainCell(int x, int y, int z) {
-        EngineThreadState.Frame frame = threadState.current();
+        EngineThreadState.Frame frame = runtimeView.frame();
         GenerationHistoryRuntimeRouter router = generationHistory.router();
         if ((frame == null || frame.binding == null) && router != null) {
             Optional<SubterrainCell> saved = router.biomes()
-                    .subterrainCell(x, y + targetIn(frame).getWorld().minHeight(), z);
+                    .subterrainCell(x, y + runtimeView.targetIn(frame).getWorld().minHeight(), z);
             if (saved.isPresent()) {
                 return saved.get();
             }
         }
         if (frame == null || frame.assembly == null && (frame.environment == null || frame.binding != null)) {
-            GenerationRuntime current = selectedGenerationRuntime(frame);
+            GenerationRuntime current = runtimeView.selected(frame);
             if (current == null) {
                 return SubterrainCell.OUTSIDE;
             }
@@ -505,23 +506,23 @@ public class IrisEngine implements Engine {
         }
         SubterrainPlanner planner = subterrainPlannerIn(frame);
         return planner == null ? SubterrainCell.OUTSIDE
-                : planner.sample(x, y + targetIn(frame).getWorld().minHeight(), z);
+                : planner.sample(x, y + runtimeView.targetIn(frame).getWorld().minHeight(), z);
     }
 
     @ChunkCoordinates
     public SubterrainChunkCells subterrainChunkCells(int chunkX, int chunkZ) {
-        EngineThreadState.Frame frame = threadState.current();
+        EngineThreadState.Frame frame = runtimeView.frame();
         if ((frame == null || frame.binding == null) && generationHistory.router() != null) {
             return SubterrainChunkCells.delegated(this);
         }
         SubterrainPlanner planner = subterrainPlannerIn(frame);
         return SubterrainChunkCells.planned(this, planner, chunkX, chunkZ,
-                planner == null ? 0 : targetIn(frame).getWorld().minHeight());
+                planner == null ? 0 : runtimeView.targetIn(frame).getWorld().minHeight());
     }
 
     private SubterrainPlanner subterrainPlannerIn(EngineThreadState.Frame frame) {
-        IrisComplex complex = complexIn(frame);
-        return complex == null ? null : admittedSubterrainPlanner(complex, dimensionIn(frame));
+        IrisComplex complex = runtimeView.complexIn(frame);
+        return complex == null ? null : admittedSubterrainPlanner(complex, runtimeView.dimensionIn(frame));
     }
 
     private SubterrainPlanner admittedSubterrainPlanner(IrisComplex complex, IrisDimension dimension) {
@@ -1052,180 +1053,86 @@ public class IrisEngine implements Engine {
 
     @Override
     public SeedManager getSeedManager() {
-        EngineThreadState.Frame frame = threadState.current();
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null) {
-            return assembly.seedManager;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? seedManager : current.seedManager();
+        SeedManager selected = runtimeView.seedManager();
+        return selected == null ? seedManager : selected;
     }
 
     @Override
     public IrisComplex getComplex() {
-        return complexIn(threadState.current());
+        return runtimeView.complex();
     }
 
     @Override
     public PackRuntime getPackRuntime() {
-        EngineThreadState.Frame frame = threadState.current();
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null) {
-            return assembly.packRuntime;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? null : current.packRuntime();
-    }
-
-    private IrisComplex complexIn(EngineThreadState.Frame frame) {
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null && assembly.complex != null) {
-            return assembly.complex;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? null : current.complex();
+        return runtimeView.packRuntime();
     }
 
     @Override
     public EngineTarget getTarget() {
-        return targetIn(threadState.current());
-    }
-
-    private EngineTarget targetIn(EngineThreadState.Frame frame) {
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null) {
-            return assembly.target;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? runtimes.publishedTarget() : current.target();
+        return runtimeView.target();
     }
 
     @Override
     public IrisData getData() {
-        EngineThreadState.Frame frame = threadState.current();
-        if (frame != null) {
-            BiomeEnvironmentBinding environment = frame.environment;
-            if (environment != null && frame.binding == null) {
-                return environment.environment.data();
-            }
-            RuntimeAssembly assembly = frame.assembly;
-            if (assembly != null) {
-                return assembly.target.getData();
-            }
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? runtimes.publishedTarget().getData() : current.data();
+        return runtimeView.data();
     }
 
     @Override
     public IrisDimension getDimension() {
-        return dimensionIn(threadState.current());
-    }
-
-    private IrisDimension dimensionIn(EngineThreadState.Frame frame) {
-        if (frame != null) {
-            BiomeEnvironmentBinding environment = frame.environment;
-            if (environment != null && frame.binding == null) {
-                return environment.environment.dimension();
-            }
-            RuntimeAssembly assembly = frame.assembly;
-            if (assembly != null) {
-                return assembly.target.getDimension();
-            }
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? runtimes.publishedTarget().getDimension() : current.dimension();
+        return runtimeView.dimension();
     }
 
     @Override
     public EngineMantle getMantle() {
-        EngineThreadState.Frame frame = threadState.current();
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null && assembly.mantle != null) {
-            return assembly.mantle;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? null : current.mantle();
+        return runtimeView.mantle();
     }
 
     @Override
     public EngineMode getMode() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null && assembly.mode != null) {
-            return assembly.mode;
-        }
-        GenerationRuntime current = requireSelectedGenerationRuntime("access the engine mode");
-        return current.mode();
+        return runtimeView.mode();
     }
 
     @Override
     public EngineEffects getEffects() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null && assembly.effects != null) {
-            return assembly.effects;
-        }
-        EngineRuntime current = runtimes.active();
-        return current == null ? null : current.effects();
+        return runtimeView.effects();
     }
 
     @Override
     public EngineWorldManager getWorldManager() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null && assembly.worldManager != null) {
-            return assembly.worldManager;
-        }
-        EngineRuntime current = runtimes.active();
-        return current == null ? null : current.worldManager();
+        return runtimeView.worldManager();
     }
 
     @Override
     public UpperDimensionContext getUpperContext() {
-        EngineThreadState.Frame frame = threadState.current();
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null) {
-            return assembly.upperContext;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? null : current.upperContext();
+        return runtimeView.upperContext();
     }
 
     @Override
     public DimensionStackContext getDimensionStackContext() {
-        EngineThreadState.Frame frame = threadState.current();
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null) {
-            return assembly.dimensionStackContext;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? null : current.dimensionStackContext();
+        return runtimeView.dimensionStackContext();
     }
 
     @Override
     public CompletableFuture<Long> getHash32() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null && assembly.hash32 != null) {
-            return assembly.hash32;
-        }
-        GenerationRuntime current = requireSelectedGenerationRuntime("access the pack hash");
-        return current.hash32();
+        return runtimeView.hash32();
     }
 
     @Override
     public double getMaxBiomeObjectDensity() {
-        GenerationRuntime current = selectedGenerationRuntime();
-        return current == null ? 0D : current.biomeMaxes().objectDensity();
+        GenerationRuntime.BiomeMaxes maxes = runtimeView.biomeMaxes();
+        return maxes == null ? 0D : maxes.objectDensity();
     }
 
     @Override
     public double getMaxBiomeLayerDensity() {
-        GenerationRuntime current = selectedGenerationRuntime();
-        return current == null ? 0D : current.biomeMaxes().layerDensity();
+        GenerationRuntime.BiomeMaxes maxes = runtimeView.biomeMaxes();
+        return maxes == null ? 0D : maxes.layerDensity();
     }
 
     @Override
     public double getMaxBiomeDecoratorDensity() {
-        GenerationRuntime current = selectedGenerationRuntime();
-        return current == null ? 0D : current.biomeMaxes().decoratorDensity();
+        GenerationRuntime.BiomeMaxes maxes = runtimeView.biomeMaxes();
+        return maxes == null ? 0D : maxes.decoratorDensity();
     }
 
     @Override
@@ -1431,58 +1338,19 @@ public class IrisEngine implements Engine {
 
     @Override
     public int getCacheID() {
-        EngineThreadState.Frame frame = threadState.current();
-        RuntimeAssembly assembly = frame == null ? null : frame.assembly;
-        if (assembly != null) {
-            return assembly.cacheId;
-        }
-        GenerationRuntime current = selectedGenerationRuntime(frame);
-        return current == null ? -1 : current.cacheId();
-    }
-
-    private GenerationRuntime selectedGenerationRuntime() {
-        return selectedGenerationRuntime(threadState.current());
-    }
-
-    private GenerationRuntime selectedGenerationRuntime(EngineThreadState.Frame frame) {
-        GenerationRuntimeBinding scoped = frame == null ? null : frame.binding;
-        if (scoped != null && runtimes.isLive(scoped.runtime)) {
-            return scoped.runtime;
-        }
-        return runtimes.activeGeneration();
+        return runtimeView.cacheId();
     }
 
     public GenerationKernelRegistry.Version getGenerationKernelVersion() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null) {
-            return assembly.kernelVersion;
-        }
-        return requireSelectedGenerationRuntime("resolve the generation kernel version").kernelVersion();
+        return runtimeView.kernelVersion();
     }
 
     public GenerationKernelRegistry.RuntimeKernel getGenerationRuntimeKernel() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null) {
-            return assembly.runtimeKernel;
-        }
-        return requireSelectedGenerationRuntime("resolve the executable generation kernel").runtimeKernel();
+        return runtimeView.runtimeKernel();
     }
 
     public TransitionGenerationPlan getTransitionGenerationPlan() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null) {
-            return assembly.transitionPlan;
-        }
-        return requireSelectedGenerationRuntime("resolve the generation transition plan").transitionPlan();
-    }
-
-    private GenerationRuntime requireSelectedGenerationRuntime(String operation) {
-        GenerationRuntime current = selectedGenerationRuntime();
-        if (current == null) {
-            throw new IllegalStateException("Cannot " + operation + " without an active Iris runtime for "
-                    + getWorld().name() + ".");
-        }
-        return current;
+        return runtimeView.transitionPlan();
     }
 
     private void requireGenerationRuntimeMutation(String operation) {
@@ -1618,6 +1486,10 @@ public class IrisEngine implements Engine {
         private BiomeEnvironmentBinding(BiomeEnvironment environment, BiomeEnvironmentBinding previous) {
             this.environment = environment;
             this.previous = previous;
+        }
+
+        BiomeEnvironment environment() {
+            return environment;
         }
 
         @Override

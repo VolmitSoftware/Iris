@@ -987,6 +987,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         setField(engine, "lifecycle", lifecycle);
         setField(engine, "threadState", threadState);
         setField(engine, "runtimes", runtimes);
+        setField(engine, "runtimeView", new EngineRuntimeView(threadState, runtimes));
         setField(engine, "generationHistory", history);
         setField(engine, "nativeStructures", nativeStructures);
         setField(engine, "teardown", teardown);

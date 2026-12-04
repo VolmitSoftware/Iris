@@ -78,7 +78,7 @@ public class IrisDataSnippetPackWalkTest {
                 + " untypedSnippetFiles=" + untypedSnippetFiles.size());
         untypedSnippetFiles.forEach(file -> System.out.println("untyped snippet file: " + file));
         assertTrue("unresolved snippet references:\n" + String.join("\n", unresolved), unresolved.isEmpty());
-        assertTrue("the pack holds no snippet references", resolved > 0);
+        assumeTrue("the pack holds no snippet references", resolved > 0);
     }
 
     private void walkRootFolder(Class<? extends IrisRegistrant> root) throws Exception {

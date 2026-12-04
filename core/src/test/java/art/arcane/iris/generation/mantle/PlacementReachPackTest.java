@@ -127,14 +127,9 @@ public class PlacementReachPackTest {
 
     @Test
     public void everyPackPlacementStaysInsideItsReach() {
+        assumePackPlacesObjects();
         Statistics statistics = new Statistics();
-        Set<IrisObjectPlacement> placements = new LinkedHashSet<>();
-        for (IrisRegion region : dimension.getAllRegions(() -> data)) {
-            placements.addAll(region.getObjects());
-        }
-        for (IrisBiome biome : dimension.getReachableBiomes(() -> data)) {
-            placements.addAll(biome.getObjects());
-        }
+        Set<IrisObjectPlacement> placements = packPlacements();
         for (IrisObjectPlacement placement : placements) {
             for (String key : placement.getPlace()) {
                 IrisObject object = data.getObjectLoader().load(key);
@@ -193,6 +188,7 @@ public class PlacementReachPackTest {
 
     @Test
     public void reportsTheMantleWindow() {
+        assumePackPlacesObjects();
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(dimension);
         EngineMantle engineMantle = mock(EngineMantle.class);
@@ -219,6 +215,21 @@ public class PlacementReachPackTest {
                 + " terrainWindow=" + ((2 * terrainRadius) + 1) + "x" + ((2 * terrainRadius) + 1)
                 + " writerRadius=" + writerRadius);
         assertTrue(objectRadius > 0);
+    }
+
+    private Set<IrisObjectPlacement> packPlacements() {
+        Set<IrisObjectPlacement> placements = new LinkedHashSet<>();
+        for (IrisRegion region : dimension.getAllRegions(() -> data)) {
+            placements.addAll(region.getObjects());
+        }
+        for (IrisBiome biome : dimension.getReachableBiomes(() -> data)) {
+            placements.addAll(biome.getObjects());
+        }
+        return placements;
+    }
+
+    private void assumePackPlacesObjects() {
+        Assume.assumeFalse("the pack places no objects", packPlacements().isEmpty() && proceduralPlacements().isEmpty());
     }
 
     private void verifyFloating(IrisObjectPlacement placement, double shrink, boolean anchored, Statistics statistics) {

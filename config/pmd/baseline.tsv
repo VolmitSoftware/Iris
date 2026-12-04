@@ -844,13 +844,11 @@ AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldRe
 CyclomaticComplexity	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler.BukkitBackend#validateLoadedRuntime(World, NamespacedKey, String, Long)	33
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#awaitTeleportFailure	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#create	1
-AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#createReserved	3
+AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#createReserved	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#queueRollbackDeletion	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#rollbackWorldCreation	6
 CyclomaticComplexity	art.arcane.iris.world.IrisCreator	IrisCreator#create()	24
-CyclomaticComplexity	art.arcane.iris.world.IrisCreator	IrisCreator#createReserved(NamespacedKey, IrisDimension, WorldCreationProgressReporter)	52
 CyclomaticComplexity	art.arcane.iris.world.IrisCreator	IrisCreator#rollbackWorldCreation(NamespacedKey, World, PlatformChunkGenerator, File, boolean, Throwable)	26
-NcssCount	art.arcane.iris.world.IrisCreator	IrisCreator#createReserved(NamespacedKey, IrisDimension, WorldCreationProgressReporter)	128
 NcssCount	art.arcane.iris.world.IrisCreator	IrisCreator#rollbackWorldCreation(NamespacedKey, World, PlatformChunkGenerator, File, boolean, Throwable)	61
 AvoidCatchingThrowable	art.arcane.iris.world.IrisFailClosedChunkGenerator	IrisFailClosedChunkGenerator#refused	1
 CyclomaticComplexity	art.arcane.iris.world.IrisRuntimeSchedulerMode	IrisRuntimeSchedulerMode#resolve(IrisSettingsPregen)	32

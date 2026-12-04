@@ -47,7 +47,7 @@ public final class ModdedIrisSplash {
     private static boolean isLogoEnabled() {
         try {
             return IrisSettings.get().getGeneral().isSplashLogoStartup();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.warn("Iris splash setting could not be read: " + error.getClass().getSimpleName());
             return true;
         }

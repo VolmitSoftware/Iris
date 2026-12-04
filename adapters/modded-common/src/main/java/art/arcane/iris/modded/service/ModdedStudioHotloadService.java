@@ -376,7 +376,7 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
             if (folder != null) {
                 folder.check();
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris studio hotload check failed for {}", dimensionId, e);
         }
     }
@@ -389,7 +389,7 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
             }
             engine.hotloadSilently();
             ModdedIrisLog.info("Iris studio hotload {} pack={} {}ms", dimensionId, engine.getDimension().getLoadKey(), System.currentTimeMillis() - start);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris studio hotload failed for {}", dimensionId, e);
             throw new IllegalStateException("Iris studio hotload failed for " + dimensionId, e);
         }
@@ -450,7 +450,7 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
         try {
             IrisData data = engine.getData();
             ModdedWorkspaceGenerator.writeWorkspace(data, data.getDataFolder());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris {} failed for {}", operation, engine.getDimension().getLoadKey(), e);
         }
     }

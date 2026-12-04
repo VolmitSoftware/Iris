@@ -136,7 +136,7 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
             try {
                 updateNearPlayers(engine, level);
                 updateForcedChunks(engine, level);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         }
@@ -179,7 +179,7 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
     private void updatePassChunk(Engine engine, NativeWorld level, int chunkX, int chunkZ) {
         try {
             updateChunk(engine, level, engine.getMantle().getMantle(), chunkX, chunkZ, true);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             if (engine.isClosed() || engine.getMantle().getMantle().isClosed()) {
                 throw failure;
             }
@@ -296,7 +296,7 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
             } else if (result == NativeWorldMaintenance.TileResult.EMPTY_PAYLOAD) {
                 IrisLogging.warn("Iris tile payload was empty at " + position + " for " + level.getBlock(x, y, z));
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }
@@ -320,7 +320,7 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
                 }
                 try {
                     mantle.getChunk(chunkX, chunkZ);
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     IrisLogging.reportError(e);
                 } finally {
                     warmupQueue.remove(key);

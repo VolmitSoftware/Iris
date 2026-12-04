@@ -300,7 +300,7 @@ public final class ModdedWorldCommands {
                         + " already uses this immutable pack; no restart is required.");
             }
             return 1;
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             ModdedIrisLog.error("Iris world update staging failed for {} (pack={} dim={})",
                     dimensionId, pack, packDimension, failure);
             IrisModdedCommands.fail(source, "Iris world update failed for " + dimensionId
@@ -377,7 +377,7 @@ public final class ModdedWorldCommands {
             if (!loadPackDimension(source, pack, packDimension)) {
                 return 0;
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris main world pack load failed for {} (dim={})", pack, packDimension, e);
             if (PackValidationRegistry.get(pack) == null) {
                 IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_PACK_IS_NOT_READY_YET_STILL_LOADING_VALIDATING_TRY_COMMAND, MessageArgument.untrusted("pack", pack)));
@@ -486,7 +486,7 @@ public final class ModdedWorldCommands {
         boolean removed;
         try {
             removed = ModdedDimensionManager.removePersistent(server, dimensionId, wipeStorage);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris world removal failed for {}", dimensionId, e);
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_FAILED_REMOVE_IRIS_WORLD, MessageArgument.untrusted("dimensionId", dimensionId), MessageArgument.untrusted("value", e.getClass().getSimpleName()), MessageArgument.trusted("errorMessage", IrisLanguage.errorDetail(e))));
             return 0;

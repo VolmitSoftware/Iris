@@ -50,7 +50,7 @@ final class WorldCheckDimensionContract {
                 ModdedIrisLog.info("[worldcheck] dimension type contract: {}", detail);
             }
             return pass;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("[worldcheck] could not validate the Iris dimension type contract", error);
             WorldCheckPredicates.qaEvent("dimension_type", generator.activeDimensionKey(), false,
                     "validationError=" + error.getClass().getSimpleName() + ":" + error.getMessage());

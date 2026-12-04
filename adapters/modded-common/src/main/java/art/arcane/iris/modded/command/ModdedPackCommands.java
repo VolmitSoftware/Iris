@@ -144,7 +144,7 @@ public final class ModdedPackCommands {
                         broken++;
                     }
                     source.execute(() -> report(source, result));
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     ModdedIrisLog.error("Iris pack validation failed for {}", target.getName(), e);
                     source.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_VALIDATION_FAILED, MessageArgument.untrusted("value", target.getName()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage())))));
                     broken++;

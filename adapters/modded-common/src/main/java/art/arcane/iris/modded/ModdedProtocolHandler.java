@@ -250,7 +250,7 @@ public final class ModdedProtocolHandler {
         try {
             Engine engine = generator.engineIfBound();
             return engine == null || engine.isClosed() ? null : engine;
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             ModdedIrisLog.error("Iris dimension status engine lookup failed for {}", level.id(), failure);
             return null;
         }

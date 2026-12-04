@@ -72,7 +72,7 @@ public final class ModdedItemTranslator {
     public static NativeItemStack stack(IrisLoot loot, RNG rng, NativeItemContext context) {
         try {
             return NativeItemTranslator.stack(new IrisItemRecipe(loot, rng), context);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return null;
         }
@@ -86,7 +86,7 @@ public final class ModdedItemTranslator {
 
         try {
             return NativeItemTranslator.stack(new IrisItemRecipe(loot, rng), context);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return null;
         }

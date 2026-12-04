@@ -567,7 +567,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
     private void cleanupMantleChunksCoveredBy(int x, int z, PregenListener listener) {
         try {
             engine.getMantle().cleanupChunksCoveredBy(x, z, true, listener::onChunkCleaned);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.debug("Iris pregen mantle cleanup skipped for {},{}: {}", x, z, e.toString());
         }
     }
@@ -623,7 +623,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             int current;
             try {
                 current = server.pauseWhenEmptySeconds();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.warn("Iris pregen could not read pause-when-empty-seconds: {}", e.toString());
                 return;
             }
@@ -632,14 +632,14 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             }
             try {
                 server.pauseWhenEmptySeconds(0);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 refuse(current, e.toString());
                 return;
             }
             int applied;
             try {
                 applied = server.pauseWhenEmptySeconds();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 refuse(current, e.toString());
                 return;
             }
@@ -665,7 +665,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             try {
                 server.pauseWhenEmptySeconds(previous);
                 ModdedIrisLog.info("Iris pregen: {} pause-when-empty ({}s)", what, previous);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris pregen could not restore pause-when-empty-seconds={}: {}. Set pause-when-empty-seconds={} in server.properties.",
                         previous, e.toString(), previous);
             }
@@ -704,7 +704,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             }
             try {
                 return server.pauseWhenEmptySeconds() > 0 && server.playerCount() == 0;
-            } catch (Throwable e) {
+            } catch (RuntimeException ignored) {
                 return false;
             }
         }

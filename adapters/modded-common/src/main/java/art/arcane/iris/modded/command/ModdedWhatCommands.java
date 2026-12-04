@@ -25,7 +25,6 @@ import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
-import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.pack.value.IrisPosition;
@@ -132,7 +131,7 @@ public final class ModdedWhatCommands {
                     MessageArgument.untrusted("value", cave == null
                             ? IrisLanguage.plain(RuntimeUiMessages.STATUS_NONE)
                             : cave.getLoadKey())));
-        } catch (Throwable error) {
+        } catch (Exception error) {
             logLookupFailure(source, "cave biome", error,
                     ModdedCommandMessages.IRIS_MODDED_COMMANDS_CAVE_BIOME_LOOKUP_FAILED);
             result = 0;
@@ -185,7 +184,7 @@ public final class ModdedWhatCommands {
             }
             IrisModdedCommands.fail(source, error.getMessage());
             return 0;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             logLookupFailure(source, "biome", error,
                     ModdedCommandMessages.IRIS_MODDED_COMMANDS_BIOME_LOOKUP_FAILED_2);
             return 0;
@@ -221,7 +220,7 @@ public final class ModdedWhatCommands {
             }
             IrisModdedCommands.fail(source, error.getMessage());
             return 0;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             logLookupFailure(source, "region", error,
                     ModdedCommandMessages.IRIS_MODDED_COMMANDS_REGION_LOOKUP_FAILED_2);
             return 0;
@@ -337,7 +336,7 @@ public final class ModdedWhatCommands {
                         RuntimeUiMessages.WHAT_OBJECT,
                         MessageArgument.untrusted("object", object)));
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("Iris object lookup failed for /iris what block at {}, {}, {}",
                     pos.x(), pos.y(), pos.z(), error);
         }
@@ -422,9 +421,7 @@ public final class ModdedWhatCommands {
                 }
             }
             scheduler.global(() -> renderMarkerBatch(source, scheduler, run, hits, 0));
-        } catch (GenerationSessionException error) {
-            markerFailure(source, scheduler, run, error);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             markerFailure(source, scheduler, run, error);
         }
     }

@@ -271,7 +271,7 @@ public final class ModdedParityProbe {
             File out = new File(IrisPlatforms.get().dataFolder("parity"), "deep-" + cx + "_" + cz + ".txt");
             Files.write(out.toPath(), actual, StandardCharsets.UTF_8);
             ModdedIrisLog.warn("[parity]   full actual dump: {}", out.getAbsolutePath());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.warn("[parity] deep diff failed", e);
         }
     }

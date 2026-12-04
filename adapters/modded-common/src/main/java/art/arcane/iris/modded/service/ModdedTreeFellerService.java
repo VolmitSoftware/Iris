@@ -196,7 +196,7 @@ public final class ModdedTreeFellerService implements ModdedTickableService {
                         prepared.maximumY(),
                         (x, y, z) -> markerAt(prepared.engine(), prepared.minimumY(), x, y, z)
                 );
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 ModdedIrisLog.error("Iris modded tree-feller discovery failed", error);
                 discovery = new TreeMarkerTraversal.Discovery(List.of(), false);
             }

@@ -55,7 +55,7 @@ final class ModdedEditCommands {
             NativeBlockPoint pos = player.blockPosition();
             try {
                 biome = engine.getBiome(pos.x(), pos.y() - engine.getMinHeight(), pos.z());
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_BIOME_LOOKUP_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName())));
                 return 0;
             }
@@ -86,7 +86,7 @@ final class ModdedEditCommands {
             try {
                 region = engine.getRegion(
                         pos.x(), pos.y() - engine.getMinHeight(), pos.z());
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_REGION_LOOKUP_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName())));
                 return 0;
             }
@@ -121,7 +121,7 @@ final class ModdedEditCommands {
         File file = registrant.getLoadFile();
         try {
             Desktop.getDesktop().open(file);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris edit failed to open {}", file, e);
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_COULD_NOT_OPEN, MessageArgument.untrusted("value", file.getName()), MessageArgument.untrusted("value2", e.getClass().getSimpleName())));
             return 0;

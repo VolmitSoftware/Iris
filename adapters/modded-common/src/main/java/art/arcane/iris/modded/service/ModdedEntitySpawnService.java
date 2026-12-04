@@ -54,7 +54,7 @@ public final class ModdedEntitySpawnService implements ModdedTickableService {
             }
             try {
                 moddedWorldManager.serverTick(level);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         }

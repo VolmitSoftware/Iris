@@ -106,7 +106,7 @@ public final class ModdedPreservationService implements ModdedService, Preservat
             try {
                 thread.interrupt();
                 ModdedIrisLog.info("Iris preservation interrupted thread {}", thread.getName());
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 ModdedIrisLog.error("Iris preservation failed to interrupt thread {}", thread.getName(), error);
             }
         }
@@ -114,7 +114,7 @@ public final class ModdedPreservationService implements ModdedService, Preservat
             try {
                 service.shutdownNow();
                 ModdedIrisLog.info("Iris preservation shut down executor {}", service);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 ModdedIrisLog.error("Iris preservation failed to shut down executor {}", service, error);
             }
         }

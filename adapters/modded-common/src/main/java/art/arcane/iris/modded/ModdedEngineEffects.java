@@ -113,7 +113,7 @@ public final class ModdedEngineEffects extends EngineAssignedComponent implement
             if (shouldTick) {
                 tickPlayers(level);
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError(error);
         } finally {
             passQueued.set(false);
@@ -172,7 +172,7 @@ public final class ModdedEngineEffects extends EngineAssignedComponent implement
             PlayerState state = snapshot.get(RNG.r.nextInt(snapshot.size()));
             try {
                 tickPlayer(level, state);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 IrisLogging.reportError(error);
             }
         }
@@ -228,7 +228,7 @@ public final class ModdedEngineEffects extends EngineAssignedComponent implement
         for (IrisEffect effect : effects) {
             try {
                 applyEffect(level, player, effect, runtime);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 IrisLogging.reportError(error);
             }
         }

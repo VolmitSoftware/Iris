@@ -155,7 +155,7 @@ public final class ModdedEngineMaintenanceService implements ModdedTickableServi
             }
             IrisLogging.reportError(exception);
             ModdedIrisLog.error("Iris engine maintenance session failed for {}", engineName(engine), exception);
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             if (EngineMaintenance.isMantleClosed(exception)) {
                 return;
             }
@@ -173,7 +173,7 @@ public final class ModdedEngineMaintenanceService implements ModdedTickableServi
         try {
             engine.save();
             lastSavedAt.put(engine, System.currentTimeMillis());
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             if (EngineMaintenance.isMantleClosed(exception)) {
                 return;
             }

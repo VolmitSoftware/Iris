@@ -67,7 +67,7 @@ final class WorldCheckFeaturePlacement {
         }
         try {
             ((Logger) LogManager.getRootLogger()).addFilter(new PlacementWatch());
-        } catch (Throwable error) {
+        } catch (Exception error) {
             WorldCheckPredicates.qaEvent("feature_placement", "all", false,
                     "skipped=log-watch-unavailable," + error.getClass().getSimpleName());
         }

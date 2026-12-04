@@ -148,7 +148,7 @@ public final class ModdedIrisLog {
         try {
             IrisSettings settings = IrisSettings.settings != null ? IrisSettings.settings : IrisSettings.get();
             return settings != null && settings.getGeneral() != null && settings.getGeneral().isDebug();
-        } catch (Throwable error) {
+        } catch (RuntimeException | LinkageError error) {
             warnDebugSetting(error);
             return false;
         }

@@ -112,12 +112,12 @@ public final class ModdedWorkspaceGenerator {
                     J.attemptAsync(() -> {
                         try {
                             IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, data).construct().toString(4));
-                        } catch (Throwable e) {
+                        } catch (Exception e) {
                             IrisLogging.reportError(e);
                         }
                     });
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 if (immediateSchemas) {
                     throw new IllegalStateException("Could not write snippet schema for " + snippetClass.getName(), e);
                 }

@@ -75,7 +75,7 @@ final class ModdedUnregisteredStructures {
                     + dimension + " to the server console (" + hidden + " excluded, "
                     + unregistered + " unregistered, " + unplaced + " unplaced).");
             return 1;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("Iris failed to build the excluded structure report for {}",
                     level.name(), error);
             IrisModdedCommands.fail(source,

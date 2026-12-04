@@ -75,7 +75,7 @@ public final class ModdedObjectCommands {
             if (engine != null) {
                 return NativeCommandRegistration.suggest(engine.getData().getObjectLoader().getPossibleKeys(), builder);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisModdedCommands.warnTabFailure("object keys", context.getSource(), e);
         }
         return builder.buildFuture();
@@ -337,7 +337,7 @@ public final class ModdedObjectCommands {
         IrisObject object = null;
         try {
             object = IrisData.loadAnyObject(key, engine == null ? null : engine.getData());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris object load failed for {}", key, e);
         }
         if (object == null || object.getBlocks().size() == 0) {
@@ -366,7 +366,7 @@ public final class ModdedObjectCommands {
         try {
             object = placement.scaleObject(new RNG(), object, engine == null ? null : engine.getDimension());
             object.place(target.x(), target.y() + object.getCenter().getY(), target.z(), placer, placement, new RNG(), object.getLoader());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris paste failed for {}", key, e);
             ModdedObjectUndo.record(player == null ? ModdedObjectUndo.CONSOLE : player.id(), placer.undoSnapshot());
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_PASTE_FAILED_PARTIAL_CHANGES_RECORDED_UNDO, MessageArgument.untrusted("value", e.getClass().getSimpleName())));
@@ -541,7 +541,7 @@ public final class ModdedObjectCommands {
         IrisObject object = null;
         try {
             object = IrisData.loadAnyObject(key, engine == null ? null : engine.getData());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris object load failed for {}", key, e);
         }
         if (object == null) {
@@ -581,7 +581,7 @@ public final class ModdedObjectCommands {
         IrisObject object = null;
         try {
             object = IrisData.loadAnyObject(key, engine == null ? null : engine.getData());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris object load failed for {}", key, e);
         }
         if (object == null) {

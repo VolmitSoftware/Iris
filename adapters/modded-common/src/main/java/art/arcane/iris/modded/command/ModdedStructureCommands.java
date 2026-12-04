@@ -209,7 +209,7 @@ public final class ModdedStructureCommands {
                 }
                 piece.getObject().place(piece.getX(), piece.getY(), piece.getZ(), placer, config, rng, null, null, data);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris structure place failed for {}", key, e);
             ModdedObjectUndo.record(owner, placer.undoSnapshot());
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_PLACE_FAILED_PARTIAL_CHANGES_RECORDED_UNDO, MessageArgument.untrusted("value", e.getClass().getSimpleName())));

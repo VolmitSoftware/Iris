@@ -720,7 +720,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     private void primeHeightMetadata() {
         try {
             heightMetadata = configuredPack().metadata();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.warn("Iris generator '{}' could not pre-resolve pack heights for {}:{}: {}",
                     dimensionKey, activePack, activeDimensionKey, e.toString());
         }

@@ -77,7 +77,7 @@ final class ModdedTreeFellerPresentation {
                     new NativeDropEffects.SoundEmission(x, y, z, 0.55F, 1.35F));
             effects.sound("minecraft:block.amethyst_block.chime",
                     new NativeDropEffects.SoundEmission(x, y, z, 0.4F, 0.8F));
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportEffectFailure(error);
         }
     }
@@ -96,7 +96,7 @@ final class ModdedTreeFellerPresentation {
                     new NativeDropEffects.Emission(x, y, z, 3, 0.28D, 0.28D, 0.28D, 0.12D), null);
             effects.sound("minecraft:block.amethyst_block.chime",
                     new NativeDropEffects.SoundEmission(x, y, z, 0.22F, pitch));
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportEffectFailure(error);
         }
     }
@@ -135,7 +135,7 @@ final class ModdedTreeFellerPresentation {
                 } else {
                     pendingDrops.add(drop.copy());
                 }
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 pendingDrops.add(drop.copy());
                 reportDeliveryFailure(error);
             }
@@ -145,7 +145,7 @@ final class ModdedTreeFellerPresentation {
             effects.particle(NativeDropEffects.Particle.ENCHANT,
                     new NativeDropEffects.Emission(x, y + 0.35D, z, particles, 0.3D, 0.25D, 0.3D, 0.1D), null);
             effects.sound("minecraft:block.amethyst_block.chime", new NativeDropEffects.SoundEmission(x, y, z, 0.28F, 1.75F));
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportEffectFailure(error);
         }
         if (!pendingDrops.isEmpty()) {

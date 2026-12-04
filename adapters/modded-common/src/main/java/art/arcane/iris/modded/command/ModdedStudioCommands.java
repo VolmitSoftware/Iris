@@ -113,7 +113,7 @@ public final class ModdedStudioCommands {
             if (engine != null) {
                 return NativeCommandRegistration.suggest(engine.getData().getGeneratorLoader().getPossibleKeys(), builder);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisModdedCommands.warnTabFailure("generator keys", context.getSource(), e);
         }
         return builder.buildFuture();
@@ -349,7 +349,7 @@ public final class ModdedStudioCommands {
         File workspace;
         try {
             workspace = ModdedWorkspaceGenerator.writeWorkspace(IrisData.get(folder), folder, open);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris workspace write failed for {}", folder, e);
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_FAILED_WRITE_WORKSPACE, MessageArgument.untrusted("value", folder.getAbsolutePath()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage()))));
             return 0;
@@ -364,7 +364,7 @@ public final class ModdedStudioCommands {
         }
         try {
             Desktop.getDesktop().open(workspace);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris workspace open failed for {}", workspace, e);
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_COULD_NOT_OPEN, MessageArgument.untrusted("value", workspace.getName()), MessageArgument.untrusted("value2", e.getClass().getSimpleName())));
             return 0;
@@ -920,7 +920,7 @@ public final class ModdedStudioCommands {
                     IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_CREATED_PROJECT_AT, MessageArgument.untrusted("name", name), MessageArgument.untrusted("value", target.getAbsolutePath())));
                     IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_EDIT_DIMENSIONS_JSON_REST_PACK_VSCODE_WORKSPACE_WITH_JSON_SCHEMA, MessageArgument.untrusted("name", name)));
                 });
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris studio create failed for {}", name, e);
                 server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PROJECT_CREATION_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName()), MessageArgument.trusted("errorMessage", IrisLanguage.errorDetail(e)))));
             }
@@ -942,7 +942,7 @@ public final class ModdedStudioCommands {
             try {
                 File result = compilePackage(folder, dimKey);
                 server.execute(() -> IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACKAGE_COMPILED, MessageArgument.untrusted("value", result.getAbsolutePath()))));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris package failed for {}", dimKey, e);
                 server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACKAGING_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName()), MessageArgument.trusted("errorMessage", IrisLanguage.errorDetail(e)))));
             }
@@ -1060,7 +1060,7 @@ public final class ModdedStudioCommands {
                 File objectFile = dm.getObjectLoader().findFile(objectKey);
                 IO.copyFile(objectFile, new File(folder, "objects/" + objectKey + ".iob"));
                 hashes.append(IO.hash(objectFile));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris package failed to copy object {}", objectKey, e);
             }
         }
@@ -1132,7 +1132,7 @@ public final class ModdedStudioCommands {
             String json = new JSONObject(IO.readAll(file)).toString(0);
             IO.writeAll(new File(folder, category + "/" + key + ".json"), json);
             return IO.hash(json);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris package failed to write {}/{}", category, key, e);
             return "";
         }
@@ -1177,7 +1177,7 @@ public final class ModdedStudioCommands {
                     String rarity = region == null ? "?" : String.valueOf(region.getRarity());
                     IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_RARITY, MessageArgument.untrusted("key", key), MessageArgument.untrusted("rarity", rarity), MessageArgument.untrusted("value", Form.f((double) count.get() / totalTasks * 100, 2))));
                 }));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris region sampling failed", e);
                 server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_REGION_SAMPLING_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName()))));
             }

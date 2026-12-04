@@ -81,7 +81,7 @@ final class ModdedCommandSuggestions {
             if (engine != null) {
                 return NativeCommandRegistration.suggest(reachableBiomeKeys(engine), builder);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             warnTabFailure("biome keys", context.getSource(), e);
         }
         return builder.buildFuture();
@@ -117,7 +117,7 @@ final class ModdedCommandSuggestions {
                 return NativeCommandRegistration.suggest(GenerationFindCatalog.regions(engine).stream()
                         .map(region -> region.getLoadKey()), builder);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             warnTabFailure("region keys", context.getSource(), e);
         }
         return builder.buildFuture();
@@ -130,7 +130,7 @@ final class ModdedCommandSuggestions {
             if (engine != null) {
                 return NativeCommandRegistration.suggest(GenerationFindCatalog.objectKeys(engine), builder);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             warnTabFailure("object keys", context.getSource(), e);
         }
         return builder.buildFuture();
@@ -173,7 +173,7 @@ final class ModdedCommandSuggestions {
             nativeKeys.addAll(GenerationFindCatalog.retainedStructureKeys(engine));
             return NativeCommandRegistration.suggest(
                     combineStructureKeys(unregisteredIrisKeys, nativeKeys), builder);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             warnTabFailure("structure keys", source, e);
         }
         return builder.buildFuture();
@@ -210,7 +210,7 @@ final class ModdedCommandSuggestions {
         }
         try {
             return source.world().name();
-        } catch (Throwable originFailure) {
+        } catch (Exception originFailure) {
             return "<no level>";
         }
     }
@@ -277,7 +277,7 @@ final class ModdedCommandSuggestions {
                     names.add(packName + ":" + fileName.substring(0, fileName.length() - 5));
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             warnTabFailure("pack names", context.getSource(), e);
         }
         cachedPackNames = names;

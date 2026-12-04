@@ -86,7 +86,7 @@ public final class IrisModdedAPI {
         }
         try {
             return irisGenerator.commandEngine();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return null;
         }
     }

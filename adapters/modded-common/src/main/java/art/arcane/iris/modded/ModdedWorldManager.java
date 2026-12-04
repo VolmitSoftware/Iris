@@ -225,7 +225,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
                 }
             } catch (SavedBiomeUnavailableException unavailable) {
                 retry = unavailable.isLoading();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
                 retry = true;
             } finally {
@@ -300,7 +300,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
             if (!closed && !engine.isClosed() && !mantle.isClosed() && !mantle.isChunkLoaded(chunkX, chunkZ)) {
                 mantle.getChunk(chunkX, chunkZ);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             if (!closed && !engine.isClosed()) {
                 IrisLogging.reportError(e);
             }
@@ -345,7 +345,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
                 ambientSpawnChunk(level, unpackX(key), unpackZ(key));
             } catch (SavedBiomeUnavailableException unavailable) {
                 continue;
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         }

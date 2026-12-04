@@ -25,7 +25,6 @@ import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -129,9 +128,7 @@ public final class ModdedDustRevealer {
             if (!run.cancelled().get()) {
                 scheduler.global(() -> revealBatch(scheduler, run, hits, 0));
             }
-        } catch (GenerationSessionException error) {
-            revealFailure(scheduler, run, error);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             revealFailure(scheduler, run, error);
         }
     }
@@ -407,7 +404,7 @@ public final class ModdedDustRevealer {
                     }
                 }
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("Iris dust column-object lookup failed at {}, {}, {}",
                     x, relativeY + minHeight, z, error);
         }
@@ -448,7 +445,7 @@ public final class ModdedDustRevealer {
             return supplier.get();
         } catch (SavedBiomeUnavailableException unavailable) {
             throw unavailable;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("Iris dust {} failed", operation, error);
             return null;
         }

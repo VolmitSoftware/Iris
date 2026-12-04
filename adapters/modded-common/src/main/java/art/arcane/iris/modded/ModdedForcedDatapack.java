@@ -432,7 +432,7 @@ public final class ModdedForcedDatapack {
         } finally {
             try {
                 clean(packStagingDirectory);
-            } catch (Throwable cleanupFailure) {
+            } catch (Exception cleanupFailure) {
                 ModdedIrisLog.warn("Iris could not remove temporary datapack staging for pack '{}'",
                         sourcePack.getName(), cleanupFailure);
             }
@@ -780,7 +780,7 @@ public final class ModdedForcedDatapack {
         if (hadPublishedDirectory) {
             try {
                 clean(backupDirectory);
-            } catch (Throwable cleanupError) {
+            } catch (Exception cleanupError) {
                 ModdedIrisLog.warn("Iris published the forced datapack but could not remove backup {}",
                         backupDirectory, cleanupError);
             }

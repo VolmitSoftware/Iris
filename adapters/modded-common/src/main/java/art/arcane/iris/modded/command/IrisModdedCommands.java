@@ -391,7 +391,7 @@ public final class IrisModdedCommands {
             boolean accepted;
             try {
                 accepted = scheduler.asyncIfRunning(execution, execution::cancel);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 execution.cancel();
                 ModdedIrisLog.error("Iris pack download dispatch failed for {}", target, error);
                 fail(source, IrisLanguage.plain(
@@ -574,7 +574,7 @@ public final class IrisModdedCommands {
         if (irisGenerator != null) {
             try {
                 return irisGenerator.commandEngine();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris engine lookup failed for {}", level.name(), e);
                 return null;
             }

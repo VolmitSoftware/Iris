@@ -83,7 +83,7 @@ public final class ModdedCustomContentRegistry {
         ModdedBlockState parsed;
         try {
             parsed = NativeBlockResolver.strictParse(state);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("Iris custom block data '{}:{}' has unparseable state '{}'", namespace, key, state, error);
             return;
         }
@@ -119,7 +119,7 @@ public final class ModdedCustomContentRegistry {
         PROVIDERS.add(provider);
         try {
             provider.init();
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             ModdedIrisLog.error("Iris custom content provider '{}' failed to initialize", provider.modId(), error);
         }
         ModdedIrisLog.info("Iris registered custom content provider '{}'", provider.modId());
@@ -193,7 +193,7 @@ public final class ModdedCustomContentRegistry {
         try {
             String modId = provider.modId();
             return modId == null || modId.isBlank() ? className : "provider '" + modId + "' (" + className + ")";
-        } catch (Throwable identityFailure) {
+        } catch (Exception | LinkageError identityFailure) {
             return className;
         }
     }
@@ -241,7 +241,7 @@ public final class ModdedCustomContentRegistry {
             Collection<String> types;
             try {
                 types = provider.getTypes(type);
-            } catch (Throwable error) {
+            } catch (Exception | LinkageError error) {
                 ModdedIrisLog.error("Iris custom content provider '{}' failed listing {} types", provider.modId(), type, error);
                 continue;
             }
@@ -287,7 +287,7 @@ public final class ModdedCustomContentRegistry {
                 if (resolved != null) {
                     return resolved;
                 }
-            } catch (Throwable error) {
+            } catch (Exception | LinkageError error) {
                 ModdedIrisLog.error("Iris custom content provider '{}' failed resolving block {}", provider.modId(), key, error);
             }
         }
@@ -317,7 +317,7 @@ public final class ModdedCustomContentRegistry {
                 String qualifiedKey = base.replace(':', '/') + (properties < 0 ? "" : key.substring(properties));
                 return token == null ? null : new CustomBlockOwnership.Entry(
                         new Identifier(provider.modId(), qualifiedKey), token, false);
-            } catch (Throwable error) {
+            } catch (Exception | LinkageError error) {
                 ModdedIrisLog.error("Iris custom content provider '{}' failed post-placement for {}", provider.modId(), key, error);
             }
             return null;
@@ -364,7 +364,7 @@ public final class ModdedCustomContentRegistry {
                 if (entity != null) {
                     return entity;
                 }
-            } catch (Throwable error) {
+            } catch (Exception | LinkageError error) {
                 ModdedIrisLog.error("Iris custom content provider '{}' failed spawning mob {}", provider.modId(), key, error);
             }
         }

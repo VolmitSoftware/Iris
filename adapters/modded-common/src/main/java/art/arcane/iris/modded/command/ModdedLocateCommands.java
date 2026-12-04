@@ -165,7 +165,7 @@ final class ModdedLocateCommands {
         }
         try {
             server.execute(() -> finishRiverSearch(request, search, error));
-        } catch (Throwable rejected) {
+        } catch (Exception rejected) {
             ModdedIrisLog.error("Hydrology locate result for {} could not reach the server thread", request.type().key(), rejected);
         }
     }
@@ -182,7 +182,7 @@ final class ModdedLocateCommands {
                 case GenerationSemanticQueries.RiverSearch.Found found -> teleportToStructure(request.source(), request.level(),
                         request.player(), found.feature().x(), found.feature().y() + 2, found.feature().z(), request.label());
             }
-        } catch (Throwable failure) {
+        } catch (Exception | LinkageError failure) {
             reportRiverFailure(request, failure);
         }
     }
@@ -318,7 +318,7 @@ final class ModdedLocateCommands {
                 int targetZ = result.originZ();
                 server.execute(() -> teleportToStructure(source, level, player, targetX, targetY, targetZ,
                         "Iris-placed structure " + key));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris structure locate failed for {}", key, e);
                 server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_SEARCH_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName()))));
             }
@@ -354,7 +354,7 @@ final class ModdedLocateCommands {
             int targetY = Math.max(level.minHeight() + 1, Math.min(level.maxHeight() - 1, surfaceY));
             teleportToStructure(source, level, player, targetX, targetY, targetZ,
                     "native structure " + target.key());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Native structure locate failed for {}", target.key(), e);
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_SEARCH_NATIVE_STRUCTURE_FAILED, MessageArgument.untrusted("value", target.key()), MessageArgument.untrusted("value2", e.getClass().getSimpleName())));
         }

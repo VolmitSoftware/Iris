@@ -105,7 +105,7 @@ public final class ModdedStartup {
     private static void refreshDatapack() {
         try {
             ModdedForcedDatapack.regenerateIfStale("boot");
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             ModdedIrisLog.error("Iris could not refresh the forced datapack at boot", failure);
         }
     }
@@ -147,7 +147,7 @@ public final class ModdedStartup {
                 } else {
                     PackBootReporter.logBroken(result, minecraftVersion);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris pack validation failed for '{}'", packDir.getName(), e);
                 String detail = e.getMessage();
                 if (detail == null || detail.isBlank()) {
@@ -182,7 +182,7 @@ public final class ModdedStartup {
             return PackValidationRegistry.requireLoadable(packRoot);
         } catch (BrokenPackException e) {
             throw e;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             ModdedIrisLog.error("Iris required world-creation validation failed for '{}'", pack, e);
             String detail = e.getMessage();
             if (detail == null || detail.isBlank()) {
@@ -209,7 +209,7 @@ public final class ModdedStartup {
         PackValidationResult result;
         try {
             result = PackValidator.validate(packDir);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             ModdedIrisLog.error("Iris pack validation failed for '{}'", packDir.getName(), failure);
             String detail = failure.getMessage();
             if (detail == null || detail.isBlank()) {

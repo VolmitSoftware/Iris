@@ -157,7 +157,7 @@ public final class ModdedBlockBreakHandler {
         }
         try {
             return evaluateDrops(level, position, brokenState, engine);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("Iris managed block-drop processing failed at {},{},{} in {}", position.x(), position.y(), position.z(),
                     level.name(), error);
             return Result.empty();
@@ -289,7 +289,7 @@ public final class ModdedBlockBreakHandler {
         }
         try {
             return irisGenerator.commandEngine();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             ModdedIrisLog.error("Iris could not resolve the engine for a block break in {}", level.name(), error);
             return null;
         }

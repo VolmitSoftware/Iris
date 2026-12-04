@@ -188,7 +188,7 @@ public final class ModdedDatapackCommands {
             String json;
             try {
                 json = dimension.getDimensionType().toJson(DataVersion.getRuntime().get());
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris dimension type generation failed for {}", dimension.getLoadKey(), e);
                 IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_DATAPACK_COMMANDS_DIMENSION_TYPE_GENERATION_FAILED, MessageArgument.untrusted("value", level.name()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage()))));
                 continue;
@@ -255,7 +255,7 @@ public final class ModdedDatapackCommands {
                         }
                     }
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 ModdedIrisLog.error("Iris datapack import scan failed for pack {}", pack.getName(), e);
             }
         }
@@ -343,7 +343,7 @@ public final class ModdedDatapackCommands {
         WorldgenExportResult result;
         try {
             result = service.export(request, feedback);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             ModdedIrisLog.error("Iris datapack export failed for " + request.dimension(), failure);
             feedback.post(() -> IrisModdedCommands.fail(feedback.source, IrisLanguage.plain(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_FAILED, MessageArgument.untrusted("reason", IrisLanguage.errorDetail(failure)))));
             return;

@@ -437,7 +437,7 @@ public final class ModdedEngineBootstrap {
             try {
                 Class.forName(className, true, classLoader);
                 loadedClasses++;
-            } catch (Throwable error) {
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
                 ModdedIrisLog.error("Iris core self-test failed to initialize {}", className, error);
             }
         }
@@ -521,7 +521,7 @@ public final class ModdedEngineBootstrap {
                 rollback.add(customContentDiscovery::rollback);
                 try {
                     ModdedIrisSplash.print(boundLoader);
-                } catch (Throwable splashFailure) {
+                } catch (Exception | LinkageError splashFailure) {
                     // A cosmetic banner must never roll back the platform bind.
                     ModdedIrisLog.warn("Iris splash could not be printed", splashFailure);
                 }

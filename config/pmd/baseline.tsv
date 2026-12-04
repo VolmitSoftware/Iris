@@ -384,14 +384,6 @@ NcssCount	art.arcane.iris.pack.PackDownloader	PackDownloader#unpackArchive(Path,
 CyclomaticComplexity	art.arcane.iris.pack.PackExportClosure	PackExportClosure#collectDimensionKeys(IrisDimension, Function<String, IrisDimension>)	15
 CyclomaticComplexity	art.arcane.iris.pack.PackFingerprints	PackFingerprints#computePackContentSnapshot(File)	15
 CyclomaticComplexity	art.arcane.iris.pack.PackHydrologyValidator	PackHydrologyValidator#range(String, Object, Floor, boolean, List<String>)	16
-CyclomaticComplexity	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#PackImageMapValidator	239
-CyclomaticComplexity	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#validateDimensions(File, File[], IrisData, Map<String, MapResource>, PlatformRegistries, Set<String>, Set<String>)	25
-CyclomaticComplexity	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#validateGeneratorStyleReferences(String, IrisDimension, IrisData, Map<String, MapResource>, Set<String>)	15
-CyclomaticComplexity	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#validateLegendTargets(File, String, Set<String>, IrisData, IrisImageMapApplication, IrisImageMap, PlatformRegistries, Set<String>)	20
-ExcessiveParameterList	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#validateBindings	1
-ExcessiveParameterList	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#validateLegendTargets	1
-ExcessiveParameterList	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#validateMapReference	1
-NcssCount	art.arcane.iris.pack.PackImageMapValidator	PackImageMapValidator#validateDimensions(File, File[], IrisData, Map<String, MapResource>, PlatformRegistries, Set<String>, Set<String>)	62
 CyclomaticComplexity	art.arcane.iris.pack.PackLootValidator	PackLootValidator#validateLootReference(String, String, Object, Set<String>, List<String>, List<String>)	18
 CyclomaticComplexity	art.arcane.iris.pack.PackNativeStructureValidator	PackNativeStructureValidator#validateNativeStructureReplacements(File, Set<String>, Map<String, List<SampledVerticalEnvelope>>)	29
 ExcessiveParameterList	art.arcane.iris.pack.PackNativeStructureValidator	PackNativeStructureValidator#validateReplacementVerticalEnvelope	1

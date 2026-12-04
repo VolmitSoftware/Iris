@@ -70,7 +70,7 @@ public class IrisStaticObjectSchemaTest {
 
     @Test
     public void schemaRequiresTheObjectAndOriginAndExposesFixedTransforms() {
-        JSONObject schema = new SchemaBuilder(IrisStaticObject.class, schemaData()).construct();
+        JSONObject schema = new SchemaBuilder(IrisStaticObject.class, schemaData(), IrisPlatforms.live()).construct();
         JSONObject properties = schema.getJSONObject("properties");
         JSONObject definitions = schema.getJSONObject("definitions");
         JSONObject rotation = definitions.getJSONObject(properties.getJSONObject("rotation")

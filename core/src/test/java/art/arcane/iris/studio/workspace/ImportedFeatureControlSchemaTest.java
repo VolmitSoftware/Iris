@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 
 import art.arcane.iris.generation.decoration.IrisDecorationStep;
@@ -46,7 +47,7 @@ public class ImportedFeatureControlSchemaTest {
 
     @Test
     public void controlSchemaExposesEnabledFlagAndStepEnums() {
-        JSONObject schema = new SchemaBuilder(IrisImportedFeatureControl.class, null).construct();
+        JSONObject schema = new SchemaBuilder(IrisImportedFeatureControl.class, null, IrisPlatforms.live()).construct();
         JSONObject properties = schema.getJSONObject("properties");
 
         assertEquals("boolean", properties.getJSONObject("enabled").getString("type"));
@@ -78,7 +79,7 @@ public class ImportedFeatureControlSchemaTest {
 
     @Test
     public void dimensionSchemaCarriesTheControlBlock() {
-        JSONObject schema = new SchemaBuilder(ControlHolder.class, null).construct();
+        JSONObject schema = new SchemaBuilder(ControlHolder.class, null, IrisPlatforms.live()).construct();
         JSONObject importedFeatures = schema.getJSONObject("properties").getJSONObject("importedFeatures");
 
         assertTrue(importedFeatures.has("$ref") || importedFeatures.has("properties")

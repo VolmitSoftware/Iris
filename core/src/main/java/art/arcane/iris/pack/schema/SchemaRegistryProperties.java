@@ -245,7 +245,7 @@ final class SchemaRegistryProperties {
 
             if (!builder.definitions.containsKey(key)) {
                 JSONObject j = new JSONObject();
-                j.put("enum", instance.apply(builder.data));
+                j.put("enum", instance.apply(builder.data, builder.platform));
                 builder.definitions.put(key, j);
             }
 

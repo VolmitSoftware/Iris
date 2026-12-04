@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
@@ -17,7 +18,7 @@ import static org.junit.Assert.assertEquals;
 public class SchemaBuilderPlatformIsolationTest {
     @Test
     public void enumSchemaDoesNotResolveBukkitOnlyMethodSignatures() {
-        JSONObject schema = new SchemaBuilder(DirectionModel.class, null).construct();
+        JSONObject schema = new SchemaBuilder(DirectionModel.class, null, IrisPlatforms.live()).construct();
         JSONObject direction = schema.getJSONObject("properties").getJSONObject("direction");
         String definitionKey = direction.getString("$ref").substring("#/definitions/".length());
         JSONArray values = schema.getJSONObject("definitions").getJSONObject(definitionKey).getJSONArray("oneOf");

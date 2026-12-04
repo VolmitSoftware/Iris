@@ -24,6 +24,7 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.json.JSONArray;
@@ -33,6 +34,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InaccessibleObjectException;
 import java.lang.reflect.Modifier;
 import java.util.Map;
+import java.util.Objects;
 
 public final class SchemaBuilder {
     static final String SYMBOL_LIMIT__N = "*";
@@ -40,11 +42,16 @@ public final class SchemaBuilder {
     final KMap<String, JSONObject> definitions;
     final KList<String> warnings;
     final IrisData data;
+    final PlatformSource platform;
     private final Class<?> root;
     private final SchemaPropertyBuilder propertyBuilder;
 
-    public SchemaBuilder(Class<?> root, IrisData data) {
+    /**
+     * @param platform where the registry-backed completions are read from, on use
+     */
+    public SchemaBuilder(Class<?> root, IrisData data, PlatformSource platform) {
         this.data = data;
+        this.platform = Objects.requireNonNull(platform, "platform");
         warnings = new KList<>();
         this.definitions = new KMap<>();
         this.root = root;

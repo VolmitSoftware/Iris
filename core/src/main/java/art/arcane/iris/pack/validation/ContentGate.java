@@ -25,6 +25,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONObject;
 
@@ -103,9 +104,13 @@ public final class ContentGate {
         this.customBlocks = customBlocks;
     }
 
-    /** Gate for a pack folder: live platform registries, fallbacks read from the pack's dimension JSON. */
+    /**
+     * Gate for a pack folder: the registries of the platform the pack's environment has bound now, fallbacks read
+     * from the pack's dimension JSON. Without a pack, the registries of the process's bound platform.
+     */
     public static ContentGate forData(IrisData data) {
-        PlatformRegistries registries = IrisPlatforms.isBound() ? IrisPlatforms.get().registries() : null;
+        PlatformSource platform = data == null ? IrisPlatforms.live() : data.getEnvironment().platform();
+        PlatformRegistries registries = platform.isBound() ? platform.get().registries() : null;
         File folder = data == null ? null : data.getDataFolder();
         PackCompatReport report = data == null ? new PackCompatReport() : data.getCompatReport();
         Function<String, IrisBlockData> customBlocks = data == null ? null : key -> {

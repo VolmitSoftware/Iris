@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.loading;
 
+import art.arcane.iris.spi.IrisLogging;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
@@ -35,6 +36,30 @@ public record SnippetFolder(String snippetType) {
     public Lookup find(File packFolder, String reference) {
         String key = keyOf(reference);
         return new Lookup(existingFileInsideFolder(packFolder, key), key);
+    }
+
+    /** Every snippet file of the type in the pack, as references "snippet/&lt;path inside its folder&gt;". */
+    public List<String> references(File packFolder) {
+        File snippetFolder = new File(packFolder, path());
+        if (!snippetFolder.exists()) {
+            return List.of();
+        }
+
+        String absPath = snippetFolder.getAbsolutePath();
+        try (var stream = Files.walk(snippetFolder.toPath())) {
+            return stream.filter(Files::isRegularFile)
+                    .map(Path::toAbsolutePath)
+                    .map(Path::toString)
+                    .filter(s -> s.endsWith(".json"))
+                    .map(s -> s.substring(absPath.length() + 1))
+                    .map(s -> s.replace("\\", "/"))
+                    .map(s -> s.substring(0, s.length() - ".json".length()))
+                    .map(s -> SnippetFolder.PREFIX + s)
+                    .toList();
+        } catch (Exception e) {
+            IrisLogging.reportError("Failed to scan Iris snippets in " + snippetFolder + ".", e);
+            return List.of();
+        }
     }
 
     /** The IDE file patterns the snippet schema applies to. */

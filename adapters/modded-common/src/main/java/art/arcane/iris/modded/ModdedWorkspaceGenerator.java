@@ -107,11 +107,11 @@ public final class ModdedWorkspaceGenerator {
                 schemas.put(entry);
                 File schemaFile = new File(data.getDataFolder(), ".iris/schema/snippet/" + snipType + "-schema.json");
                 if (immediateSchemas) {
-                    IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, data).construct().toString(4));
+                    IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, data, data.getEnvironment().platform()).construct().toString(4));
                 } else {
                     Scheduler.attemptAsync(() -> {
                         try {
-                            IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, data).construct().toString(4));
+                            IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, data, data.getEnvironment().platform()).construct().toString(4));
                         } catch (Exception e) {
                             IrisLogging.reportError(e);
                         }

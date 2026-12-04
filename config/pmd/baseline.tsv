@@ -641,11 +641,7 @@ ExcessiveParameterList	art.arcane.iris.structure.object.PlacementContext	Placeme
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleNativeStructureProtection	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	28
 NcssCount	art.arcane.iris.structure.object.PlacementModuleNativeStructureProtection	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	76
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModulePaint	PlacementModulePaint#transformedPaintSupport	1
-CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fill(PlacementContext, PlacementState, Void)	74
-CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fillCaveColumn(PlacementState, NativeBlockState, NativeBlockState, int, int, int, long, boolean, boolean)	18
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#seat(PlacementContext, PlacementState, Void)	25
-ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fillCaveColumn	1
-NcssCount	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#fill(PlacementContext, PlacementState, Void)	170
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleSurfaceSupport	PlacementModuleSurfaceSupport#hydrologyRejection(PlacementContext, PlacementState)	15
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleVacuum	PlacementModuleVacuum#vacuumTerrain(IrisObject, IObjectPlacer, IrisObjectPlacement, int, int, int, int, int, int, int, int)	16
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModuleVacuum	PlacementModuleVacuum#vacuumTerrain	1

@@ -616,8 +616,6 @@ ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisS
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport#intersectsUnevenWater	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport#isUnsupported	2
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport.Stencil#isColumnUnsupported	1
-CyclomaticComplexity	art.arcane.iris.structure.object.ObjectBlockPass	ObjectBlockPass#process()	30
-NcssCount	art.arcane.iris.structure.object.ObjectBlockPass	ObjectBlockPass#process()	60
 CyclomaticComplexity	art.arcane.iris.structure.object.ObjectMarkerPlacement	ObjectMarkerPlacement#resolve(PlacementContext, IrisObjectPlacement, ObjectPlacementBake)	18
 CyclomaticComplexity	art.arcane.iris.structure.object.ObjectPlacementBake	ObjectPlacementBake.Layout#build(IrisObject)	17
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementContext	PlacementContext#PlacementContext	2

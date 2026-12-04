@@ -802,6 +802,28 @@ tasks.named('check').configure {
     dependsOn(pmdBaselineCheck)
 }
 
+// Line and branch coverage for core, without a threshold. `./gradlew :core:jacocoTestReport` runs the core tests
+// with the JaCoCo agent and writes core/build/reports/jacoco/test/html and jacocoTestReport.xml.
+// The agent more than doubles the suite time, so tests only record coverage in builds that ask for the report.
+project(':core') {
+    apply plugin: 'jacoco'
+    jacoco {
+        toolVersion = '0.8.16'
+    }
+    TaskProvider<JacocoReport> coverageReport = tasks.named('jacocoTestReport', JacocoReport)
+    coverageReport.configure {
+        dependsOn(tasks.named('test'))
+        reports {
+            xml.required = true
+            html.required = true
+        }
+    }
+    gradle.taskGraph.whenReady { TaskExecutionGraph graph ->
+        boolean coverageRequested = graph.hasTask(coverageReport.get())
+        tasks.withType(Test).configureEach { Test task -> task.jacoco.enabled = coverageRequested }
+    }
+}
+
 if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25)) {
     System.err.println()
     System.err.println('=========================================================================================================')

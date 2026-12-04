@@ -21,7 +21,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
@@ -955,7 +955,7 @@ public class CommandStudio implements DirectorExecutor {
         try (PrintWriter pw = new PrintWriter(ff)) {
             pw.println("=== Iris Chunk Report ===");
             pw.println("== General Info ==");
-            pw.println("Iris Version: " + PluginVersion.of(Iris.instance));
+            pw.println("Iris Version: " + VolmitPlugin.versionOf(Iris.instance));
             pw.println("Bukkit Version: " + Bukkit.getBukkitVersion());
             pw.println("MC Version: " + Bukkit.getVersion());
             pw.println("PaperSpigot: " + (BukkitPlatform.isPaperServer() ? "Yup!" : "Nope!"));

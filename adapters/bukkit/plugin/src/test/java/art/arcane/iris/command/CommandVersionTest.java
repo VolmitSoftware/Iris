@@ -24,7 +24,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 public class CommandVersionTest {
-    // PluginVersion reads the Paper-deprecated plugin description, so the test stubs it.
+    // VolmitPlugin.versionOf reads the Paper-deprecated plugin description, so the test stubs it.
     @SuppressWarnings("deprecation")
     @Test
     public void nestedVersionAndHiddenShortcutUseTheSameInstalledVersion() {

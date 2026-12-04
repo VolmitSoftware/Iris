@@ -7,7 +7,7 @@ import art.arcane.iris.diagnostics.DiagnosticsReport;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.command.DirectorExecutor;
-import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.IrisWorldGeneratorResolver;
 import art.arcane.volmlib.util.director.annotations.Director;
@@ -30,7 +30,7 @@ public final class CommandDebug implements DirectorExecutor {
     @Director(sync = true, description = "Print version information", descriptionKey = "iris.director.commandiris.director.print_version_information")
     public void version(@Param(name = "sender", contextual = true) CommandSender sender) {
         ComponentMessenger.sendMarkup(sender, DirectorMiniMenu.version(
-                "Iris", PluginVersion.of(Iris.instance), DirectorMiniMenu.Theme.irisGreen()));
+                "Iris", VolmitPlugin.versionOf(Iris.instance), DirectorMiniMenu.Theme.irisGreen()));
     }
 
     @Director(sync = true, description = "Print build and system facts", descriptionKey = "iris.director.commanddebug.director.info")

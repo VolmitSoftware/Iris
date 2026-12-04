@@ -5,7 +5,7 @@ import art.arcane.iris.generation.runtime.IrisTelemetrySnapshot;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.generation.runtime.EngineTelemetrySnapshot;
-import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
@@ -107,7 +107,7 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
 
     @Override
     public String pluginVersion() {
-        return PluginVersion.of(Iris.instance);
+        return VolmitPlugin.versionOf(Iris.instance);
     }
 
     @Override

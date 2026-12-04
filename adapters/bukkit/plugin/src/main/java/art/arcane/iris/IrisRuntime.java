@@ -72,7 +72,7 @@ import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.protocol.IrisProtocolService;
@@ -258,7 +258,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 plugin::getDataFolder,
                 plugin::getDataFile,
                 plugin::getJarFile,
-                () -> irisVersion(PluginVersion.of(plugin)),
+                () -> irisVersion(VolmitPlugin.versionOf(plugin)),
                 IrisRuntime::minecraftVersion));
         SlimJar.load();
         restoreAttachSignal();

@@ -1,6 +1,6 @@
 package art.arcane.iris.world.safeguard;
 
-import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.BuildConstants;
@@ -101,7 +101,7 @@ public final class Tasks {
     });
 
     private static final Task VERSION = Task.critical("version", NMS_LOCK_REASON, () -> {
-        String[] parts = PluginVersion.of(BukkitPlatform.plugin()).split("-");
+        String[] parts = VolmitPlugin.versionOf(BukkitPlatform.plugin()).split("-");
         String supportedVersions;
         if (parts.length >= 3) {
             String minVersion = parts[1];

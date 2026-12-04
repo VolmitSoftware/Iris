@@ -25,6 +25,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -87,7 +88,7 @@ public abstract class VolmitPlugin extends JavaPlugin implements Listener {
 
     private void outputPluginInfo() throws IOException {
         FileConfiguration fc = new YamlConfiguration();
-        fc.set("version", PluginVersion.of(this));
+        fc.set("version", versionOf(this));
         fc.set("name", getName());
         fc.save(getDataFile("info", "plugin.yml"));
     }
@@ -176,4 +177,10 @@ public abstract class VolmitPlugin extends JavaPlugin implements Listener {
     public abstract void stop();
 
     public abstract String getTag(String subTag);
+
+    // Paper deprecates the plugin description, but Spigot has no other source for the version.
+    @SuppressWarnings("deprecation")
+    public static String versionOf(Plugin plugin) {
+        return plugin.getDescription().getVersion();
+    }
 }

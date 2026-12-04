@@ -212,23 +212,6 @@ ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/Mant
 NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#generateLayer(MantleWriter, int, int, ChunkContext)	69
 NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceAnchoredChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	63
 NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceInvertedChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	78
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#MantleObjectComponent	343
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObjects(ObjectPassPlacer, RNG, int, int, IrisBiome, IrisBiome, IrisRegion, IrisComplex, boolean)	19
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralFrom(ObjectPassPlacer, RNG, int, int, IrisProceduralObjects, String, IrisCaveProfile, String)	29
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#findCaveAnchorY	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#findCavePlacementAnchor	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#logCaveReject	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeCaveObject	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeContainedCaveObject	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObject	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObjects	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralFrom	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralObjects	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeUpperObject	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeUpperObjects	1
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeCaveObject(ObjectPassPlacer, RNG, int, int, IrisObjectPlacement, IrisCaveProfile, IrisComplex, boolean, int, int, String, String, CaveAnchorCache)	61
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObjects(ObjectPassPlacer, RNG, int, int, IrisBiome, IrisBiome, IrisRegion, IrisComplex, boolean)	86
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralFrom(ObjectPassPlacer, RNG, int, int, IrisProceduralObjects, String, IrisCaveProfile, String)	69
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleWriter.java	MantleWriter#MantleWriter	260
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleWriter.java	MantleWriter#getCarvedColumn(int, int, int)	15
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleWriter.java	MantleWriter#getPrerequisiteCarvedColumn(int, int, int)	22

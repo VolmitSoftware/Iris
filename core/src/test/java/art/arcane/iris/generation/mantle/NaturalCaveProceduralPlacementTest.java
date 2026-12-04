@@ -128,7 +128,7 @@ public class NaturalCaveProceduralPlacementTest {
         IrisObjectPlacement placement = crystal.asPlacement().setRotation(IrisObjectRotation.of(0, 0, 0))
                 .setTranslate(new IrisObjectTranslate().setY(-1));
         CaveObjectPlacementTransaction transaction = transaction(fixture);
-        int firstAirY = MantleObjectComponent.proceduralFloorY(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
+        int firstAirY = ContainedCaveObjectPlacer.proceduralFloorY(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
         int result = object.placeOnFloor(fixture.x(), firstAirY, fixture.z(), transaction, placement, new RNG(17L),
                 (position, block) -> transaction.setData(position.getX(), position.getY(), position.getZ(), "natural-crystal@1"), fixture.data());
         assertTrue(result >= 0);
@@ -142,7 +142,7 @@ public class NaturalCaveProceduralPlacementTest {
         assertFalse(placement.isBottom());
         assertEquals(0, placement.getTranslate().getY());
         CaveObjectPlacementTransaction transaction = transaction(fixture);
-        int firstAirY = MantleObjectComponent.proceduralFloorY(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
+        int firstAirY = ContainedCaveObjectPlacer.proceduralFloorY(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
         assertEquals(fixture.floorY() + 1, firstAirY);
         int result = object.placeOnFloor(fixture.x(), firstAirY, fixture.z(), transaction, placement, new RNG(17L),
                 (position, block) -> transaction.setData(position.getX(), position.getY(), position.getZ(), "natural@1"), fixture.data());

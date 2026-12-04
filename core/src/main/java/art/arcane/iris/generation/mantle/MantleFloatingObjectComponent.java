@@ -207,7 +207,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             int xx = minX + (key & 15);
             int zz = minZ + (key >> 4);
             IrisObjectPlacement floatingPlacement = placement.toPlacement(obj.getLoadKey());
-            if (!MantleObjectComponent.allowsObjectPlacement(
+            if (!ObjectTransitionGuard.allowsObjectPlacement(
                     complex,
                     obj,
                     floatingPlacement,
@@ -304,7 +304,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             anchored.setRotation(ROTATION_NONE);
             anchored.setForcePlace(true);
             anchored.setBottom(false);
-            if (!MantleObjectComponent.allowsObjectPlacement(complex, obj, anchored, wx, wz)) {
+            if (!ObjectTransitionGuard.allowsObjectPlacement(complex, obj, anchored, wx, wz)) {
                 continue;
             }
 
@@ -417,7 +417,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             inverted.setRotation(invertedRotation);
             inverted.setForcePlace(true);
             inverted.setBottom(false);
-            if (!MantleObjectComponent.allowsObjectPlacement(complex, obj, inverted, wx, wz)) {
+            if (!ObjectTransitionGuard.allowsObjectPlacement(complex, obj, inverted, wx, wz)) {
                 continue;
             }
 

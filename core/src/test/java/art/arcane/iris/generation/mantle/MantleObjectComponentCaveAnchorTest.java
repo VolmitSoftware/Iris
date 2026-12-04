@@ -10,8 +10,6 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import org.junit.Test;
 
-import java.lang.reflect.Method;
-
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -24,9 +22,9 @@ public class MantleObjectComponentCaveAnchorTest {
         IrisBiome deepDark = biome("carving/standard-deepdark");
         IrisBiome surface = biome("frozen/ice-spikes");
 
-        assertFalse(MantleObjectComponent.caveAnchorBiomeConflicts(frozen, surface, "carving/ice"));
-        assertTrue(MantleObjectComponent.caveAnchorBiomeConflicts(deepDark, surface, "carving/ice"));
-        assertFalse(MantleObjectComponent.caveAnchorBiomeConflicts(deepDark, surface, null));
+        assertFalse(CaveAnchorSearch.caveAnchorBiomeConflicts(frozen, surface, "carving/ice"));
+        assertTrue(CaveAnchorSearch.caveAnchorBiomeConflicts(deepDark, surface, "carving/ice"));
+        assertFalse(CaveAnchorSearch.caveAnchorBiomeConflicts(deepDark, surface, null));
     }
 
     @Test
@@ -35,10 +33,10 @@ public class MantleObjectComponentCaveAnchorTest {
         MatterCavern water = new MatterCavern(true, "", (byte) 1);
         MatterCavern lava = new MatterCavern(true, "", (byte) 2);
 
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(false, water, 20, 8));
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(false, lava, 20, 8));
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(false, air, 8, 8));
-        assertTrue(MantleObjectComponent.acceptsCaveAnchorFluid(false, air, 9, 8));
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(false, water, 20, 8));
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(false, lava, 20, 8));
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(false, air, 8, 8));
+        assertTrue(CaveAnchorSearch.acceptsCaveAnchorFluid(false, air, 9, 8));
     }
 
     @Test
@@ -47,10 +45,10 @@ public class MantleObjectComponentCaveAnchorTest {
         MatterCavern forcedAir = new MatterCavern(true, "", (byte) 3);
         MatterCavern lava = new MatterCavern(true, "", (byte) 2);
 
-        assertTrue(MantleObjectComponent.acceptsCaveAnchorFluid(true, water, 20, 8));
-        assertTrue(MantleObjectComponent.acceptsCaveAnchorFluid(true, lava, 20, 8));
-        assertTrue(MantleObjectComponent.acceptsCaveAnchorFluid(false, forcedAir, 0, 8));
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(
+        assertTrue(CaveAnchorSearch.acceptsCaveAnchorFluid(true, water, 20, 8));
+        assertTrue(CaveAnchorSearch.acceptsCaveAnchorFluid(true, lava, 20, 8));
+        assertTrue(CaveAnchorSearch.acceptsCaveAnchorFluid(false, forcedAir, 0, 8));
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(
                 true,
                 new MatterCavern(false, "", (byte) 0),
                 20,
@@ -63,18 +61,18 @@ public class MantleObjectComponentCaveAnchorTest {
         MatterCavern water = new MatterCavern(true, "", (byte) 1);
         MatterCavern forcedAir = new MatterCavern(true, "", (byte) 3);
 
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(
                 true, water, new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, "water"), 20, 8));
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(
                 true, water, new HydrologyCaveCell(HydrologyCaveAction.POOL_SOURCE, "water"), 20, 8));
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(
                 true, null, new HydrologyCaveCell(HydrologyCaveAction.SEAL_GUARD, "water"), 20, 8));
-        assertFalse(MantleObjectComponent.acceptsCaveAnchorFluid(
+        assertFalse(CaveAnchorSearch.acceptsCaveAnchorFluid(
                 false, forcedAir, new HydrologyCaveCell(HydrologyCaveAction.DRY_AIR, "water"), 20, 8));
     }
 
     @Test
-    public void authoredWetAnchorsAcceptWaterAndLavaWhileDryAnchorsRequireAir() throws Exception {
+    public void authoredWetAnchorsAcceptWaterAndLavaWhileDryAnchorsRequireAir() {
         for (SubterrainCell.Kind kind : new SubterrainCell.Kind[]{SubterrainCell.Kind.WATER, SubterrainCell.Kind.LAVA}) {
             SubterrainCell cell = featureCell(kind, false);
             assertTrue(acceptsAuthoredAnchor(cell, true));
@@ -86,7 +84,7 @@ public class MantleObjectComponentCaveAnchorTest {
     }
 
     @Test
-    public void authoredWetAnchorsPreserveReservedPassageAndSolidGuards() throws Exception {
+    public void authoredWetAnchorsPreserveReservedPassageAndSolidGuards() {
         for (SubterrainCell.Kind kind : new SubterrainCell.Kind[]{SubterrainCell.Kind.AIR, SubterrainCell.Kind.WATER, SubterrainCell.Kind.LAVA}) {
             SubterrainCell reserved = featureCell(kind, true);
             assertFalse(acceptsAuthoredAnchor(reserved, false));
@@ -97,16 +95,12 @@ public class MantleObjectComponentCaveAnchorTest {
         assertFalse(acceptsAuthoredAnchor(solid, true));
     }
 
-    private static boolean acceptsAuthoredAnchor(SubterrainCell cell, boolean underwater) throws Exception {
+    private static boolean acceptsAuthoredAnchor(SubterrainCell cell, boolean underwater) {
         Engine engine = mock(Engine.class);
         EngineMantle mantle = mock(EngineMantle.class);
         when(mantle.getEngine()).thenReturn(engine);
         when(engine.getSubterrainCell(17, 4, -9)).thenReturn(cell);
-        MantleObjectComponent component = new MantleObjectComponent(mantle);
-        Method method = MantleObjectComponent.class.getDeclaredMethod("acceptsCaveAnchorAt",
-                int.class, int.class, int.class, boolean.class, MatterCavern.class, HydrologyCaveCell.class);
-        method.setAccessible(true);
-        return (boolean) method.invoke(component, 17, 4, -9, underwater, null, null);
+        return new CaveAnchorSearch(mantle, null).acceptsCaveAnchorAt(17, 4, -9, underwater, null, null);
     }
 
     private static SubterrainCell featureCell(SubterrainCell.Kind kind, boolean reservedPassage) {

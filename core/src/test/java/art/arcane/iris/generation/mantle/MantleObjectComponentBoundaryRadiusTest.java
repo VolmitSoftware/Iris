@@ -104,7 +104,7 @@ public class MantleObjectComponentBoundaryRadiusTest {
         IrisObjectPlacement placement = new IrisObjectPlacement();
         when(complex.allowsNewGenerationFootprint(95, 195, 105, 205)).thenReturn(false);
 
-        assertFalse(MantleObjectComponent.allowsObjectPlacement(
+        assertFalse(ObjectTransitionGuard.allowsObjectPlacement(
                 complex,
                 object,
                 placement,
@@ -130,7 +130,7 @@ public class MantleObjectComponentBoundaryRadiusTest {
         IrisComplex complex = mock(IrisComplex.class);
         IrisObject object = new IrisObject(20, 20, 20);
         IrisObjectPlacement placement = new IrisObjectPlacement().setScale(new IrisObjectScale().setSize(2D));
-        MantleObjectComponent.allowsObjectPlacement(complex, object, placement, 100, 200);
+        ObjectTransitionGuard.allowsObjectPlacement(complex, object, placement, 100, 200);
         verify(complex).allowsNewGenerationFootprint(80, 180, 120, 220);
     }
 
@@ -138,7 +138,7 @@ public class MantleObjectComponentBoundaryRadiusTest {
     public void sourceReplayUsesAscendingSignedCoordinates() {
         List<String> replayedSources = new ArrayList<>();
 
-        MantleObjectComponent.replaySourceChunks(
+        ObjectSourceReplay.replaySourceChunks(
                 -2,
                 -3,
                 16,
@@ -156,7 +156,7 @@ public class MantleObjectComponentBoundaryRadiusTest {
     public void sourcePredecessorReplayUsesTheStableAnchoredPrefix() {
         List<String> replayedSources = new ArrayList<>();
 
-        MantleObjectComponent.replaySourcePredecessors(
+        ObjectSourceReplay.replaySourcePredecessors(
                 -2,
                 -3,
                 16,
@@ -171,28 +171,28 @@ public class MantleObjectComponentBoundaryRadiusTest {
 
     @Test
     public void collisionInputRadiusCoversBothSourceTraversalLegs() {
-        assertEquals(84, MantleObjectComponent.calculateInputRadius(33, 35, false));
-        assertEquals(132, MantleObjectComponent.calculateInputRadius(33, 35, true));
-        assertEquals(82, MantleObjectComponent.calculateInputRadius(33, 0, false));
+        assertEquals(84, ObjectSourceReplay.calculateInputRadius(33, 35, false));
+        assertEquals(132, ObjectSourceReplay.calculateInputRadius(33, 35, true));
+        assertEquals(82, ObjectSourceReplay.calculateInputRadius(33, 0, false));
         assertEquals(Integer.MAX_VALUE,
-                MantleObjectComponent.calculateInputRadius(Integer.MAX_VALUE, Integer.MAX_VALUE, true));
+                ObjectSourceReplay.calculateInputRadius(Integer.MAX_VALUE, Integer.MAX_VALUE, true));
     }
 
     @Test
     public void eagerInputRadiusCoversEverySourceChunkPlusOneChunkOfFootprint() {
-        assertEquals(129, MantleObjectComponent.calculateEagerInputRadius(103, false));
-        assertEquals(65, MantleObjectComponent.calculateEagerInputRadius(33, false));
-        assertEquals(113, MantleObjectComponent.calculateEagerInputRadius(33, true));
-        assertEquals(27, MantleObjectComponent.calculateEagerInputRadius(10, false));
-        assertEquals(1, MantleObjectComponent.calculateEagerInputRadius(0, false));
+        assertEquals(129, ObjectSourceReplay.calculateEagerInputRadius(103, false));
+        assertEquals(65, ObjectSourceReplay.calculateEagerInputRadius(33, false));
+        assertEquals(113, ObjectSourceReplay.calculateEagerInputRadius(33, true));
+        assertEquals(27, ObjectSourceReplay.calculateEagerInputRadius(10, false));
+        assertEquals(1, ObjectSourceReplay.calculateEagerInputRadius(0, false));
         for (int radius = 0; radius < 300; radius++) {
             for (boolean collisions : new boolean[]{false, true}) {
-                assertTrue(MantleObjectComponent.calculateEagerInputRadius(radius, collisions)
-                        <= MantleObjectComponent.calculateInputRadius(radius, radius, collisions));
+                assertTrue(ObjectSourceReplay.calculateEagerInputRadius(radius, collisions)
+                        <= ObjectSourceReplay.calculateInputRadius(radius, radius, collisions));
             }
         }
         assertEquals(Integer.MAX_VALUE,
-                MantleObjectComponent.calculateEagerInputRadius(Integer.MAX_VALUE, true));
+                ObjectSourceReplay.calculateEagerInputRadius(Integer.MAX_VALUE, true));
     }
 
     @Test
@@ -344,7 +344,7 @@ public class MantleObjectComponentBoundaryRadiusTest {
         assertEquals(List.of("0,0"), generatedChunks);
 
         List<String> replayedSources = new ArrayList<>();
-        MantleObjectComponent.replaySourceChunks(
+        ObjectSourceReplay.replaySourceChunks(
                 0,
                 0,
                 component.getRadius(),

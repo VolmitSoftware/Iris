@@ -38,6 +38,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 
 final class CaveObjectPlacementTransaction implements IObjectPlacer {
+    static final byte LIQUID_FORCED_AIR = 3;
     private static final int CACHE_MISS = Integer.MIN_VALUE;
     private static final int POSITION_BITS = 21;
     private static final int POSITION_LIMIT = 1 << (POSITION_BITS - 1);
@@ -288,7 +289,7 @@ final class CaveObjectPlacementTransaction implements IObjectPlacer {
         if (cavern == null) {
             return CaveCell.OPEN;
         }
-        if (cavern.getLiquid() == MantleObjectComponent.LIQUID_FORCED_AIR) {
+        if (cavern.getLiquid() == LIQUID_FORCED_AIR) {
             return CaveCell.OPEN;
         }
         if (!cavern.isAir()) {

@@ -11,8 +11,8 @@ public class MantleObjectComponentProceduralChanceTest {
     public void exactChanceBoundariesRemainExact() {
         for (int seed = 0; seed < 1000; seed++) {
             RNG rng = new RNG(seed);
-            assertFalse(MantleObjectComponent.passesProceduralChance(rng, 0.0));
-            assertTrue(MantleObjectComponent.passesProceduralChance(rng, 1.0));
+            assertFalse(ObjectPlacementChance.passesProceduralChance(rng, 0.0));
+            assertTrue(ObjectPlacementChance.passesProceduralChance(rng, 1.0));
         }
     }
 }

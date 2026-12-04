@@ -33,9 +33,9 @@ public class PlacementMarkerOnceWarningTest {
     public void anObjectWithoutALoadKeyWarnsOncePerContextNoMatterTheId() {
         IrisObject object = new IrisObject(0, 0, 0);
 
-        assertNull(MantleObjectComponent.placementMarker(object, 1, "surface"));
-        assertNull(MantleObjectComponent.placementMarker(object, 2, "surface"));
-        assertNull(MantleObjectComponent.placementMarker(new IrisObject(0, 0, 0), 3, "surface"));
+        assertNull(ObjectPlacementMarkers.placementMarker(object, 1, "surface"));
+        assertNull(ObjectPlacementMarkers.placementMarker(object, 2, "surface"));
+        assertNull(ObjectPlacementMarkers.placementMarker(new IrisObject(0, 0, 0), 3, "surface"));
 
         assertEquals(1, log.warnings(SKIPPED).size());
     }
@@ -44,8 +44,8 @@ public class PlacementMarkerOnceWarningTest {
     public void aDifferentContextWarnsSeparately() {
         IrisObject object = new IrisObject(0, 0, 0);
 
-        MantleObjectComponent.placementMarker(object, 1, "surface");
-        MantleObjectComponent.placementMarker(object, 1, "procedural");
+        ObjectPlacementMarkers.placementMarker(object, 1, "surface");
+        ObjectPlacementMarkers.placementMarker(object, 1, "procedural");
 
         assertEquals(2, log.warnings(SKIPPED).size());
     }
@@ -55,7 +55,7 @@ public class PlacementMarkerOnceWarningTest {
         IrisObject object = new IrisObject(0, 0, 0);
         object.setLoadKey("trees/oak");
 
-        assertEquals("trees/oak@7", MantleObjectComponent.placementMarker(object, 7, "surface"));
+        assertEquals("trees/oak@7", ObjectPlacementMarkers.placementMarker(object, 7, "surface"));
 
         assertEquals(0, log.warnings(SKIPPED).size());
     }

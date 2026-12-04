@@ -139,9 +139,9 @@ public class MantleObjectComponentCollisionDeterminismTest {
         Map<Position, String> blocks = new HashMap<>();
         MantleWriter writer = writer(blocks);
         ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(writer, destination, 0);
-        MantleObjectComponent.replaySourceChunks(destination, 0, RADIUS, (sourceX, sourceZ) -> {
+        ObjectSourceReplay.replaySourceChunks(destination, 0, RADIUS, (sourceX, sourceZ) -> {
             ObjectSourcePlan plan = cache.acquire(sourceX, sourceZ, destination, 0,
-                    MantleObjectComponent.sourceChunkRadius(RADIUS), () -> buildSourcePlan(writer, sourceX, sourceZ, scenario));
+                    ObjectSourceReplay.sourceChunkRadius(RADIUS), () -> buildSourcePlan(writer, sourceX, sourceZ, scenario));
             if (plan != null) {
                 transaction.apply(plan);
             }
@@ -154,7 +154,7 @@ public class MantleObjectComponentCollisionDeterminismTest {
         Map<Position, String> blocks = new HashMap<>();
         MantleWriter writer = writer(blocks);
         ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(writer, destination, 0);
-        MantleObjectComponent.replaySourceChunks(destination, 0, RADIUS,
+        ObjectSourceReplay.replaySourceChunks(destination, 0, RADIUS,
                 (sourceX, sourceZ) -> generateOrigin(transaction, sourceX, sourceZ, scenario));
         transaction.commit();
         return blocks;
@@ -167,7 +167,7 @@ public class MantleObjectComponentCollisionDeterminismTest {
             Scenario scenario
     ) {
         ObjectDestinationTransaction scratch = new ObjectDestinationTransaction(writer, sourceX, sourceZ);
-        MantleObjectComponent.replaySourcePredecessors(sourceX, sourceZ, RADIUS,
+        ObjectSourceReplay.replaySourcePredecessors(sourceX, sourceZ, RADIUS,
                 (predecessorX, predecessorZ) -> generateOrigin(scratch, predecessorX, predecessorZ, scenario));
         int checkpoint = scratch.mutationCheckpoint();
         generateOrigin(scratch, sourceX, sourceZ, scenario);

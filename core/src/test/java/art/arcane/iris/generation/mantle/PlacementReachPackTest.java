@@ -207,7 +207,7 @@ public class PlacementReachPackTest {
         System.out.println("PLACEMENT_REACH_WINDOW objectReach=" + objectRadius
                 + " objectInput=" + objectInput
                 + " objectEager=" + objectEager
-                + " sourceChunkRadius=" + MantleObjectComponent.sourceChunkRadius(objectRadius)
+                + " sourceChunkRadius=" + ObjectSourceReplay.sourceChunkRadius(objectRadius)
                 + " floatingReach=" + floatingRadius
                 + " floatingPassRadius=" + floatingPassRadius
                 + " objectPassRadius=" + objectPassRadius

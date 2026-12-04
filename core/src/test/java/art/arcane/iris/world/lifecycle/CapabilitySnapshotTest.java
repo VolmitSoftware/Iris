@@ -114,6 +114,9 @@ public class CapabilitySnapshotTest {
 
         assertEquals("getChunkAtAsync", method.getName());
         assertArrayEquals(new Class<?>[]{int.class, int.class, boolean.class}, method.getParameterTypes());
+        assertTrue(CapabilitySnapshot.takesChunkCoordinatesAndGenerateFlag(method));
+        assertFalse(CapabilitySnapshot.takesChunkCoordinatesAndGenerateFlag(
+                org.bukkit.World.class.getMethod("getChunkAt", int.class, int.class)));
     }
 
     @Test

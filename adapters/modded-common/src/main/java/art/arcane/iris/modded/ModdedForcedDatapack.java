@@ -44,6 +44,7 @@ import art.arcane.iris.generation.terrain.IrisDimensionType;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.io.File;
 import java.io.IOException;
@@ -238,11 +239,7 @@ public final class ModdedForcedDatapack {
             packsHashMemo = new HashMemo(packsHash, System.nanoTime());
             return packDirectory();
         } catch (IOException | RuntimeException | Error failure) {
-            try {
-                clean(stagingDirectory);
-            } catch (Throwable cleanupError) {
-                failure.addSuppressed(cleanupError);
-            }
+            CleanupFailures.run(failure, () -> clean(stagingDirectory));
             throw failure;
         }
     }
@@ -769,11 +766,8 @@ public final class ModdedForcedDatapack {
             Files.move(stagingDirectory, publishedDirectory, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException | RuntimeException | Error failure) {
             if (hadPublishedDirectory) {
-                try {
-                    Files.move(backupDirectory, publishedDirectory, StandardCopyOption.ATOMIC_MOVE);
-                } catch (Throwable rollbackError) {
-                    failure.addSuppressed(rollbackError);
-                }
+                CleanupFailures.run(failure,
+                        () -> Files.move(backupDirectory, publishedDirectory, StandardCopyOption.ATOMIC_MOVE));
             }
             throw failure;
         }

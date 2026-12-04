@@ -79,6 +79,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.concurrent.MultiBurst;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.ArrayDeque;
 import java.util.concurrent.TimeUnit;
@@ -320,20 +321,12 @@ public final class ModdedEngineBootstrap {
         }
     }
 
-    private static Throwable runStopStage(Throwable failure, String stage, StopAction action) {
-        try {
-            action.run();
-            return failure;
-        } catch (Throwable stageFailure) {
+    private static Throwable runStopStage(Throwable failure, String stage, CleanupFailures.CleanupStep action) {
+        Throwable stageFailure = CleanupFailures.run(null, action);
+        if (stageFailure != null) {
             ModdedIrisLog.error("Iris modded shutdown stage '{}' failed", stage, stageFailure);
-            if (failure == null) {
-                return stageFailure;
-            }
-            if (stageFailure != failure) {
-                failure.addSuppressed(stageFailure);
-            }
-            return failure;
         }
+        return CleanupFailures.append(failure, stageFailure);
     }
 
     private static void captureInitialSpawn(NativeModdedServer server) {
@@ -569,32 +562,16 @@ public final class ModdedEngineBootstrap {
     private record BoundRuntime(ModdedPlatform platform, ModdedServiceManager services) {
     }
 
-    @FunctionalInterface
-    private interface RollbackAction {
-        void restore() throws Throwable;
-    }
-
-    @FunctionalInterface
-    private interface StopAction {
-        void run() throws Throwable;
-    }
-
     private static final class BindRollback {
-        private final ArrayDeque<RollbackAction> actions = new ArrayDeque<>();
+        private final ArrayDeque<CleanupFailures.CleanupStep> actions = new ArrayDeque<>();
 
-        void add(RollbackAction action) {
+        void add(CleanupFailures.CleanupStep action) {
             actions.push(action);
         }
 
         void restore(Throwable failure) {
             while (!actions.isEmpty()) {
-                try {
-                    actions.pop().restore();
-                } catch (Throwable rollbackFailure) {
-                    if (rollbackFailure != failure) {
-                        failure.addSuppressed(rollbackFailure);
-                    }
-                }
+                CleanupFailures.run(failure, actions.pop());
             }
         }
 

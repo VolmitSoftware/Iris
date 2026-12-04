@@ -18,6 +18,8 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.CleanupFailures;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -148,23 +150,19 @@ final class ModdedDimensionInjection<P, L, E> implements AutoCloseable {
     }
 
     private static <P, L, E> void abandon(Steps<P, L, E> steps, L level, E engine, Throwable failure) {
-        try {
-            steps.abandon(level, engine, failure);
-        } catch (Throwable cleanupFailure) {
-            failure.addSuppressed(cleanupFailure);
-        }
+        CleanupFailures.run(failure, () -> steps.abandon(level, engine, failure));
     }
 
     private static <P, L, E> void discard(Steps<P, L, E> steps, P prepared, Throwable failure) {
-        try {
-            steps.discard(prepared);
-        } catch (Throwable cleanupFailure) {
-            if (failure != null) {
-                failure.addSuppressed(cleanupFailure);
-                return;
-            }
-            ModdedIrisLog.error("Iris could not release an unused dimension preparation", cleanupFailure);
+        Throwable discardFailure = CleanupFailures.run(null, () -> steps.discard(prepared));
+        if (discardFailure == null) {
+            return;
         }
+        if (failure != null) {
+            CleanupFailures.append(failure, discardFailure);
+            return;
+        }
+        ModdedIrisLog.error("Iris could not release an unused dimension preparation", discardFailure);
     }
 
     private static int workerCount(int dimensions) {

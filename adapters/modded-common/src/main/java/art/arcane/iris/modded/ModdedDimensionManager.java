@@ -36,6 +36,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -150,13 +151,8 @@ public final class ModdedDimensionManager {
 
     static void abandonInjection(NativeModdedServer server, PendingInjection pending, Engine engine, Throwable failure) {
         if (engine != null) {
-            try {
-                ModdedWorldEngines.closeUnregistered(engine);
-            } catch (Throwable cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-                ModdedIrisLog.error("Iris failed to close the abandoned engine for '{}'",
-                        pending.handle().dimensionId(), cleanupFailure);
-            }
+            runRollbackStep(failure, "Iris failed to close the abandoned engine for '{}'",
+                    pending.handle().dimensionId(), () -> ModdedWorldEngines.closeUnregistered(engine));
         }
         if (pending.present()) {
             return;
@@ -207,11 +203,7 @@ public final class ModdedDimensionManager {
     }
 
     private static void forgetCreation(NativeModdedServer server, String dimensionId, Throwable failure) {
-        try {
-            ModdedDimensionRegistryStore.remove(server, dimensionId);
-        } catch (Throwable rollbackFailure) {
-            failure.addSuppressed(rollbackFailure);
-        }
+        CleanupFailures.run(failure, () -> ModdedDimensionRegistryStore.remove(server, dimensionId));
     }
 
     private static Handle create(NativeModdedServer server, DimensionRequest requested, RuntimePackSource source) {
@@ -317,11 +309,7 @@ public final class ModdedDimensionManager {
                 }
                 return result;
             } catch (Throwable failure) {
-                try {
-                    ModdedDimensionRegistryStore.put(server, previous);
-                } catch (Throwable rollbackFailure) {
-                    failure.addSuppressed(rollbackFailure);
-                }
+                CleanupFailures.run(failure, () -> ModdedDimensionRegistryStore.put(server, previous));
                 if (failure instanceof RuntimeException runtimeException) {
                     throw runtimeException;
                 }
@@ -343,11 +331,7 @@ public final class ModdedDimensionManager {
             return remove(server, dimensionId, wipeStorage);
         } catch (Throwable e) {
             if (previous != null) {
-                try {
-                    ModdedDimensionRegistryStore.put(server, previous);
-                } catch (Throwable rollbackFailure) {
-                    e.addSuppressed(rollbackFailure);
-                }
+                CleanupFailures.run(e, () -> ModdedDimensionRegistryStore.put(server, previous));
             }
             throw e;
         }
@@ -398,21 +382,22 @@ public final class ModdedDimensionManager {
                                         String key, NativeWorld level,
                                         IrisModdedChunkGenerator generator, boolean unloadEventStarted,
         Throwable failure) {
-        try {
-            if (!unloadEventStarted || !serverAccess.hasLevel(server, key)) {
-                return;
-            }
-            if (generator != null) {
-                generator.bindLevel(level);
-            }
-            ModdedEngineBootstrap.loader().fireDynamicLevelLoad(level);
-        } catch (Throwable rollbackFailure) {
-            if (rollbackFailure != failure) {
-                failure.addSuppressed(rollbackFailure);
-            }
-            ModdedIrisLog.error("Iris failed to restore the engine for retained runtime dimension '{}'",
-                    key, rollbackFailure);
+        if (!unloadEventStarted) {
+            return;
         }
+        runRollbackStep(failure, "Iris failed to restore the engine for retained runtime dimension '{}'", key,
+                () -> reloadRetainedLevel(server, serverAccess, key, level, generator));
+    }
+
+    private static void reloadRetainedLevel(NativeModdedServer server, NativeDimensionRuntime serverAccess,
+                                            String key, NativeWorld level, IrisModdedChunkGenerator generator) {
+        if (!serverAccess.hasLevel(server, key)) {
+            return;
+        }
+        if (generator != null) {
+            generator.bindLevel(level);
+        }
+        ModdedEngineBootstrap.loader().fireDynamicLevelLoad(level);
     }
 
     private static Handle createLevel(
@@ -490,39 +475,38 @@ public final class ModdedDimensionManager {
                                           IrisModdedChunkGenerator generator, boolean loadEventStarted,
                                           Throwable failure) {
         if (loadEventStarted) {
-            try {
-                ModdedEngineBootstrap.loader().fireDynamicLevelUnload(level);
-            } catch (Throwable cleanupError) {
-                failure.addSuppressed(cleanupError);
-                ModdedIrisLog.error("Iris failed to publish rollback unload for {}",
-                        key, cleanupError);
-            }
+            runRollbackStep(failure, "Iris failed to publish rollback unload for {}", key,
+                    () -> ModdedEngineBootstrap.loader().fireDynamicLevelUnload(level));
         }
-        try {
-            if (serverAccess.hasLevel(server, key)) {
-                NativeWorld removed = serverAccess.remove(server, key);
-                if (removed != null && !NativeDimensionRuntime.sameWorld(removed, level)) {
-                    serverAccess.restore(server, removed);
-                    throw new IllegalStateException("Iris injection rollback encountered another registered level for "
-                            + key);
-                }
-            }
-        } catch (Throwable cleanupError) {
-            failure.addSuppressed(cleanupError);
-            ModdedIrisLog.error("Iris failed to remove a partially injected level for {}", key, cleanupError);
+        runRollbackStep(failure, "Iris failed to remove a partially injected level for {}", key,
+                () -> removePartiallyInjectedLevel(server, serverAccess, key, level));
+        runRollbackStep(failure, "Iris failed to close a partially bound engine for {}", key,
+                () -> generator.unbindEngine(level));
+        runRollbackStep(failure, "Iris failed to close a partially injected level for {}", key,
+                () -> serverAccess.close(level));
+    }
+
+    private static void removePartiallyInjectedLevel(NativeModdedServer server, NativeDimensionRuntime serverAccess,
+                                                     String key, NativeWorld level) {
+        if (!serverAccess.hasLevel(server, key)) {
+            return;
         }
-        try {
-            generator.unbindEngine(level);
-        } catch (Throwable cleanupError) {
-            failure.addSuppressed(cleanupError);
-            ModdedIrisLog.error("Iris failed to close a partially bound engine for {}", key, cleanupError);
+        NativeWorld removed = serverAccess.remove(server, key);
+        if (removed != null && !NativeDimensionRuntime.sameWorld(removed, level)) {
+            serverAccess.restore(server, removed);
+            throw new IllegalStateException("Iris injection rollback encountered another registered level for "
+                    + key);
         }
-        try {
-            serverAccess.close(level);
-        } catch (Throwable cleanupError) {
-            failure.addSuppressed(cleanupError);
-            ModdedIrisLog.error("Iris failed to close a partially injected level for {}", key, cleanupError);
+    }
+
+    private static void runRollbackStep(Throwable failure, String failureFormat, String key,
+                                        CleanupFailures.CleanupStep step) {
+        Throwable stepFailure = CleanupFailures.run(null, step);
+        if (stepFailure == null) {
+            return;
         }
+        CleanupFailures.append(failure, stepFailure);
+        ModdedIrisLog.error(failureFormat, key, stepFailure);
     }
 
     private static NativeDimensionRuntime requireAccess() {

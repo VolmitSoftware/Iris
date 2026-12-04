@@ -56,6 +56,7 @@ import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterMarker;
 import art.arcane.volmlib.util.matter.slices.MarkerMatter;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.Map;
 import java.util.HashMap;
@@ -924,44 +925,45 @@ public final class ModdedWorldManager implements EngineWorldManager {
         entityRuntime = null;
         Throwable failure = null;
         if (!initialSpawnQueueClosed) {
-            try {
-                initialSpawnQueue.close();
-                initialSpawnQueueClosed = true;
-            } catch (Throwable e) {
-                failure = e;
-            }
+            failure = CleanupFailures.run(failure, this::closeInitialSpawnQueue);
         }
         if (!mantleWarmupExecutorStopped) {
-            try {
-                // Drain, don't interrupt: an interrupt inside a FileChannel plate read closes
-                // the channel and the read-failure fallback installs an empty plate that a
-                // later flush persists over real data. Queued tasks no-op on the closed flag,
-                // so the await only covers a single in-flight load; escalate on timeout only.
-                mantleWarmupExecutor.shutdown();
-                if (!mantleWarmupExecutor.awaitTermination(5L, java.util.concurrent.TimeUnit.SECONDS)) {
-                    IrisLogging.warn("Iris mantle warm-up did not stop before world manager close; forcing interrupt");
-                    mantleWarmupExecutor.shutdownNow();
-                }
-                mantleWarmupExecutorStopped = true;
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                mantleWarmupExecutor.shutdownNow();
-                mantleWarmupExecutorStopped = true;
-            } catch (Throwable e) {
-                failure = appendCloseFailure(failure, e);
-            }
+            failure = CleanupFailures.run(failure, this::stopMantleWarmupExecutor);
         }
         if (!mantleWarmupsCleared) {
-            try {
-                mantleWarmups.clear();
-                mantleWarmupsCleared = true;
-            } catch (Throwable e) {
-                failure = appendCloseFailure(failure, e);
-            }
+            failure = CleanupFailures.run(failure, this::clearMantleWarmups);
         }
         if (failure != null) {
             throw new IllegalStateException("Failed to completely stop the modded Iris world manager.", failure);
         }
+    }
+
+    private void closeInitialSpawnQueue() {
+        initialSpawnQueue.close();
+        initialSpawnQueueClosed = true;
+    }
+
+    private void stopMantleWarmupExecutor() {
+        try {
+            // Drain, don't interrupt: an interrupt inside a FileChannel plate read closes
+            // the channel and the read-failure fallback installs an empty plate that a
+            // later flush persists over real data. Queued tasks no-op on the closed flag,
+            // so the await only covers a single in-flight load; escalate on timeout only.
+            mantleWarmupExecutor.shutdown();
+            if (!mantleWarmupExecutor.awaitTermination(5L, java.util.concurrent.TimeUnit.SECONDS)) {
+                IrisLogging.warn("Iris mantle warm-up did not stop before world manager close; forcing interrupt");
+                mantleWarmupExecutor.shutdownNow();
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            mantleWarmupExecutor.shutdownNow();
+        }
+        mantleWarmupExecutorStopped = true;
+    }
+
+    private void clearMantleWarmups() {
+        mantleWarmups.clear();
+        mantleWarmupsCleared = true;
     }
 
     @Override
@@ -986,16 +988,6 @@ public final class ModdedWorldManager implements EngineWorldManager {
     @Override
     public void onSave() {
         engine.getMantle().save();
-    }
-
-    private static Throwable appendCloseFailure(Throwable failure, Throwable next) {
-        if (failure == null) {
-            return next;
-        }
-        if (failure != next) {
-            failure.addSuppressed(next);
-        }
-        return failure;
     }
 
     private record PreparedMarkerSpawn(IrisPosition position, IrisSpawner spawner, IrisMarker marker, RNG rng, BiomeEnvironment environment) {

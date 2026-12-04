@@ -35,6 +35,7 @@ import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.io.File;
 import java.util.Objects;
@@ -201,29 +202,17 @@ public final class ModdedPregenJob {
     private static boolean shutdownAndSave(ActivePregen active, BooleanSupplier shutdown) {
         boolean deferred = active != null && active.method().deferFinalSaveToServerThread();
         boolean stopped = false;
-        boolean result = false;
         Throwable failure = null;
         try {
-            result = shutdown.getAsBoolean();
-            stopped = result;
+            stopped = shutdown.getAsBoolean();
         } catch (Throwable shutdownFailure) {
             failure = shutdownFailure;
         }
 
         if (deferred) {
-            try {
-                if (stopped) {
-                    active.method().completeDeferredFinalSave();
-                } else {
-                    active.method().cancelDeferredFinalSave();
-                }
-            } catch (Throwable saveFailure) {
-                if (failure == null) {
-                    failure = saveFailure;
-                } else if (saveFailure != failure) {
-                    failure.addSuppressed(saveFailure);
-                }
-            }
+            ModdedPregenMethod method = active.method();
+            failure = CleanupFailures.run(failure,
+                    stopped ? method::completeDeferredFinalSave : method::cancelDeferredFinalSave);
         }
 
         if (failure == null && (stopped || PregeneratorJob.getInstance() == null)) {
@@ -232,7 +221,7 @@ public final class ModdedPregenJob {
         if (failure != null) {
             throw propagate(failure);
         }
-        return result;
+        return stopped;
     }
 
     private static RuntimeException propagate(Throwable failure) {

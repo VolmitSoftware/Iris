@@ -21,6 +21,7 @@ package art.arcane.iris.modded;
 import art.arcane.iris.modded.service.ModdedService;
 import art.arcane.iris.modded.service.ModdedTickableService;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -95,17 +96,10 @@ public final class ModdedServiceManager {
         int failed = 0;
         ModdedService[] ordered = services.values().toArray(new ModdedService[0]);
         for (int i = ordered.length - 1; i >= 0; i--) {
-            ModdedService service = ordered[i];
-            try {
-                service.onDisable();
-            } catch (Throwable serviceFailure) {
+            Throwable serviceFailure = disable(ordered[i], "Iris service onDisable failed for {}");
+            if (serviceFailure != null) {
                 failed++;
-                ModdedIrisLog.error("Iris service onDisable failed for {}", service.getClass().getName(), serviceFailure);
-                if (failure == null) {
-                    failure = serviceFailure;
-                } else if (serviceFailure != failure) {
-                    failure.addSuppressed(serviceFailure);
-                }
+                failure = CleanupFailures.append(failure, serviceFailure);
             }
         }
         enabled = false;
@@ -134,14 +128,15 @@ public final class ModdedServiceManager {
     }
 
     private void disableAfterFailure(ModdedService service, Throwable failure) {
-        try {
-            service.onDisable();
-        } catch (Throwable cleanupError) {
-            if (cleanupError != failure) {
-                failure.addSuppressed(cleanupError);
-            }
-            ModdedIrisLog.error("Iris service rollback failed for {}", service.getClass().getName(), cleanupError);
+        CleanupFailures.append(failure, disable(service, "Iris service rollback failed for {}"));
+    }
+
+    private static Throwable disable(ModdedService service, String failureFormat) {
+        Throwable failure = CleanupFailures.run(null, service::onDisable);
+        if (failure != null) {
+            ModdedIrisLog.error(failureFormat, service.getClass().getName(), failure);
         }
+        return failure;
     }
 
     private RuntimeException serviceFailure(ModdedService service, Throwable failure) {

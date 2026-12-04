@@ -96,6 +96,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.iris.spi.CleanupFailures;
 public final class ModdedStudioCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
     private static final Pattern PROJECT_NAME = Pattern.compile("[a-z0-9_-]+");
@@ -579,14 +580,15 @@ public final class ModdedStudioCommands {
             String dimensionId,
             Throwable failure
     ) {
-        try {
+        Throwable cleanupFailure = CleanupFailures.run(null, () -> {
             ModdedDimensionManager.remove(server, dimensionId, true);
             STUDIOS.remove(owner, dimensionId);
-        } catch (Throwable cleanupFailure) {
-            failure.addSuppressed(cleanupFailure);
-            ModdedIrisLog.error("Iris failed to clean up Studio '{}' after open failure",
-                    dimensionId, cleanupFailure);
+        });
+        if (cleanupFailure == null) {
+            return;
         }
+        CleanupFailures.append(failure, cleanupFailure);
+        ModdedIrisLog.error("Iris failed to clean up Studio '{}' after open failure", dimensionId, cleanupFailure);
     }
 
     private static void completeConsoleOpen(

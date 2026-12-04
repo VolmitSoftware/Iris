@@ -28,6 +28,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockResolver;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityRuntime;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeSpawnedEntity;
 import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeResourceKeys;
+import art.arcane.iris.spi.CleanupFailures;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -164,13 +165,8 @@ public final class ModdedCustomContentRegistry {
             return new Discovery(previousProviders, previousCustomBlocks,
                     previousDiscoveryComplete, true);
         } catch (Throwable failure) {
-            try {
-                restore(previousProviders, previousCustomBlocks, previousDiscoveryComplete);
-            } catch (Throwable rollbackFailure) {
-                if (rollbackFailure != failure) {
-                    failure.addSuppressed(rollbackFailure);
-                }
-            }
+            CleanupFailures.run(failure,
+                    () -> restore(previousProviders, previousCustomBlocks, previousDiscoveryComplete));
             ModdedIrisLog.warn("Iris custom content provider discovery failed at {}",
                     providerIdentity(failingProvider), failure);
             if (failure instanceof RuntimeException runtimeException) {

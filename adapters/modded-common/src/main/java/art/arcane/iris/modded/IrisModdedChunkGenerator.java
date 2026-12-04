@@ -94,6 +94,7 @@ import art.arcane.volmlib.util.hunk.Hunk;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBiomeResolver;
 import art.arcane.iris.modded.service.ModdedChunkUpdateService;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.io.File;
 import java.io.IOException;
@@ -217,11 +218,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
             replacement.getPlatformHooks().applyWorldBoundary(replacement);
         } catch (Throwable error) {
             NativeStructureVolumeIndex.uninstall(replacement);
-            try {
-                ModdedWorldEngines.closeUnregistered(replacement);
-            } catch (Throwable cleanupError) {
-                error.addSuppressed(cleanupError);
-            }
+            CleanupFailures.run(error, () -> ModdedWorldEngines.closeUnregistered(replacement));
             if (error instanceof RuntimeException runtimeException) {
                 throw runtimeException;
             }

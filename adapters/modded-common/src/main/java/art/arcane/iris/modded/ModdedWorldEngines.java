@@ -45,6 +45,7 @@ import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.modded.command.ModdedGuiHost;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.io.File;
 import java.io.IOException;
@@ -221,11 +222,7 @@ public final class ModdedWorldEngines {
         try {
             engine.getPlatformHooks().applyWorldBoundary(engine);
         } catch (Throwable failure) {
-            try {
-                close(engine);
-            } catch (Throwable cleanupError) {
-                failure.addSuppressed(cleanupError);
-            }
+            CleanupFailures.run(failure, () -> close(engine));
             if (failure instanceof Error fatal) {
                 throw fatal;
             }
@@ -581,34 +578,32 @@ public final class ModdedWorldEngines {
         Throwable failure = null;
         for (Map.Entry<NativeWorld, Engine> entry : new ArrayList<>(ENGINES.entrySet())) {
             NativeWorld level = entry.getKey();
-            Engine engine = entry.getValue();
-            try {
-                // Latch the generator's unloading flag BEFORE closing (unbindEngine sets it,
-                // then evicts): late chunk work would otherwise see a closed engine and
-                // silently rebuild a fresh engine + Mantle that no teardown stage ever
-                // closes, writing plates after the final save.
-                IrisModdedChunkGenerator generator = NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class);
-                if (generator != null) {
-                    generator.unbindEngine(level);
-                } else {
-                    close(engine);
-                    if (!ENGINES.remove(level, engine) && ENGINES.containsKey(level)) {
-                        throw new IllegalStateException("Iris engine mapping changed during shutdown for "
-                                + level.name());
-                    }
-                }
-                ModdedIrisLog.info("Iris engine closed for {}", level.name());
-            } catch (Throwable e) {
-                ModdedIrisLog.error("Iris engine close failed for {}", level.name(), e);
-                if (failure == null) {
-                    failure = e;
-                } else if (e != failure) {
-                    failure.addSuppressed(e);
-                }
+            Throwable closeFailure = CleanupFailures.run(null, () -> closeForShutdown(level, entry.getValue()));
+            if (closeFailure != null) {
+                ModdedIrisLog.error("Iris engine close failed for {}", level.name(), closeFailure);
+                failure = CleanupFailures.append(failure, closeFailure);
             }
         }
         if (failure != null) {
             throw new IllegalStateException("One or more Iris engines failed to close; failed mappings were retained", failure);
         }
+    }
+
+    private static void closeForShutdown(NativeWorld level, Engine engine) {
+        // Latch the generator's unloading flag BEFORE closing (unbindEngine sets it,
+        // then evicts): late chunk work would otherwise see a closed engine and
+        // silently rebuild a fresh engine + Mantle that no teardown stage ever
+        // closes, writing plates after the final save.
+        IrisModdedChunkGenerator generator = NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class);
+        if (generator != null) {
+            generator.unbindEngine(level);
+        } else {
+            close(engine);
+            if (!ENGINES.remove(level, engine) && ENGINES.containsKey(level)) {
+                throw new IllegalStateException("Iris engine mapping changed during shutdown for "
+                        + level.name());
+            }
+        }
+        ModdedIrisLog.info("Iris engine closed for {}", level.name());
     }
 }

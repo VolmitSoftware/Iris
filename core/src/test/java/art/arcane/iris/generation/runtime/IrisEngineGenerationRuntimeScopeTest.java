@@ -87,7 +87,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisComplex historicalComplex = mock(IrisComplex.class, withSettings().stubOnly());
         RuntimeFixture historical = runtime(2, 2D, 2D, 2D, runtimeKernel(GenerationKernelRegistry.standard().current()), historicalComplex);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
-        setField(engine, "runtimeBuilder", runtimeBuilder(engine));
+        useRuntimeBuilder(engine, runtimeBuilder(engine));
         AtomicBoolean main = new AtomicBoolean();
         EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         when(hooks.isMainThread()).thenAnswer(ignored -> main.get());
@@ -853,7 +853,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisWorld activeWorld = active.target.getWorld();
         when(detached.target.getWorld()).thenReturn(activeWorld);
         EngineRuntimeBuilder runtimeBuilder = mock(EngineRuntimeBuilder.class);
-        setField(engine, "runtimeBuilder", runtimeBuilder);
+        useRuntimeBuilder(engine, runtimeBuilder);
         IllegalStateException failure = new IllegalStateException("build failed");
         Path storageDirectory = Path.of("build", "test-mantles", "failed-detached").toAbsolutePath();
         when(runtimeBuilder.buildDetachedGenerationRuntime(detached.target, storageDirectory)).thenThrow(failure);
@@ -993,9 +993,20 @@ public class IrisEngineGenerationRuntimeScopeTest {
         setField(engine, "teardown", teardown);
         setField(engine, "shutdownSequence", new EngineShutdownSequence(lifecycle, teardown, history, nativeStructures,
                 mock(EngineDataStore.class), host, generationRuntime.target().getWorld()));
-        setField(engine, "hotloader", new EngineHotloader(lifecycle, runtimes, nativeStructures,
-                mock(EngineRuntimeBuilder.class), host, mock(EngineDataStore.class), history));
+        EngineHotloader hotloader = new EngineHotloader(lifecycle, runtimes, nativeStructures,
+                mock(EngineRuntimeBuilder.class), host, mock(EngineDataStore.class), history);
+        setField(engine, "hotloader", hotloader);
+        runtimes.addRetirementListener(nativeStructures::forgetRuntime);
+        setField(engine, "runtimeSelection", new GenerationRuntimeSelection(lifecycle, runtimes, threadState,
+                new RuntimeBindings(engine), nativeStructures, hotloader));
+        useRuntimeBuilder(engine, null);
         return engine;
+    }
+
+    private static void useRuntimeBuilder(IrisEngine engine, EngineRuntimeBuilder runtimeBuilder) throws Exception {
+        setField(engine, "runtimeBuilder", runtimeBuilder);
+        setField(engine, "detachedRuntimes", new DetachedRuntimes(engine.lifecycle, engine.runtimes,
+                new RuntimeBindings(engine), engine.teardown, runtimeBuilder, host(engine), engine.hotloader));
     }
 
     private static EngineHost host(IrisEngine engine) {

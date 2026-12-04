@@ -56,7 +56,6 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
-import art.arcane.iris.spi.CleanupFailures;
 
 import lombok.Getter;
 
@@ -105,6 +104,9 @@ public class IrisEngine implements Engine {
     final EngineShutdownSequence shutdownSequence;
     final EngineRuntimeBuilder runtimeBuilder;
     final EngineHotloader hotloader;
+    private final RuntimeBindings bindings;
+    final GenerationRuntimeSelection runtimeSelection;
+    final DetachedRuntimes detachedRuntimes;
     private final EngineDiagnostics diagnostics;
     private volatile Path studioSource;
     private volatile SubterrainGate subterrainGate;
@@ -176,16 +178,22 @@ public class IrisEngine implements Engine {
         this.generationSessions = new GenerationSessionManager(studio);
         this.lifecycle = new EngineLifecycle(generationSessions, backgroundTasks, runtimes);
         this.nativeStructures = new EngineNativeStructures(!studio);
+        this.runtimes.addRetirementListener(nativeStructures::forgetRuntime);
+        this.bindings = new RuntimeBindings(this);
         this.host = new EngineHost(this, this.environment, platformHooks, studio);
         this.engineDataStore = new EngineDataStore(this.environment.platform(), requiredTarget.getWorld(),
                 () -> getDimension().getLoadKey(), () -> getData().savePrefetch(this));
         this.teardown = new RuntimeTeardown(lifecycle, runtimes, threadState, host,
-                runtime -> new GenerationRuntimeBinding(this, runtime));
+                bindings::bind);
         this.shutdownSequence = new EngineShutdownSequence(lifecycle, teardown, generationHistory, nativeStructures,
                 engineDataStore, host, requiredTarget.getWorld());
         this.runtimeBuilder = new EngineRuntimeBuilder(this, host, lifecycle, runtimes, threadState, teardown);
         this.hotloader = new EngineHotloader(lifecycle, runtimes, nativeStructures, runtimeBuilder, host,
                 engineDataStore, generationHistory);
+        this.runtimeSelection = new GenerationRuntimeSelection(lifecycle, runtimes, threadState, bindings,
+                nativeStructures, hotloader);
+        this.detachedRuntimes = new DetachedRuntimes(lifecycle, runtimes, bindings, teardown, runtimeBuilder, host,
+                hotloader);
         this.diagnostics = new EngineDiagnostics(this.environment.platform(), requiredMode, requiredTarget.getWorld());
         getEngineData();
         verifySeed(requiredTarget);
@@ -854,7 +862,7 @@ public class IrisEngine implements Engine {
 
     public GenerationRuntimeBinding getActiveGenerationRuntimeBinding() {
         EngineRuntime current = runtimes.requireActive("capture the active generation runtime");
-        return new GenerationRuntimeBinding(this, current.generation());
+        return bindings.bind(current.generation());
     }
 
     public GenerationRuntimeBinding captureGenerationRuntimeBinding() {
@@ -863,30 +871,11 @@ public class IrisEngine implements Engine {
     }
 
     public GenerationRuntimeScope openGenerationRuntimeScope(GenerationRuntimeBinding binding) {
-        GenerationRuntimeBinding required = Objects.requireNonNull(binding, "generation runtime binding");
-        synchronized (lifecycle.lock()) {
-            if (required.engine != this) {
-                throw new IllegalArgumentException("Generation runtime binding belongs to a different Iris engine.");
-            }
-            if (runtimes.isRetiring(required.runtime)) {
-                throw new GenerationClosedException("Iris generation runtime binding is retiring.");
-            }
-            if (!runtimes.isLive(required.runtime)) {
-                throw new GenerationClosedException("Iris generation runtime binding is closed or no longer owned.");
-            }
-            return threadState.open(required);
-        }
+        return runtimeSelection.openScope(binding);
     }
 
     public GenerationRuntimeScope openOwningGenerationRuntimeScope(IrisComplex complex) {
-        Objects.requireNonNull(complex, "complex");
-        synchronized (lifecycle.lock()) {
-            GenerationRuntime owner = runtimes.owning(complex);
-            if (owner == null || runtimes.isRetiring(owner)) {
-                return null;
-            }
-            return threadState.open(new GenerationRuntimeBinding(this, owner));
-        }
+        return runtimeSelection.openOwningScope(complex);
     }
 
     public GenerationRuntimeBinding buildDetachedGenerationRuntime(EngineTarget runtimeTarget) {
@@ -924,91 +913,12 @@ public class IrisEngine implements Engine {
             GenerationKernelRegistry.Version kernelVersion,
             TransitionGenerationPlan transitionPlan
     ) {
-        EngineTarget requiredTarget = Objects.requireNonNull(runtimeTarget, "detached generation target");
-        Path requiredMantleStorageDirectory = IrisEngineMantle.normalizeStorageDirectory(mantleStorageDirectory);
-        synchronized (lifecycle.lock()) {
-            requireGenerationRuntimeMutation("build a detached generation runtime");
-            requireDetachableTarget(requiredTarget, requiredMantleStorageDirectory);
-            GenerationRuntime detached = null;
-            try {
-                requiredTarget.getData().registerEngine(this);
-                detached = buildDetachedRuntime(requiredTarget, requiredMantleStorageDirectory, kernelVersion, transitionPlan);
-                runtimes.addDetached(detached);
-                return new GenerationRuntimeBinding(this, detached);
-            } catch (Throwable e) {
-                Throwable cleanupFailure = detached == null
-                        ? teardown.closeDetachedTarget(requiredTarget, null)
-                        : teardown.closeDetachedGenerationRuntime(detached, null);
-                if (cleanupFailure != null) {
-                    e.addSuppressed(cleanupFailure);
-                }
-                throw EngineShutdownSequence.propagate(e);
-            }
-        }
-    }
-
-    private void requireDetachableTarget(EngineTarget target, Path mantleStorageDirectory) {
-        GenerationRuntime active = runtimes.active().generation();
-        if (target.getWorld() != active.target().getWorld()) {
-            throw new IllegalArgumentException("Detached generation runtime must target this Iris world.");
-        }
-        if (target.getData() == active.data()) {
-            throw new IllegalArgumentException("Detached generation runtime requires a detached Iris data loader.");
-        }
-        if (mantleStorageDirectory.equals(active.mantleStorageDirectory())) {
-            throw new IllegalArgumentException("Detached generation runtime requires an exclusive mantle storage directory.");
-        }
-        runtimes.requireUnclaimedByDetached(target.getData(), mantleStorageDirectory);
-    }
-
-    private GenerationRuntime buildDetachedRuntime(
-            EngineTarget target,
-            Path mantleStorageDirectory,
-            GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan
-    ) {
-        GenerationKernelRegistry.Version requiredKernelVersion = Objects.requireNonNull(
-                kernelVersion,
-                "generation kernel version");
-        if (transitionPlan == null && requiredKernelVersion.equals(GenerationKernelRegistry.standard().current())) {
-            return runtimeBuilder.buildDetachedGenerationRuntime(target, mantleStorageDirectory);
-        }
-        return runtimeBuilder.buildDetachedGenerationRuntime(
-                target,
-                mantleStorageDirectory,
-                requiredKernelVersion,
-                transitionPlan);
+        return detachedRuntimes.buildDetachedGenerationRuntime(
+                runtimeTarget, mantleStorageDirectory, kernelVersion, transitionPlan);
     }
 
     public void closeDetachedGenerationRuntime(GenerationRuntimeBinding binding) {
-        GenerationRuntimeBinding required = Objects.requireNonNull(binding, "detached generation runtime binding");
-        GenerationRuntime retired;
-        RuntimeTeardown.DetachedRuntimeClose retirement;
-        synchronized (lifecycle.lock()) {
-            if (required.engine != this) {
-                throw new IllegalArgumentException("Generation runtime binding belongs to a different Iris engine.");
-            }
-            if (runtimes.isActive(required.runtime)) {
-                throw new IllegalArgumentException("The active Iris generation runtime cannot be closed as detached.");
-            }
-            if (!runtimes.isDetached(required.runtime)) {
-                return;
-            }
-            retired = required.runtime;
-            retirement = teardown.claimDetachedRuntimeClose(retired, true);
-        }
-        Throwable failure = null;
-        try {
-            failure = retireGenerationRuntimeCaches(retired.cacheId(), null);
-            failure = teardown.closeDetachedGenerationRuntime(retired, failure);
-        } catch (Throwable closeFailure) {
-            failure = CleanupFailures.append(failure, closeFailure);
-        } finally {
-            teardown.finishDetachedRuntimeClose(retired, retirement, failure);
-        }
-        if (failure != null) {
-            throw new IllegalStateException("Failed to close a detached Iris generation runtime.", failure);
-        }
+        detachedRuntimes.close(binding);
     }
 
     public void addGenerationRuntimeRetirementListener(IntConsumer listener) {
@@ -1019,32 +929,8 @@ public class IrisEngine implements Engine {
         runtimes.removeRetirementListener(listener);
     }
 
-    Throwable retireGenerationRuntimeCaches(int runtimeId, Throwable failure) {
-        nativeStructures.forgetRuntime(runtimeId);
-        return runtimes.notifyRetired(runtimeId, failure);
-    }
-
     public void setDefaultGenerationRuntime(GenerationRuntimeBinding binding) {
-        GenerationRuntimeBinding required = Objects.requireNonNull(binding, "generation runtime binding");
-        synchronized (lifecycle.lock()) {
-            requireGenerationRuntimeMutation("select the default generation runtime");
-            if (required.engine != this) {
-                throw new IllegalArgumentException("Generation runtime binding belongs to a different Iris engine.");
-            }
-            if (runtimes.isActive(required.runtime)) {
-                return;
-            }
-            if (!runtimes.isDetached(required.runtime)) {
-                throw new IllegalStateException("Default Iris generation runtime must be live and engine-owned.");
-            }
-            if (runtimes.isRetiring(required.runtime)) {
-                throw new IllegalStateException("Default Iris generation runtime cannot be retiring.");
-            }
-            GenerationRuntime previous = runtimes.promoteDetached(required.runtime);
-            nativeStructures.forgetVolumes();
-            previous.complex().closeHydrologyPlanStore();
-            required.runtime.complex().openHydrologyPlanStore();
-        }
+        runtimeSelection.selectDefault(binding);
     }
 
     private boolean isPregeneratorActiveForThisWorld() {
@@ -1353,14 +1239,6 @@ public class IrisEngine implements Engine {
         return runtimeView.transitionPlan();
     }
 
-    private void requireGenerationRuntimeMutation(String operation) {
-        if (studio && !lifecycle.isClosed() && lifecycle.isHotloading() && hotloader.isStudioCutoverActive()
-                && generationHistory.router() != null) {
-            return;
-        }
-        lifecycle.requireRunning(operation);
-    }
-
     @Override
     public EnginePlatformHooks getPlatformHooks() {
         return platformHooks;
@@ -1420,6 +1298,10 @@ public class IrisEngine implements Engine {
 
         GenerationRuntime generationRuntime() {
             return runtime;
+        }
+
+        boolean belongsTo(IrisEngine owner) {
+            return engine == owner;
         }
 
         public TransitionGenerationPlan transitionPlan() {

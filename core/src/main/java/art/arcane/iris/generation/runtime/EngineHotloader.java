@@ -47,8 +47,12 @@ final class EngineHotloader {
         this.generationHistory = generationHistory;
     }
 
-    boolean isStudioCutoverActive() {
-        return studioCutoverActive;
+    /** Runtime changes stay open while a Studio cutover holds the lifecycle in its hotload state. */
+    void requireRuntimeMutation(String operation) {
+        if (!lifecycle.isClosed() && lifecycle.isHotloading() && studioCutoverActive && generationHistory.router() != null) {
+            return;
+        }
+        lifecycle.requireRunning(operation);
     }
 
     void hotloadComplex() {

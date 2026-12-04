@@ -945,6 +945,13 @@ public class EngineShutdownDrainTest {
             setField(engine, "nativeStructures", nativeStructures);
             setField(engine, "teardown", teardown);
             setField(engine, "shutdownSequence", shutdown);
+            RuntimeBindings bindings = new RuntimeBindings(engine);
+            EngineHotloader mutationGate = hotloader();
+            setField(engine, "runtimeSelection", new GenerationRuntimeSelection(lifecycle, runtimes, threadState,
+                    bindings, nativeStructures, mutationGate));
+            setField(engine, "detachedRuntimes", new DetachedRuntimes(lifecycle, runtimes, bindings, teardown, builder,
+                    host, mutationGate));
+            runtimes.addRetirementListener(nativeStructures::forgetRuntime);
             doCallRealMethod().when(engine).closeDetachedGenerationRuntime(any());
             runtimes.publish(runtime);
             lifecycle.resume();

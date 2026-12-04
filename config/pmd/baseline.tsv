@@ -224,6 +224,7 @@ CyclomaticComplexity	art.arcane.iris.generation.mantle.SurfaceFluidBoundaryPlan	
 CyclomaticComplexity	art.arcane.iris.generation.noise.GeneratorProgram	GeneratorProgram#fillSurfaceHeights(TerrainBatchScratch, double[], double[], int, double[])	29
 NcssCount	art.arcane.iris.generation.noise.GeneratorProgram	GeneratorProgram#fillSurfaceHeights(TerrainBatchScratch, double[], double[], int, double[])	72
 CyclomaticComplexity	art.arcane.iris.generation.noise.IrisGeneratorStyle	IrisGeneratorStyle#createNoCache(RNG, PackRuntime, int, int, boolean)	16
+AvoidCatchingThrowable	art.arcane.iris.generation.runtime.DetachedRuntimes	DetachedRuntimes#buildDetachedGenerationRuntime	1
 CyclomaticComplexity	art.arcane.iris.generation.runtime.DimensionStackLayout	DimensionStackLayout#create(int, int, List<LayerInput>, int[])	22
 CyclomaticComplexity	art.arcane.iris.generation.runtime.DimensionTerrainContext	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	28
 NcssCount	art.arcane.iris.generation.runtime.DimensionTerrainContext	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	133
@@ -254,11 +255,9 @@ CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#
 CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	51
 NcssCount	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	115
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	1
-AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#buildDetachedGenerationRuntime	1
-AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#closeDetachedGenerationRuntime	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#generate	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#warmGenerationCaches	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	313
+CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	269
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineMantle	IrisEngineMantle#IrisEngineMantle	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#startClose	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#updateMetrics	1

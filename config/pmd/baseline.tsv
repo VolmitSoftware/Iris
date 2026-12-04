@@ -2,8 +2,8 @@
 # Columns: rule, file, symbol, value (the metric for size and complexity rules, otherwise the count).
 # `./gradlew pmdBaselineShrink` drops fixed entries and lowers improved values; it never adds or raises one.
 CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisBootstrapSequence.java	IrisBootstrapSequence#requireUsableWorldStorage(BukkitStartupPaths)	17
-CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java	IrisRuntime#IrisRuntime	263
-NcssCount	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java	IrisRuntime#enable()	90
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java	IrisRuntime#IrisRuntime	261
+NcssCount	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java	IrisRuntime#enable()	86
 ExcessiveParameterList	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandDatapack.java	CommandDatapack#export	1
 CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandFind.java	CommandFind#selectStructureLookupRoute(boolean, IrisNativeStructureDecision, boolean, boolean, boolean, boolean, boolean)	18
 CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandFind.java	CommandFind#structure(String)	16
@@ -446,7 +446,7 @@ UnusedPrivateMethod	core/src/main/java/art/arcane/iris/platform/bootstrap/WebCac
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/bukkit/BukkitBlockState.java	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java	BukkitBiomePolicy#BukkitBiomePolicy	261
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java	BukkitBiomePolicy#resolveBiomeResolution(int, int, int, State, boolean, DimensionStackLayout, ChunkResolution)	27
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/generation/BukkitChunkGenerator.java	BukkitChunkGenerator#BukkitChunkGenerator	313
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/generation/BukkitChunkGenerator.java	BukkitChunkGenerator#BukkitChunkGenerator	309
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/generation/BukkitChunkGenerator.java	BukkitChunkGenerator#startSpawnHydrology(Engine, HydrologyRuntime, Location)	16
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/generation/EngineBukkitOps.java	EngineBukkitOps#populateInventory(Engine, Inventory, List<ItemStack>, RNG)	16
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/platform/generation/EngineBukkitOps.java	EngineBukkitOps#addItems	1
@@ -557,7 +557,7 @@ NcssCount	core/src/main/java/art/arcane/iris/structure/placement/StructureAssemb
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureCaveAnchorResolver.java	StructureCaveAnchorResolver#addCenterAnchor	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureCaveAnchorResolver.java	StructureCaveAnchorResolver#anchorsInColumn	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureCaveAnchorResolver.java	StructureCaveAnchorResolver#centerAnchorsInColumn	1
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#StudioSVC	330
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#StudioSVC	325
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#createProject(VolmitSender, String, String, File)	21
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#installIntoDirectory(VolmitSender, IrisDimension, File, boolean)	23
 NcssCount	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#createProject(VolmitSender, String, String, File)	66
@@ -659,12 +659,9 @@ NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationBoundarySto
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationBuildRevision.java	GenerationBuildRevision#requireCanonicalEntries(String)	32
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistory.java	GenerationHistory#GenerationHistory	232
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationHistory.java	GenerationHistory#create	1
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#GenerationHistoryRuntimeRouter	257
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#GenerationHistoryRuntimeRouter	245
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#acquireSavedMantle(GenerationActivation, GenerationEpoch)	15
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#close()	17
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#requireBindingContract(GenerationActivation, GenerationEpoch, GenerationRuntimeBinding)	16
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter.RuntimeRoute#close()	17
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope#close()	16
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryStore.java	GenerationHistoryStore#readManifest(Path)	18
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationKernelCatalog.java	GenerationKernelCatalog#parse(byte[])	23
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationManifest.java	GenerationManifest#validate()	43

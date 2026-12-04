@@ -29,7 +29,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;
-import com.google.gson.Strictness;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
@@ -758,10 +757,9 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         compatReport.clear();
         closed = false;
         possibleSnippets = new KMap<>();
-        builder = new GsonBuilder()
+        builder = LenientJson.builder()
                 .addDeserializationExclusionStrategy(this)
                 .addSerializationExclusionStrategy(this)
-                .setStrictness(Strictness.LENIENT)
                 .registerTypeAdapterFactory(this)
                 .registerTypeAdapter(MantleFlag.class, new MantleFlagAdapter())
                 .setPrettyPrinting();
@@ -800,10 +798,9 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private void hotloadedDatapackCompiler() {
         closed = false;
         possibleSnippets = new KMap<>();
-        builder = new GsonBuilder()
+        builder = LenientJson.builder()
                 .addDeserializationExclusionStrategy(this)
                 .addSerializationExclusionStrategy(this)
-                .setStrictness(Strictness.LENIENT)
                 .registerTypeAdapterFactory(this)
                 .registerTypeAdapter(MantleFlag.class, new MantleFlagAdapter())
                 .setPrettyPrinting();
@@ -1161,8 +1158,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             return null;
         }
 
-        try (JsonReader snippetReader = new JsonReader(new FileReader(lookup.file()))) {
-            snippetReader.setStrictness(Strictness.LENIENT);
+        try (JsonReader snippetReader = LenientJson.reader(new FileReader(lookup.file()))) {
             return JsonParser.parseReader(snippetReader);
         } catch (Exception e) {
             IrisLogging.error("Couldn't read snippet " + lookup.key() + " in " + path + " (" + e.getMessage() + ")");

@@ -1,11 +1,10 @@
 package art.arcane.iris.probe;
 
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.iris.pack.loading.LenientJson;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KMap;
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.Strictness;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -16,9 +15,8 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class StubTileData extends TileData {
-    private static final Gson GSON = new GsonBuilder()
+    private static final Gson GSON = LenientJson.builder()
             .disableHtmlEscaping()
-            .setStrictness(Strictness.LENIENT)
             .setObjectToNumberStrategy(com.google.gson.ToNumberPolicy.LONG_OR_DOUBLE)
             .create();
 

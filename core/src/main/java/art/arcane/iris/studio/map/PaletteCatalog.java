@@ -22,9 +22,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.LenientJson;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.IrisBlockData;
@@ -179,8 +179,7 @@ record PaletteCatalog(List<RegionEntry> regions, List<String> biomesOutsideRegio
         if (file == null || !file.isFile()) {
             return null;
         }
-        try (JsonReader reader = new JsonReader(new FileReader(file))) {
-            reader.setStrictness(Strictness.LENIENT);
+        try (JsonReader reader = LenientJson.reader(new FileReader(file))) {
             JsonElement source = JsonParser.parseReader(reader);
             return source.isJsonObject() ? source.getAsJsonObject() : null;
         } catch (IOException | RuntimeException e) {

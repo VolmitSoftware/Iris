@@ -99,7 +99,7 @@ public class IrisEngine implements Engine {
     private final EngineDiagnostics diagnostics;
     private final GenerationCacheWarm cacheWarm;
     private final ChunkGeneration chunkGeneration;
-    private volatile Path studioSource;
+    private final StudioPackSource studioSource;
     private volatile int parallelism;
     private volatile boolean failing;
 
@@ -169,6 +169,7 @@ public class IrisEngine implements Engine {
         this.generationSessions = new GenerationSessionManager(studio);
         this.lifecycle = new EngineLifecycle(generationSessions, backgroundTasks, runtimes);
         this.nativeStructures = new EngineNativeStructures(!studio);
+        this.studioSource = new StudioPackSource(studio, lifecycle);
         this.runtimes.addRetirementListener(nativeStructures::forgetRuntime);
         this.bindings = new RuntimeBindings(this);
         this.host = new EngineHost(this, this.environment, platformHooks, studio);
@@ -604,27 +605,16 @@ public class IrisEngine implements Engine {
     }
 
     public void configureStudioGenerationSource(Path source) {
-        if (!studio) {
-            throw new IllegalStateException("An authoring pack source requires a Studio engine.");
-        }
-        Path required = Objects.requireNonNull(source, "Studio generation source").toAbsolutePath().normalize();
-        synchronized (lifecycle.lock()) {
-            lifecycle.requireRunning("configure the Studio authoring pack");
-            if (studioSource != null && !studioSource.equals(required)) {
-                throw new IllegalStateException("The Studio authoring pack is already configured.");
-            }
-            studioSource = required;
-        }
+        studioSource.configure(source);
     }
 
     public Path getStudioGenerationSource() {
-        return Objects.requireNonNull(studioSource, "Studio authoring pack is not configured");
+        return studioSource.require();
     }
 
     @Override
     public Path getPackSource() {
-        Path source = studioSource;
-        return source == null ? getData().getDataFolder().toPath() : source;
+        return studioSource.orElse(() -> getData().getDataFolder().toPath());
     }
 
     public void hotloadComplex() {

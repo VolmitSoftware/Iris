@@ -41,6 +41,14 @@ import java.util.Set;
  * classification helpers used by placement.
  */
 final class IrisObjectShaping {
+    private static final List<String> STILT_FILLER_SUFFIXES = List.of("_bricks", "_terracotta", "sandstone", "_tiles");
+    private static final Set<String> STILT_FILLER_MATERIALS = Set.of(
+            "stone", "cobblestone", "mossy_cobblestone", "deepslate", "cobbled_deepslate", "andesite", "diorite", "granite",
+            "tuff", "calcite", "dripstone_block", "basalt", "smooth_basalt", "blackstone", "netherrack", "end_stone",
+            "obsidian", "crying_obsidian", "terracotta", "clay", "dirt", "coarse_dirt", "rooted_dirt", "mud", "packed_mud",
+            "gravel", "sand", "red_sand", "suspicious_sand", "moss_block", "snow_block", "ice", "packed_ice", "blue_ice",
+            "magma_block", "sculk", "soul_sand", "soul_soil", "amethyst_block", "bedrock");
+
     private IrisObjectShaping() {
     }
 
@@ -324,17 +332,16 @@ final class IrisObjectShaping {
     static boolean isStiltFiller(NativeBlockState state) {
         String material = materialKey(state);
         String plain = material.substring(material.indexOf(':') + 1);
-        if (plain.endsWith("_bricks") || plain.endsWith("_terracotta") || plain.endsWith("sandstone") || plain.endsWith("_tiles")) {
-            return true;
+        return hasStiltFillerSuffix(plain) || STILT_FILLER_MATERIALS.contains(plain);
+    }
+
+    private static boolean hasStiltFillerSuffix(String plainMaterial) {
+        for (String suffix : STILT_FILLER_SUFFIXES) {
+            if (plainMaterial.endsWith(suffix)) {
+                return true;
+            }
         }
-        return switch (plain) {
-            case "stone", "cobblestone", "mossy_cobblestone", "deepslate", "cobbled_deepslate", "andesite", "diorite", "granite",
-                 "tuff", "calcite", "dripstone_block", "basalt", "smooth_basalt", "blackstone", "netherrack", "end_stone",
-                 "obsidian", "crying_obsidian", "terracotta", "clay", "dirt", "coarse_dirt", "rooted_dirt", "mud", "packed_mud",
-                 "gravel", "sand", "red_sand", "suspicious_sand", "moss_block", "snow_block", "ice", "packed_ice", "blue_ice",
-                 "magma_block", "sculk", "soul_sand", "soul_soil", "amethyst_block", "bedrock" -> true;
-            default -> false;
-        };
+        return false;
     }
 
     static String materialKey(NativeBlockState state) {

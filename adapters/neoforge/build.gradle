@@ -119,6 +119,17 @@ configurations {
         canBeConsumed = false
         canBeResolved = true
     }
+    coreTestFixtures {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+        }
+    }
 }
 
 configurations.named('bundle').configure {
@@ -144,7 +155,10 @@ configurations.testRuntimeClasspath.extendsFrom(configurations.runtimeClasspath,
 dependencies {
     testImplementation('junit:junit:4.13.2')
     testImplementation(libs.mockito.core)
-    testImplementation(testFixtures('art.arcane:core'))
+    // Unit tests run core inside the irisworldgen mod layer. Fixtures on the app class path would link against
+    // a second, app-loader copy of core, so they are compiled against here and loaded with the test classes.
+    testCompileOnly(testFixtures('art.arcane:core'))
+    coreTestFixtures(testFixtures('art.arcane:core'))
     testImplementation(libs.spigot) {
         transitive = false
     }
@@ -214,6 +228,13 @@ def stageDevelopmentModLibraries = tasks.register('stageDevelopmentModLibraries'
 }
 sourceSets.modLibraries.output.classesDirs.setFrom(stageDevelopmentModLibraries)
 
+def stageCoreTestFixtures = tasks.register('stageCoreTestFixtures', Sync) {
+    from({ configurations.coreTestFixtures.collect { File artifact -> zipTree(artifact) } })
+    into(layout.buildDirectory.dir('core-test-fixtures'))
+    exclude('META-INF/MANIFEST.MF', 'module-info.class')
+}
+sourceSets.test.output.classesDirs.from(stageCoreTestFixtures)
+
 neoForge {
     version = neoForgeVersion
 
@@ -271,6 +292,7 @@ tasks.named('test').configure {
     useJUnitPlatform()
     classpath = classpath.minus(developmentModLibraries).plus(sourceSets.modLibraries.output)
     exclude('art/arcane/volmlib/nativelib/minecraft26_2/modded/mixin/**')
+    exclude('art/arcane/iris/testsupport/**')
 }
 
 processResources {

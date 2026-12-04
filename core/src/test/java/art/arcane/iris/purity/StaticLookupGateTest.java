@@ -30,7 +30,11 @@ import static org.junit.Assert.assertTrue;
 public class StaticLookupGateTest {
     private static final List<String> CLEANED_PACKAGES = List.of(
             "art/arcane/iris/generation/",
-            "art/arcane/iris/pack/loading/");
+            "art/arcane/iris/pack/datapack/export/compile/biome/",
+            "art/arcane/iris/pack/datapack/export/compile/structure/",
+            "art/arcane/iris/pack/loading/",
+            "art/arcane/iris/pack/schema/",
+            "art/arcane/iris/pack/validation/");
 
     private static final Map<String, Set<Lookup>> EXCEPTIONS = Map.ofEntries(
             // The shared worker pools are created when the class loads, before any engine exists, and size
@@ -52,7 +56,10 @@ public class StaticLookupGateTest {
             // loadAny searches every installed pack when the caller has no pack of its own to start from.
             Map.entry("art/arcane/iris/pack/loading/IrisData", EnumSet.of(Lookup.PLATFORM)),
             // One report for the whole process that holds its lines until a platform is bound to show them.
-            Map.entry("art/arcane/iris/pack/loading/UnknownFieldReport", EnumSet.of(Lookup.PLATFORM)));
+            Map.entry("art/arcane/iris/pack/loading/UnknownFieldReport", EnumSet.of(Lookup.PLATFORM)),
+            // A gate asked for without a pack, as IrisBiomeCustom.generateJson does when its caller has no gate,
+            // reads the registries of the platform bound to the process.
+            Map.entry("art/arcane/iris/pack/validation/ContentGate", EnumSet.of(Lookup.PLATFORM)));
 
     private static final int MINIMUM_SCANNED_CLASSES = 500;
 

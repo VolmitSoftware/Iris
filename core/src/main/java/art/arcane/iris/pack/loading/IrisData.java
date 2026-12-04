@@ -27,14 +27,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonParser;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
-import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonToken;
-import com.google.gson.stream.JsonWriter;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.PackDirectoryResolver;
@@ -42,7 +37,6 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.generation.runtime.IrisEngineStreamType;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -50,12 +44,10 @@ import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.graph.StructureGraphCatalog;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
-import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.structure.authoring.StructureRecoveryResult;
 import art.arcane.iris.structure.authoring.StructureTransactionWriter;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.spi.PlatformGenerationRegistry;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.entity.IrisEntity;
@@ -94,23 +86,16 @@ import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -119,7 +104,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Data
 public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
-    private static final int CUSTOM_BIOME_KEY_CACHE_LIMIT = 4096;
     private static final String PACK_ONCE_KEY_PREFIX = "pack|";
     private static final String PACK_ONCE_KEY_SEPARATOR = "|";
     private static final Map<File, IrisData> dataLoaders = new ConcurrentHashMap<>();
@@ -161,23 +145,11 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private volatile KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> loaders = new KMap<>();
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    private final transient List<Engine> engines = new ArrayList<>();
-    private final transient Map<IrisDimension, Map<String, String>> dimensionCustomBiomeResourceKeys =
-            Collections.synchronizedMap(new IdentityHashMap<>());
+    private final transient PackEngines engines = new PackEngines();
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient CustomBiomeRegistryKeys registryKeys = new CustomBiomeRegistryKeys(this::getContentGate);
     private transient volatile String generationPackFingerprint;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    @EqualsAndHashCode.Exclude
-    private transient volatile GenerationRegistryContract generationRegistryContract;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    @EqualsAndHashCode.Exclude
-    private transient volatile GenerationRegistryContractFactory.CustomBiomeResourceResolver customBiomeResourceResolver;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    @EqualsAndHashCode.Exclude
-    private transient volatile CustomBiomeKeyCache customBiomeKeyCache;
-    private transient volatile Engine soleEngine;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
@@ -250,7 +222,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             IrisData data = entry.getValue();
             if (dataFolderIdentity(entry.getKey()).equals(requested)) {
                 synchronized (data) {
-                    if (data.generationRegistryContract == null && data.getEngines().isEmpty()) {
+                    if (!data.registryKeys.hasContract() && data.getEngines().isEmpty()) {
                         data.invalidateAuthoringResources();
                         data.compatReport.clear();
                     }
@@ -260,63 +232,20 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     }
 
     private synchronized void invalidateAuthoringResources() {
-        if (generationRegistryContract != null) {
+        if (registryKeys.hasContract()) {
             throw new IllegalStateException("Cannot invalidate an immutable generation pack as an authoring source.");
         }
         dump();
         clearLists();
         generationPackFingerprint = null;
         contentGate = null;
-        dimensionCustomBiomeResourceKeys.clear();
+        registryKeys.clearDimensionKeys();
     }
 
     public String customBiomeResourceKey(IrisDimension dimension, IrisBiomeCustom customBiome) {
-        IrisDimension requiredDimension = Objects.requireNonNull(dimension, "dimension");
-        IrisBiomeCustom requiredBiome = Objects.requireNonNull(customBiome, "customBiome");
-        GenerationRegistryContractFactory.CustomBiomeResourceResolver resolver = customBiomeResourceResolver;
-        ContentGate gate = resolver == null ? getContentGate() : null;
-        Object owner = resolver == null ? gate : resolver;
-        CustomBiomeKeyCache cache = customBiomeKeyCache;
-        if (cache == null || cache.owner() != owner) {
-            cache = new CustomBiomeKeyCache(owner, new ConcurrentHashMap<>());
-            customBiomeKeyCache = cache;
-        }
-        CustomBiomeKey key = new CustomBiomeKey(requiredDimension.getLoadKey(), requiredBiome);
-        String cached = cache.keys().get(key);
-        if (cached != null) {
-            return cached;
-        }
-        String resolved = resolveCustomBiomeResourceKey(requiredDimension, requiredBiome, resolver, gate);
-        if (cache.keys().size() >= CUSTOM_BIOME_KEY_CACHE_LIMIT) {
-            cache.keys().clear();
-        }
-        cache.keys().put(key, resolved);
-        return resolved;
+        return registryKeys.resourceKey(dimension, customBiome);
     }
 
-    private String resolveCustomBiomeResourceKey(
-            IrisDimension requiredDimension,
-            IrisBiomeCustom requiredBiome,
-            GenerationRegistryContractFactory.CustomBiomeResourceResolver resolver,
-            ContentGate gate
-    ) {
-        if (resolver != null) {
-            try {
-                return resolver.resolve(
-                        requiredDimension.getLoadKey(),
-                        requiredBiome
-                );
-            } catch (IOException failure) {
-                throw new IllegalStateException("Immutable Iris epoch has no registry mapping for custom biome '"
-                        + requiredDimension.getLoadKey() + ":" + requiredBiome.getId() + "'.", failure);
-            }
-        }
-        return GenerationRegistryContractFactory.customBiomeResourceKey(
-                requiredDimension.getLoadKey(),
-                requiredBiome,
-                gate
-        );
-    }
 
     public String customBiomeResourceKey(IrisDimension dimension, String customBiomeId) {
         IrisDimension requiredDimension = Objects.requireNonNull(dimension, "dimension");
@@ -366,23 +295,13 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     }
 
     public boolean hasGenerationRegistryContract() {
-        return generationRegistryContract != null;
+        return registryKeys.hasContract();
     }
 
     public synchronized void bindGenerationRegistryContract(GenerationRegistryContract contract) {
-        GenerationRegistryContract required = Objects.requireNonNull(contract, "contract");
-        if (generationRegistryContract != null && !generationRegistryContract.equals(required)) {
-            throw new IllegalStateException("Iris data is already bound to another generation registry contract.");
-        }
-        generationRegistryContract = required;
-        customBiomeResourceResolver = new GenerationRegistryContractFactory.CustomBiomeResourceResolver(
-                required,
-                PlatformGenerationRegistry::contentAddressedCustomBiomeResourceKey
-        );
-        synchronized (dimensionCustomBiomeResourceKeys) {
-            dimensionCustomBiomeResourceKeys.clear();
-        }
+        registryKeys.bind(contract);
     }
+
 
     public static boolean invalidateLoadedStructureResources(File dataFolder) {
         Path requested = dataFolderIdentity(Objects.requireNonNull(
@@ -487,7 +406,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         try {
             if (nearest != null) {
                 T t = nearest.load(type, key, false);
-                if (t != null || nearest.generationRegistryContract != null) {
+                if (t != null || nearest.registryKeys.hasContract()) {
                     return t;
                 }
             }
@@ -535,13 +454,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     }
 
     public void cleanupEngine() {
-        int removed;
-        synchronized (engines) {
-            int previousSize = engines.size();
-            removeClosedEngines();
-            refreshSoleEngine();
-            removed = previousSize - engines.size();
-        }
+        int removed = engines.removeClosed();
         if (removed > 0) {
             IrisLogging.debug("Dereferenced " + removed + " Data<Engine> registration(s) " + getId() + " " + getDataFolder());
         }
@@ -556,30 +469,13 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             }
         }
 
-        // Every noise sample of a thread without a generation context lands here, so the sole
-        // engine is answered from a snapshot; the registry lock is only taken to refresh it.
-        Engine sole = soleEngine;
-        if (sole != null && !sole.isClosed()) {
-            return sole;
-        }
-        synchronized (engines) {
-            removeClosedEngines();
-            refreshSoleEngine();
-            return soleEngine;
-        }
-    }
-
-    /** Must be called with the engines lock held after every change to the registry. */
-    private void refreshSoleEngine() {
-        soleEngine = engines.size() == 1 ? engines.get(0) : null;
+        return engines.sole();
     }
 
     public List<Engine> getEngines() {
-        synchronized (engines) {
-            removeClosedEngines();
-            return List.copyOf(engines);
-        }
+        return engines.live();
     }
+
 
     /**
      * True when any loader — including detached {@link #openRuntime(File)} instances, which
@@ -606,46 +502,18 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     }
 
     public void registerEngine(Engine engine) {
-        Objects.requireNonNull(engine, "engine");
-        synchronized (engines) {
-            for (Engine registeredEngine : engines) {
-                if (registeredEngine == engine) {
-                    return;
-                }
-            }
-            engines.add(engine);
-            refreshSoleEngine();
+        if (engines.register(engine)) {
+            ENGINE_HOLDERS.add(this);
         }
-        ENGINE_HOLDERS.add(this);
     }
 
     public void unregisterEngine(Engine engine) {
         if (engine == null) {
             return;
         }
-        synchronized (engines) {
-            Iterator<Engine> iterator = engines.iterator();
-            while (iterator.hasNext()) {
-                if (iterator.next() == engine) {
-                    iterator.remove();
-                    break;
-                }
-            }
-            if (engines.isEmpty()) {
-                ENGINE_HOLDERS.remove(this);
-            }
-            refreshSoleEngine();
-        }
+        engines.unregister(engine, () -> ENGINE_HOLDERS.remove(this));
     }
 
-    private void removeClosedEngines() {
-        Iterator<Engine> iterator = engines.iterator();
-        while (iterator.hasNext()) {
-            if (iterator.next().isClosed()) {
-                iterator.remove();
-            }
-        }
-    }
 
     public void preprocessObject(IrisRegistrant t) {
         if (t == null) {
@@ -682,10 +550,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     public void close() {
         closed = true;
         dump();
-        synchronized (engines) {
-            engines.clear();
-            refreshSoleEngine();
-        }
+        engines.clear();
         ENGINE_HOLDERS.remove(this);
         dataLoaders.remove(dataFolder, this);
     }
@@ -753,9 +618,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         IrisObjectScale.invalidate(this);
         contentGate = null;
         generationPackFingerprint = null;
-        synchronized (dimensionCustomBiomeResourceKeys) {
-            dimensionCustomBiomeResourceKeys.clear();
-        }
+        registryKeys.clearDimensionKeys();
         compatReport.clear();
         closed = false;
         possibleSnippets = new KMap<>();
@@ -1002,201 +865,20 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
 
     @Override
     public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> typeToken) {
-        String listedSnippetType = snippetTypeListedBy(typeToken);
-        if (listedSnippetType != null) {
-            return snippetListAdapter(gson, typeToken, listedSnippetType);
-        }
-
-        String snippetType = snippetTypeOf(typeToken.getRawType());
-        if (snippetType == null) {
-            return null;
-        }
-
-        return new TypeAdapter<>() {
-            @Override
-            public void write(JsonWriter jsonWriter, T t) throws IOException {
-                gson.getDelegateAdapter(IrisData.this, typeToken).write(jsonWriter, t);
-            }
-
-            @Override
-            public T read(JsonReader reader) throws IOException {
-                TypeAdapter<T> adapter = gson.getDelegateAdapter(IrisData.this, typeToken);
-                String path = reader.getPath();
-
-                if (reader.peek() == JsonToken.STRING) {
-                    return readSnippetReference(adapter, snippetType, reader.nextString(), path);
-                }
-
-                JsonElement value = gson.getAdapter(JsonElement.class).read(reader);
-                try {
-                    return adapter.fromJsonTree(value);
-                } catch (IrisEngineStreamType.UnknownStreamException unknownStream) {
-                    throw unknownStream;
-                } catch (Exception e) {
-                    IrisLogging.error("Failed to read " + typeToken.getRawType().getCanonicalName() + " at " + path
-                            + " (" + e.getMessage() + "), using defaults");
-                    IrisLogging.reportError(e);
-                    return defaultInstance(typeToken);
-                }
-            }
-        };
-    }
-
-    private <T> @Nullable T readSnippetReference(TypeAdapter<T> adapter, String snippetType, String reference, String path) {
-        JsonElement snippet = readSnippetFile(snippetType, reference, path);
-        if (snippet == null) {
-            return null;
-        }
-
-        if (snippet.isJsonArray()) {
-            IrisLogging.error("Snippet " + reference + " in " + path + " holds several entries, which only a list can take");
-            return null;
-        }
-
-        try {
-            return adapter.fromJsonTree(snippet);
-        } catch (IrisEngineStreamType.UnknownStreamException unknownStream) {
-            throw unknownStream;
-        } catch (Exception e) {
-            IrisLogging.error("Couldn't read snippet " + reference + " in " + path + " (" + e.getMessage() + ")");
-            return null;
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> @Nullable T defaultInstance(TypeToken<T> typeToken) {
-        try {
-            return (T) typeToken.getRawType().getConstructor().newInstance();
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    private static @Nullable String snippetTypeOf(Class<?> type) {
-        Snippet snippet = type.getDeclaredAnnotation(Snippet.class);
-        return snippet == null ? null : snippet.value();
-    }
-
-    private static @Nullable String snippetTypeListedBy(TypeToken<?> typeToken) {
-        if (!Collection.class.isAssignableFrom(typeToken.getRawType())
-                || !(typeToken.getType() instanceof ParameterizedType listType)) {
-            return null;
-        }
-
-        Type[] elementTypes = listType.getActualTypeArguments();
-        if (elementTypes.length != 1 || !(elementTypes[0] instanceof Class<?> elementType)) {
-            return null;
-        }
-
-        return snippetTypeOf(elementType);
-    }
-
-    /** A snippet file holding a JSON array stands for all of its entries, so inside a list it becomes that many items. */
-    private <T> TypeAdapter<T> snippetListAdapter(Gson gson, TypeToken<T> listType, String snippetType) {
-        TypeAdapter<T> listAdapter = gson.getDelegateAdapter(this, listType);
-
-        return new TypeAdapter<>() {
-            @Override
-            public void write(JsonWriter writer, T list) throws IOException {
-                listAdapter.write(writer, list);
-            }
-
-            @Override
-            public T read(JsonReader reader) throws IOException {
-                if (reader.peek() != JsonToken.BEGIN_ARRAY) {
-                    return listAdapter.read(reader);
-                }
-
-                String path = reader.getPath();
-                JsonArray entries = gson.getAdapter(JsonArray.class).read(reader);
-                return listAdapter.fromJsonTree(withSnippetsInlined(entries, snippetType, path));
-            }
-        };
-    }
-
-    /** A snippet that can't be read keeps its slot as null, the way a single snippet reference loads. */
-    private JsonArray withSnippetsInlined(JsonArray entries, String snippetType, String path) {
-        JsonArray inlined = new JsonArray();
-        for (int index = 0; index < entries.size(); index++) {
-            JsonElement entry = entries.get(index);
-            if (!isSnippetReference(entry)) {
-                inlined.add(entry);
-                continue;
-            }
-
-            JsonElement snippet = readSnippetFile(snippetType, entry.getAsString(), path + "[" + index + "]");
-            if (snippet == null) {
-                inlined.add(JsonNull.INSTANCE);
-            } else if (snippet.isJsonArray()) {
-                entriesOfSnippet(snippet.getAsJsonArray()).forEach(inlined::add);
-            } else {
-                inlined.add(snippet);
-            }
-        }
-
-        return inlined;
+        return new SnippetTypeAdapters(this::getDataFolder).create(gson, typeToken, this);
     }
 
     /** The entries a snippet file holding a list stands for. Lenient parsing reads a trailing comma as a null entry. */
     public static List<JsonElement> entriesOfSnippet(JsonArray snippet) {
-        return snippet.asList().stream().filter(entry -> !entry.isJsonNull()).toList();
-    }
-
-    private static boolean isSnippetReference(JsonElement entry) {
-        return entry.isJsonPrimitive()
-                && entry.getAsJsonPrimitive().isString()
-                && entry.getAsString().startsWith(SnippetFolder.PREFIX);
-    }
-
-    /** The parsed snippet file, or null when the reference isn't a snippet or the file can't be read. */
-    private @Nullable JsonElement readSnippetFile(String snippetType, String reference, String path) {
-        if (!reference.startsWith(SnippetFolder.PREFIX)) {
-            return null;
-        }
-
-        SnippetFolder.Lookup lookup = new SnippetFolder(snippetType).find(getDataFolder(), reference);
-        if (!lookup.found()) {
-            IrisLogging.error("Couldn't find snippet " + lookup.key() + " in " + path);
-            return null;
-        }
-
-        try (JsonReader snippetReader = LenientJson.reader(new FileReader(lookup.file()))) {
-            return JsonParser.parseReader(snippetReader);
-        } catch (Exception e) {
-            IrisLogging.error("Couldn't read snippet " + lookup.key() + " in " + path + " (" + e.getMessage() + ")");
-            return null;
-        }
+        return SnippetTypeAdapters.entriesOfSnippet(snippet);
     }
 
     /** Every snippet of the type, as "snippet/&lt;path inside its folder&gt;". */
     public KList<String> getPossibleSnippets(String snippetType) {
-        return possibleSnippets.computeIfAbsent(snippetType, (k) -> {
-            File snippetFolder = new File(getDataFolder(), new SnippetFolder(snippetType).path());
-            return new KList<>(listSnippetReferences(snippetFolder));
-        });
+        return possibleSnippets.computeIfAbsent(snippetType,
+                (k) -> new KList<>(new SnippetFolder(snippetType).references(getDataFolder())));
     }
 
-    private static List<String> listSnippetReferences(File snippetFolder) {
-        if (!snippetFolder.exists()) {
-            return List.of();
-        }
-
-        String absPath = snippetFolder.getAbsolutePath();
-        try (var stream = Files.walk(snippetFolder.toPath())) {
-            return stream.filter(Files::isRegularFile)
-                    .map(Path::toAbsolutePath)
-                    .map(Path::toString)
-                    .filter(s -> s.endsWith(".json"))
-                    .map(s -> s.substring(absPath.length() + 1))
-                    .map(s -> s.replace("\\", "/"))
-                    .map(s -> s.substring(0, s.length() - ".json".length()))
-                    .map(s -> SnippetFolder.PREFIX + s)
-                    .toList();
-        } catch (Exception e) {
-            IrisLogging.reportError("Failed to scan Iris snippets in " + snippetFolder + ".", e);
-            return List.of();
-        }
-    }
 
     public boolean isClosed() {
         return closed;
@@ -1231,57 +913,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     }
 
     private Map<String, String> customBiomeResourceKeys(IrisDimension dimension) {
-        synchronized (dimensionCustomBiomeResourceKeys) {
-            Map<String, String> cached = dimensionCustomBiomeResourceKeys.get(dimension);
-            if (cached != null) {
-                return cached;
-            }
-            String namespace = dimension.getLoadKey().toLowerCase(Locale.ROOT);
-            Map<String, String> resolved = new LinkedHashMap<>();
-            List<IrisBiome> registryBiomes = new ArrayList<>(dimension.getAllBiomes(() -> this));
-            registryBiomes.addAll(dimension.getReachableBiomes(() -> this));
-            for (IrisBiome biome : registryBiomes) {
-                if (biome == null || !biome.isCustom()) {
-                    continue;
-                }
-                for (IrisBiomeCustom customBiome : biome.getCustomDerivitives()) {
-                    if (customBiome == null || customBiome.getId() == null || customBiome.getId().isBlank()) {
-                        continue;
-                    }
-                    String logicalKey = namespace + ":" + customBiome.getId().toLowerCase(Locale.ROOT);
-                    String physicalKey = customBiomeResourceKey(dimension, customBiome);
-                    resolved.merge(logicalKey, physicalKey,
-                            (first, second) -> first.compareTo(second) <= 0 ? first : second);
-                }
-            }
-            Map<String, String> immutable = Map.copyOf(resolved);
-            dimensionCustomBiomeResourceKeys.put(dimension, immutable);
-            return immutable;
-        }
-    }
-
-    private record CustomBiomeKeyCache(Object owner, ConcurrentHashMap<CustomBiomeKey, String> keys) {
-    }
-
-    private static final class CustomBiomeKey {
-        private final String dimensionKey;
-        private final IrisBiomeCustom biome;
-        private final int hash;
-
-        private CustomBiomeKey(String dimensionKey, IrisBiomeCustom biome) {
-            this.dimensionKey = dimensionKey;
-            this.biome = biome;
-            hash = 31 * Objects.hashCode(dimensionKey) + System.identityHashCode(biome);
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof CustomBiomeKey key && key.biome == biome && Objects.equals(key.dimensionKey, dimensionKey);
-        }
-
-        @Override
-        public int hashCode() {
-            return hash;
-        }
+        return registryKeys.logicalKeys(dimension, () -> this);
     }
 }

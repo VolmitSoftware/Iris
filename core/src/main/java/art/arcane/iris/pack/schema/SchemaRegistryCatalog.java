@@ -20,7 +20,6 @@ package art.arcane.iris.pack.schema;
 
 import art.arcane.iris.spi.CapabilityProbe;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
@@ -62,14 +61,14 @@ final class SchemaRegistryCatalog {
 
     JSONArray potionTypes() {
         if (potionTypes == null) {
-            potionTypes = registryKeyForms(IrisPlatforms.get().registries().potionEffectKeys(), true);
+            potionTypes = registryKeyForms(builder.platform.get().registries().potionEffectKeys(), true);
         }
         return potionTypes;
     }
 
     JSONArray enchantTypes() {
         if (enchantTypes == null) {
-            enchantTypes = registryKeyForms(IrisPlatforms.get().registries().enchantmentKeys(), false);
+            enchantTypes = registryKeyForms(builder.platform.get().registries().enchantmentKeys(), false);
         }
         return enchantTypes;
     }
@@ -104,26 +103,26 @@ final class SchemaRegistryCatalog {
      * so both forms are offered.
      */
     JSONArray biomeTypes() {
-        return registryKeyForms(IrisPlatforms.get().registries().biomeKeys(), false);
+        return registryKeyForms(builder.platform.get().registries().biomeKeys(), false);
     }
 
     JSONArray entityTypes() {
-        return keysAsArray(IrisPlatforms.get().registries().entityKeys());
+        return keysAsArray(builder.platform.get().registries().entityKeys());
     }
 
     JSONArray specialEntityTypes() {
-        return keysAsArray(IrisPlatforms.get().registries().specialEntityKeys());
+        return keysAsArray(builder.platform.get().registries().specialEntityKeys());
     }
 
     JSONArray vanillaStructures() {
-        return keysAsArray(IrisPlatforms.get().registries().structureKeys());
+        return keysAsArray(builder.platform.get().registries().structureKeys());
     }
 
     JSONArray vanillaStructureSets() {
-        if (IrisPlatforms.get().structureHooks() == null) {
+        if (builder.platform.get().structureHooks() == null) {
             return new JSONArray();
         }
-        List<String> keys = IrisPlatforms.get().structureHooks().structureSetKeys();
+        List<String> keys = builder.platform.get().structureHooks().structureSetKeys();
         return keysAsArray(keys == null ? List.of() : keys);
     }
 
@@ -220,7 +219,7 @@ final class SchemaRegistryCatalog {
 
     JSONArray itemTypes() {
         JSONArray a = new JSONArray();
-        for (String key : IrisPlatforms.get().registries().itemKeys()) {
+        for (String key : builder.platform.get().registries().itemKeys()) {
             a.put(key.startsWith(MINECRAFT_NAMESPACE) ? key.substring(MINECRAFT_NAMESPACE.length()) : key);
         }
         return a;
@@ -231,7 +230,7 @@ final class SchemaRegistryCatalog {
         for (String i : builder.data.getBlockLoader().getPossibleKeys()) {
             a.put(i);
         }
-        for (String i : IrisPlatforms.get().registries().blockTypeKeys()) {
+        for (String i : builder.platform.get().registries().blockTypeKeys()) {
             a.put(i);
         }
         return a;
@@ -243,10 +242,10 @@ final class SchemaRegistryCatalog {
     }
 
     private List<String> templatePoolKeys() {
-        if (IrisPlatforms.get().structureHooks() == null) {
+        if (builder.platform.get().structureHooks() == null) {
             return List.of();
         }
-        List<String> keys = IrisPlatforms.get().structureHooks().templatePoolKeys();
+        List<String> keys = builder.platform.get().structureHooks().templatePoolKeys();
         return keys == null ? List.of() : keys;
     }
 }

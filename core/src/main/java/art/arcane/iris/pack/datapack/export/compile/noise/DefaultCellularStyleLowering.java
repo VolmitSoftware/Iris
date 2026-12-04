@@ -4,6 +4,8 @@ import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.pack.datapack.export.compile.noise.CellularStyleShapes.Family;
+import art.arcane.iris.pack.datapack.export.compile.noise.CellularStyleShapes.Shape;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
@@ -20,7 +22,6 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
     private static final double HEX_BLOCKS = 32.0D;
     private static final double SMOOTHING_BLOCKS = 32.0D;
     private static final int SMOOTHING_CELL_Y = 8;
-    private static final double THIN_POWER = 1.0D / 0.65D;
     private static final double IRIS_CELL_FREQUENCY = 0.01D;
     private static final double CRACK_CELL_SCALE = 0.73D;
     private static final double CRACK_SIGNATURE_ZOOM = 1.5625D;
@@ -45,7 +46,7 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
     }
 
     public static boolean supports(NoiseStyle style) {
-        return style != null && shape(style) != null;
+        return style != null && CellularStyleShapes.of(style) != null;
     }
 
     @Override
@@ -57,7 +58,7 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
             throw new IllegalArgumentException("Cellular lowering needs a plain noise style, got an expression or image map style");
         }
         NoiseStyle noiseStyle = style.getStyle() == null ? NoiseStyle.FLAT : style.getStyle();
-        Shape shape = shape(noiseStyle);
+        Shape shape = CellularStyleShapes.of(noiseStyle);
         if (shape == null) {
             return smoothCore(style, noiseStyle, seedSalt, registry, capabilities);
         }
@@ -291,85 +292,6 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
                 .setFracture(style.getFracture())
                 .setExponent(style.getExponent())
                 .setCacheSize(style.getCacheSize());
-    }
-
-    private static Shape shape(NoiseStyle style) {
-        return switch (style) {
-            case CELLULAR -> plain(Family.CELL_VALUE);
-            case CELLULAR_IRIS -> warped(Family.CELL_VALUE, CellularWarp.Signature.IRIS);
-            case CELLULAR_IRIS_THICK -> warped(Family.CELL_VALUE, CellularWarp.Signature.THICK);
-            case CELLULAR_IRIS_DOUBLE -> warped(Family.CELL_VALUE, CellularWarp.Signature.DOUBLE);
-            case CELLULAR_IRIS_HALF -> warped(Family.CELL_VALUE, CellularWarp.Signature.HALF);
-            case NOWHERE_CELLULAR -> warped(Family.CELL_VALUE, CellularWarp.Signature.PERLIN);
-            case CELLULAR_BILINEAR, CELLULAR_BICUBIC, CELLULAR_HERMITE,
-                 CELLULAR_STARCAST_3, CELLULAR_STARCAST_6, CELLULAR_STARCAST_9, CELLULAR_STARCAST_12,
-                 CELLULAR_BILINEAR_STARCAST_3, CELLULAR_BILINEAR_STARCAST_6, CELLULAR_BILINEAR_STARCAST_9, CELLULAR_BILINEAR_STARCAST_12,
-                 CELLULAR_HERMITE_STARCAST_3, CELLULAR_HERMITE_STARCAST_6, CELLULAR_HERMITE_STARCAST_9, CELLULAR_HERMITE_STARCAST_12 -> smoothed(Family.CELL_VALUE);
-            case VASCULAR -> plain(Family.VASCULAR);
-            case VASCULAR_THIN -> new Shape(Family.VASCULAR, null, false, THIN_POWER);
-            case VASCULAR_IRIS -> warped(Family.VASCULAR, CellularWarp.Signature.IRIS);
-            case VASCULAR_IRIS_THICK -> warped(Family.VASCULAR, CellularWarp.Signature.THICK);
-            case VASCULAR_IRIS_DOUBLE -> warped(Family.VASCULAR, CellularWarp.Signature.DOUBLE);
-            case VASCULAR_IRIS_HALF -> warped(Family.VASCULAR, CellularWarp.Signature.HALF);
-            case NOWHERE_VASCULAR -> warped(Family.VASCULAR, CellularWarp.Signature.PERLIN);
-            case GLOB -> plain(Family.GLOB);
-            case GLOB_IRIS -> warped(Family.GLOB, CellularWarp.Signature.IRIS);
-            case GLOB_IRIS_THICK -> warped(Family.GLOB, CellularWarp.Signature.THICK);
-            case GLOB_IRIS_DOUBLE -> warped(Family.GLOB, CellularWarp.Signature.DOUBLE);
-            case GLOB_IRIS_HALF -> warped(Family.GLOB, CellularWarp.Signature.HALF);
-            case NOWHERE_GLOB -> warped(Family.GLOB, CellularWarp.Signature.PERLIN);
-            case CELLULAR_HEIGHT -> plain(Family.CELL_HEIGHT);
-            case CELLULAR_HEIGHT_IRIS -> warped(Family.CELL_HEIGHT, CellularWarp.Signature.IRIS);
-            case CELLULAR_HEIGHT_IRIS_THICK -> warped(Family.CELL_HEIGHT, CellularWarp.Signature.THICK);
-            case CELLULAR_HEIGHT_IRIS_DOUBLE -> warped(Family.CELL_HEIGHT, CellularWarp.Signature.DOUBLE);
-            case CELLULAR_HEIGHT_IRIS_HALF -> warped(Family.CELL_HEIGHT, CellularWarp.Signature.HALF);
-            case SIMPLEX_CELLS -> plain(Family.SIMPLEX_CELLS);
-            case SIMPLEX_VASCULAR -> plain(Family.SIMPLEX_VASCULAR);
-            case STATIC -> plain(Family.WHITE);
-            case STATIC_BILINEAR, STATIC_BICUBIC, STATIC_HERMITE -> smoothed(Family.WHITE);
-            case HEXAGON, FRACTAL_HEXAGON -> plain(Family.HEXAGON);
-            case HEXAGON_IRIS -> warped(Family.HEXAGON, CellularWarp.Signature.IRIS);
-            case HEXAGON_IRIS_THICK -> warped(Family.HEXAGON, CellularWarp.Signature.THICK);
-            case HEXAGON_IRIS_DOUBLE -> warped(Family.HEXAGON, CellularWarp.Signature.DOUBLE);
-            case HEXAGON_IRIS_HALF -> warped(Family.HEXAGON, CellularWarp.Signature.HALF);
-            case NOWHERE_HEXAGON -> warped(Family.HEXAGON, CellularWarp.Signature.PERLIN);
-            case HEX_JAMES, HEX_SIMPLEX, HEX_RANDOM_SIZE, SIERPINSKI_TRIANGLE,
-                 NOWHERE_HEX_JAMES, NOWHERE_HEX_SIMPLEX, NOWHERE_HEX_RANDOM_SIZE, NOWHERE_SIERPINSKI_TRIANGLE,
-                 FRACTAL_HEX_JAMES, FRACTAL_HEX_SIMPLEX, FRACTAL_HEX_RANDOM_SIZE, FRACTAL_SIERPINSKI_TRIANGLE,
-                 HEX_JAMES_IRIS, HEX_JAMES_IRIS_DOUBLE, HEX_JAMES_IRIS_THICK, HEX_JAMES_IRIS_HALF,
-                 HEX_SIMPLEX_IRIS, HEX_SIMPLEX_IRIS_DOUBLE, HEX_SIMPLEX_IRIS_THICK, HEX_SIMPLEX_IRIS_HALF,
-                 HEX_RANDOM_SIZE_IRIS, HEX_RANDOM_SIZE_IRIS_DOUBLE, HEX_RANDOM_SIZE_IRIS_THICK, HEX_RANDOM_SIZE_IRIS_HALF,
-                 GYROID, QUASICRYSTAL, TRUCHET, CRATER, VORTEX, DUNE, STRATA, WOOD, GABOR, MARBLE, SCALES, CHLADNI,
-                 KALEIDOSCOPE, MENGER_SPONGE, CIRCUIT -> plain(Family.PATTERN);
-            default -> null;
-        };
-    }
-
-    private static Shape plain(Family family) {
-        return new Shape(family, null, false, 1.0D);
-    }
-
-    private static Shape warped(Family family, CellularWarp.Signature warp) {
-        return new Shape(family, warp, false, 1.0D);
-    }
-
-    private static Shape smoothed(Family family) {
-        return new Shape(family, null, true, 1.0D);
-    }
-
-    private enum Family {
-        CELL_VALUE,
-        VASCULAR,
-        GLOB,
-        CELL_HEIGHT,
-        SIMPLEX_CELLS,
-        SIMPLEX_VASCULAR,
-        WHITE,
-        HEXAGON,
-        PATTERN
-    }
-
-    private record Shape(Family family, CellularWarp.Signature warp, boolean smoothed, double power) {
     }
 
     private record Request(String instanceId, CellularMode cellMode, IrisGeneratorStyle style, NoiseStyle noiseStyle, Shape shape, long seedSalt,

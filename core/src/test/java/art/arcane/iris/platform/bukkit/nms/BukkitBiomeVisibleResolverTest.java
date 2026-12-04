@@ -15,15 +15,13 @@ import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
 import art.arcane.volmlib.util.collection.KList;
+import org.bukkit.block.Biome;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.Assert.assertEquals;
-import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -97,22 +95,9 @@ public class BukkitBiomeVisibleResolverTest {
         return biome;
     }
 
-    @SuppressWarnings("unchecked")
     private static BukkitBiomePolicy<String, String> policy(Engine engine, NativeBiomeRegistry<String, String> registry,
-                                                            String fallback) throws Exception {
-        BukkitBiomePolicy<String, String> policy = mock(BukkitBiomePolicy.class, CALLS_REAL_METHODS);
-        set(policy, "engine", engine);
-        set(policy, "biomeCustomRegistry", registry);
-        set(policy, "biomeRegistry", registry);
-        set(policy, "fallbackBiome", fallback);
-        set(policy, "runtimeBiomeStates", new ConcurrentHashMap<>());
-        set(policy, "noiseBiomeCache", new ConcurrentHashMap<>());
-        return policy;
-    }
-
-    private static void set(Object target, String name, Object value) throws Exception {
-        Field field = BukkitBiomePolicy.class.getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(target, value);
+                                                            String fallback) {
+        when(registry.lookup(Biome.PLAINS)).thenReturn(fallback);
+        return new BukkitBiomePolicy<>(new BukkitBiomePolicy.RuntimeOptions<>(0L, engine, null, () -> registry), registry);
     }
 }

@@ -719,10 +719,10 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void diagonalRadiusBoundaryUsesVanillaChebyshevSemantics() {
-        assertTrue(IrisStructureLocator.withinRadius(1, 1, 0, 0, 1));
-        assertTrue(IrisStructureLocator.withinRadius(-1, -1, 0, 0, 1));
-        assertFalse(IrisStructureLocator.withinRadius(2, 1, 0, 0, 1));
-        assertFalse(IrisStructureLocator.withinRadius(1, 1, 0, 0, 0));
+        assertTrue(StructureLocateDistance.withinRadius(1, 1, 0, 0, 1));
+        assertTrue(StructureLocateDistance.withinRadius(-1, -1, 0, 0, 1));
+        assertFalse(StructureLocateDistance.withinRadius(2, 1, 0, 0, 1));
+        assertFalse(StructureLocateDistance.withinRadius(1, 1, 0, 0, 0));
     }
 
     @Test
@@ -736,14 +736,14 @@ public class IrisStructureLocatorContractTest {
         placement.setMaxHeight(128);
 
         placement.setDensity(Double.NaN);
-        assertFalse(IrisStructureLocator.isSearchableDensityPlacement(engine, placement));
+        assertFalse(StructureSearchCatalog.isSearchable(engine, placement));
         placement.setDensity(0.0);
-        assertFalse(IrisStructureLocator.isSearchableDensityPlacement(engine, placement));
+        assertFalse(StructureSearchCatalog.isSearchable(engine, placement));
         placement.setDensity(0.01);
-        assertTrue(IrisStructureLocator.isSearchableDensityPlacement(engine, placement));
+        assertTrue(StructureSearchCatalog.isSearchable(engine, placement));
         placement.setMinHeight(400);
         placement.setMaxHeight(500);
-        assertFalse(IrisStructureLocator.isSearchableDensityPlacement(engine, placement));
+        assertFalse(StructureSearchCatalog.isSearchable(engine, placement));
     }
 
     @Test
@@ -768,20 +768,20 @@ public class IrisStructureLocatorContractTest {
     public void assembledBoundsMustFitVerticallyAndHorizontally() {
         KList<PlacedStructurePiece> fitting = new KList<>();
         fitting.add(piece(-4, 1, -4, 4, 20, 4));
-        assertTrue(IrisStructureLocator.fitsWorldBounds(fitting, 0, 20, 0, 0, 4));
+        assertTrue(fitsWorldBounds(fitting, 0, 20, 0, 0, 4));
 
         KList<PlacedStructurePiece> belowWorld = new KList<>();
         belowWorld.add(piece(-4, -1, -4, 4, 20, 4));
-        assertFalse(IrisStructureLocator.fitsWorldBounds(belowWorld, 0, 20, 0, 0, 4));
+        assertFalse(fitsWorldBounds(belowWorld, 0, 20, 0, 0, 4));
 
         KList<PlacedStructurePiece> outsideRadius = new KList<>();
         outsideRadius.add(piece(-4, 1, -4, 5, 20, 4));
-        assertFalse(IrisStructureLocator.fitsWorldBounds(outsideRadius, 0, 20, 0, 0, 4));
+        assertFalse(fitsWorldBounds(outsideRadius, 0, 20, 0, 0, 4));
     }
 
     @Test
     public void emptyAssemblyDoesNotFit() {
-        assertFalse(IrisStructureLocator.fitsWorldBounds(new KList<>(), 0, 20, 0, 0, 4));
+        assertFalse(fitsWorldBounds(new KList<>(), 0, 20, 0, 0, 4));
     }
 
     @Test
@@ -795,7 +795,7 @@ public class IrisStructureLocatorContractTest {
                 return bound - 1;
             }
         };
-        String selectedKey = IrisStructureLocator.selectStructureKey(placement, selectsLast);
+        String selectedKey = StructurePlacementResolver.selectStructureKey(placement, selectsLast);
         assertEquals("test:second", selectedKey);
 
         IrisStructure selected = new IrisStructure();
@@ -803,9 +803,9 @@ public class IrisStructureLocatorContractTest {
         selected.setVanillaSource("minecraft:second");
         IrisStructureLocator.ResolvedPlacement resolved = new IrisStructureLocator.ResolvedPlacement(
                 placement, selectedKey, selected, new KList<>(), selectsLast, 0, 64, 0, false);
-        assertFalse(IrisStructureLocator.matchesResolved(resolved, "test:first"));
-        assertTrue(IrisStructureLocator.matchesResolved(resolved, "test:second"));
-        assertTrue(IrisStructureLocator.matchesResolved(resolved, "minecraft:second"));
+        assertFalse(StructureKeys.matchesResolved(resolved, "test:first"));
+        assertTrue(StructureKeys.matchesResolved(resolved, "test:second"));
+        assertTrue(StructureKeys.matchesResolved(resolved, "minecraft:second"));
     }
 
     @Test
@@ -852,16 +852,16 @@ public class IrisStructureLocatorContractTest {
 
         KList<PlacedStructurePiece> movable = new KList<>();
         movable.add(piece(-4, -10, -4, 4, 5, 4));
-        assertEquals(Integer.valueOf(10), IrisStructureLocator.resolveVerticalShift(movable, placement, -10, 0, 319));
+        assertEquals(Integer.valueOf(10), StructurePieceAlignment.verticalShift(movable, placement, -10, 0, 319));
 
         KList<PlacedStructurePiece> tooTall = new KList<>();
         tooTall.add(piece(-4, -100, -4, 4, 400, 4));
-        assertNull(IrisStructureLocator.resolveVerticalShift(tooTall, placement, 0, 0, 319));
+        assertNull(StructurePieceAlignment.verticalShift(tooTall, placement, 0, 0, 319));
 
         placement.setUnderground(false);
         KList<PlacedStructurePiece> clippedSurface = new KList<>();
         clippedSurface.add(piece(-4, 300, -4, 4, 330, 4));
-        assertNull(IrisStructureLocator.resolveVerticalShift(clippedSurface, placement, 300, -64, 319));
+        assertNull(StructurePieceAlignment.verticalShift(clippedSurface, placement, 300, -64, 319));
     }
 
     @Test
@@ -871,17 +871,17 @@ public class IrisStructureLocatorContractTest {
         IrisStructurePlacement placement = new IrisStructurePlacement();
 
         placement.setAnchor(IrisStructureAnchorMode.CAVE_FLOOR);
-        KList<PlacedStructurePiece> floor = IrisStructureLocator.alignCavePieces(pieces, placement, 40);
+        KList<PlacedStructurePiece> floor = StructurePieceAlignment.alignToCaveAnchor(pieces, placement, 40);
         assertEquals(40, floor.getFirst().getMinY());
         assertEquals(44, floor.getFirst().getMaxY());
 
         placement.setAnchor(IrisStructureAnchorMode.CAVE_CEILING);
-        KList<PlacedStructurePiece> ceiling = IrisStructureLocator.alignCavePieces(pieces, placement, 40);
+        KList<PlacedStructurePiece> ceiling = StructurePieceAlignment.alignToCaveAnchor(pieces, placement, 40);
         assertEquals(36, ceiling.getFirst().getMinY());
         assertEquals(40, ceiling.getFirst().getMaxY());
 
         placement.setAnchor(IrisStructureAnchorMode.CAVE_CENTER);
-        KList<PlacedStructurePiece> center = IrisStructureLocator.alignCavePieces(pieces, placement, 40);
+        KList<PlacedStructurePiece> center = StructurePieceAlignment.alignToCaveAnchor(pieces, placement, 40);
         assertEquals(38, center.getFirst().getMinY());
         assertEquals(42, center.getFirst().getMaxY());
     }
@@ -898,13 +898,13 @@ public class IrisStructureLocatorContractTest {
                 .setMinHeight(319)
                 .setMaxHeight(319);
 
-        assertFalse(IrisStructureLocator.isSearchableDensityPlacement(engine, placement));
+        assertFalse(StructureSearchCatalog.isSearchable(engine, placement));
         placement.setMinHeight(318).setMaxHeight(318);
-        assertTrue(IrisStructureLocator.isSearchableDensityPlacement(engine, placement));
+        assertTrue(StructureSearchCatalog.isSearchable(engine, placement));
 
         when(engine.getHeight()).thenReturn(2);
         placement.setMinHeight(-2032).setMaxHeight(2032);
-        assertFalse(IrisStructureLocator.isSearchableDensityPlacement(engine, placement));
+        assertFalse(StructureSearchCatalog.isSearchable(engine, placement));
     }
 
     @Test
@@ -920,13 +920,11 @@ public class IrisStructureLocatorContractTest {
         KList<PlacedStructurePiece> pieces = new KList<>();
         pieces.add(piece(0, 60, 0, 1, 80, 0));
 
-        assertEquals(Integer.valueOf(-5), IrisStructureLocator.resolveUndergroundBurialShift(
-                engine, pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-5), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
 
         placement.setMinHeight(60);
         placement.setMaxHeight(60);
-        assertNull(IrisStructureLocator.resolveUndergroundBurialShift(
-                engine, pieces, placement, 60, -63, 319));
+        assertNull(StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
     }
 
     @Test
@@ -947,20 +945,16 @@ public class IrisStructureLocatorContractTest {
         KList<PlacedStructurePiece> pieces = new KList<>();
         pieces.add(piece(0, 60, 0, 1, 80, 1));
 
-        assertEquals(Integer.valueOf(-14), IrisStructureLocator.resolveUndergroundBurialShift(
-                engine, pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-14), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
 
         terrain.setErosionStrength(0D);
-        assertEquals(Integer.valueOf(-1), IrisStructureLocator.resolveUndergroundBurialShift(
-                engine, pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-1), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
 
         terrain.setShape(StructureCarveShape.ROUNDED);
-        assertEquals(Integer.valueOf(-1), IrisStructureLocator.resolveUndergroundBurialShift(
-                engine, pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-1), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
 
         terrain.setCeilingPadding(0);
-        assertEquals(Integer.valueOf(0), IrisStructureLocator.resolveUndergroundBurialShift(
-                engine, pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(0), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
     }
 
     @Test
@@ -980,8 +974,7 @@ public class IrisStructureLocatorContractTest {
         KList<PlacedStructurePiece> pieces = new KList<>();
         pieces.add(piece(4, 60, 7, 4, 80, 7));
 
-        assertEquals(Integer.valueOf(0), IrisStructureLocator.resolveUndergroundBurialShift(
-                engine, pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(0), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
         verify(engine, times(1)).getHeight(4, 7, true);
     }
 
@@ -992,35 +985,35 @@ public class IrisStructureLocatorContractTest {
         structure.setPlaceMode(ObjectPlaceMode.CENTER_HEIGHT);
         KList<PlacedStructurePiece> onePiece = new KList<>();
         onePiece.add(piece(-4, 1, -4, 4, 20, 4));
-        assertFalse(IrisStructureLocator.hasExactY(placement, structure, onePiece));
+        assertFalse(StructurePieceAlignment.hasExactY(placement, structure, onePiece));
 
         structure.setPlaceMode(ObjectPlaceMode.STRUCTURE_PIECE);
-        assertTrue(IrisStructureLocator.hasExactY(placement, structure, onePiece));
+        assertTrue(StructurePieceAlignment.hasExactY(placement, structure, onePiece));
 
         structure.setPlaceMode(ObjectPlaceMode.CENTER_HEIGHT);
         placement.setUnderground(true);
-        assertTrue(IrisStructureLocator.hasExactY(placement, structure, onePiece));
+        assertTrue(StructurePieceAlignment.hasExactY(placement, structure, onePiece));
 
         placement.setUnderground(false);
         KList<PlacedStructurePiece> multiplePieces = new KList<>(onePiece);
         multiplePieces.add(piece(5, 1, -4, 12, 20, 4));
-        assertTrue(IrisStructureLocator.hasExactY(placement, structure, multiplePieces));
+        assertTrue(StructurePieceAlignment.hasExactY(placement, structure, multiplePieces));
     }
 
     @Test
     public void randomSpreadCellRingStopUsesGeometricLowerBound() {
-        assertEquals(0L, IrisStructureLocator.cellRingDistanceLowerBound(0, 32, 31, 8, 0, 0));
-        assertEquals(1L, IrisStructureLocator.cellRingDistanceLowerBound(1, 32, 31, 8, 0, 0));
-        assertEquals(33L, IrisStructureLocator.cellRingDistanceLowerBound(2, 32, 31, 8, 0, 0));
-        assertEquals(1L, IrisStructureLocator.cellRingDistanceLowerBound(1, 32, 0, 0, 0, 0));
+        assertEquals(0L, StructureLocateDistance.cellRingDistanceLowerBound(0, 32, 31, 8, 0, 0));
+        assertEquals(1L, StructureLocateDistance.cellRingDistanceLowerBound(1, 32, 31, 8, 0, 0));
+        assertEquals(33L, StructureLocateDistance.cellRingDistanceLowerBound(2, 32, 31, 8, 0, 0));
+        assertEquals(1L, StructureLocateDistance.cellRingDistanceLowerBound(1, 32, 0, 0, 0, 0));
     }
 
     @Test
     public void chunkBlockLowerBoundSaturatesAtExtremeCoordinates() {
-        assertEquals(Long.MAX_VALUE, IrisStructureLocator.chunkBlockDistanceSquaredLowerBound(
+        assertEquals(Long.MAX_VALUE, StructureLocateDistance.chunkBlockDistanceSquaredLowerBound(
                 Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE));
-        assertEquals(1L, IrisStructureLocator.chunkBlockDistanceSquaredLowerBound(1, 0, 15, 8));
-        assertEquals(0L, IrisStructureLocator.chunkBlockDistanceSquaredLowerBound(0, 0, 15, 8));
+        assertEquals(1L, StructureLocateDistance.chunkBlockDistanceSquaredLowerBound(1, 0, 15, 8));
+        assertEquals(0L, StructureLocateDistance.chunkBlockDistanceSquaredLowerBound(0, 0, 15, 8));
     }
 
     private NearestScenario nearestEqualChunkDistanceScenario(
@@ -1117,6 +1110,13 @@ public class IrisStructureLocatorContractTest {
         when(dimension.getAllRegions(engine)).thenReturn(new KList<>());
         when(dimension.getReachableBiomes(engine)).thenReturn(new KList<>());
         return engine;
+    }
+
+    private static boolean fitsWorldBounds(KList<PlacedStructurePiece> pieces, int worldMin, int worldMax,
+                                           int originX, int originZ, int structureRadius) {
+        StructurePieceBounds bounds = StructurePieceBounds.of(pieces);
+        return bounds != null && bounds.fitsVertically(worldMin, worldMax)
+                && bounds.fitsHorizontally(originX, originZ, structureRadius);
     }
 
     private void registerSinglePieceGraph(IrisData data, IrisStructure structure, String prefix) {

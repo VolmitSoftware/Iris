@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -94,6 +95,11 @@ public final class PackCompileContext {
 
     public IrisData data() {
         return data;
+    }
+
+    /** The platform the pack being compiled was loaded under, read on use. */
+    public PlatformSource platform() {
+        return data.getEnvironment().platform();
     }
 
     public IrisDimension dimension() {

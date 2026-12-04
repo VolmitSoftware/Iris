@@ -113,9 +113,9 @@ public class ModdedWaterEntitySpawnTest {
 
     @Test
     public void waterloggedSolidBlocksStillObstructWaterSpawns() {
-        assertTrue(ModdedWorldManager.matchesSurface(IrisSurface.WATER,
+        assertTrue(ModdedSpawnPlacement.matchesSurface(IrisSurface.WATER,
                 ModdedBlockState.of(Blocks.SEA_PICKLE.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), null)));
-        assertFalse(ModdedWorldManager.matchesSurface(IrisSurface.WATER,
+        assertFalse(ModdedSpawnPlacement.matchesSurface(IrisSurface.WATER,
                 ModdedBlockState.of(Blocks.OAK_FENCE.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), null)));
     }
 

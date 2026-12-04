@@ -182,7 +182,7 @@ abstract class GenerationHistoryRuntimeRouterSupport extends GenerationHistorySu
     }
 
     static final class FakeRuntimeFactory
-            implements GenerationHistoryRuntimeRouter.ActivationRuntimeFactory {
+            implements ActivationRuntimeFactory {
         final Map<Long, IrisEngine.GenerationRuntimeBinding> bindings = new HashMap<>();
         final Map<Long, Path> mantles = new HashMap<>();
         final Map<Long, AtomicInteger> loadCounts = new HashMap<>();

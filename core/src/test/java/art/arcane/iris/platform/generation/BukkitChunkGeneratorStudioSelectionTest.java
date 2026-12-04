@@ -109,10 +109,10 @@ public class BukkitChunkGeneratorStudioSelectionTest {
             fixture.generator.setStudioGenerator(fixture.selected);
             return null;
         }).when(fixture.mode).inject(fixture.generator);
-        try (MockedStatic<BukkitChunkGenerator> methods = mockStatic(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
+        try (MockedStatic<StudioGenerationRules> methods = mockStatic(StudioGenerationRules.class, CALLS_REAL_METHODS);
              MockedConstruction<IrisEngine> engines = mockConstruction(IrisEngine.class,
                      (created, context) -> when(created.getDimension()).thenReturn(fixture.dimension))) {
-            methods.when(() -> BukkitChunkGenerator.shouldRunStudioHotload(true, false, false)).thenReturn(false);
+            methods.when(() -> StudioGenerationRules.shouldRunStudioHotload(true, false, false)).thenReturn(false);
 
             fixture.generator.touch(mock(World.class));
 
@@ -132,14 +132,14 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         doAnswer(invocation -> {
             throw failure;
         }).when(fixture.mode).inject(fixture.generator);
-        try (MockedStatic<BukkitChunkGenerator> methods = mockStatic(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
+        try (MockedStatic<StudioGenerationRules> methods = mockStatic(StudioGenerationRules.class, CALLS_REAL_METHODS);
              MockedConstruction<IrisEngine> engines = mockConstruction(IrisEngine.class, (created, context) -> {
                  when(created.getDimension()).thenReturn(fixture.dimension);
                  doAnswer(invocation -> {
                      throw closeFailure;
                  }).when(created).close();
              })) {
-            methods.when(() -> BukkitChunkGenerator.shouldRunStudioHotload(true, false, false)).thenReturn(false);
+            methods.when(() -> StudioGenerationRules.shouldRunStudioHotload(true, false, false)).thenReturn(false);
 
             assertSame(failure, assertThrows(IllegalStateException.class,
                     () -> fixture.generator.touch(mock(World.class))));

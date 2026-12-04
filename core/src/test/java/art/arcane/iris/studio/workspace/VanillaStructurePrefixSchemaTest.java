@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
@@ -41,7 +42,7 @@ public class VanillaStructurePrefixSchemaTest {
 
     @Test
     public void prefixListSchemaAcceptsFamilyAndNamespacePrefixes() {
-        JSONObject schema = new SchemaBuilder(PrefixModel.class, null).construct();
+        JSONObject schema = new SchemaBuilder(PrefixModel.class, null, IrisPlatforms.live()).construct();
         JSONObject items = schema.getJSONObject("properties").getJSONObject("disabled")
                 .getJSONObject("items");
         String definitionKey = items.getString("$ref").substring("#/definitions/".length());

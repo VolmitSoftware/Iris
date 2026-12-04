@@ -27,7 +27,7 @@ import art.arcane.iris.generation.chunk.ChunkDataHunkView;
 import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator.GenerationStagePermit;
+import art.arcane.iris.platform.generation.GenerationStagePermit;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;

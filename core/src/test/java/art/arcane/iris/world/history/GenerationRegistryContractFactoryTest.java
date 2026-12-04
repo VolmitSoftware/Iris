@@ -36,7 +36,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.security.MessageDigest;
 import java.util.Collection;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +58,10 @@ import static org.mockito.Mockito.when;
 public class GenerationRegistryContractFactoryTest {
     private static final String HASH_A = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private static final String HASH_B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    private static final String CAPTURED_CONTRACT_SHA256 =
+            "ffe550ae4490d3e5cfd162fc6d251b3b968ea5724cc74ea9e23974db9ea79472";
+    private static final String ADOPTED_CONTRACT_SHA256 =
+            "883c160dc3e646c4c2d28b84f03227cf0ecb127bfb76611d27b686985ab6d279";
 
     @Rule
     public final TemporaryFolder temporary = new TemporaryFolder();
@@ -153,6 +159,8 @@ public class GenerationRegistryContractFactoryTest {
                 GenerationRegistryContractFactory.BIOME_REGISTRY,
                 "test:overworld/mist"
         )));
+        assertEquals(CAPTURED_CONTRACT_SHA256, sha256(contract.toJson().toString()));
+        assertEquals(ADOPTED_CONTRACT_SHA256, sha256(adopted.toJson().toString()));
     }
 
     @Test
@@ -1104,5 +1112,9 @@ public class GenerationRegistryContractFactoryTest {
         private void remove(GenerationRegistryContract.PhysicalResourceKey key) {
             definitions.put(key, null);
         }
+    }
+
+    private static String sha256(String value) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 }

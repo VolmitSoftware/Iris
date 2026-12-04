@@ -95,6 +95,7 @@ import static art.arcane.iris.platform.bootstrap.ServerProperties.BUKKIT_YML;
 @Accessors(fluent = true, chain = true)
 public class IrisCreator {
     private static final long WORLD_CREATE_TIMEOUT_SECONDS = 120L;
+    private static final long MULTIVERSE_REGISTRATION_TIMEOUT_SECONDS = 30L;
     private static final long INITIAL_SPAWN_TIMEOUT_SECONDS = 600L;
     private static final long WORLD_ENTRY_TELEPORT_TIMEOUT_SECONDS = 60L;
     private static final long ROLLBACK_PHASE_TIMEOUT_SECONDS = 120L;
@@ -231,211 +232,263 @@ public class IrisCreator {
             IrisDimension resolvedDimension,
             WorldCreationProgressReporter creationReporter
     ) throws IrisException {
-        File dimensionRoot;
-        File storageRoot;
-        try {
-            if (!studio && !benchmark) {
-                dimensionRoot = WorldCreatorCompat.persistentDimensionRoot(worldKey);
-                storageRoot = WorldCreatorCompat.persistentLevelRoot(worldKey);
-            } else {
-                dimensionRoot = IrisWorldStorage.requireSafeManagedDimensionRoot(worldKey);
-                storageRoot = dimensionRoot;
-            }
-        } catch (RuntimeException e) {
-            throw new IrisException(e.getMessage(), e);
-        }
-        if (Files.exists(storageRoot.toPath()) || WorldIdentity.resolve(worldKey).isPresent()) {
+        CreationRoots roots = resolveCreationRoots(worldKey);
+        if (Files.exists(roots.storageRoot().toPath()) || WorldIdentity.resolve(worldKey).isPresent()) {
             throw new IrisException("World \"" + name + "\" already exists or is loaded.");
         }
-        World world = null;
-        boolean bukkitRegistered = false;
-        PlatformChunkGenerator stagedGenerator = null;
-        boolean studioEntryTransferred = false;
+        CreationState state = new CreationState();
         try {
-            reportStudioProgress(0.08D, "resolve_dimension");
-            reportStudioProgress(0.16D, "prepare_world_pack");
-            reportCreationProgress(creationReporter, 0.10D, "install_datapacks");
-            DatapackInstallResult datapackResult = prepareDatapacks(resolvedDimension);
-            if (!datapackResult.succeeded()) {
-                throw new IrisException("Failed to compile datapacks for dimension \"" + dimension() + "\".");
-            }
-            if (!datapackPreparation.forcesLoadedRuntime()
-                    && (datapackResult.restartRequired()
-                    || !ServerConfigurator.verifyDataPackInstalled(resolvedDimension))) {
-                throw new IrisException("The dimension types for pack \"" + dimension() + "\" are not loaded yet. "
-                        + "Restart the server, then run the command again.");
-            }
-
-            reportCreationProgress(creationReporter, 0.26D, "prepare_world_pack");
-            StudioSVC studioService = IrisServices.get(StudioSVC.class);
-            long packPreparationStart = System.nanoTime();
-            GenerationHistory publishedHistory = null;
-            IrisDimension installedDimension;
-            if (benchmark && !studio) {
-                installedDimension = studioService.installIntoTransientWorld(sender, resolvedDimension, dimensionRoot);
-            } else {
-                StudioSVC.GenerationPublication publication = studioService.installIntoWorld(
-                        sender, resolvedDimension, dimensionRoot, seed);
-                installedDimension = publication == null ? null : publication.dimension();
-                if (publication != null) {
-                    publishedHistory = publication.history();
-                }
-            }
-            reportStudioTiming("prepare_world_pack", packPreparationStart);
-            if (installedDimension == null) {
-                throw new IrisException("Failed to install dimension pack for " + dimension());
-            }
-            dimension = installedDimension.getLoadKey();
-            if (studio()) {
-                IrisRuntimeSchedulerMode runtimeSchedulerMode = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen());
-                IrisLogging.debug("Studio create scheduling: mode=" + runtimeSchedulerMode.name().toLowerCase(Locale.ROOT)
-                        + ", regionizedRuntime=" + FoliaScheduler.isRegionizedRuntime(Bukkit.getServer()));
-            }
-
-            reportStudioProgress(0.28D, "install_datapacks");
-            reportCreationProgress(creationReporter, 0.36D, "prepare_generator");
-            AtomicDouble pp = new AtomicDouble(0);
-            AtomicBoolean done = new AtomicBoolean(false);
-            long generatorPrepareStart = System.nanoTime();
-            IrisWorldCreator worldCreator = new IrisWorldCreator()
-                    .dimension(installedDimension)
-                    .studioPackSource(resolvedDimension.getLoader().getDataFolder())
-                    .name(name)
-                    .seed(seed)
-                    .studio(studio)
-                    .persistent(!studio && !benchmark);
-            if (publishedHistory != null) {
-                worldCreator.generationHistory(publishedHistory);
-            }
-            WorldCreator wc = worldCreator.create();
-            reportStudioTiming("prepare_studio_generator", generatorPrepareStart);
-            reportStudioProgress(0.40D, "install_datapacks");
-
-            PlatformChunkGenerator access = (PlatformChunkGenerator) wc.generator();
-            if (access == null) {
-                throw new IrisException("Access is null. Something bad happened.");
-            }
-            stagedGenerator = access;
-            if (!benchmark) {
-                access.beginInitialEntry(sender != null && sender.isPlayer());
-            }
-            AtomicInteger createProgressTask = startCreateProgressReporter(access, done, creationReporter);
-
-            reportStudioProgress(0.46D, "create_world");
-            reportCreationProgress(creationReporter, 0.44D, "create_world");
-            long nmsStartNanos = System.nanoTime();
-            try {
-                WorldLifecycleCaller callerKind = benchmark
-                        ? WorldLifecycleCaller.BENCHMARK
-                        : studio() && datapackPreparation.forcesLoadedRuntime()
-                        ? WorldLifecycleCaller.FORCED_STUDIO
-                        : studio()
-                        ? WorldLifecycleCaller.STUDIO
-                        : WorldLifecycleCaller.CREATE;
-                WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(wc, studio(), benchmark, callerKind);
-                world = Scheduler.sfut(() -> INMS.get().createWorldAsync(wc, request))
-                        .thenCompose(Function.identity())
-                        .get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-                if (!studio && !benchmark) {
-                    World createdWorld = world;
-                    Scheduler.sfut(() -> createdWorld.save()).get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-                    awaitInitialSpawnPreparation(access, name);
-                }
-            } catch (Throwable e) {
-                done.set(true);
-                cancelRepeatingTask(createProgressTask);
-                if (e instanceof TimeoutException) {
-                    ServerConfigurator.restart("World creation timed out for \"" + name + "\".");
-                }
-                if (Scheduler.isFolia() && containsCreateWorldUnsupportedOperation(e)) {
-                    throw new IrisException("Runtime world creation is blocked and the selected world lifecycle backend could not create the world.", e);
-                }
-                if (containsMissingDimensionTypes(e)) {
-                    throw new IrisException("The dimension types for pack \"" + dimension() + "\" are not loaded on this server yet. "
-                            + "Restart the server, then run the command again.", e);
-                }
-                throw new IrisException("Failed to create world with backend family " + WorldLifecycleService.get().capabilities().serverFamily().id() + "!", e);
-            } finally {
-                reportStudioTiming("create_bukkit_world", nmsStartNanos);
-            }
-
-            done.set(true);
-            cancelRepeatingTask(createProgressTask);
-            reportStudioProgress(0.86D, "create_world");
-            reportCreationProgress(creationReporter, 0.84D, "register_world");
-
-            if (!studio && !benchmark) {
-                // bukkit.yml and Multiverse must agree on the startup name, or Multiverse re-imports the
-                // world on the next boot and collides with its own config key.
-                String registrationName = IrisWorldStorage.configuredWorldName(
-                        worldKey,
-                        IrisWorldStorage.levelRoot().getName()
-                );
-                bukkitRegistered = BukkitWorldConfiguration.register(
-                        BUKKIT_YML,
-                        registrationName,
-                        dimension,
-                        seed
-                ) == BukkitWorldConfiguration.Registration.CREATED;
-                World createdWorld = world;
-                CompletableFuture<Void> multiverseRegistration = Scheduler.sfut(
-                        () -> IrisServices.get(MultiverseCoreLink.class)
-                                .updateWorld(createdWorld, registrationName, dimension)
-                );
-                if (multiverseRegistration == null) {
-                    throw new IrisException("Failed to schedule Multiverse registration for world \"" + name + "\".");
-                }
-                try {
-                    multiverseRegistration.get(30L, TimeUnit.SECONDS);
-                } catch (TimeoutException e) {
-                    ServerConfigurator.restart("Multiverse registration timed out for \"" + name + "\".");
-                    throw e;
-                }
-            }
-            reportCreationProgress(creationReporter, 0.92D, "teleport_player");
-            awaitSenderTeleport(world);
-            if (!studio) {
-                access.completeInitialEntry();
-            }
-
-            if (pregen != null) {
-                CompletableFuture<Boolean> ff = new CompletableFuture<>();
-                IrisToolbelt.pregenerate(pregen, access)
-                        .onProgress(pp::set)
-                        .whenDone(() -> ff.complete(true));
-
-                AtomicBoolean dx = new AtomicBoolean(false);
-                boolean pregenHud = creationReporter == null && sender.isPlayer();
-                AtomicInteger pregenProgressTask = startPregenProgressReporter(
-                        pp,
-                        dx,
-                        pregenHud,
-                        creationReporter
-                );
-                try {
-                    ff.get();
-                    dx.set(true);
-                    cancelRepeatingTask(pregenProgressTask);
-                    hidePregenLane(pregenHud);
-                } catch (Throwable e) {
-                    dx.set(true);
-                    cancelRepeatingTask(pregenProgressTask);
-                    hidePregenLane(pregenHud);
-                    IrisLogging.reportError(e);
-                }
-            }
-            reportCreationProgress(creationReporter, 0.99D, "finalize");
-            studioEntryTransferred = studio;
-            return world;
+            return createWorld(worldKey, resolvedDimension, roots.dimensionRoot(), creationReporter, state);
         } catch (Throwable failure) {
-            rollbackWorldCreation(worldKey, world, stagedGenerator, storageRoot, bukkitRegistered, failure);
+            rollbackWorldCreation(worldKey, state.world, state.stagedGenerator, roots.storageRoot(),
+                    state.bukkitRegistered, failure);
             if (failure instanceof IrisException irisException) {
                 throw irisException;
             }
             throw new IrisException("Failed to create world \"" + name + "\".", failure);
         } finally {
-            completeCreationEntry(stagedGenerator, studioEntryTransferred);
+            completeCreationEntry(state.stagedGenerator, state.studioEntryTransferred);
         }
+    }
+
+    private CreationRoots resolveCreationRoots(NamespacedKey worldKey) throws IrisException {
+        try {
+            if (!studio && !benchmark) {
+                return new CreationRoots(
+                        WorldCreatorCompat.persistentDimensionRoot(worldKey),
+                        WorldCreatorCompat.persistentLevelRoot(worldKey));
+            }
+            File dimensionRoot = IrisWorldStorage.requireSafeManagedDimensionRoot(worldKey);
+            return new CreationRoots(dimensionRoot, dimensionRoot);
+        } catch (RuntimeException e) {
+            throw new IrisException(e.getMessage(), e);
+        }
+    }
+
+    private World createWorld(
+            NamespacedKey worldKey,
+            IrisDimension resolvedDimension,
+            File dimensionRoot,
+            WorldCreationProgressReporter creationReporter,
+            CreationState state
+    ) throws IrisException, IOException, InterruptedException, ExecutionException, TimeoutException {
+        reportStudioProgress(0.08D, "resolve_dimension");
+        reportStudioProgress(0.16D, "prepare_world_pack");
+        reportCreationProgress(creationReporter, 0.10D, "install_datapacks");
+        requireLoadedDatapacks(resolvedDimension);
+
+        reportCreationProgress(creationReporter, 0.26D, "prepare_world_pack");
+        InstalledPack installed = installWorldPack(resolvedDimension, dimensionRoot);
+        dimension = installed.dimension().getLoadKey();
+        logStudioScheduling();
+
+        reportStudioProgress(0.28D, "install_datapacks");
+        reportCreationProgress(creationReporter, 0.36D, "prepare_generator");
+        WorldCreator wc = prepareWorldCreator(installed, resolvedDimension);
+        PlatformChunkGenerator access = (PlatformChunkGenerator) wc.generator();
+        if (access == null) {
+            throw new IrisException("Access is null. Something bad happened.");
+        }
+        state.stagedGenerator = access;
+        if (!benchmark) {
+            access.beginInitialEntry(sender != null && sender.isPlayer());
+        }
+
+        World world = createBukkitWorld(wc, access, creationReporter);
+        state.world = world;
+        reportStudioProgress(0.86D, "create_world");
+        reportCreationProgress(creationReporter, 0.84D, "register_world");
+        if (!studio && !benchmark) {
+            registerPersistentWorld(worldKey, world, state);
+        }
+        reportCreationProgress(creationReporter, 0.92D, "teleport_player");
+        awaitSenderTeleport(world);
+        if (!studio) {
+            access.completeInitialEntry();
+        }
+        if (pregen != null) {
+            runInitialPregen(access, creationReporter);
+        }
+        reportCreationProgress(creationReporter, 0.99D, "finalize");
+        state.studioEntryTransferred = studio;
+        return world;
+    }
+
+    private void requireLoadedDatapacks(IrisDimension resolvedDimension) throws IrisException {
+        DatapackInstallResult datapackResult = prepareDatapacks(resolvedDimension);
+        if (!datapackResult.succeeded()) {
+            throw new IrisException("Failed to compile datapacks for dimension \"" + dimension() + "\".");
+        }
+        if (!datapackPreparation.forcesLoadedRuntime()
+                && (datapackResult.restartRequired()
+                || !ServerConfigurator.verifyDataPackInstalled(resolvedDimension))) {
+            throw new IrisException("The dimension types for pack \"" + dimension() + "\" are not loaded yet. "
+                    + "Restart the server, then run the command again.");
+        }
+    }
+
+    private InstalledPack installWorldPack(IrisDimension resolvedDimension, File dimensionRoot) throws IrisException {
+        StudioSVC studioService = IrisServices.get(StudioSVC.class);
+        long packPreparationStart = System.nanoTime();
+        InstalledPack installed;
+        if (benchmark && !studio) {
+            installed = new InstalledPack(
+                    studioService.installIntoTransientWorld(sender, resolvedDimension, dimensionRoot), null);
+        } else {
+            StudioSVC.GenerationPublication publication = studioService.installIntoWorld(
+                    sender, resolvedDimension, dimensionRoot, seed);
+            installed = publication == null
+                    ? new InstalledPack(null, null)
+                    : new InstalledPack(publication.dimension(), publication.history());
+        }
+        reportStudioTiming("prepare_world_pack", packPreparationStart);
+        if (installed.dimension() == null) {
+            throw new IrisException("Failed to install dimension pack for " + dimension());
+        }
+        return installed;
+    }
+
+    private void logStudioScheduling() {
+        if (!studio()) {
+            return;
+        }
+        IrisRuntimeSchedulerMode runtimeSchedulerMode = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen());
+        IrisLogging.debug("Studio create scheduling: mode=" + runtimeSchedulerMode.name().toLowerCase(Locale.ROOT)
+                + ", regionizedRuntime=" + FoliaScheduler.isRegionizedRuntime(Bukkit.getServer()));
+    }
+
+    private WorldCreator prepareWorldCreator(InstalledPack installed, IrisDimension resolvedDimension) {
+        long generatorPrepareStart = System.nanoTime();
+        IrisWorldCreator worldCreator = new IrisWorldCreator()
+                .dimension(installed.dimension())
+                .studioPackSource(resolvedDimension.getLoader().getDataFolder())
+                .name(name)
+                .seed(seed)
+                .studio(studio)
+                .persistent(!studio && !benchmark);
+        if (installed.history() != null) {
+            worldCreator.generationHistory(installed.history());
+        }
+        WorldCreator wc = worldCreator.create();
+        reportStudioTiming("prepare_studio_generator", generatorPrepareStart);
+        reportStudioProgress(0.40D, "install_datapacks");
+        return wc;
+    }
+
+    private World createBukkitWorld(
+            WorldCreator wc,
+            PlatformChunkGenerator access,
+            WorldCreationProgressReporter creationReporter
+    ) throws IrisException {
+        AtomicBoolean done = new AtomicBoolean(false);
+        AtomicInteger createProgressTask = startCreateProgressReporter(access, done, creationReporter);
+        reportStudioProgress(0.46D, "create_world");
+        reportCreationProgress(creationReporter, 0.44D, "create_world");
+        long nmsStartNanos = System.nanoTime();
+        try {
+            WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(wc, studio(), benchmark, lifecycleCaller());
+            World world = Scheduler.sfut(() -> INMS.get().createWorldAsync(wc, request))
+                    .thenCompose(Function.identity())
+                    .get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            if (!studio && !benchmark) {
+                Scheduler.sfut(() -> world.save()).get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                awaitInitialSpawnPreparation(access, name);
+            }
+            return world;
+        } catch (InterruptedException | ExecutionException | TimeoutException | RuntimeException e) {
+            throw worldCreationFailure(e);
+        } finally {
+            reportStudioTiming("create_bukkit_world", nmsStartNanos);
+            done.set(true);
+            cancelRepeatingTask(createProgressTask);
+        }
+    }
+
+    private WorldLifecycleCaller lifecycleCaller() {
+        if (benchmark) {
+            return WorldLifecycleCaller.BENCHMARK;
+        }
+        if (studio() && datapackPreparation.forcesLoadedRuntime()) {
+            return WorldLifecycleCaller.FORCED_STUDIO;
+        }
+        return studio() ? WorldLifecycleCaller.STUDIO : WorldLifecycleCaller.CREATE;
+    }
+
+    private IrisException worldCreationFailure(Exception e) {
+        if (e instanceof TimeoutException) {
+            ServerConfigurator.restart("World creation timed out for \"" + name + "\".");
+        }
+        if (Scheduler.isFolia() && containsCreateWorldUnsupportedOperation(e)) {
+            return new IrisException("Runtime world creation is blocked and the selected world lifecycle backend could not create the world.", e);
+        }
+        if (containsMissingDimensionTypes(e)) {
+            return new IrisException("The dimension types for pack \"" + dimension() + "\" are not loaded on this server yet. "
+                    + "Restart the server, then run the command again.", e);
+        }
+        return new IrisException("Failed to create world with backend family " + WorldLifecycleService.get().capabilities().serverFamily().id() + "!", e);
+    }
+
+    /** bukkit.yml and Multiverse must agree on the startup name, or Multiverse re-imports the world on the next boot. */
+    private void registerPersistentWorld(NamespacedKey worldKey, World world, CreationState state)
+            throws IrisException, IOException, InterruptedException, ExecutionException, TimeoutException {
+        String registrationName = IrisWorldStorage.configuredWorldName(
+                worldKey,
+                IrisWorldStorage.levelRoot().getName()
+        );
+        state.bukkitRegistered = BukkitWorldConfiguration.register(
+                BUKKIT_YML,
+                registrationName,
+                dimension,
+                seed
+        ) == BukkitWorldConfiguration.Registration.CREATED;
+        CompletableFuture<Void> multiverseRegistration = Scheduler.sfut(
+                () -> IrisServices.get(MultiverseCoreLink.class)
+                        .updateWorld(world, registrationName, dimension)
+        );
+        if (multiverseRegistration == null) {
+            throw new IrisException("Failed to schedule Multiverse registration for world \"" + name + "\".");
+        }
+        try {
+            multiverseRegistration.get(MULTIVERSE_REGISTRATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            ServerConfigurator.restart("Multiverse registration timed out for \"" + name + "\".");
+            throw e;
+        }
+    }
+
+    private void runInitialPregen(PlatformChunkGenerator access, WorldCreationProgressReporter creationReporter) {
+        AtomicDouble progress = new AtomicDouble(0);
+        CompletableFuture<Boolean> finished = new CompletableFuture<>();
+        IrisToolbelt.pregenerate(pregen, access)
+                .onProgress(progress::set)
+                .whenDone(() -> finished.complete(true));
+
+        AtomicBoolean pregenDone = new AtomicBoolean(false);
+        boolean pregenHud = creationReporter == null && sender.isPlayer();
+        AtomicInteger pregenProgressTask = startPregenProgressReporter(progress, pregenDone, pregenHud, creationReporter);
+        try {
+            finished.get();
+        } catch (InterruptedException | ExecutionException e) {
+            IrisLogging.reportError(e);
+        } finally {
+            pregenDone.set(true);
+            cancelRepeatingTask(pregenProgressTask);
+            hidePregenLane(pregenHud);
+        }
+    }
+
+    private record CreationRoots(File dimensionRoot, File storageRoot) {
+    }
+
+    private record InstalledPack(IrisDimension dimension, GenerationHistory history) {
+    }
+
+    /** What a failed creation has to roll back, filled in as each step lands. */
+    private static final class CreationState {
+        private World world;
+        private PlatformChunkGenerator stagedGenerator;
+        private boolean bukkitRegistered;
+        private boolean studioEntryTransferred;
     }
 
     static void completeCreationEntry(PlatformChunkGenerator generator, boolean studioEntryTransferred) {

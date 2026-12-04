@@ -22,42 +22,21 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import com.formdev.flatlaf.FlatClientProperties;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.noise.IrisShapedGeneratorStyle;
-import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.volmlib.util.function.NoiseProvider;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.volmlib.util.noise.CNG;
-import art.arcane.volmlib.util.stream.ProceduralStream;
 
-import javax.swing.AbstractAction;
-import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
-import javax.swing.KeyStroke;
-import javax.swing.ListSelectionModel;
-import javax.swing.SwingConstants;
 import javax.swing.Timer;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Graphics;
 import java.awt.AlphaComposite;
@@ -65,35 +44,24 @@ import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongFunction;
 
 public final class NoiseExplorerGUI extends JPanel {
     private static final long serialVersionUID = 2094606939770332040L;
-    private static final Color GRID = new Color(255, 255, 255, 12);
-    private static final Color CROSSHAIR = new Color(255, 255, 255, 125);
-    private static final int LEGEND_WIDTH = 190;
     private static final int REFINEMENT_DELAY_MILLIS = 180;
     private static final long DEFAULT_SEED = 12345L;
     private static final double TEXTURE_PIXELS_MAX_BLOCKS_PER_PIXEL = 0.25D;
@@ -106,36 +74,14 @@ public final class NoiseExplorerGUI extends JPanel {
     private static final int RESIZE_SETTLE_MILLIS = 45;
     private static final double WHEEL_ZOOM_EXPONENT = 0.08D;
     private static final int MOST_TERRAIN_WORKERS = 8;
-    private static final String OVERLAY_NOISE_ID = "dimension:overlay";
     private static final String TERRAIN_CAMERA_HINT = "Drag to orbit · Right-drag to pan · Scroll to zoom · R resets";
-    private static final NoiseCategory[] CATEGORY_ORDER = {
-            NoiseCategory.CUSTOM,
-            NoiseCategory.PACK_GENERATORS,
-            NoiseCategory.PACK_PALETTES,
-            NoiseCategory.SIMPLEX,
-            NoiseCategory.PERLIN,
-            NoiseCategory.CELLULAR,
-            NoiseCategory.IRIS,
-            NoiseCategory.CLOVER,
-            NoiseCategory.HEXAGON,
-            NoiseCategory.VASCULAR,
-            NoiseCategory.GLOBE,
-            NoiseCategory.CUBIC,
-            NoiseCategory.FRACTAL,
-            NoiseCategory.STATIC,
-            NoiseCategory.NOWHERE,
-            NoiseCategory.SIERPINSKI,
-            NoiseCategory.UTILITY,
-            NoiseCategory.OTHER
-    };
-
     private final ExplorerMode mode;
     private final PaletteExplorerStart paletteStart;
     private final NoiseViewport initialViewport;
     private volatile Engine activeEngine;
     private final LongFunction<NoiseProvider> customFactory;
     private final String customName;
-    private final List<SourceItem> fixedSources;
+    private final List<NoiseSource> fixedSources;
     private final ThreadPoolExecutor sourceExecutor;
     private final ThreadPoolExecutor catalogExecutor;
     private final NoiseRenderCoordinator renderCoordinator;
@@ -145,9 +91,7 @@ public final class NoiseExplorerGUI extends JPanel {
     private final AtomicLong sourceLoadRevision = new AtomicLong();
     private final AtomicLong catalogLoadRevision = new AtomicLong();
     private final Runnable hotloadHook = this::handleHotload;
-    private final DefaultListModel<ListItem> sourceModel = new DefaultListModel<>();
-    private final JList<ListItem> sourceList = new JList<>(sourceModel);
-    private final JTextField searchField = new JTextField();
+    private final NoiseSourceList sourceList = new NoiseSourceList(this::selectSource, this::populateSourceList);
     private final JTextField seedField = new JTextField(9);
     private final JLabel selectedLabel = new JLabel("No source selected");
     private final JLabel catalogLabel = new JLabel("Pack catalog waiting");
@@ -166,12 +110,12 @@ public final class NoiseExplorerGUI extends JPanel {
     private PlayerLocationTracker locationTracker;
     private volatile BlockTextures blockTextures;
 
-    private List<SourceItem> packSources = List.of();
+    private List<NoiseSource> packSources = List.of();
     private NoiseViewport viewport;
     private NoisePalette palette;
-    private SourceItem selectedSource;
+    private NoiseSource selectedSource;
     private NoiseProvider sampler;
-    private BlockRange samplerBlockRange;
+    private NoiseSource.BlockRange samplerBlockRange;
     private NoiseDisplay display = NoiseDisplay.FLAT;
     private PaletteLayerPreview palettePreview;
     private int paletteDepth;
@@ -183,7 +127,6 @@ public final class NoiseExplorerGUI extends JPanel {
     private Point dragPoint;
     private long seed;
     private long viewRevision;
-    private int lastSourceRow = -1;
     private boolean catalogLoading;
     private boolean sourceLoading;
     private boolean rendering;
@@ -211,11 +154,11 @@ public final class NoiseExplorerGUI extends JPanel {
         this.seed = initialSeed;
         this.seedField.setText(Long.toString(initialSeed));
         this.palette = IrisSettings.get().getGui().colorMode && mode == ExplorerMode.NOISE ? NoisePalette.TERRAIN : NoisePalette.GRAYSCALE;
-        this.sourceExecutor = createExecutor("Iris Noise Source Loader");
-        this.catalogExecutor = createExecutor("Iris Noise Catalog Loader");
+        this.sourceExecutor = ExplorerWorkers.latestOnly("Iris Noise Source Loader");
+        this.catalogExecutor = ExplorerWorkers.latestOnly("Iris Noise Catalog Loader");
         this.renderCoordinator = new NoiseRenderCoordinator(new RenderListener());
-        this.terrainWorkers = createWorkers("Iris Noise Terrain Worker", terrainWorkerCount);
-        this.terrainSamplers = createWorkers("Iris Noise Terrain Sampler", terrainWorkerCount);
+        this.terrainWorkers = ExplorerWorkers.workers("Iris Noise Terrain Worker", terrainWorkerCount);
+        this.terrainSamplers = ExplorerWorkers.workers("Iris Noise Terrain Sampler", terrainWorkerCount);
         this.terrainView = new NoiseTerrainView(terrainViewport, terrainWorkers, terrainSamplers, terrainWorkerCount);
         this.terrainView.onProgress(this::refreshStatus);
         MapHost.interruptOnPluginShutdown(sourceExecutor);
@@ -255,40 +198,6 @@ public final class NoiseExplorerGUI extends JPanel {
         String displayName = generatorKey == null || generatorKey.isBlank() ? "Custom Generator" : generatorKey;
         return new NoiseExplorerGUI(ExplorerMode.NOISE, start.engine(), generatorKey, selection.generator(), displayName,
                 selection.seed(), start);
-    }
-
-    private static ThreadPoolExecutor createExecutor(String name) {
-        AtomicInteger threadId = new AtomicInteger();
-        ThreadFactory threadFactory = runnable -> {
-            Thread thread = new Thread(runnable, name + " " + threadId.incrementAndGet());
-            thread.setDaemon(true);
-            thread.setPriority(Thread.MIN_PRIORITY);
-            return thread;
-        };
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(
-                1,
-                1,
-                30L,
-                TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(1),
-                threadFactory,
-                new ThreadPoolExecutor.DiscardOldestPolicy()
-        );
-        executor.allowCoreThreadTimeOut(true);
-        return executor;
-    }
-
-    static ThreadPoolExecutor createWorkers(String name, int count) {
-        AtomicInteger threadId = new AtomicInteger();
-        ThreadFactory threadFactory = runnable -> {
-            Thread thread = new Thread(runnable, name + " " + threadId.incrementAndGet());
-            thread.setDaemon(true);
-            thread.setPriority(Thread.MIN_PRIORITY);
-            return thread;
-        };
-        ThreadPoolExecutor workers = new ThreadPoolExecutor(count, count, 30L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), threadFactory);
-        workers.allowCoreThreadTimeOut(true);
-        return workers;
     }
 
     List<JComponent> noiseControls() {
@@ -339,53 +248,7 @@ public final class NoiseExplorerGUI extends JPanel {
     }
 
     JComponent noiseSidebar() {
-        JPanel sidebar = new JPanel(new BorderLayout());
-        StudioToolbar.makeSearchField(searchField, "Search noise...");
-        searchField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent event) {
-                populateSourceList();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent event) {
-                populateSourceList();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent event) {
-                populateSourceList();
-            }
-        });
-        // Down or Enter in the search box jumps to the results, so the list can be searched without the mouse.
-        searchField.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "focus-results");
-        searchField.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "focus-results");
-        searchField.getActionMap().put("focus-results", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                focusFirstSource();
-            }
-        });
-
-        sourceList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        sourceList.setCellRenderer(new SourceCellRenderer());
-        sourceList.addListSelectionListener(event -> {
-            if (event.getValueIsAdjusting()) {
-                return;
-            }
-            if (skipHeaderRow()) {
-                return;
-            }
-            ListItem item = sourceList.getSelectedValue();
-            lastSourceRow = sourceList.getSelectedIndex();
-            if (item != null && item.source() != null) {
-                selectSource(item.source());
-            }
-        });
-
-        sidebar.add(StudioToolbar.padded(searchField, 8, 8, 8, 8), BorderLayout.NORTH);
-        sidebar.add(StudioToolbar.scroll(sourceList), BorderLayout.CENTER);
-        sidebar.add(StudioToolbar.padded(catalogLabel, 6, 12, 8, 12), BorderLayout.SOUTH);
+        JComponent sidebar = sourceList.sidebar(catalogLabel);
         populateSourceList();
         return sidebar;
     }
@@ -425,49 +288,10 @@ public final class NoiseExplorerGUI extends JPanel {
             return;
         }
         requestedPaletteBiome = biomeKey;
-        SourceItem firstPalette = firstPaletteOf(biomeKey, packSources);
+        NoiseSource firstPalette = NoiseSource.firstPaletteOf(biomeKey, packSources);
         if (firstPalette != null && firstPalette != selectedSource) {
             selectSource(firstPalette);
         }
-    }
-
-    // Header rows can't be chosen, so moving onto one with the arrow keys carries on to the next real source.
-    private boolean skipHeaderRow() {
-        int row = sourceList.getSelectedIndex();
-        if (row < 0 || sourceModel.get(row).source() != null) {
-            return false;
-        }
-        int step = row >= lastSourceRow ? 1 : -1;
-        int next = nextSourceRow(row, step);
-        if (next < 0) {
-            next = nextSourceRow(row, -step);
-        }
-        if (next < 0) {
-            sourceList.clearSelection();
-        } else {
-            sourceList.setSelectedIndex(next);
-            sourceList.ensureIndexIsVisible(next);
-        }
-        return true;
-    }
-
-    private int nextSourceRow(int from, int step) {
-        for (int row = from + step; row >= 0 && row < sourceModel.size(); row += step) {
-            if (sourceModel.get(row).source() != null) {
-                return row;
-            }
-        }
-        return -1;
-    }
-
-    private void focusFirstSource() {
-        int row = sourceList.getSelectedIndex() >= 0 ? sourceList.getSelectedIndex() : nextSourceRow(-1, 1);
-        if (row < 0) {
-            return;
-        }
-        sourceList.setSelectedIndex(row);
-        sourceList.ensureIndexIsVisible(row);
-        sourceList.requestFocusInWindow();
     }
 
     void openViewer() {
@@ -481,21 +305,21 @@ public final class NoiseExplorerGUI extends JPanel {
                 paletteNavigator.showUntracked();
             }
         }
-        SourceItem initial = findInitialSource();
-        if (initial != null && !selectSourceInList(initial.id())) {
+        NoiseSource initial = findInitialSource();
+        if (initial != null && !sourceList.select(initial.id())) {
             selectSource(initial);
         }
     }
 
-    private SourceItem findInitialSource() {
+    private NoiseSource findInitialSource() {
         if (customFactory != null) {
-            for (SourceItem source : fixedSources) {
+            for (NoiseSource source : fixedSources) {
                 if (source.category() == NoiseCategory.CUSTOM) {
                     return source;
                 }
             }
         }
-        for (SourceItem source : fixedSources) {
+        for (NoiseSource source : fixedSources) {
             if (source.id().equals("style:SIMPLEX")) {
                 return source;
             }
@@ -503,35 +327,8 @@ public final class NoiseExplorerGUI extends JPanel {
         return fixedSources.isEmpty() ? null : fixedSources.get(0);
     }
 
-    private List<SourceItem> buildFixedSources() {
-        if (mode == ExplorerMode.PALETTES) {
-            return List.of();
-        }
-        List<SourceItem> sources = new ArrayList<>();
-        if (customFactory != null && customName != null) {
-            sources.add(new SourceItem(
-                    "custom:" + customName,
-                    customName,
-                    customName,
-                    NoiseCategory.CUSTOM,
-                    true,
-                    (sourceSeed, depth) -> LoadedSource.of(customFactory.apply(sourceSeed))
-            ));
-        }
-        for (NoiseStyle style : NoiseStyle.values()) {
-            sources.add(new SourceItem(
-                    "style:" + style.name(),
-                    formatName(style.name()),
-                    style.name(),
-                    categorize(style),
-                    true,
-                    (sourceSeed, depth) -> {
-                        CNG noise = style.create(new RNG(sourceSeed));
-                        return LoadedSource.of((x, z) -> noise.noise(x, z));
-                    }
-            ));
-        }
-        return List.copyOf(sources);
+    private List<NoiseSource> buildFixedSources() {
+        return mode == ExplorerMode.PALETTES ? List.of() : NoiseSourceCatalog.fixed(customFactory, customName);
     }
 
     private void loadCatalog() {
@@ -542,10 +339,10 @@ public final class NoiseExplorerGUI extends JPanel {
         catalogLoading = true;
         catalogLabel.setForeground(StudioTheme.SECONDARY_TEXT);
         catalogLabel.setText("Loading pack catalog...");
-        submitLatest(catalogExecutor, () -> {
+        ExplorerWorkers.submitLatest(catalogExecutor, () -> {
             try {
                 Engine engine = resolveEngine();
-                List<SourceItem> loadedSources = loadPackSources(engine);
+                List<NoiseSource> loadedSources = loadPackSources(engine);
                 PaletteCatalog paletteCatalog = mode == ExplorerMode.PALETTES && engine != null ? PaletteCatalog.load(engine) : null;
                 EventQueue.invokeLater(() -> applyCatalog(revision, loadedSources, paletteCatalog, null));
             } catch (Throwable error) {
@@ -569,119 +366,27 @@ public final class NoiseExplorerGUI extends JPanel {
                 generator = refreshedGenerator;
             }
         }
-        long mixedSeed = new RNG(sourceSeed).nextParallelRNG(3245).lmax();
+        long mixedSeed = new RNG(sourceSeed).nextParallelRNG(NoiseSourceCatalog.GENERATOR_SEED_SALT).lmax();
         IrisGenerator selectedGenerator = generator;
         PackRuntime runtime = PackRuntime.of(engine, selectedGenerator.getLoader());
         return (x, z) -> selectedGenerator.getHeight(runtime, x, z, mixedSeed);
     }
 
-    private List<SourceItem> loadPackSources(Engine engine) {
+    private List<NoiseSource> loadPackSources(Engine engine) {
         if (engine == null) {
             return List.of();
         }
         return switch (mode) {
-            case NOISE -> loadPackGeneratorSources(engine);
-            case PALETTES -> loadPackPaletteSources(engine);
+            case NOISE -> NoiseSourceCatalog.packGenerators(engine);
+            case PALETTES -> NoiseSourceCatalog.packPalettes(engine, () -> blockTextures);
         };
     }
 
-    private static List<SourceItem> loadPackGeneratorSources(Engine engine) {
-        List<SourceItem> sources = new ArrayList<>();
-        SourceItem overlayNoise = overlayNoiseSource(engine);
-        if (overlayNoise != null) {
-            sources.add(overlayNoise);
-        }
-        IrisData data = engine.getData();
-        String[] keys = data.getGeneratorLoader().getPossibleKeys();
-        if (keys == null || keys.length == 0) {
-            return List.copyOf(sources);
-        }
-        Arrays.sort(keys);
-        for (String key : keys) {
-            sources.add(new SourceItem(
-                    "pack:" + key,
-                    formatName(key),
-                    key,
-                    NoiseCategory.PACK_GENERATORS,
-                    true,
-                    (sourceSeed, depth) -> {
-                        IrisGenerator generator = data.getGeneratorLoader().load(key);
-                        if (generator == null) {
-                            throw new IllegalStateException("Pack generator not found: " + key);
-                        }
-                        long mixedSeed = new RNG(sourceSeed).nextParallelRNG(3245).lmax();
-                        PackRuntime runtime = data.standalonePackRuntime();
-                        return LoadedSource.of((x, z) -> generator.getHeight(runtime, x, z, mixedSeed));
-                    }
-            ));
-        }
-        return List.copyOf(sources);
-    }
-
-    /**
-     * The dimension's overlay noise, summed the way the world adds it: heights in blocks above the fluid, with the
-     * world's own seed. In hybrid terrain it is the base terrain itself.
-     */
-    private static SourceItem overlayNoiseSource(Engine engine) {
-        List<IrisShapedGeneratorStyle> overlay = engine.getDimension().getOverlayNoise();
-        if (overlay.isEmpty()) {
-            return null;
-        }
-        BlockRange range = new BlockRange(
-                overlay.stream().mapToInt(IrisShapedGeneratorStyle::getMin).sum(),
-                overlay.stream().mapToInt(IrisShapedGeneratorStyle::getMax).sum());
-        return new SourceItem(OVERLAY_NOISE_ID, "Overlay noise", "overlay noise", NoiseCategory.PACK_GENERATORS, false,
-                (sourceSeed, depth) -> {
-                    ProceduralStream<Double> stream = engine.getComplex().getOverlayStream();
-                    return new LoadedSource(stream::get, null, range);
-                });
-    }
-
-    // Palette layers always use the world's terrain seed: they share their cached noise with the running world.
-    private List<SourceItem> loadPackPaletteSources(Engine engine) {
-        IrisData data = engine.getData();
-        String[] keys = data.getBiomeLoader().getPossibleKeys();
-        if (keys == null || keys.length == 0) {
-            return List.of();
-        }
-        Arrays.sort(keys);
-        List<SourceItem> sources = new ArrayList<>();
-        for (String key : keys) {
-            IrisBiome biome = data.getBiomeLoader().load(key);
-            if (biome == null) {
-                continue;
-            }
-            for (PaletteCatalog.PaletteSummary summary : PaletteCatalog.summarizePalettes(key, biome)) {
-                BiomePalette palette = summary.palette();
-                sources.add(new SourceItem(
-                        palette.id(),
-                        summary.text(),
-                        key,
-                        NoiseCategory.PACK_PALETTES,
-                        false,
-                        (sourceSeed, depth) -> {
-                            PaletteLayerPreview preview = PaletteLayerPreview.load(engine, palette, depth, blockTextures);
-                            return new LoadedSource(preview::sample, preview, null);
-                        }
-                ));
-            }
-        }
-        return List.copyOf(sources);
-    }
-
-    private static SourceItem firstPaletteOf(String biomeKey, List<SourceItem> sources) {
-        return sources.stream().filter(source -> BiomePalette.belongsTo(source.id(), biomeKey)).findFirst().orElse(null);
-    }
-
     private void selectPalette(BiomePalette palette) {
-        SourceItem source = findSourceById(palette.id(), packSources);
+        NoiseSource source = NoiseSource.findById(palette.id(), packSources);
         if (source != null && source != selectedSource) {
             selectSource(source);
         }
-    }
-
-    private static BiomePalette paletteOf(SourceItem source) {
-        return BiomePalette.fromId(source.id());
     }
 
     private void loadBlockTextures() {
@@ -695,7 +400,7 @@ public final class NoiseExplorerGUI extends JPanel {
         }
         if (error != null) {
             Throwable reason = error.getCause() == null ? error : error.getCause();
-            statusBar.showError("Block textures unavailable: " + readableError(reason));
+            statusBar.showError("Block textures unavailable: " + NoiseExplorerText.readableError(reason));
             return;
         }
         blockTextures = textures;
@@ -706,7 +411,7 @@ public final class NoiseExplorerGUI extends JPanel {
         }
     }
 
-    private void applyCatalog(long revision, List<SourceItem> sources, PaletteCatalog paletteCatalog, Throwable error) {
+    private void applyCatalog(long revision, List<NoiseSource> sources, PaletteCatalog paletteCatalog, Throwable error) {
         if (disposed || revision != catalogLoadRevision.get()) {
             return;
         }
@@ -726,7 +431,7 @@ public final class NoiseExplorerGUI extends JPanel {
         if (error == null
                 && selectedSource != null
                 && selectedSource.category().isFromPack()) {
-            SourceItem replacement = findSourceById(selectedSource.id(), sources);
+            NoiseSource replacement = NoiseSource.findById(selectedSource.id(), sources);
             if (replacement == null) {
                 failRemovedPackSource(selectedSource);
             } else {
@@ -744,26 +449,26 @@ public final class NoiseExplorerGUI extends JPanel {
         }
     }
 
-    private void selectInitialPackSource(List<SourceItem> sources) {
-        SourceItem requested = requestedPaletteBiome == null ? null : firstPaletteOf(requestedPaletteBiome, sources);
-        SourceItem initial = requested == null ? sources.get(0) : requested;
-        if (!selectSourceInList(initial.id())) {
+    private void selectInitialPackSource(List<NoiseSource> sources) {
+        NoiseSource requested = requestedPaletteBiome == null ? null : NoiseSource.firstPaletteOf(requestedPaletteBiome, sources);
+        NoiseSource initial = requested == null ? sources.get(0) : requested;
+        if (!sourceList.select(initial.id())) {
             selectSource(initial);
         }
     }
 
-    private String catalogSummary(List<SourceItem> sources) {
+    private String catalogSummary(List<NoiseSource> sources) {
         if (mode == ExplorerMode.NOISE) {
             return sources.isEmpty() ? "No active pack generators" : sources.size() + " pack generators";
         }
         if (resolveEngine() == null) {
             return "Open a studio world to see its palettes";
         }
-        long biomes = sources.stream().map(SourceItem::rawName).distinct().count();
+        long biomes = sources.stream().map(NoiseSource::rawName).distinct().count();
         return sources.size() + " palettes in " + biomes + " biomes";
     }
 
-    private void failRemovedPackSource(SourceItem removedSource) {
+    private void failRemovedPackSource(NoiseSource removedSource) {
         sourceLoadRevision.incrementAndGet();
         refinementTimer.stop();
         viewRevision++;
@@ -789,71 +494,24 @@ public final class NoiseExplorerGUI extends JPanel {
         if (mode == ExplorerMode.PALETTES) {
             return;
         }
-        String selectedId = selectedSource == null ? null : selectedSource.id();
-        String filter = searchField.getText().trim().toLowerCase(Locale.ROOT);
-        sourceModel.clear();
-        for (NoiseCategory category : CATEGORY_ORDER) {
-            List<SourceItem> matching = matchingSources(category, filter);
-            if (matching.isEmpty()) {
-                continue;
-            }
-            sourceModel.addElement(new ListItem(categoryLabel(category), null));
-            for (SourceItem source : matching) {
-                sourceModel.addElement(new ListItem(source.text(), source));
-            }
-        }
-        if (selectedId != null) {
-            selectSourceInList(selectedId);
-        }
+        sourceList.show(fixedSources, packSources, selectedSource == null ? null : selectedSource.id());
     }
 
-    private List<SourceItem> matchingSources(NoiseCategory category, String filter) {
-        List<SourceItem> matching = new ArrayList<>();
-        addMatchingSources(matching, fixedSources, category, filter);
-        addMatchingSources(matching, packSources, category, filter);
-        return matching;
-    }
-
-    private static void addMatchingSources(List<SourceItem> destination, List<SourceItem> sources,
-                                           NoiseCategory category, String filter) {
-        for (SourceItem source : sources) {
-            if (source.category() != category) {
-                continue;
-            }
-            String searchable = (source.text() + " " + source.rawName()).toLowerCase(Locale.ROOT);
-            if (filter.isEmpty() || searchable.contains(filter)) {
-                destination.add(source);
-            }
-        }
-    }
-
-    private boolean selectSourceInList(String sourceId) {
-        for (int index = 0; index < sourceModel.size(); index++) {
-            ListItem item = sourceModel.get(index);
-            if (item.source() != null && item.source().id().equals(sourceId)) {
-                sourceList.setSelectedIndex(index);
-                sourceList.ensureIndexIsVisible(index);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private void selectSource(SourceItem source) {
+    private void selectSource(NoiseSource source) {
         if (disposed || source == null || (source == selectedSource && (sampler != null || sourceLoading))) {
             return;
         }
         selectedSource = source;
         paletteDepth = 0;
-        selectedLabel.setText(source.category() == NoiseCategory.PACK_PALETTES ? source.rawName() : source.text());
-        if (source.category() == NoiseCategory.PACK_PALETTES) {
-            paletteNavigator.markSelected(paletteOf(source));
+        selectedLabel.setText(source.selectionLabel());
+        if (source.isPalette()) {
+            paletteNavigator.markSelected(source.palette());
         }
         loadSelectedSource();
     }
 
     private void loadSelectedSource() {
-        SourceItem source = selectedSource;
+        NoiseSource source = selectedSource;
         if (disposed || source == null) {
             return;
         }
@@ -875,9 +533,9 @@ public final class NoiseExplorerGUI extends JPanel {
         }
         refreshStatus();
         repaint();
-        submitLatest(sourceExecutor, () -> {
+        ExplorerWorkers.submitLatest(sourceExecutor, () -> {
             try {
-                LoadedSource loaded = source.factory().create(requestedSeed, requestedDepth);
+                NoiseSource.Loaded loaded = source.factory().create(requestedSeed, requestedDepth);
                 if (loaded == null || loaded.sampler() == null) {
                     throw new IllegalStateException("Noise source returned no sampler: " + source.rawName());
                 }
@@ -889,7 +547,7 @@ public final class NoiseExplorerGUI extends JPanel {
         });
     }
 
-    private void applyLoadedSource(long revision, SourceItem source, LoadedSource loaded) {
+    private void applyLoadedSource(long revision, NoiseSource source, NoiseSource.Loaded loaded) {
         if (disposed || revision != sourceLoadRevision.get() || selectedSource != source) {
             return;
         }
@@ -905,7 +563,7 @@ public final class NoiseExplorerGUI extends JPanel {
         requestPreview();
     }
 
-    private void applySourceError(long revision, SourceItem source, Throwable error) {
+    private void applySourceError(long revision, NoiseSource source, Throwable error) {
         if (disposed || revision != sourceLoadRevision.get() || selectedSource != source) {
             return;
         }
@@ -913,7 +571,7 @@ public final class NoiseExplorerGUI extends JPanel {
         crossfade.clear();
         sourceLoading = false;
         rendering = false;
-        errorMessage = readableError(error);
+        errorMessage = NoiseExplorerText.readableError(error);
         if (display.showsTerrain()) {
             terrainViewport.showMessage("Could not load " + source.text());
         }
@@ -948,7 +606,7 @@ public final class NoiseExplorerGUI extends JPanel {
     private NoiseColorScale activeColorScale(int sampleStep) {
         PaletteLayerPreview preview = palettePreview;
         if (preview == null) {
-            BlockRange blockRange = samplerBlockRange;
+            NoiseSource.BlockRange blockRange = samplerBlockRange;
             return blockRange == null ? palette : new BlockHeightColorScale(palette, blockRange.lowest(), blockRange.highest());
         }
         boolean showTexturePixels = viewport.blocksPerPixel() * sampleStep <= TEXTURE_PIXELS_MAX_BLOCKS_PER_PIXEL;
@@ -1261,13 +919,13 @@ public final class NoiseExplorerGUI extends JPanel {
             canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             canvas.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             int renderHeight = renderHeight();
-            drawEmptyState(canvas, getWidth(), renderHeight);
+            NoiseExplorerOverlay.drawEmptyState(canvas, getWidth(), renderHeight);
             if (renderResult != null) {
                 drawLatestFrame(canvas, renderResult, getWidth(), renderHeight);
             }
             drawOutgoingFrame(canvas, getWidth(), renderHeight);
-            drawCrosshair(canvas, getWidth(), renderHeight);
-            drawLegend(canvas, getWidth());
+            NoiseExplorerOverlay.drawCrosshair(canvas, getWidth(), renderHeight);
+            NoiseExplorerOverlay.drawLegend(canvas, getWidth(), activeColorScale());
         } finally {
             canvas.dispose();
         }
@@ -1316,61 +974,6 @@ public final class NoiseExplorerGUI extends JPanel {
         canvas.drawImage(image, left, top, right - left, bottom - top, null);
     }
 
-    private static void drawEmptyState(Graphics2D canvas, int width, int height) {
-        canvas.setColor(StudioTheme.EDITOR_BACKGROUND);
-        canvas.fillRect(0, 0, width, height);
-        canvas.setColor(GRID);
-        for (int x = 0; x < width; x += 48) {
-            canvas.drawLine(x, 0, x, height);
-        }
-        for (int y = 0; y < height; y += 48) {
-            canvas.drawLine(0, y, width, y);
-        }
-    }
-
-    private static void drawCrosshair(Graphics2D canvas, int width, int height) {
-        int centerX = width / 2;
-        int centerZ = height / 2;
-        canvas.setColor(CROSSHAIR);
-        canvas.setStroke(new BasicStroke(1F));
-        int armLength = StudioTheme.scale(8);
-        canvas.drawLine(centerX - armLength, centerZ, centerX + armLength, centerZ);
-        canvas.drawLine(centerX, centerZ - armLength, centerX, centerZ + armLength);
-    }
-
-    private void drawLegend(Graphics2D canvas, int width) {
-        NoiseColorScale colorScale = activeColorScale();
-        canvas.setFont(StudioTheme.smallFont());
-        String minimum = formatNumber(colorScale.minimum());
-        String maximum = formatNumber(colorScale.maximum());
-        String label = colorScale.label();
-        int padding = StudioTheme.scale(9);
-        int labelGap = StudioTheme.scale(12);
-        int gradientHeight = StudioTheme.scale(8);
-        int textWidth = canvas.getFontMetrics().stringWidth(minimum) + canvas.getFontMetrics().stringWidth(label)
-                + canvas.getFontMetrics().stringWidth(maximum) + labelGap * 2;
-        int legendWidth = Math.max(StudioTheme.scale(LEGEND_WIDTH), textWidth + padding * 2);
-        int legendHeight = padding * 2 + gradientHeight + StudioTheme.scale(4) + canvas.getFontMetrics().getHeight();
-        int legendX = Math.max(StudioTheme.scale(10), width - legendWidth - StudioTheme.scale(12));
-        int legendY = StudioTheme.scale(12);
-        canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        StudioOverlay.drawCard(canvas, legendX, legendY, legendWidth, legendHeight);
-        int gradientX = legendX + padding;
-        int gradientY = legendY + padding;
-        int gradientWidth = legendWidth - padding * 2;
-        for (int x = 0; x < gradientWidth; x++) {
-            double normalized = x / (double) Math.max(1, gradientWidth - 1);
-            canvas.setColor(colorScale.displayColorNormalized(normalized));
-            canvas.drawLine(gradientX + x, gradientY, gradientX + x, gradientY + gradientHeight);
-        }
-        int baseline = gradientY + gradientHeight + StudioTheme.scale(4) + canvas.getFontMetrics().getAscent();
-        canvas.setColor(StudioTheme.TEXT);
-        canvas.drawString(minimum, gradientX, baseline);
-        canvas.drawString(maximum, gradientX + gradientWidth - canvas.getFontMetrics().stringWidth(maximum), baseline);
-        int labelWidth = canvas.getFontMetrics().stringWidth(label);
-        canvas.drawString(label, legendX + (legendWidth - labelWidth) / 2, baseline);
-    }
-
     private void refreshStatus() {
         if (errorMessage != null) {
             statusBar.showError("Error: " + errorMessage);
@@ -1384,7 +987,7 @@ public final class NoiseExplorerGUI extends JPanel {
     private void refreshPointerStatus() {
         if (display.showsTerrain()) {
             statusBar.showPosition(TERRAIN_CAMERA_HINT);
-            statusBar.showActivity(describeTerrain());
+            statusBar.showActivity(NoiseExplorerText.terrainActivity(terrainView.pendingTiles()));
             return;
         }
         int renderHeight = renderHeight();
@@ -1394,7 +997,7 @@ public final class NoiseExplorerGUI extends JPanel {
         double worldX = viewport.worldX(screenX, getWidth());
         double worldZ = viewport.worldZ(screenZ, renderHeight);
         statusBar.showPosition(String.format(Locale.ROOT, "X %.1f  Z %.1f   %s blocks/px", worldX, worldZ,
-                formatScale(viewport.blocksPerPixel())));
+                NoiseExplorerText.formatScale(viewport.blocksPerPixel())));
         statusBar.showActivity(pointerDetail(worldX, worldZ));
     }
 
@@ -1402,215 +1005,18 @@ public final class NoiseExplorerGUI extends JPanel {
         if (catalogLoading && renderResult == null) {
             return "Loading catalog...";
         }
-        NoiseRenderCoordinator.Result result = renderResult;
-        if (result == null) {
-            return "";
-        }
-        PaletteLayerPreview preview = palettePreview;
-        if (preview != null) {
-            return describePaletteAt(preview, worldX, worldZ);
-        }
-        long clipped = result.underflow() + result.overflow();
-        return "range " + formatNumber(result.minimum()) + " to " + formatNumber(result.maximum())
-                + "   clipped " + clipped + "   invalid " + result.invalid();
-    }
-
-    private String describeTerrain() {
-        int pending = terrainView.pendingTiles();
-        return pending == 0 ? "" : "Sampling " + pending + (pending == 1 ? " tile" : " tiles");
+        return NoiseExplorerText.flatPointerDetail(renderResult, palettePreview, worldX, worldZ);
     }
 
     private String primaryStatus() {
-        String sourceName = selectedSource == null ? "No source" : sourceTitle(selectedSource);
-        if (sourceLoading) {
-            return sourceName + " · loading";
-        }
         if (display.showsTerrain()) {
-            return terrainStatus(sourceName);
+            return NoiseExplorerText.terrainSummary(selectedSource, seed, sourceLoading, terrainView.detailStep());
         }
-        if (rendering && renderResult == null) {
-            return sourceName + " · rendering";
-        }
-        if (renderResult == null) {
-            return sourceName;
-        }
-        NoiseRenderCoordinator.Result result = renderResult;
-        String quality = result.request().sampleStep() == 1
-                ? "full detail"
-                : "1 sample per " + result.request().sampleStep() + " px";
-        String seedText = selectedSource != null && selectedSource.usesSeed() ? " · seed " + seed : "";
-        return sourceName + seedText + " · " + quality + " · " + String.format(Locale.ROOT, "%.0f ms", result.milliseconds());
-    }
-
-    private String terrainStatus(String sourceName) {
-        int detailStep = terrainView.detailStep();
-        if (detailStep == 0) {
-            return sourceName + " · sampling";
-        }
-        String seedText = selectedSource != null && selectedSource.usesSeed() ? " · seed " + seed : "";
-        String detail = detailStep == 1 ? "full detail" : "1 column per " + detailStep + " blocks";
-        return sourceName + seedText + " · " + detail;
-    }
-
-    private static String sourceTitle(SourceItem source) {
-        return source.category() == NoiseCategory.PACK_PALETTES
-                ? source.rawName() + " · " + paletteOf(source).lowercaseLabel()
-                : source.text();
-    }
-
-    private static String describePaletteAt(PaletteLayerPreview preview, double worldX, double worldZ) {
-        double noise = preview.sample(worldX, worldZ);
-        if (Double.isNaN(noise)) {
-            return preview.palette().kind() == BiomePalette.Kind.DECORATOR
-                    ? "The decorator places nothing here"
-                    : "The layer doesn't reach this depth here";
-        }
-        return preview.entryForNoise(noise).block() + "   noise " + formatNumber(noise);
+        return NoiseExplorerText.flatSummary(selectedSource, seed, sourceLoading, rendering, renderResult);
     }
 
     private int renderHeight() {
         return Math.max(1, getHeight());
-    }
-
-    private static String formatScale(double blocksPerPixel) {
-        if (blocksPerPixel >= 1D) {
-            return String.format(Locale.ROOT, "%.2f", blocksPerPixel);
-        }
-        return "1/" + String.format(Locale.ROOT, "%.0f", 1D / blocksPerPixel);
-    }
-
-    private static String formatNumber(double value) {
-        if (!Double.isFinite(value)) {
-            return "n/a";
-        }
-        return String.format(Locale.ROOT, "%.4f", value);
-    }
-
-    private static String readableError(Throwable error) {
-        String message = error.getMessage();
-        if (message == null || message.isBlank()) {
-            return error.getClass().getSimpleName();
-        }
-        return message;
-    }
-
-    private static SourceItem findSourceById(String id, List<SourceItem> sources) {
-        for (SourceItem source : sources) {
-            if (source.id().equals(id)) {
-                return source;
-            }
-        }
-        return null;
-    }
-
-    private static void submitLatest(ThreadPoolExecutor executor, Runnable task) {
-        if (executor.isShutdown()) {
-            return;
-        }
-        executor.getQueue().clear();
-        executor.execute(task);
-    }
-
-    private static NoiseCategory categorize(NoiseStyle style) {
-        String name = style.name();
-        if (name.startsWith("STATIC")) {
-            return NoiseCategory.STATIC;
-        }
-        if (name.startsWith("IRIS")) {
-            return NoiseCategory.IRIS;
-        }
-        if (name.startsWith("CLOVER")) {
-            return NoiseCategory.CLOVER;
-        }
-        if (name.startsWith("VASCULAR")) {
-            return NoiseCategory.VASCULAR;
-        }
-        if (name.equals("FLAT")) {
-            return NoiseCategory.UTILITY;
-        }
-        if (name.startsWith("CELLULAR")) {
-            return NoiseCategory.CELLULAR;
-        }
-        if (name.startsWith("HEX") || name.equals("HEXAGON")) {
-            return NoiseCategory.HEXAGON;
-        }
-        if (name.startsWith("SIERPINSKI")) {
-            return NoiseCategory.SIERPINSKI;
-        }
-        if (name.startsWith("NOWHERE")) {
-            return NoiseCategory.NOWHERE;
-        }
-        if (name.startsWith("GLOB")) {
-            return NoiseCategory.GLOBE;
-        }
-        if (name.startsWith("PERLIN")) {
-            return NoiseCategory.PERLIN;
-        }
-        if (name.startsWith("CUBIC") || (name.startsWith("FRACTAL") && name.contains("CUBIC"))) {
-            return NoiseCategory.CUBIC;
-        }
-        if (name.contains("SIMPLEX") && !name.startsWith("FRACTAL")) {
-            return NoiseCategory.SIMPLEX;
-        }
-        if (name.startsWith("FRACTAL")) {
-            return NoiseCategory.FRACTAL;
-        }
-        return NoiseCategory.OTHER;
-    }
-
-    private static String categoryLabel(NoiseCategory category) {
-        return switch (category) {
-            case CUSTOM -> "Custom";
-            case PACK_GENERATORS -> "Pack Generators";
-            case PACK_PALETTES -> "Pack Palettes";
-            case SIMPLEX -> "Simplex";
-            case PERLIN -> "Perlin";
-            case CELLULAR -> "Cellular";
-            case IRIS -> "Iris";
-            case CLOVER -> "Clover";
-            case HEXAGON -> "Hexagon";
-            case VASCULAR -> "Vascular";
-            case GLOBE -> "Globe";
-            case CUBIC -> "Cubic";
-            case FRACTAL -> "Fractal";
-            case STATIC -> "Static";
-            case NOWHERE -> "Nowhere";
-            case SIERPINSKI -> "Sierpinski";
-            case UTILITY -> "Utility";
-            case OTHER -> "Other";
-        };
-    }
-
-    private static String formatName(String rawName) {
-        if (rawName == null || rawName.isEmpty()) {
-            return "Unnamed";
-        }
-        String lower = rawName.toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
-    }
-
-    @FunctionalInterface
-    private interface SourceFactory {
-        LoadedSource create(long seed, int paletteDepth);
-    }
-
-    /**
-     * @param blockRange the heights in blocks the noise spans, or null when its values aren't heights
-     */
-    private record LoadedSource(NoiseProvider sampler, PaletteLayerPreview palettePreview, BlockRange blockRange) {
-        private static LoadedSource of(NoiseProvider sampler) {
-            return new LoadedSource(sampler, null, null);
-        }
-    }
-
-    private record BlockRange(double lowest, double highest) {
-    }
-
-    private record SourceItem(String id, String text, String rawName, NoiseCategory category, boolean usesSeed,
-                              SourceFactory factory) {
-    }
-
-    private record ListItem(String text, SourceItem source) {
     }
 
     private final class PaletteInspectorListener implements PaletteInspectorPanel.Listener {
@@ -1684,31 +1090,10 @@ public final class NoiseExplorerGUI extends JPanel {
                     interactiveFramePending = false;
                 }
                 rendering = false;
-                errorMessage = readableError(error);
+                errorMessage = NoiseExplorerText.readableError(error);
                 repaint();
                 refreshStatus();
             });
-        }
-    }
-
-    private static final class SourceCellRenderer extends DefaultListCellRenderer {
-        @Override
-        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                       boolean selected, boolean focus) {
-            ListItem item = (ListItem) value;
-            boolean header = item.source() == null;
-            super.getListCellRendererComponent(list, header ? item.text().toUpperCase(Locale.ROOT) : item.text(), index,
-                    selected && !header, false);
-            if (header) {
-                setFont(StudioTheme.sectionFont());
-                setForeground(StudioTheme.MUTED_TEXT);
-                setBorder(StudioTheme.emptyBorder(12, 12, 4, 12));
-            } else {
-                setFont(StudioTheme.font());
-                setBorder(StudioTheme.emptyBorder(3, 20, 3, 12));
-            }
-            setHorizontalAlignment(SwingConstants.LEFT);
-            return this;
         }
     }
 
@@ -1742,28 +1127,4 @@ public final class NoiseExplorerGUI extends JPanel {
         }
     }
 
-    private enum NoiseCategory {
-        CUSTOM,
-        PACK_GENERATORS,
-        PACK_PALETTES,
-        SIMPLEX,
-        PERLIN,
-        CELLULAR,
-        IRIS,
-        CLOVER,
-        HEXAGON,
-        VASCULAR,
-        GLOBE,
-        CUBIC,
-        FRACTAL,
-        STATIC,
-        NOWHERE,
-        SIERPINSKI,
-        UTILITY,
-        OTHER;
-
-        private boolean isFromPack() {
-            return this == PACK_GENERATORS || this == PACK_PALETTES;
-        }
-    }
 }

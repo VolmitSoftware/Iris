@@ -30,13 +30,11 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.PrintWriter;
 import java.security.MessageDigest;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -51,15 +49,14 @@ import java.util.concurrent.Future;
 
 public final class TidalReachProbe {
     private static final String LOG = "[tidal-reach-probe]";
-    private static final int HISTOGRAM = 65;
-    private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    static final int HISTOGRAM = 65;
+    static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     private static final int CROP_MARGIN = 48;
     private static final int MONTAGE_WIDTH = 1800;
     private static final int RAIL = 5;
     private static final int BAND_MEASURE = 32;
     private static final int SECTION_BELOW = 12;
     private static final int SECTION_LEVELS = 92;
-    private static final double SLOT_RISE = 16D;
     private static final Map<String, Integer> COVERS = new ConcurrentHashMap<>();
 
     private TidalReachProbe() {
@@ -144,7 +141,7 @@ public final class TidalReachProbe {
             try (PrintWriter writer = new PrintWriter(new File(out, "arms-" + seed + ".tsv"))) {
                 writer.println("seed\tid\tmouthX\tmouthZ\theadX\theadZ\tlength\tsinuosity\tstraight\tturn\tmouthHalf\theadHalf\tbesideShare\twet\tdisconnected\toverlap\tlowerDry\tcut\tseamHead\tseamTerrain\tedgeP90\tedge4\twallP90\twall8\tslotRun\theadRise8\theadSteep\theadWall16\theadWall24\theadWallTall\tmaxBoundary\tboundary8");
                 for (Reach arm : arms) {
-                    ArmStats stats = armStats(arm, columns, armEdges, armWalls);
+                    TidalArmMeasures.ArmStats stats = TidalArmMeasures.armStats(arm, columns, armEdges, armWalls);
                     int last = arm.xs().length - 1;
                     writer.printf(Locale.ROOT, "%d\t%d\t%.0f\t%.0f\t%.0f\t%.0f\t%.1f\t%.3f\t%.0f\t%.1f\t%.2f\t%.2f\t%.3f\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%.0f\t%.3f\t%.0f\t%.3f\t%.0f\t%d\t%.0f\t%d\t%d\t%d\t%d\t%d%n", seed, arm.id(), arm.xs()[last], arm.zs()[last],
                             arm.xs()[0], arm.zs()[0], TidalReachMetrics.length(arm.xs(), arm.zs()), TidalReachMetrics.sinuosity(arm.xs(), arm.zs()),
@@ -166,10 +163,10 @@ public final class TidalReachProbe {
                     writer.printf(Locale.ROOT, "%d\t%d\t%s\t%.1f\t%.3f\t%.0f\t%.1f%n", seed, river.id(), river.tier().name(), length, TidalReachMetrics.sinuosity(river.xs(), river.zs()),
                             TidalReachMetrics.straightRun(river.xs(), river.zs()), TidalReachMetrics.sharpestTurn(river.xs(), river.zs()));
                     if (measured++ < 40) {
-                        edges(river, columns, riverEdges);
-                        walls(river, columns, riverWalls, BAND_MEASURE);
-                        ArmStats riverStats = new ArmStats();
-                        boundary(river, columns, box(river, 40), riverStats);
+                        TidalArmMeasures.edges(river, columns, riverEdges);
+                        TidalArmMeasures.walls(river, columns, riverWalls, BAND_MEASURE);
+                        TidalArmMeasures.ArmStats riverStats = new TidalArmMeasures.ArmStats();
+                        TidalArmMeasures.boundary(river, columns, box(river, 40), riverStats);
                         boundaries.println(seed + "\t" + river.id() + "\t" + riverStats.maxBoundary + "\t" + riverStats.boundary8);
                     }
                 }
@@ -194,8 +191,8 @@ public final class TidalReachProbe {
     static final class Columns {
         private final HydrologyPlanHarness.RasterCache rasters;
         private final IrisHydrologyTerrainSource terrain;
-        private final HydrologyPlanHarness.Plans plans;
-        private final int sea;
+        final HydrologyPlanHarness.Plans plans;
+        final int sea;
         private final Map<Long, Boolean> ocean = new HashMap<>();
         private final Map<Long, Integer> natural = new HashMap<>();
 
@@ -239,32 +236,7 @@ public final class TidalReachProbe {
         }
     }
 
-    private static final class ArmStats {
-        private double mouthHalf;
-        private double headHalf;
-        private double besideShare;
-        private int wet;
-        private int disconnected;
-        private int overlap;
-        private int lowerDry;
-        private int cut;
-        private int seamHead;
-        private int seamTerrain;
-        private double edgeP90;
-        private double edge4;
-        private double wallP90;
-        private double wall8;
-        private double slotRun;
-        private int headRise8;
-        private double headSteep;
-        private int headWall16;
-        private int headWall24;
-        private int headWallTall;
-        private int maxBoundary;
-        private int boundary8;
-    }
-
-    private static int[] box(Reach reach, int grow) {
+    static int[] box(Reach reach, int grow) {
         float minX = Float.POSITIVE_INFINITY;
         float minZ = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY;
@@ -278,7 +250,7 @@ public final class TidalReachProbe {
         return new int[]{(int) Math.floor(minX) - grow, (int) Math.floor(minZ) - grow, (int) Math.ceil(maxX) + grow, (int) Math.ceil(maxZ) + grow};
     }
 
-    private static boolean inside(Reach reach, int x, int z) {
+    static boolean inside(Reach reach, int x, int z) {
         for (int segment = 0; segment + 1 < reach.xs().length; segment++) {
             double ax = reach.xs()[segment];
             double az = reach.zs()[segment];
@@ -292,299 +264,6 @@ public final class TidalReachProbe {
             }
         }
         return false;
-    }
-
-    private static ArmStats armStats(Reach arm, Columns columns, long[] edgeHistogram, long[] wallHistogram) {
-        ArmStats stats = new ArmStats();
-        float[] widths = arm.halfWidth();
-        int points = widths.length;
-        stats.mouthHalf = average(widths, Math.max(0, points - 1 - Math.max(1, points / 16)), points);
-        stats.headHalf = average(widths, Math.min(points - 1, points / 8), Math.min(points, points / 8 + Math.max(1, points / 16)));
-        int beside = 0;
-        for (int point = 0; point < points; point++) {
-            float radius = widths[point] + 10f;
-            boolean sea = false;
-            for (int direction = 0; direction < 8 && !sea; direction++) {
-                double angle = 2D * Math.PI * direction / 8D;
-                sea = columns.ocean((int) Math.floor(arm.xs()[point] + radius * Math.cos(angle)), (int) Math.floor(arm.zs()[point] + radius * Math.sin(angle)));
-            }
-            beside += sea ? 1 : 0;
-        }
-        stats.besideShare = beside / (double) points;
-        int[] box = box(arm, Math.round(columns.plans.settings().underground().seaInlets().mouthHalfWidth().max()) + columns.plans.settings().underground().seaInlets().bankBand() + 4);
-        Set<Long> wet = new HashSet<>();
-        ArrayDeque<int[]> queue = new ArrayDeque<>();
-        Set<Long> reached = new HashSet<>();
-        for (int z = box[1]; z <= box[3]; z++) {
-            for (int x = box[0]; x <= box[2]; x++) {
-                boolean own = columns.feature(x, z) == arm.id() && columns.role(x, z) == WaterRole.INLET;
-                if (own) {
-                    wet.add(key(x, z));
-                    stats.wet++;
-                    if (columns.head(x, z) != columns.sea) {
-                        stats.disconnected++;
-                    }
-                    for (int[] side : SIDES) {
-                        int nx = x + side[0];
-                        int nz = z + side[1];
-                        if (columns.head(nx, nz) == Integer.MIN_VALUE && columns.height(nx, nz) < columns.sea && !columns.ocean(nx, nz)) {
-                            stats.lowerDry++;
-                        }
-                        if (columns.head(nx, nz) == Integer.MIN_VALUE && columns.ocean(nx, nz) && reached.add(key(x, z))) {
-                            queue.add(new int[]{x, z});
-                        }
-                    }
-                    if (columns.ocean(x, z) && reached.add(key(x, z))) {
-                        queue.add(new int[]{x, z});
-                    }
-                } else if (inside(arm, x, z)) {
-                    stats.overlap++;
-                }
-                if (columns.feature(x, z) == arm.id() && (columns.role(x, z) == WaterRole.BANK || columns.role(x, z) == WaterRole.SHORE)) {
-                    stats.cut = Math.max(stats.cut, columns.natural(x, z) - columns.height(x, z));
-                }
-            }
-        }
-        while (!queue.isEmpty()) {
-            int[] column = queue.poll();
-            for (int[] side : SIDES) {
-                long next = key(column[0] + side[0], column[1] + side[1]);
-                if (wet.contains(next) && reached.add(next)) {
-                    queue.add(new int[]{column[0] + side[0], column[1] + side[1]});
-                }
-            }
-        }
-        stats.disconnected += wet.size() - reached.size();
-        seams(arm, columns, box, stats);
-        long[] edges = new long[HISTOGRAM];
-        edges(arm, columns, edges);
-        long total = 0L;
-        long high = 0L;
-        for (int step = 0; step < HISTOGRAM; step++) {
-            edgeHistogram[step] += edges[step];
-            total += edges[step];
-            high += step >= 4 ? edges[step] : 0L;
-        }
-        stats.edge4 = total == 0L ? 0D : high / (double) total;
-        long seen = 0L;
-        for (int step = 0; step < HISTOGRAM; step++) {
-            seen += edges[step];
-            if (seen >= 0.9D * total) {
-                stats.edgeP90 = step;
-                break;
-            }
-        }
-        long[] wallCounts = new long[HISTOGRAM];
-        stats.slotRun = walls(arm, columns, wallCounts, columns.plans.settings().underground().seaInlets().bankBand());
-        long wallTotal = 0L;
-        long wallHigh = 0L;
-        for (int step = 0; step < HISTOGRAM; step++) {
-            wallHistogram[step] += wallCounts[step];
-            wallTotal += wallCounts[step];
-            wallHigh += step >= 8 ? wallCounts[step] : 0L;
-        }
-        stats.wall8 = wallTotal == 0L ? 0D : wallHigh / (double) wallTotal;
-        long wallSeen = 0L;
-        for (int step = 0; step < HISTOGRAM; step++) {
-            wallSeen += wallCounts[step];
-            if (wallSeen >= 0.9D * wallTotal) {
-                stats.wallP90 = step;
-                break;
-            }
-        }
-        double headX = arm.xs()[0];
-        double headZ = arm.zs()[0];
-        int ahead = Math.min(arm.xs().length - 1, 8);
-        double span = Math.max(1e-3D, Math.hypot(headX - arm.xs()[ahead], headZ - arm.zs()[ahead]));
-        int[] forward = profile(columns, headX, headZ, (headX - arm.xs()[ahead]) / span, (headZ - arm.zs()[ahead]) / span, arm.halfWidth()[0], 32);
-        stats.headRise8 = forward[Math.min(8, forward.length - 1)] - columns.sea;
-        stats.headSteep = TidalReachMetrics.steepestRise(forward, 4);
-        headWalls(arm, columns, stats);
-        boundary(arm, columns, box, stats);
-        return stats;
-    }
-
-    private static void headWalls(Reach arm, Columns columns, ArmStats stats) {
-        double headX = arm.xs()[0];
-        double headZ = arm.zs()[0];
-        int ahead = Math.min(arm.xs().length - 1, 8);
-        double span = Math.max(1e-3D, Math.hypot(headX - arm.xs()[ahead], headZ - arm.zs()[ahead]));
-        double tx = (headX - arm.xs()[ahead]) / span;
-        double tz = (headZ - arm.zs()[ahead]) / span;
-        int rays = 13;
-        int[] within16 = new int[rays];
-        int[] within24 = new int[rays];
-        for (int ray = 0; ray < rays; ray++) {
-            double angle = Math.toRadians(-90D + 15D * ray);
-            double dx = tx * Math.cos(angle) - tz * Math.sin(angle);
-            double dz = tx * Math.sin(angle) + tz * Math.cos(angle);
-            int[] heights = new int[28];
-            for (int out = 0; out < heights.length; out++) {
-                double reach = arm.halfWidth()[0] + out + 1D;
-                heights[out] = columns.height((int) Math.floor(headX + dx * reach), (int) Math.floor(headZ + dz * reach));
-                if (out >= 4) {
-                    int rise = heights[out] - heights[out - 4];
-                    within24[ray] = Math.max(within24[ray], rise);
-                    within16[ray] = out <= 16 ? Math.max(within16[ray], rise) : within16[ray];
-                }
-            }
-        }
-        stats.headWall16 = TidalReachMetrics.adjacentRaysAtLeast(within16, 16) ? 1 : 0;
-        stats.headWall24 = TidalReachMetrics.adjacentRaysAtLeast(within24, 16) ? 1 : 0;
-        stats.headWallTall = TidalReachMetrics.adjacentRaysAtLeast(within24, 24) ? 1 : 0;
-    }
-
-    private static void boundary(Reach arm, Columns columns, int[] box, ArmStats stats) {
-        for (int z = box[1]; z <= box[3]; z++) {
-            for (int x = box[0]; x <= box[2]; x++) {
-                WaterRole role = columns.role(x, z);
-                if (columns.feature(x, z) != arm.id() || role != WaterRole.BANK && role != WaterRole.SHORE) {
-                    continue;
-                }
-                for (int[] side : SIDES) {
-                    int nx = x + side[0];
-                    int nz = z + side[1];
-                    long other = columns.feature(nx, nz);
-                    if (other == arm.id()) {
-                        continue;
-                    }
-                    int added = Math.abs(columns.height(x, z) - columns.height(nx, nz)) - Math.abs(columns.natural(x, z) - columns.natural(nx, nz));
-                    stats.maxBoundary = Math.max(stats.maxBoundary, added);
-                    stats.boundary8 += added >= 8 ? 1 : 0;
-                }
-            }
-        }
-    }
-
-    private static int[] profile(Columns columns, double x, double z, double nx, double nz, double half, int length) {
-        int[] heights = new int[length + 1];
-        for (int out = 0; out <= length; out++) {
-            double d = half + out;
-            heights[out] = Math.max(columns.sea, columns.height((int) Math.floor(x + nx * d), (int) Math.floor(z + nz * d)));
-        }
-        return heights;
-    }
-
-    private static double walls(Reach reach, Columns columns, long[] histogram, int band) {
-        float[] xs = reach.xs();
-        float[] zs = reach.zs();
-        List<double[]> stations = new ArrayList<>();
-        double next = 0D;
-        double along = 0D;
-        for (int point = 1; point < xs.length; point++) {
-            along += Math.hypot(xs[point] - xs[point - 1], zs[point] - zs[point - 1]);
-            double dx = xs[point] - xs[point - 1];
-            double dz = zs[point] - zs[point - 1];
-            double span = Math.hypot(dx, dz);
-            if (along < next || span <= 0D) {
-                continue;
-            }
-            next = along + 2D;
-            double rise = Double.POSITIVE_INFINITY;
-            double[] sides = new double[2];
-            for (int side = 0; side < 2; side++) {
-                double sign = side == 0 ? 1D : -1D;
-                int[] heights = profile(columns, xs[point], zs[point], -dz / span * sign, dx / span * sign, reach.halfWidth()[point], band);
-                int surface = columns.head((int) Math.floor(xs[point]), (int) Math.floor(zs[point]));
-                int base = surface == Integer.MIN_VALUE ? heights[0] : surface;
-                sides[side] = heights[Math.min(8, band)] - base;
-                histogram[Math.clamp((long) TidalReachMetrics.steepestRise(heights, 4), 0, HISTOGRAM - 1)]++;
-            }
-            stations.add(sides);
-        }
-        double[] left = new double[stations.size()];
-        double[] right = new double[stations.size()];
-        for (int station = 0; station < left.length; station++) {
-            left[station] = stations.get(station)[0];
-            right[station] = stations.get(station)[1];
-        }
-        return TidalReachMetrics.longestSlotRun(left, right, SLOT_RISE, 2D);
-    }
-
-    private static void seams(Reach arm, Columns columns, int[] box, ArmStats stats) {
-        for (int line = Math.ceilDiv(box[0], WindowKey.SIZE) * WindowKey.SIZE; line <= box[2]; line += WindowKey.SIZE) {
-            for (int z = box[1]; z <= box[3]; z++) {
-                seam(arm, columns, line - 1, z, line, z, stats);
-            }
-        }
-        for (int line = Math.ceilDiv(box[1], WindowKey.SIZE) * WindowKey.SIZE; line <= box[3]; line += WindowKey.SIZE) {
-            for (int x = box[0]; x <= box[2]; x++) {
-                seam(arm, columns, x, line - 1, x, line, stats);
-            }
-        }
-    }
-
-    private static void seam(Reach arm, Columns columns, int ax, int az, int bx, int bz, ArmStats stats) {
-        if (columns.feature(ax, az) != arm.id() && columns.feature(bx, bz) != arm.id()) {
-            return;
-        }
-        int headA = columns.head(ax, az);
-        int headB = columns.head(bx, bz);
-        if (headA != Integer.MIN_VALUE && headB != Integer.MIN_VALUE && headA != headB) {
-            stats.seamHead++;
-        }
-        int shaped = Math.abs(columns.height(ax, az) - columns.height(bx, bz));
-        int natural = Math.abs(columns.natural(ax, az) - columns.natural(bx, bz));
-        if (shaped - natural >= 4) {
-            stats.seamTerrain++;
-        }
-    }
-
-    private static double average(float[] values, int from, int to) {
-        double sum = 0D;
-        for (int index = from; index < to; index++) {
-            sum += values[index];
-        }
-        return to <= from ? 0D : sum / (to - from);
-    }
-
-    private static void edges(Reach reach, Columns columns, long[] histogram) {
-        float[] xs = reach.xs();
-        float[] zs = reach.zs();
-        double next = 0D;
-        double along = 0D;
-        for (int point = 1; point < xs.length; point++) {
-            along += Math.hypot(xs[point] - xs[point - 1], zs[point] - zs[point - 1]);
-            if (along < next) {
-                continue;
-            }
-            next = along + 2D;
-            double dx = xs[point] - xs[point - 1];
-            double dz = zs[point] - zs[point - 1];
-            double span = Math.hypot(dx, dz);
-            if (span <= 0D) {
-                continue;
-            }
-            for (int side = -1; side <= 1; side += 2) {
-                double nx = -dz / span * side;
-                double nz = dx / span * side;
-                edge(reach, columns, xs[point], zs[point], nx, nz, reach.halfWidth()[point], histogram);
-            }
-        }
-    }
-
-    private static void edge(Reach reach, Columns columns, double x, double z, double nx, double nz, double half, long[] histogram) {
-        int surface = Integer.MIN_VALUE;
-        for (double out = Math.max(0D, half - 3D); out <= half + 10D; out += 0.5D) {
-            int cx = (int) Math.floor(x + nx * out);
-            int cz = (int) Math.floor(z + nz * out);
-            int head = columns.head(cx, cz);
-            if (head != Integer.MIN_VALUE) {
-                surface = head;
-                if (columns.feature(cx, cz) != reach.id()) {
-                    return;
-                }
-                continue;
-            }
-            if (surface == Integer.MIN_VALUE) {
-                return;
-            }
-            if (columns.ocean(cx, cz)) {
-                return;
-            }
-            histogram[Math.clamp(columns.height(cx, cz) - surface, 0, HISTOGRAM - 1)]++;
-            return;
-        }
     }
 
     private static BufferedImage crop(Reach arm, Columns columns) {
@@ -1024,7 +703,7 @@ public final class TidalReachProbe {
             List<Reach> arms = new ArrayList<>(owned(plans, target.windows(), true));
             Map<Long, Integer> cuts = new HashMap<>();
             for (Reach arm : arms) {
-                cuts.put(arm.id(), armStats(arm, columns, new long[HISTOGRAM], new long[HISTOGRAM]).cut);
+                cuts.put(arm.id(), TidalArmMeasures.armStats(arm, columns, new long[HISTOGRAM], new long[HISTOGRAM]).cut);
             }
             arms.sort(Comparator.comparingDouble((Reach arm) -> nearest(arm, siteX, siteZ)));
             List<Reach> chosen = new ArrayList<>(arms.subList(0, Math.min(1, arms.size())));
@@ -1079,7 +758,7 @@ public final class TidalReachProbe {
             }
             for (Reach arm : chosen) {
                 ImageIO.write(sectionSheet(arm, slabs, colors, sea), "png", new File(out, "sections-" + target.seed() + "-" + Math.round(arm.xs()[0]) + "_" + Math.round(arm.zs()[0]) + ".png"));
-                ArmStats stats = armStats(arm, columns, new long[HISTOGRAM], new long[HISTOGRAM]);
+                TidalArmMeasures.ArmStats stats = TidalArmMeasures.armStats(arm, columns, new long[HISTOGRAM], new long[HISTOGRAM]);
                 int last = arm.xs().length - 1;
                 System.out.printf(Locale.ROOT, "%s SECTION head=%.0f,%.0f mouth=%.0f,%.0f nearestSite=%.0f length=%.0f sinuosity=%.2f cut=%d wallP90=%.0f wall8=%.3f slotRun=%.0f headRise8=%d headSteep=%.0f%n", LOG,
                         arm.xs()[0], arm.zs()[0], arm.xs()[last], arm.zs()[last], nearest(arm, siteX, siteZ), TidalReachMetrics.length(arm.xs(), arm.zs()), TidalReachMetrics.sinuosity(arm.xs(), arm.zs()),

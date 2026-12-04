@@ -13,7 +13,7 @@ public final class StructureStage implements CompileStage {
     @Override
     public void apply(PackCompileContext context) {
         DatapackBundle bundle = DatapackBundle.load(context);
-        StructureDefinitions definitions = StructureDefinitions.of(bundle, context.capabilities().target());
+        StructureDefinitions definitions = StructureDefinitions.of(bundle, context.capabilities().target(), context.platform());
         ExportedBiomes biomes = ExportedBiomes.load(context);
         new NativeStructureOverrides(context, bundle, definitions).apply(PlacementCompiler.suppressedSources(context));
         new PlacementCompiler(context, definitions, biomes).compile();

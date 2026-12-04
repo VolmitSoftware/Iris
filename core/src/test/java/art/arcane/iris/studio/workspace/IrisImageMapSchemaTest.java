@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 
 import art.arcane.iris.pack.loading.IrisData;
@@ -37,8 +38,8 @@ public class IrisImageMapSchemaTest {
     @Test
     public void schemasExposeTypedMapAndBindingObjects() {
         IrisData data = schemaData();
-        JSONObject bindingSchema = new SchemaBuilder(IrisImageMapBinding.class, data).construct();
-        JSONObject mapSchema = new SchemaBuilder(IrisImageMap.class, data).construct();
+        JSONObject bindingSchema = new SchemaBuilder(IrisImageMapBinding.class, data, IrisPlatforms.live()).construct();
+        JSONObject mapSchema = new SchemaBuilder(IrisImageMap.class, data, IrisPlatforms.live()).construct();
 
         assertTrue(bindingSchema.getJSONObject("properties").has("application"));
         assertTrue(bindingSchema.getJSONObject("properties").has("map"));

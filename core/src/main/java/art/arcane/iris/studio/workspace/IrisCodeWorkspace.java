@@ -189,12 +189,12 @@ public class IrisCodeWorkspace {
                 schemaEntries.add(schemaEntry);
                 File schemaFile = new File(dm.getDataFolder(), ".iris/schema/snippet/" + snipType + "-schema.json");
                 if (immediateSchemas) {
-                    IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, dm).construct().toString(4));
+                    IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, dm, dm.getEnvironment().platform()).construct().toString(4));
                 } else {
                     IrisData snippetData = dm;
                     Scheduler.attemptAsync(() -> {
                         try {
-                            IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, snippetData).construct().toString(4));
+                            IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, snippetData, snippetData.getEnvironment().platform()).construct().toString(4));
                         } catch (Exception e) {
                             IrisLogging.reportError(e);
                         }

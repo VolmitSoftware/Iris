@@ -13,7 +13,10 @@ import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
 import org.junit.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +33,9 @@ import static org.junit.Assert.assertTrue;
 public class DefaultCellularStyleLoweringTest {
     private static final String NAMESPACE = "iris_export";
     private static final long QUADRANT_SEED = 1337L;
+    private static final int[] FINGERPRINT_COORDINATES = {-317, -5, 0, 41, 1234};
+    private static final int DIGEST_HEX_LENGTH = 16;
+    private static final String LOWERED_STYLES_DIGEST = "64e0e3eaa2cacad7";
     private static final ExportCapabilities MODERN = ExportCapabilities.forTarget(DataVersion.V26_3);
     private static final CellularStyleLowering NO_NESTED_STYLES = (style, salt, registry, capabilities) -> {
         throw new AssertionError("Unexpected nested style " + style.getStyle());
@@ -128,6 +134,15 @@ public class DefaultCellularStyleLoweringTest {
             roots.add(field);
         }
         FieldWalk.sharedBodies(roots);
+    }
+
+    @Test
+    public void everyStyleKeepsItsLoweredField() throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        for (NoiseStyle style : NoiseStyle.values()) {
+            digest.update(loweredFingerprint(style).getBytes(StandardCharsets.UTF_8));
+        }
+        assertEquals(LOWERED_STYLES_DIGEST, HexFormat.of().formatHex(digest.digest()).substring(0, DIGEST_HEX_LENGTH));
     }
 
     @Test
@@ -278,6 +293,23 @@ public class DefaultCellularStyleLoweringTest {
         assertFalse(crack.axes().contains(Axis.Y));
         FieldWalk.assertConstantsWithinLimit(crack);
         FieldWalk.assertNoisesRegistered(crack, registry);
+    }
+
+    private static String loweredFingerprint(NoiseStyle style) {
+        if (!DefaultCellularStyleLowering.supports(style)) {
+            return style.name() + "=unsupported\n";
+        }
+        NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
+        Field field = lowering(new ArrayList<>()).lower(new IrisGeneratorStyle(style), style.ordinal(), registry, MODERN);
+        Map<String, NoiseDef> noises = FieldWalk.noiseDefinitions(registry);
+        StringBuilder fingerprint = new StringBuilder(style.name()).append('=');
+        for (int x : FINGERPRINT_COORDINATES) {
+            for (int z : FINGERPRINT_COORDINATES) {
+                double value = FieldEvaluator.sample(field, noises, QUADRANT_SEED, DataVersion.V26_3, x, 0, z);
+                fingerprint.append(Long.toHexString(Double.doubleToLongBits(value))).append(',');
+            }
+        }
+        return fingerprint.append('\n').toString();
     }
 
     private static DefaultCellularStyleLowering lowering(List<ExportDiagnostic> diagnostics) {

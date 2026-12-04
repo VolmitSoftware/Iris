@@ -78,13 +78,57 @@ final class DatapackInstall {
             File root,
             VerifiedStagingInstall verifiedStagingInstall
     ) throws IOException {
+        String stagedHash = requireStagingMatchesEntry(stagedDir, entry);
+        DatapackStagingGuard.validateInstallParticipants(worldFolders, verifiedStagingInstall, entry);
+        List<InstallPlan> plans = preparePlans(stagedDir, worldFolders, entry, stagedHash, stripOverrides, verifiedStagingInstall);
+        PlanPartition partition = partitionPlans(plans);
+        boolean standalone = verifiedStagingInstall == null;
+        if (partition.publishPlans().isEmpty()) {
+            return new InstallExecution(
+                    new InstallResult(partition.changed()),
+                    null,
+                    stagedDir,
+                    entry,
+                    stagedHash,
+                    standalone,
+                    partition.publishPlans(),
+                    partition.unchangedPlans());
+        }
+        DatapackCoordinator coordinator = openInstallCoordinator(root, entry, partition.publishPlans());
+        publishPlans(coordinator, partition.publishPlans());
+        return new InstallExecution(
+                new InstallResult(partition.changed()),
+                coordinator,
+                stagedDir,
+                entry,
+                stagedHash,
+                standalone,
+                partition.publishPlans(),
+                partition.unchangedPlans());
+    }
+
+    private record PlanPartition(boolean changed, List<InstallPlan> publishPlans, List<InstallPlan> unchangedPlans) {
+    }
+
+    private static String requireStagingMatchesEntry(File stagedDir, Entry entry) throws IOException {
         DatapackOwnership.validateManagedDirectory(stagedDir, entry.id);
         Ownership stagedOwnership = DatapackOwnership.readOwnership(stagedDir);
         String stagedHash = DatapackOwnership.directoryHash(stagedDir);
         if (!ownershipMetadataMatches(stagedOwnership, entry, stagedHash)) {
             throw new IOException("Iris datapack staging does not match the committed manifest entry for " + entry.id);
         }
-        DatapackStagingGuard.validateInstallParticipants(worldFolders, verifiedStagingInstall, entry);
+        return stagedHash;
+    }
+
+    /** One plan per world, plus the canonical staging copy when a verified staging install is migrating it. */
+    private static List<InstallPlan> preparePlans(
+            File stagedDir,
+            KList<File> worldFolders,
+            Entry entry,
+            String stagedHash,
+            boolean stripOverrides,
+            VerifiedStagingInstall verifiedStagingInstall
+    ) throws IOException {
         List<InstallPlan> plans = new ArrayList<>();
         try {
             for (File worldFolder : worldFolders) {
@@ -100,23 +144,18 @@ final class DatapackInstall {
                         false,
                         verifiedStagingInstall));
             }
+            return plans;
         } catch (IOException | RuntimeException preparationFailure) {
-            for (InstallPlan plan : plans) {
-                try {
-                    DatapackInstallPlanner.cleanupInstallPlan(plan, false);
-                } catch (IOException cleanupFailure) {
-                    preparationFailure.addSuppressed(cleanupFailure);
-                }
-            }
+            cleanupPlans(plans, preparationFailure);
             if (preparationFailure instanceof UncheckedIOException unchecked) {
                 throw unchecked.getCause();
             }
-            if (preparationFailure instanceof IOException ioFailure) {
-                throw ioFailure;
-            }
-            throw preparationFailure;
+            throw rethrown(preparationFailure);
         }
+    }
 
+    /** Plans with nothing to publish are cleaned up right away; the rest are kept for the coordinator. */
+    private static PlanPartition partitionPlans(List<InstallPlan> plans) throws IOException {
         boolean changed = false;
         List<InstallPlan> publishPlans = new ArrayList<>();
         List<InstallPlan> unchangedPlans = new ArrayList<>();
@@ -131,46 +170,26 @@ final class DatapackInstall {
                 }
             }
         } catch (IOException cleanupFailure) {
-            for (InstallPlan plan : plans) {
-                try {
-                    DatapackInstallPlanner.cleanupInstallPlan(plan, false);
-                } catch (IOException additionalFailure) {
-                    cleanupFailure.addSuppressed(additionalFailure);
-                }
-            }
+            cleanupPlans(plans, cleanupFailure);
             throw cleanupFailure;
         }
-        if (publishPlans.isEmpty()) {
-            return new InstallExecution(
-                    new InstallResult(changed),
-                    null,
-                    stagedDir,
-                    entry,
-                    stagedHash,
-                    verifiedStagingInstall == null,
-                    publishPlans,
-                    unchangedPlans);
-        }
+        return new PlanPartition(changed, publishPlans, unchangedPlans);
+    }
 
+    private static DatapackCoordinator openInstallCoordinator(File root, Entry entry, List<InstallPlan> publishPlans)
+            throws IOException {
         Manifest committedManifest = DatapackManifestStore.readCommittedManifest(root);
         boolean manifestAlreadyMatched = manifestEntryMatches(committedManifest.findById(entry.id), entry);
-        DatapackCoordinator coordinator;
         try {
-            coordinator = DatapackTransactions.createInstallCoordinator(root, entry, publishPlans, manifestAlreadyMatched);
+            return DatapackTransactions.createInstallCoordinator(root, entry, publishPlans, manifestAlreadyMatched);
         } catch (IOException | RuntimeException coordinatorFailure) {
-            for (InstallPlan plan : publishPlans) {
-                try {
-                    DatapackInstallPlanner.cleanupInstallPlan(plan, false);
-                } catch (IOException cleanupFailure) {
-                    coordinatorFailure.addSuppressed(cleanupFailure);
-                }
-            }
-            if (coordinatorFailure instanceof IOException ioFailure) {
-                throw ioFailure;
-            }
-            throw coordinatorFailure;
+            cleanupPlans(publishPlans, coordinatorFailure);
+            throw rethrown(coordinatorFailure);
         }
+    }
 
+    /** Publishes every plan under the coordinator, rolling all of them back if any fails. */
+    private static void publishPlans(DatapackCoordinator coordinator, List<InstallPlan> publishPlans) throws IOException {
         try {
             coordinator.phase(CoordinatorPhase.PUBLISHING);
             for (InstallPlan plan : publishPlans) {
@@ -184,20 +203,26 @@ final class DatapackInstall {
             } catch (IOException rollbackFailure) {
                 publishFailure.addSuppressed(rollbackFailure);
             }
-            if (publishFailure instanceof IOException ioFailure) {
-                throw ioFailure;
-            }
-            throw publishFailure;
+            throw rethrown(publishFailure);
         }
-        return new InstallExecution(
-                new InstallResult(changed),
-                coordinator,
-                stagedDir,
-                entry,
-                stagedHash,
-                verifiedStagingInstall == null,
-                publishPlans,
-                unchangedPlans);
+    }
+
+    private static void cleanupPlans(List<InstallPlan> plans, Exception failure) {
+        for (InstallPlan plan : plans) {
+            try {
+                DatapackInstallPlanner.cleanupInstallPlan(plan, false);
+            } catch (IOException cleanupFailure) {
+                failure.addSuppressed(cleanupFailure);
+            }
+        }
+    }
+
+    /** Hands back a checked failure to throw, or throws an unchecked one as it is. */
+    private static IOException rethrown(Exception failure) {
+        if (failure instanceof IOException ioFailure) {
+            return ioFailure;
+        }
+        throw (RuntimeException) failure;
     }
 
     static void verifyInstallExecution(InstallExecution execution) throws IOException {

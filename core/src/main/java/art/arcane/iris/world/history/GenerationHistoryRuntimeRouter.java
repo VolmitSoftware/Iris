@@ -6,16 +6,12 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
 
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.generation.runtime.IrisEngineMantle;
-import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.GenerationClosedException;
 import art.arcane.iris.generation.runtime.GenerationTransitionGate;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.world.storage.matter.IrisMatterContext;
 import art.arcane.iris.spi.CleanupFailures;
-import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.mantle.MantleRegionFiles;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -26,15 +22,11 @@ import art.arcane.volmlib.util.matter.MatterSlice;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.ReentrantLock;
 
 public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     public static final int DEFAULT_TRANSITION_WIDTH_BLOCKS = 256;
@@ -44,20 +36,9 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     private final SavedBiomeRuntime biomes;
     private final HistoricalObjectContinuations objectContinuations;
     private final GenerationBoundarySignatureSampler signatureSampler;
-    private final ActivationRuntimeFactory runtimeFactory;
-    private final LinkedHashMap<Long, RuntimeCacheEntry> bindings;
-    private final Map<Long, RuntimeRetirement> retiringBindings;
-    private final Map<Long, SavedMantleEntry> savedMantles = new LinkedHashMap<>();
-    private final ReentrantLock stateLock;
-    private final Condition inactive;
-    private final ThreadSlots<Integer> operationDepth;
+    private final RouterActivity activity;
+    private final ActivationRuntimeCache runtimes;
     private final ThreadSlots<RuntimeRoute> scopedRoute;
-    private int activeOperations;
-    private int activeLoads;
-    private boolean closed;
-    private boolean closeComplete;
-    private boolean closeCleanupInProgress;
-    private Throwable closeFailure;
 
     private GenerationHistoryRuntimeRouter(
             IrisEngine engine,
@@ -68,12 +49,9 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         this.engine = Objects.requireNonNull(engine, "Iris engine");
         this.history = Objects.requireNonNull(history, "generation history");
         this.signatureSampler = Objects.requireNonNull(signatureSampler, "boundary signature sampler");
-        this.runtimeFactory = Objects.requireNonNull(runtimeFactory, "activation runtime factory");
-        this.bindings = new LinkedHashMap<>();
-        this.retiringBindings = new LinkedHashMap<>();
-        this.stateLock = new ReentrantLock();
-        this.inactive = stateLock.newCondition();
-        this.operationDepth = new ThreadSlots<>(() -> 0);
+        Objects.requireNonNull(runtimeFactory, "activation runtime factory");
+        this.activity = new RouterActivity();
+        this.runtimes = new ActivationRuntimeCache(activity, engine, history, runtimeFactory);
         this.scopedRoute = ThreadSlots.bindings();
         this.biomes = new SavedBiomeRuntime(engine, history);
         this.objectContinuations = new HistoricalObjectContinuations(history, this::readObjectContinuationRegion);
@@ -83,24 +61,14 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         IrisEngine.GenerationRuntimeBinding base = engine.getActiveGenerationRuntimeBinding();
         runtimeFactory.validateBase(engine, history, active, epoch, base);
         if (history.usesCurrentGenerator()) {
-            requireBindingContract(active, epoch, base);
+            GenerationRuntimeContract.require(history, active, epoch, base);
         }
-        RuntimeCacheEntry baseEntry = new RuntimeCacheEntry(active.activationId());
-        baseEntry.binding = base;
-        baseEntry.defaultRuntime = true;
-        bindings.put(active.activationId(), baseEntry);
+        runtimes.installDefault(active.activationId(), base);
         try {
             engine.attachGenerationHistoryRuntimeRouter(this);
         } catch (Throwable failure) {
-            stateLock.lock();
-            try {
-                bindings.clear();
-                closed = true;
-                closeComplete = true;
-            } finally {
-                stateLock.unlock();
-            }
-            throw propagate(failure, "Unable to attach the generation-history runtime router.");
+            activity.abandon(runtimes::clearLocked);
+            throw HistoryFailures.propagate(failure, "Unable to attach the generation-history runtime router.");
         }
     }
 
@@ -114,14 +82,14 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
 
     public List<Matter> decodeObjectContinuations(List<ObjectContinuation> continuations) throws IOException {
         ArrayList<Matter> decoded = new ArrayList<>(continuations.size());
-        enterOperation();
+        activity.enterOperation();
         try {
             int index = 0;
             while (index < continuations.size()) {
                 long activationId = continuations.get(index).activationId();
                 GenerationActivation activation = history.manifest().activation(activationId)
                         .orElseThrow(() -> new IOException("Missing object continuation activation " + activationId));
-                SavedMantleAccess access = acquireSavedMantle(activation, requireEpoch(activation));
+                ActivationRuntimeCache.SavedMantleAccess access = runtimes.acquireSavedMantle(activation, requireEpoch(activation));
                 try (IrisMatterContext.Scope scope = IrisMatterContext.open(access.data())) {
                     do {
                         decoded.add(continuations.get(index++).fragment().decode());
@@ -132,7 +100,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             }
             return List.copyOf(decoded);
         } finally {
-            leaveOperation();
+            activity.leaveOperation();
         }
     }
 
@@ -218,7 +186,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             return router;
         } catch (Throwable failure) {
             CleanupFailures.run(failure, router::close);
-            throw propagate(failure, "Unable to promote the pending generation activation.");
+            throw HistoryFailures.propagate(failure, "Unable to promote the pending generation activation.");
         }
     }
 
@@ -248,10 +216,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         if (!engine.isStudio()) {
             throw new IllegalStateException("Live generation cutovers require a Studio world.");
         }
-        if (scopedRoute.get() != null || operationDepth.get() > 0) {
+        if (scopedRoute.get() != null || activity.insideOperation()) {
             throw new IllegalStateException("Cannot begin a Studio cutover inside another generation operation.");
         }
-        enterOperation();
+        activity.enterOperation();
         GenerationTransitionGate.Transition transition = null;
         try {
             transition = engine.getGenerationSessions().transitionGate().beginTransition(timeoutMillis);
@@ -260,7 +228,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             if (transition != null) {
                 transition.close();
             }
-            leaveOperation();
+            activity.leaveOperation();
             throw failure;
         }
     }
@@ -279,10 +247,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         public GenerationActivation promotePending() throws IOException {
             requireOpen();
             GenerationActivation activated = cutover.promote(GenerationHistoryRuntimeRouter.this::captureBoundarySignatures);
-            try (RuntimeLease lease = acquireRuntime(activated, requireEpoch(activated))) {
-                engine.setDefaultGenerationRuntime(lease.binding());
-                retireBindings(pinDefault(lease.entry));
-            }
+            makeDefaultRuntime(activated, requireEpoch(activated));
             return activated;
         }
 
@@ -302,7 +267,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 try {
                     transition.close();
                 } finally {
-                    leaveOperation();
+                    activity.leaveOperation();
                 }
             }
         }
@@ -317,11 +282,11 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         GenerationTransitionGate.Participation participation = engine.getGenerationSessions().transitionGate().enter();
         boolean operation = false;
         try {
-            enterRouteOperation();
+            activity.enterRouteOperation();
             operation = true;
             GenerationHistory.GenerationStage stage = history.openStage(chunkX, chunkZ);
             try {
-                RuntimeLease lease = acquireRuntime(stage.activation(), stage.epoch());
+                ActivationRuntimeCache.RuntimeLease lease = runtimes.acquireRuntime(stage.activation(), stage.epoch());
                 return new RuntimeRoute(this, stage, lease, participation);
             } catch (Throwable failure) {
                 stage.close();
@@ -329,10 +294,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             }
         } catch (Throwable failure) {
             if (operation) {
-                leaveRouteOperation();
+                activity.leaveRouteOperation();
             }
             participation.close();
-            throw propagate(failure, "Unable to open an Iris generation-history stage.");
+            throw HistoryFailures.propagate(failure, "Unable to open an Iris generation-history stage.");
         }
     }
 
@@ -340,11 +305,11 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         GenerationTransitionGate.Participation participation = engine.getGenerationSessions().transitionGate().enter();
         boolean operation = false;
         try {
-            enterRouteOperation();
+            activity.enterRouteOperation();
             operation = true;
             GenerationHistory.GenerationStage stage = history.openSavedChunkStage(chunkX, chunkZ);
             try {
-                SavedMantleAccess access = acquireSavedMantle(stage.activation(), stage.epoch());
+                ActivationRuntimeCache.SavedMantleAccess access = runtimes.acquireSavedMantle(stage.activation(), stage.epoch());
                 return new SavedChunkMantle(this, new SavedChunkResources(stage, participation, access));
             } catch (Throwable failure) {
                 stage.close();
@@ -352,10 +317,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             }
         } catch (Throwable failure) {
             if (operation) {
-                leaveRouteOperation();
+                activity.leaveRouteOperation();
             }
             participation.close();
-            throw propagate(failure, "Unable to open saved Iris chunk mantle.");
+            throw HistoryFailures.propagate(failure, "Unable to open saved Iris chunk mantle.");
         }
     }
 
@@ -366,7 +331,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             return new RuntimeStage(route, runtimeScope, Thread.currentThread());
         } catch (Throwable failure) {
             route.close();
-            throw propagate(failure, "Unable to scope an Iris generation-history stage.");
+            throw HistoryFailures.propagate(failure, "Unable to scope an Iris generation-history stage.");
         }
     }
 
@@ -425,31 +390,34 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     }
 
     public void preloadActiveRuntimes() throws IOException {
-        enterOperation();
+        activity.enterOperation();
         try {
             GenerationActivation active = history.activeActivation();
-            try (RuntimeLease ignored = acquireRuntime(active, requireEpoch(active))) {
+            try (ActivationRuntimeCache.RuntimeLease ignored = runtimes.acquireRuntime(active, requireEpoch(active))) {
             }
         } finally {
-            leaveOperation();
+            activity.leaveOperation();
         }
     }
 
     private GenerationActivation promotePending() throws IOException {
-        enterOperation();
+        activity.enterOperation();
         try {
             GenerationActivation activated = history.promotePending(this::captureBoundarySignatures);
             if (!history.usesCurrentGenerator()) {
                 return activated;
             }
-            GenerationEpoch epoch = requireEpoch(activated);
-            try (RuntimeLease lease = acquireRuntime(activated, epoch)) {
-                engine.setDefaultGenerationRuntime(lease.binding());
-                retireBindings(pinDefault(lease.entry));
-                return activated;
-            }
+            makeDefaultRuntime(activated, requireEpoch(activated));
+            return activated;
         } finally {
-            leaveOperation();
+            activity.leaveOperation();
+        }
+    }
+
+    private void makeDefaultRuntime(GenerationActivation activated, GenerationEpoch epoch) throws IOException {
+        try (ActivationRuntimeCache.RuntimeLease lease = runtimes.acquireRuntime(activated, epoch)) {
+            engine.setDefaultGenerationRuntime(lease.binding());
+            runtimes.makeDefault(lease);
         }
     }
 
@@ -468,73 +436,27 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     }
 
     public boolean isClosed() {
-        stateLock.lock();
-        try {
-            return closed;
-        } finally {
-            stateLock.unlock();
-        }
+        return activity.isClosed();
     }
 
     @Override
     public void close() {
-        if (operationDepth.get() > 0) {
+        if (activity.insideOperation()) {
             throw new IllegalStateException("Cannot close the generation-history router from an active route.");
         }
-        List<RuntimeRetirement> retired = null;
-        List<SavedMantleEntry> saved = null;
-        stateLock.lock();
-        try {
-            closed = true;
-            while (true) {
-                if (closeComplete) {
-                    rethrowCloseFailure(closeFailure);
-                    return;
-                }
-                if (closeCleanupInProgress || activeOperations > 0 || activeLoads > 0) {
-                    inactive.awaitUninterruptibly();
-                    continue;
-                }
-                closeCleanupInProgress = true;
-                retired = new ArrayList<>(bindings.size());
-                for (RuntimeCacheEntry entry : bindings.values()) {
-                    if (!entry.defaultRuntime && entry.binding != null) {
-                        retired.add(scheduleRetirementLocked(entry));
-                    }
-                }
-                bindings.clear();
-                saved = new ArrayList<>(savedMantles.values());
-                break;
-            }
-        } finally {
-            stateLock.unlock();
+        Optional<ActivationRuntimeCache.CloseSnapshot> detached = activity.beginClose(runtimes::detachAllLocked);
+        if (detached.isEmpty()) {
+            return;
         }
-
-        Throwable failure = releaseClosedResources(retired, saved);
-
-        stateLock.lock();
-        try {
-            closeFailure = failure;
-            retiringBindings.clear();
-            closeCleanupInProgress = false;
-            closeComplete = true;
-            inactive.signalAll();
-        } finally {
-            stateLock.unlock();
-        }
-        rethrowCloseFailure(failure);
+        activity.finishClose(releaseClosedResources(detached.get()));
     }
 
-    private Throwable releaseClosedResources(List<RuntimeRetirement> retired, List<SavedMantleEntry> saved) {
+    private Throwable releaseClosedResources(ActivationRuntimeCache.CloseSnapshot detached) {
         Throwable failure = CleanupFailures.run(null, () -> engine.detachGenerationHistoryRuntimeRouter(this));
         failure = CleanupFailures.run(failure, history::sync);
         failure = CleanupFailures.run(failure, biomes::close);
         objectContinuations.clear();
-        failure = CleanupFailures.run(failure, () -> retireBindings(retired));
-        for (SavedMantleEntry entry : saved) {
-            failure = CleanupFailures.run(failure, () -> closeSavedMantle(entry));
-        }
-        return failure;
+        return runtimes.releaseDetached(detached, failure);
     }
 
     private TerrainBoundarySignatureStore.SignatureSampler captureBoundarySignatures(
@@ -550,27 +472,14 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         if (!MantleRegionFiles.fileForRegion(root.toFile(), Mantle.key(regionX, regionZ), false).isFile()) {
             return Map.of();
         }
-        enterOperation();
+        activity.enterOperation();
         try {
-            SavedMantleAccess access = acquireSavedMantle(activation, requireEpoch(activation));
+            ActivationRuntimeCache.SavedMantleAccess access = runtimes.acquireSavedMantle(activation, requireEpoch(activation));
             try {
                 Mantle<Matter> mantle = access.mantle();
                 MantleChunk<Matter> anchor = mantle.useChunk(regionX << 5, regionZ << 5);
                 try {
-                    TectonicPlate<Matter> plate = mantle.getLoadedRegion(regionX, regionZ);
-                    HashMap<Long, ObjectContinuationBundle> bundles = new HashMap<>();
-                    for (int x = 0; x < 32; x++) {
-                        for (int z = 0; z < 32; z++) {
-                            MantleChunk<Matter> chunk = plate.get(x, z);
-                            Matter section = chunk == null ? null : chunk.get(0);
-                            MatterSlice<ObjectContinuationBundle> slice = section == null ? null : section.getSlice(ObjectContinuationBundle.class);
-                            ObjectContinuationBundle bundle = slice == null ? null : slice.get(0, 0, 0);
-                            if (bundle != null && !bundle.fragments().isEmpty()) {
-                                bundles.put(ChunkGenerationOwnership.packChunk((regionX << 5) + x, (regionZ << 5) + z), bundle);
-                            }
-                        }
-                    }
-                    return Map.copyOf(bundles);
+                    return continuationBundles(mantle.getLoadedRegion(regionX, regionZ), regionX, regionZ);
                 } finally {
                     anchor.release();
                 }
@@ -578,424 +487,31 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 access.release().run();
             }
         } finally {
-            leaveOperation();
+            activity.leaveOperation();
         }
     }
 
-    private SavedMantleAccess acquireSavedMantle(GenerationActivation activation, GenerationEpoch epoch) throws IOException {
-        SavedMantleEntry saved = null;
-        RuntimeCacheEntry runtime;
-        boolean loader = false;
-        stateLock.lock();
-        try {
-            while (true) {
-                awaitRetirementLocked(activation.activationId());
-                saved = savedMantles.get(activation.activationId());
-                if (saved == null || !saved.retiring) {
-                    break;
-                }
-                awaitSavedMantleChange(saved);
-            }
-            runtime = bindings.get(activation.activationId());
-            if (runtime != null) {
-                runtime.leases++;
-            } else {
-                if (saved == null) {
-                    saved = new SavedMantleEntry(activation.activationId());
-                    saved.loading = true;
-                    savedMantles.put(activation.activationId(), saved);
-                    activeLoads++;
-                    loader = true;
-                }
-                saved.leases++;
-            }
-        } finally {
-            stateLock.unlock();
-        }
-        if (runtime != null) {
-            RuntimeLease lease = awaitRuntime(runtime, activation.activationId());
-            try (IrisEngine.GenerationRuntimeScope ignored = engine.openGenerationRuntimeScope(lease.binding())) {
-                return new SavedMantleAccess(engine.getMantle().getMantle(), engine.getData(), lease::close);
-            } catch (Throwable failure) {
-                lease.close();
-                throw failure;
-            }
-        }
-        SavedMantleEntry entry = saved;
-        if (loader) {
-            loadSavedMantle(entry, activation, epoch);
-        }
-        stateLock.lock();
-        try {
-            while (entry.loading) {
-                try {
-                    inactive.await();
-                } catch (InterruptedException failure) {
-                    Thread.currentThread().interrupt();
-                    entry.leases--;
-                    inactive.signalAll();
-                    throw new IOException("Interrupted while loading saved mantle for activation " + entry.activationId + ".", failure);
-                }
-            }
-            if (entry.failure != null) {
-                entry.leases--;
-                throw propagate(entry.failure, "Unable to load saved mantle for activation " + entry.activationId + ".");
-            }
-            return new SavedMantleAccess(entry.mantle, entry.data, () -> releaseSavedMantle(entry));
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private void loadSavedMantle(SavedMantleEntry entry, GenerationActivation activation, GenerationEpoch epoch) {
-        IrisData data = null;
-        Mantle<Matter> mantle = null;
-        Throwable failure = null;
-        try {
-            data = IrisData.openRuntime(history.packRoot(activation.activationId()).toFile());
-            data.bindGenerationRegistryContract(epoch.registryContract());
-            data.registerEngine(engine);
-            IrisData savedData = data;
-            mantle = IrisEngineMantle.createMantle(engine, history.paths().activationMantleRoot(activation.activationId()), () -> savedData);
-        } catch (Throwable loadFailure) {
-            failure = loadFailure;
-            if (data != null) {
-                IrisData openedData = data;
-                failure = CleanupFailures.run(failure, () -> {
-                    openedData.unregisterEngine(engine);
-                    openedData.close();
-                });
-            }
-        }
-        stateLock.lock();
-        try {
-            entry.data = data;
-            entry.mantle = mantle;
-            entry.failure = failure;
-            entry.loading = false;
-            activeLoads--;
-            if (failure != null) {
-                savedMantles.remove(entry.activationId, entry);
-            }
-            inactive.signalAll();
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private void releaseSavedMantle(SavedMantleEntry entry) {
-        stateLock.lock();
-        try {
-            if (entry.leases <= 0) {
-                throw new IllegalStateException("Saved mantle has no active lease.");
-            }
-            entry.leases--;
-            if (entry.leases > 0) {
-                return;
-            }
-            entry.retiring = true;
-        } finally {
-            stateLock.unlock();
-        }
-        closeSavedMantle(entry);
-    }
-
-    private void closeSavedMantle(SavedMantleEntry entry) {
-        Throwable failure = null;
-        try {
-            entry.mantle.close();
-            entry.data.unregisterEngine(engine);
-            entry.data.close();
-        } catch (Throwable closeFailure) {
-            failure = closeFailure;
-        }
-        stateLock.lock();
-        try {
-            entry.failure = failure;
-            if (failure == null) {
-                savedMantles.remove(entry.activationId, entry);
-            }
-            inactive.signalAll();
-        } finally {
-            stateLock.unlock();
-        }
-        if (failure != null) {
-            throw new IllegalStateException("Failed to close saved mantle for activation " + entry.activationId + ".", failure);
-        }
-    }
-
-    private void awaitSavedMantleChange(SavedMantleEntry entry) throws IOException {
-        if (entry.failure != null) {
-            throw propagate(entry.failure, "Saved mantle for activation " + entry.activationId + " is unavailable.");
-        }
-        if (closed) {
-            throw new GenerationClosedException("Generation-history runtime router is closed.");
-        }
-        try {
-            inactive.await();
-        } catch (InterruptedException failure) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Interrupted while awaiting saved mantle for activation " + entry.activationId + ".", failure);
-        }
-    }
-
-    private RuntimeLease acquireRuntime(
-            GenerationActivation activation,
-            GenerationEpoch epoch
-    ) throws IOException {
-        RuntimeCacheEntry entry;
-        boolean loader = false;
-        stateLock.lock();
-        try {
-            while (true) {
-                awaitRetirementLocked(activation.activationId());
-                SavedMantleEntry saved = savedMantles.get(activation.activationId());
-                if (saved == null) {
-                    break;
-                }
-                awaitSavedMantleChange(saved);
-            }
-            entry = bindings.get(activation.activationId());
-            if (entry == null) {
-                entry = new RuntimeCacheEntry(activation.activationId());
-                entry.loading = true;
-                bindings.put(activation.activationId(), entry);
-                activeLoads++;
-                loader = true;
-            }
-            entry.leases++;
-            if (!entry.loading && entry.loadFailure == null && entry.binding != null) {
-                return new RuntimeLease(this, entry, entry.binding);
-            }
-        } finally {
-            stateLock.unlock();
-        }
-
-        if (loader) {
-            loadRuntime(entry, activation, epoch);
-        }
-        return awaitRuntime(entry, activation.activationId());
-    }
-
-    private void awaitRetirementLocked(long activationId) throws IOException {
-        while (true) {
-            if (closed) {
-                throw new GenerationClosedException("Generation-history runtime router is closed.");
-            }
-            RuntimeRetirement retirement = retiringBindings.get(activationId);
-            if (retirement == null) {
-                return;
-            }
-            if (retirement.failure != null) {
-                throw new IOException("Generation runtime for activation " + activationId
-                        + " could not retire safely.", retirement.failure);
-            }
-            try {
-                inactive.await();
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                throw new IOException("Interrupted while awaiting generation runtime retirement for activation "
-                        + activationId + ".", interrupted);
-            }
-        }
-    }
-
-    private void loadRuntime(
-            RuntimeCacheEntry entry,
-            GenerationActivation activation,
-            GenerationEpoch epoch
+    private static Map<Long, ObjectContinuationBundle> continuationBundles(
+            TectonicPlate<Matter> plate,
+            int regionX,
+            int regionZ
     ) {
-        IrisEngine.GenerationRuntimeBinding loaded = null;
-        Throwable failure = null;
-        try {
-            loaded = Objects.requireNonNull(
-                    runtimeFactory.load(engine, history, activation, epoch),
-                    "activation runtime binding"
-            );
-            requireBindingContract(activation, epoch, loaded);
-        } catch (Throwable loadFailure) {
-            failure = loadFailure;
-        }
-        if (failure != null && loaded != null) {
-            IrisEngine.GenerationRuntimeBinding rejected = loaded;
-            failure = CleanupFailures.run(failure, () -> engine.closeDetachedGenerationRuntime(rejected));
-        }
-
-        stateLock.lock();
-        try {
-            entry.binding = failure == null ? loaded : null;
-            entry.loadFailure = failure;
-            entry.loading = false;
-            activeLoads--;
-            if (failure != null && bindings.get(entry.activationId) == entry) {
-                bindings.remove(entry.activationId);
-            }
-            inactive.signalAll();
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private RuntimeLease awaitRuntime(RuntimeCacheEntry entry, long activationId) throws IOException {
-        IrisEngine.GenerationRuntimeBinding binding;
-        Throwable failure;
-        stateLock.lock();
-        try {
-            while (entry.loading) {
-                try {
-                    inactive.await();
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    entry.leases--;
-                    inactive.signalAll();
-                    throw new IOException("Interrupted while loading generation runtime for activation "
-                            + activationId + ".", interrupted);
-                }
-            }
-            failure = entry.loadFailure;
-            binding = entry.binding;
-            if (failure != null || binding == null) {
-                entry.leases--;
-                inactive.signalAll();
-            }
-        } finally {
-            stateLock.unlock();
-        }
-        if (failure != null || binding == null) {
-            throw propagate(failure == null
-                            ? new IllegalStateException("Generation runtime load returned no binding.")
-                            : failure,
-                    "Unable to load generation runtime for activation " + activationId + ".");
-        }
-        return new RuntimeLease(this, entry, binding);
-    }
-
-    private List<RuntimeRetirement> pinDefault(RuntimeCacheEntry nextDefault) {
-        stateLock.lock();
-        try {
-            for (RuntimeCacheEntry entry : bindings.values()) {
-                entry.defaultRuntime = entry == nextDefault;
-            }
-            return collectEvictionsLocked();
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private void releaseRuntime(RuntimeCacheEntry entry) {
-        List<RuntimeRetirement> retired;
-        stateLock.lock();
-        try {
-            if (entry.leases <= 0) {
-                throw new IllegalStateException("Generation runtime cache entry has no active lease.");
-            }
-            entry.leases--;
-            retired = collectEvictionsLocked();
-            inactive.signalAll();
-        } finally {
-            stateLock.unlock();
-        }
-        retireBindings(retired);
-    }
-
-    private List<RuntimeRetirement> collectEvictionsLocked() {
-        if (bindings.size() <= 1) {
-            return List.of();
-        }
-        ArrayList<RuntimeRetirement> retired = new ArrayList<>();
-        while (bindings.size() > 1) {
-            RuntimeCacheEntry candidate = null;
-            Iterator<Map.Entry<Long, RuntimeCacheEntry>> iterator = bindings.entrySet().iterator();
-            while (iterator.hasNext()) {
-                RuntimeCacheEntry entry = iterator.next().getValue();
-                if (entry.defaultRuntime || entry.loading || entry.leases > 0 || entry.binding == null) {
-                    continue;
-                }
-                candidate = entry;
-                iterator.remove();
-                break;
-            }
-            if (candidate == null) {
-                break;
-            }
-            retired.add(scheduleRetirementLocked(candidate));
-        }
-        return retired;
-    }
-
-    private RuntimeRetirement scheduleRetirementLocked(RuntimeCacheEntry entry) {
-        RuntimeRetirement retirement = new RuntimeRetirement(entry.activationId, entry.binding);
-        if (retiringBindings.putIfAbsent(entry.activationId, retirement) != null) {
-            throw new IllegalStateException("Generation runtime already retiring for activation "
-                    + entry.activationId + ".");
-        }
-        return retirement;
-    }
-
-    private void retireBindings(List<RuntimeRetirement> retired) {
-        Throwable failure = null;
-        for (RuntimeRetirement retirement : retired) {
-            Throwable retirementFailure = null;
-            try {
-                engine.closeDetachedGenerationRuntime(retirement.binding);
-            } catch (Throwable closeFailure) {
-                retirementFailure = closeFailure;
-                failure = CleanupFailures.append(failure, closeFailure);
-            } finally {
-                stateLock.lock();
-                try {
-                    retirement.failure = retirementFailure;
-                    if (retirementFailure == null) {
-                        retiringBindings.remove(retirement.activationId, retirement);
-                    }
-                    inactive.signalAll();
-                } finally {
-                    stateLock.unlock();
+        HashMap<Long, ObjectContinuationBundle> bundles = new HashMap<>();
+        for (int x = 0; x < 32; x++) {
+            for (int z = 0; z < 32; z++) {
+                ObjectContinuationBundle bundle = continuationBundle(plate.get(x, z));
+                if (bundle != null && !bundle.fragments().isEmpty()) {
+                    bundles.put(ChunkGenerationOwnership.packChunk((regionX << 5) + x, (regionZ << 5) + z), bundle);
                 }
             }
         }
-        if (failure != null) {
-            throw new IllegalStateException("Failed to retire cached generation runtimes.", failure);
-        }
-
+        return Map.copyOf(bundles);
     }
 
-    private void requireBindingContract(
-            GenerationActivation activation,
-            GenerationEpoch epoch,
-            IrisEngine.GenerationRuntimeBinding binding
-    ) throws IOException {
-        if (!epoch.kernelVersion().equals(binding.kernelVersion())) {
-            throw new IOException("Generation runtime for activation " + activation.activationId()
-                    + " uses kernel " + binding.kernelVersion() + " instead of " + epoch.kernelVersion() + ".");
-        }
-        GenerationKernelRegistry.RuntimeKernel runtimeKernel = binding.runtimeKernel();
-        if (runtimeKernel == null || !epoch.kernelVersion().equals(runtimeKernel.version())) {
-            throw new IOException("Generation runtime for activation " + activation.activationId()
-                    + " has no matching executable kernel for " + epoch.kernelVersion() + ".");
-        }
-        if (!epoch.kernelImplementationFingerprint().equals(runtimeKernel.implementationFingerprint())) {
-            throw new IOException("Generation runtime for activation " + activation.activationId()
-                    + " uses kernel implementation " + runtimeKernel.implementationFingerprint()
-                    + " instead of " + epoch.kernelImplementationFingerprint() + ".");
-        }
-        Path expectedMantle = history.paths().activationMantleRoot(activation.activationId());
-        if (!expectedMantle.equals(binding.mantleStorageDirectory())) {
-            throw new IOException("Generation runtime for activation " + activation.activationId()
-                    + " uses mantle " + binding.mantleStorageDirectory() + " instead of " + expectedMantle + ".");
-        }
-        TransitionGenerationPlan actualPlan = binding.transitionPlan();
-        if (activation.isInitial()) {
-            if (actualPlan != null) {
-                throw new IOException("Initial generation activation cannot use a transition plan.");
-            }
-            return;
-        }
-        TransitionGenerationPlan expectedPlan = history.transitionPlan(activation.activationId());
-        if (actualPlan == null || !expectedPlan.specification().equals(actualPlan.specification())) {
-            throw new IOException("Generation runtime transition plan does not match activation "
-                    + activation.activationId() + ".");
-        }
+    private static ObjectContinuationBundle continuationBundle(MantleChunk<Matter> chunk) {
+        Matter section = chunk == null ? null : chunk.get(0);
+        MatterSlice<ObjectContinuationBundle> slice = section == null ? null : section.getSlice(ObjectContinuationBundle.class);
+        return slice == null ? null : slice.get(0, 0, 0);
     }
 
     private GenerationEpoch requireEpoch(GenerationActivation activation) throws IOException {
@@ -1003,71 +519,6 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 "Generation activation " + activation.activationId() + " references missing epoch "
                         + activation.epochId() + "."
         ));
-    }
-
-    private void enterOperation() {
-        stateLock.lock();
-        try {
-            if (closed) {
-                throw new GenerationClosedException("Generation-history runtime router is closed.");
-            }
-            activeOperations++;
-            operationDepth.set(operationDepth.get() + 1);
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private void enterRouteOperation() {
-        stateLock.lock();
-        try {
-            if (closed) {
-                throw new GenerationClosedException("Generation-history runtime router is closed.");
-            }
-            activeOperations++;
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private void leaveOperation() {
-        stateLock.lock();
-        try {
-            int depth = operationDepth.get();
-            if (depth <= 0 || activeOperations <= 0) {
-                throw new IllegalStateException("No generation-history route is active.");
-            }
-            if (depth == 1) {
-                operationDepth.remove();
-            } else {
-                operationDepth.set(depth - 1);
-            }
-            activeOperations--;
-            if (activeOperations == 0) {
-                inactive.signalAll();
-            }
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private void leaveRouteOperation() {
-        stateLock.lock();
-        try {
-            if (activeOperations <= 0) {
-                throw new IllegalStateException("No generation-history route is active.");
-            }
-            activeOperations--;
-            if (activeOperations == 0) {
-                inactive.signalAll();
-            }
-        } finally {
-            stateLock.unlock();
-        }
-    }
-
-    private void enterRuntimeScope() {
-        operationDepth.set(operationDepth.get() + 1);
     }
 
     private RuntimeRoute installScopedRoute(RuntimeRoute route) {
@@ -1087,61 +538,9 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         }
     }
 
-    private void leaveRuntimeScope() {
-        int depth = operationDepth.get();
-        if (depth <= 0) {
-            throw new IllegalStateException("No generation-history runtime scope is active.");
-        }
-        if (depth == 1) {
-            operationDepth.remove();
-            return;
-        }
-        operationDepth.set(depth - 1);
-    }
-
-    private static IOException propagate(Throwable failure, String message) {
-        if (failure instanceof IOException ioFailure) {
-            return ioFailure;
-        }
-        if (failure instanceof RuntimeException runtimeFailure) {
-            throw runtimeFailure;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        return new IOException(message, failure);
-    }
-
-    private static void rethrowCloseFailure(Throwable failure) {
-        if (failure == null) {
-            return;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        throw new IllegalStateException("Failed to close the generation-history runtime router.", failure);
-    }
-
-    private static final class SavedMantleEntry {
-        private final long activationId;
-        private IrisData data;
-        private Mantle<Matter> mantle;
-        private Throwable failure;
-        private int leases;
-        private boolean loading;
-        private boolean retiring;
-
-        private SavedMantleEntry(long activationId) {
-            this.activationId = activationId;
-        }
-    }
-
-    private record SavedMantleAccess(Mantle<Matter> mantle, IrisData data, Runnable release) {
-    }
-
     private record SavedChunkResources(GenerationHistory.GenerationStage stage,
                                        GenerationTransitionGate.Participation participation,
-                                       SavedMantleAccess access) {
+                                       ActivationRuntimeCache.SavedMantleAccess access) {
     }
 
     public static final class SavedChunkMantle implements AutoCloseable {
@@ -1172,7 +571,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             }
             try {
                 GenerationTransitionGate.Participation participation = resources.participation().attach();
-                router.enterRuntimeScope();
+                router.activity.enterRuntimeScope();
                 return new Scope(this, participation);
             } catch (Throwable failure) {
                 releaseScope();
@@ -1191,7 +590,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             closed = true;
             Throwable failure = CleanupFailures.run(null, () -> resources.access().release().run());
             failure = CleanupFailures.run(failure, () -> resources.stage().close());
-            failure = CleanupFailures.run(failure, router::leaveRouteOperation);
+            failure = CleanupFailures.run(failure, router.activity::leaveRouteOperation);
             failure = CleanupFailures.run(failure, () -> resources.participation().close());
             if (failure != null) {
                 throw new IllegalStateException("Failed to close saved chunk mantle.", failure);
@@ -1226,7 +625,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 }
                 closed = true;
                 try {
-                    handle.router.leaveRuntimeScope();
+                    handle.router.activity.leaveRuntimeScope();
                 } finally {
                     try {
                         handle.releaseScope();
@@ -1238,169 +637,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         }
     }
 
-    private static final class RuntimeCacheEntry {
-        private final long activationId;
-        private IrisEngine.GenerationRuntimeBinding binding;
-        private Throwable loadFailure;
-        private int leases;
-        private boolean loading;
-        private boolean defaultRuntime;
-
-        private RuntimeCacheEntry(long activationId) {
-            this.activationId = activationId;
-        }
-    }
-
-    private static final class RuntimeRetirement {
-        private final long activationId;
-        private final IrisEngine.GenerationRuntimeBinding binding;
-        private Throwable failure;
-
-        private RuntimeRetirement(long activationId, IrisEngine.GenerationRuntimeBinding binding) {
-            this.activationId = activationId;
-            this.binding = binding;
-        }
-    }
-
-    private static final class RuntimeLease implements AutoCloseable {
-        private final GenerationHistoryRuntimeRouter router;
-        private final RuntimeCacheEntry entry;
-        private final IrisEngine.GenerationRuntimeBinding binding;
-        private boolean closed;
-
-        private RuntimeLease(
-                GenerationHistoryRuntimeRouter router,
-                RuntimeCacheEntry entry,
-                IrisEngine.GenerationRuntimeBinding binding
-        ) {
-            this.router = router;
-            this.entry = entry;
-            this.binding = binding;
-        }
-
-        private IrisEngine.GenerationRuntimeBinding binding() {
-            return binding;
-        }
-
-        @Override
-        public synchronized void close() {
-            if (closed) {
-                return;
-            }
-            closed = true;
-            router.releaseRuntime(entry);
-        }
-    }
-
-    interface ActivationRuntimeFactory {
-        void validateBase(
-                IrisEngine engine,
-                GenerationHistory history,
-                GenerationActivation activation,
-                GenerationEpoch epoch,
-                IrisEngine.GenerationRuntimeBinding binding
-        ) throws IOException;
-
-        IrisEngine.GenerationRuntimeBinding load(
-                IrisEngine engine,
-                GenerationHistory history,
-                GenerationActivation activation,
-                GenerationEpoch epoch
-        ) throws IOException;
-    }
-
-    private static final class DefaultActivationRuntimeFactory implements ActivationRuntimeFactory {
-        @Override
-        public void validateBase(
-                IrisEngine engine,
-                GenerationHistory history,
-                GenerationActivation activation,
-                GenerationEpoch epoch,
-                IrisEngine.GenerationRuntimeBinding binding
-        ) throws IOException {
-            requireWorldSeed(epoch, binding.target().getWorld().getRawWorldSeed());
-            Path expectedPack = history.packRoot(activation.activationId());
-            Path actualPack = binding.target().getData().getDataFolder().toPath().toAbsolutePath().normalize();
-            if (!expectedPack.equals(actualPack)) {
-                throw new IOException("Base Iris runtime does not use active activation "
-                        + activation.activationId() + " pack " + expectedPack + ".");
-            }
-            binding.target().getData().bindGenerationRegistryContract(epoch.registryContract());
-            requireDimensionContract(binding.target().getDimension(), epoch, actualPack);
-        }
-
-        @Override
-        public IrisEngine.GenerationRuntimeBinding load(
-                IrisEngine engine,
-                GenerationHistory history,
-                GenerationActivation activation,
-                GenerationEpoch epoch
-        ) throws IOException {
-            requireWorldSeed(epoch, engine.getWorld().getRawWorldSeed());
-            Path packRoot = history.packRoot(activation.activationId());
-            IrisData data = IrisData.openRuntime(packRoot.toFile());
-            try {
-                data.bindGenerationRegistryContract(epoch.registryContract());
-                IrisDimension dimension = data.getDimensionLoader().load(epoch.dimensionContract().dimensionKey());
-                if (dimension == null) {
-                    throw new IOException("Immutable generation pack does not contain dimension '"
-                            + epoch.dimensionContract().dimensionKey() + "': " + packRoot);
-                }
-                requireDimensionContract(dimension, epoch, packRoot);
-                TransitionGenerationPlan plan = activation.isInitial()
-                        ? null
-                        : history.transitionPlan(activation.activationId());
-                EngineTarget target = new EngineTarget(engine.getWorld(), dimension, data);
-                return engine.buildDetachedGenerationRuntime(
-                        target,
-                        history.paths().activationMantleRoot(activation.activationId()),
-                        epoch.kernelVersion(),
-                        plan
-                );
-            } catch (Throwable failure) {
-                if (!data.isClosed()) {
-                    data.unregisterEngine(engine);
-                    data.close();
-                }
-                throw propagate(failure, "Unable to build generation runtime for activation "
-                        + activation.activationId() + ".");
-            }
-        }
-
-        private static void requireWorldSeed(GenerationEpoch epoch, long actualSeed) throws IOException {
-            if (epoch.worldSeed() != actualSeed) {
-                throw new IOException("Generation activation epoch requires world seed "
-                        + epoch.worldSeed() + " but the Iris engine uses " + actualSeed + ".");
-            }
-        }
-
-        private static void requireDimensionContract(
-                IrisDimension dimension,
-                GenerationEpoch epoch,
-                Path packRoot
-        ) throws IOException {
-            GenerationEpoch.DimensionContract recorded = epoch.dimensionContract();
-            GenerationEpoch.DimensionContract loaded;
-            try {
-                loaded = GenerationEpochContractFactory.createForEpoch(
-                        dimension,
-                        recorded.dimensionTypeKey(),
-                        epoch
-                );
-            } catch (RuntimeException failure) {
-                throw new IOException("Unable to validate immutable generation dimension at " + packRoot + ".", failure);
-            }
-            if (!recorded.equals(loaded)) {
-                throw new IOException("Immutable generation pack no longer matches its dimension contract: "
-                        + packRoot);
-            }
-        }
-    }
-
     public static final class RuntimeRoute implements NativeGenerationRoute {
         private final GenerationHistoryRuntimeRouter router;
         private final GenerationHistory.GenerationStage stage;
-        private final RuntimeLease lease;
+        private final ActivationRuntimeCache.RuntimeLease lease;
         private final IrisEngine.GenerationRuntimeBinding binding;
         private final RuntimeOwnership ownership;
         private final GenerationTransitionGate.Participation participation;
@@ -1412,7 +652,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         private RuntimeRoute(
                 GenerationHistoryRuntimeRouter router,
                 GenerationHistory.GenerationStage stage,
-                RuntimeLease lease,
+                ActivationRuntimeCache.RuntimeLease lease,
                 GenerationTransitionGate.Participation participation
         ) {
             this.router = router;
@@ -1486,7 +726,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 }
                 activeScopes++;
             }
-            router.enterRuntimeScope();
+            router.activity.enterRuntimeScope();
             RuntimeRoute previousRoute = router.installScopedRoute(this);
             GenerationTransitionGate.Participation scopedParticipation = participation.attach();
             try {
@@ -1495,7 +735,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             } catch (Throwable failure) {
                 scopedParticipation.close();
                 CleanupFailures.run(failure, () -> router.restoreScopedRoute(this, previousRoute));
-                CleanupFailures.run(failure, router::leaveRuntimeScope);
+                CleanupFailures.run(failure, router.activity::leaveRuntimeScope);
                 CleanupFailures.run(failure, this::releaseRuntimeScope);
                 throw failure;
             }
@@ -1512,7 +752,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             closed = true;
             Throwable failure = CleanupFailures.run(null, stage::close);
             failure = CleanupFailures.run(failure, lease::close);
-            failure = CleanupFailures.run(failure, router::leaveRouteOperation);
+            failure = CleanupFailures.run(failure, router.activity::leaveRouteOperation);
             participation.close();
             if (failure instanceof RuntimeException runtimeFailure) {
                 throw runtimeFailure;
@@ -1565,7 +805,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 closed = true;
                 Throwable failure = CleanupFailures.run(null, runtimeScope::close);
                 failure = CleanupFailures.run(failure, () -> route.router.restoreScopedRoute(route, previousRoute));
-                failure = CleanupFailures.run(failure, route.router::leaveRuntimeScope);
+                failure = CleanupFailures.run(failure, route.router.activity::leaveRuntimeScope);
                 failure = CleanupFailures.run(failure, route::releaseRuntimeScope);
                 participation.close();
                 if (failure instanceof RuntimeException runtimeFailure) {

@@ -59,7 +59,7 @@ public class ExternalBlockSchemaTest {
         when(blocks.getPossibleKeys()).thenReturn(new String[0]);
         when(data.getBlockLoader()).thenReturn(blocks);
 
-        JSONObject schema = new SchemaBuilder(IrisBlockData.class, data).construct();
+        JSONObject schema = new SchemaBuilder(IrisBlockData.class, data, IrisPlatforms.live()).construct();
         JSONObject branch = schema.getJSONArray("allOf").getJSONObject(0)
                 .getJSONArray("anyOf").getJSONObject(0);
         String enumReference = branch.getJSONObject("if").getJSONObject("properties")

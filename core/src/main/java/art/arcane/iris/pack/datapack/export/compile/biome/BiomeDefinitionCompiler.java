@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile.biome;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.biome.IrisVanillaBiomeTags;
 import art.arcane.iris.pack.datapack.DataVersion;
@@ -12,7 +13,6 @@ import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.VanillaDataSource;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -50,11 +50,11 @@ public final class BiomeDefinitionCompiler {
         this.vanilla = Objects.requireNonNull(vanilla);
     }
 
-    public static BiomeDefinitionCompiler forTarget(DataVersion target) {
-        if (!IrisPlatforms.isBound()) {
+    public static BiomeDefinitionCompiler forTarget(DataVersion target, PlatformSource platforms) {
+        if (!platforms.isBound()) {
             return new BiomeDefinitionCompiler(Optional.empty());
         }
-        IrisPlatform platform = IrisPlatforms.get();
+        IrisPlatform platform = platforms.get();
         boolean running = DataVersion.forMinecraftVersion(platform.minecraftVersion()) == target;
         return new BiomeDefinitionCompiler(running ? Optional.ofNullable(platform.vanillaData()) : Optional.empty());
     }

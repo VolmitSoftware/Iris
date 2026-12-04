@@ -65,6 +65,7 @@ public class IrisObjectRotation {
     private static volatile StateRotator PLATFORM_ROTATOR = null;
     private static final Object ROTATED_AWAY = new Object();
     private static final int SPIN_STEPS = 5;
+    private static final int HEX_FACE_RADIUS = 2;
 
     public interface StateRotator {
         NativeBlockState rotate(IrisObjectRotation rotation, NativeBlockState state, int spinx, int spiny, int spinz);
@@ -233,36 +234,57 @@ public class IrisObjectRotation {
     }
 
     public BlockFace getHexFace(IrisBlockVector v) {
-        int x = v.getBlockX();
+        BlockFace horizontal = hexFace(v.getBlockX(), v.getBlockZ());
+        if (horizontal != null) {
+            return horizontal;
+        }
         int y = v.getBlockY();
-        int z = v.getBlockZ();
-
-        if (x == 0 && z == -1) return BlockFace.NORTH;
-        if (x == 1 && z == -2) return BlockFace.NORTH_NORTH_EAST;
-        if (x == 1 && z == -1) return BlockFace.NORTH_EAST;
-        if (x == 2 && z == -1) return BlockFace.EAST_NORTH_EAST;
-        if (x == 1 && z == 0) return BlockFace.EAST;
-        if (x == 2 && z == 1) return BlockFace.EAST_SOUTH_EAST;
-        if (x == 1 && z == 1) return BlockFace.SOUTH_EAST;
-        if (x == 1 && z == 2) return BlockFace.SOUTH_SOUTH_EAST;
-        if (x == 0 && z == 1) return BlockFace.SOUTH;
-        if (x == -1 && z == 2) return BlockFace.SOUTH_SOUTH_WEST;
-        if (x == -1 && z == 1) return BlockFace.SOUTH_WEST;
-        if (x == -2 && z == 1) return BlockFace.WEST_SOUTH_WEST;
-        if (x == -1 && z == 0) return BlockFace.WEST;
-        if (x == -2 && z == -1) return BlockFace.WEST_NORTH_WEST;
-        if (x == -1 && z == -1) return BlockFace.NORTH_WEST;
-        if (x == -1 && z == -2) return BlockFace.NORTH_NORTH_WEST;
-
         if (y > 0) {
             return BlockFace.UP;
         }
-
         if (y < 0) {
             return BlockFace.DOWN;
         }
-
         return BlockFace.SOUTH;
+    }
+
+    private static BlockFace hexFace(int x, int z) {
+        if (x < -HEX_FACE_RADIUS || x > HEX_FACE_RADIUS || z < -HEX_FACE_RADIUS || z > HEX_FACE_RADIUS) {
+            return null;
+        }
+        return HexFaces.TABLE[x + HEX_FACE_RADIUS][z + HEX_FACE_RADIUS];
+    }
+
+    /** Holds the table apart so loading the rotation never loads Bukkit's BlockFace on platforms without it. */
+    private static final class HexFaces {
+        static final BlockFace[][] TABLE = hexFaceTable();
+    }
+
+    /** The sixteen compass faces by their horizontal unit offset, indexed [x + radius][z + radius]. */
+    private static BlockFace[][] hexFaceTable() {
+        int size = HEX_FACE_RADIUS * 2 + 1;
+        BlockFace[][] faces = new BlockFace[size][size];
+        putHexFace(faces, 0, -1, BlockFace.NORTH);
+        putHexFace(faces, 1, -2, BlockFace.NORTH_NORTH_EAST);
+        putHexFace(faces, 1, -1, BlockFace.NORTH_EAST);
+        putHexFace(faces, 2, -1, BlockFace.EAST_NORTH_EAST);
+        putHexFace(faces, 1, 0, BlockFace.EAST);
+        putHexFace(faces, 2, 1, BlockFace.EAST_SOUTH_EAST);
+        putHexFace(faces, 1, 1, BlockFace.SOUTH_EAST);
+        putHexFace(faces, 1, 2, BlockFace.SOUTH_SOUTH_EAST);
+        putHexFace(faces, 0, 1, BlockFace.SOUTH);
+        putHexFace(faces, -1, 2, BlockFace.SOUTH_SOUTH_WEST);
+        putHexFace(faces, -1, 1, BlockFace.SOUTH_WEST);
+        putHexFace(faces, -2, 1, BlockFace.WEST_SOUTH_WEST);
+        putHexFace(faces, -1, 0, BlockFace.WEST);
+        putHexFace(faces, -2, -1, BlockFace.WEST_NORTH_WEST);
+        putHexFace(faces, -1, -1, BlockFace.NORTH_WEST);
+        putHexFace(faces, -1, -2, BlockFace.NORTH_NORTH_WEST);
+        return faces;
+    }
+
+    private static void putHexFace(BlockFace[][] faces, int x, int z, BlockFace face) {
+        faces[x + HEX_FACE_RADIUS][z + HEX_FACE_RADIUS] = face;
     }
 
     public BlockFace faceForAxis(Axis axis) {

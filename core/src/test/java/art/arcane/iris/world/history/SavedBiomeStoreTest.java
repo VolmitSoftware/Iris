@@ -11,8 +11,10 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -28,6 +30,9 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class SavedBiomeStoreTest {
+    private static final String PINNED_REGION_SHA256 =
+            "6e9bc728966cdb50cc6b5fdad35a560ba569221399230566fa1eddd8ff828595";
+
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -57,6 +62,18 @@ public class SavedBiomeStoreTest {
         assertEquals("region/1", loaded.surfaceAt(0, 1).regionKey());
         assertThrows(IndexOutOfBoundsException.class, () -> loaded.biomeAt(0, -65, 0));
         assertThrows(IndexOutOfBoundsException.class, () -> loaded.biomeAt(0, 320, 0));
+    }
+
+    @Test
+    public void regionFileBytesStayStable() throws Exception {
+        Path root = temporaryFolder.newFolder().toPath();
+        SavedBiomeStore writer = SavedBiomeStore.open(root);
+        assertTrue(writer.claimAndPersist(chunk(-33, 31, 8L)));
+        assertTrue(writer.claimAndPersist(chunk(-34, 30, 9L)));
+        writer.sync();
+        byte[] region = Files.readAllBytes(root.resolve("iris/generation/biomes/r.-2.0.ibio"));
+        assertEquals(PINNED_REGION_SHA256,
+                HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(region)));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -24,7 +25,7 @@ public class IrisWorldBoundarySchemaTest {
 
     @Test
     public void schemaExposesNativeBoundaryLimits() {
-        JSONObject schema = new SchemaBuilder(IrisWorldBoundary.class, null).construct();
+        JSONObject schema = new SchemaBuilder(IrisWorldBoundary.class, null, IrisPlatforms.live()).construct();
         JSONObject definitions = schema.getJSONObject("definitions");
         JSONObject properties = schema.getJSONObject("properties");
         JSONObject centerReference = properties.getJSONObject("center");

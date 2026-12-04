@@ -61,7 +61,7 @@ public class IrisRiverSchemaTest {
 
     @Test
     public void hydrologySchemaExposesTiersPondsUndergroundAndFluids() {
-        JSONObject schema = new SchemaBuilder(IrisHydrology.class, schemaData()).construct();
+        JSONObject schema = new SchemaBuilder(IrisHydrology.class, schemaData(), IrisPlatforms.live()).construct();
         JSONObject definitions = schema.getJSONObject("definitions");
         JSONObject properties = schema.getJSONObject("properties");
         JSONObject tier = referencedProperties(definitions, properties.getJSONObject("tiers").getJSONObject("items"));
@@ -99,7 +99,7 @@ public class IrisRiverSchemaTest {
 
     @Test
     public void hydrologyPolicySchemaKeepsEveryOverlayOptionalAndTyped() {
-        JSONObject schema = new SchemaBuilder(IrisHydrologyPolicy.class, schemaData()).construct();
+        JSONObject schema = new SchemaBuilder(IrisHydrologyPolicy.class, schemaData(), IrisPlatforms.live()).construct();
         JSONObject definitions = schema.getJSONObject("definitions");
         JSONObject properties = schema.getJSONObject("properties");
 

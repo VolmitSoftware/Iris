@@ -90,8 +90,8 @@ public class ModdedUndergroundSpawnOwnershipTest {
              MockedStatic<ModdedEntitySpawner> entities = mockStatic(ModdedEntitySpawner.class)) {
             queries.when(() -> NativeSpawnQueries.surfaceHeight(eq(world), anyInt(), anyInt(), eq(true))).thenReturn(64);
             queries.when(() -> NativeSpawnQueries.solid(stone)).thenReturn(true);
-            IrisPosition first = ModdedWorldManager.findUndergroundCandidate(world, 2, -1, new RNG(88771L), IrisSurface.LAND);
-            IrisPosition second = ModdedWorldManager.findUndergroundCandidate(world, 2, -1, new RNG(88771L), IrisSurface.LAND);
+            IrisPosition first = ModdedSpawnPlacement.findUndergroundCandidate(world, 2, -1, new RNG(88771L), IrisSurface.LAND);
+            IrisPosition second = ModdedSpawnPlacement.findUndergroundCandidate(world, 2, -1, new RNG(88771L), IrisSurface.LAND);
             assertNotNull(first);
             assertEquals(first, second);
             assertEquals(-20, first.getY());

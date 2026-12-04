@@ -83,7 +83,7 @@ final class JigsawStudioVariantMenu {
                                 : LegacyChatColor.YELLOW + "Terminal Piece: No");
                 terminal.addLore(LegacyChatColor.GRAY + "Terminal pieces consume a connector without expanding.");
                 terminal.addLore(LegacyChatColor.YELLOW + "Left-click to toggle");
-                terminal.onLeftClick(clicked -> controller.updateVariantRules(
+                terminal.onLeftClick(clicked -> controller.edits.updateVariantRules(
                         window.getViewer(),
                         state.requestId(),
                         workcell.stableId(),
@@ -154,9 +154,9 @@ final class JigsawStudioVariantMenu {
         } else {
             element.addLore(LegacyChatColor.GREEN + "Left-click: +1");
             element.addLore(LegacyChatColor.GREEN + "Shift-left: +" + field.shiftStep());
-            element.onLeftClick(clicked -> controller.adjustVariantRule(
+            element.onLeftClick(clicked -> controller.edits.adjustVariantRule(
                     window.getViewer(), state.requestId(), workcell, variant, field, 1));
-            element.onShiftLeftClick(clicked -> controller.adjustVariantRule(
+            element.onShiftLeftClick(clicked -> controller.edits.adjustVariantRule(
                     window.getViewer(), state.requestId(), workcell, variant, field, field.shiftStep()));
         }
         element.addLore(unlimitedMaximum
@@ -165,9 +165,9 @@ final class JigsawStudioVariantMenu {
         element.addLore(unlimitedMaximum
                 ? LegacyChatColor.YELLOW + "Shift-right: set 497"
                 : LegacyChatColor.YELLOW + "Shift-right: -" + field.shiftStep());
-        element.onRightClick(clicked -> controller.adjustVariantRule(
+        element.onRightClick(clicked -> controller.edits.adjustVariantRule(
                 window.getViewer(), state.requestId(), workcell, variant, field, -1));
-        element.onShiftRightClick(clicked -> controller.adjustVariantRule(
+        element.onShiftRightClick(clicked -> controller.edits.adjustVariantRule(
                 window.getViewer(), state.requestId(), workcell, variant, field, -field.shiftStep()));
         return element;
     }
@@ -205,7 +205,7 @@ final class JigsawStudioVariantMenu {
                     : LegacyChatColor.GRAY + "This variant does not belong to the theme.");
             element.addLore(LegacyChatColor.GRAY + "Only variants in the selected family are eligible.");
             element.addLore(LegacyChatColor.YELLOW + "Left-click to toggle membership");
-            element.onLeftClick(clicked -> controller.toggleVariantTheme(
+            element.onLeftClick(clicked -> controller.edits.toggleVariantTheme(
                     window.getViewer(), state.requestId(), workcell, variant, themeSet.key()));
             window.setElement(position, row, element);
         }

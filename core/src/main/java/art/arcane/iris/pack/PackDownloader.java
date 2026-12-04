@@ -43,7 +43,6 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -57,9 +56,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-import java.util.zip.ZipFile;
 
 public final class PackDownloader {
     private static final String DEFAULT_OVERWORLD_PACK = "overworld";
@@ -757,85 +753,7 @@ public final class PackDownloader {
 
     static void unpackArchive(Path archive, Path destination, ArchiveLimits limits,
                               DownloadCancellation cancellation) throws IOException {
-        Path source = Objects.requireNonNull(archive, "archive").toAbsolutePath().normalize();
-        Path root = Objects.requireNonNull(destination, "destination").toAbsolutePath().normalize();
-        ArchiveLimits safety = Objects.requireNonNull(limits, "limits");
-        checkpoint(cancellation);
-        if (Files.isSymbolicLink(source) || !Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Pack archive is missing or unsafe: " + source);
-        }
-        if (Files.size(source) > safety.maxArchiveBytes()) {
-            throw new IOException("Pack archive exceeds the compressed size limit.");
-        }
-        try (ZipFile directory = new ZipFile(source.toFile())) {
-            if (directory.size() > safety.maxEntries()) {
-                throw new IOException("Pack archive contains too many entries.");
-            }
-        }
-        if (Files.exists(root, LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Pack extraction target is not a directory: " + root);
-        }
-        Files.createDirectories(root);
-        if (Files.isSymbolicLink(root)) {
-            throw new IOException("Pack extraction target is unsafe: " + root);
-        }
-
-        int entryCount = 0;
-        long expandedBytes = 0L;
-        Set<String> paths = new HashSet<>();
-        try (InputStream input = Files.newInputStream(source); ZipInputStream zip = new ZipInputStream(input)) {
-            ZipEntry entry;
-            while ((entry = zip.getNextEntry()) != null) {
-                checkpoint(cancellation);
-                entryCount++;
-                if (entryCount > safety.maxEntries()) {
-                    throw new IOException("Pack archive contains too many entries.");
-                }
-                String normalizedName = normalizeArchiveEntry(entry.getName());
-                String collisionKey = normalizedName.toLowerCase(Locale.ROOT);
-                if (!paths.add(collisionKey)) {
-                    throw new IOException("Pack archive contains a duplicate path: " + normalizedName);
-                }
-                Path output = root.resolve(normalizedName).normalize();
-                if (!output.startsWith(root)) {
-                    throw new IOException("Pack archive entry escapes extraction: " + entry.getName());
-                }
-                if (entry.isDirectory()) {
-                    Files.createDirectories(output);
-                    zip.closeEntry();
-                    continue;
-                }
-                long declaredSize = entry.getSize();
-                if (declaredSize > safety.maxEntryBytes()) {
-                    throw new IOException("Pack archive entry exceeds the file size limit: " + normalizedName);
-                }
-                Files.createDirectories(output.getParent());
-                long entryBytes = 0L;
-                try (OutputStream file = Files.newOutputStream(output, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-                    byte[] buffer = new byte[8192];
-                    int read;
-                    while ((read = zip.read(buffer)) != -1) {
-                        checkpoint(cancellation);
-                        if (read == 0) {
-                            continue;
-                        }
-                        entryBytes += read;
-                        expandedBytes += read;
-                        if (entryBytes > safety.maxEntryBytes()) {
-                            throw new IOException("Pack archive entry exceeds the file size limit: " + normalizedName);
-                        }
-                        if (expandedBytes > safety.maxExpandedBytes()) {
-                            throw new IOException("Pack archive expands beyond the safety limit.");
-                        }
-                        file.write(buffer, 0, read);
-                    }
-                }
-                zip.closeEntry();
-            }
-        }
-        if (entryCount == 0) {
-            throw new IOException("Pack archive is empty.");
-        }
+        PackArchiveUnpacker.unpack(archive, destination, limits, cancellation);
     }
 
     private static void copyDirectory(Path source, Path destination,
@@ -878,27 +796,10 @@ public final class PackDownloader {
         });
     }
 
-    private static void checkpoint(DownloadCancellation cancellation) throws PackDownloadCancelledException {
+    static void checkpoint(DownloadCancellation cancellation) throws PackDownloadCancelledException {
         if (cancellation != null) {
             cancellation.checkpoint();
         }
-    }
-
-    private static String normalizeArchiveEntry(String rawName) throws IOException {
-        if (rawName == null || rawName.isBlank() || rawName.indexOf('\0') >= 0
-                || rawName.startsWith("/") || rawName.startsWith("\\")) {
-            throw new IOException("Pack archive contains an invalid path.");
-        }
-        String slashNormalized = rawName.replace('\\', '/');
-        if (slashNormalized.matches("^[A-Za-z]:.*")) {
-            throw new IOException("Pack archive contains an unsafe path: " + rawName);
-        }
-        Path normalized = Path.of(slashNormalized).normalize();
-        String result = normalized.toString().replace('\\', '/');
-        if (normalized.isAbsolute() || normalized.startsWith("..") || result.isBlank() || ".".equals(result)) {
-            throw new IOException("Pack archive contains an unsafe path: " + rawName);
-        }
-        return result;
     }
 
     private static void deleteDirectory(File directory) {

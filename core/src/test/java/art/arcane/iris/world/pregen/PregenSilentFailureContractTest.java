@@ -35,8 +35,8 @@ public class PregenSilentFailureContractTest {
         String cleanup = method(read("art/arcane/iris/world/pregen/AsyncPregenMethod.java"),
                 "private void cleanupMantleChunksCoveredBy(");
 
-        assertTrue(cleanup, cleanup.contains("IrisLogging.reportError("));
-        assertTrue(cleanup, cleanup.contains("catch (Throwable e)"));
+        assertTrue(cleanup, cleanup.contains("TaskBoundary.run("));
+        assertTrue(cleanup, cleanup.contains("tectonic plates for that chunk stay resident"));
     }
 
     @Test
@@ -45,7 +45,7 @@ public class PregenSilentFailureContractTest {
                 "private void unloadChunkSafely(");
 
         assertTrue(unload, unload.contains("removePluginChunkTicket"));
-        assertEquals(unload, 2, countOccurrences(unload, "IrisLogging.reportError("));
+        assertEquals(unload, 2, countOccurrences(unload, "TaskBoundary.run("));
     }
 
     @Test

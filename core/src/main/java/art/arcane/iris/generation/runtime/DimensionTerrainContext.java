@@ -654,7 +654,7 @@ public final class DimensionTerrainContext implements DataProvider {
         if (column == null || sourceY >= column.topY() || column.surfaceY(sourceY) != sourceY) {
             return slopeStream.getDouble(x, z);
         }
-        return IrisComplex.calculateNaturalSlope(sourceY,
+        return TerrainSlopes.threeBlockSlope(sourceY,
                 nearbySurfaceHeight(x + 3, sourceY, z), nearbySurfaceHeight(x, sourceY, z + 3));
     }
 

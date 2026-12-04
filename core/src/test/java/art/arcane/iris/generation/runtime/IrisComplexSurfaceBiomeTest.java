@@ -283,7 +283,7 @@ public class IrisComplexSurfaceBiomeTest {
 
     @Test
     public void naturalSlopeMatchesTheRangeThreeStreamFormula() {
-        assertEquals(5D, IrisComplex.calculateNaturalSlope(10D, 13D, 14D), 0D);
+        assertEquals(5D, TerrainSlopes.threeBlockSlope(10D, 13D, 14D), 0D);
     }
 
     @Test

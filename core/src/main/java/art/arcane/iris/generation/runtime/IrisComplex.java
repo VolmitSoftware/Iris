@@ -168,6 +168,9 @@ public final class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private final transient SurfaceBiomes surfaceBiomes;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient TerrainSlopes.Surfaces terrainSurfaces = new ColumnSurfaces();
 
     public IrisComplex(Engine engine) {
         this(engine, false, null, false);
@@ -419,18 +422,7 @@ public final class IrisComplex implements DataProvider {
     }
 
     public double terrainSurfaceSlope(int x, int surfaceY, int z) {
-        Terrain3DColumn column = terrainColumn(x, z);
-        if (column == null || surfaceY >= column.topY() || column.surfaceY(surfaceY) != surfaceY) {
-            return getSlopeStream().getDouble(x, z);
-        }
-        return calculateNaturalSlope(surfaceY,
-                nearbyTerrainSurfaceHeight(x + 3, surfaceY, z),
-                nearbyTerrainSurfaceHeight(x, surfaceY, z + 3));
-    }
-
-    private double nearbyTerrainSurfaceHeight(int x, int surfaceY, int z) {
-        Terrain3DColumn column = terrainColumn(x, z);
-        return column == null ? getHeightStream().getDouble(x, z) : column.nearestSurfaceY(surfaceY);
+        return TerrainSlopes.terrain3DSurfaceSlope(terrainSurfaces, x, surfaceY, z);
     }
 
     public void sampleHydrologyHeights(int[] xs, int[] zs, int from, int to, boolean baseOnly, double[] heights) {
@@ -548,12 +540,6 @@ public final class IrisComplex implements DataProvider {
 
     public long[] bakeCensus() {
         return bakeCache.census();
-    }
-
-    static double calculateNaturalSlope(double naturalHeight, double easternHeight, double southernHeight) {
-        double deltaX = easternHeight - naturalHeight;
-        double deltaZ = southernHeight - naturalHeight;
-        return Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
     }
 
     /** The biome list the given region picks this spot's base biome from. */
@@ -929,6 +915,24 @@ public final class IrisComplex implements DataProvider {
         @Override
         public IrisBiome focusedBiome(double x, double z) {
             return focus.biomeAt(x, z);
+        }
+    }
+
+    /** The columns a 3D surface slope reads: transformed where a transform runs, with the height map behind them. */
+    private final class ColumnSurfaces implements TerrainSlopes.Surfaces {
+        @Override
+        public Terrain3DColumn column(int x, int z) {
+            return terrainColumn(x, z);
+        }
+
+        @Override
+        public double height(int x, int z) {
+            return getHeightStream().getDouble(x, z);
+        }
+
+        @Override
+        public double slope(int x, int z) {
+            return getSlopeStream().getDouble(x, z);
         }
     }
 

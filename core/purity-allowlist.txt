@@ -36,7 +36,6 @@ art/arcane/iris/pack/validation/IrisCompat.java
 art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter.java
 art/arcane/iris/pack/validation/IrisCompatabilityItemFilter.java
 art/arcane/iris/pack/value/IrisDirection.java
-art/arcane/iris/platform/bootstrap/Bindings.java
 art/arcane/iris/platform/bootstrap/SlimJar.java
 art/arcane/iris/platform/bukkit/BoardSVC.java
 art/arcane/iris/platform/bukkit/BukkitBiome.java
@@ -81,8 +80,6 @@ art/arcane/iris/structure/object/IrisObjectPlacement.java
 art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/studio/PackDownloadProgressReporter.java
 art/arcane/iris/studio/StudioSVC.java
-art/arcane/iris/studio/edit/BlockSignal.java
-art/arcane/iris/studio/edit/DustRevealer.java
 art/arcane/iris/studio/generation/JigsawStudioGenerator.java
 art/arcane/iris/studio/jigsaw/JigsawStudioConnectorTool.java
 art/arcane/iris/studio/jigsaw/JigsawStudioFloorPainter.java
@@ -131,7 +128,6 @@ art/arcane/iris/world/IrisWorldCreator.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/IrisWorlds.java
 art/arcane/iris/world/WorldCreatorCompat.java
-art/arcane/iris/world/WorldRemovalPathPolicy.java
 art/arcane/iris/world/entity/EntityRiseSVC.java
 art/arcane/iris/world/entity/IrisAttributeModifier.java
 art/arcane/iris/world/entity/IrisEffect.java
@@ -146,7 +142,6 @@ art/arcane/iris/world/event/IrisLootEvent.java
 art/arcane/iris/world/lifecycle/BukkitPublicBackend.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java
 art/arcane/iris/world/lifecycle/CapabilitySnapshot.java
-art/arcane/iris/world/lifecycle/PaperLibBootstrap.java
 art/arcane/iris/world/lifecycle/PaperLikeRuntimeBackend.java
 art/arcane/iris/world/lifecycle/WorldLifecycleBackend.java
 art/arcane/iris/world/lifecycle/WorldLifecycleRequest.java

@@ -62,8 +62,6 @@ public class BukkitFreePackageGateTest {
             "installs into the Bukkit server's world folder and server configuration";
     private static final String BUKKIT_STRUCTURE_IMPORT =
             "captures structures through the Bukkit structure and world API";
-    private static final String RELOCATED_LIBRARY_USER =
-            "Bukkit-only, but calls a library that only core's shaded jar relocates; plugin classes are not relocated";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("art/arcane/iris/command/DirectorExecutor", BUKKIT_SENDER),
@@ -101,7 +99,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityItemFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/value/IrisDirection", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/platform/bootstrap/Bindings", RELOCATED_LIBRARY_USER),
             Map.entry("art/arcane/iris/platform/bootstrap/SlimJar", "loads runtime libraries through the hosting Bukkit plugin"),
             Map.entry("art/arcane/iris/platform/reflect/KeyedType", "resolves pack keys against Bukkit Keyed registries"),
             Map.entry("art/arcane/iris/structure/BulkStructureImporter", BUKKIT_STRUCTURE_IMPORT),

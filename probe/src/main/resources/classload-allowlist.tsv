@@ -18,7 +18,6 @@ art.arcane.iris.integration.MultiverseCoreLink	BUKKIT_API	org.bukkit.generator.W
 art.arcane.iris.localization.LegacyChatColor$DyeMaps	BUKKIT_API	org.bukkit.DyeColor
 art.arcane.iris.pack.datapack.ServerConfigurator	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.pack.value.IrisDirection$11	BUKKIT_API	org.bukkit.block.BlockFace
-art.arcane.iris.platform.bootstrap.Bindings	BUKKIT_API	org.bukkit.plugin.Plugin
 art.arcane.iris.platform.bootstrap.ServerProperties	BUKKIT_API	org.bukkit.configuration.InvalidConfigurationException
 art.arcane.iris.platform.bootstrap.SlimJar	BUKKIT_API	org.bukkit.plugin.Plugin
 art.arcane.iris.platform.bukkit.BoardSVC	BUKKIT_API	org.bukkit.event.Listener
@@ -41,9 +40,6 @@ art.arcane.iris.structure.object.IrisObjectRotation$1	BUKKIT_API	org.bukkit.bloc
 art.arcane.iris.structure.object.IrisObjectRotation$Faces	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.studio.PackDownloadProgressReporter	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.StudioSVC	BUKKIT_API	org.bukkit.event.Listener
-art.arcane.iris.studio.edit.BlockSignal	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.studio.edit.BlockSignal$1	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.studio.edit.DustRevealer	ADVENTURE_API	net.kyori.adventure.text.format.TextColor
 art.arcane.iris.studio.generation.ObjectStudioGenerator	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	BUKKIT_API	org.bukkit.entity.Entity
@@ -82,8 +78,6 @@ art.arcane.iris.world.event.IrisLootEvent	BUKKIT_API	org.bukkit.event.Event
 art.arcane.iris.world.event.IrisLootEvent$1	BUKKIT_API	org.bukkit.loot.LootTable
 art.arcane.iris.world.event.IrisLootEvent$2	BUKKIT_API	org.bukkit.inventory.InventoryHolder
 art.arcane.iris.world.lifecycle.BukkitWorldConfiguration	BUKKIT_API	org.bukkit.configuration.InvalidConfigurationException
-art.arcane.iris.world.lifecycle.PaperLibBootstrap	PAPERLIB_API	io.papermc.lib.environments.Environment
-art.arcane.iris.world.lifecycle.PaperLibBootstrap$ModernPaperEnvironment	PAPERLIB_API	io.papermc.lib.environments.PaperEnvironment
 art.arcane.iris.world.lifecycle.WorldLifecycleService	BUKKIT_API	org.bukkit.generator.WorldInfo
 art.arcane.iris.world.lifecycle.WorldLifecycleSupport	BUKKIT_API	org.bukkit.generator.WorldInfo
 art.arcane.iris.world.runtime.WorldRuntimeControlService	BUKKIT_API	org.bukkit.entity.Entity

@@ -18,6 +18,8 @@ dependencies {
         transitive = false
     }
     compileOnly(libs.paper.api)
+    compileOnly(libs.paperlib)
+    compileOnly(libs.bstats)
     // LogFilterSVC (constructed in Iris.enable's explicit service list) implements the
     // log4j-core Filter interface, so its constructor reference needs the type resolvable.
     compileOnly(libs.log4j.core)
@@ -26,6 +28,7 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.paper.api)
     testImplementation(libs.bstats)
+    testImplementation(libs.paperlib)
     testImplementation(project(':core'))
     testImplementation(testFixtures(project(':core')))
     testImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {

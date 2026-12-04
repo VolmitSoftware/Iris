@@ -411,7 +411,7 @@ public final class IrisEngineSVC implements IrisService {
             }
             try {
                 J.s(() -> add(world), 1);
-            } catch (Throwable exception) {
+            } catch (Exception exception) {
                 if (service != null) {
                     reportFailure("Failed to retry engine maintenance registration for " + world.getName(), exception);
                 }

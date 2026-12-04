@@ -185,7 +185,7 @@ public class WandSVC implements IrisService {
             } catch (InterruptedException ignored) {}
 
             return s;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
         }
 
@@ -206,7 +206,7 @@ public class WandSVC implements IrisService {
             Location[] f = getCuboid(p);
 
             return WorldMatter.createMatter(p.getName(), f[0], f[1]);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
         }
 
@@ -228,7 +228,7 @@ public class WandSVC implements IrisService {
             World world = WorldIdentity.resolve(f[1]).orElse(null);
             if (world == null) return null;
             return new Location(world, Integer.parseInt(g[0]), Integer.parseInt(g[1]), Integer.parseInt(g[2]));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
             return null;
         }
@@ -422,7 +422,7 @@ public class WandSVC implements IrisService {
             for (Player player : activePlayers.values()) {
                 J.runEntity(player, () -> tick(player));
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
         }
     }
@@ -439,7 +439,7 @@ public class WandSVC implements IrisService {
                 return;
             }
             new WandSelection(new Cuboid(selection[0], selection[1]), p).draw();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
         }
     }
@@ -588,7 +588,7 @@ public class WandSVC implements IrisService {
                     DustRevealer.spawn(e.getClickedBlock(), new VolmitSender(e.getPlayer(), Iris.instance.getTag()));
                 }
             }
-        } catch (Throwable xx) {
+        } catch (Exception xx) {
             Iris.reportError(xx);
         }
     }

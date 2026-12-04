@@ -15,6 +15,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.world.task.J;
+import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -105,7 +106,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
         TreeCandidate candidate;
         try {
             candidate = provenance.resolveCandidate(event.getBlock(), event.getPlayer());
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError("Failed to resolve an Iris tree-feller request.", error);
             return false;
         }
@@ -143,7 +144,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
         }
         try {
             return provenance.resolveTreeContext(block) != null;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError("Failed to inspect Iris tree provenance.", error);
             return false;
         }
@@ -273,11 +274,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
     }
 
     private void notifyActivationAccepted(TreeFellerRunHooks runHooks) {
-        try {
-            runHooks.onActivationAccepted();
-        } catch (Throwable error) {
-            IrisLogging.reportError("An Iris tree-feller integration activation callback failed.", error);
-        }
+        TaskBoundary.run("An Iris tree-feller integration activation callback failed.", runHooks::onActivationAccepted);
     }
 
     private void releaseManagedLater(BlockBreakEvent event) {

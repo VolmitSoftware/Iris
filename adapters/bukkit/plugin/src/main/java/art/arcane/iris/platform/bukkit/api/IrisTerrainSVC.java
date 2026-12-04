@@ -78,7 +78,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
 
         try {
             return Optional.ofNullable(IrisWorldInfoFactory.from(generator));
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("worldInfo", world, error);
             return Optional.empty();
         }
@@ -95,7 +95,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             long revision = ProvisionalSampling.revision();
             int height = engine.getHeight(blockX, blockZ) + engine.getMinHeight();
             return provisionalSince(revision) ? OptionalInt.empty() : OptionalInt.of(height);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("surfaceHeight", world, error);
             return OptionalInt.empty();
         }
@@ -121,7 +121,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             }
             IrisSurfaceKind kind = IrisSurfaceClassifier.classify(surface, fluid, inferredType, role);
             return provisionalSince(revision) ? IrisSurfaceKind.UNKNOWN : kind;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("surfaceKind", world, error);
             return IrisSurfaceKind.UNKNOWN;
         }
@@ -138,7 +138,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             long revision = ProvisionalSampling.revision();
             Optional<String> key = key(engine.getSurfaceBiome(blockX, blockZ));
             return provisionalSince(revision) ? Optional.empty() : key;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("surfaceBiomeKey", world, error);
             return Optional.empty();
         }
@@ -155,7 +155,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             long revision = ProvisionalSampling.revision();
             Optional<String> name = name(engine.getSurfaceBiome(blockX, blockZ));
             return provisionalSince(revision) ? Optional.empty() : name;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("surfaceBiomeName", world, error);
             return Optional.empty();
         }
@@ -173,7 +173,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             IrisBiomeInfo info = IrisBiomeInfoFactory.surface(engine, blockX, blockZ,
                     error -> reportQueryFault("surfaceBiomeInfo", world, error));
             return provisionalSince(revision) ? Optional.empty() : Optional.of(info);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("surfaceBiomeInfo", world, error);
             return Optional.empty();
         }
@@ -190,7 +190,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             long revision = ProvisionalSampling.revision();
             Optional<String> key = key(engine.getBiome(blockX, blockY - engine.getMinHeight(), blockZ));
             return provisionalSince(revision) ? Optional.empty() : key;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("biomeKey", world, error);
             return Optional.empty();
         }
@@ -208,7 +208,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             IrisRegion region = engine.getRegion(blockX, blockZ);
             String loadKey = region == null ? null : region.getLoadKey();
             return provisionalSince(revision) || loadKey == null || loadKey.isEmpty() ? Optional.empty() : Optional.of(loadKey);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("regionKey", world, error);
             return Optional.empty();
         }
@@ -226,7 +226,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
             IrisRegion region = engine.getRegion(blockX, blockZ);
             String name = region == null ? null : region.getName();
             return provisionalSince(revision) || name == null || name.isEmpty() ? Optional.empty() : Optional.of(name);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportQueryFault("regionName", world, error);
             return Optional.empty();
         }
@@ -331,7 +331,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
                 return true;
             });
             return visited == query.columnCount();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportSinkFault(world, error);
             return false;
         }

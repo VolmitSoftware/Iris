@@ -192,7 +192,7 @@ public class CommandStructure implements DirectorExecutor {
         if (requiresNativeReachability) {
             try {
                 reachable = StructureReachability.reachableKeys(engine);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 sendVerificationReport(commandSender, target, ChatReport.of(ChatReport.Tone.ERROR,
                         "Structure verification could not resolve native biome reachability").build());
                 Iris.reportError("Could not resolve native structure biome reachability for verification.", error);
@@ -226,7 +226,7 @@ public class CommandStructure implements DirectorExecutor {
                     located++;
                     planned.add(verifyLine(C.IRIS, keyName,
                             result.originX() + ", " + result.baseY() + ", " + result.originZ()));
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     errors++;
                     problems.add(verifyLine(C.RED, keyName, error.getClass().getSimpleName()));
                     Iris.reportError("Could not verify Iris-placed structure '" + keyName + "'.", error);

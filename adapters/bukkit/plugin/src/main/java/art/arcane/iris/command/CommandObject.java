@@ -184,7 +184,7 @@ public class CommandObject implements DirectorExecutor {
                         if (world == null) return;
                         try {
                             WorldRuntimeControlService.get().applyObjectStudioWorldRules(world);
-                        } catch (Throwable e) {
+                        } catch (Exception e) {
                             Iris.reportError("Failed to apply object studio world rules for " + world.getName(), e);
                         }
 
@@ -198,7 +198,7 @@ public class CommandObject implements DirectorExecutor {
                             }
                         }
                     });
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError("Failed to open object studio world \"" + finalHost.getLoadKey() + "\".", e);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_OBJECT_FAILED_OPEN_OBJECT_STUDIO, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
         }

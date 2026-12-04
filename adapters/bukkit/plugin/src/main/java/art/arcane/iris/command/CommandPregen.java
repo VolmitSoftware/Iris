@@ -86,7 +86,7 @@ public class CommandPregen implements DirectorExecutor {
             if (sender().isPlayer()) {
                 Iris.info(msg);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_PREGEN_FAILED_START_PREGENERATION_SEE_CONSOLE_DETAILS));
             Iris.reportError(e);
         }

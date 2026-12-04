@@ -149,7 +149,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
                 Runnable read = () -> {
                     try {
                         collected.add(marker(entity, at));
-                    } catch (Throwable ignored) {
+                    } catch (RuntimeException ignored) {
                     } finally {
                         complete.run();
                     }
@@ -167,7 +167,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
         double maxHealth = 0;
         try {
             maxHealth = entity.getAttribute(MAX_HEALTH).getValue();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
         return GuiMarker.entity(label, at.getX(), at.getY(), at.getZ(), entity.getHealth(), maxHealth);
     }

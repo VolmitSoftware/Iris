@@ -63,6 +63,7 @@ import art.arcane.iris.localization.IrisMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
+import java.io.IOException;
 public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, DirectorInvocationHook {
     private static final String ROOT_COMMAND = "iris";
     private static final String ROOT_PERMISSION = "iris.all";
@@ -284,7 +285,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         DirectorContext.touch(new VolmitSender(sender));
         try (LanguageAudience.Scope _ = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
             return getDirector().execute(new DirectorInvocation(new BukkitDirectorSender(sender), label, Arrays.asList(args)));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.warn("Director command execution failed: " + e.getClass().getSimpleName() + " " + e.getMessage());
             return DirectorExecutionResult.notHandled();
         } finally {
@@ -297,7 +298,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         DirectorContext.touch(new VolmitSender(sender));
         try (LanguageAudience.Scope _ = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
             return getDirector().tabComplete(new DirectorInvocation(new BukkitDirectorSender(sender), alias, Arrays.asList(args)));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.warn("Director tab completion failed: " + e.getClass().getSimpleName() + " " + e.getMessage());
             return List.of();
         } finally {
@@ -333,12 +334,12 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         try {
             player.playSound(player.getLocation(), a, av, ap);
             player.playSound(player.getLocation(), b, bv, bp);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             if (SOUND_LOGGED.compareAndSet(false, true)) {
                 try {
                     java.io.File f = Iris.instance.getDataFile("adventure-debug.txt");
                     java.nio.file.Files.writeString(f.toPath(), "SOUND FAIL: " + e.getClass().getName() + ": " + e.getMessage() + "\n", java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-                } catch (Throwable ignored) {
+                } catch (IOException | RuntimeException ignored) {
                 }
             }
         }

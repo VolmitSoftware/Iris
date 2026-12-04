@@ -159,7 +159,7 @@ public class CommandDatapack implements DirectorExecutor {
         WorldgenExportResult result;
         try {
             result = service.export(request, feedback);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Datapack export failed for '" + request.dimension() + "'.", failure);
             feedback.send(C.RED, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_FAILED, MessageArgument.untrusted("reason", IrisLanguage.errorDetail(failure))));
             return;

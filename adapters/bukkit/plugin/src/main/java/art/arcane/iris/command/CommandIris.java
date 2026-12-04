@@ -180,7 +180,7 @@ public class CommandIris implements DirectorExecutor {
                     .sender(sender())
                     .studio(false)
                     .create();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             if (reportExpectedCreationInterruption(e)) {
                 return;
             }
@@ -259,7 +259,7 @@ public class CommandIris implements DirectorExecutor {
                     + "verifies the replacement.");
         } catch (LifecycleOperationCoordinator.BusyException busy) {
             sender().sendMessage(C.YELLOW + busy.getMessage());
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Failed to stage Iris world replacement for " + worldKey + ".", failure);
             String detail = failure.getMessage() == null || failure.getMessage().isBlank()
                     ? failure.getClass().getSimpleName()
@@ -816,7 +816,7 @@ public class CommandIris implements DirectorExecutor {
                     for (String key : data.getDimensionLoader().getPossibleKeys()) {
                         options.add(packDimensionOption(pack.getName(), key));
                     }
-                } catch (Throwable ex) {
+                } catch (Exception ex) {
                     Iris.warn("Failed to read dimension keys from pack %s: %s%s",
                             pack.getName(),
                             ex.getClass().getSimpleName(),

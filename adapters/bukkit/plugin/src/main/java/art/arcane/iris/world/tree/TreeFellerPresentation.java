@@ -74,7 +74,7 @@ final class TreeFellerPresentation {
             world.spawnParticle(Particle.END_ROD, center, 8, 0.25D, 0.25D, 0.25D, 0.035D);
             world.playSound(center, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.55F, 1.35F);
             world.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.4F, 0.8F);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportEffectFailure(error);
         }
     }
@@ -100,7 +100,7 @@ final class TreeFellerPresentation {
                 float pitch = (float) Math.min(1.95D, 0.65D + (progress * 1.25D));
                 world.playSound(source, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.22F, pitch);
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportEffectFailure(error);
         }
     }
@@ -215,7 +215,7 @@ final class TreeFellerPresentation {
             deliveredItems++;
             try {
                 dropped.setVelocity(new Vector(0D, 0.08D, 0D));
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 reportEffectFailure(error);
             }
         }
@@ -237,7 +237,7 @@ final class TreeFellerPresentation {
             if (atPlayer && (deliveryPulse == 1 || deliveryPulse % 4 == 0 || completed.get())) {
                 world.playSound(target, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.2F, 1.65F);
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             reportEffectFailure(error);
         }
     }

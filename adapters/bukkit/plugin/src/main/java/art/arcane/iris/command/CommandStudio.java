@@ -405,7 +405,7 @@ public class CommandStudio implements DirectorExecutor {
 
         try {
             EngineBukkitOps.addItems(engine(), true, inv, tables, InventorySlotType.STORAGE, player().getWorld(), player().getLocation().getBlockX(), player().getLocation().getBlockY(), player().getLocation().getBlockZ());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
             return;
@@ -925,7 +925,7 @@ public class CommandStudio implements DirectorExecutor {
                     int cx = l.getChunk().getX();
                     int cz = l.getChunk().getZ();
                     new Spiraler(3, 3, (x, z) -> chunks.addIfMissing(world.getChunkAt(x + cx, z + cz))).drain();
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     Iris.reportError(e);
                 }
 
@@ -976,7 +976,7 @@ public class CommandStudio implements DirectorExecutor {
                         size += i.length();
                     }
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 Iris.reportError(e);
             }
 
@@ -1044,7 +1044,7 @@ public class CommandStudio implements DirectorExecutor {
             pw.println();
 
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_REPORTED, MessageArgument.untrusted("value", ff.getPath())));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
         }
     }
@@ -1069,7 +1069,7 @@ public class CommandStudio implements DirectorExecutor {
                     art.arcane.iris.generation.geometry.IrisBlockVector sz = IrisObject.sampleSize(ff);
                     nn3 = i + ": size=[" + sz.getBlockX() + "," + sz.getBlockY() + "," + sz.getBlockZ() + "] location=[" + ff.getPath() + "]";
                     stop.add(i);
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     Iris.reportError(e);
                 }
 
@@ -1123,7 +1123,7 @@ public class CommandStudio implements DirectorExecutor {
         } else if (clean.getName().endsWith(".json")) {
             try {
                 files.add(clean);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 Iris.reportError(e);
                 Iris.error("Failed to beautify " + clean.getAbsolutePath() + " You may have errors in your json!");
             }

@@ -70,7 +70,7 @@ public class CommandWhat implements DirectorExecutor {
             } else {
                 sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_PLEASE_HOLD_BLOCK_ITEM));
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
             Material bd = player().getInventory().getItemInMainHand().getType();
             if (!bd.equals(Material.AIR)) {
@@ -104,7 +104,7 @@ public class CommandWhat implements DirectorExecutor {
             commandSender.sendMessage(e.isLoading()
                     ? "Saved biome data is loading. Run the command again shortly."
                     : e.getMessage());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError(e);
             Biome biome = location.getBlock().getBiome();
             NamespacedKey key = resolveBiomeKey(biome);
@@ -113,7 +113,7 @@ public class CommandWhat implements DirectorExecutor {
             if (key == null || key.getKey().equals("custom")) {
                 try {
                     commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_DATA_PACK_BIOME_ID, MessageArgument.untrusted("value", INMS.get().getTrueBiomeBaseKey(location)), MessageArgument.untrusted("value2", INMS.get().getBiomeId(location))));
-                } catch (Throwable ee) {
+                } catch (Exception ee) {
                     Iris.reportError(ee);
                 }
             }
@@ -141,7 +141,7 @@ public class CommandWhat implements DirectorExecutor {
                 commandSender.sendMessage(e.isLoading()
                         ? "Saved biome data is loading. Run the command again shortly."
                         : e.getMessage());
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 Iris.reportError(e);
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_IRIS_WORLDS_ONLY));
             }
@@ -306,7 +306,7 @@ public class CommandWhat implements DirectorExecutor {
         try {
             Method method = biome.getClass().getMethod(methodName);
             return method.invoke(biome);
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
             return null;
         }
     }

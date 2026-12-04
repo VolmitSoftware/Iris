@@ -156,7 +156,7 @@ public class CommandFind implements DirectorExecutor {
                 }
                 prepareStructureTeleport(target, world, commandSender, label,
                         new Location(world, found.x(), found.y(), found.z()), true);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 sendStructureMessage(target, commandSender,
                         C.RED + "Could not locate authored underground volume: " + error.getMessage());
                 Iris.reportError("Could not locate authored underground volume.", error);
@@ -245,7 +245,7 @@ public class CommandFind implements DirectorExecutor {
                         sendStructureMessage(request.target(), request.sender(), C.YELLOW + stopped.message());
                 case GenerationSemanticQueries.RiverSearch.Found found -> arriveAtRiver(request, found.feature());
             }
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             reportRiverFailure(request, error);
         }
     }
@@ -360,7 +360,7 @@ public class CommandFind implements DirectorExecutor {
                 }
                 prepareStructureTeleport(
                         target, targetWorld, commandSender, structureKey, result.getLocation(), false);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 sendStructureMessage(target, commandSender,
                         C.RED + "Could not locate " + structureKey + ": " + t.getClass().getSimpleName());
                 Iris.reportError("Could not locate structure '" + structureKey + "'.", t);
@@ -391,7 +391,7 @@ public class CommandFind implements DirectorExecutor {
         try {
             snapshot = collectStructureExclusions(
                     activeEngine, target.getWorld().canGenerateStructures());
-        } catch (Throwable error) {
+        } catch (Exception error) {
             commandSender.sendMessage(C.RED + "Could not build the structure exclusion report; see the server console.");
             Iris.reportError("Could not snapshot /iris goto unregistered report for world '"
                     + target.getWorld().getName() + "'.", error);
@@ -407,7 +407,7 @@ public class CommandFind implements DirectorExecutor {
                 sendStructureMessage(target, commandSender, C.GREEN + "Printed " + report.entries().size()
                         + " non-generating structure candidate(s) and their reasons to the server console. "
                         + "This was an eligibility check; no chunks were searched.");
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 sendStructureMessage(target, commandSender,
                         C.RED + "Could not finish the structure exclusion report; see the server console.");
                 Iris.reportError("Could not finish /iris goto unregistered report for world '"
@@ -772,7 +772,7 @@ public class CommandFind implements DirectorExecutor {
                 Location destination = new Location(
                         targetWorld, result.originX(), result.baseY(), result.originZ());
                 prepareStructureTeleport(target, targetWorld, commandSender, structure, destination, true);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 sendStructureMessage(target, commandSender,
                         C.RED + "Could not locate " + structure + ": " + t.getClass().getSimpleName());
                 Iris.reportError("Could not locate Iris-placed structure '" + structure + "'.", t);
@@ -801,7 +801,7 @@ public class CommandFind implements DirectorExecutor {
                     sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_FIND_OBJECT_STUDIO_TELEPORTING, MessageArgument.untrusted("object", object)));
                     return;
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 Iris.reportError(t);
             }
         }
@@ -845,7 +845,7 @@ public class CommandFind implements DirectorExecutor {
                     sendStructureMessage(target, commandSender, C.RED + "Could not schedule the destination lookup for " + structure + ".");
                 }
             });
-        } catch (Throwable error) {
+        } catch (Exception error) {
             sendStructureMessage(target, commandSender, C.RED + "Could not load the destination for " + structure + ".");
             Iris.reportError("Could not load structure destination '" + structure + "'.", error);
         }
@@ -859,7 +859,7 @@ public class CommandFind implements DirectorExecutor {
                     : world.getHighestBlockYAt(at.getBlockX(), at.getBlockZ()) + 2;
             Location destination = new Location(world, at.getBlockX() + 0.5, y, at.getBlockZ() + 0.5);
             J.runEntity(target, () -> completeStructureTeleport(target, world, commandSender, structure, destination));
-        } catch (Throwable t) {
+        } catch (Exception t) {
             sendStructureMessage(target, commandSender, C.RED + "Could not prepare the destination for " + structure + ".");
             Iris.reportError("Could not prepare structure destination '" + structure + "'.", t);
         }
@@ -887,7 +887,7 @@ public class CommandFind implements DirectorExecutor {
                                 MessageArgument.untrusted("value2", destination.getBlockZ()))
                         : C.RED + "Could not teleport to " + structure + ".");
             });
-        } catch (Throwable error) {
+        } catch (Exception error) {
             commandSender.sendMessage(C.RED + "Could not teleport to " + structure + ".");
             Iris.reportError("Could not teleport to '" + structure + "'.", error);
         }

@@ -43,7 +43,7 @@ public final class DatapackStructureScopeSVC implements IrisService {
                 if (!scopeIndex.isEmpty() || importedStructures != null && importedStructures.hasFrequencyOverrides()) {
                     applyScope(world, importedStructures);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 // Per-world containment: one world's scoping failure must not abort the
                 // service enable (and with it the whole bootstrap's containment contract).
                 IrisLogging.error("Could not scope datapack structures for world '" + world.getName() + "'.");
@@ -93,7 +93,7 @@ public final class DatapackStructureScopeSVC implements IrisService {
             IrisLogging.info("Scoped Iris-managed datapack structure sets for world '"
                     + world.getName() + "': " + result.retainedManagedSets() + " retained, "
                     + result.excludedManagedSets() + " excluded.");
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             throw new IllegalStateException("Could not scope Iris-managed datapack structure sets for world '"
                     + world.getName() + "'", error);
         }

@@ -31,7 +31,7 @@ public class IrisApiEventSVC implements IrisService, PregenApiSink {
 
         try {
             deliver(new IrisWorldEngineEvent(world, phase, describe(world, phase)));
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError("Iris world API dispatch failed for phase " + phase
                     + " on world \"" + world.getName() + "\".", error);
         }
@@ -40,7 +40,7 @@ public class IrisApiEventSVC implements IrisService, PregenApiSink {
     private static IrisWorldInfo describe(World world, IrisWorldPhase phase) {
         try {
             return IrisWorldInfoFactory.forWorld(world);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError("Iris world API could not describe world \"" + world.getName()
                     + "\" for phase " + phase + "; the event is delivered without world info.", error);
             return null;

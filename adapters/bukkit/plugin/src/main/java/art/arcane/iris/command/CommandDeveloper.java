@@ -106,7 +106,7 @@ public class CommandDeveloper implements DirectorExecutor {
                 try {
                     org.bukkit.Chunk loaded = art.arcane.iris.platform.bukkit.BukkitPlatform.chunkAtAsync(world, rx, rz, true).get();
                     snapshot = loaded.getChunkSnapshot(false, false, false);
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     Iris.reportError(e);
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_FAILED_AT_CHUNK, MessageArgument.untrusted("rx", rx), MessageArgument.untrusted("rz", rz), MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
                     return;
@@ -200,7 +200,7 @@ public class CommandDeveloper implements DirectorExecutor {
             if (plate) {
                 try (CountingDataInputStream in = CountingDataInputStream.wrap(new BufferedInputStream(new FileInputStream(base)))) {
                     TectonicPlate.read(1088, in, true, IrisEngineMantle.createRuntimeDataAdapter(activeEngine.getData()), IrisEngineMantle.createRuntimeHooks());
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     Iris.reportError("Failed to inspect the Iris tectonic plate.", e);
                 }
             } else {

@@ -59,7 +59,7 @@ public final class BukkitGuiHost implements GuiHost.Provider {
                     return engine;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
         return null;
     }
@@ -77,7 +77,7 @@ public final class BukkitGuiHost implements GuiHost.Provider {
             PlatformChunkGenerator provider = project == null ? null : project.getActiveProvider();
             Engine engine = provider == null ? null : provider.getEngine();
             return engine == null || engine.isClosed() ? null : engine;
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
             return null;
         }
     }
@@ -88,7 +88,7 @@ public final class BukkitGuiHost implements GuiHost.Provider {
             if (access != null && access.getEngine() != null && !access.getEngine().isClosed()) {
                 return access.getEngine();
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
         return null;
     }

@@ -200,7 +200,7 @@ final class CommandJigsawOpen {
         JigsawStudioSession session = staged.session();
         try {
             WorldRuntimeControlService.get().applyObjectStudioWorldRules(world);
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             Iris.reportError("Failed to apply Jigsaw Studio world rules for '" + world.getName() + "'.", exception);
         }
         JigsawStudioBay destination = initialBay(session.layout());

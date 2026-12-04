@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.DimensionAxis;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.RuleField;
 import art.arcane.iris.world.task.J;
@@ -76,13 +76,13 @@ public final class JigsawStudioMenuController {
         Optional<JigsawStudioMenuState> available = actions.menuState(player);
         if (available.isEmpty()) {
             close(player);
-            send(player, C.RED + "Iris Jigsaw Studio is not active in this world.");
+            send(player, LegacyChatColor.RED + "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
         JigsawStudioMenuState state = available.get();
         if (state.workcells().isEmpty()) {
             close(player);
-            send(player, C.RED + "This Jigsaw Studio has no workcells.");
+            send(player, LegacyChatColor.RED + "This Jigsaw Studio has no workcells.");
             return false;
         }
 
@@ -172,7 +172,7 @@ public final class JigsawStudioMenuController {
             return false;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW
+            send(player, LegacyChatColor.YELLOW
                     + "Vanilla-portable pieces cannot encode Iris theme or piece-rule metadata.");
             close(player);
             return false;
@@ -326,7 +326,7 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (variant.active()) {
-            send(player, C.YELLOW + "That variant is already loaded. Right-click it for details.");
+            send(player, LegacyChatColor.YELLOW + "That variant is already loaded. Right-click it for details.");
             return;
         }
         if (actions.switchVariant(player, workcellId, pieceKey, false)) {
@@ -408,11 +408,11 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!variant.active() || !variant.owned()) {
-            send(player, C.YELLOW + "Load an owned variant before editing its rules.");
+            send(player, LegacyChatColor.YELLOW + "Load an owned variant before editing its rules.");
             return;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW
+            send(player, LegacyChatColor.YELLOW
                     + "Vanilla-portable pieces cannot encode Iris theme or piece-rule metadata.");
             return;
         }
@@ -508,7 +508,7 @@ public final class JigsawStudioMenuController {
         Optional<JigsawStudioCellDimensions> adjusted = adjustedDimensions(
                 variant.dimensions().orElseThrow(), axis, delta);
         if (adjusted.isEmpty()) {
-            send(player, C.RED + "That variant size is outside Iris limits.");
+            send(player, LegacyChatColor.RED + "That variant size is outside Iris limits.");
             return;
         }
         resizeVariant(player, requestId, workcellId, pieceKey, adjusted.get());
@@ -534,7 +534,7 @@ public final class JigsawStudioMenuController {
         if (dimensions.width() > workcell.capacity().width()
                 || dimensions.height() > workcell.capacity().height()
                 || dimensions.depth() > workcell.capacity().depth()) {
-            send(player, C.RED + "Increase this workcell's capacity before making the variant larger.");
+            send(player, LegacyChatColor.RED + "Increase this workcell's capacity before making the variant larger.");
             return;
         }
         if (actions.resizeVariant(player, workcellId, pieceKey, dimensions)) {
@@ -548,11 +548,11 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW + "Mandatory caps require Iris compatibility.");
+            send(player, LegacyChatColor.YELLOW + "Mandatory caps require Iris compatibility.");
             return;
         }
         if (current.get().requireCaps() == requireCaps) {
-            send(player, C.YELLOW + "Mandatory caps are already "
+            send(player, LegacyChatColor.YELLOW + "Mandatory caps are already "
                     + (requireCaps ? "enabled." : "disabled."));
             return;
         }
@@ -568,7 +568,7 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW + "Theme sets require Iris compatibility.");
+            send(player, LegacyChatColor.YELLOW + "Theme sets require Iris compatibility.");
             return;
         }
         if (!nextThemeSetKey(current.get().themeSets()).equals(themeKey)) {
@@ -592,7 +592,7 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW + "Theme weights require Iris compatibility.");
+            send(player, LegacyChatColor.YELLOW + "Theme weights require Iris compatibility.");
             return;
         }
         JigsawStudioMenuState.ThemeSet themeSet = current.get().themeSet(expected.key());
@@ -602,7 +602,7 @@ public final class JigsawStudioMenuController {
         }
         Optional<Integer> weight = adjustedPositiveValue(themeSet.weight(), delta);
         if (weight.isEmpty()) {
-            send(player, C.RED + "Theme weights must remain positive.");
+            send(player, LegacyChatColor.RED + "Theme weights must remain positive.");
             return;
         }
         if (actions.updateThemeSetWeight(player, themeSet.key(), weight.get())) {
@@ -622,7 +622,7 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!workcell.dirty()) {
-            send(player, C.YELLOW + "This workcell has no pending changes to flush.");
+            send(player, LegacyChatColor.YELLOW + "This workcell has no pending changes to flush.");
             return;
         }
         if (actions.flushAutosave(player, workcellId)) {
@@ -666,7 +666,7 @@ public final class JigsawStudioMenuController {
         }
         Optional<JigsawStudioPieceRules> rules = adjustedRules(variant.rules(), field, delta);
         if (rules.isEmpty()) {
-            send(player, C.RED + "That piece rule value is outside Iris limits.");
+            send(player, LegacyChatColor.RED + "That piece rule value is outside Iris limits.");
             return;
         }
         updateVariantRules(
@@ -689,7 +689,7 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW + "Piece rules require Iris compatibility.");
+            send(player, LegacyChatColor.YELLOW + "Piece rules require Iris compatibility.");
             return;
         }
         JigsawStudioMenuState.Variant variant = activeVariant(current.get(), workcellId);
@@ -715,7 +715,7 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW + "Theme membership requires Iris compatibility.");
+            send(player, LegacyChatColor.YELLOW + "Theme membership requires Iris compatibility.");
             return;
         }
         JigsawStudioMenuState.Variant variant = activeVariant(current.get(), workcell.stableId());
@@ -782,7 +782,7 @@ public final class JigsawStudioMenuController {
             return;
         }
         if (!current.get().irisExtended()) {
-            send(player, C.YELLOW + "Per-entry chance requires Iris compatibility.");
+            send(player, LegacyChatColor.YELLOW + "Per-entry chance requires Iris compatibility.");
             return;
         }
         JigsawStudioMenuState.Variant active = activeVariant(current.get(), workcellId);
@@ -1030,7 +1030,7 @@ public final class JigsawStudioMenuController {
 
     void stale(Player player) {
         closeAfterAction(player);
-        send(player, C.RED + "This Jigsaw Studio menu is stale. Open the control chest again.");
+        send(player, LegacyChatColor.RED + "This Jigsaw Studio menu is stale. Open the control chest again.");
     }
 
     static void send(Player player, String message) {

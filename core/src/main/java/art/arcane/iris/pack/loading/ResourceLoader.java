@@ -32,7 +32,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.data.KCache;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.io.CustomOutputStream;
 import art.arcane.volmlib.util.io.IO;
@@ -132,7 +132,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         this.root = root;
         this.folderName = folderName;
         loadCache = new KCache<>(this::loadRaw, options.cacheSize());
-        IrisLogging.debug("Loader<" + C.GREEN + resourceTypeName + C.LIGHT_PURPLE + "> created in " + C.RED + "IDM/" + manager.getId() + C.LIGHT_PURPLE + " on " + C.GRAY + manager.getDataFolder().getPath());
+        IrisLogging.debug("Loader<" + LegacyChatColor.GREEN + resourceTypeName + LegacyChatColor.LIGHT_PURPLE + "> created in " + LegacyChatColor.RED + "IDM/" + manager.getId() + LegacyChatColor.LIGHT_PURPLE + " on " + LegacyChatColor.GRAY + manager.getDataFolder().getPath());
         if (options.registerPreservation()) {
             manager.getEnvironment().requirePreservation().registerCache(this);
         }
@@ -339,7 +339,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
 
         if (sec.flip()) {
             Runnable summary = () -> {
-                IrisLogging.debug("Loaded " + C.WHITE + loads.get() + " " + resourceTypeName + (loads.get() == 1 ? "" : "s") + C.GRAY + " (" + Form.f(getLoadCache().getSize()) + " " + resourceTypeName + (loadCache.getSize() == 1 ? "" : "s") + " Loaded)");
+                IrisLogging.debug("Loaded " + LegacyChatColor.WHITE + loads.get() + " " + resourceTypeName + (loads.get() == 1 ? "" : "s") + LegacyChatColor.GRAY + " (" + Form.f(getLoadCache().getSize()) + " " + resourceTypeName + (loadCache.getSize() == 1 ? "" : "s") + " Loaded)");
                 loads.set(0);
             };
             if (options.synchronousReporting()) {
@@ -349,7 +349,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             }
         }
 
-        IrisLogging.debug("Loader<" + C.GREEN + resourceTypeName + C.LIGHT_PURPLE + "> iload " + C.YELLOW + t.getLoadKey() + C.LIGHT_PURPLE + " in " + C.GRAY + t.getLoadFile().getPath() + C.LIGHT_PURPLE + " TLT: " + C.RED + Form.duration(tlt.get(), 2));
+        IrisLogging.debug("Loader<" + LegacyChatColor.GREEN + resourceTypeName + LegacyChatColor.LIGHT_PURPLE + "> iload " + LegacyChatColor.YELLOW + t.getLoadKey() + LegacyChatColor.LIGHT_PURPLE + " in " + LegacyChatColor.GRAY + t.getLoadFile().getPath() + LegacyChatColor.LIGHT_PURPLE + " TLT: " + LegacyChatColor.RED + Form.duration(tlt.get(), 2));
     }
 
     public void failLoad(File path, Throwable e) {

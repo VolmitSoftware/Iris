@@ -47,7 +47,7 @@ import art.arcane.iris.command.specialhandlers.LocatableObjectHandler;
 import art.arcane.iris.command.specialhandlers.ReachableBiomeHandler;
 import art.arcane.iris.command.specialhandlers.ReachableRegionHandler;
 import art.arcane.iris.command.specialhandlers.StructureHandler;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.collection.KList;
@@ -128,29 +128,29 @@ public class CommandFind implements DirectorExecutor {
         Player target = player();
         if (activeEngine == null || commandSender == null || target == null) {
             if (commandSender != null) {
-                commandSender.sendMessage(C.RED + "Run this command from an Iris world.");
+                commandSender.sendMessage(LegacyChatColor.RED + "Run this command from an Iris world.");
             }
             return;
         }
         if (radius < 0 || radius > 32768) {
-            commandSender.sendMessage(C.RED + "Search radius must be between 0 and 32768 blocks.");
+            commandSender.sendMessage(LegacyChatColor.RED + "Search radius must be between 0 and 32768 blocks.");
             return;
         }
         Location origin = target.getLocation();
         World world = origin.getWorld();
-        commandSender.sendMessage(C.GRAY + "Searching authored underground plans...");
+        commandSender.sendMessage(LegacyChatColor.GRAY + "Searching authored underground plans...");
         J.a(() -> {
             try {
                 SubterrainLocator.Result found = GenerationSemanticQueries.nearestSubterrain(activeEngine, query,
                         origin.getBlockX(), origin.getBlockY(), origin.getBlockZ(), radius).orElse(null);
                 if (found == null) {
                     sendStructureMessage(target, commandSender,
-                            C.YELLOW + "No matching authored underground volume found within " + radius + " blocks.");
+                            LegacyChatColor.YELLOW + "No matching authored underground volume found within " + radius + " blocks.");
                     return;
                 }
                 String label = found.family().name().toLowerCase(Locale.ROOT) + " " + found.featureId();
                 if (!teleport) {
-                    sendStructureMessage(target, commandSender, C.GREEN + "Found " + label + " at "
+                    sendStructureMessage(target, commandSender, LegacyChatColor.GREEN + "Found " + label + " at "
                             + found.x() + ", " + found.y() + ", " + found.z() + ".");
                     return;
                 }
@@ -158,7 +158,7 @@ public class CommandFind implements DirectorExecutor {
                         new Location(world, found.x(), found.y(), found.z()), true);
             } catch (Exception error) {
                 sendStructureMessage(target, commandSender,
-                        C.RED + "Could not locate authored underground volume: " + error.getMessage());
+                        LegacyChatColor.RED + "Could not locate authored underground volume: " + error.getMessage());
                 Iris.reportError("Could not locate authored underground volume.", error);
             }
         });
@@ -209,7 +209,7 @@ public class CommandFind implements DirectorExecutor {
         Player target = player();
         if (activeEngine == null || commandSender == null || target == null) {
             if (commandSender != null) {
-                commandSender.sendMessage(C.RED + "Run this command from an Iris world.");
+                commandSender.sendMessage(LegacyChatColor.RED + "Run this command from an Iris world.");
             }
             return;
         }
@@ -217,12 +217,12 @@ public class CommandFind implements DirectorExecutor {
         try {
             featureType = HydrologyFeatureType.parse(type);
         } catch (IllegalArgumentException error) {
-            commandSender.sendMessage(C.RED + error.getMessage());
+            commandSender.sendMessage(LegacyChatColor.RED + error.getMessage());
             return;
         }
         Location origin = target.getLocation();
         RiverRequest request = new RiverRequest(target, origin.getWorld(), commandSender, featureType, teleport);
-        commandSender.sendMessage(C.GRAY + GenerationSemanticQueries.riverSearchMessage(featureType,
+        commandSender.sendMessage(LegacyChatColor.GRAY + GenerationSemanticQueries.riverSearchMessage(featureType,
                 GenerationSemanticQueries.RIVER_SEARCH_DISTANCE));
         GenerationSemanticQueries.startRiverSearch(target.getUniqueId(), J::a, activeEngine, featureType, origin.getBlockX(),
                         origin.getBlockZ())
@@ -240,9 +240,9 @@ public class CommandFind implements DirectorExecutor {
         try {
             switch (search) {
                 case GenerationSemanticQueries.RiverSearch.Missing missing ->
-                        sendStructureMessage(request.target(), request.sender(), C.YELLOW + missing.message());
+                        sendStructureMessage(request.target(), request.sender(), LegacyChatColor.YELLOW + missing.message());
                 case GenerationSemanticQueries.RiverSearch.Stopped stopped ->
-                        sendStructureMessage(request.target(), request.sender(), C.YELLOW + stopped.message());
+                        sendStructureMessage(request.target(), request.sender(), LegacyChatColor.YELLOW + stopped.message());
                 case GenerationSemanticQueries.RiverSearch.Found found -> arriveAtRiver(request, found.feature());
             }
         } catch (Exception | LinkageError error) {
@@ -253,7 +253,7 @@ public class CommandFind implements DirectorExecutor {
     private void arriveAtRiver(RiverRequest request, GenerationSemanticQueries.RiverResult feature) {
         if (!request.teleport()) {
             sendStructureMessage(request.target(), request.sender(),
-                    C.GREEN + "Found " + request.label() + " at " + feature.x() + ", " + feature.y() + ", " + feature.z() + ".");
+                    LegacyChatColor.GREEN + "Found " + request.label() + " at " + feature.x() + ", " + feature.y() + ", " + feature.z() + ".");
             return;
         }
         Location destination = new Location(request.world(), feature.x(), feature.y(), feature.z());
@@ -263,7 +263,7 @@ public class CommandFind implements DirectorExecutor {
     private void reportRiverFailure(RiverRequest request, Throwable failure) {
         Iris.reportError("Could not locate hydrology feature '" + request.type().key() + "'.", failure);
         sendStructureMessage(request.target(), request.sender(),
-                C.RED + "Could not search for " + request.label() + ": " + failure.getClass().getSimpleName()
+                LegacyChatColor.RED + "Could not search for " + request.label() + ": " + failure.getClass().getSimpleName()
                         + (failure.getMessage() == null ? "" : " - " + failure.getMessage()));
     }
 
@@ -321,23 +321,23 @@ public class CommandFind implements DirectorExecutor {
             return;
         }
         if (route == StructureLookupRoute.POLICY_DISABLED) {
-            commandSender.sendMessage(C.RED + NativeStructureGenerationPolicy.generationStatusMessage(
+            commandSender.sendMessage(LegacyChatColor.RED + NativeStructureGenerationPolicy.generationStatusMessage(
                     structureKey, decision.status()));
             return;
         }
         if (route == StructureLookupRoute.NO_ACTIVE_PLACEMENT) {
-            commandSender.sendMessage(C.YELLOW + structureKey
+            commandSender.sendMessage(LegacyChatColor.YELLOW + structureKey
                     + " has no active placement in this world.");
             return;
         }
         if (route == StructureLookupRoute.WORLD_DISABLED) {
-            commandSender.sendMessage(C.YELLOW + structureKey
+            commandSender.sendMessage(LegacyChatColor.YELLOW + structureKey
                     + " cannot generate because native structure generation is disabled for this world.");
             return;
         }
         if (route == StructureLookupRoute.UNREACHABLE) {
             KList<String> miss = StructureReachability.missingBiomeKeys(e, structureKey);
-            commandSender.sendMessage(C.YELLOW + structureKey
+            commandSender.sendMessage(LegacyChatColor.YELLOW + structureKey
                     + " cannot generate in this world (its required biomes are not produced by this pack"
                     + (miss.isEmpty() ? "" : ": needs " + String.join("/", miss)) + ").");
             return;
@@ -355,14 +355,14 @@ public class CommandFind implements DirectorExecutor {
                         origin, nativeStructure, 100, false);
                 if (result == null || result.getLocation() == null) {
                     sendStructureMessage(target, commandSender,
-                            C.YELLOW + "No " + structureKey + " found within range of you.");
+                            LegacyChatColor.YELLOW + "No " + structureKey + " found within range of you.");
                     return;
                 }
                 prepareStructureTeleport(
                         target, targetWorld, commandSender, structureKey, result.getLocation(), false);
             } catch (Exception t) {
                 sendStructureMessage(target, commandSender,
-                        C.RED + "Could not locate " + structureKey + ": " + t.getClass().getSimpleName());
+                        LegacyChatColor.RED + "Could not locate " + structureKey + ": " + t.getClass().getSimpleName());
                 Iris.reportError("Could not locate structure '" + structureKey + "'.", t);
             }
         });
@@ -383,7 +383,7 @@ public class CommandFind implements DirectorExecutor {
         }
         Player target = player();
         if (target == null) {
-            commandSender.sendMessage(C.RED + "Run this command from the Iris world to inspect its structures.");
+            commandSender.sendMessage(LegacyChatColor.RED + "Run this command from the Iris world to inspect its structures.");
             return;
         }
 
@@ -392,7 +392,7 @@ public class CommandFind implements DirectorExecutor {
             snapshot = collectStructureExclusions(
                     activeEngine, target.getWorld().canGenerateStructures());
         } catch (Exception error) {
-            commandSender.sendMessage(C.RED + "Could not build the structure exclusion report; see the server console.");
+            commandSender.sendMessage(LegacyChatColor.RED + "Could not build the structure exclusion report; see the server console.");
             Iris.reportError("Could not snapshot /iris goto unregistered report for world '"
                     + target.getWorld().getName() + "'.", error);
             return;
@@ -404,12 +404,12 @@ public class CommandFind implements DirectorExecutor {
                 StructureExclusionReport report = includeManagedDatapackStructures(
                         snapshot, DatapackIngestService.installed());
                 printStructureExclusionReport(worldName, report);
-                sendStructureMessage(target, commandSender, C.GREEN + "Printed " + report.entries().size()
+                sendStructureMessage(target, commandSender, LegacyChatColor.GREEN + "Printed " + report.entries().size()
                         + " non-generating structure candidate(s) and their reasons to the server console. "
                         + "This was an eligibility check; no chunks were searched.");
             } catch (Exception error) {
                 sendStructureMessage(target, commandSender,
-                        C.RED + "Could not finish the structure exclusion report; see the server console.");
+                        LegacyChatColor.RED + "Could not finish the structure exclusion report; see the server console.");
                 Iris.reportError("Could not finish /iris goto unregistered report for world '"
                         + worldName + "'.", error);
             }
@@ -760,13 +760,13 @@ public class CommandFind implements DirectorExecutor {
                         GenerationSemanticQueries.nearestStructure(engine, structure, blockX, blockZ, 1024);
                 if (result.status() == IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED) {
                     sendStructureMessage(target, commandSender,
-                            C.YELLOW + "Unable to locate " + structure
+                            LegacyChatColor.YELLOW + "Unable to locate " + structure
                                     + ": the density search safety limit was reached before the full 1024-chunk radius was searched.");
                     return;
                 }
                 if (!result.found()) {
                     sendStructureMessage(target, commandSender,
-                            C.YELLOW + "No " + structure + " found within 1024 chunks of you.");
+                            LegacyChatColor.YELLOW + "No " + structure + " found within 1024 chunks of you.");
                     return;
                 }
                 Location destination = new Location(
@@ -774,7 +774,7 @@ public class CommandFind implements DirectorExecutor {
                 prepareStructureTeleport(target, targetWorld, commandSender, structure, destination, true);
             } catch (Exception t) {
                 sendStructureMessage(target, commandSender,
-                        C.RED + "Could not locate " + structure + ": " + t.getClass().getSimpleName());
+                        LegacyChatColor.RED + "Could not locate " + structure + ": " + t.getClass().getSimpleName());
                 Iris.reportError("Could not locate Iris-placed structure '" + structure + "'.", t);
             }
         });
@@ -821,7 +821,7 @@ public class CommandFind implements DirectorExecutor {
                 return;
             }
             if (!world.equals(target.getWorld())) {
-                commandSender.sendMessage(C.YELLOW + "Cancelled teleport to " + structure + " because your world changed.");
+                commandSender.sendMessage(LegacyChatColor.YELLOW + "Cancelled teleport to " + structure + " because your world changed.");
                 return;
             }
             loadStructureDestination(target, world, commandSender, structure, at, useLocatedY);
@@ -835,18 +835,18 @@ public class CommandFind implements DirectorExecutor {
         try {
             BukkitPlatform.chunkAtAsync(world, chunkX, chunkZ, true).whenComplete((chunk, error) -> {
                 if (error != null) {
-                    sendStructureMessage(target, commandSender, C.RED + "Could not load the destination for " + structure + ".");
+                    sendStructureMessage(target, commandSender, LegacyChatColor.RED + "Could not load the destination for " + structure + ".");
                     Iris.reportError("Could not load structure destination '" + structure + "'.", error);
                     return;
                 }
                 boolean scheduled = J.runRegion(world, chunkX, chunkZ,
                         () -> teleportToStructure(target, world, commandSender, structure, at, useLocatedY));
                 if (!scheduled) {
-                    sendStructureMessage(target, commandSender, C.RED + "Could not schedule the destination lookup for " + structure + ".");
+                    sendStructureMessage(target, commandSender, LegacyChatColor.RED + "Could not schedule the destination lookup for " + structure + ".");
                 }
             });
         } catch (Exception error) {
-            sendStructureMessage(target, commandSender, C.RED + "Could not load the destination for " + structure + ".");
+            sendStructureMessage(target, commandSender, LegacyChatColor.RED + "Could not load the destination for " + structure + ".");
             Iris.reportError("Could not load structure destination '" + structure + "'.", error);
         }
     }
@@ -860,7 +860,7 @@ public class CommandFind implements DirectorExecutor {
             Location destination = new Location(world, at.getBlockX() + 0.5, y, at.getBlockZ() + 0.5);
             J.runEntity(target, () -> completeStructureTeleport(target, world, commandSender, structure, destination));
         } catch (Exception t) {
-            sendStructureMessage(target, commandSender, C.RED + "Could not prepare the destination for " + structure + ".");
+            sendStructureMessage(target, commandSender, LegacyChatColor.RED + "Could not prepare the destination for " + structure + ".");
             Iris.reportError("Could not prepare structure destination '" + structure + "'.", t);
         }
     }
@@ -871,7 +871,7 @@ public class CommandFind implements DirectorExecutor {
             return;
         }
         if (!world.equals(target.getWorld())) {
-            commandSender.sendMessage(C.YELLOW + "Cancelled teleport to " + structure + " because your world changed.");
+            commandSender.sendMessage(LegacyChatColor.YELLOW + "Cancelled teleport to " + structure + " because your world changed.");
             return;
         }
         try {
@@ -885,10 +885,10 @@ public class CommandFind implements DirectorExecutor {
                                 MessageArgument.untrusted("value", destination.getBlockX()),
                                 MessageArgument.untrusted("y", destination.getBlockY()),
                                 MessageArgument.untrusted("value2", destination.getBlockZ()))
-                        : C.RED + "Could not teleport to " + structure + ".");
+                        : LegacyChatColor.RED + "Could not teleport to " + structure + ".");
             });
         } catch (Exception error) {
-            commandSender.sendMessage(C.RED + "Could not teleport to " + structure + ".");
+            commandSender.sendMessage(LegacyChatColor.RED + "Could not teleport to " + structure + ".");
             Iris.reportError("Could not teleport to '" + structure + "'.", error);
         }
     }

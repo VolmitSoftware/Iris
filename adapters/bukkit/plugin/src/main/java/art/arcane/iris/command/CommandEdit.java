@@ -26,7 +26,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 
 import java.awt.Desktop;
 import java.awt.GraphicsEnvironment;

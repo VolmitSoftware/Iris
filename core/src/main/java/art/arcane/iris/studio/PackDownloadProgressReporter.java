@@ -6,7 +6,7 @@ import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.format.Form;
@@ -434,11 +434,11 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
     static String determinateBar(double progress) {
         int filled = (int) Math.round(Math.max(0.0D, Math.min(1.0D, progress)) * PROGRESS_BAR_WIDTH);
         StringBuilder bar = new StringBuilder(PROGRESS_BAR_WIDTH * 3 + 4);
-        bar.append(C.DARK_GRAY).append("[");
+        bar.append(LegacyChatColor.DARK_GRAY).append("[");
         for (int cell = 0; cell < PROGRESS_BAR_WIDTH; cell++) {
-            bar.append(cell < filled ? C.GREEN : C.DARK_GRAY).append("|");
+            bar.append(cell < filled ? LegacyChatColor.GREEN : LegacyChatColor.DARK_GRAY).append("|");
         }
-        return bar.append(C.DARK_GRAY).append("]").toString();
+        return bar.append(LegacyChatColor.DARK_GRAY).append("]").toString();
     }
 
     static String indeterminateBar(long elapsedMillis) {
@@ -447,12 +447,12 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         int step = cycle == 0 ? 0 : (int) ((Math.max(0L, elapsedMillis) / ACTION_INTERVAL_MILLIS) % cycle);
         int start = step <= travel ? step : cycle - step;
         StringBuilder bar = new StringBuilder(PROGRESS_BAR_WIDTH * 3 + 4);
-        bar.append(C.DARK_GRAY).append("[");
+        bar.append(LegacyChatColor.DARK_GRAY).append("[");
         for (int cell = 0; cell < PROGRESS_BAR_WIDTH; cell++) {
             boolean active = cell >= start && cell < start + INDETERMINATE_SEGMENT_WIDTH;
-            bar.append(active ? C.AQUA : C.DARK_GRAY).append("|");
+            bar.append(active ? LegacyChatColor.AQUA : LegacyChatColor.DARK_GRAY).append("|");
         }
-        return bar.append(C.DARK_GRAY).append("]").toString();
+        return bar.append(LegacyChatColor.DARK_GRAY).append("]").toString();
     }
 
     static double indeterminateProgress(long elapsedMillis) {

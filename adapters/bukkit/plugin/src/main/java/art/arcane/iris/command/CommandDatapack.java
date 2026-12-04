@@ -26,7 +26,7 @@ import art.arcane.iris.command.specialhandlers.ExportFormatHandler;
 import art.arcane.iris.command.specialhandlers.ExportModeHandler;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.BukkitCommandMessages;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.DirectorCommandMessages;
 import art.arcane.iris.localization.IrisLanguage;
@@ -138,11 +138,11 @@ public class CommandDatapack implements DirectorExecutor {
         try {
             target = validateExport(request);
         } catch (IllegalArgumentException invalid) {
-            sender.sendMessage(C.RED + IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_INVALID, MessageArgument.untrusted("reason", invalid.getMessage())));
+            sender.sendMessage(LegacyChatColor.RED + IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_INVALID, MessageArgument.untrusted("reason", invalid.getMessage())));
             return;
         }
         WorldgenExportService service = WorldgenExportServices.get();
-        sender.sendMessage(C.GRAY + IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_STARTED, MessageArgument.untrusted("dimension", request.dimension()), MessageArgument.untrusted("version", target.getVersion())));
+        sender.sendMessage(LegacyChatColor.GRAY + IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_STARTED, MessageArgument.untrusted("dimension", request.dimension()), MessageArgument.untrusted("version", target.getVersion())));
         UUID audience = LanguageAudience.current();
         ExportFeedback feedback = new ExportFeedback(sender);
         J.a(() -> LanguageAudience.run(audience, () -> runExport(service, request, feedback)));
@@ -161,7 +161,7 @@ public class CommandDatapack implements DirectorExecutor {
             result = service.export(request, feedback);
         } catch (Exception failure) {
             Iris.reportError("Datapack export failed for '" + request.dimension() + "'.", failure);
-            feedback.send(C.RED, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_FAILED, MessageArgument.untrusted("reason", IrisLanguage.errorDetail(failure))));
+            feedback.send(LegacyChatColor.RED, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_FAILED, MessageArgument.untrusted("reason", IrisLanguage.errorDetail(failure))));
             return;
         }
         reportExport(feedback, result);
@@ -197,11 +197,11 @@ public class CommandDatapack implements DirectorExecutor {
         return IrisLanguage.text(outcome, MessageArgument.untrusted("reason", result.message()));
     }
 
-    private static C diagnosticColor(ExportDiagnostic.Severity severity) {
+    private static LegacyChatColor diagnosticColor(ExportDiagnostic.Severity severity) {
         return switch (severity) {
-            case ERROR -> C.RED;
-            case WARNING -> C.YELLOW;
-            case INFO -> C.GRAY;
+            case ERROR -> LegacyChatColor.RED;
+            case WARNING -> LegacyChatColor.YELLOW;
+            case INFO -> LegacyChatColor.GRAY;
         };
     }
 
@@ -220,7 +220,7 @@ public class CommandDatapack implements DirectorExecutor {
 
         @Override
         public void stage(String stage) {
-            send(C.GRAY, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_STAGE, MessageArgument.untrusted("stage", stage)));
+            send(LegacyChatColor.GRAY, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_STAGE, MessageArgument.untrusted("stage", stage)));
         }
 
         @Override
@@ -229,10 +229,10 @@ public class CommandDatapack implements DirectorExecutor {
             if (done != total && done % stride != 0) {
                 return;
             }
-            send(C.GRAY, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_RESOURCES, MessageArgument.untrusted("done", done), MessageArgument.untrusted("total", total)));
+            send(LegacyChatColor.GRAY, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_RESOURCES, MessageArgument.untrusted("done", done), MessageArgument.untrusted("total", total)));
         }
 
-        private void send(C color, String message) {
+        private void send(LegacyChatColor color, String message) {
             String line = color + message;
             deliver(() -> sender.sendMessage(line));
         }

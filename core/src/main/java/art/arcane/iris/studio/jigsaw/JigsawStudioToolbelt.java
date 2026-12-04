@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
 import art.arcane.iris.structure.placement.IrisStructure;
@@ -330,7 +330,7 @@ final class JigsawStudioToolbelt {
         String displayName = tool == null || !tool.hasItemMeta() || tool.getItemMeta() == null
                 ? ""
                 : tool.getItemMeta().getDisplayName();
-        String normalized = C.stripColor(displayName);
+        String normalized = LegacyChatColor.stripColor(displayName);
         normalized = normalized == null ? "" : normalized.trim();
         String defaultName = "Jigsaw Studio: " + payload.action().displayName();
         if (normalized.isEmpty() || normalized.equals(defaultName)) {

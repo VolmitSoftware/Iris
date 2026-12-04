@@ -37,7 +37,7 @@ import art.arcane.iris.world.storage.matter.WorldMatter;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.data.Cuboid;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
@@ -268,7 +268,7 @@ public class WandSVC implements IrisService {
         ItemStack is = new ItemStack(Material.GLOWSTONE_DUST);
         is.addUnsafeEnchantment(Enchantment.FIRE_ASPECT, 1);
         ItemMeta im = is.getItemMeta();
-        im.setDisplayName(C.BOLD + "" + C.YELLOW + IrisLanguage.text(RuntimeUiMessages.DUST_NAME));
+        im.setDisplayName(LegacyChatColor.BOLD + "" + LegacyChatColor.YELLOW + IrisLanguage.text(RuntimeUiMessages.DUST_NAME));
         im.setUnbreakable(true);
         im.addItemFlags(ItemFlag.values());
         im.setLore(new KList<String>().qadd(IrisLanguage.text(RuntimeUiMessages.DUST_LORE)));
@@ -307,7 +307,7 @@ public class WandSVC implements IrisService {
         ItemStack is = new ItemStack(Material.BLAZE_ROD);
         is.addUnsafeEnchantment(Enchantment.FIRE_ASPECT, 1);
         ItemMeta im = is.getItemMeta();
-        im.setDisplayName(C.BOLD + "" + C.GOLD + IrisLanguage.text(RuntimeUiMessages.WAND_NAME));
+        im.setDisplayName(LegacyChatColor.BOLD + "" + LegacyChatColor.GOLD + IrisLanguage.text(RuntimeUiMessages.WAND_NAME));
         im.setUnbreakable(true);
         im.addItemFlags(ItemFlag.values());
         im.setLore(new KList<String>().add(

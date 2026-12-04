@@ -40,7 +40,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
@@ -263,14 +263,14 @@ public class IrisLoot {
         }
 
         if (displayName != null) {
-            m.setDisplayName(C.translateAlternateColorCodes('&', displayName));
+            m.setDisplayName(LegacyChatColor.translateAlternateColorCodes('&', displayName));
         }
 
         KList<String> lore = new KList<>();
 
         getLore().forEach((i) ->
         {
-            String mf = C.translateAlternateColorCodes('&', i);
+            String mf = LegacyChatColor.translateAlternateColorCodes('&', i);
 
             if (mf.length() > 24) {
                 for (String g : Form.wrapWords(mf, 24).split("\\Q\n\\E")) {
@@ -284,16 +284,16 @@ public class IrisLoot {
         if (debug) {
             if (table == null) {
                 if (lore.isNotEmpty()) {
-                    lore.add(C.GRAY + "--------------------");
+                    lore.add(LegacyChatColor.GRAY + "--------------------");
                 }
-                lore.add(C.GRAY + "1 in " + (getRarity()) + " Chance (" + Form.pc(1D / (getRarity()), 5) + ")");
+                lore.add(LegacyChatColor.GRAY + "1 in " + (getRarity()) + " Chance (" + Form.pc(1D / (getRarity()), 5) + ")");
             } else {
                 if (lore.isNotEmpty()) {
-                    lore.add(C.GRAY + "--------------------");
+                    lore.add(LegacyChatColor.GRAY + "--------------------");
                 }
 
-                lore.add(C.GRAY + "From: " + table.getName() + " (" + Form.pc(1D / table.getRarity(), 5) + ")");
-                lore.add(C.GRAY + "1 in " + (table.getRarity() * getRarity()) + " Chance (" + Form.pc(1D / (table.getRarity() * getRarity()), 5) + ")");
+                lore.add(LegacyChatColor.GRAY + "From: " + table.getName() + " (" + Form.pc(1D / table.getRarity(), 5) + ")");
+                lore.add(LegacyChatColor.GRAY + "1 in " + (table.getRarity() * getRarity()) + " Chance (" + Form.pc(1D / (table.getRarity() * getRarity()), 5) + ")");
             }
         }
 

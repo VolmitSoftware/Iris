@@ -14,7 +14,7 @@ import art.arcane.iris.structure.conversion.IrisStructureAdoptionResult;
 import art.arcane.iris.structure.conversion.IrisStructureAdoptionService;
 import art.arcane.iris.structure.conversion.IrisStructureAdoptionStrategy;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.collection.KList;
@@ -71,7 +71,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         }
         Player targetPlayer = player();
         UUID ownerId = targetPlayer.getUniqueId();
-        commandSender.sendMessage(C.GRAY + "Inspecting Jigsaw adoption source '" + sourceKey
+        commandSender.sendMessage(LegacyChatColor.GRAY + "Inspecting Jigsaw adoption source '" + sourceKey
                 + "' asynchronously...");
         try {
             J.a(() -> runAdoptionInspect(
@@ -130,7 +130,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
             return;
         }
         Player targetPlayer = player();
-        commandSender.sendMessage(C.GRAY + "Applying adoption plan '" + parsedPlanId
+        commandSender.sendMessage(LegacyChatColor.GRAY + "Applying adoption plan '" + parsedPlanId
                 + "' asynchronously without overwrite...");
         try {
             J.a(() -> runAdoptionApply(targetPlayer, commandSender, parsedPlanId, binding));
@@ -264,10 +264,10 @@ public class CommandJigsawAdopt implements DirectorExecutor {
     }
 
     private static void reportAdoptionPlan(VolmitSender commandSender, IrisStructureAdoptionPlan plan) {
-        C statusColor = plan.canApply() ? C.GREEN : C.RED;
+        LegacyChatColor statusColor = plan.canApply() ? LegacyChatColor.GREEN : LegacyChatColor.RED;
         commandSender.sendMessage(statusColor + "Adoption plan " + plan.planId() + " -> "
                 + plan.disposition() + " for " + plan.targetStructure().value() + ".");
-        commandSender.sendMessage(C.GRAY + "Resources=" + plan.resourceCount()
+        commandSender.sendMessage(LegacyChatColor.GRAY + "Resources=" + plan.resourceCount()
                 + ", bytes=" + plan.totalSourceBytes()
                 + ", errors=" + plan.errorCount()
                 + ", warnings=" + plan.warningCount() + ".");
@@ -275,23 +275,23 @@ public class CommandJigsawAdopt implements DirectorExecutor {
             commandSender.sendMessage(adoptionColor(diagnostic).toString() + diagnostic.summary());
         }
         if (plan.canApply()) {
-            commandSender.sendMessage(C.AQUA + "Apply with /iris jigsaw adopt apply " + plan.planId());
+            commandSender.sendMessage(LegacyChatColor.AQUA + "Apply with /iris jigsaw adopt apply " + plan.planId());
         }
     }
 
     private static void reportAdoptionResult(VolmitSender commandSender, IrisStructureAdoptionResult result) {
-        commandSender.sendMessage((result.successful() ? C.GREEN : C.RED)
+        commandSender.sendMessage((result.successful() ? LegacyChatColor.GREEN : LegacyChatColor.RED)
                 + "Adoption plan " + result.planId() + ": " + result.status() + ".");
         for (IrisStructureAdoptionDiagnostic diagnostic : result.diagnostics()) {
             commandSender.sendMessage(adoptionColor(diagnostic).toString() + diagnostic.summary());
         }
     }
 
-    private static C adoptionColor(IrisStructureAdoptionDiagnostic diagnostic) {
+    private static LegacyChatColor adoptionColor(IrisStructureAdoptionDiagnostic diagnostic) {
         return switch (diagnostic.severity()) {
-            case ERROR -> C.RED;
-            case WARNING -> C.YELLOW;
-            case INFO -> C.GRAY;
+            case ERROR -> LegacyChatColor.RED;
+            case WARNING -> LegacyChatColor.YELLOW;
+            case INFO -> LegacyChatColor.GRAY;
         };
     }
 

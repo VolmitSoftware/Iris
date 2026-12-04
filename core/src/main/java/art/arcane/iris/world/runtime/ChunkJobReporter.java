@@ -22,7 +22,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.math.ChunkSpiral;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
@@ -238,11 +238,11 @@ public final class ChunkJobReporter {
 
     private String progressBar(double value) {
         int filled = (int) Math.round(Math.max(0.0D, Math.min(1.0D, value)) * PROGRESS_BAR_WIDTH);
-        StringBuilder bar = new StringBuilder(C.DARK_GRAY + "[");
+        StringBuilder bar = new StringBuilder(LegacyChatColor.DARK_GRAY + "[");
         for (int i = 0; i < PROGRESS_BAR_WIDTH; i++) {
-            bar.append(i < filled ? C.GREEN + "|" : C.DARK_GRAY + "|");
+            bar.append(i < filled ? LegacyChatColor.GREEN + "|" : LegacyChatColor.DARK_GRAY + "|");
         }
-        bar.append(C.DARK_GRAY).append("]");
+        bar.append(LegacyChatColor.DARK_GRAY).append("]");
         return bar.toString();
     }
 

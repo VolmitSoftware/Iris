@@ -22,7 +22,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.terrain.NativeStructureReader;
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.NamespacedKey;

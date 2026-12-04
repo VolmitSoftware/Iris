@@ -50,7 +50,7 @@ import art.arcane.iris.integration.IrisPapiListener;
 import art.arcane.iris.integration.IrisPapiState;
 import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.integration.MultiverseSVC;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
 import art.arcane.iris.localization.ConsoleLayout;
@@ -404,9 +404,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return;
         }
         if (IrisSettings.get().getGeneral().isUseConsoleCustomColors()) {
-            Iris.msg("<gradient:#095fe0:#a848db>" + category + " <#bf3b76>" + line + "<reset> " + C.LIGHT_PURPLE + string.replaceAll("\\Q<\\E", "[").replaceAll("\\Q>\\E", "]"));
+            Iris.msg("<gradient:#095fe0:#a848db>" + category + " <#bf3b76>" + line + "<reset> " + LegacyChatColor.LIGHT_PURPLE + string.replaceAll("\\Q<\\E", "[").replaceAll("\\Q>\\E", "]"));
         } else {
-            Iris.msg(C.BLUE + category + ":" + C.AQUA + line + C.RESET + C.LIGHT_PURPLE + " " + string.replaceAll("\\Q<\\E", "[").replaceAll("\\Q>\\E", "]"));
+            Iris.msg(LegacyChatColor.BLUE + category + ":" + LegacyChatColor.AQUA + line + LegacyChatColor.RESET + LegacyChatColor.LIGHT_PURPLE + " " + string.replaceAll("\\Q<\\E", "[").replaceAll("\\Q>\\E", "]"));
 
         }
     }
@@ -457,7 +457,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 });
             }
 
-            Iris.debug("Chunk " + x + "," + z + " Exception Logged: " + e.getClass().getSimpleName() + ": " + C.RESET + "" + C.LIGHT_PURPLE + e.getMessage());
+            Iris.debug("Chunk " + x + "," + z + " Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
         }
     }
 
@@ -507,7 +507,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 });
             }
 
-            Iris.debug("Exception Logged: " + e.getClass().getSimpleName() + ": " + C.RESET + "" + C.LIGHT_PURPLE + e.getMessage());
+            Iris.debug("Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
         }
 
         e.printStackTrace(System.err);
@@ -617,7 +617,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private static void diagnostic(Level level, String rawMessage) {
         String message = ConsoleGlyphs.console().fit(ConsoleLayout.onGutter(diagnosticTone(level), rawMessage));
         if (shadesConsole()) {
-            logShaded(level, logPrefix() + C.escapeTags(message));
+            logShaded(level, logPrefix() + LegacyChatColor.escapeTags(message));
             return;
         }
         Iris plugin = Iris.instance;
@@ -643,7 +643,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private static void logShaded(Level level, String prefixedLine) {
         IrisSettings.IrisSettingsGeneral general = IrisSettings.get().getGeneral();
-        String shaded = C.aura(prefixedLine, general.getSpinh(), general.getSpins(), general.getSpinb());
+        String shaded = LegacyChatColor.aura(prefixedLine, general.getSpinh(), general.getSpins(), general.getSpinb());
         ComponentLog.logMarkup(Iris.instance, Logger.getLogger("Iris"), "", level, shaded, null);
     }
 
@@ -1560,7 +1560,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void printWithoutLogPrefix(String text) {
         if (shadesConsole()) {
-            ComponentLog.logMarkup(plugin, Logger.getLogger("Iris"), "", Level.INFO, C.mini(C.escapeTags(text)), null);
+            ComponentLog.logMarkup(plugin, Logger.getLogger("Iris"), "", Level.INFO, LegacyChatColor.mini(LegacyChatColor.escapeTags(text)), null);
             return;
         }
         ComponentLog.logLegacy(plugin, Logger.getLogger("Iris"), "", Level.INFO, text, null);

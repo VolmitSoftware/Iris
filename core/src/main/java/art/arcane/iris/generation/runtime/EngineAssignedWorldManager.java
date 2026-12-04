@@ -23,7 +23,7 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.spi.CleanupFailures;
@@ -98,7 +98,7 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
             for (Player i : BukkitWorldBinding.players(e.getEngine().getWorld())) {
                 i.playSound(i.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1f, 1.8f);
                 VolmitSender s = new VolmitSender(i);
-                s.sendAction(C.IRIS + IrisLanguage.text(RuntimeUiMessages.ENGINE_HOTLOADED));
+                s.sendAction(LegacyChatColor.IRIS + IrisLanguage.text(RuntimeUiMessages.ENGINE_HOTLOADED));
             }
         });
     }

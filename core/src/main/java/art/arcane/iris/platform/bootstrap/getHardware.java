@@ -5,7 +5,7 @@ import art.arcane.volmlib.util.documentation.Description;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.format.Form;
 import oshi.SystemInfo;
 import oshi.hardware.CentralProcessor;
@@ -80,9 +80,9 @@ public class getHardware {
             KList<String> gpus = new KList<>();
             SystemInfo systemInfo = new SystemInfo();
             for (GraphicsCard gpu : systemInfo.getHardware().getGraphicsCards()) {
-                gpus.add(C.BLUE + "Gpu Model: " + C.GRAY + gpu.getName());
-                gpus.add("- vRam Size: " + C.GRAY + Form.memSize(gpu.getVRam()));
-                gpus.add("- Vendor: " + C.GRAY + gpu.getVendor());
+                gpus.add(LegacyChatColor.BLUE + "Gpu Model: " + LegacyChatColor.GRAY + gpu.getName());
+                gpus.add("- vRam Size: " + LegacyChatColor.GRAY + Form.memSize(gpu.getVRam()));
+                gpus.add("- Vendor: " + LegacyChatColor.GRAY + gpu.getVendor());
             }
             return gpus.copy();
         } catch (Exception e) {
@@ -100,18 +100,18 @@ public class getHardware {
             List<OSFileStore> fileStores = operatingSystem.getFileSystem().getFileStores();
 
             for (HWDiskStore disk : diskStores) {
-                systemDisks.add(C.BLUE + "Disk: " + disk.getName());
+                systemDisks.add(LegacyChatColor.BLUE + "Disk: " + disk.getName());
                 systemDisks.add("- Model: " + disk.getModel());
                 systemDisks.add("Partitions: " + disk.getPartitions());
                 for (OSFileStore partition : fileStores) {
-                    systemDisks.add(C.BLUE + "- Name: " + partition.getName());
+                    systemDisks.add(LegacyChatColor.BLUE + "- Name: " + partition.getName());
                     systemDisks.add(" - Description: " + partition.getDescription());
                     systemDisks.add(" - Total Space: " + Form.memSize(partition.getTotalSpace()));
                     systemDisks.add(" - Free Space: " + Form.memSize(partition.getFreeSpace()));
                     systemDisks.add(" - Mount: " + partition.getMount());
                     systemDisks.add(" - Label: " + partition.getLabel());
                 }
-                systemDisks.add(C.DARK_GRAY + "-=" + C.BLUE +" Since Boot " + C.DARK_GRAY + "=- ");
+                systemDisks.add(LegacyChatColor.DARK_GRAY + "-=" + LegacyChatColor.BLUE +" Since Boot " + LegacyChatColor.DARK_GRAY + "=- ");
                 systemDisks.add("- Total Reads: " + Form.memSize(disk.getReadBytes()));
                 systemDisks.add("- Total Writes: " + Form.memSize(disk.getWriteBytes()));
             }
@@ -131,7 +131,7 @@ public class getHardware {
             SystemInfo systemInfo = new SystemInfo();
             List<PowerSource> powerSources = systemInfo.getHardware().getPowerSources();
             for (PowerSource powersource : powerSources) {
-                systemPowerSources.add(C.BLUE + "- Name: " + powersource.getName());
+                systemPowerSources.add(LegacyChatColor.BLUE + "- Name: " + powersource.getName());
                 systemPowerSources.add("- RemainingCapacityPercent: " + powersource.getRemainingCapacityPercent());
                 systemPowerSources.add("- Power Usage Rate: " + powersource.getPowerUsageRate());
                 systemPowerSources.add("- Power OnLine: " + powersource.isPowerOnLine());
@@ -172,7 +172,7 @@ public class getHardware {
             KList<String> interfaces = new KList<>();
             Enumeration<NetworkInterface> networkInterfaces = NetworkInterface.getNetworkInterfaces();
             for (NetworkInterface ni : Collections.list(networkInterfaces)) {
-                interfaces.add(C.BLUE + "Display Name: %s", ni.getDisplayName());
+                interfaces.add(LegacyChatColor.BLUE + "Display Name: %s", ni.getDisplayName());
                 Enumeration<InetAddress> inetAddresses = ni.getInetAddresses();
                 for (InetAddress ia : Collections.list(inetAddresses)) {
                     interfaces.add("IP: %s", ia.getHostAddress());

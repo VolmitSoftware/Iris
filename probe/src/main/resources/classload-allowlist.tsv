@@ -15,7 +15,7 @@ art.arcane.iris.generation.runtime.WorldTeleportWarmup	BUKKIT_API	org.bukkit.com
 art.arcane.iris.integration.ExternalDataProvider	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.integration.ExternalDataSVC	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.integration.MultiverseCoreLink	BUKKIT_API	org.bukkit.generator.WorldInfo
-art.arcane.iris.localization.C$DyeMaps	BUKKIT_API	org.bukkit.DyeColor
+art.arcane.iris.localization.LegacyChatColor$DyeMaps	BUKKIT_API	org.bukkit.DyeColor
 art.arcane.iris.pack.datapack.ServerConfigurator	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.pack.value.IrisDirection$11	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.platform.bootstrap.Bindings	BUKKIT_API	org.bukkit.plugin.Plugin

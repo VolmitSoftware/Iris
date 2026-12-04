@@ -42,7 +42,7 @@ import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
@@ -216,19 +216,19 @@ public class CommandStructure implements DirectorExecutor {
                             IrisStructureLocator.locate(engine, keyName, centerX, centerZ, searchRadius);
                     if (result.status() == IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED) {
                         searchLimited++;
-                        problems.add(verifyLine(C.GOLD, keyName, "density search hit its safety limit"));
+                        problems.add(verifyLine(LegacyChatColor.GOLD, keyName, "density search hit its safety limit"));
                         continue;
                     }
                     if (!result.found()) {
-                        problems.add(verifyLine(C.GOLD, keyName, "not found in range"));
+                        problems.add(verifyLine(LegacyChatColor.GOLD, keyName, "not found in range"));
                         continue;
                     }
                     located++;
-                    planned.add(verifyLine(C.IRIS, keyName,
+                    planned.add(verifyLine(LegacyChatColor.IRIS, keyName,
                             result.originX() + ", " + result.baseY() + ", " + result.originZ()));
                 } catch (Exception error) {
                     errors++;
-                    problems.add(verifyLine(C.RED, keyName, error.getClass().getSimpleName()));
+                    problems.add(verifyLine(LegacyChatColor.RED, keyName, error.getClass().getSimpleName()));
                     Iris.reportError("Could not verify Iris-placed structure '" + keyName + "'.", error);
                 }
                 continue;
@@ -247,14 +247,14 @@ public class CommandStructure implements DirectorExecutor {
         ChatReport.Tone tone = errors > 0 ? ChatReport.Tone.ERROR
                 : problems.isEmpty() ? ChatReport.Tone.SUCCESS : ChatReport.Tone.WARNING;
         ChatReport.Builder report = ChatReport.of(tone, "Structure verify").limit(VERIFY_ITEM_LIMIT);
-        report.styledItem(String.join(C.DARK_GRAY + " · ", List.of(
-                        verifyCount(located, "planned", C.IRIS),
-                        verifyCount(nativeEligible, "native", C.AQUA),
-                        verifyCount(problems.size() - errors - searchLimited, "not found", C.GOLD),
-                        verifyCount(searchLimited, "search-limited", C.GOLD),
-                        verifyCount(errors, "errors", C.RED),
-                        verifyCount(unreachable, "unreachable", C.GRAY),
-                        verifyCount(disabled, "disabled", C.GRAY))
+        report.styledItem(String.join(LegacyChatColor.DARK_GRAY + " · ", List.of(
+                        verifyCount(located, "planned", LegacyChatColor.IRIS),
+                        verifyCount(nativeEligible, "native", LegacyChatColor.AQUA),
+                        verifyCount(problems.size() - errors - searchLimited, "not found", LegacyChatColor.GOLD),
+                        verifyCount(searchLimited, "search-limited", LegacyChatColor.GOLD),
+                        verifyCount(errors, "errors", LegacyChatColor.RED),
+                        verifyCount(unreachable, "unreachable", LegacyChatColor.GRAY),
+                        verifyCount(disabled, "disabled", LegacyChatColor.GRAY))
                 .stream().filter(count -> !count.isEmpty()).toList()));
         problems.forEach(report::styledItem);
         planned.forEach(report::styledItem);
@@ -263,25 +263,25 @@ public class CommandStructure implements DirectorExecutor {
         sendVerificationReport(commandSender, target, report.build());
     }
 
-    private static String verifyLine(C accent, String keyName, String detail) {
-        return C.WHITE + structureName(keyName) + C.DARK_GRAY + "  " + accent + ChatReport.clean(detail);
+    private static String verifyLine(LegacyChatColor accent, String keyName, String detail) {
+        return LegacyChatColor.WHITE + structureName(keyName) + LegacyChatColor.DARK_GRAY + "  " + accent + ChatReport.clean(detail);
     }
 
-    private static String verifyCount(int count, String label, C color) {
-        return count == 0 ? "" : color.toString() + count + C.GRAY + " " + label;
+    private static String verifyCount(int count, String label, LegacyChatColor color) {
+        return count == 0 ? "" : color.toString() + count + LegacyChatColor.GRAY + " " + label;
     }
 
     private static String unreachableLine(String keyName, List<String> missingBiomes) {
-        String name = C.GRAY + structureName(keyName) + C.DARK_GRAY + "  ";
+        String name = LegacyChatColor.GRAY + structureName(keyName) + LegacyChatColor.DARK_GRAY + "  ";
         if (missingBiomes.isEmpty()) {
             return name + "no biome can place it";
         }
         int shown = Math.min(UNREACHABLE_BIOMES_SHOWN, missingBiomes.size());
         String biomes = missingBiomes.subList(0, shown).stream()
                 .map(CommandStructure::structureName)
-                .collect(Collectors.joining(C.DARK_GRAY + ", " + C.GRAY, C.GRAY.toString(), ""));
+                .collect(Collectors.joining(LegacyChatColor.DARK_GRAY + ", " + LegacyChatColor.GRAY, LegacyChatColor.GRAY.toString(), ""));
         int hidden = missingBiomes.size() - shown;
-        return name + "needs " + biomes + (hidden > 0 ? C.DARK_GRAY + " +" + hidden + " more" : "");
+        return name + "needs " + biomes + (hidden > 0 ? LegacyChatColor.DARK_GRAY + " +" + hidden + " more" : "");
     }
 
     private static String structureName(String key) {

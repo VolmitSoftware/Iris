@@ -25,7 +25,7 @@ import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.Position2;
@@ -79,7 +79,7 @@ public class CommandPregen implements DirectorExecutor {
             } else {
                 IrisToolbelt.pregenerate(task, world);
             }
-            String msg = C.GRAY + "Pregen started in " + ChatReport.highlight(world.getName())
+            String msg = LegacyChatColor.GRAY + "Pregen started in " + ChatReport.highlight(world.getName())
                     + " over " + ChatReport.highlight((radius * 2) + "×" + (radius * 2)) + " blocks around "
                     + ChatReport.highlight(center.getBlockX() + ", " + center.getBlockZ());
             sender().sendMessage(msg);

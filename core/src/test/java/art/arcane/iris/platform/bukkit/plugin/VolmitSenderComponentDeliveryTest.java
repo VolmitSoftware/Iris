@@ -1,7 +1,7 @@
 package art.arcane.iris.platform.bukkit.plugin;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -40,7 +40,7 @@ public class VolmitSenderComponentDeliveryTest {
         List<String> messages = new ArrayList<>();
         VolmitSender sender = new VolmitSender(recordingSender(messages));
 
-        sender.sendMessage(C.RED + "Broken");
+        sender.sendMessage(LegacyChatColor.RED + "Broken");
 
         assertEquals(1, messages.size());
         assertFalse(messages.getFirst().contains("\u00a7"));
@@ -63,7 +63,7 @@ public class VolmitSenderComponentDeliveryTest {
         List<String> messages = new ArrayList<>();
         VolmitSender sender = new VolmitSender(plainFallbackSender(messages));
 
-        sender.sendMessage(C.RED + "Broken");
+        sender.sendMessage(LegacyChatColor.RED + "Broken");
 
         assertEquals(1, messages.size());
         assertEquals("Broken", messages.getFirst());

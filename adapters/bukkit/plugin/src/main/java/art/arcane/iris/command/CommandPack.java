@@ -32,7 +32,7 @@ import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.command.handlers.DimensionHandler;
@@ -94,7 +94,7 @@ public class CommandPack implements DirectorExecutor {
         )) {
             Iris.service(StudioSVC.class).replaceIntoWorld(sender, pack, world.getWorldFolder(), world.getSeed());
         } catch (LifecycleOperationCoordinator.BusyException e) {
-            sender.sendMessage(C.YELLOW + e.getMessage());
+            sender.sendMessage(LegacyChatColor.YELLOW + e.getMessage());
         }
     }
 
@@ -450,9 +450,9 @@ public class CommandPack implements DirectorExecutor {
                 : BukkitRuntimeMessages.COMMAND_PACK_STATUS_BROKEN;
         String line = IrisLanguage.text(
                 key,
-                MessageArgument.trusted("pack", C.WHITE + ChatReport.clean(name)),
-                MessageArgument.trusted("blocking", statusCount(result.getBlockingErrors().size(), C.RED)),
-                MessageArgument.trusted("warnings", statusCount(result.getWarnings().size(), C.GOLD)));
+                MessageArgument.trusted("pack", LegacyChatColor.WHITE + ChatReport.clean(name)),
+                MessageArgument.trusted("blocking", statusCount(result.getBlockingErrors().size(), LegacyChatColor.RED)),
+                MessageArgument.trusted("warnings", statusCount(result.getWarnings().size(), LegacyChatColor.GOLD)));
         return LEADING_COLOR.matcher(line).replaceFirst(statusTone(result).color().toString());
     }
 
@@ -461,8 +461,8 @@ public class CommandPack implements DirectorExecutor {
                 : result.getWarnings().isEmpty() ? ChatReport.Tone.SUCCESS : ChatReport.Tone.WARNING;
     }
 
-    private static String statusCount(int count, C color) {
-        return (count == 0 ? C.DARK_GRAY : color) + String.valueOf(count) + C.GRAY;
+    private static String statusCount(int count, LegacyChatColor color) {
+        return (count == 0 ? LegacyChatColor.DARK_GRAY : color) + String.valueOf(count) + LegacyChatColor.GRAY;
     }
 
     static ChatReport validationReport(PackValidationResult result) {

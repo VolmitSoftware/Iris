@@ -28,7 +28,7 @@ import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.io.IO;
@@ -231,7 +231,7 @@ public final class DatapackIngestService {
     private static Report ingestLocked(VolmitSender sender, KList<String> urls, boolean restart) {
         Report report = new Report();
         if (urls == null || urls.isEmpty()) {
-            DatapackSupport.message(sender, C.YELLOW + "No external datapacks found. Add an HTTP(S) or file URL to a dimension's 'datapackImports', or place a ZIP in Iris/datapacks/imports, then run /iris datapack ingest.");
+            DatapackSupport.message(sender, LegacyChatColor.YELLOW + "No external datapacks found. Add an HTTP(S) or file URL to a dimension's 'datapackImports', or place a ZIP in Iris/datapacks/imports, then run /iris datapack ingest.");
             return report;
         }
 
@@ -243,7 +243,7 @@ public final class DatapackIngestService {
             DatapackSupport.ensureScratchDirectory(stagingDir, "datapack staging");
         } catch (IOException e) {
             report.failed.add("local storage - " + e.getMessage());
-            DatapackSupport.message(sender, C.RED + "Datapack ingest failed: " + e.getMessage());
+            DatapackSupport.message(sender, LegacyChatColor.RED + "Datapack ingest failed: " + e.getMessage());
             IrisLogging.reportError(e);
             return report;
         }
@@ -254,7 +254,7 @@ public final class DatapackIngestService {
             DatapackScratchRecovery.recoverTransactions(root, worldFolders);
         } catch (IOException e) {
             report.failed.add("transaction recovery - " + e.getMessage());
-            DatapackSupport.message(sender, C.RED + "Datapack ingest blocked by incomplete transaction recovery: " + e.getMessage());
+            DatapackSupport.message(sender, LegacyChatColor.RED + "Datapack ingest blocked by incomplete transaction recovery: " + e.getMessage());
             IrisLogging.reportError(e);
             return report;
         }
@@ -262,7 +262,7 @@ public final class DatapackIngestService {
         boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides();
         List<InstallExecution> installs = new ArrayList<>();
 
-        DatapackSupport.message(sender, C.GRAY + "Ingesting " + C.WHITE + urls.size() + C.GRAY + " datapack import(s)" + (mcVersion == null ? "" : " for MC " + mcVersion) + (stripOverrides ? C.GRAY + " (datapackOverrides=false: minecraft-namespaced structure overrides will be stripped)" : "") + "...");
+        DatapackSupport.message(sender, LegacyChatColor.GRAY + "Ingesting " + LegacyChatColor.WHITE + urls.size() + LegacyChatColor.GRAY + " datapack import(s)" + (mcVersion == null ? "" : " for MC " + mcVersion) + (stripOverrides ? LegacyChatColor.GRAY + " (datapackOverrides=false: minecraft-namespaced structure overrides will be stripped)" : "") + "...");
 
         for (String url : urls) {
             try {
@@ -280,7 +280,7 @@ public final class DatapackIngestService {
                 );
             } catch (Exception e) {
                 report.failed.add(url + " - " + e.getMessage());
-                DatapackSupport.message(sender, C.RED + "  Failed: " + C.WHITE + url + C.RED + " - " + e.getMessage());
+                DatapackSupport.message(sender, LegacyChatColor.RED + "  Failed: " + LegacyChatColor.WHITE + url + LegacyChatColor.RED + " - " + e.getMessage());
                 IrisLogging.reportError(e);
             }
         }
@@ -302,7 +302,7 @@ public final class DatapackIngestService {
                 report.updated.clear();
                 report.upToDate.clear();
                 report.requiresRestart = false;
-                DatapackSupport.message(sender, C.RED + "Datapack ingest rolled back before the manifest commit: "
+                DatapackSupport.message(sender, LegacyChatColor.RED + "Datapack ingest rolled back before the manifest commit: "
                         + manifestFailure.getMessage());
                 IrisLogging.reportError(manifestFailure);
                 return report;
@@ -329,14 +329,14 @@ public final class DatapackIngestService {
             }
         }
         DatapackArchive.pruneCache(cacheDir);
-        DatapackSupport.message(sender, C.GREEN + "Datapack ingest complete: " + C.WHITE + report.updated.size() + C.GREEN + " updated, " + C.WHITE + report.upToDate.size() + C.GREEN + " up to date, " + C.WHITE + report.failed.size() + C.GREEN + " failed.");
+        DatapackSupport.message(sender, LegacyChatColor.GREEN + "Datapack ingest complete: " + LegacyChatColor.WHITE + report.updated.size() + LegacyChatColor.GREEN + " updated, " + LegacyChatColor.WHITE + report.upToDate.size() + LegacyChatColor.GREEN + " up to date, " + LegacyChatColor.WHITE + report.failed.size() + LegacyChatColor.GREEN + " failed.");
 
         if (report.changed()) {
-            DatapackSupport.message(sender, C.YELLOW + "New datapack structures were installed. A server restart is required for them to register and generate.");
-            DatapackSupport.message(sender, C.GRAY + "After the restart they generate natively in Iris dimensions that declare their source URL; ZIPs from Iris/datapacks/imports are enabled for every Iris dimension. To get editable Iris copies (jigsaw pools, pieces & objects written into the pack) run /iris structure import <dimension>, or set general.autoImportDatapackStructures=true to do it on every ingest. Place any registered key directly with a 'structures' placement using nativeStructures.");
-            DatapackSupport.message(sender, C.GRAY + "Datapacks replace matching vanilla structure keys by default. Set 'importedStructures.datapackOverrides' to false to keep minecraft-namespaced structure definitions untouched; deny non-minecraft datapack and mod structure families with importedStructures.disabled or complete keys with importedStructures.disabledExact.");
+            DatapackSupport.message(sender, LegacyChatColor.YELLOW + "New datapack structures were installed. A server restart is required for them to register and generate.");
+            DatapackSupport.message(sender, LegacyChatColor.GRAY + "After the restart they generate natively in Iris dimensions that declare their source URL; ZIPs from Iris/datapacks/imports are enabled for every Iris dimension. To get editable Iris copies (jigsaw pools, pieces & objects written into the pack) run /iris structure import <dimension>, or set general.autoImportDatapackStructures=true to do it on every ingest. Place any registered key directly with a 'structures' placement using nativeStructures.");
+            DatapackSupport.message(sender, LegacyChatColor.GRAY + "Datapacks replace matching vanilla structure keys by default. Set 'importedStructures.datapackOverrides' to false to keep minecraft-namespaced structure definitions untouched; deny non-minecraft datapack and mod structure families with importedStructures.disabled or complete keys with importedStructures.disabledExact.");
             if (!restart) {
-                DatapackSupport.message(sender, C.GRAY + "Run with restart=true to restart now, or restart manually. After restart, run /iris structure list <dimension> to see the new keys.");
+                DatapackSupport.message(sender, LegacyChatColor.GRAY + "Run with restart=true to restart now, or restart manually. After restart, run /iris structure list <dimension> to see the new keys.");
             }
         }
 
@@ -509,7 +509,7 @@ public final class DatapackIngestService {
             return;
         }
 
-        DatapackSupport.message(sender, C.GRAY + "  Checking " + C.WHITE + id + C.GRAY + " " + DatapackSupport.safe(resolved.getVersionNumber()) + "...");
+        DatapackSupport.message(sender, LegacyChatColor.GRAY + "  Checking " + LegacyChatColor.WHITE + id + LegacyChatColor.GRAY + " " + DatapackSupport.safe(resolved.getVersionNumber()) + "...");
         File zip = new File(cacheDir, id + "-" + DatapackSupport.safeFile(resolved.getVersionId()) + ".zip");
         DownloadResult download = DatapackArchive.download(
                 resolved.getDownloadUrl(),
@@ -588,7 +588,7 @@ public final class DatapackIngestService {
         if (freshInstallRequiresRestart(installResult.changed(), recoveringManagedStaging)) {
             report.requiresRestart = true;
         }
-        DatapackSupport.message(sender, C.GREEN + "  Installed " + C.WHITE + id + C.GREEN + " " + DatapackSupport.safe(resolved.getVersionNumber()));
+        DatapackSupport.message(sender, LegacyChatColor.GREEN + "  Installed " + LegacyChatColor.WHITE + id + LegacyChatColor.GREEN + " " + DatapackSupport.safe(resolved.getVersionNumber()));
     }
 
     static boolean freshInstallRequiresRestart(boolean contentChanged, boolean recoveringManagedStaging) {
@@ -612,15 +612,15 @@ public final class DatapackIngestService {
             }
             conflicts++;
             if (conflicts <= 20) {
-                DatapackSupport.message(sender, C.YELLOW + "  Registry conflict: " + C.WHITE + resource.getKey()
-                        + C.YELLOW + " is supplied by " + String.join(", ", resource.getValue()));
+                DatapackSupport.message(sender, LegacyChatColor.YELLOW + "  Registry conflict: " + LegacyChatColor.WHITE + resource.getKey()
+                        + LegacyChatColor.YELLOW + " is supplied by " + String.join(", ", resource.getValue()));
             }
         }
         if (conflicts > 0) {
-            DatapackSupport.message(sender, C.YELLOW + "Detected " + conflicts + " external datapack registry conflict(s). Minecraft's enabled-pack order in level.dat determines precedence; datapackImports order does not.");
+            DatapackSupport.message(sender, LegacyChatColor.YELLOW + "Detected " + conflicts + " external datapack registry conflict(s). Minecraft's enabled-pack order in level.dat determines precedence; datapackImports order does not.");
         }
         if (conflicts > 20) {
-            DatapackSupport.message(sender, C.GRAY + "  " + (conflicts - 20) + " additional conflict(s) omitted.");
+            DatapackSupport.message(sender, LegacyChatColor.GRAY + "  " + (conflicts - 20) + " additional conflict(s) omitted.");
         }
     }
 

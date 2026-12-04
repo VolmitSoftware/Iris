@@ -52,7 +52,7 @@ import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.platform.bukkit.BukkitWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
@@ -319,7 +319,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
         }
 
         Entity e = ee;
-        e.setCustomName(getCustomName() != null ? C.translateAlternateColorCodes('&', getCustomName()) : null);
+        e.setCustomName(getCustomName() != null ? LegacyChatColor.translateAlternateColorCodes('&', getCustomName()) : null);
         e.setCustomNameVisible(isCustomNameVisible());
         e.setGlowing(isGlowing());
         e.setGravity(isGravity());

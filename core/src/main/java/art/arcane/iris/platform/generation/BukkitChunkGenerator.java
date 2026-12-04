@@ -70,7 +70,7 @@ import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.M;
@@ -781,7 +781,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                     IrisLogging.warn("Attempted to install into " + data.getDataFolder().getPath());
 
                     if (test != null) {
-                        IrisLogging.msg(C.IRIS + "Woo! Patched the Engine!");
+                        IrisLogging.msg(LegacyChatColor.IRIS + "Woo! Patched the Engine!");
                         dimension = test;
                     } else {
                         IrisLogging.error("Failed to patch dimension!");
@@ -1441,7 +1441,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                 });
             }
 
-            IrisLogging.debug("Chunk " + x + "," + z + " Exception Logged: " + e.getClass().getSimpleName() + ": " + C.RESET + "" + C.LIGHT_PURPLE + e.getMessage());
+            IrisLogging.debug("Chunk " + x + "," + z + " Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
         }
     }
 

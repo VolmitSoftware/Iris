@@ -9,7 +9,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
@@ -658,8 +658,8 @@ public final class IrisEngineSVC implements IrisService {
 
                 EngineMaintenance.Outcome outcome = EngineMaintenance.run(engine);
                 if (outcome.unloadedTectonicPlates() > 0) {
-                    IrisLogging.debug(C.GOLD + "Unloaded " + C.YELLOW
-                            + outcome.unloadedTectonicPlates() + " TectonicPlates in " + C.RED
+                    IrisLogging.debug(LegacyChatColor.GOLD + "Unloaded " + LegacyChatColor.YELLOW
+                            + outcome.unloadedTectonicPlates() + " TectonicPlates in " + LegacyChatColor.RED
                             + Form.duration(outcome.unloadDurationMillis(), 2) + " for " + name);
                 }
             } catch (Throwable exception) {

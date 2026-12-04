@@ -7,7 +7,7 @@ import art.arcane.iris.structure.export.VanillaJigsawExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.DatapackExportDestinations;
 import art.arcane.iris.structure.export.VanillaJigsawExportRequest;
 import art.arcane.iris.structure.export.VanillaJigsawExportResult;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import org.bukkit.entity.Player;
@@ -80,13 +80,13 @@ final class CommandJigsawExports {
             Throwable failure
     ) {
         if (failure != null || result == null) {
-            operation.sender().sendMessage(C.RED + "Background vanilla export for '"
+            operation.sender().sendMessage(LegacyChatColor.RED + "Background vanilla export for '"
                     + operation.structureKey() + "' failed: "
                     + (failure == null ? "no result" : failure.getMessage()));
             return;
         }
         for (VanillaJigsawExportDiagnostic diagnostic : result.diagnostics()) {
-            C color = diagnostic.isBlocking() ? C.RED : C.YELLOW;
+            LegacyChatColor color = diagnostic.isBlocking() ? LegacyChatColor.RED : LegacyChatColor.YELLOW;
             operation.sender().sendMessage(color.toString() + diagnostic.code() + ": " + diagnostic.message());
         }
         CommandJigsaw.ActiveContext current = CommandJigsaw.active(operation.player());
@@ -94,7 +94,7 @@ final class CommandJigsawExports {
                 && current.request().requestId().equals(operation.requestId());
         String contextLabel = sameSession ? "Vanilla export" : "Background vanilla export for '"
                 + operation.structureKey() + "'";
-        operation.sender().sendMessage((result.isSuccess() ? C.GREEN : C.RED) + contextLabel + " "
+        operation.sender().sendMessage((result.isSuccess() ? LegacyChatColor.GREEN : LegacyChatColor.RED) + contextLabel + " "
                 + result.status() + ": " + result.output());
     }
 

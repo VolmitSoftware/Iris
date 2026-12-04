@@ -29,7 +29,7 @@ import art.arcane.iris.generation.runtime.EngineObjectPlacements;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.M;
@@ -316,11 +316,11 @@ public class DustRevealer {
 
     private static void sendLines(VolmitSender sender, KList<DustLine> lines) {
         StringBuilder payload = new StringBuilder();
-        sender.sendMessage(C.IRIS + lines.get(0).text());
+        sender.sendMessage(LegacyChatColor.IRIS + lines.get(0).text());
         payload.append(lines.get(0).text());
         for (int i = 1; i < lines.size(); i++) {
             DustLine line = lines.get(i);
-            sender.sendMessage((line.emphasis() ? C.YELLOW : C.WHITE) + line.text());
+            sender.sendMessage((line.emphasis() ? LegacyChatColor.YELLOW : LegacyChatColor.WHITE) + line.text());
             payload.append('\n').append(line.text());
         }
         sendCopyButton(sender, payload.toString());

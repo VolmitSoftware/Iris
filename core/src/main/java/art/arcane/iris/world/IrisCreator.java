@@ -48,7 +48,7 @@ import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.volmlib.util.exceptions.IrisException;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
@@ -661,7 +661,7 @@ public class IrisCreator {
                     creationReporter.update(
                             0.44D + (0.38D * progress),
                             "create_world",
-                            C.DARK_GRAY + " (" + Form.f(generated) + "/" + Form.f(required) + " chunks)"
+                            LegacyChatColor.DARK_GRAY + " (" + Form.f(generated) + "/" + Form.f(required) + " chunks)"
                     );
                 }
             }, interval));

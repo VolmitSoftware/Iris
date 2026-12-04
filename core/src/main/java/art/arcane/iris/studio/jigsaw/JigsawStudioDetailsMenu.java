@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import org.bukkit.Material;
@@ -55,33 +55,33 @@ final class JigsawStudioDetailsMenu {
             JigsawStudioMenuState.Variant variant,
             int page
     ) {
-        UIElement back = element("back", Material.ARROW, C.YELLOW + "Back to Variants");
+        UIElement back = element("back", Material.ARROW, LegacyChatColor.YELLOW + "Back to Variants");
         back.onLeftClick(clicked -> controller.refreshMain(
                 window.getViewer(), state.requestId(), workcell.stableId(), 0));
         window.setElement(-4, 0, back);
 
-        UIElement identity = element("identity", Material.NAME_TAG, C.AQUA + safe(variant.displayName()));
-        identity.addLore(C.DARK_GRAY + safe(variant.pieceKey()));
+        UIElement identity = element("identity", Material.NAME_TAG, LegacyChatColor.AQUA + safe(variant.displayName()));
+        identity.addLore(LegacyChatColor.DARK_GRAY + safe(variant.pieceKey()));
         identity.addLore(variant.owned()
-                ? C.GREEN + "Owned variant"
-                : C.GRAY + "Read-only variant");
+                ? LegacyChatColor.GREEN + "Owned variant"
+                : LegacyChatColor.GRAY + "Read-only variant");
         identity.addLore(variant.active()
-                ? C.GREEN + "Loaded in this workcell"
-                : C.GRAY + "Not currently loaded");
-        identity.addLore(C.GRAY + "Size: " + variant.dimensions()
+                ? LegacyChatColor.GREEN + "Loaded in this workcell"
+                : LegacyChatColor.GRAY + "Not currently loaded");
+        identity.addLore(LegacyChatColor.GRAY + "Size: " + variant.dimensions()
                 .map(JigsawStudioMenuFormat::dimensions)
                 .orElse("Object missing"));
-        identity.addLore(C.GRAY + "Themes: " + themes(variant.themes()));
-        identity.addLore(C.GRAY + "Depth: " + variant.rules().minimumDepth()
+        identity.addLore(LegacyChatColor.GRAY + "Themes: " + themes(variant.themes()));
+        identity.addLore(LegacyChatColor.GRAY + "Depth: " + variant.rules().minimumDepth()
                 + "-" + variant.rules().maximumDepth());
-        identity.addLore(C.GRAY + "Placements: " + variant.rules().minimumPlacements()
+        identity.addLore(LegacyChatColor.GRAY + "Placements: " + variant.rules().minimumPlacements()
                 + "-" + maximumPlacements(variant.rules().maximumPlacements()));
-        identity.addLore(C.GRAY + "Terminal: " + yesNo(variant.rules().terminal()));
-        identity.addLore(C.GRAY + "Pool entries: " + variant.memberships().size());
+        identity.addLore(LegacyChatColor.GRAY + "Terminal: " + yesNo(variant.rules().terminal()));
+        identity.addLore(LegacyChatColor.GRAY + "Pool entries: " + variant.memberships().size());
         if (variant.owned()) {
-            identity.addLore(C.YELLOW + "Left-click for a rename stick");
-            identity.addLore(C.GRAY + "Rename that stick in an anvil, then right-click it.");
-            identity.addLore(C.GRAY + "Sneak-right-click the stick to reset this label.");
+            identity.addLore(LegacyChatColor.YELLOW + "Left-click for a rename stick");
+            identity.addLore(LegacyChatColor.GRAY + "Rename that stick in an anvil, then right-click it.");
+            identity.addLore(LegacyChatColor.GRAY + "Sneak-right-click the stick to reset this label.");
             identity.onLeftClick(clicked -> controller.actions.giveTool(
                     window.getViewer(),
                     JigsawStudioToolPayload.variant(
@@ -98,15 +98,15 @@ final class JigsawStudioDetailsMenu {
                 "variant-settings",
                 irisRuleEditing ? Material.COMPARATOR : Material.GRAY_DYE,
                 irisRuleEditing
-                        ? C.GOLD + "Themes & Piece Rules"
-                        : C.GRAY + "Themes & Rules Unavailable");
+                        ? LegacyChatColor.GOLD + "Themes & Piece Rules"
+                        : LegacyChatColor.GRAY + "Themes & Rules Unavailable");
         settings.addLore(irisRuleEditing
-                ? C.GRAY + "Edit this loaded variant's theme membership and placement rules."
+                ? LegacyChatColor.GRAY + "Edit this loaded variant's theme membership and placement rules."
                 : state.irisExtended()
-                        ? C.GRAY + "Load an owned variant before editing its rules."
-                        : C.GRAY + "Vanilla-portable pieces cannot encode Iris theme or rule metadata.");
+                        ? LegacyChatColor.GRAY + "Load an owned variant before editing its rules."
+                        : LegacyChatColor.GRAY + "Vanilla-portable pieces cannot encode Iris theme or rule metadata.");
         if (irisRuleEditing) {
-            settings.addLore(C.YELLOW + "Left-click to edit");
+            settings.addLore(LegacyChatColor.YELLOW + "Left-click to edit");
             settings.onLeftClick(clicked -> controller.openVariantSettings(
                     window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), 0));
         }
@@ -117,17 +117,17 @@ final class JigsawStudioDetailsMenu {
                 "rotation",
                 rotationEditable ? Material.REPEATER : Material.BARRIER,
                 rotationEditable
-                        ? C.LIGHT_PURPLE + "Toggle Rotation"
-                        : C.GRAY + "Rotation is Read-only");
-        rotation.addLore(C.GRAY + "Currently: " + (variant.rotatable() ? "Enabled" : "Disabled"));
+                        ? LegacyChatColor.LIGHT_PURPLE + "Toggle Rotation"
+                        : LegacyChatColor.GRAY + "Rotation is Read-only");
+        rotation.addLore(LegacyChatColor.GRAY + "Currently: " + (variant.rotatable() ? "Enabled" : "Disabled"));
         if (rotationEditable) {
-            rotation.addLore(C.YELLOW + "Left-click to toggle");
+            rotation.addLore(LegacyChatColor.YELLOW + "Left-click to toggle");
             rotation.onLeftClick(clicked -> controller.toggleRotation(
                     window.getViewer(), state.requestId(), workcell.stableId()));
         } else if (!variant.active()) {
-            rotation.addLore(C.GRAY + "Load this variant before editing rotation.");
+            rotation.addLore(LegacyChatColor.GRAY + "Load this variant before editing rotation.");
         } else if (variant.owned() && variant.rotatable()) {
-            rotation.addLore(C.GRAY + "Vanilla-portable variants must remain rotatable.");
+            rotation.addLore(LegacyChatColor.GRAY + "Vanilla-portable variants must remain rotatable.");
         }
         window.setElement(3, 0, rotation);
 
@@ -136,18 +136,18 @@ final class JigsawStudioDetailsMenu {
                 "variant-size",
                 sizeEditable ? Material.SCAFFOLDING : Material.BARRIER,
                 sizeEditable
-                        ? C.GREEN + "Edit This Variant's Size"
-                        : C.GRAY + "Variant Size is Read-only");
-        size.addLore(C.GRAY + "Current: " + variant.dimensions()
+                        ? LegacyChatColor.GREEN + "Edit This Variant's Size"
+                        : LegacyChatColor.GRAY + "Variant Size is Read-only");
+        size.addLore(LegacyChatColor.GRAY + "Current: " + variant.dimensions()
                 .map(JigsawStudioMenuFormat::dimensions)
                 .orElse("Object missing"));
-        size.addLore(C.GRAY + "Workcell capacity: " + dimensions(workcell.capacity()));
+        size.addLore(LegacyChatColor.GRAY + "Workcell capacity: " + dimensions(workcell.capacity()));
         if (sizeEditable) {
-            size.addLore(C.YELLOW + "Left-click for width, height, and depth controls");
+            size.addLore(LegacyChatColor.YELLOW + "Left-click for width, height, and depth controls");
             size.onLeftClick(clicked -> controller.openVariantSizeSettings(
                     window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey()));
             if (variant.resizableToCapacity()) {
-                size.addLore(C.YELLOW + "Shift-left: resize this variant to capacity");
+                size.addLore(LegacyChatColor.YELLOW + "Shift-left: resize this variant to capacity");
                 size.onShiftLeftClick(clicked -> controller.resizeVariant(
                         window.getViewer(),
                         state.requestId(),
@@ -172,17 +172,17 @@ final class JigsawStudioDetailsMenu {
                 "delete-variant",
                 deletionAvailable ? confirmed ? Material.REDSTONE : Material.LAVA_BUCKET : Material.BARRIER,
                 deletionAvailable
-                        ? confirmed ? C.RED + "Confirm Delete Variant" : C.RED + "Delete Variant"
+                        ? confirmed ? LegacyChatColor.RED + "Confirm Delete Variant" : LegacyChatColor.RED + "Delete Variant"
                         : !variant.owned()
-                                ? C.GRAY + "Deletion is Read-only"
+                                ? LegacyChatColor.GRAY + "Deletion is Read-only"
                                 : lastVariant
-                                        ? C.GRAY + "Last Variant Cannot Be Deleted"
-                                        : C.GRAY + "Loaded Variant Cannot Be Deleted")
+                                        ? LegacyChatColor.GRAY + "Last Variant Cannot Be Deleted"
+                                        : LegacyChatColor.GRAY + "Loaded Variant Cannot Be Deleted")
                 .setEnchanted(confirmed);
         if (deletionAvailable) {
             delete.addLore(confirmed
-                    ? C.RED + "Click again to permanently delete this owned variant."
-                    : C.RED + "Click twice within 10 seconds to confirm.");
+                    ? LegacyChatColor.RED + "Click again to permanently delete this owned variant."
+                    : LegacyChatColor.RED + "Click twice within 10 seconds to confirm.");
             delete.onLeftClick(clicked -> controller.confirmOrDeleteVariant(
                     window.getViewer(),
                     state.requestId(),
@@ -190,9 +190,9 @@ final class JigsawStudioDetailsMenu {
                     variant.pieceKey(),
                     page));
         } else if (variant.owned() && lastVariant) {
-            delete.addLore(C.GRAY + "Create another variant before deleting this one.");
+            delete.addLore(LegacyChatColor.GRAY + "Create another variant before deleting this one.");
         } else if (variant.owned()) {
-            delete.addLore(C.GRAY + "Load another variant in this workcell first.");
+            delete.addLore(LegacyChatColor.GRAY + "Load another variant in this workcell first.");
         }
         window.setElement(4, 0, delete);
     }
@@ -207,8 +207,8 @@ final class JigsawStudioDetailsMenu {
         List<JigsawStudioMenuState.Membership> memberships = page(
                 variant.memberships(), page, MEMBERSHIPS_PER_PAGE);
         if (memberships.isEmpty()) {
-            UIElement empty = element("no-memberships", Material.BARRIER, C.RED + "No Pool Entries");
-            empty.addLore(C.GRAY + "This variant is not linked from an owned pool.");
+            UIElement empty = element("no-memberships", Material.BARRIER, LegacyChatColor.RED + "No Pool Entries");
+            empty.addLore(LegacyChatColor.GRAY + "This variant is not linked from an owned pool.");
             window.setElement(0, 2, empty);
             return;
         }
@@ -226,30 +226,30 @@ final class JigsawStudioDetailsMenu {
             UIElement element = element(
                     "membership-" + index,
                     confirmed ? Material.REDSTONE : Material.GOLD_NUGGET,
-                    (confirmed ? C.RED : C.GOLD)
+                    (confirmed ? LegacyChatColor.RED : LegacyChatColor.GOLD)
                             + safe(displayKey(membership.poolKey()))
                             + " [" + membership.entryIndex() + "]")
                     .setEnchanted(confirmed);
-            element.addLore(C.DARK_GRAY + safe(membership.poolKey()));
-            element.addLore(C.GRAY + "Exact entry: " + membership.entryIndex());
-            element.addLore(C.WHITE + "Weight: " + membership.weight());
-            element.addLore((state.irisExtended() ? C.WHITE : C.GRAY)
+            element.addLore(LegacyChatColor.DARK_GRAY + safe(membership.poolKey()));
+            element.addLore(LegacyChatColor.GRAY + "Exact entry: " + membership.entryIndex());
+            element.addLore(LegacyChatColor.WHITE + "Weight: " + membership.weight());
+            element.addLore((state.irisExtended() ? LegacyChatColor.WHITE : LegacyChatColor.GRAY)
                     + "Chance: " + chance(membership.chance())
                     + (state.irisExtended() ? "" : " (Iris only)"));
             if (variant.active() && variant.owned()) {
-                element.addLore(C.GREEN + "Left-click: weight +1");
-                element.addLore(C.YELLOW + "Right-click: weight -1");
+                element.addLore(LegacyChatColor.GREEN + "Left-click: weight +1");
+                element.addLore(LegacyChatColor.YELLOW + "Right-click: weight -1");
                 if (state.irisExtended()) {
-                    element.addLore(C.GREEN + "Shift-left: chance +"
+                    element.addLore(LegacyChatColor.GREEN + "Shift-left: chance +"
                             + CHANCE_STEP_PERCENTAGE_POINTS + "%");
-                    element.addLore(C.YELLOW + "Shift-right: chance -"
+                    element.addLore(LegacyChatColor.YELLOW + "Shift-right: chance -"
                             + CHANCE_STEP_PERCENTAGE_POINTS + "%");
                 } else {
-                    element.addLore(C.GRAY + "Vanilla-portable pool entries always have 100% chance.");
+                    element.addLore(LegacyChatColor.GRAY + "Vanilla-portable pool entries always have 100% chance.");
                 }
                 element.addLore(confirmed
-                        ? C.RED + "Middle-click again to unlink"
-                        : C.RED + "Middle-click twice to unlink");
+                        ? LegacyChatColor.RED + "Middle-click again to unlink"
+                        : LegacyChatColor.RED + "Middle-click twice to unlink");
                 element.onLeftClick(clicked -> controller.adjustMembershipWeight(
                         window.getViewer(), state.requestId(), workcell.stableId(), membership, 1));
                 element.onRightClick(clicked -> controller.adjustMembershipWeight(
@@ -272,8 +272,8 @@ final class JigsawStudioDetailsMenu {
                         window.getViewer(), state.requestId(), workcell.stableId(), membership, page));
             } else {
                 element.addLore(variant.active()
-                        ? C.GRAY + "Read-only pool entry"
-                        : C.GRAY + "Load this variant to edit its pool entry");
+                        ? LegacyChatColor.GRAY + "Read-only pool entry"
+                        : LegacyChatColor.GRAY + "Load this variant to edit its pool entry");
             }
             window.setElement(position, row, element);
         }
@@ -286,14 +286,14 @@ final class JigsawStudioDetailsMenu {
             JigsawStudioMenuState.Variant variant,
             int page
     ) {
-        UIElement back = element("footer-back", Material.ARROW, C.YELLOW + "Back");
+        UIElement back = element("footer-back", Material.ARROW, LegacyChatColor.YELLOW + "Back");
         back.onLeftClick(clicked -> controller.refreshMain(
                 window.getViewer(), state.requestId(), workcell.stableId(), 0));
         window.setElement(-4, 5, back);
 
         int pageCount = pageCount(variant.memberships().size(), MEMBERSHIPS_PER_PAGE);
         if (page > 0) {
-            UIElement previous = element("membership-previous", Material.ARROW, C.YELLOW + "Previous Page");
+            UIElement previous = element("membership-previous", Material.ARROW, LegacyChatColor.YELLOW + "Previous Page");
             previous.onLeftClick(clicked -> controller.refreshDetails(
                     window.getViewer(),
                     state.requestId(),
@@ -302,12 +302,12 @@ final class JigsawStudioDetailsMenu {
                     page - 1));
             window.setElement(-1, 5, previous);
         }
-        UIElement indicator = element("membership-page", Material.BOOK, C.WHITE + "Page "
+        UIElement indicator = element("membership-page", Material.BOOK, LegacyChatColor.WHITE + "Page "
                 + (page + 1) + "/" + pageCount);
-        indicator.addLore(C.GRAY + "" + variant.memberships().size() + " exact pool entries");
+        indicator.addLore(LegacyChatColor.GRAY + "" + variant.memberships().size() + " exact pool entries");
         window.setElement(0, 5, indicator);
         if (page + 1 < pageCount) {
-            UIElement next = element("membership-next", Material.ARROW, C.YELLOW + "Next Page");
+            UIElement next = element("membership-next", Material.ARROW, LegacyChatColor.YELLOW + "Next Page");
             next.onLeftClick(clicked -> controller.refreshDetails(
                     window.getViewer(),
                     state.requestId(),
@@ -318,7 +318,7 @@ final class JigsawStudioDetailsMenu {
         }
         window.setElement(2, 5, evaluationElement(state.evaluation()));
 
-        UIElement toolbox = element("details-toolbox", Material.STICK, C.AQUA + "Toolbox");
+        UIElement toolbox = element("details-toolbox", Material.STICK, LegacyChatColor.AQUA + "Toolbox");
         toolbox.onLeftClick(clicked -> controller.openToolbox(
                 window.getViewer(), state.requestId(), workcell.stableId(), 0));
         window.setElement(4, 5, toolbox);

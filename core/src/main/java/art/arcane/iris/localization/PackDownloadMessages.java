@@ -11,52 +11,52 @@ import java.util.Map;
 public final class PackDownloadMessages {
     public static final TextKey PROGRESS_START = TextKey.of(
             "iris.runtime.pack_download.progress.start",
-            C.IRIS + "Iris " + C.GOLD + "PACK DOWNLOAD" + C.DARK_GRAY + " | " + C.WHITE + "{source}"
+            LegacyChatColor.IRIS + "Iris " + LegacyChatColor.GOLD + "PACK DOWNLOAD" + LegacyChatColor.DARK_GRAY + " | " + LegacyChatColor.WHITE + "{source}"
     );
     public static final TextKey PROGRESS_PHASE = TextKey.of(
             "iris.runtime.pack_download.progress.phase",
-            C.IRIS + "Iris " + C.AQUA + "{phase}" + C.DARK_GRAY + " | " + C.GRAY + "{source}"
+            LegacyChatColor.IRIS + "Iris " + LegacyChatColor.AQUA + "{phase}" + LegacyChatColor.DARK_GRAY + " | " + LegacyChatColor.GRAY + "{source}"
     );
     public static final TextKey PROGRESS_DETERMINATE = TextKey.of(
             "iris.runtime.pack_download.progress.determinate",
-            "{bar}" + C.GRAY + " " + C.YELLOW + "{percent}%" + C.DARK_GRAY + " | "
-                    + C.WHITE + "{transferred}" + C.GRAY + "/" + C.WHITE + "{total}"
-                    + C.DARK_GRAY + " | " + C.AQUA + "{rate}/s"
+            "{bar}" + LegacyChatColor.GRAY + " " + LegacyChatColor.YELLOW + "{percent}%" + LegacyChatColor.DARK_GRAY + " | "
+                    + LegacyChatColor.WHITE + "{transferred}" + LegacyChatColor.GRAY + "/" + LegacyChatColor.WHITE + "{total}"
+                    + LegacyChatColor.DARK_GRAY + " | " + LegacyChatColor.AQUA + "{rate}/s"
     );
     public static final TextKey PROGRESS_INDETERMINATE = TextKey.of(
             "iris.runtime.pack_download.progress.indeterminate",
-            "{bar}" + C.GRAY + " " + C.AQUA + "{phase}" + C.DARK_GRAY + " | "
-                    + C.WHITE + "{transferred}" + C.DARK_GRAY + " | " + C.AQUA + "{rate}/s"
+            "{bar}" + LegacyChatColor.GRAY + " " + LegacyChatColor.AQUA + "{phase}" + LegacyChatColor.DARK_GRAY + " | "
+                    + LegacyChatColor.WHITE + "{transferred}" + LegacyChatColor.DARK_GRAY + " | " + LegacyChatColor.AQUA + "{rate}/s"
     );
     public static final TextKey PROGRESS_DETAIL = TextKey.of(
             "iris.runtime.pack_download.progress.detail",
-            C.DARK_GRAY + "  - " + C.GRAY + "{detail}"
+            LegacyChatColor.DARK_GRAY + "  - " + LegacyChatColor.GRAY + "{detail}"
     );
     public static final TextKey PROGRESS_COMPLETE = TextKey.of(
             "iris.runtime.pack_download.progress.complete",
-            C.GREEN + "Iris pack '{pack}' installed" + C.DARK_GRAY + " | "
-                    + C.WHITE + "{transferred}" + C.GRAY + " in " + C.WHITE + "{elapsed}"
+            LegacyChatColor.GREEN + "Iris pack '{pack}' installed" + LegacyChatColor.DARK_GRAY + " | "
+                    + LegacyChatColor.WHITE + "{transferred}" + LegacyChatColor.GRAY + " in " + LegacyChatColor.WHITE + "{elapsed}"
     );
     public static final TextKey PROGRESS_UNCHANGED = TextKey.of(
             "iris.runtime.pack_download.progress.unchanged",
-            C.YELLOW + "Iris pack '{pack}' is already installed. Use overwrite=true to back up and replace it."
+            LegacyChatColor.YELLOW + "Iris pack '{pack}' is already installed. Use overwrite=true to back up and replace it."
     );
     public static final TextKey PROGRESS_FAILED = TextKey.of(
             "iris.runtime.pack_download.progress.failed",
-            C.RED + "Iris pack download failed." + C.GRAY + " Review the download details above and retry."
+            LegacyChatColor.RED + "Iris pack download failed." + LegacyChatColor.GRAY + " Review the download details above and retry."
     );
     public static final TextKey PROGRESS_FAILED_DETAIL = TextKey.of(
             "iris.runtime.pack_download.progress.failed_detail",
-            C.RED + "Iris pack download failed." + C.GRAY + " {error}"
+            LegacyChatColor.RED + "Iris pack download failed." + LegacyChatColor.GRAY + " {error}"
     );
     public static final TextKey PROGRESS_CANCELLED = TextKey.of(
             "iris.runtime.pack_download.progress.cancelled",
-            C.YELLOW + "Iris pack download cancelled before publication."
+            LegacyChatColor.YELLOW + "Iris pack download cancelled before publication."
     );
     public static final TextKey PROGRESS_RESTART = TextKey.of(
             "iris.runtime.pack_download.progress.restart",
-            C.GOLD + "Restart required" + C.DARK_GRAY + " | "
-                    + C.GRAY + "Restart the server before creating or replacing a world with this pack."
+            LegacyChatColor.GOLD + "Restart required" + LegacyChatColor.DARK_GRAY + " | "
+                    + LegacyChatColor.GRAY + "Restart the server before creating or replacing a world with this pack."
     );
     public static final TextKey PROGRESS_PHASE_CONNECTING = TextKey.of(
             "iris.runtime.pack_download.progress.phase.connecting",
@@ -84,20 +84,20 @@ public final class PackDownloadMessages {
     );
     public static final TextKey INVALID_SOURCE = TextKey.of(
             "iris.runtime.pack_download.invalid_source",
-            C.RED + "Choose exactly one source: /iris download pack=overworld, "
+            LegacyChatColor.RED + "Choose exactly one source: /iris download pack=overworld, "
                     + "/iris download pack=underworld, or /iris download link=‹zip-url›."
     );
     public static final TextKey INVALID_URL = TextKey.of(
             "iris.runtime.pack_download.invalid_url",
-            C.RED + "Iris requires a valid HTTP or HTTPS .zip URL."
+            LegacyChatColor.RED + "Iris requires a valid HTTP or HTTPS .zip URL."
     );
     public static final TextKey INVALID_BUILT_IN = TextKey.of(
             "iris.runtime.pack_download.invalid_built_in",
-            C.RED + "Iris only provides built-in downloads for 'overworld' and 'underworld'."
+            LegacyChatColor.RED + "Iris only provides built-in downloads for 'overworld' and 'underworld'."
     );
     public static final TextKey SHUTTING_DOWN = TextKey.of(
             "iris.runtime.pack_download.shutting_down",
-            C.YELLOW + "Iris is shutting down and is not accepting pack downloads."
+            LegacyChatColor.YELLOW + "Iris is shutting down and is not accepting pack downloads."
     );
     public static final TextKey CLOSE_STUDIO = TextKey.of(
             "iris.runtime.pack_download.close_studio",

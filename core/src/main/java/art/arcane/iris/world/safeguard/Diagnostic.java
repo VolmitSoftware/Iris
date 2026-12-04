@@ -1,7 +1,7 @@
 package art.arcane.iris.world.safeguard;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -78,7 +78,7 @@ public class Diagnostic {
 
     @Override
     public String toString() {
-        return C.strip(render());
+        return LegacyChatColor.strip(render());
     }
 
     public enum Logger {

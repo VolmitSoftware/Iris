@@ -1,7 +1,7 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.pack.PackDownloader;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.format.Form;
 import org.junit.Test;
@@ -26,8 +26,8 @@ public class PackDownloadProgressReporterTest {
     public void determinateBarAlwaysContainsTwentyFourCells() {
         String bar = PackDownloadProgressReporter.determinateBar(0.5D);
 
-        assertEquals("[" + "|".repeat(24) + "]", C.stripColor(bar));
-        assertEquals(12, occurrences(bar, C.GREEN.toString()));
+        assertEquals("[" + "|".repeat(24) + "]", LegacyChatColor.stripColor(bar));
+        assertEquals(12, occurrences(bar, LegacyChatColor.GREEN.toString()));
     }
 
     @Test
@@ -35,10 +35,10 @@ public class PackDownloadProgressReporterTest {
         String first = PackDownloadProgressReporter.indeterminateBar(0L);
         String moved = PackDownloadProgressReporter.indeterminateBar(1_000L);
 
-        assertEquals("[" + "|".repeat(24) + "]", C.stripColor(first));
-        assertEquals("[" + "|".repeat(24) + "]", C.stripColor(moved));
-        assertEquals(5, occurrences(first, C.AQUA.toString()));
-        assertEquals(5, occurrences(moved, C.AQUA.toString()));
+        assertEquals("[" + "|".repeat(24) + "]", LegacyChatColor.stripColor(first));
+        assertEquals("[" + "|".repeat(24) + "]", LegacyChatColor.stripColor(moved));
+        assertEquals(5, occurrences(first, LegacyChatColor.AQUA.toString()));
+        assertEquals(5, occurrences(moved, LegacyChatColor.AQUA.toString()));
         assertFalse(first.equals(moved));
     }
 
@@ -62,7 +62,7 @@ public class PackDownloadProgressReporterTest {
 
     @Test
     public void progressLinesIncludeTransferTotalsAndRate() {
-        String determinate = C.stripColor(PackDownloadProgressReporter.progressLine(
+        String determinate = LegacyChatColor.stripColor(PackDownloadProgressReporter.progressLine(
                 new PackDownloader.DownloadProgress(
                         PackDownloader.DownloadPhase.DOWNLOADING,
                         1_000_000L,
@@ -71,7 +71,7 @@ public class PackDownloadProgressReporterTest {
                         false
                 )
         ));
-        String indeterminate = C.stripColor(PackDownloadProgressReporter.progressLine(
+        String indeterminate = LegacyChatColor.stripColor(PackDownloadProgressReporter.progressLine(
                 new PackDownloader.DownloadProgress(
                         PackDownloader.DownloadPhase.DOWNLOADING,
                         1_000_000L,
@@ -115,8 +115,8 @@ public class PackDownloadProgressReporterTest {
         verify(sender, atLeastOnce()).sendMessage(messages.capture());
         List<String> allMessages = messages.getAllValues();
         String completion = allMessages.getLast();
-        assertTrue(C.stripColor(completion).contains(Form.fileSize(1_500_000L)));
-        assertTrue(C.stripColor(completion).contains(Form.duration(2_000L, 1)));
+        assertTrue(LegacyChatColor.stripColor(completion).contains(Form.fileSize(1_500_000L)));
+        assertTrue(LegacyChatColor.stripColor(completion).contains(Form.duration(2_000L, 1)));
     }
 
     @Test
@@ -136,7 +136,7 @@ public class PackDownloadProgressReporterTest {
 
         ArgumentCaptor<String> messages = ArgumentCaptor.forClass(String.class);
         verify(sender, times(2)).sendMessage(messages.capture());
-        assertTrue(C.stripColor(messages.getAllValues().getLast()).contains("cancelled"));
+        assertTrue(LegacyChatColor.stripColor(messages.getAllValues().getLast()).contains("cancelled"));
     }
 
     @Test
@@ -154,7 +154,7 @@ public class PackDownloadProgressReporterTest {
 
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
         verify(sender).sendMessage(message.capture());
-        String rendered = C.stripColor(message.getValue());
+        String rendered = LegacyChatColor.stripColor(message.getValue());
         assertTrue(rendered.contains("Remote ZIP"));
         assertFalse(rendered.contains("secret"));
         assertFalse(rendered.contains("https://"));

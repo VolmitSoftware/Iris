@@ -1,7 +1,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.localization.RuntimeProgressMessages;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -15,10 +15,10 @@ public class WorldCreationProgressReporterTest {
         String below = WorldCreationProgressReporter.buildPlayerBar(-1.0D);
         String above = WorldCreationProgressReporter.buildPlayerBar(2.0D);
 
-        assertEquals("[" + "|".repeat(44) + "]", C.stripColor(half));
-        assertEquals(22, occurrences(half, C.GREEN.toString()));
-        assertEquals(0, occurrences(below, C.GREEN.toString()));
-        assertEquals(44, occurrences(above, C.GREEN.toString()));
+        assertEquals("[" + "|".repeat(44) + "]", LegacyChatColor.stripColor(half));
+        assertEquals(22, occurrences(half, LegacyChatColor.GREEN.toString()));
+        assertEquals(0, occurrences(below, LegacyChatColor.GREEN.toString()));
+        assertEquals(44, occurrences(above, LegacyChatColor.GREEN.toString()));
     }
 
     @Test
@@ -56,14 +56,14 @@ public class WorldCreationProgressReporterTest {
 
     @Test
     public void terminalPlayerMessagesHonorStrictPlaceholderContracts() {
-        String ready = C.stripColor(WorldCreationProgressReporter.terminalPlayerMessage(
+        String ready = LegacyChatColor.stripColor(WorldCreationProgressReporter.terminalPlayerMessage(
                 false,
                 1.0D,
                 "World ready",
                 "",
                 1_000L
         ));
-        String failed = C.stripColor(WorldCreationProgressReporter.terminalPlayerMessage(
+        String failed = LegacyChatColor.stripColor(WorldCreationProgressReporter.terminalPlayerMessage(
                 true,
                 0.98D,
                 "Entering world",

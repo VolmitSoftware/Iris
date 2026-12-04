@@ -47,7 +47,7 @@ import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterSlice;
@@ -475,8 +475,8 @@ public final class IrisEngineMantle implements EngineMantle {
                 128,
                 (name, millis) -> {
                     String threadName = Thread.currentThread().getName();
-                    String message = "Acquired Channel for " + C.DARK_GREEN + name + C.RED + " in " + Form.duration(millis, 2)
-                            + C.GRAY + " thread=" + threadName;
+                    String message = "Acquired Channel for " + LegacyChatColor.DARK_GREEN + name + LegacyChatColor.RED + " in " + Form.duration(millis, 2)
+                            + LegacyChatColor.GRAY + " thread=" + threadName;
                     if (millis >= 1000L) {
                         IrisLogging.warn(message);
                     } else {
@@ -507,7 +507,7 @@ public final class IrisEngineMantle implements EngineMantle {
                             IrisLogging.reportError(dumpFailure);
                         }
                     }
-                    IrisLogging.debug("Read Tectonic Plate " + C.DARK_GREEN + name + C.RED + " in " + Form.duration(stopwatch.getMilliseconds(), 2));
+                    IrisLogging.debug("Read Tectonic Plate " + LegacyChatColor.DARK_GREEN + name + LegacyChatColor.RED + " in " + Form.duration(stopwatch.getMilliseconds(), 2));
                 }
             }
 
@@ -515,7 +515,7 @@ public final class IrisEngineMantle implements EngineMantle {
             public void write(String name, TectonicPlate<Matter> region) throws Exception {
                 PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
                 worker.write(name, "iris", ".bin", region, TectonicPlate::write);
-                IrisLogging.debug("Saved Tectonic Plate " + C.DARK_GREEN + name + C.RED + " in " + Form.duration(stopwatch.getMilliseconds(), 2));
+                IrisLogging.debug("Saved Tectonic Plate " + LegacyChatColor.DARK_GREEN + name + LegacyChatColor.RED + " in " + Form.duration(stopwatch.getMilliseconds(), 2));
             }
 
             @Override

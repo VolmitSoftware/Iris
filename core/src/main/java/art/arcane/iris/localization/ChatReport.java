@@ -21,18 +21,18 @@ public final class ChatReport {
      * Console success is DARK_GREEN because GREEN shares legacy code 'a' with IRIS and renders as Iris teal.
      */
     public enum Tone {
-        SUCCESS(C.IRIS, C.DARK_GREEN, ConsoleGlyphs.CHECK),
-        INFO(C.AQUA, C.AQUA, ""),
-        WARNING(C.GOLD, C.GOLD, ConsoleGlyphs.WARNING),
-        ERROR(C.RED, C.RED, ConsoleGlyphs.CROSS),
+        SUCCESS(LegacyChatColor.IRIS, LegacyChatColor.DARK_GREEN, ConsoleGlyphs.CHECK),
+        INFO(LegacyChatColor.AQUA, LegacyChatColor.AQUA, ""),
+        WARNING(LegacyChatColor.GOLD, LegacyChatColor.GOLD, ConsoleGlyphs.WARNING),
+        ERROR(LegacyChatColor.RED, LegacyChatColor.RED, ConsoleGlyphs.CROSS),
         /** Build and system facts wear the purple of the development splash fins. */
-        DIAGNOSTIC(C.LIGHT_PURPLE, C.LIGHT_PURPLE, ConsoleGlyphs.DIAMOND);
+        DIAGNOSTIC(LegacyChatColor.LIGHT_PURPLE, LegacyChatColor.LIGHT_PURPLE, ConsoleGlyphs.DIAMOND);
 
-        private final C color;
-        private final C consoleColor;
+        private final LegacyChatColor color;
+        private final LegacyChatColor consoleColor;
         private final String mark;
 
-        Tone(C color, C consoleColor, String mark) {
+        Tone(LegacyChatColor color, LegacyChatColor consoleColor, String mark) {
             this.color = color;
             this.consoleColor = consoleColor;
             this.mark = mark;
@@ -46,7 +46,7 @@ public final class ChatReport {
             return consoleColor + mark + " " + styledText;
         }
 
-        public C consoleColor() {
+        public LegacyChatColor consoleColor() {
             return consoleColor;
         }
 
@@ -62,7 +62,7 @@ public final class ChatReport {
             return mark;
         }
 
-        public C color() {
+        public LegacyChatColor color() {
             return color;
         }
 
@@ -92,10 +92,10 @@ public final class ChatReport {
         }
 
         /** Plain parts keep the value color of their layout: Iris in chat, white on the console. */
-        private String styled(C plainColor) {
-            C color = switch (emphasis) {
+        private String styled(LegacyChatColor plainColor) {
+            LegacyChatColor color = switch (emphasis) {
                 case PLAIN -> plainColor;
-                case MUTED -> C.GRAY;
+                case MUTED -> LegacyChatColor.GRAY;
                 case WARNING -> Tone.WARNING.consoleColor();
             };
             return color + cleanInline(text);
@@ -122,15 +122,15 @@ public final class ChatReport {
         }
 
         static Entry labelled(String label, String value) {
-            return new Entry(List.of(ChatReport.label(label, value)), clean(label), C.WHITE + clean(value));
+            return new Entry(List.of(ChatReport.label(label, value)), clean(label), LegacyChatColor.WHITE + clean(value));
         }
 
         static Entry labelled(String label, List<ValuePart> value) {
-            String chatLine = C.GRAY + clean(label) + C.DARK_GRAY + ": " + styledParts(value, C.IRIS);
-            return new Entry(List.of(chatLine), clean(label), styledParts(value, C.WHITE));
+            String chatLine = LegacyChatColor.GRAY + clean(label) + LegacyChatColor.DARK_GRAY + ": " + styledParts(value, LegacyChatColor.IRIS);
+            return new Entry(List.of(chatLine), clean(label), styledParts(value, LegacyChatColor.WHITE));
         }
 
-        private static String styledParts(List<ValuePart> value, C plainColor) {
+        private static String styledParts(List<ValuePart> value, LegacyChatColor plainColor) {
             StringBuilder styled = new StringBuilder();
             value.forEach(part -> styled.append(part.styled(plainColor)));
             return styled.toString();
@@ -153,9 +153,9 @@ public final class ChatReport {
         private List<String> labelRow() {
             if (label.length() < CONSOLE_LABEL_WIDTH) {
                 String padding = " ".repeat(CONSOLE_LABEL_WIDTH - label.length());
-                return List.of(C.GRAY + label + padding + consoleValue);
+                return List.of(LegacyChatColor.GRAY + label + padding + consoleValue);
             }
-            return List.of(C.GRAY + label, " ".repeat(CONSOLE_LABEL_WIDTH) + consoleValue);
+            return List.of(LegacyChatColor.GRAY + label, " ".repeat(CONSOLE_LABEL_WIDTH) + consoleValue);
         }
     }
 
@@ -198,11 +198,11 @@ public final class ChatReport {
     }
 
     public static String label(String label, String value) {
-        return C.GRAY + clean(label) + C.DARK_GRAY + ": " + C.IRIS + clean(value);
+        return LegacyChatColor.GRAY + clean(label) + LegacyChatColor.DARK_GRAY + ": " + LegacyChatColor.IRIS + clean(value);
     }
 
     public static String highlight(String text) {
-        return C.IRIS + clean(text) + C.GRAY;
+        return LegacyChatColor.IRIS + clean(text) + LegacyChatColor.GRAY;
     }
 
     public Tone tone() {
@@ -229,7 +229,7 @@ public final class ChatReport {
         }
         int hidden = hiddenEntryCount();
         if (hidden > 0) {
-            lines.add(new Line(C.DARK_GRAY + CONTINUATION_INDENT + ReportText.moreLabel(hidden), null));
+            lines.add(new Line(LegacyChatColor.DARK_GRAY + CONTINUATION_INDENT + ReportText.moreLabel(hidden), null));
         }
         if (hint == null && nextSteps.isEmpty()) {
             return lines;
@@ -238,10 +238,10 @@ public final class ChatReport {
             lines.add(SPACER);
         }
         if (hint != null) {
-            lines.add(new Line(C.GRAY + chatHint(), hintClickCommand));
+            lines.add(new Line(LegacyChatColor.GRAY + chatHint(), hintClickCommand));
         }
         for (NextStep step : nextSteps) {
-            lines.add(new Line(C.GRAY + step.instruction() + ": " + highlight(step.command()), step.command()));
+            lines.add(new Line(LegacyChatColor.GRAY + step.instruction() + ": " + highlight(step.command()), step.command()));
         }
         return lines;
     }
@@ -252,7 +252,7 @@ public final class ChatReport {
 
     private void addChatEntryLines(List<Line> lines, Entry entry) {
         List<String> styled = entry.styledLines();
-        lines.add(new Line(tone.color() + ITEM_BULLET + C.GRAY + styled.getFirst(), null));
+        lines.add(new Line(tone.color() + ITEM_BULLET + LegacyChatColor.GRAY + styled.getFirst(), null));
         for (int index = 1; index < styled.size(); index++) {
             lines.add(new Line(styled.get(index), null));
         }
@@ -279,7 +279,7 @@ public final class ChatReport {
         }
         int hidden = hiddenEntryCount();
         if (hidden > 0) {
-            branches.add(List.of(C.DARK_GRAY + ReportText.moreLabel(hidden)));
+            branches.add(List.of(LegacyChatColor.DARK_GRAY + ReportText.moreLabel(hidden)));
         }
         if (hint != null) {
             branches.add(consoleHintBranch());
@@ -293,9 +293,9 @@ public final class ChatReport {
     private void addBranchLines(List<String> lines, List<String> branch, boolean last) {
         String connector = last ? ConsoleGlyphs.LAST_BRANCH : ConsoleGlyphs.BRANCH;
         String trunk = last ? " " : ConsoleGlyphs.BAR;
-        lines.add(tone.consoleColor() + connector + " " + C.GRAY + branch.getFirst());
+        lines.add(tone.consoleColor() + connector + " " + LegacyChatColor.GRAY + branch.getFirst());
         for (int index = 1; index < branch.size(); index++) {
-            lines.add(tone.consoleColor() + trunk + " " + C.GRAY + branch.get(index));
+            lines.add(tone.consoleColor() + trunk + " " + LegacyChatColor.GRAY + branch.get(index));
         }
     }
 
@@ -315,7 +315,7 @@ public final class ChatReport {
     /** An instruction ending in a colon, then the exact command on its own line so it copies as is. */
     private static List<String> nextStepBranch(String instruction, String command) {
         String trimmed = instruction.strip();
-        String commandLine = CONSOLE_COMMAND_INDENT + C.AQUA + command;
+        String commandLine = CONSOLE_COMMAND_INDENT + LegacyChatColor.AQUA + command;
         if (trimmed.isEmpty()) {
             return List.of(commandLine);
         }

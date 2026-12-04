@@ -21,7 +21,7 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Report;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KList;
 
@@ -199,11 +199,11 @@ final class DatapackStagingGuard {
         if (result.changed()) {
             report.updated.add(entry.id + " (" + DatapackSupport.safe(versionNumber) + ")");
             report.requiresRestart = true;
-            DatapackSupport.message(sender, C.GREEN + "  Repaired " + C.WHITE + entry.id + C.GREEN + " " + DatapackSupport.safe(versionNumber));
+            DatapackSupport.message(sender, LegacyChatColor.GREEN + "  Repaired " + LegacyChatColor.WHITE + entry.id + LegacyChatColor.GREEN + " " + DatapackSupport.safe(versionNumber));
             return;
         }
         report.upToDate.add(entry.id + " (" + DatapackSupport.safe(versionNumber) + ")");
-        DatapackSupport.message(sender, C.GRAY + "  Up to date: " + C.WHITE + entry.id + C.GRAY + " " + DatapackSupport.safe(versionNumber));
+        DatapackSupport.message(sender, LegacyChatColor.GRAY + "  Up to date: " + LegacyChatColor.WHITE + entry.id + LegacyChatColor.GRAY + " " + DatapackSupport.safe(versionNumber));
     }
 
     static boolean isUsableStaging(File stagedDir, Entry entry) {

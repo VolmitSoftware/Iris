@@ -24,7 +24,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.authoring.StructureKey;
 import art.arcane.iris.structure.authoring.StructureSource;
 import art.arcane.iris.structure.authoring.StructureTransactionWriter;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 
 import java.io.File;
@@ -62,20 +62,20 @@ final class DatapackRemoval {
         String requested = id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
         String cleaned = DatapackArchive.sanitizeId(id);
         if (requested.isBlank() || !requested.equals(cleaned) || DatapackArchive.RESERVED_IDS.contains(cleaned)) {
-            DatapackSupport.message(sender, C.RED + "Invalid Iris-managed datapack id '" + requested + "'. Run /iris datapack list and use the exact listed id.");
+            DatapackSupport.message(sender, LegacyChatColor.RED + "Invalid Iris-managed datapack id '" + requested + "'. Run /iris datapack list and use the exact listed id.");
             return RemoveOutcome.REJECTED;
         }
         try {
             DatapackScratchRecovery.recoverTransactions(root, worldFolders);
         } catch (IOException e) {
-            DatapackSupport.message(sender, C.RED + "Datapack removal blocked by incomplete transaction recovery: " + e.getMessage());
+            DatapackSupport.message(sender, LegacyChatColor.RED + "Datapack removal blocked by incomplete transaction recovery: " + e.getMessage());
             IrisLogging.reportError(e);
             return RemoveOutcome.REJECTED;
         }
         Manifest manifest = DatapackManifestStore.readManifest(root);
         Entry ownedEntry = manifest.findById(cleaned);
         if (ownedEntry == null) {
-            DatapackSupport.message(sender, C.YELLOW + "No Iris-managed datapack named '" + cleaned + "'. Unmanaged world datapacks are never removed by Iris.");
+            DatapackSupport.message(sender, LegacyChatColor.YELLOW + "No Iris-managed datapack named '" + cleaned + "'. Unmanaged world datapacks are never removed by Iris.");
             return RemoveOutcome.REJECTED;
         }
 
@@ -83,7 +83,7 @@ final class DatapackRemoval {
         try {
             targets = preflightRemovalTargets(root, worldFolders, ownedEntry);
         } catch (IOException e) {
-            DatapackSupport.message(sender, C.RED + "Refused to remove datapack '" + cleaned + "': " + e.getMessage());
+            DatapackSupport.message(sender, LegacyChatColor.RED + "Refused to remove datapack '" + cleaned + "': " + e.getMessage());
             IrisLogging.reportError(e);
             return RemoveOutcome.REJECTED;
         }
@@ -109,7 +109,7 @@ final class DatapackRemoval {
             if (manifestCommitted) {
                 finishCommittedRemoval(cleaned, manifestWrite, directoryRemoval, editableRemoval, coordinator,
                         removalFailure);
-                DatapackSupport.message(sender, C.GREEN + "Removed datapack '" + C.WHITE + cleaned + C.GREEN
+                DatapackSupport.message(sender, LegacyChatColor.GREEN + "Removed datapack '" + LegacyChatColor.WHITE + cleaned + LegacyChatColor.GREEN
                         + "'. Restart for it to stop generating, and delete its URL from the pack's datapackImports to keep it gone.");
                 return RemoveOutcome.REMOVED;
             }
@@ -121,7 +121,7 @@ final class DatapackRemoval {
                     removalFailure.addSuppressed(cleanupFailure);
                 }
             }
-            DatapackSupport.message(sender, C.RED + "Failed to remove datapack '" + cleaned
+            DatapackSupport.message(sender, LegacyChatColor.RED + "Failed to remove datapack '" + cleaned
                     + "'; Iris attempted to restore every prior location: " + removalFailure.getMessage());
             IrisLogging.reportError(removalFailure);
             // A mutation was attempted; even a successful rollback is not provably identical
@@ -129,7 +129,7 @@ final class DatapackRemoval {
             return RemoveOutcome.FAILED_AFTER_MUTATION;
         }
         finishCommittedRemoval(cleaned, manifestWrite, directoryRemoval, editableRemoval, coordinator, null);
-        DatapackSupport.message(sender, C.GREEN + "Removed datapack '" + C.WHITE + cleaned + C.GREEN
+        DatapackSupport.message(sender, LegacyChatColor.GREEN + "Removed datapack '" + LegacyChatColor.WHITE + cleaned + LegacyChatColor.GREEN
                 + "'. Restart for it to stop generating, and delete its URL from the pack's datapackImports to keep it gone.");
         return RemoveOutcome.REMOVED;
     }

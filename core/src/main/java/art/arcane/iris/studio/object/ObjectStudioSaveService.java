@@ -29,7 +29,7 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.ChunkTiles;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.PlacedTile;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.world.task.J;
 import io.papermc.lib.PaperLib;

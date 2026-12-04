@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 
 import art.arcane.volmlib.util.data.MaterialBlock;
@@ -256,17 +256,17 @@ final class JigsawStudioMenuFormat {
                 "evaluation",
                 evaluationMaterial(evaluation.state()),
                 evaluationColor(evaluation.state()) + evaluationName(evaluation.state()));
-        element.addLore(C.GRAY + "Evaluation updates automatically.");
-        element.addLore(C.GRAY + "Seed: " + evaluation.seed());
+        element.addLore(LegacyChatColor.GRAY + "Evaluation updates automatically.");
+        element.addLore(LegacyChatColor.GRAY + "Seed: " + evaluation.seed());
         if (evaluation.generation() > 0L) {
-            element.addLore(C.GRAY + "Generation: " + evaluation.generation());
+            element.addLore(LegacyChatColor.GRAY + "Generation: " + evaluation.generation());
         }
         if (!evaluation.selectedTheme().isEmpty()) {
-            element.addLore(C.GRAY + "Theme: " + safe(evaluation.selectedTheme()));
+            element.addLore(LegacyChatColor.GRAY + "Theme: " + safe(evaluation.selectedTheme()));
         }
-        element.addLore(C.GRAY + "Pieces: " + evaluation.pieceCount());
+        element.addLore(LegacyChatColor.GRAY + "Pieces: " + evaluation.pieceCount());
         if (!evaluation.detail().isEmpty()) {
-            element.addLore(C.GRAY + safe(evaluation.detail()));
+            element.addLore(LegacyChatColor.GRAY + safe(evaluation.detail()));
         }
         return element;
     }
@@ -281,13 +281,13 @@ final class JigsawStudioMenuFormat {
         };
     }
 
-    private static C evaluationColor(JigsawStudioEvaluationState state) {
+    private static LegacyChatColor evaluationColor(JigsawStudioEvaluationState state) {
         return switch (state) {
-            case PENDING -> C.AQUA;
-            case VALID -> C.GREEN;
-            case WARNING -> C.YELLOW;
-            case INVALID -> C.RED;
-            case STALE -> C.GRAY;
+            case PENDING -> LegacyChatColor.AQUA;
+            case VALID -> LegacyChatColor.GREEN;
+            case WARNING -> LegacyChatColor.YELLOW;
+            case INVALID -> LegacyChatColor.RED;
+            case STALE -> LegacyChatColor.GRAY;
         };
     }
 
@@ -323,15 +323,15 @@ final class JigsawStudioMenuFormat {
 
     static String workcellStatus(JigsawStudioMenuState.Workcell workcell) {
         if (workcell.loading()) {
-            return C.YELLOW + "Loading variant";
+            return LegacyChatColor.YELLOW + "Loading variant";
         }
         if (workcell.saving()) {
-            return C.YELLOW + "Autosave in progress";
+            return LegacyChatColor.YELLOW + "Autosave in progress";
         }
         if (workcell.dirty()) {
-            return C.GOLD + "Autosave pending";
+            return LegacyChatColor.GOLD + "Autosave pending";
         }
-        return C.GREEN + "Autosaved";
+        return LegacyChatColor.GREEN + "Autosaved";
     }
 
     static String dimensions(JigsawStudioCellDimensions dimensions) {

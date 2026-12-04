@@ -1,7 +1,7 @@
 package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.json.JSONObject;
 import com.google.gson.annotations.SerializedName;
 
@@ -47,7 +47,7 @@ final class JsonSchemaValidator {
         }
         StringBuilder out = new StringBuilder();
         out.append("Couldn't load ").append(resourceTypeName)
-                .append(C.RED).append(" in ").append(C.WHITE).append(location).append(C.RED)
+                .append(LegacyChatColor.RED).append(" in ").append(LegacyChatColor.WHITE).append(location).append(LegacyChatColor.RED)
                 .append(" -> ").append(message);
         String snippet = buildSnippet(rawText, line);
         if (snippet != null) {
@@ -135,7 +135,7 @@ final class JsonSchemaValidator {
         for (int i = from; i < to; i++) {
             int n = i + 1;
             boolean focus = n == line;
-            out.append(focus ? C.RED + "> " : C.GRAY + "  ");
+            out.append(focus ? LegacyChatColor.RED + "> " : LegacyChatColor.GRAY + "  ");
             out.append(String.format("%" + width + "d", n)).append(" | ");
             String content = lines[i];
             if (content.length() > 200) {

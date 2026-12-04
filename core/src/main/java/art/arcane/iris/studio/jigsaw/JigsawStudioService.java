@@ -10,7 +10,7 @@ import art.arcane.iris.structure.graph.StructureAssemblyResult;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
@@ -391,7 +391,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
 
     static void message(Player player, String text) {
         if (player != null) {
-            String line = jigsawTag() + C.GRAY + ChatReport.clean(text);
+            String line = jigsawTag() + LegacyChatColor.GRAY + ChatReport.clean(text);
             J.runEntity(player, () -> ComponentMessenger.sendSection(player, line));
         }
     }

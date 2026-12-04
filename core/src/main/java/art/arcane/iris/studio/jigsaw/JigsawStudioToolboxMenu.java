@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import org.bukkit.Material;
@@ -41,14 +41,14 @@ final class JigsawStudioToolboxMenu {
         window.batch(() -> {
             window.clearElements();
 
-            UIElement back = element("toolbox-back", Material.ARROW, C.YELLOW + "Back to Variants");
+            UIElement back = element("toolbox-back", Material.ARROW, LegacyChatColor.YELLOW + "Back to Variants");
             back.onLeftClick(clicked -> controller.refreshMain(
                     window.getViewer(), state.requestId(), workcell.stableId(), 0));
             window.setElement(-4, 0, back);
 
-            UIElement heading = element("toolbox-heading", Material.CHEST, C.AQUA + "Bound Tool Sticks");
-            heading.addLore(C.GRAY + "Every stick is bound to request " + state.requestId());
-            heading.addLore(C.GRAY + "Stale sticks stop working when this Studio closes.");
+            UIElement heading = element("toolbox-heading", Material.CHEST, LegacyChatColor.AQUA + "Bound Tool Sticks");
+            heading.addLore(LegacyChatColor.GRAY + "Every stick is bound to request " + state.requestId());
+            heading.addLore(LegacyChatColor.GRAY + "Stale sticks stop working when this Studio closes.");
             window.setElement(0, 0, heading);
             window.setElement(4, 0, evaluationElement(state.evaluation()));
 
@@ -59,35 +59,35 @@ final class JigsawStudioToolboxMenu {
                 UIElement element = element(
                         "tool-" + index,
                         Material.STICK,
-                        C.AQUA + safe(tool.displayName()));
-                element.addLore(C.GRAY + "Action: " + tool.payload().action().displayName());
+                        LegacyChatColor.AQUA + safe(tool.displayName()));
+                element.addLore(LegacyChatColor.GRAY + "Action: " + tool.payload().action().displayName());
                 addToolBindingLore(element, tool.payload());
                 element.addLore(tool.payload().action().destructive()
-                        ? C.RED + "Bound tools require confirmation when used."
-                        : C.YELLOW + "Left-click to receive this named stick.");
+                        ? LegacyChatColor.RED + "Bound tools require confirmation when used."
+                        : LegacyChatColor.YELLOW + "Left-click to receive this named stick.");
                 element.onLeftClick(clicked -> controller.giveTool(
                         window.getViewer(), state.requestId(), tool.payload()));
                 window.setElement(position, row, element);
             }
 
-            UIElement footerBack = element("toolbox-footer-back", Material.ARROW, C.YELLOW + "Back");
+            UIElement footerBack = element("toolbox-footer-back", Material.ARROW, LegacyChatColor.YELLOW + "Back");
             footerBack.onLeftClick(clicked -> controller.refreshMain(
                     window.getViewer(), state.requestId(), workcell.stableId(), 0));
             window.setElement(-4, 5, footerBack);
 
             int pageCount = pageCount(allTools.size(), TOOLS_PER_PAGE);
             if (page > 0) {
-                UIElement previous = element("toolbox-previous", Material.ARROW, C.YELLOW + "Previous Page");
+                UIElement previous = element("toolbox-previous", Material.ARROW, LegacyChatColor.YELLOW + "Previous Page");
                 previous.onLeftClick(clicked -> controller.refreshToolbox(
                         window.getViewer(), state.requestId(), workcell.stableId(), page - 1));
                 window.setElement(-1, 5, previous);
             }
-            UIElement indicator = element("toolbox-page", Material.BOOK, C.WHITE + "Page "
+            UIElement indicator = element("toolbox-page", Material.BOOK, LegacyChatColor.WHITE + "Page "
                     + (page + 1) + "/" + pageCount);
-            indicator.addLore(C.GRAY + "" + allTools.size() + " bound tools");
+            indicator.addLore(LegacyChatColor.GRAY + "" + allTools.size() + " bound tools");
             window.setElement(0, 5, indicator);
             if (page + 1 < pageCount) {
-                UIElement next = element("toolbox-next", Material.ARROW, C.YELLOW + "Next Page");
+                UIElement next = element("toolbox-next", Material.ARROW, LegacyChatColor.YELLOW + "Next Page");
                 next.onLeftClick(clicked -> controller.refreshToolbox(
                         window.getViewer(), state.requestId(), workcell.stableId(), page + 1));
                 window.setElement(1, 5, next);
@@ -353,17 +353,17 @@ final class JigsawStudioToolboxMenu {
 
     private static void addToolBindingLore(UIElement element, JigsawStudioToolPayload payload) {
         if (!payload.workcellId().isEmpty()) {
-            element.addLore(C.GRAY + "Workcell: " + safe(payload.workcellId()));
+            element.addLore(LegacyChatColor.GRAY + "Workcell: " + safe(payload.workcellId()));
         }
         if (!payload.pieceKey().isEmpty()) {
-            element.addLore(C.GRAY + "Variant: " + safe(payload.pieceKey()));
+            element.addLore(LegacyChatColor.GRAY + "Variant: " + safe(payload.pieceKey()));
         }
         if (!payload.poolKey().isEmpty()) {
-            element.addLore(C.GRAY + "Pool: " + safe(payload.poolKey())
+            element.addLore(LegacyChatColor.GRAY + "Pool: " + safe(payload.poolKey())
                     + (payload.entryIndex() < 0 ? "" : " [" + payload.entryIndex() + "]"));
         }
         if (payload.amount() != 0) {
-            element.addLore(C.GRAY + "Amount: " + payload.amount());
+            element.addLore(LegacyChatColor.GRAY + "Amount: " + payload.amount());
         }
     }
 

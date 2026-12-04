@@ -28,7 +28,7 @@ import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import org.bukkit.World;
 
@@ -112,17 +112,17 @@ public final class GoldenHashScanner {
         return new GoldenHashEngine.Feedback() {
             @Override
             public void ok(String message) {
-                sender.sendMessage(C.GREEN + message);
+                sender.sendMessage(LegacyChatColor.GREEN + message);
             }
 
             @Override
             public void warn(String message) {
-                sender.sendMessage(C.YELLOW + message);
+                sender.sendMessage(LegacyChatColor.YELLOW + message);
             }
 
             @Override
             public void fail(String message) {
-                sender.sendMessage(C.RED + message);
+                sender.sendMessage(LegacyChatColor.RED + message);
             }
         };
     }

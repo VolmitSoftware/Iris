@@ -1,6 +1,6 @@
 package art.arcane.iris.diagnostics;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport.ValuePart;
 import org.junit.Test;
 
@@ -19,10 +19,10 @@ public class DiagnosticSectionTest {
     public void consoleReportAlignsLabelsAndColorsEachValuePart() {
         List<String> lines = SECTION.report().consoleLines();
 
-        assertEquals(C.LIGHT_PURPLE + "\u25c6 " + C.LIGHT_PURPLE + "System", lines.get(0));
-        assertEquals(C.LIGHT_PURPLE + "\u251c " + C.GRAY + C.GRAY + "CPU" + " ".repeat(13)
-                + C.GOLD + "8 of 32 threads available" + C.GRAY + ", " + C.GOLD + "limited", lines.get(1));
-        assertEquals(C.LIGHT_PURPLE + "\u2514 " + C.GRAY + C.GRAY + "Disk" + " ".repeat(12) + C.WHITE + "world folder 212G free",
+        assertEquals(LegacyChatColor.LIGHT_PURPLE + "\u25c6 " + LegacyChatColor.LIGHT_PURPLE + "System", lines.get(0));
+        assertEquals(LegacyChatColor.LIGHT_PURPLE + "\u251c " + LegacyChatColor.GRAY + LegacyChatColor.GRAY + "CPU" + " ".repeat(13)
+                + LegacyChatColor.GOLD + "8 of 32 threads available" + LegacyChatColor.GRAY + ", " + LegacyChatColor.GOLD + "limited", lines.get(1));
+        assertEquals(LegacyChatColor.LIGHT_PURPLE + "\u2514 " + LegacyChatColor.GRAY + LegacyChatColor.GRAY + "Disk" + " ".repeat(12) + LegacyChatColor.WHITE + "world folder 212G free",
                 lines.get(2));
     }
 

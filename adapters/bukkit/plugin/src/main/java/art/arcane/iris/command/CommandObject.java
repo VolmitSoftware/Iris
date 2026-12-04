@@ -56,7 +56,7 @@ import art.arcane.volmlib.util.director.annotations.Param;
 import art.arcane.iris.command.specialhandlers.ObjectHandler;
 import art.arcane.iris.command.specialhandlers.ObjectScaleHandler;
 import art.arcane.iris.command.specialhandlers.ObjectTargetHandler;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.math.DirectionBasis;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Bukkit;
@@ -352,8 +352,8 @@ public class CommandObject implements DirectorExecutor {
             String string = " - " + mat.toString() + "*" + amount;
             if (data.getAsString(true).contains("[")) {
                 string = string + " --> [" + data.getAsString(true).split("\\[")[1]
-                        .replaceAll("true", C.GREEN + "true" + C.GRAY)
-                        .replaceAll("false", C.RED + "false" + C.GRAY) + "*" + dataAmount;
+                        .replaceAll("true", LegacyChatColor.GREEN + "true" + LegacyChatColor.GRAY)
+                        .replaceAll("false", LegacyChatColor.RED + "false" + LegacyChatColor.GRAY) + "*" + dataAmount;
             }
 
             sender().sendMessage(string);
@@ -413,8 +413,8 @@ public class CommandObject implements DirectorExecutor {
         List<TreePlausibilizeBatch.Target> queued = targets;
         J.a(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
                 s.sendMessage(output.headline()
-                        ? C.IRIS + output.text()
-                        : C.GRAY + "  " + output.text())));
+                        ? LegacyChatColor.IRIS + output.text()
+                        : LegacyChatColor.GRAY + "  " + output.text())));
     }
 
     private static List<TreePlausibilizeBatch.Target> resolveFromPacks(String target) {

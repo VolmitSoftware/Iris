@@ -1,6 +1,6 @@
 package art.arcane.iris.pack.loading;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
@@ -110,12 +110,12 @@ final class UnknownFieldReport {
         UnknownField first = occurrences.getFirst();
         int count = occurrences.size();
         StringBuilder out = new StringBuilder()
-                .append(C.WHITE).append(padRight(typeAndField, labelWidth))
-                .append(C.DARK_GRAY).append("  ").append(count).append(count == 1 ? " file " : " files")
-                .append("  ").append(C.GRAY).append(count == 1 ? "" : "e.g. ")
-                .append(C.AQUA).append(first.location());
+                .append(LegacyChatColor.WHITE).append(padRight(typeAndField, labelWidth))
+                .append(LegacyChatColor.DARK_GRAY).append("  ").append(count).append(count == 1 ? " file " : " files")
+                .append("  ").append(LegacyChatColor.GRAY).append(count == 1 ? "" : "e.g. ")
+                .append(LegacyChatColor.AQUA).append(first.location());
         if (first.suggestion() != null) {
-            out.append(C.GRAY).append("  Did you mean ").append(C.WHITE).append('\'').append(first.suggestion()).append('\'').append(C.GRAY).append('?');
+            out.append(LegacyChatColor.GRAY).append("  Did you mean ").append(LegacyChatColor.WHITE).append('\'').append(first.suggestion()).append('\'').append(LegacyChatColor.GRAY).append('?');
         }
         return out.toString();
     }

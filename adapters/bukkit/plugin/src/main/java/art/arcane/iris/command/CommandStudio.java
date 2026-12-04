@@ -63,7 +63,7 @@ import art.arcane.iris.command.specialhandlers.NullableDimensionHandler;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.function.NoiseProvider;
@@ -122,8 +122,8 @@ public class CommandStudio implements DirectorExecutor {
     //private CommandDeepSearch deepSearch;
 
     private static String regionShareLine(String region, int rarity, double share) {
-        return C.WHITE + ChatReport.clean(region) + C.DARK_GRAY + ": " + C.IRIS + Form.pc(share, 1)
-                + C.DARK_GRAY + " · " + C.GRAY + "rarity " + rarity;
+        return LegacyChatColor.WHITE + ChatReport.clean(region) + LegacyChatColor.DARK_GRAY + ": " + LegacyChatColor.IRIS + Form.pc(share, 1)
+                + LegacyChatColor.DARK_GRAY + " · " + LegacyChatColor.GRAY + "rarity " + rarity;
     }
 
     public static String hrf(Duration duration) {
@@ -327,7 +327,7 @@ public class CommandStudio implements DirectorExecutor {
             }
 
             boolean visible = Iris.service(BoardSVC.class).toggle(target);
-            commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_DEBUG_SCOREBOARD, MessageArgument.trusted("value", visible ? C.GREEN : C.YELLOW), MessageArgument.trusted("value2", IrisLanguage.text(visible ? RuntimeUiMessages.STATUS_ENABLED : RuntimeUiMessages.STATUS_DISABLED))));
+            commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_DEBUG_SCOREBOARD, MessageArgument.trusted("value", visible ? LegacyChatColor.GREEN : LegacyChatColor.YELLOW), MessageArgument.trusted("value2", IrisLanguage.text(visible ? RuntimeUiMessages.STATUS_ENABLED : RuntimeUiMessages.STATUS_DISABLED))));
         })) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_COULD_NOT_UPDATE_STUDIO_DEBUG_SCOREBOARD_RIGHT_NOW));
         }

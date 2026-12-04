@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.volmlib.util.atomics.AtomicRollingSequence;
 import art.arcane.volmlib.util.collection.KMap;
@@ -152,7 +152,7 @@ final class EngineGenerationStats {
 
     private static String timingLine(String metric, double share) {
         return IrisLanguage.text(BukkitRuntimeMessages.IRIS_ENGINE_MESSAGE,
-                MessageArgument.untrusted("befb", C.AQUA + metric + C.GRAY),
+                MessageArgument.untrusted("befb", LegacyChatColor.AQUA + metric + LegacyChatColor.GRAY),
                 MessageArgument.untrusted("num", ""),
                 MessageArgument.untrusted("afb", ""),
                 MessageArgument.untrusted("value", Form.pc(share, 0)));

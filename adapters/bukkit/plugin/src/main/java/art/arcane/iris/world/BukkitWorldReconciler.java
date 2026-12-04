@@ -33,7 +33,7 @@ import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.platform.bukkit.BukkitEnvironment;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
@@ -418,7 +418,7 @@ public final class BukkitWorldReconciler {
     private static void reportBatch(BatchResult batchResult) {
         for (LoadResult result : batchResult.results()) {
             if (result.succeeded()) {
-                Iris.info(C.LIGHT_PURPLE + result.message());
+                Iris.info(LegacyChatColor.LIGHT_PURPLE + result.message());
                 continue;
             }
             if (result.status() == ReconciliationStatus.BUSY) {
@@ -744,7 +744,7 @@ public final class BukkitWorldReconciler {
                 return CompletableFuture.failedFuture(refusal);
             }
             try {
-                Iris.info(C.LIGHT_PURPLE + "Preparing Spawn for " + IrisWorldStorage.logicalName(worldKey)
+                Iris.info(LegacyChatColor.LIGHT_PURPLE + "Preparing Spawn for " + IrisWorldStorage.logicalName(worldKey)
                         + " using Iris:" + dimension + "...");
                 WorldCreator creator = WorldCreatorCompat.ofPersistentKey(worldKey)
                         .generator(generator)

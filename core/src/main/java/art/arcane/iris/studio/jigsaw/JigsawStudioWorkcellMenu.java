@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.DimensionAxis;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.inventorygui.UIElement;
@@ -49,7 +49,7 @@ final class JigsawStudioWorkcellMenu {
         window.batch(() -> {
             window.clearElements();
 
-            UIElement back = element("settings-back", Material.ARROW, C.YELLOW + "Back to Variants");
+            UIElement back = element("settings-back", Material.ARROW, LegacyChatColor.YELLOW + "Back to Variants");
             back.onLeftClick(clicked -> leaveWorkcellSettings(
                     window.getViewer(), state.requestId(), renderedWorkcell.stableId()));
             window.setElement(-4, 0, back);
@@ -57,23 +57,23 @@ final class JigsawStudioWorkcellMenu {
             UIElement identity = element(
                     "settings-identity",
                     renderedWorkcell.enabled() ? Material.LIME_WOOL : Material.GRAY_WOOL,
-                    C.AQUA + safe(renderedWorkcell.displayName()));
-            identity.addLore(C.DARK_GRAY + safe(renderedWorkcell.stableId()));
+                    LegacyChatColor.AQUA + safe(renderedWorkcell.displayName()));
+            identity.addLore(LegacyChatColor.DARK_GRAY + safe(renderedWorkcell.stableId()));
             identity.addLore(renderedWorkcell.enabled()
-                    ? C.GREEN + "Enabled"
-                    : C.RED + "Disabled for assembly and export");
+                    ? LegacyChatColor.GREEN + "Enabled"
+                    : LegacyChatColor.RED + "Disabled for assembly and export");
             if (!renderedWorkcell.canonicalName().equals(renderedWorkcell.displayName())) {
-                identity.addLore(C.GRAY + "Solver role: " + safe(renderedWorkcell.canonicalName()));
+                identity.addLore(LegacyChatColor.GRAY + "Solver role: " + safe(renderedWorkcell.canonicalName()));
             }
-            identity.addLore(C.GRAY + "Capacity: " + dimensions(renderedWorkcell.capacity()));
+            identity.addLore(LegacyChatColor.GRAY + "Capacity: " + dimensions(renderedWorkcell.capacity()));
             if (pendingResize != null) {
                 identity.addLore(pendingResize.applying()
-                        ? C.YELLOW + "Applying one live relayout"
-                        : C.GOLD + "Pending; apply when all dimensions are ready");
+                        ? LegacyChatColor.YELLOW + "Applying one live relayout"
+                        : LegacyChatColor.GOLD + "Pending; apply when all dimensions are ready");
             }
-            identity.addLore(C.YELLOW + "Left-click for a rename stick");
-            identity.addLore(C.GRAY + "Rename that stick in an anvil, then right-click it.");
-            identity.addLore(C.GRAY + "Sneak-right-click the stick to reset this label.");
+            identity.addLore(LegacyChatColor.YELLOW + "Left-click for a rename stick");
+            identity.addLore(LegacyChatColor.GRAY + "Rename that stick in an anvil, then right-click it.");
+            identity.addLore(LegacyChatColor.GRAY + "Sneak-right-click the stick to reset this label.");
             identity.onLeftClick(clicked -> controller.actions.giveTool(
                     window.getViewer(),
                     JigsawStudioToolPayload.workcell(
@@ -88,10 +88,10 @@ final class JigsawStudioWorkcellMenu {
                         "settings-enabled",
                         renderedWorkcell.enabled() ? Material.LEVER : Material.REDSTONE_TORCH,
                         renderedWorkcell.enabled()
-                                ? C.GREEN + "Workcell Enabled"
-                                : C.RED + "Workcell Disabled");
-                enabled.addLore(C.GRAY + "Disabled workcells remain editable and keep their size.");
-                enabled.addLore(C.YELLOW + "Left-click to "
+                                ? LegacyChatColor.GREEN + "Workcell Enabled"
+                                : LegacyChatColor.RED + "Workcell Disabled");
+                enabled.addLore(LegacyChatColor.GRAY + "Disabled workcells remain editable and keep their size.");
+                enabled.addLore(LegacyChatColor.YELLOW + "Left-click to "
                         + (renderedWorkcell.enabled() ? "disable" : "enable"));
                 enabled.onLeftClick(clicked -> controller.setWorkcellEnabled(
                         window.getViewer(),
@@ -103,9 +103,9 @@ final class JigsawStudioWorkcellMenu {
                 UIElement spatial = element(
                         "spatial-bounds",
                         Material.SCAFFOLDING,
-                        C.AQUA + "Spatial Workcell Bounds");
-                spatial.addLore(C.GRAY + "Spatial project bounds are shared by the project.");
-                spatial.addLore(C.GRAY + "Changing them regenerates the Studio layout.");
+                        LegacyChatColor.AQUA + "Spatial Workcell Bounds");
+                spatial.addLore(LegacyChatColor.GRAY + "Spatial project bounds are shared by the project.");
+                spatial.addLore(LegacyChatColor.GRAY + "Changing them regenerates the Studio layout.");
                 window.setElement(0, 1, spatial);
             }
 
@@ -113,10 +113,10 @@ final class JigsawStudioWorkcellMenu {
                     "settings-connectors",
                     renderedWorkcell.connectorsVisible() ? Material.JIGSAW : Material.STRUCTURE_VOID,
                     renderedWorkcell.connectorsVisible()
-                            ? C.GREEN + "Connector Blocks Visible"
-                            : C.YELLOW + "Connector Blocks Hidden");
-            connectors.addLore(C.GRAY + "Hidden connectors retain their metadata and final block state.");
-            connectors.addLore(C.YELLOW + "Left-click to "
+                            ? LegacyChatColor.GREEN + "Connector Blocks Visible"
+                            : LegacyChatColor.YELLOW + "Connector Blocks Hidden");
+            connectors.addLore(LegacyChatColor.GRAY + "Hidden connectors retain their metadata and final block state.");
+            connectors.addLore(LegacyChatColor.YELLOW + "Left-click to "
                     + (renderedWorkcell.connectorsVisible() ? "hide" : "show") + " connector blocks");
             connectors.onLeftClick(clicked -> controller.toggleConnectorBlocks(
                     window.getViewer(),
@@ -128,9 +128,9 @@ final class JigsawStudioWorkcellMenu {
             UIElement resetConnectors = element(
                     "settings-reset-connectors",
                     Material.RECOVERY_COMPASS,
-                    C.AQUA + "Reset Connector Blocks");
-            resetConnectors.addLore(C.GRAY + "Restore every connector in this workcell from disk.");
-            resetConnectors.addLore(C.GRAY + "Other edited blocks are left unchanged.");
+                    LegacyChatColor.AQUA + "Reset Connector Blocks");
+            resetConnectors.addLore(LegacyChatColor.GRAY + "Restore every connector in this workcell from disk.");
+            resetConnectors.addLore(LegacyChatColor.GRAY + "Other edited blocks are left unchanged.");
             resetConnectors.onLeftClick(clicked -> controller.resetConnectorBlocks(
                     window.getViewer(),
                     state.requestId(),
@@ -161,10 +161,10 @@ final class JigsawStudioWorkcellMenu {
                         "settings-apply-capacity",
                         pendingResize.applying() ? Material.CLOCK : Material.EMERALD_BLOCK,
                         pendingResize.applying()
-                                ? C.YELLOW + "Applying Cell Size"
-                                : C.GREEN + "Apply Cell Size");
-                apply.addLore(C.WHITE + dimensions(pendingResize.dimensions()));
-                apply.addLore(C.GRAY + "Regenerates the layout once after all size edits.");
+                                ? LegacyChatColor.YELLOW + "Applying Cell Size"
+                                : LegacyChatColor.GREEN + "Apply Cell Size");
+                apply.addLore(LegacyChatColor.WHITE + dimensions(pendingResize.dimensions()));
+                apply.addLore(LegacyChatColor.GRAY + "Regenerates the layout once after all size edits.");
                 if (!pendingResize.applying()) {
                     apply.onLeftClick(clicked -> applyWorkcellResize(
                             window.getViewer(), state.requestId(), renderedWorkcell.stableId()));
@@ -175,14 +175,14 @@ final class JigsawStudioWorkcellMenu {
                     UIElement discard = element(
                             "settings-discard-capacity",
                             Material.BARRIER,
-                            C.RED + "Discard Size Changes");
+                            LegacyChatColor.RED + "Discard Size Changes");
                     discard.onLeftClick(clicked -> discardWorkcellResize(
                             window.getViewer(), state.requestId(), renderedWorkcell.stableId()));
                     window.setElement(2, 3, discard);
                 }
             }
 
-            UIElement footerBack = element("settings-footer-back", Material.ARROW, C.YELLOW + "Back");
+            UIElement footerBack = element("settings-footer-back", Material.ARROW, LegacyChatColor.YELLOW + "Back");
             footerBack.onLeftClick(clicked -> leaveWorkcellSettings(
                     window.getViewer(), state.requestId(), renderedWorkcell.stableId()));
             window.setElement(-4, 5, footerBack);
@@ -190,9 +190,9 @@ final class JigsawStudioWorkcellMenu {
             UIElement undo = element(
                     "settings-undo",
                     Material.CLOCK,
-                    C.LIGHT_PURPLE + "Undo Last Autosave");
-            undo.addLore(C.GRAY + "Restore the previous owned graph iteration.");
-            undo.addLore(C.GRAY + "Up to five autosave iterations are retained on disk.");
+                    LegacyChatColor.LIGHT_PURPLE + "Undo Last Autosave");
+            undo.addLore(LegacyChatColor.GRAY + "Restore the previous owned graph iteration.");
+            undo.addLore(LegacyChatColor.GRAY + "Up to five autosave iterations are retained on disk.");
             undo.onLeftClick(clicked -> controller.undoAutosave(
                     window.getViewer(),
                     state.requestId()));
@@ -202,9 +202,9 @@ final class JigsawStudioWorkcellMenu {
                 UIElement saveNow = element(
                         "save-now",
                         Material.EMERALD,
-                        C.GOLD + "Flush Autosave Now");
-                saveNow.addLore(C.GRAY + "Autosave is automatic.");
-                saveNow.addLore(C.GRAY + "Use this only to flush pending work or recover immediately.");
+                        LegacyChatColor.GOLD + "Flush Autosave Now");
+                saveNow.addLore(LegacyChatColor.GRAY + "Autosave is automatic.");
+                saveNow.addLore(LegacyChatColor.GRAY + "Use this only to flush pending work or recover immediately.");
                 saveNow.onLeftClick(clicked -> controller.flushNow(
                         window.getViewer(), state.requestId(), renderedWorkcell.stableId()));
                 window.setElement(2, 5, saveNow);
@@ -213,11 +213,11 @@ final class JigsawStudioWorkcellMenu {
             UIElement preview = element(
                     "settings-preview",
                     Material.ENDER_EYE,
-                    C.LIGHT_PURPLE + "Go to Preview");
+                    LegacyChatColor.LIGHT_PURPLE + "Go to Preview");
             preview.onLeftClick(clicked -> controller.goToPreview(window.getViewer(), state.requestId()));
             window.setElement(3, 5, preview);
 
-            UIElement toolbox = element("settings-toolbox", Material.STICK, C.AQUA + "Toolbox");
+            UIElement toolbox = element("settings-toolbox", Material.STICK, LegacyChatColor.AQUA + "Toolbox");
             toolbox.onLeftClick(clicked -> controller.openToolbox(
                     window.getViewer(), state.requestId(), renderedWorkcell.stableId(), 0));
             window.setElement(4, 5, toolbox);
@@ -234,7 +234,7 @@ final class JigsawStudioWorkcellMenu {
         window.batch(() -> {
             window.clearElements();
 
-            UIElement back = element("variant-size-back", Material.ARROW, C.YELLOW + "Back to Details");
+            UIElement back = element("variant-size-back", Material.ARROW, LegacyChatColor.YELLOW + "Back to Details");
             back.onLeftClick(clicked -> controller.openDetails(
                     window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), 0));
             window.setElement(-4, 0, back);
@@ -242,11 +242,11 @@ final class JigsawStudioWorkcellMenu {
             UIElement identity = element(
                     "variant-size-identity",
                     Material.SCAFFOLDING,
-                    C.AQUA + safe(variant.displayName()) + " Size");
-            identity.addLore(C.DARK_GRAY + safe(variant.pieceKey()));
-            identity.addLore(C.WHITE + "Current: " + dimensions(current));
-            identity.addLore(C.GRAY + "Workcell capacity: " + dimensions(workcell.capacity()));
-            identity.addLore(C.GRAY + "Only this variant object and its edge connectors change.");
+                    LegacyChatColor.AQUA + safe(variant.displayName()) + " Size");
+            identity.addLore(LegacyChatColor.DARK_GRAY + safe(variant.pieceKey()));
+            identity.addLore(LegacyChatColor.WHITE + "Current: " + dimensions(current));
+            identity.addLore(LegacyChatColor.GRAY + "Workcell capacity: " + dimensions(workcell.capacity()));
+            identity.addLore(LegacyChatColor.GRAY + "Only this variant object and its edge connectors change.");
             window.setElement(0, 0, identity);
             window.setElement(4, 0, evaluationElement(state.evaluation()));
 
@@ -261,11 +261,11 @@ final class JigsawStudioWorkcellMenu {
                     "variant-size-capacity",
                     variant.resizableToCapacity() ? Material.NETHER_STAR : Material.GRAY_DYE,
                     variant.resizableToCapacity()
-                            ? C.GREEN + "Resize This Variant to Capacity"
-                            : C.GRAY + "Variant Already Matches Capacity");
-            capacity.addLore(C.GRAY + dimensions(workcell.capacity()));
+                            ? LegacyChatColor.GREEN + "Resize This Variant to Capacity"
+                            : LegacyChatColor.GRAY + "Variant Already Matches Capacity");
+            capacity.addLore(LegacyChatColor.GRAY + dimensions(workcell.capacity()));
             if (variant.resizableToCapacity()) {
-                capacity.addLore(C.YELLOW + "Left-click to resize only this variant");
+                capacity.addLore(LegacyChatColor.YELLOW + "Left-click to resize only this variant");
                 capacity.onLeftClick(clicked -> controller.resizeVariant(
                         window.getViewer(),
                         state.requestId(),
@@ -275,7 +275,7 @@ final class JigsawStudioWorkcellMenu {
             }
             window.setElement(0, 3, capacity);
 
-            UIElement footerBack = element("variant-size-footer-back", Material.ARROW, C.YELLOW + "Back");
+            UIElement footerBack = element("variant-size-footer-back", Material.ARROW, LegacyChatColor.YELLOW + "Back");
             footerBack.onLeftClick(clicked -> controller.openDetails(
                     window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), 0));
             window.setElement(-4, 5, footerBack);
@@ -294,12 +294,12 @@ final class JigsawStudioWorkcellMenu {
         UIElement element = element(
                 "variant-axis-" + axis.name().toLowerCase(Locale.ROOT),
                 material,
-                C.AQUA + axis.displayName() + ": " + axis.value(current));
-        element.addLore(C.GREEN + "Left-click: +1");
-        element.addLore(C.YELLOW + "Right-click: -1");
-        element.addLore(C.GREEN + "Shift-left: +8");
-        element.addLore(C.YELLOW + "Shift-right: -8");
-        element.addLore(C.GRAY + "Maximum: " + axis.value(workcell.capacity()));
+                LegacyChatColor.AQUA + axis.displayName() + ": " + axis.value(current));
+        element.addLore(LegacyChatColor.GREEN + "Left-click: +1");
+        element.addLore(LegacyChatColor.YELLOW + "Right-click: -1");
+        element.addLore(LegacyChatColor.GREEN + "Shift-left: +8");
+        element.addLore(LegacyChatColor.YELLOW + "Shift-right: -8");
+        element.addLore(LegacyChatColor.GRAY + "Maximum: " + axis.value(workcell.capacity()));
         element.onLeftClick(clicked -> controller.resizeVariantAxis(
                 window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), axis, 1));
         element.onRightClick(clicked -> controller.resizeVariantAxis(
@@ -321,12 +321,12 @@ final class JigsawStudioWorkcellMenu {
         UIElement element = element(
                 "axis-" + axis.name().toLowerCase(Locale.ROOT),
                 material,
-                C.AQUA + axis.displayName() + " Capacity: " + axis.value(workcell.capacity()));
-        element.addLore(C.GREEN + "Left-click: +1");
-        element.addLore(C.YELLOW + "Right-click: -1");
-        element.addLore(C.GREEN + "Shift-left: +8");
-        element.addLore(C.YELLOW + "Shift-right: -8");
-        element.addLore(C.GRAY + "Changes stay in this menu until Apply Cell Size.");
+                LegacyChatColor.AQUA + axis.displayName() + " Capacity: " + axis.value(workcell.capacity()));
+        element.addLore(LegacyChatColor.GREEN + "Left-click: +1");
+        element.addLore(LegacyChatColor.YELLOW + "Right-click: -1");
+        element.addLore(LegacyChatColor.GREEN + "Shift-left: +8");
+        element.addLore(LegacyChatColor.YELLOW + "Shift-right: -8");
+        element.addLore(LegacyChatColor.GRAY + "Changes stay in this menu until Apply Cell Size.");
         element.onLeftClick(clicked -> resizeWorkcell(
                 window.getViewer(), state.requestId(), workcell.stableId(), axis, 1));
         element.onRightClick(clicked -> resizeWorkcell(
@@ -357,7 +357,7 @@ final class JigsawStudioWorkcellMenu {
         UUID playerId = player.getUniqueId();
         PendingWorkcellResize existing = pendingWorkcellResize(playerId, requestId, workcellId);
         if (existing != null && existing.applying()) {
-            send(player, C.YELLOW + "That cell size is already being applied.");
+            send(player, LegacyChatColor.YELLOW + "That cell size is already being applied.");
             return;
         }
         JigsawStudioCellDimensions base = existing == null
@@ -366,7 +366,7 @@ final class JigsawStudioWorkcellMenu {
         Optional<JigsawStudioCellDimensions> adjusted = adjustedDimensions(
                 base, axis, delta);
         if (adjusted.isEmpty()) {
-            send(player, C.RED + "That workcell size is outside Iris limits.");
+            send(player, LegacyChatColor.RED + "That workcell size is outside Iris limits.");
             return;
         }
         PendingWorkcellResize pending = new PendingWorkcellResize(
@@ -468,7 +468,7 @@ final class JigsawStudioWorkcellMenu {
         if (window != null) {
             render(window, current.orElseThrow(), withCapacity(workcell, retry.dimensions()));
         }
-        send(player, C.YELLOW
+        send(player, LegacyChatColor.YELLOW
                 + "Cell resizing is still pending; use Apply Cell Size to retry after the current operation settles.");
     }
 

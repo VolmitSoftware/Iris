@@ -11,11 +11,11 @@ public final class ProgressBar {
     public static String player(double progress) {
         int filled = filledCells(progress, PLAYER_WIDTH);
         StringBuilder bar = new StringBuilder(PLAYER_WIDTH * 3 + 8);
-        bar.append(C.DARK_GRAY).append("[");
+        bar.append(LegacyChatColor.DARK_GRAY).append("[");
         for (int cell = 0; cell < PLAYER_WIDTH; cell++) {
-            bar.append(cell < filled ? C.IRIS : C.DARK_GRAY).append("|");
+            bar.append(cell < filled ? LegacyChatColor.IRIS : LegacyChatColor.DARK_GRAY).append("|");
         }
-        return bar.append(C.DARK_GRAY).append("]").toString();
+        return bar.append(LegacyChatColor.DARK_GRAY).append("]").toString();
     }
 
     public static String console(double progress) {

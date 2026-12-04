@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import org.bukkit.Material;
@@ -38,7 +38,7 @@ final class JigsawStudioStructureMenu {
         window.batch(() -> {
             window.clearElements();
 
-            UIElement back = element("structure-back", Material.ARROW, C.YELLOW + "Back to Variants");
+            UIElement back = element("structure-back", Material.ARROW, LegacyChatColor.YELLOW + "Back to Variants");
             back.onLeftClick(clicked -> controller.refreshMain(
                     window.getViewer(), state.requestId(), selectedWorkcellId, 0));
             window.setElement(-4, 0, back);
@@ -46,11 +46,11 @@ final class JigsawStudioStructureMenu {
             UIElement identity = element(
                     "structure-identity",
                     Material.JIGSAW,
-                    C.LIGHT_PURPLE + "Structure Themes & Caps");
-            identity.addLore(C.DARK_GRAY + safe(state.structureKey()));
-            identity.addLore(C.GRAY + "Compatibility: " + compatibilityName(state.compatibilityTarget()));
-            identity.addLore(C.GRAY + "Theme sets select one coherent variant family per assembly.");
-            identity.addLore(C.GRAY + "Empty piece themes remain available to every family.");
+                    LegacyChatColor.LIGHT_PURPLE + "Structure Themes & Caps");
+            identity.addLore(LegacyChatColor.DARK_GRAY + safe(state.structureKey()));
+            identity.addLore(LegacyChatColor.GRAY + "Compatibility: " + compatibilityName(state.compatibilityTarget()));
+            identity.addLore(LegacyChatColor.GRAY + "Theme sets select one coherent variant family per assembly.");
+            identity.addLore(LegacyChatColor.GRAY + "Empty piece themes remain available to every family.");
             window.setElement(0, 0, identity);
             window.setElement(4, 0, evaluationElement(state.evaluation()));
 
@@ -60,17 +60,17 @@ final class JigsawStudioStructureMenu {
                             ? state.requireCaps() ? Material.IRON_BARS : Material.TRIPWIRE_HOOK
                             : Material.BARRIER,
                     !state.irisExtended()
-                            ? C.GRAY + "Mandatory Caps Require Iris Compatibility"
+                            ? LegacyChatColor.GRAY + "Mandatory Caps Require Iris Compatibility"
                             : state.requireCaps()
-                            ? C.GREEN + "Mandatory Caps Enabled"
-                            : C.YELLOW + "Mandatory Caps Disabled");
+                            ? LegacyChatColor.GREEN + "Mandatory Caps Enabled"
+                            : LegacyChatColor.YELLOW + "Mandatory Caps Disabled");
             requireCaps.addLore(!state.irisExtended()
-                    ? C.GRAY + "Vanilla-portable export rejects Iris mandatory-cap metadata."
+                    ? LegacyChatColor.GRAY + "Vanilla-portable export rejects Iris mandatory-cap metadata."
                     : state.requireCaps()
-                    ? C.GRAY + "Every open connector must close with a terminal piece."
-                    : C.GRAY + "Assembly may leave an open connector when no cap can fit.");
+                    ? LegacyChatColor.GRAY + "Every open connector must close with a terminal piece."
+                    : LegacyChatColor.GRAY + "Assembly may leave an open connector when no cap can fit.");
             if (state.irisExtended()) {
-                requireCaps.addLore(C.YELLOW + "Left-click to toggle");
+                requireCaps.addLore(LegacyChatColor.YELLOW + "Left-click to toggle");
                 requireCaps.onLeftClick(clicked -> controller.setRequireCaps(
                         window.getViewer(), state.requestId(), !state.requireCaps()));
             }
@@ -82,17 +82,17 @@ final class JigsawStudioStructureMenu {
                     "new-theme-set",
                     themeEditingAvailable ? Material.NETHER_STAR : Material.BARRIER,
                     themeEditingAvailable
-                            ? C.GREEN + "Duplicate All Enabled Cells as Family: " + safe(nextThemeKey)
-                            : C.GRAY + "Theme Sets Require Iris Compatibility");
+                            ? LegacyChatColor.GREEN + "Duplicate All Enabled Cells as Family: " + safe(nextThemeKey)
+                            : LegacyChatColor.GRAY + "Theme Sets Require Iris Compatibility");
             if (themeEditingAvailable) {
-                createTheme.addLore(C.GRAY + "Creates one new owned variant for every enabled workcell.");
-                createTheme.addLore(C.GRAY + "All created variants join " + safe(nextThemeKey) + ".");
-                createTheme.addLore(C.GRAY + "One family is selected for the complete assembly.");
-                createTheme.addLore(C.YELLOW + "Left-click to create the complete set");
+                createTheme.addLore(LegacyChatColor.GRAY + "Creates one new owned variant for every enabled workcell.");
+                createTheme.addLore(LegacyChatColor.GRAY + "All created variants join " + safe(nextThemeKey) + ".");
+                createTheme.addLore(LegacyChatColor.GRAY + "One family is selected for the complete assembly.");
+                createTheme.addLore(LegacyChatColor.YELLOW + "Left-click to create the complete set");
                 createTheme.onLeftClick(clicked -> controller.duplicateActiveFamily(
                         window.getViewer(), state.requestId(), nextThemeKey));
             } else {
-                createTheme.addLore(C.GRAY + "Vanilla jigsaw resources cannot encode Iris theme metadata.");
+                createTheme.addLore(LegacyChatColor.GRAY + "Vanilla jigsaw resources cannot encode Iris theme metadata.");
             }
             window.setElement(0, 1, createTheme);
 
@@ -102,19 +102,19 @@ final class JigsawStudioStructureMenu {
                     "delete-project",
                     deleteConfirmed ? Material.REDSTONE : Material.LAVA_BUCKET,
                     deleteConfirmed
-                            ? C.RED + "Confirm Delete Jigsaw"
-                            : C.RED + "Delete Jigsaw")
+                            ? LegacyChatColor.RED + "Confirm Delete Jigsaw"
+                            : LegacyChatColor.RED + "Delete Jigsaw")
                     .setEnchanted(deleteConfirmed);
             deleteProject.addLore(deleteConfirmed
-                    ? C.RED + "Click again to delete this entire managed project."
-                    : C.RED + "Click twice within 10 seconds to confirm.");
+                    ? LegacyChatColor.RED + "Click again to delete this entire managed project."
+                    : LegacyChatColor.RED + "Click twice within 10 seconds to confirm.");
             deleteProject.onLeftClick(clicked -> controller.confirmOrDeleteProject(
                     window.getViewer(), state.requestId(), selectedWorkcellId, page));
             window.setElement(3, 1, deleteProject);
 
             addThemeSets(window, state, page);
 
-            UIElement footerBack = element("structure-footer-back", Material.ARROW, C.YELLOW + "Back");
+            UIElement footerBack = element("structure-footer-back", Material.ARROW, LegacyChatColor.YELLOW + "Back");
             footerBack.onLeftClick(clicked -> controller.refreshMain(
                     window.getViewer(), state.requestId(), selectedWorkcellId, 0));
             window.setElement(-4, 5, footerBack);
@@ -124,7 +124,7 @@ final class JigsawStudioStructureMenu {
                 UIElement previous = element(
                         "theme-previous",
                         Material.ARROW,
-                        C.YELLOW + "Previous Page");
+                        LegacyChatColor.YELLOW + "Previous Page");
                 previous.onLeftClick(clicked -> controller.refreshStructureSettings(
                         window.getViewer(), state.requestId(), selectedWorkcellId, page - 1));
                 window.setElement(-1, 5, previous);
@@ -132,11 +132,11 @@ final class JigsawStudioStructureMenu {
             UIElement indicator = element(
                     "theme-page",
                     Material.BOOK,
-                    C.WHITE + "Page " + (page + 1) + "/" + pageCount);
-            indicator.addLore(C.GRAY + "" + state.themeSets().size() + " theme sets");
+                    LegacyChatColor.WHITE + "Page " + (page + 1) + "/" + pageCount);
+            indicator.addLore(LegacyChatColor.GRAY + "" + state.themeSets().size() + " theme sets");
             window.setElement(0, 5, indicator);
             if (page + 1 < pageCount) {
-                UIElement next = element("theme-next", Material.ARROW, C.YELLOW + "Next Page");
+                UIElement next = element("theme-next", Material.ARROW, LegacyChatColor.YELLOW + "Next Page");
                 next.onLeftClick(clicked -> controller.refreshStructureSettings(
                         window.getViewer(), state.requestId(), selectedWorkcellId, page + 1));
                 window.setElement(1, 5, next);
@@ -156,8 +156,8 @@ final class JigsawStudioStructureMenu {
             UIElement empty = element(
                     "no-theme-sets",
                     Material.GRAY_DYE,
-                    C.GRAY + "Implicit Unthemed Assembly");
-            empty.addLore(C.GRAY + "Create variant-1 to begin coherent theme selection.");
+                    LegacyChatColor.GRAY + "Implicit Unthemed Assembly");
+            empty.addLore(LegacyChatColor.GRAY + "Create variant-1 to begin coherent theme selection.");
             window.setElement(0, 3, empty);
             return;
         }
@@ -168,15 +168,15 @@ final class JigsawStudioStructureMenu {
             UIElement element = element(
                     "theme-set-" + index,
                     state.irisExtended() ? Material.PURPLE_DYE : Material.GRAY_DYE,
-                    (state.irisExtended() ? C.LIGHT_PURPLE : C.GRAY) + safe(themeSet.key()));
-            element.addLore(C.WHITE + "Selection weight: " + themeSet.weight());
-            element.addLore(C.WHITE + "Whole-assembly chance: "
+                    (state.irisExtended() ? LegacyChatColor.LIGHT_PURPLE : LegacyChatColor.GRAY) + safe(themeSet.key()));
+            element.addLore(LegacyChatColor.WHITE + "Selection weight: " + themeSet.weight());
+            element.addLore(LegacyChatColor.WHITE + "Whole-assembly chance: "
                     + themeSelectionPercent(state.themeSets(), themeSet));
             if (state.irisExtended()) {
-                element.addLore(C.GREEN + "Left-click: weight +1");
-                element.addLore(C.YELLOW + "Right-click: weight -1");
-                element.addLore(C.GREEN + "Shift-left: weight +8");
-                element.addLore(C.YELLOW + "Shift-right: weight -8");
+                element.addLore(LegacyChatColor.GREEN + "Left-click: weight +1");
+                element.addLore(LegacyChatColor.YELLOW + "Right-click: weight -1");
+                element.addLore(LegacyChatColor.GREEN + "Shift-left: weight +8");
+                element.addLore(LegacyChatColor.YELLOW + "Shift-right: weight -8");
                 element.onLeftClick(clicked -> controller.adjustThemeSetWeight(
                         window.getViewer(), state.requestId(), themeSet, 1));
                 element.onRightClick(clicked -> controller.adjustThemeSetWeight(
@@ -186,7 +186,7 @@ final class JigsawStudioStructureMenu {
                 element.onShiftRightClick(clicked -> controller.adjustThemeSetWeight(
                         window.getViewer(), state.requestId(), themeSet, -8));
             } else {
-                element.addLore(C.GRAY + "Theme metadata is unavailable for vanilla-portable graphs.");
+                element.addLore(LegacyChatColor.GRAY + "Theme metadata is unavailable for vanilla-portable graphs.");
             }
             window.setElement(position, row, element);
         }

@@ -34,19 +34,19 @@ final class ReportText {
         return title(tone.color(), plain);
     }
 
-    static String title(C color, String plain) {
+    static String title(LegacyChatColor color, String plain) {
         String base = color.toString();
-        return base + highlightQuoted(plain, C.WHITE.toString(), base);
+        return base + highlightQuoted(plain, LegacyChatColor.WHITE.toString(), base);
     }
 
     static String body(String plain) {
         Matcher sentenceBreak = SENTENCE_BREAK.matcher(plain);
         if (!sentenceBreak.find()) {
-            return C.GRAY + highlightTokens(plain, C.GRAY.toString());
+            return LegacyChatColor.GRAY + highlightTokens(plain, LegacyChatColor.GRAY.toString());
         }
         String head = plain.substring(0, sentenceBreak.start());
         String tail = plain.substring(sentenceBreak.end());
-        return C.GRAY + highlightTokens(head, C.GRAY.toString()) + " " + C.DARK_GRAY + tail;
+        return LegacyChatColor.GRAY + highlightTokens(head, LegacyChatColor.GRAY.toString()) + " " + LegacyChatColor.DARK_GRAY + tail;
     }
 
     /** Groups reasons shaped like {@code Kind 'subject' rest} that share kind and rest; other reasons stay single. */
@@ -93,12 +93,12 @@ final class ReportText {
 
     private static String tokenColor(Matcher matcher) {
         if (matcher.group("quoted") != null) {
-            return C.WHITE.toString();
+            return LegacyChatColor.WHITE.toString();
         }
         if (matcher.group("command") != null) {
-            return C.IRIS.toString();
+            return LegacyChatColor.IRIS.toString();
         }
-        return C.AQUA.toString();
+        return LegacyChatColor.AQUA.toString();
     }
 
     static String moreLabel(int hidden) {
@@ -137,7 +137,7 @@ final class ReportText {
             if (singleReason != null) {
                 return List.of(body(singleReason));
             }
-            String head = C.WHITE + String.valueOf(subjects.size()) + " " + plural(kind) + C.DARK_GRAY + ": " + body(rest);
+            String head = LegacyChatColor.WHITE + String.valueOf(subjects.size()) + " " + plural(kind) + LegacyChatColor.DARK_GRAY + ": " + body(rest);
             return List.of(head, continuationIndent + subjectList());
         }
 
@@ -146,13 +146,13 @@ final class ReportText {
             StringBuilder list = new StringBuilder();
             for (int index = 0; index < shown; index++) {
                 if (index > 0) {
-                    list.append(C.DARK_GRAY).append(", ");
+                    list.append(LegacyChatColor.DARK_GRAY).append(", ");
                 }
-                list.append(C.WHITE).append(subjects.get(index));
+                list.append(LegacyChatColor.WHITE).append(subjects.get(index));
             }
             int hidden = subjects.size() - shown;
             if (hidden > 0) {
-                list.append(C.DARK_GRAY).append(" ").append(moreLabel(hidden));
+                list.append(LegacyChatColor.DARK_GRAY).append(" ").append(moreLabel(hidden));
             }
             return list.toString();
         }

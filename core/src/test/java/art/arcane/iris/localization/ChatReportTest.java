@@ -53,29 +53,29 @@ public class ChatReportTest {
     public void bodyHighlightsNamesAndDimsTheExplanation() {
         String styled = ReportText.body("Biome 'dev' uses create:limestone at wall.palette[0]. Install the mod.");
 
-        assertTrue(styled.contains(C.WHITE + "'dev'" + C.GRAY));
-        assertTrue(styled.contains(C.AQUA + "create:limestone" + C.GRAY));
-        assertTrue(styled.contains(C.AQUA + "wall.palette[0]" + C.GRAY));
-        assertTrue(styled.endsWith(C.DARK_GRAY + "Install the mod."));
+        assertTrue(styled.contains(LegacyChatColor.WHITE + "'dev'" + LegacyChatColor.GRAY));
+        assertTrue(styled.contains(LegacyChatColor.AQUA + "create:limestone" + LegacyChatColor.GRAY));
+        assertTrue(styled.contains(LegacyChatColor.AQUA + "wall.palette[0]" + LegacyChatColor.GRAY));
+        assertTrue(styled.endsWith(LegacyChatColor.DARK_GRAY + "Install the mod."));
     }
 
     @Test
     public void apostrophesAreNotTreatedAsQuotedNames() {
         String styled = ReportText.title(ChatReport.Tone.ERROR, "Can't open Studio for 'uitest'");
 
-        assertTrue(styled.contains("Can't open Studio for " + C.WHITE + "'uitest'"));
+        assertTrue(styled.contains("Can't open Studio for " + LegacyChatColor.WHITE + "'uitest'"));
     }
 
     @Test
     public void titlesStayRegularWeight() {
         String styled = ReportText.title(ChatReport.Tone.ERROR, "Can't open Studio for 'uitest'");
 
-        assertFalse(styled.contains(C.BOLD.toString()));
+        assertFalse(styled.contains(LegacyChatColor.BOLD.toString()));
     }
 
     @Test
     public void boldCodesSurviveTheMarkupConversion() {
-        String markup = C.mini(C.RED.toString() + C.BOLD + "Title" + C.GRAY + " rest");
+        String markup = LegacyChatColor.mini(LegacyChatColor.RED.toString() + LegacyChatColor.BOLD + "Title" + LegacyChatColor.GRAY + " rest");
 
         assertTrue(markup, markup.contains("<bold>Title<reset><gray> rest"));
     }
@@ -142,10 +142,10 @@ public class ChatReportTest {
                 .build()
                 .consoleLines();
 
-        assertTrue(console.get(0), console.get(0).contains(C.WHITE + "'uitest'" + C.GOLD));
-        assertTrue(console.get(1), console.get(1).contains(C.WHITE + "'dev'" + C.GRAY));
-        assertTrue(console.get(1), console.get(1).contains(C.AQUA + "create:limestone" + C.GRAY));
-        assertTrue(console.get(1), console.get(1).endsWith(C.DARK_GRAY + "Install the mod."));
+        assertTrue(console.get(0), console.get(0).contains(LegacyChatColor.WHITE + "'uitest'" + LegacyChatColor.GOLD));
+        assertTrue(console.get(1), console.get(1).contains(LegacyChatColor.WHITE + "'dev'" + LegacyChatColor.GRAY));
+        assertTrue(console.get(1), console.get(1).contains(LegacyChatColor.AQUA + "create:limestone" + LegacyChatColor.GRAY));
+        assertTrue(console.get(1), console.get(1).endsWith(LegacyChatColor.DARK_GRAY + "Install the mod."));
     }
 
     @Test
@@ -212,7 +212,7 @@ public class ChatReportTest {
     public void logLinesAlreadyOnTheGutterStayAsTheyAre() {
         String marked = ChatReport.Tone.ERROR.marked("Pack failed");
         String row = ConsoleLayout.row("Fix the errors above.");
-        String branch = C.RED + ConsoleGlyphs.BRANCH + " " + C.GRAY + "Missing dimensions/ folder.";
+        String branch = LegacyChatColor.RED + ConsoleGlyphs.BRANCH + " " + LegacyChatColor.GRAY + "Missing dimensions/ folder.";
 
         assertEquals(marked, ConsoleLayout.onGutter(ChatReport.Tone.ERROR, marked));
         assertEquals(row, ConsoleLayout.onGutter(ChatReport.Tone.ERROR, row));

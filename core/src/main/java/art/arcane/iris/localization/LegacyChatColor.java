@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
 /**
  * Legacy chat colors and their MiniMessage markup.
  */
-public enum C {
+public enum LegacyChatColor {
     BLACK('0', "#000000"),
     DARK_BLUE('1', "#0000AA"),
     DARK_GREEN('2', "#00AA00"),
@@ -63,11 +63,11 @@ public enum C {
      */
     public static final char COLOR_CHAR = '\u00A7';
     private static final Pattern STRIP_COLOR_PATTERN = Pattern.compile("(?i)" + COLOR_CHAR + "[0-9A-FK-ORX]");
-    private static final Map<Character, C> BY_CHAR = new HashMap<>();
+    private static final Map<Character, LegacyChatColor> BY_CHAR = new HashMap<>();
     private static final String TOKEN_FROM_NAME = "^";
 
     static {
-        for (C color : values()) {
+        for (LegacyChatColor color : values()) {
             BY_CHAR.put(color.code, color);
         }
     }
@@ -78,11 +78,11 @@ public enum C {
     private final boolean isFormat;
     private final String toString;
 
-    C(char code, String hex) {
+    LegacyChatColor(char code, String hex) {
         this(TOKEN_FROM_NAME, code, hex, false);
     }
 
-    C(String token, char code, String hex, boolean isFormat) {
+    LegacyChatColor(String token, char code, String hex, boolean isFormat) {
         this.code = code;
         this.token = token.equals(TOKEN_FROM_NAME) ? "<" + name().toLowerCase(Locale.ROOT) + ">" : token;
         this.hex = hex;
@@ -91,7 +91,7 @@ public enum C {
     }
 
     /** Spins a color around the HSB wheel: hue by degrees, saturation and brightness by 1/255 steps, clamped. */
-    public static String spinToHex(C color, int hueDegrees, int saturationSteps, int brightnessSteps) {
+    public static String spinToHex(LegacyChatColor color, int hueDegrees, int saturationSteps, int brightnessSteps) {
         java.awt.Color rgb = java.awt.Color.decode(color.hex());
         float[] hsb = java.awt.Color.RGBtoHSB(rgb.getRed(), rgb.getGreen(), rgb.getBlue(), null);
         java.awt.Color spun = java.awt.Color.getHSBColor(
@@ -134,7 +134,7 @@ public enum C {
      * Bungee normalises the legacy text first, so resets arrive as plain white and every code is a color or a format.
      * A color after a format closes the format, since legacy colors always cleared formatting.
      */
-    private static String toMarkup(String legacy, Function<C, String> colorTag) {
+    private static String toMarkup(String legacy, Function<LegacyChatColor, String> colorTag) {
         StringBuilder markup = new StringBuilder();
         boolean codeFollows = false;
         boolean formatOpen = false;
@@ -148,7 +148,7 @@ public enum C {
                 continue;
             }
             codeFollows = false;
-            C code = getByChar(character);
+            LegacyChatColor code = getByChar(character);
             if (code.isFormat) {
                 markup.append(code.token);
                 formatOpen = true;
@@ -169,7 +169,7 @@ public enum C {
         return BaseComponent.toLegacyText(TextComponent.fromLegacy(legacy));
     }
 
-    public static C getByChar(char code) {
+    public static LegacyChatColor getByChar(char code) {
         return BY_CHAR.getOrDefault(code, WHITE);
     }
 
@@ -197,7 +197,7 @@ public enum C {
         char[] b = textToTranslate.toCharArray();
         for (int i = 0; i < b.length - 1; i++) {
             if (b[i] == altColorChar && "0123456789AaBbCcDdEeFfKkLlMmNnOoRr".indexOf(b[i + 1]) > -1) {
-                b[i] = C.COLOR_CHAR;
+                b[i] = LegacyChatColor.COLOR_CHAR;
                 b[i + 1] = Character.toLowerCase(b[i + 1]);
             }
         }

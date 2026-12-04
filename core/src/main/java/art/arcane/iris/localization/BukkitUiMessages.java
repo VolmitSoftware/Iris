@@ -8,31 +8,31 @@ import java.util.List;
 public final class BukkitUiMessages {
     public static final TextKey SCOREBOARD_TITLE = TextKey.of(
             "iris.bukkit.scoreboard.title",
-            C.GREEN + "Iris"
+            LegacyChatColor.GREEN + "Iris"
     );
     public static final TextKey SCOREBOARD_SPEED = TextKey.of(
             "iris.bukkit.scoreboard.speed",
-            C.GREEN + "Speed" + C.GRAY + ":  {speed}/s {duration}"
+            LegacyChatColor.GREEN + "Speed" + LegacyChatColor.GRAY + ":  {speed}/s {duration}"
     );
     public static final TextKey SCOREBOARD_CACHE = TextKey.of(
             "iris.bukkit.scoreboard.cache",
-            C.AQUA + "Cache" + C.GRAY + ": {count}"
+            LegacyChatColor.AQUA + "Cache" + LegacyChatColor.GRAY + ": {count}"
     );
     public static final TextKey SCOREBOARD_MANTLE = TextKey.of(
             "iris.bukkit.scoreboard.mantle",
-            C.AQUA + "Mantle" + C.GRAY + ": {count}"
+            LegacyChatColor.AQUA + "Mantle" + LegacyChatColor.GRAY + ": {count}"
     );
     public static final TextKey SCOREBOARD_CARVING = TextKey.of(
             "iris.bukkit.scoreboard.carving",
-            C.LIGHT_PURPLE + "Carving" + C.GRAY + ": {state}"
+            LegacyChatColor.LIGHT_PURPLE + "Carving" + LegacyChatColor.GRAY + ": {state}"
     );
     public static final TextKey SCOREBOARD_REGION = TextKey.of(
             "iris.bukkit.scoreboard.region",
-            C.AQUA + "Region" + C.GRAY + ": {region}"
+            LegacyChatColor.AQUA + "Region" + LegacyChatColor.GRAY + ": {region}"
     );
     public static final TextKey SCOREBOARD_BIOME = TextKey.of(
             "iris.bukkit.scoreboard.biome",
-            C.AQUA + "Biome" + C.GRAY + ":  {biome}"
+            LegacyChatColor.AQUA + "Biome" + LegacyChatColor.GRAY + ":  {biome}"
     );
     public static final TextKey SCOREBOARD_BIOME_LOADING = TextKey.of(
             "iris.bukkit.scoreboard.biome_loading",
@@ -44,15 +44,15 @@ public final class BukkitUiMessages {
     );
     public static final TextKey SCOREBOARD_HEIGHT = TextKey.of(
             "iris.bukkit.scoreboard.height",
-            C.AQUA + "Height" + C.GRAY + ": {height}"
+            LegacyChatColor.AQUA + "Height" + LegacyChatColor.GRAY + ": {height}"
     );
     public static final TextKey SCOREBOARD_SLOPE = TextKey.of(
             "iris.bukkit.scoreboard.slope",
-            C.AQUA + "Slope" + C.GRAY + ":  {slope}"
+            LegacyChatColor.AQUA + "Slope" + LegacyChatColor.GRAY + ":  {slope}"
     );
     public static final TextKey SCOREBOARD_BLOCK_UPDATES = TextKey.of(
             "iris.bukkit.scoreboard.block_updates",
-            C.AQUA + "BUD/s" + C.GRAY + ": {updates}"
+            LegacyChatColor.AQUA + "BUD/s" + LegacyChatColor.GRAY + ": {updates}"
     );
 
     private static final List<MessageKey> KEYS = List.of(

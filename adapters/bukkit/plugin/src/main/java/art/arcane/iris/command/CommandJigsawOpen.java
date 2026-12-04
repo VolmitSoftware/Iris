@@ -15,7 +15,7 @@ import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import org.bukkit.GameMode;
@@ -123,7 +123,7 @@ final class CommandJigsawOpen {
             CommandJigsaw.sendError(commandSender, "Jigsaw Studio staging failed: " + exception.getMessage());
             return;
         }
-        commandSender.sendMessage(C.GREEN + "Opening transient Jigsaw Studio for '" + structure + "' with "
+        commandSender.sendMessage(LegacyChatColor.GREEN + "Opening transient Jigsaw Studio for '" + structure + "' with "
                 + layout.bays().size() + " workcells.");
 
         try {

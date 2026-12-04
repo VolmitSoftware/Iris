@@ -26,7 +26,7 @@ import art.arcane.volmlib.util.hud.HudSegment;
 import art.arcane.volmlib.util.hud.HudSlot;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import art.arcane.volmlib.util.plugin.ComponentText;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
 import art.arcane.iris.localization.IrisLanguage;
@@ -259,49 +259,49 @@ public class VolmitSender implements CommandSender {
     private ComponentText createNoPrefixComponent(String rawMessage) {
         String message = fitForRecipient(rawMessage);
         if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
-            String t = C.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(message));
-            return ComponentText.markup(C.mini(t));
+            String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(message));
+            return ComponentText.markup(LegacyChatColor.mini(t));
         }
 
-        String t = C.translateAlternateColorCodes('&', message);
-        String a = C.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb(), 0.36);
+        String t = LegacyChatColor.translateAlternateColorCodes('&', message);
+        String a = LegacyChatColor.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb(), 0.36);
         return ComponentText.markup(a);
     }
 
     private ComponentText createNoPrefixComponentNoProcessing(String message) {
-        return ComponentText.markup(C.mini(fitForRecipient(message)));
+        return ComponentText.markup(LegacyChatColor.mini(fitForRecipient(message)));
     }
 
     private ComponentText createComponent(String message) {
         if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
-            String t = C.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
-            return ComponentText.markup(C.mini(t));
+            String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
+            return ComponentText.markup(LegacyChatColor.mini(t));
         }
 
-        String t = C.translateAlternateColorCodes('&', taggedForRecipient(message));
-        String a = C.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb());
+        String t = LegacyChatColor.translateAlternateColorCodes('&', taggedForRecipient(message));
+        String a = LegacyChatColor.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb());
         return ComponentText.markup(a);
     }
 
     private ComponentText createComponentRaw(String message) {
         if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
-            String t = C.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
-            return ComponentText.markup(C.mini(t));
+            String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
+            return ComponentText.markup(LegacyChatColor.mini(t));
         }
 
-        String t = C.translateAlternateColorCodes('&', taggedForRecipient(message));
-        return ComponentText.markup(C.mini(t));
+        String t = LegacyChatColor.translateAlternateColorCodes('&', taggedForRecipient(message));
+        return ComponentText.markup(LegacyChatColor.mini(t));
     }
 
     @Override
     public void sendMessage(String message) {
         if ((!IrisSettings.get().getGeneral().isUseCustomColorsIngame() && s instanceof Player) || !IrisSettings.get().getGeneral().isUseConsoleCustomColors()) {
-            sendSection(C.translateAlternateColorCodes('&', taggedForRecipient(message)));
+            sendSection(LegacyChatColor.translateAlternateColorCodes('&', taggedForRecipient(message)));
             return;
         }
 
         if (message.contains("<NOMINI>")) {
-            sendSection(C.translateAlternateColorCodes('&', taggedForRecipient(message).replace("<NOMINI>", "")));
+            sendSection(LegacyChatColor.translateAlternateColorCodes('&', taggedForRecipient(message).replace("<NOMINI>", "")));
             return;
         }
 
@@ -363,12 +363,12 @@ public class VolmitSender implements CommandSender {
     }
 
     public void sendMessageBasic(String message) {
-        sendSection(C.translateAlternateColorCodes('&', taggedForRecipient(message)));
+        sendSection(LegacyChatColor.translateAlternateColorCodes('&', taggedForRecipient(message)));
     }
 
     public void sendMessageRaw(String message) {
         if ((!IrisSettings.get().getGeneral().isUseCustomColorsIngame() && s instanceof Player) || !IrisSettings.get().getGeneral().isUseConsoleCustomColors()) {
-            sendSection(C.translateAlternateColorCodes('&', message));
+            sendSection(LegacyChatColor.translateAlternateColorCodes('&', message));
             return;
         }
 

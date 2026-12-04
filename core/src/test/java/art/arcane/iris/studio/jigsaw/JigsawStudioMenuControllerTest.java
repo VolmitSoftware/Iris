@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 
 import art.arcane.iris.spi.IrisServices;
@@ -82,7 +82,7 @@ public class JigsawStudioMenuControllerTest {
                 false,
                 List.of(active));
 
-        assertEquals(C.GREEN + "Autosaved", JigsawStudioMenuFormat.workcellStatus(fresh));
+        assertEquals(LegacyChatColor.GREEN + "Autosaved", JigsawStudioMenuFormat.workcellStatus(fresh));
     }
 
     @Test

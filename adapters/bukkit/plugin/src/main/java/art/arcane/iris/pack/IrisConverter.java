@@ -5,7 +5,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.data.Varint;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.nbt.io.NBTUtil;
 import art.arcane.volmlib.util.nbt.io.NamedTag;
@@ -61,13 +61,13 @@ public class IrisConverter {
                     try {
                         tag = NBTUtil.read(schem);
                     } catch (IOException e) {
-                        IrisLogging.info(C.RED + "Failed to read: " + schem.getName());
+                        IrisLogging.info(LegacyChatColor.RED + "Failed to read: " + schem.getName());
                         throw new RuntimeException(e);
                     }
                     CompoundTag compound = (CompoundTag) tag.getTag();
                     int version = resolveVersion(compound);
                     if (!(version == 2 || version == 3))
-                        throw new RuntimeException(C.RED + "Unsupported schematic version: " + version);
+                        throw new RuntimeException(LegacyChatColor.RED + "Unsupported schematic version: " + version);
 
                     compound = version == 3 ? (CompoundTag) compound.get("Schematic") : compound;
                     int objW = ((ShortTag) compound.get("Width")).getValue();
@@ -82,8 +82,8 @@ public class IrisConverter {
                     try {
                     if (mv > 2_000_000) {
                         largeObject = true;
-                        IrisLogging.info(C.GRAY + "Converting.. " + schem.getName() + " -> " + schem.getName().replace(".schem", ".iob"));
-                        IrisLogging.info(C.GRAY + "- It may take a while");
+                        IrisLogging.info(LegacyChatColor.GRAY + "Converting.. " + schem.getName() + " -> " + schem.getName().replace(".schem", ".iob"));
+                        IrisLogging.info(LegacyChatColor.GRAY + "- It may take a while");
                         if (reportProgress) {
                             i = J.ar(() -> {
                                 double conversionProgress = (double) v.get() / mv;
@@ -141,9 +141,9 @@ public class IrisConverter {
                             }
                         }
                         if (largeObject) {
-                            IrisLogging.info(C.GRAY + "Converted " + schem.getName() + " -> " + schem.getName().replace(".schem", ".iob") + " in " + Form.duration(p.getMillis()));
+                            IrisLogging.info(LegacyChatColor.GRAY + "Converted " + schem.getName() + " -> " + schem.getName().replace(".schem", ".iob") + " in " + Form.duration(p.getMillis()));
                         } else {
-                            IrisLogging.info(C.GRAY + "Converted " + schem.getName() + " -> " + schem.getName().replace(".schem", ".iob"));
+                            IrisLogging.info(LegacyChatColor.GRAY + "Converted " + schem.getName() + " -> " + schem.getName().replace(".schem", ".iob"));
                         }
                         FileUtils.delete(schem);
                     } catch (IOException e) {

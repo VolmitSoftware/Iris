@@ -21,7 +21,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -259,7 +259,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
 
         playFailureSound(sender);
         if (result.getMessage() == null || result.getMessage().trim().isEmpty()) {
-            new VolmitSender(sender).sendMessage(C.RED + IrisLanguage.text(IrisMessages.COMMAND_UNKNOWN));
+            new VolmitSender(sender).sendMessage(LegacyChatColor.RED + IrisLanguage.text(IrisMessages.COMMAND_UNKNOWN));
         }
     }
 

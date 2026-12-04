@@ -39,7 +39,7 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.command.specialhandlers.IrisStructureHandler;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.collection.KList;
@@ -143,7 +143,7 @@ public class CommandJigsaw implements DirectorExecutor {
             return;
         }
         data.invalidateStructureResources();
-        sender().sendMessage(C.GREEN + "Created Jigsaw project '" + structure + "' atomically.");
+        sender().sendMessage(LegacyChatColor.GREEN + "Created Jigsaw project '" + structure + "' atomically.");
         open(dimension, structure, seed);
     }
 
@@ -184,7 +184,7 @@ public class CommandJigsaw implements DirectorExecutor {
         }
         data.invalidateStructureResources();
         VolmitSender commandSender = sender();
-        commandSender.sendMessage(C.GREEN + result.message());
+        commandSender.sendMessage(LegacyChatColor.GREEN + result.message());
         CommandJigsawOpen.openProject(player(), commandSender, dimension, targetKey, seed);
     }
 
@@ -239,14 +239,14 @@ public class CommandJigsaw implements DirectorExecutor {
                 if (throwable != null || result == null || result.failureCause() != null) {
                     studioService.cancelClose(requestId);
                     Throwable failure = throwable != null ? throwable : result == null ? null : result.failureCause();
-                    commandSender.sendMessage(C.RED + "Jigsaw Studio close failed: "
+                    commandSender.sendMessage(LegacyChatColor.RED + "Jigsaw Studio close failed: "
                             + (failure == null ? "unknown failure" : failure.getMessage()));
                     return;
                 }
                 JigsawStudioActivation.deactivate(context.packKey(), requestId);
                 PLAYER_PACKS.remove(targetPlayer.getUniqueId(),
                         new SessionBinding(context.packKey(), requestId));
-                commandSender.sendMessage(C.GREEN + "Jigsaw Studio closed.");
+                commandSender.sendMessage(LegacyChatColor.GREEN + "Jigsaw Studio closed.");
             }));
         } catch (Throwable exception) {
             studioService.cancelClose(requestId);
@@ -287,14 +287,14 @@ public class CommandJigsaw implements DirectorExecutor {
                 ? null
                 : selectedBay.bounds().dimensions();
         Optional<JigsawStudioGraphEvaluation> evaluation = JigsawStudioService.get().evaluation(player());
-        sender().sendMessage(C.AQUA + "Jigsaw Studio: " + context.request().structureKey());
-        sender().sendMessage(C.GRAY + "mode=" + layout.mode()
+        sender().sendMessage(LegacyChatColor.AQUA + "Jigsaw Studio: " + context.request().structureKey());
+        sender().sendMessage(LegacyChatColor.GRAY + "mode=" + layout.mode()
                 + ", compatibility=" + context.request().compatibilityTarget()
                 + ", defaultCell=" + layout.cellDimensions().width() + "x"
                 + layout.cellDimensions().height() + "x" + layout.cellDimensions().depth()
                 + ", workcells=" + layout.bays().size()
                 + ", variants=" + layout.variantCatalog().size());
-        sender().sendMessage(C.GRAY + "selected=" + selection
+        sender().sendMessage(LegacyChatColor.GRAY + "selected=" + selection
                 + ", activeVariant=" + (activeVariant == null ? "none" : activeVariant.pieceKey())
                 + ", size=" + (selectedDimensions == null ? "none" : selectedDimensions.width() + "x"
                 + selectedDimensions.height() + "x" + selectedDimensions.depth())
@@ -302,13 +302,13 @@ public class CommandJigsaw implements DirectorExecutor {
                 + ", autosavePending=" + context.session().isDirty());
         if (evaluation.isPresent()) {
             JigsawStudioGraphEvaluation current = evaluation.get();
-            sender().sendMessage(C.GRAY + "evaluation=" + current.state()
+            sender().sendMessage(LegacyChatColor.GRAY + "evaluation=" + current.state()
                     + ", seed=" + current.seed()
                     + ", theme=" + (current.selectedTheme().isBlank() ? "unthemed" : current.selectedTheme())
                     + ", pieces=" + current.pieceCount()
                     + ", detail=" + current.detail());
         } else {
-            sender().sendMessage(C.GRAY + "evaluation=PENDING, seed=" + DEFAULT_STUDIO_SEED);
+            sender().sendMessage(LegacyChatColor.GRAY + "evaluation=PENDING, seed=" + DEFAULT_STUDIO_SEED);
         }
     }
 
@@ -335,7 +335,7 @@ public class CommandJigsaw implements DirectorExecutor {
             return;
         }
         context.session().selectBay(bay.stableId());
-        sender().sendMessage(C.GREEN + "Selected " + bay.stableId() + " (" + bay.kind() + ").");
+        sender().sendMessage(LegacyChatColor.GREEN + "Selected " + bay.stableId() + " (" + bay.kind() + ").");
     }
 
     @Director(name = "bounds", aliases = {"cell", "resize"},
@@ -363,7 +363,7 @@ public class CommandJigsaw implements DirectorExecutor {
             return;
         }
         if (dimensions.equals(selected.capacity())) {
-            sender().sendMessage(C.YELLOW + "Workcell capacity is unchanged.");
+            sender().sendMessage(LegacyChatColor.YELLOW + "Workcell capacity is unchanged.");
             return;
         }
         JigsawStudioService.get().updateWorkcellDimensions(player(), selected.stableId(), dimensions);
@@ -483,7 +483,7 @@ public class CommandJigsaw implements DirectorExecutor {
                 context.request().structureKey(),
                 request,
                 lease);
-        sender().sendMessage(C.GRAY + "Exporting '" + operation.structureKey()
+        sender().sendMessage(LegacyChatColor.GRAY + "Exporting '" + operation.structureKey()
                 + "' in the background to " + destination + "...");
         try {
             J.a(() -> CommandJigsawExports.runExport(operation));
@@ -561,11 +561,11 @@ public class CommandJigsaw implements DirectorExecutor {
     }
 
     private void sendError(String message) {
-        sender().sendMessage(C.RED + message);
+        sender().sendMessage(LegacyChatColor.RED + message);
     }
 
     static void sendError(VolmitSender commandSender, String message) {
-        commandSender.sendMessage(C.RED + message);
+        commandSender.sendMessage(LegacyChatColor.RED + message);
     }
 
     private static JigsawStudioMode parseMode(String value) {
@@ -738,7 +738,7 @@ public class CommandJigsaw implements DirectorExecutor {
     }
 
     static void sendError(DirectorExecutor executor, String message) {
-        executor.sender().sendMessage(C.RED + message);
+        executor.sender().sendMessage(LegacyChatColor.RED + message);
     }
 
     public record ActiveContext(

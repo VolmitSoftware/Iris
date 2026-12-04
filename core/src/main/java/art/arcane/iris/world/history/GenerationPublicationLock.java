@@ -47,14 +47,29 @@ final class GenerationPublicationLock implements AutoCloseable {
             fileLock = channel.lock();
             return new GenerationPublicationLock(processLock, channel, fileLock);
         } catch (IOException | RuntimeException error) {
-            if (fileLock != null) {
-                fileLock.close();
+            try {
+                closeAfterFailedAcquire(fileLock, channel, error);
+            } finally {
+                processLock.unlock();
             }
-            if (channel != null) {
-                channel.close();
-            }
-            processLock.unlock();
             throw error;
+        }
+    }
+
+    private static void closeAfterFailedAcquire(FileLock fileLock, FileChannel channel, Exception failure) {
+        if (fileLock != null) {
+            try {
+                fileLock.close();
+            } catch (IOException closeFailure) {
+                failure.addSuppressed(closeFailure);
+            }
+        }
+        if (channel != null) {
+            try {
+                channel.close();
+            } catch (IOException closeFailure) {
+                failure.addSuppressed(closeFailure);
+            }
         }
     }
 

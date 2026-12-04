@@ -239,7 +239,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         for (int k = Math.min(height, output.getHeight() - 1); k > 0; k--) {
             if (PREDICATE_SOLID.test(output.get(localX, k, localZ))) {
                 if (emptyFor > 0) {
-                    getSurfaceDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, k, lastSolid);
+                    getSurfaceDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, k, emptyFor);
                     getCeilingDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, lastSolid - 1, emptyFor);
                     emptyFor = 0;
                 }

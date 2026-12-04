@@ -16,7 +16,7 @@ import art.arcane.iris.structure.conversion.IrisStructureAdoptionStrategy;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.DirectorParameterHandler;
@@ -74,7 +74,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         commandSender.sendMessage(LegacyChatColor.GRAY + "Inspecting Jigsaw adoption source '" + sourceKey
                 + "' asynchronously...");
         try {
-            J.a(() -> runAdoptionInspect(
+            Scheduler.a(() -> runAdoptionInspect(
                     targetPlayer,
                     commandSender,
                     ownerId,
@@ -133,7 +133,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         commandSender.sendMessage(LegacyChatColor.GRAY + "Applying adoption plan '" + parsedPlanId
                 + "' asynchronously without overwrite...");
         try {
-            J.a(() -> runAdoptionApply(targetPlayer, commandSender, parsedPlanId, binding));
+            Scheduler.a(() -> runAdoptionApply(targetPlayer, commandSender, parsedPlanId, binding));
         } catch (RuntimeException exception) {
             ADOPTION_PLANS.putIfAbsent(parsedPlanId, binding);
             Iris.reportError("Failed to schedule Jigsaw adoption plan '" + parsedPlanId + "'.", exception);
@@ -158,7 +158,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
     ) {
         if (CommandJigsaw.studioIsActiveOrOpening()) {
             ADOPTION_PLANS.putIfAbsent(planId, binding);
-            J.runEntity(targetPlayer, () -> CommandJigsaw.sendError(commandSender,
+            Scheduler.runEntity(targetPlayer, () -> CommandJigsaw.sendError(commandSender,
                     "Close the active or opening Jigsaw Studio before applying an adoption plan."));
             return;
         }
@@ -173,7 +173,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         }
         IrisStructureAdoptionResult completedResult = result;
         Throwable completedFailure = failure;
-        J.runEntity(targetPlayer, () -> finishAdoptionApply(
+        Scheduler.runEntity(targetPlayer, () -> finishAdoptionApply(
                 targetPlayer,
                 commandSender,
                 binding,
@@ -210,7 +210,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         IrisStructureAdoptionService completedService = service;
         IrisStructureAdoptionPlan completedPlan = plan;
         Throwable completedFailure = failure;
-        J.runEntity(targetPlayer, () -> finishAdoptionInspect(
+        Scheduler.runEntity(targetPlayer, () -> finishAdoptionInspect(
                 commandSender,
                 ownerId,
                 dimension,

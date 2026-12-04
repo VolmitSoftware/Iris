@@ -6,7 +6,7 @@ import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -53,8 +53,8 @@ final class JigsawStudioVisualization {
         if (player == null || pieces == null || pieces.isEmpty()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> showAssemblyPreview(player, pieces));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> showAssemblyPreview(player, pieces));
         }
         if (!service.studios.containsKey(player.getWorld().getUID())) {
             message(player, "Iris Jigsaw Studio is not active in this world.");
@@ -83,8 +83,8 @@ final class JigsawStudioVisualization {
         if (player == null) {
             return;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> ensureVisualizationLoop(player));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            Scheduler.runEntity(player, () -> ensureVisualizationLoop(player));
             return;
         }
         UUID playerId = player.getUniqueId();
@@ -114,7 +114,7 @@ final class JigsawStudioVisualization {
             IrisLogging.reportError(exception);
             return;
         }
-        boolean scheduled = J.runEntity(
+        boolean scheduled = Scheduler.runEntity(
                 player,
                 () -> visualizationTick(player),
                 VISUAL_INTERVAL_TICKS,

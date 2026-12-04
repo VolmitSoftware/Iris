@@ -8,7 +8,7 @@ import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.testsupport.Await;
 import art.arcane.iris.testsupport.PlatformBinding;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -268,7 +268,7 @@ public class WorldChunkMaintenanceRoutingTest {
         private final AtomicReference<Thread> releaseThread = new AtomicReference<>();
         private final Semaphore released = new Semaphore(0);
         private final MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
-        private final MockedStatic<J> scheduling = mockStatic(J.class);
+        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class);
         private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
 
@@ -326,11 +326,11 @@ public class WorldChunkMaintenanceRoutingTest {
             IrisSettings settings = new IrisSettings();
             settings.getWorld().setPostLoadBlockUpdates(true);
             configured.when(IrisSettings::get).thenReturn(settings);
-            scheduling.when(() -> J.a(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
                 async.add(invocation.getArgument(0));
                 return null;
             });
-            scheduling.when(() -> J.runRegion(eq(world), eq(2), eq(-1), any(Runnable.class)))
+            scheduling.when(() -> Scheduler.runRegion(eq(world), eq(2), eq(-1), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         if (!acceptRegion.get()) {
                             return false;

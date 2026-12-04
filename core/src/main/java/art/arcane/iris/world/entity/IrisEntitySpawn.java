@@ -41,7 +41,7 @@ import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.math.Vector3d;
 import art.arcane.volmlib.util.matter.MatterMarker;
 import art.arcane.volmlib.util.matter.slices.MarkerMatter;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -93,7 +93,7 @@ public class IrisEntitySpawn implements Rarity {
         int count = Math.min(remainingCapacity, LootResolver.inclusive(rng, minSpawns, maxSpawns));
         IrisSpawnGroup group = context.spawner().getGroup();
         KList<IrisPosition> caveMarkers = null;
-        if (context.initial() && group == IrisSpawnGroup.CAVE && !J.isFolia()) {
+        if (context.initial() && group == IrisSpawnGroup.CAVE && !Scheduler.isFolia()) {
             caveMarkers = gen.getMantle().findMarkers(chunk.getX(), chunk.getZ(), MarkerMatter.CAVE_FLOOR);
             caveMarkers.sort(Comparator.comparingInt(IrisPosition::getX)
                     .thenComparingInt(IrisPosition::getY).thenComparingInt(IrisPosition::getZ));
@@ -159,8 +159,8 @@ public class IrisEntitySpawn implements Rarity {
         }
         World world = BukkitWorldBinding.world(gen.getWorld());
         if (context.marker() != null && context.marker().shouldExhaust(EntitySpawnSeed.entity(batchSeed, -1))) {
-            if (J.isFolia()) {
-                J.a(() -> gen.getMantle().getMantle().remove(position.getX(),
+            if (Scheduler.isFolia()) {
+                Scheduler.a(() -> gen.getMantle().getMantle().remove(position.getX(),
                         position.getY() - gen.getWorld().minHeight(), position.getZ(), MatterMarker.class));
             } else {
                 gen.getMantle().getMantle().remove(position.getX(),
@@ -212,8 +212,8 @@ public class IrisEntitySpawn implements Rarity {
     }
 
     static Location findCaveSpawnLocation(Engine engine, Chunk chunk, RNG rng, IrisSurface surface) {
-        if (J.isFolia()) {
-            if (!J.isOwnedByCurrentRegion(chunk.getWorld(), chunk.getX(), chunk.getZ())) {
+        if (Scheduler.isFolia()) {
+            if (!Scheduler.isOwnedByCurrentRegion(chunk.getWorld(), chunk.getX(), chunk.getZ())) {
                 return null;
             }
             return findLiveCaveSpawnLocation(chunk, rng, surface);
@@ -265,7 +265,7 @@ public class IrisEntitySpawn implements Rarity {
                 return null;
             }
 
-            if (J.isFolia() && !J.isOwnedByCurrentRegion(at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
+            if (Scheduler.isFolia() && !Scheduler.isOwnedByCurrentRegion(at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
                 return null;
             }
             IrisSurface surface = irisEntity.getSurface();
@@ -319,10 +319,10 @@ public class IrisEntitySpawn implements Rarity {
         if (startY < world.getMinHeight() || endY >= world.getMaxHeight()) {
             return false;
         }
-        if (J.isFolia()) {
+        if (Scheduler.isFolia()) {
             for (int chunkX = startX >> 4; chunkX <= endX >> 4; chunkX++) {
                 for (int chunkZ = startZ >> 4; chunkZ <= endZ >> 4; chunkZ++) {
-                    if (!J.isOwnedByCurrentRegion(world, chunkX, chunkZ)) {
+                    if (!Scheduler.isOwnedByCurrentRegion(world, chunkX, chunkZ)) {
                         return false;
                     }
                 }

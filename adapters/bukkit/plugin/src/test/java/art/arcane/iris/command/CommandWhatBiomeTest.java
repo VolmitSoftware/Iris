@@ -8,7 +8,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -48,10 +48,10 @@ public class CommandWhatBiomeTest {
         when(generator.getEngine()).thenReturn(engine);
         when(engine.getBiome(19, 134, -3)).thenReturn(biome);
         when(biome.getLoadKey()).thenReturn("retained-flat");
-        try (MockedStatic<J> scheduler = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
              MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
              MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
-            scheduler.when(() -> J.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
                 scheduled.set(invocation.getArgument(1));
                 return true;
             });

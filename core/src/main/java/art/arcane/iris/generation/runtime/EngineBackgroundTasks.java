@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.spi.CleanupFailures;
 
@@ -88,7 +88,7 @@ final class EngineBackgroundTasks {
                 return false;
             }
             TrackedBackgroundTask tracked = new TrackedBackgroundTask();
-            Future<Void> future = J.a(() -> {
+            Future<Void> future = Scheduler.a(() -> {
                 // The pool behind J.a cannot stop a callable it already dequeued, so the claim is
                 // decided here: a cancellation that won the claim first means this body never runs.
                 if (!tracked.claim.compareAndSet(TrackedBackgroundTask.QUEUED, TrackedBackgroundTask.RUNNING)) {

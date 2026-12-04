@@ -25,7 +25,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.math.ChunkSpiral;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.TextKey;
@@ -154,13 +154,13 @@ public final class ChunkJobReporter {
             bossBar.setVisible(true);
         }
         AtomicInteger taskId = new AtomicInteger(-1);
-        taskId.set(J.ar(() -> {
+        taskId.set(Scheduler.ar(() -> {
             double currentProgress = Math.max(0.0D, Math.min(1.0D, progress.get()));
             int percent = (int) Math.round(currentProgress * 100.0D);
             long elapsed = System.currentTimeMillis() - startMs;
 
             if (complete.get()) {
-                J.car(taskId.get());
+                Scheduler.car(taskId.get());
                 finishReporter(bossBar, elapsed);
                 return;
             }
@@ -186,7 +186,7 @@ public final class ChunkJobReporter {
             }
         }, REPORT_INTERVAL_TICKS));
         if (complete.get()) {
-            J.car(taskId.get());
+            Scheduler.car(taskId.get());
         }
     }
 
@@ -215,7 +215,7 @@ public final class ChunkJobReporter {
                     MessageArgument.trusted("title", title),
                     MessageArgument.trusted("summary", summary)
             ));
-            J.a(() -> {
+            Scheduler.a(() -> {
                 bossBar.removeAll();
                 bossBar.setVisible(false);
             }, FINISH_LINGER_TICKS);

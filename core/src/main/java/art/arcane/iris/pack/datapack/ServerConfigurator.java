@@ -50,7 +50,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import lombok.NonNull;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -104,12 +104,12 @@ public class ServerConfigurator {
         }
         IrisSettings.IrisSettingsAutoconfiguration s = IrisSettings.get().getAutoConfiguration();
         if (s.isConfigureSpigotTimeoutTime()) {
-            Throwable failure = J.attemptCatch(ServerConfigurator::increaseKeepAliveSpigot);
+            Throwable failure = Scheduler.attemptCatch(ServerConfigurator::increaseKeepAliveSpigot);
             if (failure != null) {
                 IrisLogging.reportError("Unable to persist the Spigot timeout setting.", failure);
             }
         } else {
-            Throwable failure = J.attemptCatch(() -> timeoutConfiguration().restore(
+            Throwable failure = Scheduler.attemptCatch(() -> timeoutConfiguration().restore(
                     "settings.timeout-time", serverConfigurationOption("spigot-settings"), spigotConfiguration()));
             if (failure != null) {
                 IrisLogging.reportError("Unable to restore the Spigot timeout setting.", failure);
@@ -117,12 +117,12 @@ public class ServerConfigurator {
         }
 
         if (s.isConfigurePaperWatchdogDelay() && BukkitPlatform.isPaperServer()) {
-            Throwable failure = J.attemptCatch(ServerConfigurator::increasePaperWatchdog);
+            Throwable failure = Scheduler.attemptCatch(ServerConfigurator::increasePaperWatchdog);
             if (failure != null) {
                 IrisLogging.reportError("Unable to persist the Paper watchdog setting.", failure);
             }
         } else if (!s.isConfigurePaperWatchdogDelay()) {
-            Throwable failure = J.attemptCatch(() -> timeoutConfiguration().restore(
+            Throwable failure = Scheduler.attemptCatch(() -> timeoutConfiguration().restore(
                     "watchdog.early-warning-delay", null, null));
             if (failure != null) {
                 IrisLogging.reportError("Unable to restore the Paper watchdog setting.", failure);
@@ -840,9 +840,9 @@ public class ServerConfigurator {
 
     public static void restart(String reason) {
         requireDatapackRestart();
-        LifecycleOperationCoordinator.get().quiesceForRestart(() -> J.s(() -> {
+        LifecycleOperationCoordinator.get().quiesceForRestart(() -> Scheduler.s(() -> {
             IrisLogging.warn(reason + " Restarting server to restore a safe lifecycle boundary.");
-            J.s(() -> {
+            Scheduler.s(() -> {
                 IrisLogging.warn("Looks like the restart command didn't work. Stopping the server instead!");
                 Bukkit.shutdown();
             }, 100);

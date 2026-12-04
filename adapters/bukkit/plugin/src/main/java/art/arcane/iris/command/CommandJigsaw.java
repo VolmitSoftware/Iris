@@ -41,7 +41,7 @@ import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.command.specialhandlers.IrisStructureHandler;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.DirectorParameterHandler;
@@ -235,7 +235,7 @@ public class CommandJigsaw implements DirectorExecutor {
         }
         VolmitSender commandSender = sender();
         try {
-            Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> J.s(() -> {
+            Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.s(() -> {
                 if (throwable != null || result == null || result.failureCause() != null) {
                     studioService.cancelClose(requestId);
                     Throwable failure = throwable != null ? throwable : result == null ? null : result.failureCause();
@@ -486,7 +486,7 @@ public class CommandJigsaw implements DirectorExecutor {
         sender().sendMessage(LegacyChatColor.GRAY + "Exporting '" + operation.structureKey()
                 + "' in the background to " + destination + "...");
         try {
-            J.a(() -> CommandJigsawExports.runExport(operation));
+            Scheduler.a(() -> CommandJigsawExports.runExport(operation));
         } catch (RuntimeException exception) {
             operation.lease().release();
             Iris.reportError("Failed to schedule vanilla Jigsaw export for '"

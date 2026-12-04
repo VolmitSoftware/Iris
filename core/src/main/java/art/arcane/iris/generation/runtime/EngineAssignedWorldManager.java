@@ -25,7 +25,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.spi.CleanupFailures;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -194,7 +194,7 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
     }
 
     protected int scheduleManagerTick(Runnable tick) {
-        return J.sr(tick, 1);
+        return Scheduler.sr(tick, 1);
     }
 
     protected void unregisterManagerListener() {
@@ -202,7 +202,7 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
     }
 
     protected void cancelManagerTick(int scheduledTaskId) {
-        J.csr(scheduledTaskId);
+        Scheduler.csr(scheduledTaskId);
     }
 
     private Throwable closeManagerResources() {

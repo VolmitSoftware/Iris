@@ -42,7 +42,7 @@ import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -88,7 +88,7 @@ public class CommandDeveloper implements DirectorExecutor {
 
         VolmitSender sender = sender();
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_STARTED_CHUNKS, MessageArgument.untrusted("value", ((radius * 2 + 1) * (radius * 2 + 1)))));
-        J.a(() -> runGenhash(sender, world, radius, centerX, centerZ));
+        Scheduler.a(() -> runGenhash(sender, world, radius, centerX, centerZ));
     }
 
     private void runGenhash(VolmitSender sender, World world, int radius, int centerX, int centerZ) {
@@ -260,7 +260,7 @@ public class CommandDeveloper implements DirectorExecutor {
         int chunks = (radius * 2 + 1) * (radius * 2 + 1);
 
         // The player position must be read on the thread owning the player; ChunkClearer hops per chunk itself.
-        if (!J.runEntity(player, () -> {
+        if (!Scheduler.runEntity(player, () -> {
             int centerX = player.getLocation().getBlockX() >> 4;
             int centerZ = player.getLocation().getBlockZ() >> 4;
 

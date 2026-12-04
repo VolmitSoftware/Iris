@@ -2,7 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
 import art.arcane.iris.generation.context.IrisContext;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.matter.Matter;
@@ -153,12 +153,12 @@ public class WorldChunkMaintenanceInitialSpawnTest {
         private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager);
         private final Queue<Runnable> async = new ArrayDeque<>();
         private final Queue<Runnable> regions = new ArrayDeque<>();
-        private final MockedStatic<J> scheduler;
+        private final MockedStatic<Scheduler> scheduler;
         private final MockedStatic<Chunks> chunks;
         private boolean acceptRegions = true;
 
         private Fixture() {
-            scheduler = mockStatic(J.class);
+            scheduler = mockStatic(Scheduler.class);
             try {
                 chunks = mockStatic(Chunks.class);
             } catch (RuntimeException | Error failure) {
@@ -182,11 +182,11 @@ public class WorldChunkMaintenanceInitialSpawnTest {
             when(world.isChunkLoaded(2, -1)).thenReturn(true);
             when(world.getGameRuleValue(GameRules.SPAWN_MOBS)).thenReturn(true);
             chunks.when(() -> Chunks.isSafe(world, 2, -1)).thenReturn(true);
-            scheduler.when(() -> J.a(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
                 async.add(invocation.getArgument(0));
                 return null;
             });
-            scheduler.when(() -> J.runRegion(eq(world), eq(2), eq(-1), any(Runnable.class)))
+            scheduler.when(() -> Scheduler.runRegion(eq(world), eq(2), eq(-1), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         if (acceptRegions) {
                             regions.add(invocation.getArgument(3));

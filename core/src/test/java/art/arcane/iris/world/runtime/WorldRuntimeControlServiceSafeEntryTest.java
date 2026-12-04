@@ -3,7 +3,7 @@ package art.arcane.iris.world.runtime;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -46,9 +46,9 @@ public class WorldRuntimeControlServiceSafeEntryTest {
         doAnswer(invocation -> (int) invocation.getArgument(1) == 62 ? stone : air)
                 .when(world).getBlockAt(anyInt(), anyInt(), anyInt());
         AtomicReference<Runnable> task = new AtomicReference<>();
-        try (MockedStatic<J> scheduling = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
-            scheduling.when(() -> J.runRegion(eq(world), eq(0), eq(0), any(Runnable.class)))
+            scheduling.when(() -> Scheduler.runRegion(eq(world), eq(0), eq(0), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         task.set(invocation.getArgument(3));
                         return true;

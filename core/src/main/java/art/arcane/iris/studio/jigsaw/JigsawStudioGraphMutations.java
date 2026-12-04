@@ -10,7 +10,7 @@ import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -86,8 +86,8 @@ final class JigsawStudioGraphMutations {
         if (player == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> runCommandGraphMutation(player, expectedRequestId, task));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> runCommandGraphMutation(player, expectedRequestId, task));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null
@@ -112,7 +112,7 @@ final class JigsawStudioGraphMutations {
             CommandGraphMutation task
     ) {
         UUID requestId = studio.generator().getRequest().requestId();
-        J.a(() -> {
+        Scheduler.a(() -> {
             CommandGraphMutationResult result = null;
             Throwable failure = null;
             try {
@@ -122,7 +122,7 @@ final class JigsawStudioGraphMutations {
             }
             CommandGraphMutationResult completedResult = result;
             Throwable completedFailure = failure;
-            boolean scheduled = J.runEntity(
+            boolean scheduled = Scheduler.runEntity(
                     player,
                     () -> completeGraphMutation(
                             player,
@@ -232,7 +232,7 @@ final class JigsawStudioGraphMutations {
         for (long chunkKey : chunks) {
             int chunkX = (int) (chunkKey >> 32);
             int chunkZ = (int) chunkKey;
-            boolean scheduled = J.runRegion(studio.world(), chunkX, chunkZ, () -> {
+            boolean scheduled = Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
                 try {
                     repaintStudioChunk(studio, chunkX, chunkZ);
                 } catch (Throwable exception) {
@@ -281,7 +281,7 @@ final class JigsawStudioGraphMutations {
                 IrisLogging.reportError(cause);
             }
         };
-        boolean scheduled = J.runEntity(
+        boolean scheduled = Scheduler.runEntity(
                 player,
                 () -> completeLiveRelayout(player, studio, requestId, result, failure, cause),
                 0,

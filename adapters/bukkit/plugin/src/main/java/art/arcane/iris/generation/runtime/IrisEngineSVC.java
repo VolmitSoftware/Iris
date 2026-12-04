@@ -12,7 +12,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.generation.stream.CachedDoubleStream2D;
 import art.arcane.iris.generation.stream.CachedStream2D;
 import art.arcane.iris.generation.stream.CachedStream3D;
@@ -295,7 +295,7 @@ public final class IrisEngineSVC implements IrisService {
             CompletionStage<Boolean> unloadBoundary
     ) {
         if (unloadBoundary == null) {
-            J.sfut(() -> startClose(registered, closing), 1)
+            Scheduler.sfut(() -> startClose(registered, closing), 1)
                     .whenComplete((ignored, failure) -> {
                         if (failure != null) {
                             Throwable cause = failure.getCause() == null ? failure : failure.getCause();
@@ -319,7 +319,7 @@ public final class IrisEngineSVC implements IrisService {
             closingGenerators.remove(closing);
         }
         closing.completion().complete(null);
-        J.sfut(() -> {
+        Scheduler.sfut(() -> {
             if (isCurrentWorld(world)) {
                 add(world);
             }
@@ -410,7 +410,7 @@ public final class IrisEngineSVC implements IrisService {
                 return;
             }
             try {
-                J.s(() -> add(world), 1);
+                Scheduler.s(() -> add(world), 1);
             } catch (Exception exception) {
                 if (service != null) {
                     reportFailure("Failed to retry engine maintenance registration for " + world.getName(), exception);

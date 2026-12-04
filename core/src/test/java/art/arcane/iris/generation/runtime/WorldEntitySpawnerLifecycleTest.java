@@ -10,7 +10,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.Await;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import org.bukkit.World;
@@ -276,8 +276,8 @@ public class WorldEntitySpawnerLifecycleTest {
         private Future<Boolean> spawn(boolean interrupt, boolean accepted) {
             return caller.submit(() -> {
                 callerThread.set(Thread.currentThread());
-                try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-                    scheduler.when(() -> J.runRegion(eq(world), eq(7), eq(-4), any(Runnable.class)))
+                try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+                    scheduler.when(() -> Scheduler.runRegion(eq(world), eq(7), eq(-4), any(Runnable.class)))
                             .thenAnswer(invocation -> {
                                 queued.add(invocation.getArgument(3));
                                 return accepted;
@@ -303,7 +303,7 @@ public class WorldEntitySpawnerLifecycleTest {
             return caller.submit(() -> {
                 IrisSettings settings = new IrisSettings();
                 settings.getWorld().setTargetSpawnEntitiesPerChunk(0.0D);
-                try (MockedStatic<J> scheduler = mockStatic(J.class);
+                try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
                      MockedStatic<BukkitWorldBinding> bindings = mockStatic(BukkitWorldBinding.class);
                      MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
                      MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
@@ -311,7 +311,7 @@ public class WorldEntitySpawnerLifecycleTest {
                      MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
                     bindings.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
                     configured.when(IrisSettings::get).thenReturn(settings);
-                    scheduler.when(() -> J.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+                    scheduler.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                         queued.add(invocation.getArgument(0));
                         return true;
                     });

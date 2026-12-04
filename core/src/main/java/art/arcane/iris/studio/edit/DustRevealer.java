@@ -36,7 +36,7 @@ import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -123,8 +123,8 @@ public class DustRevealer {
             revealBatch(world, hits, to);
         };
         Location at = hits.get(from).toBlock(world).getLocation();
-        if (!J.runAt(at, batch, 1) && !J.isFolia()) {
-            J.s(batch, 1);
+        if (!Scheduler.runAt(at, batch, 1) && !Scheduler.isFolia()) {
+            Scheduler.s(batch, 1);
         }
     }
 
@@ -156,7 +156,7 @@ public class DustRevealer {
                         RuntimeUiMessages.DUST_FOUND_OBJECT,
                         MessageArgument.untrusted("object", a)
                 ));
-                J.a(() -> reveal(access, world, new BlockPosition(block.getX(), block.getY(), block.getZ()), a));
+                Scheduler.a(() -> reveal(access, world, new BlockPosition(block.getX(), block.getY(), block.getZ()), a));
             }
         }
     }

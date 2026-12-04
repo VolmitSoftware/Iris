@@ -35,7 +35,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
@@ -226,7 +226,7 @@ public class CommandWhat implements DirectorExecutor {
             }
             Engine engine = IrisToolbelt.access(world).getEngine();
 
-            J.a(() -> {
+            Scheduler.a(() -> {
                 KList<Location> hits = new KList<>();
                 MatterMarker matterMarker = new MatterMarker(marker);
                 try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_what_markers");
@@ -263,7 +263,7 @@ public class CommandWhat implements DirectorExecutor {
             Location at = hits.get(i);
             BlockSignal.of(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), 100);
         }
-        J.s(() -> emitMarkerSignals(player, engine, hits, to), 1);
+        Scheduler.s(() -> emitMarkerSignals(player, engine, hits, to), 1);
     }
 
     /**
@@ -274,7 +274,7 @@ public class CommandWhat implements DirectorExecutor {
             return;
         }
 
-        if (!J.runEntity(player, body)) {
+        if (!Scheduler.runEntity(player, body)) {
             Iris.warn("Could not schedule /iris what on the thread owning " + player.getName() + ".");
         }
     }

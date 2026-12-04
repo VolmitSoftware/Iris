@@ -19,7 +19,7 @@
 package art.arcane.iris.platform.bukkit.plugin;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -68,7 +68,7 @@ public abstract class VolmitPlugin extends JavaPlugin implements Listener {
     }
 
     public void onEnable() {
-        J.a(this::outputInfo);
+        Scheduler.a(this::outputInfo);
         registerListener(this);
         start();
     }
@@ -96,7 +96,7 @@ public abstract class VolmitPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         stop();
-        J.cancelPluginTasks();
+        Scheduler.cancelPluginTasks();
         unregisterListener(this);
         unregisterAll();
     }

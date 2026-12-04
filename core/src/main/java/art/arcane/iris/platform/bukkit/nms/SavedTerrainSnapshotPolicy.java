@@ -2,7 +2,7 @@ package art.arcane.iris.platform.bukkit.nms;
 
 import art.arcane.iris.world.history.SavedTerrainCapturePolicy;
 import art.arcane.iris.world.history.SavedTerrainChunk;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.SnapshotPolicy;
 
 import java.util.concurrent.CompletableFuture;
@@ -15,6 +15,6 @@ public final class SavedTerrainSnapshotPolicy extends SavedTerrainCapturePolicy 
 
     @Override
     public CompletableFuture<Void> runRegion(Region region, Runnable action) {
-        return J.runRegionFuture(region.world(), region.chunkX(), region.chunkZ(), action);
+        return Scheduler.runRegionFuture(region.world(), region.chunkX(), region.chunkZ(), action);
     }
 }

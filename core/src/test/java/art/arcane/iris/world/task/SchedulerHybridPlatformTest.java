@@ -18,7 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class JHybridPlatformTest {
+public class SchedulerHybridPlatformTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
@@ -29,7 +29,7 @@ public class JHybridPlatformTest {
 
     @After
     public void cleanup() {
-        J.cancelTrackedRepeatingTasks();
+        Scheduler.cancelTrackedRepeatingTasks();
         IrisPlatforms.unbind();
     }
 
@@ -39,7 +39,7 @@ public class JHybridPlatformTest {
         when(platform.platformName()).thenReturn("bukkit");
         IrisPlatforms.bind(platform);
 
-        assertTrue(J.usesBukkitScheduler());
+        assertTrue(Scheduler.usesBukkitScheduler());
     }
 
     @Test
@@ -50,8 +50,8 @@ public class JHybridPlatformTest {
         when(platform.scheduler()).thenReturn(scheduler);
         IrisPlatforms.bind(platform);
 
-        assertFalse(J.usesBukkitScheduler());
-        int taskId = J.ar(() -> {
+        assertFalse(Scheduler.usesBukkitScheduler());
+        int taskId = Scheduler.ar(() -> {
         }, 1);
 
         assertNotEquals(-1, taskId);

@@ -51,7 +51,7 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.Location;
@@ -309,7 +309,7 @@ public class CommandIris implements DirectorExecutor {
                     MessageArgument.untrusted("world", world.getName())
             ));
         };
-        if (!J.runEntity(target, teleportTask)) {
+        if (!Scheduler.runEntity(target, teleportTask)) {
             teleportTask.run();
         }
     }
@@ -372,10 +372,10 @@ public class CommandIris implements DirectorExecutor {
         responseSender.sendMessage(LegacyChatColor.GRAY + "Removing Iris world '" + world + "'...");
         IrisWorldRemovalService.get().remove(world, delete).whenComplete((result, throwable) -> {
             Runnable response = () -> reportRemovalResult(responseSender, world, result, throwable);
-            if (responseSender.isPlayer() && J.runEntity(responseSender.player(), response)) {
+            if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
                 return;
             }
-            J.s(response);
+            Scheduler.s(response);
         });
     }
 
@@ -560,10 +560,10 @@ public class CommandIris implements DirectorExecutor {
                         }
                         lease.close();
                         Runnable response = () -> reportUnloadResult(responseSender, world, unloaded, throwable);
-                        if (responseSender.isPlayer() && J.runEntity(responseSender.player(), response)) {
+                        if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
                             return;
                         }
-                        J.s(response);
+                        Scheduler.s(response);
                     });
         } catch (Exception e) {
             if (maintenanceEntered.get()) {
@@ -656,10 +656,10 @@ public class CommandIris implements DirectorExecutor {
                             logicalWorldName,
                             result,
                             failure);
-                    if (responseSender.isPlayer() && J.runEntity(responseSender.player(), response)) {
+                    if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
                         return;
                     }
-                    J.s(response);
+                    Scheduler.s(response);
                 });
     }
 

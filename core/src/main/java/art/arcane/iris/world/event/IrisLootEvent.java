@@ -5,7 +5,7 @@ import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -91,7 +91,7 @@ public class IrisLootEvent extends Event {
      * @return true when the event was canceled
      */
     public static boolean callLootEvent(KList<ItemStack> loot, Inventory inv, World world, int x, int y, int z) {
-        if (!J.isOwnedByCurrentRegion(world, x >> 4, z >> 4)) {
+        if (!Scheduler.isOwnedByCurrentRegion(world, x >> 4, z >> 4)) {
             throw new IllegalStateException("LootGenerateEvent requires the owning region at "
                     + world.getName() + " [" + x + "," + y + "," + z + "].");
         }

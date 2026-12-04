@@ -83,7 +83,7 @@ import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.io.ReactiveFolder;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.volmlib.util.scheduling.Looper;
 import art.arcane.iris.spi.CleanupFailures;
@@ -219,13 +219,13 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         world.setRawWorldSeed(event.getWorld().getSeed());
         if (startupTarget != null) {
             startupContentReady.whenComplete((ignored, failure) ->
-                    J.s(() -> resumeDeferredStartup(event.getWorld(), failure)));
+                    Scheduler.s(() -> resumeDeferredStartup(event.getWorld(), failure)));
             return;
         }
         if (initialize(event.getWorld())) return;
 
         IrisLogging.warn("Failed to get Engine for " + event.getWorld().getName() + " re-trying...");
-        J.s(() -> {
+        Scheduler.s(() -> {
             if (!initialize(event.getWorld())) {
                 IrisLogging.error("Failed to get Engine for " + event.getWorld().getName() + "!");
             }
@@ -317,7 +317,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             IrisLogging.debug("Injected Iris Biome Source into " + world.getName());
             prefetchSpawnHydrology(engine, world);
             if (!studio) {
-                J.sfut(() -> updateSpawnLocation(world), 1)
+                Scheduler.sfut(() -> updateSpawnLocation(world), 1)
                         .whenComplete((ignored, failure) -> {
                             if (failure != null) {
                                 initialSpawnReady.completeExceptionally(failure);
@@ -451,7 +451,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                                 "Initial spawn chunk request completed without a chunk for world \""
                                         + world.getName() + "\".");
                     }
-                    J.runRegionFuture(
+                    Scheduler.runRegionFuture(
                             chunk.getWorld(),
                             chunk.getX(),
                             chunk.getZ(),
@@ -1132,7 +1132,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                     || Thread.currentThread().isInterrupted()) {
                 pending.cancel(true);
             } else {
-                J.a(() -> completeExclusiveControlFuture(loadLock, () -> {
+                Scheduler.a(() -> completeExclusiveControlFuture(loadLock, () -> {
                     if (!initialEntryPending && !studioUpdatesPaused && shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)) {
                         IrisLogging.debug("Studio update admission: world=%s wait=%dms",
                                 getTarget().getWorld().name(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - queuedAt));
@@ -1177,7 +1177,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     }
 
     public void withExclusiveControl(Runnable r) {
-        J.a(() -> {
+        Scheduler.a(() -> {
             boolean acquired = false;
             try {
                 loadLock.acquireExclusive();
@@ -1198,7 +1198,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
 
     public CompletableFuture<Void> withExclusiveControlFuture(Runnable r) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        J.a(() -> completeExclusiveControlFuture(loadLock, r, future));
+        Scheduler.a(() -> completeExclusiveControlFuture(loadLock, r, future));
         return future;
     }
 
@@ -1208,7 +1208,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             TimeUnit unit
     ) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        J.a(() -> completeExclusiveControlFuture(
+        Scheduler.a(() -> completeExclusiveControlFuture(
                 loadLock,
                 operation,
                 future,
@@ -1432,7 +1432,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             File f = IrisPlatforms.get().dataFile("debug", "chunk-errors", "chunk." + x + "." + z + ".txt");
 
             if (!f.exists()) {
-                J.attempt(() -> {
+                Scheduler.attempt(() -> {
                     PrintWriter pw = new PrintWriter(f);
                     pw.println("Thread: " + Thread.currentThread().getName());
                     pw.println("First: " + new Date(M.ms()));

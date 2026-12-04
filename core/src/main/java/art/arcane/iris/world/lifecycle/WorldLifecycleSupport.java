@@ -3,7 +3,7 @@ package art.arcane.iris.world.lifecycle;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisWorldStorage;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.WorldRuntimeExecution;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import org.bukkit.Bukkit;
@@ -72,16 +72,16 @@ final class WorldLifecycleSupport {
 
     private static final class IrisWorldRuntimeExecution implements WorldRuntimeExecution {
         public boolean regionized() {
-            return J.isFolia();
+            return Scheduler.isFolia();
         }
 
         public boolean primaryThread() {
-            return J.isPrimaryThread();
+            return Scheduler.isPrimaryThread();
         }
 
         public CompletableFuture<Void> runGlobal(Runnable task) {
-            if (!J.isFolia()) {
-                return J.sfut(task);
+            if (!Scheduler.isFolia()) {
+                return Scheduler.sfut(task);
             }
             CompletableFuture<Void> result = new CompletableFuture<>();
             Runnable settlement = () -> {
@@ -103,7 +103,7 @@ final class WorldLifecycleSupport {
         }
 
         public CompletableFuture<Void> runAsync(Runnable task) {
-            return J.afut(task);
+            return Scheduler.afut(task);
         }
 
         public void reportFailure(String message, Throwable failure) {

@@ -8,7 +8,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -45,7 +45,7 @@ public class IrisEngineGenerationCacheWarmTest {
                 IrisEngine.InitializationMode.WORLD_CREATION, IrisEngine.InitializationMode.STUDIO}) {
             Fixture fixture = fixture();
             AtomicReference<Callable<Void>> queued = new AtomicReference<>();
-            try (MockedStatic<J> scheduling = scheduler(queued);
+            try (MockedStatic<Scheduler> scheduling = scheduler(queued);
                  MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
                 fixture.engine().prepareGenerationCaches(mode, System.nanoTime());
                 assertNotNull(queued.get());
@@ -62,7 +62,7 @@ public class IrisEngineGenerationCacheWarmTest {
     @Test
     public void restoredRuntimeStillWarmsSynchronously() throws Exception {
         Fixture fixture = fixture();
-        try (MockedStatic<J> scheduling = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
             fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.RUNTIME, System.nanoTime());
             assertTrue(fixture.ready().isDone());
@@ -85,7 +85,7 @@ public class IrisEngineGenerationCacheWarmTest {
         when(fixture.engine().getSeedManager()).thenReturn(mock(SeedManager.class));
         when(fixture.engine().getAllBiomes()).thenReturn(new KList<>(biome));
         doThrow(expected).when(ore).warm(any(RNG.class), MockPackData.runtimeOf(data));
-        try (MockedStatic<J> scheduling = scheduler(queued);
+        try (MockedStatic<Scheduler> scheduling = scheduler(queued);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
             assertSame(expected, assertThrows(IllegalStateException.class, () -> queued.get().call()));
@@ -106,7 +106,7 @@ public class IrisEngineGenerationCacheWarmTest {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         ExecutorService workers = Executors.newFixedThreadPool(2);
-        try (MockedStatic<J> scheduling = scheduler(queued)) {
+        try (MockedStatic<Scheduler> scheduling = scheduler(queued)) {
             fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
             Future<Void> warming = workers.submit(() -> {
                 try (MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
@@ -158,9 +158,9 @@ public class IrisEngineGenerationCacheWarmTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static MockedStatic<J> scheduler(AtomicReference<Callable<Void>> queued) {
-        MockedStatic<J> scheduling = mockStatic(J.class);
-        scheduling.when(() -> J.a(any(Callable.class))).thenAnswer(invocation -> {
+    private static MockedStatic<Scheduler> scheduler(AtomicReference<Callable<Void>> queued) {
+        MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
+        scheduling.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
             Callable<Void> task = invocation.getArgument(0);
             queued.set(task);
             return new FutureTask<>(task);

@@ -12,7 +12,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.SaveStart;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.CommandGraphMutationResult;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
@@ -55,8 +55,8 @@ final class JigsawStudioAutosaveScheduler {
         if (player == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> undoAutosave(player));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> undoAutosave(player));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !authorizeOwner(player, studio)) {
@@ -123,8 +123,8 @@ final class JigsawStudioAutosaveScheduler {
         if (player == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> flushAutosave(player, workcellId));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> flushAutosave(player, workcellId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !authorizeOwner(player, studio)) {
@@ -192,7 +192,7 @@ final class JigsawStudioAutosaveScheduler {
             return;
         }
         JigsawStudioBounds bounds = bay.bounds();
-        boolean scheduled = J.runRegion(
+        boolean scheduled = Scheduler.runRegion(
                 ticket.studio().world(),
                 bounds.originX() >> 4,
                 bounds.originZ() >> 4,
@@ -369,7 +369,7 @@ final class JigsawStudioAutosaveScheduler {
 
     private void scheduleAutosaveReconciliation(AutosaveTicket ticket) {
         try {
-            J.s(() -> {
+            Scheduler.s(() -> {
                 if (autosaves.get(ticket.key()) == ticket
                         && !ticket.scheduled().get()) {
                     scheduleAutosave(ticket, AUTOSAVE_RETRY_TICKS);
@@ -476,7 +476,7 @@ final class JigsawStudioAutosaveScheduler {
         if (service.saveLifecycle.discardingRequest(requestId)) {
             return;
         }
-        if (J.isFolia() || !J.isPrimaryThread()) {
+        if (Scheduler.isFolia() || !Scheduler.isPrimaryThread()) {
             expediteAutosaves(requestId);
             return;
         }

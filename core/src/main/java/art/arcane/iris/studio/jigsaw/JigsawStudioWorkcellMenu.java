@@ -2,7 +2,7 @@ package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.DimensionAxis;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import org.bukkit.Material;
@@ -420,7 +420,7 @@ final class JigsawStudioWorkcellMenu {
             PendingWorkcellResize pending,
             int attemptsRemaining
     ) {
-        boolean scheduled = J.runEntity(
+        boolean scheduled = Scheduler.runEntity(
                 player,
                 () -> refreshAppliedWorkcellResize(player, pending, attemptsRemaining),
                 WORKCELL_RESIZE_REFRESH_TICKS);

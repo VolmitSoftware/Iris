@@ -49,7 +49,7 @@ import art.arcane.volmlib.util.data.Cuboid;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.command.specialhandlers.NullableDimensionHandler;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
@@ -192,7 +192,7 @@ public class CommandObject implements DirectorExecutor {
                             Player p = commandSender.player();
                             if (p != null) {
                                 Location target = new Location(world, 0.5D, 66D, 0.5D);
-                                J.runEntity(p, () -> {
+                                Scheduler.runEntity(p, () -> {
                                     BukkitPlatform.teleportAsync(p, target).thenRun(() -> p.setGameMode(GameMode.CREATIVE));
                                 });
                             }
@@ -411,7 +411,7 @@ public class CommandObject implements DirectorExecutor {
 
         VolmitSender s = sender();
         List<TreePlausibilizeBatch.Target> queued = targets;
-        J.a(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
+        Scheduler.a(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
                 s.sendMessage(output.headline()
                         ? LegacyChatColor.IRIS + output.text()
                         : LegacyChatColor.GRAY + "  " + output.text())));
@@ -604,9 +604,9 @@ public class CommandObject implements DirectorExecutor {
 
         // Block writes must run on the thread owning the target chunk; the undo log stays global.
         final IrisObject placed = o;
-        if (!J.runAt(block, () -> {
+        if (!Scheduler.runAt(block, () -> {
             placed.place(block.getBlockX(), block.getBlockY() + placed.getCenter().getY(), block.getBlockZ(), createPlacer(block.getWorld(), futureChanges, null), placement, new RNG(), placed.getLoader());
-            J.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(futureChanges));
+            Scheduler.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(futureChanges));
 
             if (!edit) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_PLACED, MessageArgument.untrusted("object", object)));
@@ -646,7 +646,7 @@ public class CommandObject implements DirectorExecutor {
             return;
         }
 
-        if (!J.runEntity(player, body)) {
+        if (!Scheduler.runEntity(player, body)) {
             Iris.warn("Could not schedule /iris object on the thread owning " + player.getName() + ".");
         }
     }

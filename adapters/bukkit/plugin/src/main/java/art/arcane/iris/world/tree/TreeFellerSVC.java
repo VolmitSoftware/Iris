@@ -14,7 +14,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -248,8 +248,8 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
                 provenance.clearProvenanceIfMatching(snapshot);
             }
         };
-        if (!J.runAt(location, cleanup, 1) && !J.isFolia()) {
-            J.s(cleanup, 1);
+        if (!Scheduler.runAt(location, cleanup, 1) && !Scheduler.isFolia()) {
+            Scheduler.s(cleanup, 1);
         }
     }
 
@@ -278,7 +278,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
     }
 
     private void releaseManagedLater(BlockBreakEvent event) {
-        J.s(() -> managedEvents.remove(event), 1);
+        Scheduler.s(() -> managedEvents.remove(event), 1);
     }
 
     private void deferSuccessfulBreakCleanup(BlockBreakEvent event) {
@@ -292,8 +292,8 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
                 provenance.clearProvenanceIfMatching(snapshot);
             }
         };
-        if (!J.runAt(location, cleanup, 1) && !J.isFolia()) {
-            J.s(cleanup, 1);
+        if (!Scheduler.runAt(location, cleanup, 1) && !Scheduler.isFolia()) {
+            Scheduler.s(cleanup, 1);
         }
     }
 

@@ -9,7 +9,7 @@ import art.arcane.iris.world.loot.IrisVanillaLootTable;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.matter.Matter;
 import io.papermc.paper.event.world.StructuresLocateEvent;
 import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
@@ -68,7 +68,7 @@ public final class TreasureLootChecks implements Listener {
 
     public void verifyRegion(CommandSender sender) {
         World world = requireWorld();
-        if (!J.isOwnedByCurrentRegion(world, 0, 0)) {
+        if (!Scheduler.isOwnedByCurrentRegion(world, 0, 0)) {
             throw new IllegalStateException("Fixture does not own its loot region");
         }
         lootEvents = 0;
@@ -79,7 +79,7 @@ public final class TreasureLootChecks implements Listener {
                     + " owned=" + lootEventsOwned);
         }
         sender.sendMessage("TREASURE_REGION_LOOT copper=8 normal=1 events=" + lootEvents
-                + " owned=true folia=" + J.isFolia());
+                + " owned=true folia=" + Scheduler.isFolia());
     }
 
     @EventHandler
@@ -87,7 +87,7 @@ public final class TreasureLootChecks implements Listener {
         if (event.getWorld().getKey().equals(WORLD_KEY) && event.isPlugin()) {
             Location origin = event.getLootContext().getLocation();
             lootEvents++;
-            lootEventsOwned &= J.isOwnedByCurrentRegion(event.getWorld(),
+            lootEventsOwned &= Scheduler.isOwnedByCurrentRegion(event.getWorld(),
                     origin.getBlockX() >> 4, origin.getBlockZ() >> 4);
         }
     }

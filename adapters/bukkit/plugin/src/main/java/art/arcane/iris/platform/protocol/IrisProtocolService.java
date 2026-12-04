@@ -26,7 +26,7 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisProtocol;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -156,7 +156,7 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         if (player == null || !player.isOnline()) {
             return;
         }
-        J.runEntity(player, () -> deliver(player, frame));
+        Scheduler.runEntity(player, () -> deliver(player, frame));
     }
 
     private void deliver(Player player, byte[] frame) {
@@ -179,7 +179,7 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         }
         if (!session.isReady()) {
             if (attemptsLeft > 1) {
-                J.runEntity(player, () -> syncDimension(player, attemptsLeft - 1), DIMENSION_SYNC_RETRY_TICKS);
+                Scheduler.runEntity(player, () -> syncDimension(player, attemptsLeft - 1), DIMENSION_SYNC_RETRY_TICKS);
             }
             return;
         }

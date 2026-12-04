@@ -7,7 +7,7 @@ import art.arcane.iris.world.IrisStartupAdmissionListener;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.IrisWorldGeneratorResolver;
 import art.arcane.iris.world.PendingWorldReplacementManager;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -160,7 +160,7 @@ public class FailedEnableLockTest {
 
         try (EnableFixture _ = new EnableFixture(true);
              MockedStatic<INMS> nms = mockStatic(INMS.class);
-             MockedStatic<J> scheduler = mockStatic(J.class)) {
+             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
             nms.when(INMS::isBound).thenReturn(false);
             nms.when(INMS::bindFailure).thenReturn(new IllegalStateException("no NMS binding for 26.9"));
 
@@ -168,7 +168,7 @@ public class FailedEnableLockTest {
 
             String denial = IrisStartupValidation.denialReason().orElseThrow();
             assertTrue(denial, denial.contains("no NMS binding for 26.9"));
-            scheduler.verify(() -> J.s(any(Runnable.class), anyInt()), never());
+            scheduler.verify(() -> Scheduler.s(any(Runnable.class), anyInt()), never());
         }
     }
 

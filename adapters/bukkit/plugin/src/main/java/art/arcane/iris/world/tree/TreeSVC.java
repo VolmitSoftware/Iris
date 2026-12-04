@@ -46,7 +46,7 @@ import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
@@ -223,8 +223,8 @@ public class TreeSVC implements IrisService {
                 }
             }
         };
-        if (!J.runAt(event.getLocation(), growTask) && !J.isFolia()) {
-            J.s(growTask);
+        if (!Scheduler.runAt(event.getLocation(), growTask) && !Scheduler.isFolia()) {
+            Scheduler.s(growTask);
         }
     }
 

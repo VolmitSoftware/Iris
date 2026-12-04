@@ -24,7 +24,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.Bukkit;
@@ -62,14 +62,14 @@ final class StudioOpenProgressReporter {
             bossBar = null;
         }
 
-        int scheduledTaskId = J.ar(() -> {
+        int scheduledTaskId = Scheduler.ar(() -> {
             double currentProgress = Math.max(0D, Math.min(0.99D, progress.get()));
             String currentStage = describeStage(stage.get());
             int percent = (int) Math.round(currentProgress * 100.0D);
             long elapsed = System.currentTimeMillis() - startMs.get();
 
             if (complete.get()) {
-                J.car(taskId.get());
+                Scheduler.car(taskId.get());
 
                 if (failed.get()) {
                     if (bossBar != null) {
@@ -79,7 +79,7 @@ final class StudioOpenProgressReporter {
                                 RuntimeProgressMessages.STUDIO_FAILED_PROGRESS,
                                 MessageArgument.trusted("percent", percent)
                         ));
-                        J.a(() -> {
+                        Scheduler.a(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);
@@ -98,7 +98,7 @@ final class StudioOpenProgressReporter {
                         bossBar.setProgress(1.0D);
                         bossBar.setColor(org.bukkit.boss.BarColor.GREEN);
                         bossBar.setTitle(IrisLanguage.text(RuntimeProgressMessages.STUDIO_READY_PROGRESS));
-                        J.a(() -> {
+                        Scheduler.a(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);
@@ -151,7 +151,7 @@ final class StudioOpenProgressReporter {
 
         taskId.set(scheduledTaskId);
         if (complete.get()) {
-            J.car(taskId.get());
+            Scheduler.car(taskId.get());
         }
     }
 

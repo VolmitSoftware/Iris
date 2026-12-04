@@ -24,7 +24,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import lombok.Getter;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -57,7 +57,7 @@ public class ObjectSVC implements IrisService {
     }
 
     public void revertChanges(int amount) {
-        if (!J.runGlobal(() -> loopChange(amount))) {
+        if (!Scheduler.runGlobal(() -> loopChange(amount))) {
             loopChange(amount);
         }
     }
@@ -66,7 +66,7 @@ public class ObjectSVC implements IrisService {
         if (undos.size() > 0) {
             revert(undos.pollLast());
             if (amount > 1) {
-                J.s(() -> loopChange(amount - 1), 2);
+                Scheduler.s(() -> loopChange(amount - 1), 2);
             }
         }
     }
@@ -81,14 +81,14 @@ public class ObjectSVC implements IrisService {
             return;
         }
 
-        J.s(() -> {
+        Scheduler.s(() -> {
             Iterator<Map.Entry<Block, BlockData>> it = blocks.entrySet().iterator();
             int amount = 0;
             while (it.hasNext()) {
                 Map.Entry<Block, BlockData> entry = it.next();
                 Block block = entry.getKey();
                 BlockData data = entry.getValue();
-                if (!J.runAt(block.getLocation(), () -> restoreBlock(block, data))) {
+                if (!Scheduler.runAt(block.getLocation(), () -> restoreBlock(block, data))) {
                     IrisLogging.warn("Could not schedule object undo at %d, %d, %d.", block.getX(), block.getY(), block.getZ());
                 }
                 it.remove();
@@ -99,7 +99,7 @@ public class ObjectSVC implements IrisService {
             }
 
             if (!blocks.isEmpty()) {
-                J.s(() -> revert(blocks), 1);
+                Scheduler.s(() -> revert(blocks), 1);
             }
         });
     }

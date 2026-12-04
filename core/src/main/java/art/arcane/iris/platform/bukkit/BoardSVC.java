@@ -39,7 +39,7 @@ import art.arcane.volmlib.util.board.BoardSettings;
 import art.arcane.volmlib.util.board.ScoreDirection;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.Bukkit;
@@ -86,7 +86,7 @@ public class BoardSVC implements IrisService, BoardProvider {
         cleanupLeakedMainScoreboard();
 
         for (Player player : art.arcane.iris.platform.bukkit.BukkitPlatform.volmitPlugin().getServer().getOnlinePlayers()) {
-            J.runEntity(player, () -> updatePlayer(player));
+            Scheduler.runEntity(player, () -> updatePlayer(player));
         }
     }
 
@@ -132,12 +132,12 @@ public class BoardSVC implements IrisService, BoardProvider {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void on(PlayerChangedWorldEvent e) {
-        J.runEntity(e.getPlayer(), () -> updatePlayer(e.getPlayer()));
+        Scheduler.runEntity(e.getPlayer(), () -> updatePlayer(e.getPlayer()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void on(PlayerJoinEvent e) {
-        J.runEntity(e.getPlayer(), () -> updatePlayer(e.getPlayer()));
+        Scheduler.runEntity(e.getPlayer(), () -> updatePlayer(e.getPlayer()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -153,8 +153,8 @@ public class BoardSVC implements IrisService, BoardProvider {
             return;
         }
 
-        if (!J.isOwnedByCurrentRegion(p)) {
-            J.runEntity(p, () -> updatePlayer(p));
+        if (!Scheduler.isOwnedByCurrentRegion(p)) {
+            Scheduler.runEntity(p, () -> updatePlayer(p));
             return;
         }
 
@@ -187,8 +187,8 @@ public class BoardSVC implements IrisService, BoardProvider {
     public void applyJigsawContext(Player player, JigsawStudioBoardContext context) {
         Objects.requireNonNull(player, "Jigsaw Studio board player");
         Objects.requireNonNull(context, "Jigsaw Studio board context");
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> applyJigsawContext(player, context));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            Scheduler.runEntity(player, () -> applyJigsawContext(player, context));
             return;
         }
         if (!player.isOnline()) {
@@ -202,8 +202,8 @@ public class BoardSVC implements IrisService, BoardProvider {
 
     public void clearJigsawContext(Player player) {
         Objects.requireNonNull(player, "Jigsaw Studio board player");
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> clearJigsawContext(player));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            Scheduler.runEntity(player, () -> clearJigsawContext(player));
             return;
         }
         jigsawContexts.remove(player.getUniqueId());
@@ -212,8 +212,8 @@ public class BoardSVC implements IrisService, BoardProvider {
 
     public void refreshOrdinaryContext(Player player) {
         Objects.requireNonNull(player, "Studio board player");
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> refreshOrdinaryContext(player));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            Scheduler.runEntity(player, () -> refreshOrdinaryContext(player));
             return;
         }
         PlayerBoard previousBoard = boards.get(player);
@@ -231,8 +231,8 @@ public class BoardSVC implements IrisService, BoardProvider {
             return;
         }
 
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> remove(player));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            Scheduler.runEntity(player, () -> remove(player));
             return;
         }
 
@@ -433,7 +433,7 @@ public class BoardSVC implements IrisService, BoardProvider {
                 return;
             }
             ordinaryTickScheduled = true;
-            boolean scheduled = J.runEntity(
+            boolean scheduled = Scheduler.runEntity(
                     player,
                     () -> {
                         ordinaryTickScheduled = false;
@@ -474,10 +474,10 @@ public class BoardSVC implements IrisService, BoardProvider {
                 return;
             }
             cancelled = true;
-            if (J.isOwnedByCurrentRegion(player) && player.isOnline()) {
+            if (Scheduler.isOwnedByCurrentRegion(player) && player.isOnline()) {
                 removeNow();
             } else {
-                J.runEntity(player, this::removeNow);
+                Scheduler.runEntity(player, this::removeNow);
             }
         }
 

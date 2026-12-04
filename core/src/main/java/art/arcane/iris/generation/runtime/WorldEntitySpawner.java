@@ -38,7 +38,7 @@ import art.arcane.iris.platform.bukkit.BukkitEntityType;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.format.Form;
@@ -95,7 +95,7 @@ final class WorldEntitySpawner {
         }
 
         if (isPregenActiveForThisWorld()) {
-            J.sleep(500);
+            Scheduler.sleep(500);
             return false;
         }
 
@@ -103,7 +103,7 @@ final class WorldEntitySpawner {
 
         if (!manager.getEngine().getWorld().hasPlatformWorld()) {
             IrisLogging.debug("Can't spawn. No real world");
-            J.sleep(5000);
+            Scheduler.sleep(5000);
             return false;
         }
 
@@ -115,7 +115,7 @@ final class WorldEntitySpawner {
                     manager.entityCount = 0;
                     manager.entityCountValid = false;
                 } else {
-                    boolean scheduled = J.runGlobal(managedCompletion(
+                    boolean scheduled = Scheduler.runGlobal(managedCompletion(
                             "bukkit_world_manager_entity_count", future, () -> livingEntityCount(realWorld)));
                     if (scheduled) {
                         Integer count = future.get(2, TimeUnit.SECONDS);
@@ -153,7 +153,7 @@ final class WorldEntitySpawner {
         double epx = manager.getEntitySaturation();
         if (epx > currentSettings().getWorld().getTargetSpawnEntitiesPerChunk()) {
             IrisLogging.debug("Can't spawn. The entity per chunk ratio is at " + Form.pc(epx, 2) + " > 100% (total entities " + manager.entityCount + ")");
-            J.sleep(5000);
+            Scheduler.sleep(5000);
             return false;
         }
 
@@ -219,7 +219,7 @@ final class WorldEntitySpawner {
         });
         boolean scheduled;
         try {
-            scheduled = J.runRegion(world, chunkX, chunkZ, managedCompletion(
+            scheduled = Scheduler.runRegion(world, chunkX, chunkZ, managedCompletion(
                     "bukkit_world_manager_entity_spawn", future, () -> {
                         if (!world.isChunkLoaded(chunkX, chunkZ) || !Chunks.isSafe(world, chunkX, chunkZ)) {
                             return true;
@@ -445,7 +445,7 @@ final class WorldEntitySpawner {
     }
 
     private void spawnUnderground(Chunk chunk, boolean initial, ChunkCounter counter, RNG random) {
-        if (J.isFolia() && !J.isOwnedByCurrentRegion(chunk.getWorld(), chunk.getX(), chunk.getZ())) {
+        if (Scheduler.isFolia() && !Scheduler.isOwnedByCurrentRegion(chunk.getWorld(), chunk.getX(), chunk.getZ())) {
             return;
         }
         for (IrisSurface surface : List.of(IrisSurface.LAND, IrisSurface.WATER, IrisSurface.LAVA)) {

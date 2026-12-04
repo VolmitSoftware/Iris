@@ -5,7 +5,7 @@ import art.arcane.iris.platform.bukkit.BoardSVC;
 
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -295,8 +295,8 @@ public class JigsawStudioMenuControllerTest {
                 player,
                 workcell.stableId(),
                 new JigsawStudioCellDimensions(25, 20, 18));
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.runEntity(
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.runEntity(
                     same(player),
                     any(Runnable.class),
                     eq(2))).thenReturn(true);
@@ -538,9 +538,9 @@ public class JigsawStudioMenuControllerTest {
                 mock(JavaPlugin.class),
                 actions);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.isOwnedByCurrentRegion(player)).thenReturn(false);
-            scheduling.when(() -> J.runEntity(same(player), any(Runnable.class))).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(player)).thenReturn(false);
+            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenReturn(true);
 
             assertTrue(controller.open(player));
             verifyNoInteractions(actions);
@@ -571,8 +571,8 @@ public class JigsawStudioMenuControllerTest {
         menuField.setAccessible(true);
         menuField.set(service.toolbelt, menu);
         IrisServices.register(BoardSVC.class, board);
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.isOwnedByCurrentRegion(player)).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(player)).thenReturn(true);
 
             service.protectionListener.onPlayerChangedWorld(event);
 

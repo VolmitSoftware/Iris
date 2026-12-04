@@ -6,7 +6,7 @@ import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.world.IrisCreator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.WorldCreatorCompat;
@@ -125,7 +125,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
 
     private void runTreasureRegion(CommandSender sender, Runnable task) {
         ensureTreasureMapWorld()
-                .thenCompose(ignored -> J.runRegionFuture(Bukkit.getWorld(TREASURE_KEY), 0, 0, task))
+                .thenCompose(ignored -> Scheduler.runRegionFuture(Bukkit.getWorld(TREASURE_KEY), 0, 0, task))
                 .whenComplete((ignored, failure) -> {
                     if (failure != null) {
                         fail(sender, failure);
@@ -164,14 +164,14 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
                 }
             }
         }
-        if (!J.runEntity(player, () -> player.teleportAsync(new Location(world, 0.5, 161, 0.5)).whenComplete((teleported, failure) -> {
+        if (!Scheduler.runEntity(player, () -> player.teleportAsync(new Location(world, 0.5, 161, 0.5)).whenComplete((teleported, failure) -> {
             if (failure != null) {
                 fail(player, failure);
             } else if (!Boolean.TRUE.equals(teleported)) {
                 fail(player, new IllegalStateException("Treasure map fixture teleport failed"));
             } else {
                 player.sendMessage("TREASURE_MAP_READY world=" + TREASURE_KEY
-                        + " version=" + Bukkit.getMinecraftVersion() + " folia=" + J.isFolia());
+                        + " version=" + Bukkit.getMinecraftVersion() + " folia=" + Scheduler.isFolia());
             }
         }))) {
             throw new IllegalStateException("Could not schedule treasure map fixture teleport");
@@ -489,11 +489,11 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
     }
 
     public boolean regionized() {
-        return J.isFolia();
+        return Scheduler.isFolia();
     }
 
     public boolean primaryThread() {
-        return J.isFolia() ? Bukkit.isGlobalTickThread() : Bukkit.isPrimaryThread();
+        return Scheduler.isFolia() ? Bukkit.isGlobalTickThread() : Bukkit.isPrimaryThread();
     }
 
     public CompletableFuture<Void> runGlobal(Runnable task) {
@@ -508,7 +508,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
         };
         if (primaryThread()) {
             wrapped.run();
-        } else if (!J.runGlobal(wrapped)) {
+        } else if (!Scheduler.runGlobal(wrapped)) {
             result.completeExceptionally(new IllegalStateException("Could not schedule fixture task"));
         }
         return result;

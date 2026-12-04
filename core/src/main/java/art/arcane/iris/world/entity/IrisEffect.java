@@ -33,7 +33,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.platform.registry.RegistryUtil;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -266,7 +266,7 @@ public class IrisEffect {
 
     private static final class BukkitFx {
         private static void run(Player p, Runnable r) {
-            J.runEntity(p, r);
+            Scheduler.runEntity(p, r);
         }
     }
 
@@ -315,10 +315,10 @@ public class IrisEffect {
 
     void applyParticles(Player player, Particle particle, Location location) {
         World world = location.getWorld();
-        if (J.isOwnedByCurrentRegion(world, location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
+        if (Scheduler.isOwnedByCurrentRegion(world, location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
             sampleParticleSurface(player, particle, location);
         } else {
-            J.runAt(location, () -> sampleParticleSurface(player, particle, location));
+            Scheduler.runAt(location, () -> sampleParticleSurface(player, particle, location));
         }
     }
 
@@ -353,7 +353,7 @@ public class IrisEffect {
             return;
         }
 
-        J.runEntity(p, () -> {
+        Scheduler.runEntity(p, () -> {
             Sound soundType = getSound();
             Particle particleType = getParticleEffect();
             SoundCategory category = soundType == null ? null : resolveSoundCategory();

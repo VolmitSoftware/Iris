@@ -5,7 +5,7 @@ import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.block.IrisCustomData;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -40,17 +40,17 @@ public class ObjectSVCUndoCustomBlockTest {
         when(external.placeBlock(block, id)).thenReturn(true);
         List<Runnable> ownerTasks = new ArrayList<>();
         try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class);
-             MockedStatic<J> scheduling = mockStatic(J.class)) {
+             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             services.when(() -> IrisServices.getOrNull(ExternalDataSVC.class)).thenReturn(external);
-            scheduling.when(() -> J.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(0, Runnable.class).run();
                 return true;
             });
-            scheduling.when(() -> J.s(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.s(any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(0, Runnable.class).run();
                 return null;
             });
-            scheduling.when(() -> J.runAt(any(Location.class), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.runAt(any(Location.class), any(Runnable.class))).thenAnswer(invocation -> {
                 ownerTasks.add(invocation.getArgument(1, Runnable.class));
                 return true;
             });

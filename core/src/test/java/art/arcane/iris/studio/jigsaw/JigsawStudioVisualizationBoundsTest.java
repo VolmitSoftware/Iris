@@ -3,7 +3,7 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -114,8 +114,8 @@ public class JigsawStudioVisualizationBoundsTest {
         when(piece.getMaxX()).thenReturn(200);
         when(piece.getMaxY()).thenReturn(64);
         when(piece.getMaxZ()).thenReturn(200);
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.isOwnedByCurrentRegion(fixture.player())).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(fixture.player())).thenReturn(true);
             assertTrue(fixture.service().showAssemblyPreview(fixture.player(), List.of(piece)));
         }
 

@@ -10,7 +10,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -98,7 +98,7 @@ public class WorldBlockDropRouterTest {
     @Test
     public void rejectedSchedulerLeavesNativeLootInItsOriginalEvent() {
         try (Fixture fixture = new Fixture()) {
-            fixture.scheduling.when(() -> J.runAt(eq(fixture.location), any(Runnable.class), eq(1))).thenReturn(false);
+            fixture.scheduling.when(() -> Scheduler.runAt(eq(fixture.location), any(Runnable.class), eq(1))).thenReturn(false);
             BlockDropItemEvent event = fixture.event();
             fixture.router.onBlockDropItems(event);
             assertFalse(event.isCancelled());
@@ -281,7 +281,7 @@ public class WorldBlockDropRouterTest {
         private final Queue<Runnable> delayed = new ArrayDeque<>();
         private final Queue<Runnable> markers = new ArrayDeque<>();
         private final MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class);
-        private final MockedStatic<J> scheduling = mockStatic(J.class);
+        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
 
         private Fixture() {
@@ -321,17 +321,17 @@ public class WorldBlockDropRouterTest {
                 return null;
             }).when(drops).fillDrops(eq(false), any());
             when(manager.managedTask(anyString(), any(Runnable.class))).thenAnswer(invocation -> invocation.getArgument(1));
-            scheduling.when(() -> J.runAt(eq(location), any(Runnable.class), eq(1))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.runAt(eq(location), any(Runnable.class), eq(1))).thenAnswer(invocation -> {
                 delayed.add(invocation.getArgument(1));
                 return true;
             });
-            scheduling.when(() -> J.isOwnedByCurrentRegion(world, 1, 2)).thenReturn(true);
-            scheduling.when(() -> J.runRegionFuture(eq(world), eq(1), eq(2), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 1, 2)).thenReturn(true);
+            scheduling.when(() -> Scheduler.runRegionFuture(eq(world), eq(1), eq(2), any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable task = invocation.getArgument(3);
                 task.run();
                 return CompletableFuture.completedFuture(null);
             });
-            scheduling.when(() -> J.a(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
                 markers.add(invocation.getArgument(0));
                 return null;
             });

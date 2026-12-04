@@ -4,7 +4,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -100,7 +100,7 @@ public class BukkitVisionOverlayFoliaContractTest {
         private final Player player;
         private final Player otherPlayer;
         private final UUID openerId;
-        private final MockedStatic<J> scheduling;
+        private final MockedStatic<Scheduler> scheduling;
         private final MockedStatic<BukkitWorldBinding> binding;
         private final MockedStatic<BukkitPlatform> platform;
         private final List<Location> destinations;
@@ -128,12 +128,12 @@ public class BukkitVisionOverlayFoliaContractTest {
             when(player.getUniqueId()).thenReturn(openerId);
             when(otherPlayer.getUniqueId()).thenReturn(UUID.randomUUID());
 
-            scheduling = mockStatic(J.class);
-            scheduling.when(() -> J.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling = mockStatic(Scheduler.class);
+            scheduling.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(0, Runnable.class).run();
                 return true;
             });
-            scheduling.when(() -> J.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(1, Runnable.class).run();
                 return true;
             });

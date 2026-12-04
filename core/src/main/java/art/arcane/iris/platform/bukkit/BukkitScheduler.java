@@ -20,7 +20,7 @@ package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.spi.PlatformScheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 
 /**
@@ -29,32 +29,32 @@ import org.bukkit.World;
 public final class BukkitScheduler implements PlatformScheduler {
     @Override
     public void global(Runnable task) {
-        J.s(task);
+        Scheduler.s(task);
     }
 
     @Override
     public void region(NativeWorld world, int chunkX, int chunkZ, Runnable task) {
         World bukkitWorld = (World) world.nativeHandle();
-        if (!J.runRegion(bukkitWorld, chunkX, chunkZ, task)) {
-            J.s(task);
+        if (!Scheduler.runRegion(bukkitWorld, chunkX, chunkZ, task)) {
+            Scheduler.s(task);
         }
     }
 
     @Override
     public void async(Runnable task) {
-        J.a(task);
+        Scheduler.a(task);
     }
 
     @Override
     public void laterGlobal(Runnable task, int ticks) {
-        J.s(task, ticks);
+        Scheduler.s(task, ticks);
     }
 
     @Override
     public void laterRegion(NativeWorld world, int chunkX, int chunkZ, Runnable task, int ticks) {
         World bukkitWorld = (World) world.nativeHandle();
-        if (!J.runRegion(bukkitWorld, chunkX, chunkZ, task, ticks)) {
-            J.s(task, ticks);
+        if (!Scheduler.runRegion(bukkitWorld, chunkX, chunkZ, task, ticks)) {
+            Scheduler.s(task, ticks);
         }
     }
 }

@@ -1,7 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.spi.CapabilityProbe;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import org.bukkit.Bukkit;
 import art.arcane.volmlib.nativelib.NativeAdapters;
@@ -133,7 +133,7 @@ public final class CapabilitySnapshot {
     }
 
     static ServerFamily detectServerFamily(Server server, boolean regionizedRuntime) {
-        boolean foliaScheduler = regionizedRuntime || J.isFolia();
+        boolean foliaScheduler = regionizedRuntime || Scheduler.isFolia();
         boolean canvasRuntime = hasCanvasRuntime(NativeAdapters.find(NativeServerDiagnostics.class));
         if (server == null) {
             return detectServerFamily("", "", "", canvasRuntime, foliaScheduler);

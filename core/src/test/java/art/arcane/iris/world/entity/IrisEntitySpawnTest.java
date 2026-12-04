@@ -9,7 +9,7 @@ import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.math.Vector3d;
@@ -56,8 +56,8 @@ public class IrisEntitySpawnTest {
     @Test
     public void caveFloorMarkerSpawnsAtFirstAirBlockInNegativeWorldHeight() {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.LAND, Material.WATER, -50, -50));
-             MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(J::isFolia).thenReturn(false);
+             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(Scheduler::isFolia).thenReturn(false);
             when(fixture.world.getMinHeight()).thenReturn(-64);
             EngineMantle mantle = mock(EngineMantle.class);
             when(fixture.engine.getMantle()).thenReturn(mantle);
@@ -95,9 +95,9 @@ public class IrisEntitySpawnTest {
             when(block.isSolid()).thenReturn(y != -49 && y != -48);
             return block;
         });
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(J::isFolia).thenReturn(true);
-            scheduler.when(() -> J.isOwnedByCurrentRegion(world, -2, 3)).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(Scheduler::isFolia).thenReturn(true);
+            scheduler.when(() -> Scheduler.isOwnedByCurrentRegion(world, -2, 3)).thenReturn(true);
 
             Location location = IrisEntitySpawn.findCaveSpawnLocation(engine, chunk, new RNG(1L), IrisSurface.LAND);
 
@@ -112,9 +112,9 @@ public class IrisEntitySpawnTest {
     @Test
     public void foliaCaveGroupSpawnsEntitiesInsideLiveCaveAir() {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.LAND, Material.WATER, 78, 78));
-             MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(J::isFolia).thenReturn(true);
-            scheduler.when(() -> J.isOwnedByCurrentRegion(fixture.world, 0, 0)).thenReturn(true);
+             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(Scheduler::isFolia).thenReturn(true);
+            scheduler.when(() -> Scheduler.isOwnedByCurrentRegion(fixture.world, 0, 0)).thenReturn(true);
             when(fixture.world.getMinHeight()).thenReturn(-64);
             when(fixture.world.getHighestBlockYAt(anyInt(), anyInt(), eq(HeightMap.OCEAN_FLOOR))).thenReturn(0);
             when(fixture.world.getBlockAt(anyInt(), anyInt(), anyInt())).thenAnswer(invocation -> {
@@ -143,8 +143,8 @@ public class IrisEntitySpawnTest {
         World world = mock(World.class);
         Chunk chunk = mock(Chunk.class);
         when(chunk.getWorld()).thenReturn(world);
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(J::isFolia).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(Scheduler::isFolia).thenReturn(true);
             assertNull(IrisEntitySpawn.findCaveSpawnLocation(mock(Engine.class), chunk, new RNG(1L), IrisSurface.LAND));
             verify(chunk, never()).getBlock(anyInt(), anyInt(), anyInt());
         }
@@ -173,9 +173,9 @@ public class IrisEntitySpawnTest {
         for (IrisSurface surface : List.of(IrisSurface.WATER, IrisSurface.LAVA)) {
             Material fluid = surface == IrisSurface.WATER ? Material.WATER : Material.LAVA;
             try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(surface, fluid, -65, -1));
-                 MockedStatic<J> scheduler = mockStatic(J.class)) {
-                scheduler.when(J::isFolia).thenReturn(true);
-                scheduler.when(() -> J.isOwnedByCurrentRegion(fixture.world, 0, 0)).thenReturn(true);
+                 MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+                scheduler.when(Scheduler::isFolia).thenReturn(true);
+                scheduler.when(() -> Scheduler.isOwnedByCurrentRegion(fixture.world, 0, 0)).thenReturn(true);
                 when(fixture.world.getMinHeight()).thenReturn(-64);
                 when(fixture.world.getHighestBlockYAt(anyInt(), anyInt(), eq(HeightMap.OCEAN_FLOOR)))
                         .thenReturn(0);
@@ -269,9 +269,9 @@ public class IrisEntitySpawnTest {
     @Test
     public void foliaWideEntityRejectsUnownedBoundingChunksBeforeReadingThem() {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.LAND, Material.WATER, 78, 78));
-             MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(J::isFolia).thenReturn(true);
-            scheduler.when(() -> J.isOwnedByCurrentRegion(fixture.world, 0, 0)).thenReturn(true);
+             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(Scheduler::isFolia).thenReturn(true);
+            scheduler.when(() -> Scheduler.isOwnedByCurrentRegion(fixture.world, 0, 0)).thenReturn(true);
             fixture.platform.when(() -> BukkitPlatform.entityBoundingBox(EntityType.TADPOLE))
                     .thenReturn(new Vector3d(4D, 1D, 4D));
 
@@ -424,8 +424,8 @@ public class IrisEntitySpawnTest {
     @Test
     public void initialCavePopulationDoesNotDependOnMarkerStorageOrder() {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.LAND, Material.WATER, 78, 78));
-             MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(J::isFolia).thenReturn(false);
+             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(Scheduler::isFolia).thenReturn(false);
             EngineMantle mantle = mock(EngineMantle.class);
             when(fixture.engine.getMantle()).thenReturn(mantle);
             IrisPosition first = new IrisPosition(7, 79, 9);

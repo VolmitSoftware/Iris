@@ -20,7 +20,7 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.DirectorParameterHandler;
 import art.arcane.volmlib.util.director.DirectorSystemSupport;
 import art.arcane.volmlib.util.collection.KList;
@@ -43,7 +43,7 @@ public final class DirectorSystem {
     public static KList<Object> initializePackage(String packageName) {
         JarScanner js = new JarScanner(IrisPlatforms.get().pluginJar(), packageName);
         KList<Object> v = new KList<>();
-        J.attempt(js::scan);
+        Scheduler.attempt(js::scan);
         for (Class<?> i : js.getClasses()) {
             try {
                 v.add(i.getDeclaredConstructor().newInstance());

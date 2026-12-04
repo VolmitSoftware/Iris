@@ -4,7 +4,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgs;
 import art.arcane.volmlib.util.localization.MessageKey;
@@ -45,7 +45,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
         WorldReplacementProgress progress = new WorldReplacementProgress(sender, worldKey);
         progress.send(RuntimeProgressMessages.WORLD_REPLACE_START);
         try {
-            progress.taskId = J.ar(progress::heartbeat, HEARTBEAT_INTERVAL_TICKS);
+            progress.taskId = Scheduler.ar(progress::heartbeat, HEARTBEAT_INTERVAL_TICKS);
         } catch (Exception failure) {
             IrisLogging.reportError("Could not start world replacement progress updates for " + worldKey + ".", failure);
         }
@@ -60,7 +60,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
         closed = true;
         if (taskId >= 0) {
             try {
-                J.car(taskId);
+                Scheduler.car(taskId);
             } catch (Exception failure) {
                 IrisLogging.reportError("Could not cancel world replacement progress updates for " + worldKey + ".", failure);
             }
@@ -101,7 +101,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
             if (player == null) {
                 sender.sendMessage(message);
             } else {
-                J.runEntity(player, () -> deliverToPlayer(message));
+                Scheduler.runEntity(player, () -> deliverToPlayer(message));
             }
         } catch (Exception failure) {
             IrisLogging.reportError("Could not report world replacement progress for " + worldKey + ".", failure);

@@ -51,7 +51,7 @@ import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import lombok.NonNull;
 import org.bukkit.Bukkit;
@@ -108,7 +108,7 @@ public final class IrisWorldGeneratorResolver {
             return;
         }
         try {
-            J.a(this::runExternalContentRefresh);
+            Scheduler.a(this::runExternalContentRefresh);
         } catch (RuntimeException | LinkageError error) {
             externalContentRefreshQueued.set(false);
             throw error;

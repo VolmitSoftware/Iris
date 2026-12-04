@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.Collections;
@@ -45,7 +45,7 @@ final class EngineTickRegistry {
         synchronized (TICK_LOCK) {
             TICK_ENGINES.add(engine);
             if (sharedTickTask == -1) {
-                sharedTickTask = J.ar(EngineTickRegistry::tickEngines, 1);
+                sharedTickTask = Scheduler.ar(EngineTickRegistry::tickEngines, 1);
             }
         }
     }
@@ -54,7 +54,7 @@ final class EngineTickRegistry {
         synchronized (TICK_LOCK) {
             TICK_ENGINES.remove(engine);
             if (TICK_ENGINES.isEmpty() && sharedTickTask != -1) {
-                J.car(sharedTickTask);
+                Scheduler.car(sharedTickTask);
                 sharedTickTask = -1;
             }
         }

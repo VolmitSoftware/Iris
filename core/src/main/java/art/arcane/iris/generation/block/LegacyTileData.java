@@ -16,7 +16,7 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.platform.reflect.KeyedType;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.NonNull;
@@ -111,8 +111,8 @@ public class LegacyTileData extends TileData {
 
     @Override
     public void toBukkit(Block block) {
-        if (!J.runAt(block.getLocation(), () -> handler.toBukkit(block))) {
-            J.s(() -> handler.toBukkit(block));
+        if (!Scheduler.runAt(block.getLocation(), () -> handler.toBukkit(block))) {
+            Scheduler.s(() -> handler.toBukkit(block));
         }
     }
 

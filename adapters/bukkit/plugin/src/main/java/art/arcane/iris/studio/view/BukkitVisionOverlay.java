@@ -23,7 +23,7 @@ import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.Form;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -74,7 +74,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
             return;
         }
 
-        boolean scheduled = J.runGlobal(this::refreshPlayers);
+        boolean scheduled = Scheduler.runGlobal(this::refreshPlayers);
 
         if (!scheduled) {
             playerRefreshQueued.set(false);
@@ -99,7 +99,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
                     playerRefreshQueued.set(false);
                 }
             };
-            if (!J.runEntity(player, () -> {
+            if (!Scheduler.runEntity(player, () -> {
                 try {
                     if (player.isOnline() && player.getWorld() == world) {
                         Location at = player.getLocation();
@@ -116,7 +116,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
 
     @Override
     public void requestEntities(Consumer<List<GuiMarker>> sink) {
-        J.runGlobal(() -> {
+        Scheduler.runGlobal(() -> {
             IrisWorld target = engine.getWorld();
             World world = BukkitWorldBinding.world(target);
             if (world == null) {
@@ -155,7 +155,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
                     }
                 };
 
-                if (!J.runRegion(world, at.getBlockX() >> 4, at.getBlockZ() >> 4, read)) {
+                if (!Scheduler.runRegion(world, at.getBlockX() >> 4, at.getBlockZ() >> 4, read)) {
                     complete.run();
                 }
             }
@@ -186,7 +186,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
         if (!request.processing.compareAndSet(false, true)) {
             return;
         }
-        boolean scheduled = J.runGlobal(() -> {
+        boolean scheduled = Scheduler.runGlobal(() -> {
             IrisWorld target = engine.getWorld();
             if (!isCurrent(request, target)) {
                 finish(request);
@@ -212,7 +212,7 @@ public final class BukkitVisionOverlay implements GuiOverlay {
                         blockX + 0.5D,
                         blockY,
                         blockZ + 0.5D);
-                if (!J.runEntity(player, () -> delegateTeleport(
+                if (!Scheduler.runEntity(player, () -> delegateTeleport(
                         request,
                         target,
                         player,
@@ -242,14 +242,14 @@ public final class BukkitVisionOverlay implements GuiOverlay {
             complete.accept(OpenerPosition.OFFLINE);
             return;
         }
-        boolean scheduled = J.runGlobal(() -> {
+        boolean scheduled = Scheduler.runGlobal(() -> {
             Player player = Bukkit.getPlayer(openerId);
             if (player == null) {
                 complete.accept(OpenerPosition.OFFLINE);
                 return;
             }
             Runnable retired = () -> complete.accept(OpenerPosition.OFFLINE);
-            if (!J.runEntity(player, () -> complete.accept(positionOf(player,
+            if (!Scheduler.runEntity(player, () -> complete.accept(positionOf(player,
                     BukkitWorldBinding.world(engine.getWorld()))), 0, retired)) {
                 retired.run();
             }

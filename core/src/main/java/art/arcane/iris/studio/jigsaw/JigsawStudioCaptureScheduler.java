@@ -17,7 +17,7 @@ import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -79,7 +79,7 @@ final class JigsawStudioCaptureScheduler {
             if (coordinator.stopped()) {
                 return false;
             }
-            boolean scheduled = J.runRegion(
+            boolean scheduled = Scheduler.runRegion(
                     world,
                     area.chunkX(),
                     area.chunkZ(),
@@ -419,7 +419,7 @@ final class JigsawStudioCaptureScheduler {
             }
             if (incomplete == 0 && assemblyStarted.compareAndSet(false, true)) {
                 List<ChunkSnapshot> completed = List.copyOf(snapshots.values());
-                J.a(() -> assembleAndPersist(this, completed));
+                Scheduler.a(() -> assembleAndPersist(this, completed));
             }
         }
 

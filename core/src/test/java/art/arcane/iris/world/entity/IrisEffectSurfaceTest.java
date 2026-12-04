@@ -1,6 +1,6 @@
 package art.arcane.iris.world.entity;
 
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -36,12 +36,12 @@ public class IrisEffectSurfaceTest {
         AtomicReference<Runnable> regionTask = new AtomicReference<>();
         AtomicReference<Runnable> playerTask = new AtomicReference<>();
 
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(() -> J.runAt(eq(location), any(Runnable.class))).thenAnswer(call -> {
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(() -> Scheduler.runAt(eq(location), any(Runnable.class))).thenAnswer(call -> {
                 regionTask.set(call.getArgument(1));
                 return true;
             });
-            scheduler.when(() -> J.runEntity(eq(player), any(Runnable.class))).thenAnswer(call -> {
+            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(call -> {
                 playerTask.set(call.getArgument(1));
                 return true;
             });
@@ -64,11 +64,11 @@ public class IrisEffectSurfaceTest {
         World world = mock(World.class);
         Player player = mock(Player.class);
         Location location = new Location(world, 0, 100, 0);
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(() -> J.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(() -> Scheduler.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
             new IrisEffect().applyParticles(player, Particle.FLAME, location);
             verify(world, never()).getHighestBlockYAt(anyInt(), anyInt(), any(HeightMap.class));
-            scheduler.verify(() -> J.runEntity(eq(player), any(Runnable.class)), never());
+            scheduler.verify(() -> Scheduler.runEntity(eq(player), any(Runnable.class)), never());
         }
     }
 }

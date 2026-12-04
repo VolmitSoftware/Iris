@@ -49,7 +49,7 @@ import art.arcane.iris.command.specialhandlers.ReachableRegionHandler;
 import art.arcane.iris.command.specialhandlers.StructureHandler;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
@@ -139,7 +139,7 @@ public class CommandFind implements DirectorExecutor {
         Location origin = target.getLocation();
         World world = origin.getWorld();
         commandSender.sendMessage(LegacyChatColor.GRAY + "Searching authored underground plans...");
-        J.a(() -> {
+        Scheduler.a(() -> {
             try {
                 SubterrainLocator.Result found = GenerationSemanticQueries.nearestSubterrain(activeEngine, query,
                         origin.getBlockX(), origin.getBlockY(), origin.getBlockZ(), radius).orElse(null);
@@ -224,7 +224,7 @@ public class CommandFind implements DirectorExecutor {
         RiverRequest request = new RiverRequest(target, origin.getWorld(), commandSender, featureType, teleport);
         commandSender.sendMessage(LegacyChatColor.GRAY + GenerationSemanticQueries.riverSearchMessage(featureType,
                 GenerationSemanticQueries.RIVER_SEARCH_DISTANCE));
-        GenerationSemanticQueries.startRiverSearch(target.getUniqueId(), J::a, activeEngine, featureType, origin.getBlockX(),
+        GenerationSemanticQueries.startRiverSearch(target.getUniqueId(), Scheduler::a, activeEngine, featureType, origin.getBlockX(),
                         origin.getBlockZ())
                 .whenComplete((search, failure) -> finishRiverSearch(request, search, failure));
     }
@@ -349,7 +349,7 @@ public class CommandFind implements DirectorExecutor {
 
         Location origin = target.getLocation();
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_FIND_LOCATING, MessageArgument.untrusted("structureKey", structureKey)));
-        J.s(() -> {
+        Scheduler.s(() -> {
             try {
                 StructureSearchResult result = targetWorld.locateNearestStructure(
                         origin, nativeStructure, 100, false);
@@ -399,7 +399,7 @@ public class CommandFind implements DirectorExecutor {
         }
 
         String worldName = target.getWorld().getName();
-        J.a(() -> {
+        Scheduler.a(() -> {
             try {
                 StructureExclusionReport report = includeManagedDatapackStructures(
                         snapshot, DatapackIngestService.installed());
@@ -754,7 +754,7 @@ public class CommandFind implements DirectorExecutor {
         int blockX = origin.getBlockX();
         int blockZ = origin.getBlockZ();
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_FIND_LOCATING_2, MessageArgument.untrusted("structure", structure)));
-        J.a(() -> {
+        Scheduler.a(() -> {
             try {
                 IrisStructureLocator.LocateResult result =
                         GenerationSemanticQueries.nearestStructure(engine, structure, blockX, blockZ, 1024);
@@ -816,7 +816,7 @@ public class CommandFind implements DirectorExecutor {
 
     private void prepareStructureTeleport(Player target, World world, VolmitSender commandSender, String structure,
                                           Location at, boolean useLocatedY) {
-        J.runEntity(target, () -> {
+        Scheduler.runEntity(target, () -> {
             if (!target.isOnline()) {
                 return;
             }
@@ -839,7 +839,7 @@ public class CommandFind implements DirectorExecutor {
                     Iris.reportError("Could not load structure destination '" + structure + "'.", error);
                     return;
                 }
-                boolean scheduled = J.runRegion(world, chunkX, chunkZ,
+                boolean scheduled = Scheduler.runRegion(world, chunkX, chunkZ,
                         () -> teleportToStructure(target, world, commandSender, structure, at, useLocatedY));
                 if (!scheduled) {
                     sendStructureMessage(target, commandSender, LegacyChatColor.RED + "Could not schedule the destination lookup for " + structure + ".");
@@ -858,7 +858,7 @@ public class CommandFind implements DirectorExecutor {
                     ? Math.max(world.getMinHeight() + 1, Math.min(world.getMaxHeight() - 1, at.getBlockY() + 2))
                     : world.getHighestBlockYAt(at.getBlockX(), at.getBlockZ()) + 2;
             Location destination = new Location(world, at.getBlockX() + 0.5, y, at.getBlockZ() + 0.5);
-            J.runEntity(target, () -> completeStructureTeleport(target, world, commandSender, structure, destination));
+            Scheduler.runEntity(target, () -> completeStructureTeleport(target, world, commandSender, structure, destination));
         } catch (Exception t) {
             sendStructureMessage(target, commandSender, LegacyChatColor.RED + "Could not prepare the destination for " + structure + ".");
             Iris.reportError("Could not prepare structure destination '" + structure + "'.", t);
@@ -894,7 +894,7 @@ public class CommandFind implements DirectorExecutor {
     }
 
     private void sendStructureMessage(Player target, VolmitSender commandSender, String message) {
-        J.runEntity(target, () -> commandSender.sendMessage(message));
+        Scheduler.runEntity(target, () -> commandSender.sendMessage(message));
     }
 
     enum StructureLookupRoute {

@@ -17,7 +17,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import org.junit.Assume;
 import org.junit.After;
@@ -79,7 +79,7 @@ public class StudioSVCWorldPackPublishTest {
         dimension.setLoader(sourceData);
         VolmitSender sender = mock(VolmitSender.class);
 
-        try (MockedStatic<J> scheduler = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
              MockedStatic<GenerationHistory> history = mockStatic(GenerationHistory.class);
              MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class)) {

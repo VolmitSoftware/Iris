@@ -3,7 +3,7 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.junit.Test;
@@ -84,8 +84,8 @@ public class JigsawStudioToolbeltTest {
         setField(service, "variantProperties", properties);
         Player player = player(service, session);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.isOwnedByCurrentRegion(any(Player.class))).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(any(Player.class))).thenReturn(true);
 
             boolean used = service.toolbelt.useTool(
                     player,

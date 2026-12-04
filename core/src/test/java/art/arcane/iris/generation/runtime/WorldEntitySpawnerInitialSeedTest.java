@@ -12,7 +12,7 @@ import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.generation.decoration.IrisSurface;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Chunk;
@@ -81,7 +81,7 @@ public class WorldEntitySpawnerInitialSeedTest {
             Location candidate = new Location(fixture.world, 35, -20, -45);
             when(undergroundEntry.spawn(eq(fixture.engine), eq(candidate), any(RNG.class), eq(4), any(SpawnContext.class)))
                     .thenReturn(undergroundSuccesses);
-            try (MockedStatic<J> scheduler = mockStatic(J.class);
+            try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
                  MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
                 positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(any(Chunk.class), any(RNG.class), eq(IrisSurface.LAND)))
                         .thenReturn(candidate);

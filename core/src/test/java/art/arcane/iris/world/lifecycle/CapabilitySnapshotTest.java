@@ -90,8 +90,8 @@ public class CapabilitySnapshotTest {
 
     @Test
     public void foliaSchedulerMarksAnUnbrandedServerAsFolia() {
-        try (org.mockito.MockedStatic<art.arcane.iris.world.task.J> scheduler = org.mockito.Mockito.mockStatic(art.arcane.iris.world.task.J.class)) {
-            scheduler.when(art.arcane.iris.world.task.J::isFolia).thenReturn(true);
+        try (org.mockito.MockedStatic<art.arcane.iris.world.task.Scheduler> scheduler = org.mockito.Mockito.mockStatic(art.arcane.iris.world.task.Scheduler.class)) {
+            scheduler.when(art.arcane.iris.world.task.Scheduler::isFolia).thenReturn(true);
 
             assertEquals(ServerFamily.FOLIA, CapabilitySnapshot.detectServerFamily(null, false));
         }

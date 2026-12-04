@@ -1,6 +1,6 @@
 package art.arcane.iris.world.runtime;
 
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -35,8 +35,8 @@ public class WorldRuntimeControlServiceTeleportTest {
         Location expected = destination.clone();
         AtomicReference<Runnable> task = new AtomicReference<>();
         AtomicReference<Location> received = new AtomicReference<>();
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.runEntity(any(Player.class), any(Runnable.class), eq(0), any(Runnable.class))).thenAnswer(invocation -> {
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.runEntity(any(Player.class), any(Runnable.class), eq(0), any(Runnable.class))).thenAnswer(invocation -> {
                 task.set(invocation.getArgument(1));
                 return true;
             });
@@ -57,8 +57,8 @@ public class WorldRuntimeControlServiceTeleportTest {
     public void retiredPlayerCompletesTeleportWithoutApplyingGameMode() {
         Player player = mock(Player.class);
         AtomicReference<Runnable> retired = new AtomicReference<>();
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.runEntity(any(Player.class), any(Runnable.class), eq(0), any(Runnable.class)))
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.runEntity(any(Player.class), any(Runnable.class), eq(0), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         retired.set(invocation.getArgument(3));
                         return true;
@@ -79,7 +79,7 @@ public class WorldRuntimeControlServiceTeleportTest {
         CompletableFuture<Boolean> nativeTeleport = new CompletableFuture<>();
         when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
 
-        try (MockedStatic<J> scheduling = immediateEntityScheduling()) {
+        try (MockedStatic<Scheduler> scheduling = immediateEntityScheduling()) {
             CompletableFuture<Boolean> result = WorldRuntimeControlService.scheduleTeleport(
                     player,
                     destination,
@@ -101,7 +101,7 @@ public class WorldRuntimeControlServiceTeleportTest {
         CompletableFuture<Boolean> nativeTeleport = new CompletableFuture<>();
         when(player.getGameMode()).thenReturn(GameMode.ADVENTURE);
 
-        try (MockedStatic<J> scheduling = immediateEntityScheduling()) {
+        try (MockedStatic<Scheduler> scheduling = immediateEntityScheduling()) {
             CompletableFuture<Boolean> result = WorldRuntimeControlService.scheduleTeleport(
                     player,
                     destination,
@@ -123,7 +123,7 @@ public class WorldRuntimeControlServiceTeleportTest {
         CompletableFuture<Boolean> nativeTeleport = new CompletableFuture<>();
         when(player.getGameMode()).thenReturn(GameMode.CREATIVE);
 
-        try (MockedStatic<J> scheduling = immediateEntityScheduling()) {
+        try (MockedStatic<Scheduler> scheduling = immediateEntityScheduling()) {
             CompletableFuture<Boolean> result = WorldRuntimeControlService.scheduleTeleport(
                     player,
                     destination,
@@ -146,7 +146,7 @@ public class WorldRuntimeControlServiceTeleportTest {
         CompletableFuture<Boolean> nativeTeleport = new CompletableFuture<>();
         when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
 
-        try (MockedStatic<J> scheduling = immediateEntityScheduling()) {
+        try (MockedStatic<Scheduler> scheduling = immediateEntityScheduling()) {
             CompletableFuture<Boolean> result = WorldRuntimeControlService.scheduleTeleport(
                     player,
                     destination,
@@ -161,13 +161,13 @@ public class WorldRuntimeControlServiceTeleportTest {
         }
     }
 
-    private static MockedStatic<J> immediateEntityScheduling() {
-        MockedStatic<J> scheduling = mockStatic(J.class);
-        scheduling.when(() -> J.runEntity(any(Player.class), any(Runnable.class), eq(0), any(Runnable.class))).thenAnswer(invocation -> {
+    private static MockedStatic<Scheduler> immediateEntityScheduling() {
+        MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
+        scheduling.when(() -> Scheduler.runEntity(any(Player.class), any(Runnable.class), eq(0), any(Runnable.class))).thenAnswer(invocation -> {
             invocation.getArgument(1, Runnable.class).run();
             return true;
         });
-        scheduling.when(() -> J.runEntity(any(Player.class), any(Runnable.class))).thenAnswer(invocation -> {
+        scheduling.when(() -> Scheduler.runEntity(any(Player.class), any(Runnable.class))).thenAnswer(invocation -> {
             invocation.getArgument(1, Runnable.class).run();
             return true;
         });

@@ -56,7 +56,7 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -293,7 +293,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
                 if (Bukkit.isPrimaryThread()) {
                     riseStart.run();
                 } else {
-                    J.sfut(riseStart).get();
+                    Scheduler.sfut(riseStart).get();
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -337,7 +337,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
             if (Bukkit.isPrimaryThread()) {
                 e.addPassenger(passenger);
             } else {
-                J.runEntity(e, () -> e.addPassenger(passenger));
+                Scheduler.runEntity(e, () -> e.addPassenger(passenger));
             }
         }
 
@@ -423,7 +423,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
 
         Location finalAt1 = at;
 
-        J.runEntity(e, () -> {
+        Scheduler.runEntity(e, () -> {
             if (isSpawnEffectRiseOutOfGround() && e instanceof LivingEntity && Chunks.hasPlayersNearby(finalAt1)) {
                 LivingEntity living = (LivingEntity) e;
                 Location start = finalAt1.clone();
@@ -454,14 +454,14 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
                         if (M.r(0.2)) {
                             e.getWorld().playSound(e.getLocation(), Sound.BLOCK_CHORUS_FLOWER_GROW, 0.8f, 0.1f);
                         }
-                        if (!J.runEntity(e, loop[0], 1, restore)) {
+                        if (!Scheduler.runEntity(e, loop[0], 1, restore)) {
                             restore.run();
                         }
                     } else {
                         restore.run();
                     }
                 };
-                if (!J.runEntity(e, loop[0], 0, restore)) {
+                if (!Scheduler.runEntity(e, loop[0], 0, restore)) {
                     restore.run();
                 }
             }
@@ -510,7 +510,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
             AtomicReference<Entity> ae = new AtomicReference<>();
 
             try {
-                if (!J.runAt(at, () -> ae.set(doSpawn(at)))) {
+                if (!Scheduler.runAt(at, () -> ae.set(doSpawn(at)))) {
                     return null;
                 }
             } catch (Exception e) {
@@ -519,7 +519,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
             PrecisionStopwatch p = PrecisionStopwatch.start();
 
             while (ae.get() == null) {
-                J.sleep(25);
+                Scheduler.sleep(25);
 
                 if (p.getMilliseconds() > 500) {
                     return null;

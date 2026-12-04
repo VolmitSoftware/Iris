@@ -25,7 +25,7 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.DirectorEngineOptions;
 import art.arcane.volmlib.util.director.compat.DirectorEngineFactory;
 import art.arcane.volmlib.util.director.context.DirectorContextRegistry;
@@ -82,7 +82,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         } else {
             registerPaperCommand();
         }
-        J.a(this::getDirector);
+        Scheduler.a(this::getDirector);
     }
 
     @Override
@@ -137,12 +137,12 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         }
         CommandSender sender = dispatchSenders.get();
         if (sender instanceof Player player) {
-            if (!J.runEntity(player, runnable)) {
+            if (!Scheduler.runEntity(player, runnable)) {
                 throw new IllegalStateException("Failed to schedule player command on its entity thread");
             }
             return;
         }
-        J.s(runnable);
+        Scheduler.s(runnable);
     }
 
     @Override
@@ -199,7 +199,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
             return;
         }
 
-        J.aBukkit(() -> executeCommand(sender, label, args));
+        Scheduler.aBukkit(() -> executeCommand(sender, label, args));
     }
 
     private static void sendTaggedError(CommandSender sender, String message) {
@@ -312,7 +312,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         }
 
         if (sender instanceof Player player) {
-            J.runEntity(player, () -> playSounds(player, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.77f, 0.25f,
+            Scheduler.runEntity(player, () -> playSounds(player, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.77f, 0.25f,
                     Sound.BLOCK_BEACON_DEACTIVATE, 0.2f, 0.45f));
         }
     }
@@ -323,7 +323,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         }
 
         if (sender instanceof Player player) {
-            J.runEntity(player, () -> playSounds(player, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.77f, 1.65f,
+            Scheduler.runEntity(player, () -> playSounds(player, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.77f, 1.65f,
                     Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.125f, 2.99f));
         }
     }

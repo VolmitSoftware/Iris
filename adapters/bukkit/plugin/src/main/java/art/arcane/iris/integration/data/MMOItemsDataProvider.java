@@ -4,7 +4,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.integration.ExternalDataProvider;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.volmlib.util.collection.KMap;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import net.Indyuce.mmoitems.MMOItems;
 import net.Indyuce.mmoitems.api.ItemTier;
 import net.Indyuce.mmoitems.api.Type;
@@ -52,7 +52,7 @@ public class MMOItemsDataProvider extends ExternalDataProvider {
             throw new MissingResourceException("Failed to find ItemData!", itemId.namespace(), itemId.key());
         FutureTask<ItemStack> lookup = new FutureTask<>(() -> createItem(parts[1], itemId.key(), customNbt));
         if (Bukkit.isPrimaryThread()) lookup.run();
-        else J.s(lookup);
+        else Scheduler.s(lookup);
         ItemStack item = null;
         try {
             item = lookup.get();
@@ -101,7 +101,7 @@ public class MMOItemsDataProvider extends ExternalDataProvider {
                         .toList();
 
                 if (Bukkit.isPrimaryThread()) yield supplier.get();
-                else yield J.sfut(supplier).join();
+                else yield Scheduler.sfut(supplier).join();
             }
         };
     }

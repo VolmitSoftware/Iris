@@ -7,7 +7,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.CloseStart;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ExportStart;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -153,7 +153,7 @@ final class JigsawStudioSaveLifecycle {
                     return;
                 }
                 try {
-                    J.s(() -> awaitCloseForReplacement(
+                    Scheduler.s(() -> awaitCloseForReplacement(
                             requestId,
                             ownerId,
                             readiness,
@@ -257,8 +257,8 @@ final class JigsawStudioSaveLifecycle {
         if (player == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> saveSelected(player));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> saveSelected(player));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null) {
@@ -304,8 +304,8 @@ final class JigsawStudioSaveLifecycle {
         if (player == null || bayId == null || bayId.isBlank()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> saveBay(player, bayId));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> saveBay(player, bayId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null) {

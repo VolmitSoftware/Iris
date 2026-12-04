@@ -24,7 +24,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 
 import java.util.concurrent.CompletableFuture;
@@ -68,8 +68,8 @@ public interface Job {
 
     default CompletableFuture<Void> execute(VolmitSender sender, boolean silentMsg, Runnable whenComplete) {
         PrecisionStopwatch p = PrecisionStopwatch.start();
-        CompletableFuture<Void> f = J.afut(this::execute);
-        int c = J.ar(() -> {
+        CompletableFuture<Void> f = Scheduler.afut(this::execute);
+        int c = Scheduler.ar(() -> {
             if (sender.isPlayer()) {
                 sender.sendProgress(getProgress(), getName());
                 BukkitPlatform.showProgressLane(sender.player(), "iris:job", getName() + " " + getProgressString(), getProgress(), 4000L);
@@ -78,7 +78,7 @@ public interface Job {
             }
         }, sender.isPlayer() ? PLAYER_PROGRESS_INTERVAL_TICKS : CONSOLE_PROGRESS_INTERVAL_TICKS);
         f.whenComplete((fs, ff) -> {
-            J.car(c);
+            Scheduler.car(c);
             if (sender.isPlayer()) {
                 sender.sendAction(" ");
                 BukkitPlatform.hudLanes().hide(sender.player(), "iris:job");

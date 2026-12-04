@@ -22,7 +22,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.TextKey;
@@ -65,7 +65,7 @@ final class WorldCreationProgressReporter {
 
     static WorldCreationProgressReporter start(VolmitSender sender, String worldName) {
         WorldCreationProgressReporter reporter = new WorldCreationProgressReporter(sender, worldName);
-        reporter.taskId.set(J.ar(reporter::tick, 3));
+        reporter.taskId.set(Scheduler.ar(reporter::tick, 3));
         return reporter;
     }
 
@@ -177,25 +177,25 @@ final class WorldCreationProgressReporter {
                 playerRenderQueued.set(false);
             }
         };
-        if (J.runEntity(sender.player(), guardedRender)) {
+        if (Scheduler.runEntity(sender.player(), guardedRender)) {
             return;
         }
         playerRenderQueued.set(false);
     }
 
     private void schedulePlayerTerminalRender(Runnable render) {
-        J.runEntity(sender.player(), render);
+        Scheduler.runEntity(sender.player(), render);
     }
 
     private void cancel() {
         int scheduledTaskId = taskId.getAndSet(-1);
         if (scheduledTaskId >= 0) {
-            J.car(scheduledTaskId);
+            Scheduler.car(scheduledTaskId);
         }
     }
 
     private void requestTerminalRender() {
-        if (!J.runGlobal(this::tick)) {
+        if (!Scheduler.runGlobal(this::tick)) {
             cancel();
         }
     }

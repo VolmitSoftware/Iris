@@ -4,7 +4,7 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -44,13 +44,13 @@ public class StudioBootstrapActivationTest {
         CompletableFuture<Void> rings = new CompletableFuture<>();
         when(nms.completeStudioStructureBootstrap(world)).thenReturn(rings);
         try (MockedStatic<INMS> binding = mockStatic(INMS.class);
-             MockedStatic<J> scheduling = mockStatic(J.class)) {
+             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             binding.when(INMS::get).thenReturn(nms);
-            scheduling.when(() -> J.sfut(any(Supplier.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.sfut(any(Supplier.class))).thenAnswer(invocation -> {
                 Supplier<?> supplier = invocation.getArgument(0);
                 return CompletableFuture.completedFuture(supplier.get());
             });
-            scheduling.when(() -> J.sfut(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.sfut(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable runnable = invocation.getArgument(0);
                 runnable.run();
                 return CompletableFuture.completedFuture(null);

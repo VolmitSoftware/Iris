@@ -48,7 +48,7 @@ import art.arcane.iris.world.IrisWorldBoundary;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -139,7 +139,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
             IrisLogging.reportError(error);
             throw propagateBoundaryFailure("Invalid Iris world boundary for '" + expectedWorld.getName() + "'.", error);
         }
-        if (!J.runGlobal(() -> applyWorldBoundary(engine, expectedDimension, expectedIrisWorld, expectedWorld, boundary))) {
+        if (!Scheduler.runGlobal(() -> applyWorldBoundary(engine, expectedDimension, expectedIrisWorld, expectedWorld, boundary))) {
             IllegalStateException failure = new IllegalStateException(
                     "Bukkit global scheduler rejected world-boundary application for '" + expectedWorld.getName() + "'.");
             IrisLogging.error(failure.getMessage());
@@ -174,7 +174,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     @Override
     public boolean shouldDisableChunkContextCache(Engine engine) {
         IrisWorld world = engine.getWorld();
-        if (!J.isFolia() || world == null || !world.hasPlatformWorld()) {
+        if (!Scheduler.isFolia() || world == null || !world.hasPlatformWorld()) {
             return false;
         }
         boolean maintenanceActive = WorldMaintenance.isWorldMaintenanceActive(world.identity());
@@ -192,16 +192,16 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     @Override
     public boolean shouldSkipMantleMarkerRead(Engine engine, int chunkX, int chunkZ) {
         IrisWorld irisWorld = engine.getWorld();
-        if (!J.isFolia() || irisWorld == null || !irisWorld.hasPlatformWorld()) {
+        if (!Scheduler.isFolia() || irisWorld == null || !irisWorld.hasPlatformWorld()) {
             return false;
         }
         World world = BukkitWorldBinding.world(irisWorld);
-        return world != null && J.isOwnedByCurrentRegion(world, chunkX, chunkZ);
+        return world != null && Scheduler.isOwnedByCurrentRegion(world, chunkX, chunkZ);
     }
 
     @Override
     public boolean shouldRefuseGeneration(Engine engine) {
-        if (!J.isFolia() || !engine.getWorld().hasPlatformWorld()) {
+        if (!Scheduler.isFolia() || !engine.getWorld().hasPlatformWorld()) {
             return false;
         }
         World world = BukkitWorldBinding.world(engine.getWorld());

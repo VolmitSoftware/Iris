@@ -11,7 +11,7 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -110,7 +110,7 @@ public class DustRevealerTest {
         private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
         private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
         private final MockedStatic<INMS> nativeAccess = mockStatic(INMS.class);
-        private final MockedStatic<J> scheduling = mockStatic(J.class);
+        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
         private final Block block = mock(Block.class);

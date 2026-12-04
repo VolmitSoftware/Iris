@@ -3,7 +3,7 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.World;
 import org.bukkit.event.entity.CreatureSpawnEvent;
@@ -128,8 +128,8 @@ public class JigsawStudioLifecycleTest {
                 session.markWorkcellDirty(JigsawStudioLayout.SPATIAL_WORKCELL_ID).status());
         AtomicReference<Runnable> retry = new AtomicReference<>();
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.s(any(Runnable.class), eq(5))).thenAnswer(invocation -> {
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.s(any(Runnable.class), eq(5))).thenAnswer(invocation -> {
                 retry.set(invocation.getArgument(0));
                 return null;
             });
@@ -156,7 +156,7 @@ public class JigsawStudioLifecycleTest {
         JigsawStudioActivation.finishOpen(OWNER);
         JigsawStudioService service = new JigsawStudioService();
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             CompletableFuture<Void> readiness = service.saveLifecycle.awaitCloseForReplacement(
                     request.requestId(), OTHER_OWNER);
 
@@ -227,10 +227,10 @@ public class JigsawStudioLifecycleTest {
         Map<Object, Object> watches = (Map<Object, Object>) watchesField.get(service.tileWatcher);
         watches.put(key, watch);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.isOwnedByCurrentRegion(any(World.class), anyInt(), anyInt()))
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(any(World.class), anyInt(), anyInt()))
                     .thenReturn(false);
-            scheduling.when(() -> J.runRegion(
+            scheduling.when(() -> Scheduler.runRegion(
                     any(World.class), anyInt(), anyInt(), any(Runnable.class)))
                     .thenReturn(false);
             assertEquals(
@@ -238,7 +238,7 @@ public class JigsawStudioLifecycleTest {
                     service.tryBeginClose(request.requestId(), OWNER, false));
             assertTrue(service.closeProtectionFailure(request.requestId()).contains("finalizing"));
             assertEquals(1, watches.size());
-            scheduling.verify(() -> J.s(any(Runnable.class), eq(5)));
+            scheduling.verify(() -> Scheduler.s(any(Runnable.class), eq(5)));
         }
 
         watches.clear();

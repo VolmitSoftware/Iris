@@ -8,7 +8,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -114,7 +114,7 @@ public final class JigsawStudioPreviewRenderer {
         for (Map.Entry<Long, List<BlockUpdate>> chunk : updates.entrySet()) {
             int chunkX = chunkX(chunk.getKey());
             int chunkZ = chunkZ(chunk.getKey());
-            boolean scheduled = J.runRegion(
+            boolean scheduled = Scheduler.runRegion(
                     activeWorld,
                     chunkX,
                     chunkZ,
@@ -353,7 +353,7 @@ public final class JigsawStudioPreviewRenderer {
                     ignored -> new ArrayList<>()).add(new BlockUpdate(position, AIR));
         }
         for (Map.Entry<Long, List<BlockUpdate>> chunk : updates.entrySet()) {
-            J.runRegion(world, chunkX(chunk.getKey()), chunkZ(chunk.getKey()), () -> {
+            Scheduler.runRegion(world, chunkX(chunk.getKey()), chunkZ(chunk.getKey()), () -> {
                 for (BlockUpdate update : chunk.getValue()) {
                     world.getBlockAt(
                                     update.position().x(),

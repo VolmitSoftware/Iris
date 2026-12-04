@@ -8,7 +8,7 @@ import art.arcane.iris.structure.authoring.StructureWriteResult;
 import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.junit.Test;
@@ -223,10 +223,10 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         studios.put(worldId, studio);
         List<Runnable> delayedAutosaves = new ArrayList<>();
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<JigsawStudioActivation> activation = mockStatic(JigsawStudioActivation.class)) {
             activation.when(() -> JigsawStudioActivation.getRequest("overworld")).thenReturn(request);
-            scheduling.when(() -> J.runRegion(
+            scheduling.when(() -> Scheduler.runRegion(
                             any(World.class),
                             anyInt(),
                             anyInt(),
@@ -236,7 +236,7 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
                         delayedAutosaves.add(invocation.getArgument(3, Runnable.class));
                         return true;
                     });
-            scheduling.when(() -> J.runRegion(
+            scheduling.when(() -> Scheduler.runRegion(
                             any(World.class),
                             anyInt(),
                             anyInt(),
@@ -369,9 +369,9 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
                 (JigsawStudioAutosaveScheduler.AutosaveFailureState) failureStateAccessor.invoke(ticket);
         assertEquals(40, failureState.recordPersistentFailure().retryTicks());
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.isOwnedByCurrentRegion(player)).thenReturn(true);
-            scheduling.when(() -> J.runRegion(
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(player)).thenReturn(true);
+            scheduling.when(() -> Scheduler.runRegion(
                     any(World.class), anyInt(), anyInt(), any(Runnable.class), anyInt()))
                     .thenReturn(false);
 
@@ -396,7 +396,7 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
             assertFalse(service.flushAutosave(player, bay.stableId()));
             assertEquals(1, autosaves.size());
             assertTrue(session.abortSave(inProgress));
-            scheduling.verify(() -> J.s(any(Runnable.class), eq(5)), times(3));
+            scheduling.verify(() -> Scheduler.s(any(Runnable.class), eq(5)), times(3));
             Object retainedTicket = autosaves.values().iterator().next();
             assertSame(failureState, failureStateAccessor.invoke(retainedTicket));
             assertEquals(80, failureState.recordPersistentFailure().retryTicks());

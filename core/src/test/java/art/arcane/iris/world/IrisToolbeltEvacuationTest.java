@@ -1,7 +1,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -73,11 +73,11 @@ public class IrisToolbeltEvacuationTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
              MockedStatic<INMS> nms = mockStatic(INMS.class);
-             MockedStatic<J> scheduler = mockStatic(J.class)) {
+             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
             bukkit.when(Bukkit::getWorlds).thenReturn(List.of(source, target));
             identity.when(() -> WorldIdentity.key(source)).thenReturn(new NamespacedKey("iris", "evacuate_source"));
             identity.when(() -> WorldIdentity.key(target)).thenReturn(NamespacedKey.minecraft("overworld"));
-            scheduler.when(() -> J.runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class)))
+            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         if (retired) {
                             Runnable retirement = invocation.getArgument(3);
@@ -90,7 +90,7 @@ public class IrisToolbeltEvacuationTest {
 
             assertTrue(result.isDone());
             assertFalse(result.join());
-            scheduler.verify(() -> J.runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class)));
+            scheduler.verify(() -> Scheduler.runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class)));
             verifyNoInteractions(player);
         }
     }

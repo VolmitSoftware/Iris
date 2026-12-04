@@ -31,7 +31,7 @@ import art.arcane.iris.studio.generation.ObjectStudioGenerator.ChunkTiles;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.PlacedTile;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -203,7 +203,7 @@ public class ObjectStudioSaveService implements IrisService {
 
         send(player, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_SAVING_X_X, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key())), MessageArgument.untrusted("w", String.valueOf(cell.w())), MessageArgument.untrusted("h", String.valueOf(cell.h())), MessageArgument.untrusted("d", String.valueOf(cell.d()))));
         IrisLogging.debug("Object Studio save triggered by %s for %s/%s", player.getName(), cell.pack(), cell.key());
-        J.runRegion(world, cell.chunkMinX(), cell.chunkMinZ(), () -> {
+        Scheduler.runRegion(world, cell.chunkMinX(), cell.chunkMinZ(), () -> {
             try {
                 captureAndSave(studio, world, cell, player);
             } catch (Exception e) {
@@ -250,7 +250,7 @@ public class ObjectStudioSaveService implements IrisService {
             double targetZ = cell.originZ() + cell.d() / 2.0D + 0.5D;
             double targetY = cell.originY() + cell.h() + 2.0D;
             Location location = new Location(world, targetX, targetY, targetZ);
-            J.runEntity(player, () -> PaperLib.teleportAsync(player, location));
+            Scheduler.runEntity(player, () -> PaperLib.teleportAsync(player, location));
             IrisLogging.debug("Object Studio goto: %s -> %s at %.0f,%.0f,%.0f",
                     player.getName(), objectKey, location.getX(), location.getY(), location.getZ());
             return true;
@@ -333,7 +333,7 @@ public class ObjectStudioSaveService implements IrisService {
             return;
         }
 
-        J.a(() -> {
+        Scheduler.a(() -> {
             try {
                 File parent = targetFile.getParentFile();
                 if (parent != null && !parent.exists()) {
@@ -344,12 +344,12 @@ public class ObjectStudioSaveService implements IrisService {
                 IrisLogging.debug("Object Studio saved: %s/%s (%dx%dx%d)",
                         cell.pack(), cell.key(), cell.w(), cell.h(), cell.d());
                 if (notify != null) {
-                    J.runEntity(notify, () -> send(notify, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_SAVED, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key())))));
+                    Scheduler.runEntity(notify, () -> send(notify, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_SAVED, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key())))));
                 }
             } catch (Exception e) {
                 IrisLogging.reportError(e);
                 if (notify != null) {
-                    J.runEntity(notify, () -> send(notify, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_SAVE_FAILED, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key())), MessageArgument.untrusted("error", String.valueOf(e.getMessage())))));
+                    Scheduler.runEntity(notify, () -> send(notify, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_SAVE_FAILED, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key())), MessageArgument.untrusted("error", String.valueOf(e.getMessage())))));
                 }
             }
         });

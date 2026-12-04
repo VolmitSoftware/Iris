@@ -1,7 +1,7 @@
 package art.arcane.iris.world.tree;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -145,7 +145,7 @@ final class TreeFellerPresentation {
                 IrisLogging.error("Unable to deliver queued Iris tree-feller drops after the player retired.");
             }
         };
-        if (J.runEntity(player, this::flushAtPlayer, 1, retired)) {
+        if (Scheduler.runEntity(player, this::flushAtPlayer, 1, retired)) {
             return true;
         }
         return scheduleFallbackFlush();
@@ -156,7 +156,7 @@ final class TreeFellerPresentation {
             return true;
         }
         Location fallback = fallbackLocation.clone();
-        if (J.runAt(fallback, () -> flushAtFallback(fallback), 1)) {
+        if (Scheduler.runAt(fallback, () -> flushAtFallback(fallback), 1)) {
             return true;
         }
         fallbackScheduled.set(false);

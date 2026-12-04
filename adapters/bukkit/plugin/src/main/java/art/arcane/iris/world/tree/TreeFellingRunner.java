@@ -6,7 +6,7 @@ import art.arcane.iris.world.tree.TreeFellerModel.TreeContext;
 import art.arcane.iris.world.tree.TreeFellerModel.TreeMember;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -46,7 +46,7 @@ final class TreeFellingRunner {
     }
 
     void discover(FellingRun run) {
-        J.a(() -> {
+        Scheduler.a(() -> {
             if (run.candidate.context().engine().isClosed()) {
                 finish(run);
                 return;
@@ -118,7 +118,7 @@ final class TreeFellingRunner {
                     completePreflightGroup(run, members, failed, remaining, completed, allowFallback);
                 }
             };
-            if (!J.runRegion(run.candidate.world(), chunk.x(), chunk.z(), task)) {
+            if (!Scheduler.runRegion(run.candidate.world(), chunk.x(), chunk.z(), task)) {
                 failed.set(true);
                 completePreflightGroup(run, members, failed, remaining, completed, allowFallback);
             }
@@ -234,19 +234,19 @@ final class TreeFellingRunner {
     }
 
     private boolean runMemberRegion(FellingRun run, int chunkX, int chunkZ, Runnable task) {
-        if (shouldRunInline(J.isFolia(), Bukkit.isPrimaryThread())) {
+        if (shouldRunInline(Scheduler.isFolia(), Bukkit.isPrimaryThread())) {
             task.run();
             return true;
         }
-        return J.runRegion(run.candidate.world(), chunkX, chunkZ, task);
+        return Scheduler.runRegion(run.candidate.world(), chunkX, chunkZ, task);
     }
 
     private boolean runMemberEntity(FellingRun run, Runnable task) {
-        if (shouldRunInline(J.isFolia(), Bukkit.isPrimaryThread())) {
+        if (shouldRunInline(Scheduler.isFolia(), Bukkit.isPrimaryThread())) {
             task.run();
             return true;
         }
-        return J.runEntity(run.candidate.player(), task);
+        return Scheduler.runEntity(run.candidate.player(), task);
     }
 
     private void prepareBreak(FellingRun run, TreeMember member) {
@@ -501,7 +501,7 @@ final class TreeFellingRunner {
             finish(run);
             return;
         }
-        if (!J.runEntity(run.candidate.player(), () -> {
+        if (!Scheduler.runEntity(run.candidate.player(), () -> {
             if (reservation.charged()) {
                 PlayerInventory inventory = run.candidate.player().getInventory();
                 ItemStack current = inventory.getItem(run.heldSlot);
@@ -545,7 +545,7 @@ final class TreeFellingRunner {
     }
 
     private void completeLogCost(FellingRun run, DamageReservation reservation) {
-        if (!J.runEntity(run.candidate.player(), () -> {
+        if (!Scheduler.runEntity(run.candidate.player(), () -> {
             try {
                 run.runHooks.commitLogCost();
             } catch (Throwable error) {
@@ -579,7 +579,7 @@ final class TreeFellingRunner {
     private void continueRun(FellingRun run) {
         int processed = run.processed.incrementAndGet();
         if (processed % run.blocksPerPulse == 0) {
-            J.s(() -> runTask(run, "Failed to continue an Iris tree-feller run.", () -> processNext(run)), 1);
+            Scheduler.s(() -> runTask(run, "Failed to continue an Iris tree-feller run.", () -> processNext(run)), 1);
         } else {
             processNext(run);
         }

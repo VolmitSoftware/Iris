@@ -3,7 +3,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -53,7 +53,7 @@ public class IrisEngineWorldSaveTest {
         }).when(fixture.engine()).saveEngineData();
         try (ExecutorService io = Executors.newSingleThreadExecutor();
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = schedule(fixture, io)) {
+             MockedStatic<Scheduler> scheduler = schedule(fixture, io)) {
             try {
                 assertTrue(fixture.engine().requestSave());
                 assertTrue(fixture.entered().await(5, TimeUnit.SECONDS));
@@ -79,7 +79,7 @@ public class IrisEngineWorldSaveTest {
     public void alreadyAdmittedSaveSurvivesConcurrentAdmissionClosure() throws Exception {
         Fixture fixture = fixture();
         try (ExecutorService io = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = schedule(fixture, io)) {
+             MockedStatic<Scheduler> scheduler = schedule(fixture, io)) {
             try {
                 assertTrue(EngineLifecycleTasks.run(fixture.engine(), "world_save_event", () -> {
                     fixture.tasks().closeBackgroundTaskAdmission();
@@ -106,7 +106,7 @@ public class IrisEngineWorldSaveTest {
         AtomicReference<Thread> closeThread = new AtomicReference<>();
         try (ExecutorService io = Executors.newSingleThreadExecutor();
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = schedule(fixture, io)) {
+             MockedStatic<Scheduler> scheduler = schedule(fixture, io)) {
             try {
                 assertTrue(fixture.engine().requestSave());
                 assertTrue(fixture.entered().await(5, TimeUnit.SECONDS));
@@ -139,9 +139,9 @@ public class IrisEngineWorldSaveTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static MockedStatic<J> schedule(Fixture fixture, ExecutorService io) {
-        MockedStatic<J> scheduler = mockStatic(J.class);
-        scheduler.when(() -> J.a(any(Callable.class))).thenAnswer(invocation -> {
+    private static MockedStatic<Scheduler> schedule(Fixture fixture, ExecutorService io) {
+        MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
+        scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
             Callable<Void> task = invocation.getArgument(0);
             return io.submit(() -> {
                 try (MockedStatic<NativeStructureOwnershipStore> storage = mockStatic(NativeStructureOwnershipStore.class);

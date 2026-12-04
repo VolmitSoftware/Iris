@@ -24,7 +24,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.math.M;
 import lombok.Data;
 import org.bukkit.Location;
@@ -48,7 +48,7 @@ public class EnginePlayer {
     }
 
     public void tick() {
-        J.runEntity(player, this::tickOnEntity);
+        Scheduler.runEntity(player, this::tickOnEntity);
     }
 
     private void tickOnEntity() {

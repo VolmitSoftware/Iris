@@ -17,7 +17,7 @@ import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -134,7 +134,7 @@ final class CommandJigsawOpen {
                             CommandJigsaw.STUDIO_OPEN_KIND,
                             () -> beginStagedOpen(staged),
                             world -> finishOpen(targetPlayer, world, staged, studioService))
-                    .whenComplete((result, throwable) -> J.s(() -> finishOpenAttempt(
+                    .whenComplete((result, throwable) -> Scheduler.s(() -> finishOpenAttempt(
                             commandSender,
                             playerId,
                             structure,
@@ -221,8 +221,8 @@ final class CommandJigsawOpen {
         CommandJigsaw.PLAYER_PACKS.put(targetPlayer.getUniqueId(), new CommandJigsaw.SessionBinding(
                 request.packKey(), request.requestId()));
         try {
-            J.runEntity(targetPlayer, () -> BukkitPlatform.teleportAsync(targetPlayer, target)
-                    .thenRun(() -> J.runEntity(targetPlayer, () -> targetPlayer.setGameMode(GameMode.CREATIVE))));
+            Scheduler.runEntity(targetPlayer, () -> BukkitPlatform.teleportAsync(targetPlayer, target)
+                    .thenRun(() -> Scheduler.runEntity(targetPlayer, () -> targetPlayer.setGameMode(GameMode.CREATIVE))));
         } catch (RuntimeException exception) {
             Iris.reportError("Failed to move the player to the committed Jigsaw Studio workcell.", exception);
         }

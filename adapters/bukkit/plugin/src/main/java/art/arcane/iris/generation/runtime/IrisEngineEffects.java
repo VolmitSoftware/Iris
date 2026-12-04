@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.math.M;
 import org.bukkit.entity.Player;
 
@@ -58,7 +58,7 @@ public class IrisEngineEffects extends EngineAssignedComponent implements Engine
         if (!playerMapUpdateQueued.compareAndSet(false, true)) {
             return;
         }
-        if (!J.runGlobal(() -> {
+        if (!Scheduler.runGlobal(() -> {
             try {
                 syncPlayerMap();
             } finally {

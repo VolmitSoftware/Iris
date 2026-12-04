@@ -34,7 +34,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.matter.Matter;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Chunk;
@@ -372,7 +372,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         if (foliaRuntime) {
             eviction = evictFoliaRegion(chunks);
         } else {
-            eviction = J.sfut(() -> {
+            eviction = Scheduler.sfut(() -> {
                 for (Chunk chunk : chunks) {
                     if (chunk != null) {
                         unloadChunkSafely(chunk.getX(), chunk.getZ());
@@ -391,7 +391,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             }
             int chunkX = chunk.getX();
             int chunkZ = chunk.getZ();
-            unloads.add(J.runRegionFuture(world, chunkX, chunkZ, () -> unloadChunkSafely(chunkX, chunkZ)));
+            unloads.add(Scheduler.runRegionFuture(world, chunkX, chunkZ, () -> unloadChunkSafely(chunkX, chunkZ)));
         }
 
         CompletableFuture<Void> unloaded = CompletableFuture.allOf(unloads.toArray(CompletableFuture[]::new));
@@ -1204,7 +1204,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                 }
             };
 
-            if (!J.runRegion(world, x, z, regionTask)) {
+            if (!Scheduler.runRegion(world, x, z, regionTask)) {
                 completeChunk(x, z, listener, null,
                         new IllegalStateException("Failed to schedule Folia region pregen task at " + x + "," + z + ". " + metricsSnapshot()));
             }

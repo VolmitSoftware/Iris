@@ -12,7 +12,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.storage.matter.TileWrapper;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockChangeSet;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
@@ -69,7 +69,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
             return true;
         }
         if (arguments[0].equals("restart")) {
-            loadChunks().thenCompose(ignored -> J.runRegionFuture(world, 0, 0,
+            loadChunks().thenCompose(ignored -> Scheduler.runRegionFuture(world, 0, 0,
                     () -> later(player, world, () -> restarted(player, world))))
                     .whenComplete((ignored, failure) -> {
                         if (failure != null) {
@@ -78,7 +78,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
                     });
             return true;
         }
-        J.runRegionFuture(world, 0, 0, () -> {
+        Scheduler.runRegionFuture(world, 0, 0, () -> {
             switch (arguments[0]) {
                 case "pending" -> pending(player, world);
                 case "neighbor" -> neighbor(player, world);
@@ -105,16 +105,16 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
             }
         }).thenCompose(ignored -> loadChunks()).thenCompose(ignored -> {
             World world = Bukkit.getWorld(WORLD_KEY);
-            return J.runRegionFuture(world, 0, 0, () -> preparePlatform(world));
+            return Scheduler.runRegionFuture(world, 0, 0, () -> preparePlatform(world));
         }).thenAccept(ignored -> {
             World world = Bukkit.getWorld(WORLD_KEY);
-            if (!J.runEntity(player, () -> player.teleportAsync(new Location(world, 8.5, TEST_Y + 3, 8.5))
+            if (!Scheduler.runEntity(player, () -> player.teleportAsync(new Location(world, 8.5, TEST_Y + 3, 8.5))
                     .whenComplete((teleported, failure) -> {
                         if (failure != null || !Boolean.TRUE.equals(teleported)) {
                             fail(player, failure == null ? new IllegalStateException("Fixture teleport failed") : failure);
                             return;
                         }
-                        player.sendMessage("CE_READY world=" + WORLD_KEY + " folia=" + J.isFolia());
+                        player.sendMessage("CE_READY world=" + WORLD_KEY + " folia=" + Scheduler.isFolia());
                     }))) {
                 throw new IllegalStateException("Could not schedule fixture teleport");
             }
@@ -137,7 +137,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         }).thenCompose(ignored -> {
             World world = Bukkit.getWorld(FEATURE_WORLD_KEY);
             return world.getChunkAtAsync(0, 0, true);
-        }).thenCompose(chunk -> J.runRegionFuture(chunk.getWorld(), 0, 0, () -> {
+        }).thenCompose(chunk -> Scheduler.runRegionFuture(chunk.getWorld(), 0, 0, () -> {
             World world = chunk.getWorld();
             Engine engine = IrisToolbelt.access(world).getEngine();
             int snow = 0;
@@ -157,7 +157,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
             for (Entity entity : chunk.getEntities()) {
                 require(!CraftEngineFurniture.isFurniture(entity), "Imported snow feature left generated furniture");
             }
-            if (!J.runEntity(player, () -> player.teleportAsync(new Location(world, 8.5, 101, 8.5))
+            if (!Scheduler.runEntity(player, () -> player.teleportAsync(new Location(world, 8.5, 101, 8.5))
                     .whenComplete((teleported, failure) -> {
                         if (failure != null || !Boolean.TRUE.equals(teleported)) {
                             fail(player, failure == null ? new IllegalStateException("Feature world teleport failed") : failure);
@@ -180,7 +180,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         for (int x = -1; x <= 3; x++) {
             for (int z = -1; z <= 1; z++) {
                 chunks.add(world.getChunkAtAsync(x, z, true).thenCompose(chunk ->
-                        J.runRegionFuture(world, chunk.getX(), chunk.getZ(), () -> chunk.addPluginChunkTicket(this))));
+                        Scheduler.runRegionFuture(world, chunk.getX(), chunk.getZ(), () -> chunk.addPluginChunkTicket(this))));
             }
         }
         return CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new));
@@ -267,7 +267,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
                     && furnitureAt(world, 22) == 1, "Neighbor furniture did not materialize");
             require(furnitureAt(world, 42) == 1 && record(engine, 42, CustomBlockOwnership.class) != null,
                     "Regeneration target furniture did not materialize with saved ownership");
-            if (!J.runEntity(player, () -> player.teleportAsync(new Location(world, 40.5, TEST_Y + 3, TEST_Z + 0.5))
+            if (!Scheduler.runEntity(player, () -> player.teleportAsync(new Location(world, 40.5, TEST_Y + 3, TEST_Z + 0.5))
                     .whenComplete((teleported, failure) -> {
                         if (failure != null || !Boolean.TRUE.equals(teleported)) {
                             fail(player, failure == null ? new IllegalStateException("Regeneration target teleport failed") : failure);

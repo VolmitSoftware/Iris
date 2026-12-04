@@ -54,7 +54,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 @SuppressWarnings("ALL")
-public class J {
+public class Scheduler {
     private static final long TICK_MS = 50L;
     private static final String ASYNC_TASK_FAILURE = "Failed to run async task";
     private static final String REPEATING_TASK_FAILURE = "Failed to run repeating task";
@@ -65,7 +65,7 @@ public class J {
 
     private static boolean detectBukkit() {
         try {
-            Class.forName("org.bukkit.Bukkit", false, J.class.getClassLoader());
+            Class.forName("org.bukkit.Bukkit", false, Scheduler.class.getClassLoader());
             return true;
         } catch (ClassNotFoundException e) {
             return false;
@@ -73,13 +73,13 @@ public class J {
     }
 
     static {
-        SchedulerBridge.setSyncScheduler(J::s);
-        SchedulerBridge.setDelayedSyncScheduler(J::s);
-        SchedulerBridge.setAsyncScheduler(J::a);
-        SchedulerBridge.setDelayedAsyncScheduler(J::a);
-        SchedulerBridge.setSyncRepeatingScheduler(J::sr);
-        SchedulerBridge.setAsyncRepeatingScheduler(J::ar);
-        SchedulerBridge.setCancelScheduler(J::car);
+        SchedulerBridge.setSyncScheduler(Scheduler::s);
+        SchedulerBridge.setDelayedSyncScheduler(Scheduler::s);
+        SchedulerBridge.setAsyncScheduler(Scheduler::a);
+        SchedulerBridge.setDelayedAsyncScheduler(Scheduler::a);
+        SchedulerBridge.setSyncRepeatingScheduler(Scheduler::sr);
+        SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::ar);
+        SchedulerBridge.setCancelScheduler(Scheduler::car);
         SchedulerBridge.setErrorHandler(e -> {
             IrisLogging.reportError(e);
         });
@@ -131,7 +131,7 @@ public class J {
     }
 
     public static void attemptAsync(NastyRunnable r) {
-        JSupport.attemptAsync(r::run, J::a);
+        JSupport.attemptAsync(r::run, Scheduler::a);
     }
 
     public static <R> R attemptResult(NastyFuture<R> r, R onError) {
@@ -163,15 +163,15 @@ public class J {
     }
 
     public static void executeAfterStartupQueue() {
-        JSupport.executeAfterStartupQueue(STARTUP_QUEUE, J::s, J::a);
+        JSupport.executeAfterStartupQueue(STARTUP_QUEUE, Scheduler::s, Scheduler::a);
     }
 
     public static void ass(Runnable r) {
-        JSupport.enqueueAfterStartupSync(STARTUP_QUEUE, r, J::s);
+        JSupport.enqueueAfterStartupSync(STARTUP_QUEUE, r, Scheduler::s);
     }
 
     public static void asa(Runnable r) {
-        JSupport.enqueueAfterStartupAsync(STARTUP_QUEUE, r, J::a);
+        JSupport.enqueueAfterStartupAsync(STARTUP_QUEUE, r, Scheduler::a);
     }
 
     public static boolean isFolia() {
@@ -535,7 +535,7 @@ public class J {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
         try {
-            J.a(() -> settle(f, r));
+            Scheduler.a(() -> settle(f, r));
         } catch (Throwable e) {
             f.completeExceptionally(e);
         }

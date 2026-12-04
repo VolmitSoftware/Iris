@@ -18,7 +18,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.data.Cuboid;
@@ -153,7 +153,7 @@ public class TreeSVCSaplingTest {
         private void grow(StructureGrowEvent event) {
             try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
                  MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class);
-                 MockedStatic<J> _ = mockStatic(J.class)) {
+                 MockedStatic<Scheduler> _ = mockStatic(Scheduler.class)) {
                 toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
                 toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
                 service.on(event);

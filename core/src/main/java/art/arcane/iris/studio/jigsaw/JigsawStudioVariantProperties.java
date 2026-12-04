@@ -6,7 +6,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.CommandGraphMutationRes
 import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.entity.Player;
 
 import java.util.HashSet;
@@ -40,8 +40,8 @@ final class JigsawStudioVariantProperties {
         if (player == null || pieceKey == null || themes == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> updateVariantThemes(
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> updateVariantThemes(
                     player, workcellId, pieceKey, themes));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
@@ -108,8 +108,8 @@ final class JigsawStudioVariantProperties {
         if (player == null || pieceKey == null || rules == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> updateVariantRules(
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> updateVariantRules(
                     player, workcellId, pieceKey, rules));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
@@ -157,8 +157,8 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> toggleVariantRotatable(player, workcellId));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> toggleVariantRotatable(player, workcellId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio != null && !authorizeOwner(player, studio)) {
@@ -209,8 +209,8 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> expandVariantToCell(player, workcellId));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> expandVariantToCell(player, workcellId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio != null && !authorizeOwner(player, studio)) {
@@ -239,8 +239,8 @@ final class JigsawStudioVariantProperties {
                 || pieceKey == null || pieceKey.isBlank() || dimensions == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> resizeVariant(player, workcellId, pieceKey, dimensions));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> resizeVariant(player, workcellId, pieceKey, dimensions));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !authorizeOwner(player, studio)) {
@@ -335,8 +335,8 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || pieceKey == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> updateVariantDisplayName(
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> updateVariantDisplayName(
                     player, workcellId, pieceKey, displayName));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
@@ -400,8 +400,8 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || pieceKey == null || poolKey == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> adjustVariantWeight(
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> adjustVariantWeight(
                     player, workcellId, pieceKey, poolKey, entryIndex, delta));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
@@ -468,8 +468,8 @@ final class JigsawStudioVariantProperties {
                 || pieceKey == null || poolKey == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> adjustVariantChance(
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> adjustVariantChance(
                     player,
                     workcellId,
                     pieceKey,

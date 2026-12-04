@@ -6,7 +6,7 @@ import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.bukkit.generator.ChunkGenerator;
 import org.junit.Test;
@@ -54,8 +54,8 @@ public class MedievalPregenMethodTest {
         IrisSettings previous = IrisSettings.settings;
         IrisSettings.settings = new IrisSettings();
         ExecutorService announcers = Executors.newFixedThreadPool(CONCURRENT_PREPARES);
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(J::isFolia).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(Scheduler::isFolia).thenReturn(true);
             MedievalPregenMethod method = new MedievalPregenMethod(world);
             method.onRegionBounds(-1, -1, 3, 1);
             method.onRegionsAhead(early);

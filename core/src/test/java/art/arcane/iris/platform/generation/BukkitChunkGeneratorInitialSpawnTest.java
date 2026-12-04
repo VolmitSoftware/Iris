@@ -1,6 +1,6 @@
 package art.arcane.iris.platform.generation;
 
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -47,8 +47,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(world.getSpawnLocation()).thenReturn(new Location(world, 0.5D, 64D, 0.5D));
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(70);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.runRegionFuture(
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.runRegionFuture(
                             any(World.class),
                             anyInt(),
                             anyInt(),
@@ -86,9 +86,9 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(70);
 
         try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class);
-             MockedStatic<J> scheduling = mockStatic(J.class)) {
+             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-            scheduling.when(() -> J.runRegionFuture(
+            scheduling.when(() -> Scheduler.runRegionFuture(
                             any(World.class),
                             anyInt(),
                             anyInt(),
@@ -129,9 +129,9 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(52);
 
         try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class);
-             MockedStatic<J> scheduling = mockStatic(J.class)) {
+             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-            scheduling.when(() -> J.runRegionFuture(any(World.class), anyInt(), anyInt(), any(Runnable.class)))
+            scheduling.when(() -> Scheduler.runRegionFuture(any(World.class), anyInt(), anyInt(), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         regionTask.set(invocation.getArgument(3, Runnable.class));
                         return CompletableFuture.completedFuture(null);
@@ -171,7 +171,7 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(runtime.requestChunkAsync(world, -1, -1, true, true)).thenThrow(failure);
 
         try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class);
-             MockedStatic<J> scheduling = mockStatic(J.class)) {
+             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             control.when(WorldRuntimeControlService::get).thenReturn(runtime);
             invokeUpdateSpawnLocation(generator, world);
             verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
@@ -279,8 +279,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         IllegalStateException failure = new IllegalStateException("region rejected");
         when(world.getChunkAtAsync(0, 0, true)).thenReturn(CompletableFuture.completedFuture(chunk));
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.runRegionFuture(
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.runRegionFuture(
                             any(World.class),
                             anyInt(),
                             anyInt(),
@@ -303,8 +303,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(world.getChunkAtAsync(0, 0, true)).thenReturn(CompletableFuture.completedFuture(chunk));
         when(world.getSpawnLocation()).thenThrow(failure);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(() -> J.runRegionFuture(
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(() -> Scheduler.runRegionFuture(
                             any(World.class),
                             anyInt(),
                             anyInt(),

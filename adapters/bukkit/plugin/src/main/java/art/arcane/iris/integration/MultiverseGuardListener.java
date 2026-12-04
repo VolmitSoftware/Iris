@@ -24,7 +24,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -227,7 +227,7 @@ public final class MultiverseGuardListener implements Listener {
             // The load settles off the main thread, and handing the result to Multiverse fires a Bukkit
             // event, so the whole tail runs back on the main thread exactly as /iris load's does.
             loader.load(worldName).whenComplete((result, failure) ->
-                    J.s(() -> settleLoad(target.get(), worldName, result, failure)));
+                    Scheduler.s(() -> settleLoad(target.get(), worldName, result, failure)));
         } catch (RuntimeException | LinkageError failure) {
             refuse(sender, "Iris could not load " + worldName + ": " + describe(failure),
                     "Load it with /iris load " + worldName + ", or restart the server.");

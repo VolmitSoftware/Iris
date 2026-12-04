@@ -4,7 +4,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.localization.MessageArgs;
 import art.arcane.volmlib.util.localization.MessageKey;
 import org.bukkit.entity.Player;
@@ -35,8 +35,8 @@ public class WorldReplacementProgressTest {
         List<String> messages = new ArrayList<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
         AtomicReference<Runnable> heartbeat = new AtomicReference<>();
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(() -> J.ar(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
                 heartbeat.set(invocation.getArgument(0));
                 return 42;
             });
@@ -62,7 +62,7 @@ public class WorldReplacementProgressTest {
             heartbeat.get().run();
             progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_SAVE);
             assertEquals(3, messages.size());
-            scheduler.verify(() -> J.car(42), times(1));
+            scheduler.verify(() -> Scheduler.car(42), times(1));
         }
     }
 
@@ -72,16 +72,16 @@ public class WorldReplacementProgressTest {
         List<String> messages = new ArrayList<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
         IllegalStateException failure = new IllegalStateException("Scheduler stopped");
-        try (MockedStatic<J> scheduler = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            scheduler.when(() -> J.ar(any(Runnable.class), eq(200))).thenThrow(failure);
+            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenThrow(failure);
             try (WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld")) {
                 progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
             }
 
             assertEquals(2, messages.size());
             logging.verify(() -> IrisLogging.reportError(anyString(), eq(failure)));
-            scheduler.verify(() -> J.car(anyInt()), times(0));
+            scheduler.verify(() -> Scheduler.car(anyInt()), times(0));
         }
     }
 
@@ -90,14 +90,14 @@ public class WorldReplacementProgressTest {
         VolmitSender sender = mock(VolmitSender.class);
         List<String> messages = new ArrayList<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(() -> J.ar(any(Runnable.class), eq(200))).thenReturn(-1);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenReturn(-1);
             try (WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld")) {
                 progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
             }
 
             assertEquals(2, messages.size());
-            scheduler.verify(() -> J.car(anyInt()), times(0));
+            scheduler.verify(() -> Scheduler.car(anyInt()), times(0));
         }
     }
 
@@ -114,18 +114,18 @@ public class WorldReplacementProgressTest {
         List<UUID> audiences = new ArrayList<>();
         AtomicReference<Runnable> heartbeat = new AtomicReference<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
-        try (MockedStatic<J> scheduler = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
              MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
             language.when(() -> IrisLanguage.text(any(UUID.class), any(MessageKey.class), any(MessageArgs.class)))
                     .thenAnswer(invocation -> {
                         audiences.add(invocation.getArgument(0));
                         return "Replacement progress";
                     });
-            scheduler.when(() -> J.ar(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
                 heartbeat.set(invocation.getArgument(0));
                 return 42;
             });
-            scheduler.when(() -> J.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
                 deliveries.add(invocation.getArgument(1));
                 return true;
             });

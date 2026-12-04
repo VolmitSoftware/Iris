@@ -2,7 +2,7 @@ package art.arcane.iris.platform.generation;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator.GenerationStageGate;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -24,7 +24,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
     @Test
     public void manualHotloadCompletesAfterExclusiveEngineRefresh() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<J> scheduling = fixture.captureScheduling()) {
+        try (MockedStatic<Scheduler> scheduling = fixture.captureScheduling()) {
             CompletableFuture<Void> result = fixture.generator.hotloadAsync();
 
             assertFalse(result.isDone());
@@ -52,7 +52,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
     @Test
     public void queuedHotloadFailsWhenStudioClosesBeforeExecution() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<J> scheduling = fixture.captureScheduling()) {
+        try (MockedStatic<Scheduler> scheduling = fixture.captureScheduling()) {
             CompletableFuture<Void> result = fixture.generator.hotloadAsync();
             setField(fixture.generator, "closing", true);
             fixture.queued.get().run();
@@ -66,7 +66,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
     public void failedHotloadReleasesControlForTheNextRequest() throws Exception {
         Fixture fixture = new Fixture();
         doThrow(new IllegalStateException("Invalid pack")).doNothing().when(fixture.engine).hotload();
-        try (MockedStatic<J> scheduling = fixture.captureScheduling()) {
+        try (MockedStatic<Scheduler> scheduling = fixture.captureScheduling()) {
             CompletableFuture<Void> failed = fixture.generator.hotloadAsync();
             fixture.queued.get().run();
             assertTrue(failed.isCompletedExceptionally());
@@ -94,9 +94,9 @@ public class BukkitChunkGeneratorManualHotloadTest {
             setField(generator, "loadLock", new GenerationStageGate(1, () -> false));
         }
 
-        private MockedStatic<J> captureScheduling() {
-            MockedStatic<J> scheduling = mockStatic(J.class);
-            scheduling.when(() -> J.a(any(Runnable.class))).thenAnswer(invocation -> {
+        private MockedStatic<Scheduler> captureScheduling() {
+            MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
+            scheduling.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
                 queued.set(invocation.getArgument(0));
                 return null;
             });

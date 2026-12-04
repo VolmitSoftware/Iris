@@ -11,7 +11,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioToolbelt.DeferredDuplication;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
@@ -49,8 +49,8 @@ final class JigsawStudioVariantEditor {
         if (player == null || workcellId == null || targetPieceKey == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> switchVariant(
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> switchVariant(
                     player, workcellId, targetPieceKey, discardDirty));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
@@ -183,8 +183,8 @@ final class JigsawStudioVariantEditor {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> createVariant(player, workcellId, duplicateActive));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> createVariant(player, workcellId, duplicateActive));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null) {
@@ -279,8 +279,8 @@ final class JigsawStudioVariantEditor {
         if (player == null || themeKey == null || themeKey.isBlank()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> duplicateActiveFamily(player, themeKey));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> duplicateActiveFamily(player, themeKey));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !authorizeOwner(player, studio)) {
@@ -355,8 +355,8 @@ final class JigsawStudioVariantEditor {
                 || pieceKey == null || pieceKey.isBlank()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> deleteVariant(player, workcellId, pieceKey));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> deleteVariant(player, workcellId, pieceKey));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !authorizeOwner(player, studio)) {
@@ -410,8 +410,8 @@ final class JigsawStudioVariantEditor {
         if (player == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> deleteProject(player));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> deleteProject(player));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !authorizeOwner(player, studio)) {
@@ -432,7 +432,7 @@ final class JigsawStudioVariantEditor {
         }
         Path packRoot = request.source().getDataFolder().toPath();
         message(player, "Inspecting owned resources and reverse references before project deletion...");
-        J.a(() -> inspectProjectDeletion(player, studio, request, packRoot));
+        Scheduler.a(() -> inspectProjectDeletion(player, studio, request, packRoot));
         return true;
     }
 
@@ -459,7 +459,7 @@ final class JigsawStudioVariantEditor {
                     + plan.blockers().getFirst().location() + ".");
             return;
         }
-        boolean scheduled = J.runEntity(
+        boolean scheduled = Scheduler.runEntity(
                 player,
                 () -> closeAndDeleteProject(player, studio, request, plan),
                 0,
@@ -493,7 +493,7 @@ final class JigsawStudioVariantEditor {
                         + failureMessage(failure));
                 return;
             }
-            J.a(() -> applyProjectDeletion(player, request, plan));
+            Scheduler.a(() -> applyProjectDeletion(player, request, plan));
         });
     }
 
@@ -536,8 +536,8 @@ final class JigsawStudioVariantEditor {
         if (player == null || workcellId == null || pieceKey == null || poolKey == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> unlinkVariantMembership(
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> unlinkVariantMembership(
                     player, workcellId, pieceKey, poolKey, entryIndex));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());

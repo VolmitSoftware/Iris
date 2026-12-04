@@ -30,7 +30,7 @@ import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.Looper;
 import art.arcane.iris.spi.CleanupFailures;
 import lombok.AccessLevel;
@@ -148,7 +148,7 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         }
 
         if (!getEngine().getWorld().hasPlatformWorld() && clw.flip()) {
-            J.runGlobal(() -> runManagerTask(
+            Scheduler.runGlobal(() -> runManagerTask(
                     "bukkit_world_manager_bind",
                     () -> BukkitWorldBinding.tryBind(getEngine().getWorld())));
         }

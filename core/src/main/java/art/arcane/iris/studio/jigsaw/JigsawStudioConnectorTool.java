@@ -29,7 +29,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioConnectorPlacement.ReseatResult
 import art.arcane.iris.studio.jigsaw.JigsawStudioConnectorPlacement.Target;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.ConnectorEditReservation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hud.HudPriority;
 import art.arcane.volmlib.util.hud.HudSegment;
@@ -91,8 +91,8 @@ final class JigsawStudioConnectorTool {
         if (player == null || payload == null) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> handleClick(player, payload, primary, clicked, face));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> handleClick(player, payload, primary, clicked, face));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !studio.generator().getRequest().requestId().equals(payload.requestId())) {
@@ -311,7 +311,7 @@ final class JigsawStudioConnectorTool {
             return;
         }
         UUID requestId = edit.click().requestId();
-        J.a(() -> {
+        Scheduler.a(() -> {
             EditCommit commit = null;
             Throwable failure = null;
             try {
@@ -322,7 +322,7 @@ final class JigsawStudioConnectorTool {
             EditCommit completed = commit;
             Throwable completedFailure = failure;
             boolean written = completed != null && completed.changed();
-            boolean scheduled = J.runEntity(
+            boolean scheduled = Scheduler.runEntity(
                     player,
                     () -> completeEdit(player, studio, edit, completed, completedFailure),
                     0,
@@ -527,7 +527,7 @@ final class JigsawStudioConnectorTool {
         for (Map.Entry<Long, Set<LocalPosition>> entry : positionsByChunk.entrySet()) {
             int chunkX = (int) (entry.getKey() >> 32);
             int chunkZ = (int) entry.getKey().longValue();
-            boolean scheduled = J.runRegion(studio.world(), chunkX, chunkZ, () -> {
+            boolean scheduled = Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
                 try {
                     if (!studio.world().isChunkLoaded(chunkX, chunkZ)) {
                         throw new IOException("workcell chunk " + chunkX + "," + chunkZ + " is not loaded");
@@ -561,7 +561,7 @@ final class JigsawStudioConnectorTool {
             Throwable cause
     ) {
         UUID requestId = studio.generator().getRequest().requestId();
-        boolean scheduled = J.runEntity(
+        boolean scheduled = Scheduler.runEntity(
                 player,
                 () -> finishEdit(player, studio, workcellId, commit, failure, cause),
                 0,
@@ -628,7 +628,7 @@ final class JigsawStudioConnectorTool {
         if (previous == null || attempt == 0) {
             actionBar(player, LegacyChatColor.GRAY + reason);
         }
-        boolean scheduled = J.runEntity(
+        boolean scheduled = Scheduler.runEntity(
                 player,
                 () -> resumePending(player, studio, pending),
                 AUTOSAVE_RETRY_TICKS,

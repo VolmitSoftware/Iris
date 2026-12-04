@@ -9,7 +9,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.testsupport.FakeHydrology;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
@@ -105,8 +105,8 @@ public class MedievalPregenFlushOwnershipTest {
         List<long[]> ahead = List.of(new long[]{0L, 0L}, new long[]{1L, 0L});
 
         method.onRegionsAhead(ahead);
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            scheduling.when(J::isFolia).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            scheduling.when(Scheduler::isFolia).thenReturn(true);
             method.close();
         }
         method.onRegionsAhead(ahead);
@@ -150,10 +150,10 @@ public class MedievalPregenFlushOwnershipTest {
         }).when(binding).flushChunkIO(world);
         try {
             Future<?> closed = closing.submit(() -> {
-                try (MockedStatic<J> scheduling = mockStatic(J.class);
+                try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
                      MockedStatic<INMS> nativeAccess = mockStatic(INMS.class)) {
                     nativeAccess.when(INMS::get).thenReturn(binding);
-                    scheduling.when(() -> J.sfut(any(Runnable.class))).thenAnswer(invocation -> {
+                    scheduling.when(() -> Scheduler.sfut(any(Runnable.class))).thenAnswer(invocation -> {
                         ownerAction.set(invocation.getArgument(0));
                         scheduled.countDown();
                         return unloaded;

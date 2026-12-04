@@ -12,7 +12,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.history.GenerationSemanticQueries;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.annotations.Director;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -266,7 +266,7 @@ public class CommandFindHydrologyTest {
         private final AtomicReference<Runnable> search = new AtomicReference<>();
         private final CompletableFuture<Chunk> chunk = new CompletableFuture<>();
         private final CompletableFuture<Boolean> teleport = new CompletableFuture<>();
-        private final MockedStatic<J> scheduler = mockStatic(J.class);
+        private final MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
         private final MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
         private final MockedStatic<GenerationSemanticQueries> queries = mockStatic(GenerationSemanticQueries.class, CALLS_REAL_METHODS);
         private final MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class, invocation -> "teleported");
@@ -284,15 +284,15 @@ public class CommandFindHydrologyTest {
             when(player.isOnline()).thenReturn(true);
             when(world.getMinHeight()).thenReturn(-64);
             when(world.getMaxHeight()).thenReturn(320);
-            scheduler.when(() -> J.a(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
                 search.set(invocation.getArgument(0));
                 return null;
             });
-            scheduler.when(() -> J.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.<Runnable>getArgument(1).run();
                 return true;
             });
-            scheduler.when(() -> J.runRegion(any(World.class), anyInt(), anyInt(), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.runRegion(any(World.class), anyInt(), anyInt(), any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.<Runnable>getArgument(3).run();
                 return true;
             });

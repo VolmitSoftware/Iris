@@ -24,7 +24,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.spi.TaskBoundary;
@@ -90,7 +90,7 @@ public final class ChunkClearer {
             int chunkZ = target[1];
 
             inFlight.acquire();
-            boolean scheduled = J.runRegion(world, chunkX, chunkZ, () -> {
+            boolean scheduled = Scheduler.runRegion(world, chunkX, chunkZ, () -> {
                 boolean ok = false;
                 try {
                     clearChunk(chunkX, chunkZ, mantle);

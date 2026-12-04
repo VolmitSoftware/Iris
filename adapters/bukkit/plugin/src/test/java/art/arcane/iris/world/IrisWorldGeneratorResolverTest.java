@@ -10,7 +10,7 @@ import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -124,8 +124,8 @@ public class IrisWorldGeneratorResolverTest {
             }
             return null;
         }).when(resolver).refreshExternalContent();
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(() -> J.a(any(Runnable.class))).thenAnswer(invocation -> {
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
                 tasks.add(invocation.getArgument(0, Runnable.class));
                 return null;
             });

@@ -22,7 +22,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
@@ -78,7 +78,7 @@ public final class StudioOpenCoordinator {
 
     public CompletableFuture<StudioOpenResult> open(StudioOpenRequest request) {
         CompletableFuture<StudioOpenResult> future = new CompletableFuture<>();
-        J.aBukkit(() -> executeOpen(request, future));
+        Scheduler.aBukkit(() -> executeOpen(request, future));
         return future;
     }
 
@@ -170,7 +170,7 @@ public final class StudioOpenCoordinator {
             updateStage(request, "apply_world_rules", 0.72D);
             final World rulesWorld = world;
             CompletableFuture<Boolean> rulesApplied =
-                    J.sfut(() -> WorldRuntimeControlService.get().applyStudioWorldRules(rulesWorld));
+                    Scheduler.sfut(() -> WorldRuntimeControlService.get().applyStudioWorldRules(rulesWorld));
             if (rulesApplied != null) {
                 rulesApplied.get();
             }
@@ -332,12 +332,12 @@ public final class StudioOpenCoordinator {
         if (finalizer == null) {
             return;
         }
-        if (J.isPrimaryThread()) {
+        if (Scheduler.isPrimaryThread()) {
             finalizer.accept(world);
             return;
         }
 
-        CompletableFuture<Void> completion = J.sfut(() -> finalizer.accept(world));
+        CompletableFuture<Void> completion = Scheduler.sfut(() -> finalizer.accept(world));
         completion.get();
     }
 
@@ -358,7 +358,7 @@ public final class StudioOpenCoordinator {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio runtime provider cannot finish its entry bootstrap."));
         }
-        CompletableFuture<CompletableFuture<Void>> scheduledActivation = J.sfut(() -> {
+        CompletableFuture<CompletableFuture<Void>> scheduledActivation = Scheduler.sfut(() -> {
             try {
                 return Objects.requireNonNull(INMS.get().completeStudioStructureBootstrap(world),
                         "Studio native structure activation completion");
@@ -369,14 +369,14 @@ public final class StudioOpenCoordinator {
         });
         return scheduledActivation
                 .thenCompose(nativeActivation -> nativeActivation)
-                .thenCompose(ignored -> J.sfut(bukkitGenerator::endStudioEntryBootstrap));
+                .thenCompose(ignored -> Scheduler.sfut(bukkitGenerator::endStudioEntryBootstrap));
     }
 
     private void abandonStudioEntryBootstrap(World world, Throwable failure) {
         if (world == null) {
             return;
         }
-        if (J.isPrimaryThread()) {
+        if (Scheduler.isPrimaryThread()) {
             try {
                 INMS.get().abandonStudioStructureBootstrap(world);
             } catch (Throwable abandonmentFailure) {
@@ -384,7 +384,7 @@ public final class StudioOpenCoordinator {
             }
             return;
         }
-        CompletableFuture<Void> abandonment = J.sfut(
+        CompletableFuture<Void> abandonment = Scheduler.sfut(
                 () -> INMS.get().abandonStudioStructureBootstrap(world));
         try {
             abandonment.get();
@@ -557,7 +557,7 @@ public final class StudioOpenCoordinator {
 
         ArrayList<CompletableFuture<Void>> evacuations = new ArrayList<>(loadedWorlds.size());
         for (World loadedWorld : loadedWorlds) {
-            CompletableFuture<Void> evacuation = J.sfut(() -> IrisToolbelt.evacuateAsync(loadedWorld))
+            CompletableFuture<Void> evacuation = Scheduler.sfut(() -> IrisToolbelt.evacuateAsync(loadedWorld))
                     .thenCompose(evacuationFuture -> evacuationFuture)
                     .thenCompose(evacuated -> Boolean.TRUE.equals(evacuated)
                             ? CompletableFuture.completedFuture(null)
@@ -572,7 +572,7 @@ public final class StudioOpenCoordinator {
         List<World> loadedWorlds = loadedWorldFamily(worldName, primaryWorld);
         ArrayList<CompletableFuture<Boolean>> unloads = new ArrayList<>(loadedWorlds.size());
         for (World loadedWorld : loadedWorlds) {
-            CompletableFuture<Boolean> unload = J.sfut(() ->
+            CompletableFuture<Boolean> unload = Scheduler.sfut(() ->
                             IrisServices.get(MultiverseCoreLink.class)
                                     .removeIfPresent(loadedWorld))
                     .thenCompose(ignored -> WorldLifecycleService.get().unloadSettledAsync(loadedWorld, false));

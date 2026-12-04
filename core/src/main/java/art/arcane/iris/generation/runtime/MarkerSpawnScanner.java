@@ -27,7 +27,7 @@ import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.matter.MatterMarker;
@@ -64,7 +64,7 @@ final class MarkerSpawnScanner {
             return;
         }
 
-        J.a(manager.managedTask("bukkit_world_manager_marker_scan", () -> {
+        Scheduler.a(manager.managedTask("bukkit_world_manager_marker_scan", () -> {
             try {
                 if (initialOnly && manager.getMantle().hasFlag(chunkX, chunkZ, MantleFlag.INITIAL_SPAWNED_MARKER)) {
                     manager.chunkMaintenance.recordInitialSpawnCompletion(chunkX, chunkZ);
@@ -72,7 +72,7 @@ final class MarkerSpawnScanner {
                     return;
                 }
                 Map<IrisPosition, MarkerSpawnData> markerData = collectMarkerSpawnData(chunkX, chunkZ);
-                boolean accepted = J.runRegion(world, chunkX, chunkZ,
+                boolean accepted = Scheduler.runRegion(world, chunkX, chunkZ,
                         manager.managedTask("bukkit_world_manager_marker_scan_region", () -> {
                             try {
                                 if (!world.isChunkLoaded(chunkX, chunkZ) || !Chunks.isSafe(world, chunkX, chunkZ)) {
@@ -175,7 +175,7 @@ final class MarkerSpawnScanner {
     }
 
     private void removeMarkerAsync(IrisPosition marker) {
-        J.a(manager.managedTask("bukkit_world_manager_remove_marker", () -> {
+        Scheduler.a(manager.managedTask("bukkit_world_manager_remove_marker", () -> {
             try {
                 manager.getMantle().remove(marker.getX(), marker.getY(), marker.getZ(), MatterMarker.class);
             } catch (Exception e) {

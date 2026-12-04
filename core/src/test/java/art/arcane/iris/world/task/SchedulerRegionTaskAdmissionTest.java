@@ -23,7 +23,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 
-public class JRegionTaskAdmissionTest {
+public class SchedulerRegionTaskAdmissionTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
@@ -42,8 +42,8 @@ public class JRegionTaskAdmissionTest {
         World world = mock(World.class);
         AtomicBoolean ran = new AtomicBoolean();
 
-        assertFalse(J.runRegion(world, 0, 0, () -> ran.set(true)));
-        assertFalse(J.runRegion(world, 0, 0, () -> ran.set(true), 1));
+        assertFalse(Scheduler.runRegion(world, 0, 0, () -> ran.set(true)));
+        assertFalse(Scheduler.runRegion(world, 0, 0, () -> ran.set(true), 1));
         assertFalse(ran.get());
     }
 
@@ -62,9 +62,9 @@ public class JRegionTaskAdmissionTest {
             bukkit.when(BukkitPlatform::hasPlugin).thenReturn(true);
             bukkit.when(BukkitPlatform::plugin).thenReturn(plugin);
 
-            assertFalse(J.runRegion(world, 0, 0, () -> ran.set(true)));
-            assertFalse(J.runRegion(world, 0, 0, () -> ran.set(true), 1));
-            CompletableFuture<Void> future = J.runRegionFuture(world, 0, 0, () -> ran.set(true));
+            assertFalse(Scheduler.runRegion(world, 0, 0, () -> ran.set(true)));
+            assertFalse(Scheduler.runRegion(world, 0, 0, () -> ran.set(true), 1));
+            CompletableFuture<Void> future = Scheduler.runRegionFuture(world, 0, 0, () -> ran.set(true));
 
             assertTrue(future.isCompletedExceptionally());
             assertFalse(ran.get());
@@ -76,21 +76,21 @@ public class JRegionTaskAdmissionTest {
         World world = mock(World.class);
         AtomicBoolean ran = new AtomicBoolean();
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class, CALLS_REAL_METHODS)) {
-            scheduling.when(J::isFolia).thenReturn(true);
-            scheduling.when(() -> J.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class, CALLS_REAL_METHODS)) {
+            scheduling.when(Scheduler::isFolia).thenReturn(true);
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
 
-            assertTrue(J.runRegion(world, 0, 0, () -> ran.set(true)));
+            assertTrue(Scheduler.runRegion(world, 0, 0, () -> ran.set(true)));
             assertTrue(ran.get());
             ran.set(false);
-            assertTrue(J.runRegion(world, 0, 0, () -> ran.set(true), 0));
+            assertTrue(Scheduler.runRegion(world, 0, 0, () -> ran.set(true), 0));
             assertTrue(ran.get());
             ran.set(false);
-            CompletableFuture<Void> future = J.runRegionFuture(world, 0, 0, () -> ran.set(true));
+            CompletableFuture<Void> future = Scheduler.runRegionFuture(world, 0, 0, () -> ran.set(true));
             assertFalse(future.isCompletedExceptionally());
             assertTrue(ran.get());
             ran.set(false);
-            assertFalse(J.runRegion(world, 0, 0, () -> ran.set(true), 1));
+            assertFalse(Scheduler.runRegion(world, 0, 0, () -> ran.set(true), 1));
             assertFalse(ran.get());
         }
     }

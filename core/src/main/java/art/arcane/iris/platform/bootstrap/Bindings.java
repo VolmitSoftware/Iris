@@ -4,7 +4,7 @@ import art.arcane.iris.BuildConstants;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.DrilldownPie;
 import org.bstats.charts.SingleLineChart;
@@ -23,7 +23,7 @@ public class Bindings {
         if (BSTATS_PLUGIN_ID <= 0) {
             return;
         }
-        J.s(() -> {
+        Scheduler.s(() -> {
             Metrics metrics = new Metrics(plugin, BSTATS_PLUGIN_ID);
             metrics.addCustomChart(new SingleLineChart("custom_dimensions", () -> Bukkit.getWorlds()
                     .stream()

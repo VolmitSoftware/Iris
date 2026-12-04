@@ -1,7 +1,7 @@
 package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import org.bukkit.Material;
@@ -206,7 +206,7 @@ final class JigsawStudioMainMenu {
                 window.getViewer(),
                 state.requestId(),
                 workcell.stableId()));
-        element.onRightClick(clicked -> J.runEntity(
+        element.onRightClick(clicked -> Scheduler.runEntity(
                 window.getViewer(),
                 () -> controller.openWorkcellSettings(
                         window.getViewer(),
@@ -263,7 +263,7 @@ final class JigsawStudioMainMenu {
                     state.requestId(),
                     workcell.stableId(),
                     variant.pieceKey()));
-            element.onRightClick(clicked -> J.runEntity(
+            element.onRightClick(clicked -> Scheduler.runEntity(
                     window.getViewer(),
                     () -> controller.openDetails(
                             window.getViewer(),

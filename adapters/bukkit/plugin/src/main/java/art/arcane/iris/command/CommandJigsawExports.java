@@ -9,7 +9,7 @@ import art.arcane.iris.structure.export.VanillaJigsawExportRequest;
 import art.arcane.iris.structure.export.VanillaJigsawExportResult;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.entity.Player;
 
 import java.nio.file.Path;
@@ -71,7 +71,7 @@ final class CommandJigsawExports {
         VanillaJigsawExportResult completedResult = result;
         Throwable completedFailure = failure;
         Runnable response = () -> reportExport(operation, completedResult, completedFailure);
-        J.runEntity(operation.player(), response);
+        Scheduler.runEntity(operation.player(), response);
     }
 
     private static void reportExport(

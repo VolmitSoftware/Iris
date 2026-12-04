@@ -1048,10 +1048,10 @@ ExcessiveParameterList	art.arcane.iris.world.runtime.WorldRuntimeControlService	
 AvoidCatchingThrowable	art.arcane.iris.world.safeguard.IrisSafeguard	IrisSafeguard#execute	1
 EmptyCatchBlock	art.arcane.iris.world.storage.DeferredDurability	DeferredDurability#forceFile	1
 CyclomaticComplexity	art.arcane.iris.world.storage.matter.PreObjectMatter	PreObjectMatter#validateFlags(int)	17
-AvoidCatchingThrowable	art.arcane.iris.world.task.J	J#afut	1
-AvoidCatchingThrowable	art.arcane.iris.world.task.J	J#settle	1
-AvoidCatchingThrowable	art.arcane.iris.world.task.J	J#settleSupplied	1
-AvoidCatchingThrowable	art.arcane.iris.world.task.J	J#sfut	3
+AvoidCatchingThrowable	art.arcane.iris.world.task.Scheduler	Scheduler#afut	1
+AvoidCatchingThrowable	art.arcane.iris.world.task.Scheduler	Scheduler#settle	1
+AvoidCatchingThrowable	art.arcane.iris.world.task.Scheduler	Scheduler#settleSupplied	1
+AvoidCatchingThrowable	art.arcane.iris.world.task.Scheduler	Scheduler#sfut	3
 ExcessiveParameterList	art.arcane.iris.world.task.jobs.DownloadJob	DownloadJob#onUpdate	1
 AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellerPresentation	TreeFellerPresentation#deliverBatch	2
 AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellerSVC	TreeFellerSVC#finalizeBreak	1

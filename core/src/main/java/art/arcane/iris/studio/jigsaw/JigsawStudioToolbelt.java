@@ -5,7 +5,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -42,7 +42,7 @@ final class JigsawStudioToolbelt {
     }
 
     Optional<JigsawStudioMenuState> menuState(Player player) {
-        if (player == null || !J.isOwnedByCurrentRegion(player)) {
+        if (player == null || !Scheduler.isOwnedByCurrentRegion(player)) {
             return Optional.empty();
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
@@ -127,8 +127,8 @@ final class JigsawStudioToolbelt {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> selectWorkcell(player, workcellId));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> selectWorkcell(player, workcellId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null) {
@@ -148,7 +148,7 @@ final class JigsawStudioToolbelt {
     }
 
     boolean openControlMenu(Player player) {
-        if (player != null && J.isOwnedByCurrentRegion(player)) {
+        if (player != null && Scheduler.isOwnedByCurrentRegion(player)) {
             service.tileWatcher.finalizeJigsawTileWatchesForPlayer(player.getUniqueId());
             ActiveStudio studio = service.studios.get(player.getWorld().getUID());
             if (studio != null
@@ -175,8 +175,8 @@ final class JigsawStudioToolbelt {
             ItemStack tool,
             boolean resetLabel
     ) {
-        if (!J.isOwnedByCurrentRegion(player)) {
-            return J.runEntity(player, () -> useTool(player, payload, tool, resetLabel));
+        if (!Scheduler.isOwnedByCurrentRegion(player)) {
+            return Scheduler.runEntity(player, () -> useTool(player, payload, tool, resetLabel));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null
@@ -494,7 +494,7 @@ final class JigsawStudioToolbelt {
             return;
         }
         try {
-            J.s(() -> {
+            Scheduler.s(() -> {
                 deferred.scheduled().set(false);
                 if (deferredDuplications.get(deferred.requestId()) != deferred) {
                     return;
@@ -504,7 +504,7 @@ final class JigsawStudioToolbelt {
                     deferredDuplications.remove(deferred.requestId(), deferred);
                     return;
                 }
-                boolean scheduled = J.runEntity(
+                boolean scheduled = Scheduler.runEntity(
                         player,
                         () -> resumeDeferredDuplication(player, deferred),
                         0,

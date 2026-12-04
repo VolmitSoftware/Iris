@@ -11,7 +11,7 @@ import art.arcane.iris.structure.graph.StructureGraphResolver;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.io.IOException;
@@ -84,7 +84,7 @@ final class JigsawStudioEvaluator {
                 "Compiling the committed graph and assembling seed 1337",
                 previousBounds));
         service.playerContext.refreshAllWorkcellContexts(studio);
-        J.a(() -> evaluateGraph(studio, requestId, generation));
+        Scheduler.a(() -> evaluateGraph(studio, requestId, generation));
     }
 
     private void evaluateGraph(ActiveStudio studio, UUID requestId, long generation) {

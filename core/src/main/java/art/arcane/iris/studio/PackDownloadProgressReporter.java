@@ -8,7 +8,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.boss.BarColor;
@@ -89,10 +89,10 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             return;
         }
         hudActive = true;
-        int scheduledTaskId = J.ar(this::pulseHud, HUD_PULSE_TICKS);
+        int scheduledTaskId = Scheduler.ar(this::pulseHud, HUD_PULSE_TICKS);
         pulseTaskId = scheduledTaskId;
         if (finished || hudDisabled) {
-            J.car(scheduledTaskId);
+            Scheduler.car(scheduledTaskId);
             pulseTaskId = -1;
         }
     }
@@ -239,7 +239,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             lastActionMillis = now;
             snapshot = hudSnapshot(now);
         }
-        boolean scheduled = J.runEntity(player, () -> renderHudPulse(snapshot));
+        boolean scheduled = Scheduler.runEntity(player, () -> renderHudPulse(snapshot));
         if (!scheduled) {
             disableHud(null);
         }
@@ -294,7 +294,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             sender.sendMessage(message);
             return;
         }
-        J.runEntity(player, () -> sender.sendMessage(message));
+        Scheduler.runEntity(player, () -> sender.sendMessage(message));
     }
 
     private synchronized void deliverTerminalHud(String message, BarColor color, double progress) {
@@ -326,12 +326,12 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
                 }
                 sender.sendAction(message);
             } finally {
-                if (!J.runEntity(player, cleanup, HUD_TERMINAL_TICKS, retiredCleanup)) {
+                if (!Scheduler.runEntity(player, cleanup, HUD_TERMINAL_TICKS, retiredCleanup)) {
                     retiredCleanup.run();
                 }
             }
         };
-        boolean scheduled = J.runEntity(player, display, delayTicks, retiredCleanup);
+        boolean scheduled = Scheduler.runEntity(player, display, delayTicks, retiredCleanup);
         if (!scheduled) {
             hudDisabled = true;
             retiredCleanup.run();
@@ -356,7 +356,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             AtomicBoolean cleaned = new AtomicBoolean();
             Runnable cleanup = () -> releaseHudLane(cleaned);
             Runnable retiredCleanup = () -> retireHudLane(cleaned);
-            if (!J.runEntity(player, cleanup, 0, retiredCleanup)) {
+            if (!Scheduler.runEntity(player, cleanup, 0, retiredCleanup)) {
                 retiredCleanup.run();
             }
         }
@@ -380,7 +380,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         int activeTaskId = pulseTaskId;
         pulseTaskId = -1;
         if (activeTaskId >= 0) {
-            J.car(activeTaskId);
+            Scheduler.car(activeTaskId);
         }
     }
 

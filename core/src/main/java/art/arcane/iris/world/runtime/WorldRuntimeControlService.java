@@ -12,7 +12,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -307,7 +307,7 @@ public final class WorldRuntimeControlService {
         int chunkX = destination.getBlockX() >> 4;
         int chunkZ = destination.getBlockZ() >> 4;
         CompletableFuture<Location> future = new CompletableFuture<>();
-        boolean scheduled = J.runRegion(world, chunkX, chunkZ, () -> {
+        boolean scheduled = Scheduler.runRegion(world, chunkX, chunkZ, () -> {
             try {
                 if (!future.isDone()) {
                     future.complete(findTopSafeLocationWithTicket(world, destination, chunkX, chunkZ));
@@ -387,7 +387,7 @@ public final class WorldRuntimeControlService {
             }
             modeRestore.restore();
         });
-        boolean scheduled = J.runEntity(player, () -> {
+        boolean scheduled = Scheduler.runEntity(player, () -> {
             try {
                 if (future.isDone()) {
                     return;
@@ -419,7 +419,7 @@ public final class WorldRuntimeControlService {
 
                     if (Boolean.TRUE.equals(success)) {
                         if (future.complete(true)) {
-                            J.runEntity(player, () -> IrisServices.get(BoardSVC.class).updatePlayer(player));
+                            Scheduler.runEntity(player, () -> IrisServices.get(BoardSVC.class).updatePlayer(player));
                         }
                         return;
                     }
@@ -787,7 +787,7 @@ public final class WorldRuntimeControlService {
                     IrisLogging.reportError("Failed to restore a player's game mode after an unsuccessful teleport.", failure);
                 }
             };
-            if (!J.runEntity(player, restoration)) {
+            if (!Scheduler.runEntity(player, restoration)) {
                 IrisLogging.reportError(
                         "Failed to restore a player's game mode after an unsuccessful teleport.",
                         new IllegalStateException("The player entity scheduler rejected the game-mode restoration."));

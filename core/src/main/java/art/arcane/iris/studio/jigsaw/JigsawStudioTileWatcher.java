@@ -3,7 +3,7 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -38,11 +38,11 @@ final class JigsawStudioTileWatcher {
         int worldY = block.getY();
         int worldZ = block.getZ();
         UUID playerId = player.getUniqueId();
-        if (J.isOwnedByCurrentRegion(world, worldX >> 4, worldZ >> 4)) {
+        if (Scheduler.isOwnedByCurrentRegion(world, worldX >> 4, worldZ >> 4)) {
             initializeJigsawTileWatch(playerId, world, worldX, worldY, worldZ);
             return;
         }
-        boolean scheduled = J.runRegion(
+        boolean scheduled = Scheduler.runRegion(
                 world,
                 worldX >> 4,
                 worldZ >> 4,
@@ -104,7 +104,7 @@ final class JigsawStudioTileWatcher {
     }
 
     private void scheduleJigsawTileWatch(JigsawTileWatch watch) {
-        boolean scheduled = J.runRegion(
+        boolean scheduled = Scheduler.runRegion(
                 watch.studio().world(),
                 watch.key().worldX() >> 4,
                 watch.key().worldZ() >> 4,
@@ -236,11 +236,11 @@ final class JigsawStudioTileWatcher {
         World world = watch.studio().world();
         int chunkX = watch.key().worldX() >> 4;
         int chunkZ = watch.key().worldZ() >> 4;
-        if (J.isOwnedByCurrentRegion(world, chunkX, chunkZ)) {
+        if (Scheduler.isOwnedByCurrentRegion(world, chunkX, chunkZ)) {
             runJigsawTileWatch(watch, true);
             return;
         }
-        boolean scheduled = J.runRegion(
+        boolean scheduled = Scheduler.runRegion(
                 world,
                 chunkX,
                 chunkZ,
@@ -266,7 +266,7 @@ final class JigsawStudioTileWatcher {
             return;
         }
         try {
-            J.s(() -> {
+            Scheduler.s(() -> {
                 watch.reconciliationScheduled().set(false);
                 if (jigsawTileWatches.get(watch.key()) != watch) {
                     return;

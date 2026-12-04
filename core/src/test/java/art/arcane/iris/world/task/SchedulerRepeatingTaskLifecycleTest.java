@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-public class JRepeatingTaskLifecycleTest {
+public class SchedulerRepeatingTaskLifecycleTest {
     @After
     public void clearTrackedTasks() {
         trackedTasks().clear();
@@ -23,8 +23,8 @@ public class JRepeatingTaskLifecycleTest {
         tracked.put(-1, cancellations::incrementAndGet);
         tracked.put(-2, cancellations::incrementAndGet);
 
-        J.cancelPluginTasks();
-        J.cancelPluginTasks();
+        Scheduler.cancelPluginTasks();
+        Scheduler.cancelPluginTasks();
 
         assertEquals(2, cancellations.get());
         assertTrue(tracked.isEmpty());
@@ -33,7 +33,7 @@ public class JRepeatingTaskLifecycleTest {
     @SuppressWarnings("unchecked")
     private static Map<Integer, Runnable> trackedTasks() {
         try {
-            Field field = J.class.getDeclaredField("REPEATING_CANCELLERS");
+            Field field = Scheduler.class.getDeclaredField("REPEATING_CANCELLERS");
             field.setAccessible(true);
             return (Map<Integer, Runnable>) field.get(null);
         } catch (ReflectiveOperationException failure) {

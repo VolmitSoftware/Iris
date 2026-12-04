@@ -3,7 +3,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.generation.context.IrisContext;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -59,7 +59,7 @@ public class IrisEngineEntryHydrologyTest {
             return ChunkWaterRaster.EMPTY;
         }).when(hydrology).rasterAt(0, 0);
         AtomicReference<Callable<Void>> queued = new AtomicReference<>();
-        try (MockedStatic<J> scheduler = scheduler(queued)) {
+        try (MockedStatic<Scheduler> scheduler = scheduler(queued)) {
             engine.startEntryHydrology(0, 0);
             assertNotNull(queued.get());
             verifyNoInteractions(hydrology, lease);
@@ -87,7 +87,7 @@ public class IrisEngineEntryHydrologyTest {
             throw cause;
         }).when(hydrology).rasterAt(0, 0);
         AtomicReference<Callable<Void>> queued = new AtomicReference<>();
-        try (MockedStatic<J> scheduler = scheduler(queued);
+        try (MockedStatic<Scheduler> scheduler = scheduler(queued);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             engine.startEntryHydrology(0, 0);
             IllegalStateException failure = assertThrows(IllegalStateException.class, () -> queued.get().call());
@@ -109,8 +109,8 @@ public class IrisEngineEntryHydrologyTest {
         assertTrue(failure.getMessage().contains("admission closed"));
         tasks.openBackgroundTaskAdmission();
         RejectedExecutionException rejected = new RejectedExecutionException("scheduler closed");
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(() -> J.a(any(Callable.class))).thenThrow(rejected);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(() -> Scheduler.a(any(Callable.class))).thenThrow(rejected);
             assertSame(rejected, assertThrows(RejectedExecutionException.class,
                     () -> engine.startEntryHydrology(0, 0)));
         }
@@ -126,7 +126,7 @@ public class IrisEngineEntryHydrologyTest {
             GenerationSessionManager sessions = new GenerationSessionManager();
             when(engine.acquireGenerationLease(any())).thenAnswer(invocation -> sessions.acquire("entry"));
             AtomicReference<Callable<Void>> queued = new AtomicReference<>();
-            try (MockedStatic<J> scheduler = scheduler(queued);
+            try (MockedStatic<Scheduler> scheduler = scheduler(queued);
                  MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
                 engine.startEntryHydrology(0, 0);
                 assertEquals(0, sessions.activeLeases());
@@ -156,7 +156,7 @@ public class IrisEngineEntryHydrologyTest {
                 throw rejected;
             });
             AtomicReference<Callable<Void>> queued = new AtomicReference<>();
-            try (MockedStatic<J> scheduler = scheduler(queued);
+            try (MockedStatic<Scheduler> scheduler = scheduler(queued);
                  MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
                 engine.startEntryHydrology(0, 0);
                 if (transition) {
@@ -180,8 +180,8 @@ public class IrisEngineEntryHydrologyTest {
         GenerationSessionManager sessions = new GenerationSessionManager();
         when(engine.acquireGenerationLease(any())).thenAnswer(invocation -> sessions.acquire("entry"));
         AtomicReference<FutureTask<Void>> queued = new AtomicReference<>();
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
-            scheduler.when(() -> J.a(any(Callable.class))).thenAnswer(invocation -> {
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+            scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
                 FutureTask<Void> future = new FutureTask<>(invocation.<Callable<Void>>getArgument(0));
                 queued.set(future);
                 return future;
@@ -211,7 +211,7 @@ public class IrisEngineEntryHydrologyTest {
             return lease;
         });
         AtomicReference<Callable<Void>> queued = new AtomicReference<>();
-        try (MockedStatic<J> scheduler = scheduler(queued);
+        try (MockedStatic<Scheduler> scheduler = scheduler(queued);
              ExecutorService executor = Executors.newFixedThreadPool(2)) {
             engine.startEntryHydrology(0, 0);
             Future<Void> worker = executor.submit(queued.get());
@@ -251,9 +251,9 @@ public class IrisEngineEntryHydrologyTest {
     }
 
     @SuppressWarnings("unchecked")
-    private MockedStatic<J> scheduler(AtomicReference<Callable<Void>> queued) {
-        MockedStatic<J> scheduler = mockStatic(J.class);
-        scheduler.when(() -> J.a(any(Callable.class))).thenAnswer(invocation -> {
+    private MockedStatic<Scheduler> scheduler(AtomicReference<Callable<Void>> queued) {
+        MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
+        scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
             queued.set(invocation.getArgument(0));
             return new CompletableFuture<Void>();
         });

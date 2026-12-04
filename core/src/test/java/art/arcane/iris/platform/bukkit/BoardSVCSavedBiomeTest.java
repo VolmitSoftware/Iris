@@ -24,7 +24,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.board.Board;
 import art.arcane.volmlib.util.board.BoardSettings;
 import org.bukkit.Location;
@@ -294,7 +294,7 @@ public class BoardSVCSavedBiomeTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final MockedStatic<J> scheduling = mockStatic(J.class);
+        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
         private final MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
         private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
@@ -317,12 +317,12 @@ public class BoardSVCSavedBiomeTest {
             when(player.isOnline()).thenReturn(true);
             when(player.getWorld()).thenAnswer(invocation -> world);
             when(player.getLocation()).thenAnswer(invocation -> location);
-            scheduling.when(() -> J.isOwnedByCurrentRegion(player)).thenReturn(true);
-            scheduling.when(() -> J.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(player)).thenReturn(true);
+            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(1, Runnable.class).run();
                 return true;
             });
-            scheduling.when(() -> J.runEntity(same(player), any(Runnable.class), eq(20), any(Runnable.class)))
+            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class), eq(20), any(Runnable.class)))
                     .thenAnswer(invocation -> ticks.add(invocation.getArgument(1, Runnable.class)));
             PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
             when(generator.isStudio()).thenReturn(true);

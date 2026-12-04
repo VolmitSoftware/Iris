@@ -71,7 +71,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -255,7 +255,7 @@ public class StudioSVC implements IrisService {
             long worldSeed,
             boolean stageUpdate
     ) {
-        if (J.isPrimaryThread()) {
+        if (Scheduler.isPrimaryThread()) {
             sender.sendMessage(IrisLanguage.text(
                     BukkitRuntimeMessages.STUDIO_S_V_C_PACK_COPY_REQUIRES_ASYNC_THREAD
             ));
@@ -423,7 +423,7 @@ public class StudioSVC implements IrisService {
             File folder,
             boolean replaceExisting
     ) {
-        if (J.isPrimaryThread()) {
+        if (Scheduler.isPrimaryThread()) {
             sender.sendMessage(IrisLanguage.text(
                     BukkitRuntimeMessages.STUDIO_S_V_C_PACK_COPY_REQUIRES_ASYNC_THREAD
             ));
@@ -667,7 +667,7 @@ public class StudioSVC implements IrisService {
     }
 
     public IrisDimension installInto(VolmitSender sender, String type, File folder) {
-        if (J.isPrimaryThread()) {
+        if (Scheduler.isPrimaryThread()) {
             sender.sendMessage(ChatReport.Tone.ERROR.paint("Iris refused to download or copy a pack on the Bukkit primary thread."));
             return null;
         }
@@ -919,7 +919,7 @@ public class StudioSVC implements IrisService {
         long requestedAtNanos = System.nanoTime();
         Optional<CompletableFuture<Void>> blockPluginWait = waitForBlockPlugins(sender, dimm);
         if (blockPluginWait.isPresent()) {
-            blockPluginWait.get().thenRun(() -> J.s(() -> openAdmitted(sender, seed, dimm, openKind, onDone, requestedAtNanos)));
+            blockPluginWait.get().thenRun(() -> Scheduler.s(() -> openAdmitted(sender, seed, dimm, openKind, onDone, requestedAtNanos)));
             return;
         }
         openAdmitted(sender, seed, dimm, openKind, onDone, requestedAtNanos);
@@ -952,7 +952,7 @@ public class StudioSVC implements IrisService {
                         return;
                     }
                     IrisLogging.reportError("Failed to replace the active studio project with \"" + dimm + "\".", throwable);
-                    J.s(() -> sender.sendError(IrisLanguage.text(
+                    Scheduler.s(() -> sender.sendError(IrisLanguage.text(
                             BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2,
                             MessageArgument.untrusted("error", String.valueOf(errorDetail(throwable))))));
                 });
@@ -970,7 +970,7 @@ public class StudioSVC implements IrisService {
         Optional<CompletableFuture<Void>> blockPluginWait = waitForBlockPlugins(sender, dimension);
         if (blockPluginWait.isPresent()) {
             return blockPluginWait.get()
-                    .thenCompose(ignored -> J.sfut(() -> openTrackedAdmitted(
+                    .thenCompose(ignored -> Scheduler.sfut(() -> openTrackedAdmitted(
                             sender, seed, dimension, openKind, beforeOpen, onDone, requestedAtNanos)))
                     .thenCompose(Function.identity());
         }
@@ -1073,7 +1073,7 @@ public class StudioSVC implements IrisService {
         return closeActiveProjectForReplacement(sender).handle((closeResult, closeThrowable) -> {
             if (closeThrowable != null) {
                 IrisLogging.reportError("Failed while closing an existing studio project before opening \"" + dimension + "\".", closeThrowable);
-                J.s(() -> sender.sendError(IrisLanguage.text(
+                Scheduler.s(() -> sender.sendError(IrisLanguage.text(
                         BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT,
                         MessageArgument.untrusted("error", String.valueOf(errorDetail(closeThrowable))))));
                 return false;
@@ -1081,7 +1081,7 @@ public class StudioSVC implements IrisService {
             if (closeResult == null) {
                 IllegalStateException failure = new IllegalStateException("Studio close completed without a result.");
                 IrisLogging.reportError("Failed while closing an existing studio project before opening \"" + dimension + "\".", failure);
-                J.s(() -> sender.sendError(IrisLanguage.text(
+                Scheduler.s(() -> sender.sendError(IrisLanguage.text(
                         BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT_2,
                         MessageArgument.untrusted("error", String.valueOf(errorDetail(failure))))));
                 return false;
@@ -1089,7 +1089,7 @@ public class StudioSVC implements IrisService {
             if (closeResult.failureCause() != null) {
                 Throwable failure = closeResult.failureCause();
                 IrisLogging.reportError("Failed while closing an existing studio project before opening \"" + dimension + "\".", failure);
-                J.s(() -> sender.sendError(IrisLanguage.text(
+                Scheduler.s(() -> sender.sendError(IrisLanguage.text(
                         BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT_2,
                         MessageArgument.untrusted("error", String.valueOf(errorDetail(failure))))));
                 return false;
@@ -1128,7 +1128,7 @@ public class StudioSVC implements IrisService {
             if (activeProject == project) {
                 activeProject = null;
             }
-            J.s(() -> sender.sendError(IrisLanguage.text(
+            Scheduler.s(() -> sender.sendError(IrisLanguage.text(
                     BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2,
                     MessageArgument.untrusted("error", String.valueOf(errorDetail(e))))));
             return CompletableFuture.completedFuture(null);
@@ -1285,7 +1285,7 @@ public class StudioSVC implements IrisService {
     }
 
     private void createFrom(File sourcePack, String sourceDimensionKey, String newName) throws IOException {
-        if (J.isPrimaryThread()) {
+        if (Scheduler.isPrimaryThread()) {
             throw new IOException("Studio project copying cannot run on the Bukkit primary thread.");
         }
         String sourceKey = normalizeProjectName(sourceDimensionKey);
@@ -1550,8 +1550,8 @@ public class StudioSVC implements IrisService {
     }
 
     private void runOffPrimaryThread(Runnable work) {
-        if (J.isPrimaryThread()) {
-            J.a(work);
+        if (Scheduler.isPrimaryThread()) {
+            Scheduler.a(work);
             return;
         }
         work.run();

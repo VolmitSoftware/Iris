@@ -13,7 +13,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -1023,7 +1023,7 @@ public final class IrisWorldRemovalService {
                     result.completeExceptionally(failure);
                 }
             };
-            boolean scheduled = J.runEntity(player, operation, 0, () -> result.completeExceptionally(
+            boolean scheduled = Scheduler.runEntity(player, operation, 0, () -> result.completeExceptionally(
                     new IllegalStateException("Player retired before evacuation: " + player.getName() + ".")
             ));
             if (!scheduled) {
@@ -1153,7 +1153,7 @@ public final class IrisWorldRemovalService {
 
         private static <T> CompletableFuture<T> onGlobal(Supplier<T> supplier) {
             CompletableFuture<T> result = new CompletableFuture<>();
-            boolean scheduled = J.runGlobal(() -> {
+            boolean scheduled = Scheduler.runGlobal(() -> {
                 try {
                     result.complete(supplier.get());
                 } catch (Throwable failure) {

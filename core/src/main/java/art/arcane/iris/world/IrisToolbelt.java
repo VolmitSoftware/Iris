@@ -44,7 +44,7 @@ import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import io.papermc.lib.PaperLib;
@@ -524,7 +524,7 @@ public class IrisToolbelt {
                 }
             };
             try {
-                if (!J.runEntity(player, teleportTask, 0, () -> evacuation.complete(false))) {
+                if (!Scheduler.runEntity(player, teleportTask, 0, () -> evacuation.complete(false))) {
                     evacuation.complete(false);
                 }
             } catch (Throwable failure) {

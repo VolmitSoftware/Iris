@@ -4,7 +4,7 @@ import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -196,7 +196,7 @@ public final class WorldLifecycleService {
     }
 
     public boolean unload(World world, boolean save) {
-        if (J.isPrimaryThread() || (J.isFolia() && WorldLifecycleSupport.isGlobalTickThread(capabilities))) {
+        if (Scheduler.isPrimaryThread() || (Scheduler.isFolia() && WorldLifecycleSupport.isGlobalTickThread(capabilities))) {
             throw new IllegalStateException("WorldLifecycle unload cannot block the primary/global tick thread; use unloadAsync instead.");
         }
 

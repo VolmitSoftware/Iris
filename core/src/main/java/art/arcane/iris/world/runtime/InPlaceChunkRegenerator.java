@@ -37,7 +37,7 @@ import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
@@ -209,7 +209,7 @@ public final class InPlaceChunkRegenerator {
         if (BukkitPlatform.isPaperServer()) {
             return BukkitPlatform.chunkAtAsync(world, chunkX, chunkZ, false);
         }
-        return J.sfut(() -> BukkitPlatform.chunkAtAsync(world, chunkX, chunkZ, false)).thenCompose(load -> load);
+        return Scheduler.sfut(() -> BukkitPlatform.chunkAtAsync(world, chunkX, chunkZ, false)).thenCompose(load -> load);
     }
 
     private void regenerateChunk(int chunkX, int chunkZ, Runnable release) {
@@ -273,11 +273,11 @@ public final class InPlaceChunkRegenerator {
     }
 
     private boolean runOnThreadOwning(Chunk chunk, Runnable task) {
-        if (!J.isFolia() && J.isPrimaryThread()) {
+        if (!Scheduler.isFolia() && Scheduler.isPrimaryThread()) {
             task.run();
             return true;
         }
-        return J.runRegion(world, chunk.getX(), chunk.getZ(), task);
+        return Scheduler.runRegion(world, chunk.getX(), chunk.getZ(), task);
     }
 
     private boolean applied(Chunk chunk, TerrainChunk buffer) {

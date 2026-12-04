@@ -3,7 +3,7 @@ package art.arcane.iris.studio.view;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -108,7 +108,7 @@ public class BukkitOpenerPositionTest {
         private final IrisWorld target = mock(IrisWorld.class);
         private final UUID opener = UUID.randomUUID();
         private final List<OpenerPosition> results = new ArrayList<>();
-        private final MockedStatic<J> scheduling = mockStatic(J.class);
+        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
         private final MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class);
         private final BukkitVisionOverlay overlay = new BukkitVisionOverlay(engine, opener);
@@ -127,15 +127,15 @@ public class BukkitOpenerPositionTest {
             });
             bukkit.when(() -> Bukkit.getPlayer(opener)).thenReturn(player);
             binding.when(() -> BukkitWorldBinding.world(target)).thenReturn(world);
-            scheduling.when(() -> J.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(0, Runnable.class).run();
                 return true;
             });
-            scheduling.when(() -> J.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
                 task = invocation.getArgument(1);
                 return !reject;
             });
-            scheduling.when(() -> J.runEntity(same(player), any(Runnable.class), eq(0), any(Runnable.class)))
+            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class), eq(0), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         task = invocation.getArgument(1);
                         retired = invocation.getArgument(3);

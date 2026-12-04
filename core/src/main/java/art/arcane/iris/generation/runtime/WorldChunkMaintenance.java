@@ -27,7 +27,7 @@ import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -108,7 +108,7 @@ final class WorldChunkMaintenance {
         int chunkZ = chunk.getZ();
         World world = chunk.getWorld();
         invalidateMaterialization(chunkX, chunkZ);
-        J.runRegion(world, chunkX, chunkZ,
+        Scheduler.runRegion(world, chunkX, chunkZ,
                 manager.managedTask("bukkit_world_manager_entity_content_cleanup",
                         () -> scheduleChunkUpdate(world, chunkX, chunkZ)), 1);
     }
@@ -127,7 +127,7 @@ final class WorldChunkMaintenance {
             return;
         }
 
-        boolean scheduled = J.runGlobal(manager.managedTask("bukkit_world_manager_discover_chunks", () -> {
+        boolean scheduled = Scheduler.runGlobal(manager.managedTask("bukkit_world_manager_discover_chunks", () -> {
             try {
                 if (manager.getEngine().isClosed() || !world.equals(BukkitWorldBinding.world(manager.getEngine().getWorld()))) {
                     return;
@@ -138,7 +138,7 @@ final class WorldChunkMaintenance {
                         continue;
                     }
 
-                    J.runEntity(player, manager.managedTask("bukkit_world_manager_discover_player", () -> {
+                    Scheduler.runEntity(player, manager.managedTask("bukkit_world_manager_discover_player", () -> {
                         if (!player.isOnline() || !world.equals(player.getWorld())) {
                             return;
                         }
@@ -171,7 +171,7 @@ final class WorldChunkMaintenance {
             return;
         }
 
-        if (!J.isFolia()) {
+        if (!Scheduler.isFolia()) {
             manager.getMantle().flag(chunkX, chunkZ, MantleFlag.DISCOVERED, true);
             return;
         }
@@ -181,7 +181,7 @@ final class WorldChunkMaintenance {
             return;
         }
 
-        J.a(manager.managedTask("bukkit_world_manager_discovered_flag", () -> {
+        Scheduler.a(manager.managedTask("bukkit_world_manager_discovered_flag", () -> {
             try {
                 Mantle<Matter> mantle = manager.getMantle();
                 if (!mantle.hasFlag(chunkX, chunkZ, MantleFlag.DISCOVERED)) {
@@ -209,7 +209,7 @@ final class WorldChunkMaintenance {
             return;
         }
 
-        boolean scheduled = J.runGlobal(manager.managedTask(
+        boolean scheduled = Scheduler.runGlobal(manager.managedTask(
                 "bukkit_world_manager_update_chunks",
                 () -> updateChunksOnGlobal(world),
                 () -> chunkUpdateScanScheduled.set(false)));
@@ -238,7 +238,7 @@ final class WorldChunkMaintenance {
                     continue;
                 }
 
-                J.runEntity(player, manager.managedTask(
+                Scheduler.runEntity(player, manager.managedTask(
                         "bukkit_world_manager_player_chunk_updates",
                         () -> schedulePlayerChunkUpdates(world, player)));
             }
@@ -295,7 +295,7 @@ final class WorldChunkMaintenance {
         }
 
         try {
-            boolean scheduled = J.runRegion(world, chunkX, chunkZ, manager.managedTask("bukkit_world_manager_chunk_update", () -> {
+            boolean scheduled = Scheduler.runRegion(world, chunkX, chunkZ, manager.managedTask("bukkit_world_manager_chunk_update", () -> {
                 try {
                     updateChunkRegion(world, chunkX, chunkZ);
                 } catch (RuntimeException | Error failure) {
@@ -372,7 +372,7 @@ final class WorldChunkMaintenance {
             materializations.put(target.key(), materialization);
         }
         try {
-            J.a(manager.managedTask("bukkit_world_manager_materialization_load",
+            Scheduler.a(manager.managedTask("bukkit_world_manager_materialization_load",
                     materialization::prepare, materialization::cancel));
         } catch (Throwable failure) {
             materialization.cancel();
@@ -408,7 +408,7 @@ final class WorldChunkMaintenance {
         if (completedInitialSpawns.contains(key) || !markerFlagQueue.add(key)) {
             return;
         }
-        J.a(manager.managedTask("bukkit_world_manager_initial_spawn_prepare",
+        Scheduler.a(manager.managedTask("bukkit_world_manager_initial_spawn_prepare",
                 () -> prepareInitialSpawnFlag(world, chunkX, chunkZ, key, initialSpawn),
                 () -> markerFlagQueue.remove(key)));
     }
@@ -420,7 +420,7 @@ final class WorldChunkMaintenance {
                 markerFlagQueue.remove(key);
                 return;
             }
-            boolean accepted = J.runRegion(world, chunkX, chunkZ,
+            boolean accepted = Scheduler.runRegion(world, chunkX, chunkZ,
                     manager.managedTask("bukkit_world_manager_initial_spawn_apply",
                             () -> applyInitialSpawn(world, chunkX, chunkZ, key, initialSpawn),
                             () -> markerFlagQueue.remove(key)));
@@ -451,7 +451,7 @@ final class WorldChunkMaintenance {
             rememberInitialSpawn(key);
             completionLease.detachThread();
             GenerationSessionLease transferred = completionLease;
-            J.a(() -> persistInitialSpawnFlag(chunkX, chunkZ, key, transferred));
+            Scheduler.a(() -> persistInitialSpawnFlag(chunkX, chunkZ, key, transferred));
             completionLease = null;
         } catch (Throwable failure) {
             markerFlagQueue.remove(key);
@@ -501,7 +501,7 @@ final class WorldChunkMaintenance {
             return;
         }
 
-        J.a(manager.managedTask("bukkit_world_manager_mantle_warmup", () -> {
+        Scheduler.a(manager.managedTask("bukkit_world_manager_mantle_warmup", () -> {
             try {
                 manager.getMantle().getChunk(chunkX, chunkZ);
             } catch (Exception e) {
@@ -569,7 +569,7 @@ final class WorldChunkMaintenance {
                     opened = null;
                     loaded = null;
                 }
-                boolean scheduled = J.runRegion(target.world(), target.x(), target.z(),
+                boolean scheduled = Scheduler.runRegion(target.world(), target.x(), target.z(),
                         manager.managedTask("bukkit_world_manager_materialization_apply", this::apply, this::cancel));
                 if (!scheduled) {
                     cancel();

@@ -35,7 +35,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Material;
@@ -207,7 +207,7 @@ public final class FeatureImporter {
         AtomicReference<Throwable> errorRef = new AtomicReference<>();
         CountDownLatch latch = new CountDownLatch(1);
 
-        boolean scheduled = J.runRegion(world, anchorChunkX, anchorChunkZ, () -> {
+        boolean scheduled = Scheduler.runRegion(world, anchorChunkX, anchorChunkZ, () -> {
             try {
                 int chunkMinX = (centerX - CAPTURE_RADIUS) >> 4;
                 int chunkMaxX = (centerX + CAPTURE_RADIUS) >> 4;
@@ -334,7 +334,7 @@ public final class FeatureImporter {
                     .environment(World.Environment.NORMAL)
                     .type(WorldType.FLAT)
                     .generateStructures(false);
-            createdWorld = J.sfut(() -> INMS.get().createWorldAsync(creator))
+            createdWorld = Scheduler.sfut(() -> INMS.get().createWorldAsync(creator))
                     .thenCompose(Function.identity())
                     .get(SCRATCH_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (createdWorld == null) {

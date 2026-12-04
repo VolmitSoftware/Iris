@@ -3,7 +3,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.command.CommandSVC;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.diagnostics.BukkitDebugDump;
 import art.arcane.volmlib.util.director.DirectorEngineOptions;
 import art.arcane.volmlib.util.director.compat.DirectorEngineFactory;
@@ -60,10 +60,10 @@ public class CommandDebugTest {
     public void canonicalDumpReachesItsOwnPermissionCheckWithoutTheAdminPermission() {
         CommandSender sender = mock(CommandSender.class);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             new CommandSVC().executeRoot(sender, "iris", new String[]{"debug", "dump", "upload=false"});
 
-            scheduling.verify(() -> J.aBukkit(any(Runnable.class)));
+            scheduling.verify(() -> Scheduler.aBukkit(any(Runnable.class)));
             verify(sender, never()).hasPermission("iris.all");
         }
     }
@@ -72,7 +72,7 @@ public class CommandDebugTest {
     public void otherDebugCommandsStillRequireTheAdminPermission() {
         CommandSender sender = mock(CommandSender.class);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<ComponentMessenger> _ = mockStatic(ComponentMessenger.class)) {
             CommandSVC commands = new CommandSVC();
             commands.executeRoot(sender, "iris", new String[]{"debug", "version"});

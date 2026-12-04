@@ -27,7 +27,7 @@ import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -78,9 +78,9 @@ public class IrisCommand {
             int safeDelay = (int) Math.max(0, Math.min(Integer.MAX_VALUE, delay));
             if (repeat) {
                 int safeRepeatDelay = (int) Math.max(1, Math.min(Integer.MAX_VALUE, repeatDelay));
-                J.s(() -> J.sr(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeRepeatDelay), safeDelay);
+                Scheduler.s(() -> Scheduler.sr(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeRepeatDelay), safeDelay);
             } else {
-                J.s(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeDelay);
+                Scheduler.s(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeDelay);
             }
         }
     }

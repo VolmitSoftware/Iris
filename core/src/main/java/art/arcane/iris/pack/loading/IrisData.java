@@ -84,7 +84,7 @@ import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.generation.context.IrisContext;
 import lombok.AccessLevel;
 import lombok.Data;
@@ -730,7 +730,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                 r = (ResourceLoader<T>) new ImageResourceLoader(dataFolder, this, rr.getFolderName(),
                         rr.getTypeName(), options);
             } else {
-                J.attempt(() -> registrant.getConstructor().newInstance().registerTypeAdapters(builder));
+                Scheduler.attempt(() -> registrant.getConstructor().newInstance().registerTypeAdapters(builder));
                 r = new ResourceLoader<>(dataFolder, this, rr.getFolderName(), rr.getTypeName(), registrant, options);
             }
 

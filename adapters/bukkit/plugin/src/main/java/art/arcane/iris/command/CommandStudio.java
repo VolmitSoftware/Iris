@@ -77,7 +77,7 @@ import art.arcane.volmlib.util.math.Spiraler;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.O;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import org.bukkit.Bukkit;
@@ -197,7 +197,7 @@ public class CommandStudio implements DirectorExecutor {
         }
 
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_CLOSING_STUDIO));
-        Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> J.s(() -> {
+        Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.s(() -> {
             if (throwable != null) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_CLOSE_FAILED, MessageArgument.untrusted("value", String.valueOf(throwable.getMessage()))));
                 return;
@@ -260,7 +260,7 @@ public class CommandStudio implements DirectorExecutor {
         int chunks = (radius * 2 + 1) * (radius * 2 + 1);
 
         // The player position must be read on the thread owning the player; the regenerator hops per chunk itself.
-        if (!J.runEntity(player, () -> {
+        if (!Scheduler.runEntity(player, () -> {
             int centerX = player.getLocation().getBlockX() >> 4;
             int centerZ = player.getLocation().getBlockZ() >> 4;
 
@@ -319,7 +319,7 @@ public class CommandStudio implements DirectorExecutor {
     public void scoreboard() {
         Player target = player();
         VolmitSender commandSender = sender();
-        if (!J.runEntity(target, () -> {
+        if (!Scheduler.runEntity(target, () -> {
             PlatformChunkGenerator generator = IrisToolbelt.access(target.getWorld());
             if (generator == null || !generator.isStudio()) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD_TOGGLE_DEBUG_SCOREBOARD));
@@ -419,10 +419,10 @@ public class CommandStudio implements DirectorExecutor {
         Player player = player();
         Engine engine = engine();
 
-        ta.set(J.sr(() -> {
-            if (!J.runEntity(player, () -> {
+        ta.set(Scheduler.sr(() -> {
+            if (!Scheduler.runEntity(player, () -> {
                 if (player.getOpenInventory().getTopInventory() != inv) {
-                    J.csr(ta.get());
+                    Scheduler.csr(ta.get());
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_OPENED_INVENTORY));
                     return;
                 }
@@ -434,13 +434,13 @@ public class CommandStudio implements DirectorExecutor {
                     EngineBukkitOps.addItems(engine, true, inv, tables, InventorySlotType.STORAGE,
                             location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
                 } catch (RuntimeException | Error failure) {
-                    J.csr(ta.get());
+                    Scheduler.csr(ta.get());
                     Iris.reportError(failure);
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE,
                             MessageArgument.untrusted("value", String.valueOf(failure.getMessage()))));
                 }
-            }, 0, () -> J.csr(ta.get()))) {
-                J.csr(ta.get());
+            }, 0, () -> Scheduler.csr(ta.get()))) {
+                Scheduler.csr(ta.get());
             }
         }, fast ? 5 : 35));
 
@@ -496,7 +496,7 @@ public class CommandStudio implements DirectorExecutor {
                     AtomicInteger completedTasks = new AtomicInteger(0);
                     AtomicReference<Throwable> firstFailure = new AtomicReference<>();
                     progressShown = true;
-                    c = J.ar(() -> {
+                    c = Scheduler.ar(() -> {
                         double jobProgress = (double) completedTasks.get() / totalTasks;
                         sender.sendProgress(jobProgress, IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS));
                         BukkitPlatform.showProgressLane(player, "iris:job", IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS) + " " + Form.pc(jobProgress, 0), jobProgress, 4000L);
@@ -534,7 +534,7 @@ public class CommandStudio implements DirectorExecutor {
                                 MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
                     } finally {
                         if (c != -1) {
-                            J.car(c);
+                            Scheduler.car(c);
                         }
                         if (progressShown) {
                             sender.sendAction(" ");
@@ -609,7 +609,7 @@ public class CommandStudio implements DirectorExecutor {
             }
         };
         Runnable retired = () -> complete.accept(null);
-        if (!J.runEntity(opener, () -> complete.accept(opener.isOnline() ? opener : null), 0, retired)) {
+        if (!Scheduler.runEntity(opener, () -> complete.accept(opener.isOnline() ? opener : null), 0, retired)) {
             retired.run();
         }
     }
@@ -854,7 +854,7 @@ public class CommandStudio implements DirectorExecutor {
 
         // Entity creation must run on the thread owning the destination chunk.
         Location at = new Location(world(), location.getX(), location.getY(), location.getZ());
-        if (!J.runAt(at, () -> entity.spawn(spawnEngine, at))) {
+        if (!Scheduler.runAt(at, () -> entity.spawn(spawnEngine, at))) {
             Iris.warn("Could not schedule the entity spawn at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ() + ".");
         }
     }
@@ -914,7 +914,7 @@ public class CommandStudio implements DirectorExecutor {
         CountDownLatch gathered = new CountDownLatch(1);
 
         // The raycast and the chunk loads need the thread owning the player; the report itself stays off it.
-        boolean scheduled = J.runEntity(reporter, () -> {
+        boolean scheduled = Scheduler.runEntity(reporter, () -> {
             try {
                 int bx = reporter.getLocation().getChunk().getX();
                 int bz = reporter.getLocation().getChunk().getZ();

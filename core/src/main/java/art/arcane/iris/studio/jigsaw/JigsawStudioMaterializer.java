@@ -5,7 +5,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.LocalPosition;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -63,7 +63,7 @@ final class JigsawStudioMaterializer {
         List<ChunkCaptureArea> areas = chunkIntersections(work.workcell().bounds());
         MaterializationCoordinator coordinator = new MaterializationCoordinator(work, areas);
         for (ChunkCaptureArea area : areas) {
-            boolean scheduled = J.runRegion(
+            boolean scheduled = Scheduler.runRegion(
                     work.world(),
                     area.chunkX(),
                     area.chunkZ(),
@@ -216,7 +216,7 @@ final class JigsawStudioMaterializer {
         for (ChunkCaptureArea area : areas) {
             int chunkX = area.chunkX();
             int chunkZ = area.chunkZ();
-            boolean scheduled = J.runRegion(studio.world(), chunkX, chunkZ, () -> {
+            boolean scheduled = Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
                 try {
                     if (!studio.world().isChunkLoaded(chunkX, chunkZ)) {
                         throw new IOException("connector chunk " + chunkX + "," + chunkZ
@@ -321,7 +321,7 @@ final class JigsawStudioMaterializer {
                 IrisLogging.reportError(cause);
             }
         };
-        boolean scheduled = J.runEntity(player, () -> {
+        boolean scheduled = Scheduler.runEntity(player, () -> {
             release.run();
             if (!failure.isEmpty()) {
                 message(player, "Connector reset was incomplete: " + failure + ". Retry after visiting the workcell.");
@@ -442,7 +442,7 @@ final class JigsawStudioMaterializer {
         if (!studio.hydrationsInProgress().add(key)) {
             return;
         }
-        boolean scheduled = J.runRegion(
+        boolean scheduled = Scheduler.runRegion(
                 world,
                 chunkX,
                 chunkZ,
@@ -610,7 +610,7 @@ final class JigsawStudioMaterializer {
                 return;
             }
             for (ChunkCaptureArea area : rollbackAreas) {
-                boolean scheduled = J.runRegion(
+                boolean scheduled = Scheduler.runRegion(
                         work.world(),
                         area.chunkX(),
                         area.chunkZ(),

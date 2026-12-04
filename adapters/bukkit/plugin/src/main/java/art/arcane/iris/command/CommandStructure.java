@@ -51,7 +51,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -175,7 +175,7 @@ public class CommandStructure implements DirectorExecutor {
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS, MessageArgument.untrusted("value", world.getName()), MessageArgument.untrusted("value2", center.getBlockX()), MessageArgument.untrusted("value3", center.getBlockZ()), MessageArgument.untrusted("searchRadius", searchRadius)));
         int centerX = center.getBlockX();
         int centerZ = center.getBlockZ();
-        J.a(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
+        Scheduler.a(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
     }
 
     private void runVerification(Engine engine, KList<String> structureKeys, int centerX, int centerZ,
@@ -292,9 +292,9 @@ public class CommandStructure implements DirectorExecutor {
     private void sendVerificationReport(VolmitSender commandSender, Player target, ChatReport report) {
         Runnable send = () -> commandSender.sendReport(report);
         if (target != null) {
-            J.runEntity(target, send);
+            Scheduler.runEntity(target, send);
         } else {
-            J.s(send);
+            Scheduler.s(send);
         }
     }
 
@@ -405,7 +405,7 @@ public class CommandStructure implements DirectorExecutor {
             }
             p.getObject().place(p.getX(), p.getY(), p.getZ(), placer, config, rng, null, null, data);
         }
-        J.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(future));
+        Scheduler.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(future));
         int blockChanges = 0;
         for (Map.Entry<Block, BlockData> entry : future.entrySet()) {
             if (!entry.getKey().getBlockData().equals(entry.getValue())) {

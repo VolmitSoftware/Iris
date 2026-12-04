@@ -107,7 +107,7 @@ import art.arcane.iris.world.runtime.BukkitEnginePlatformHooks;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.safeguard.IrisSafeguard;
 import art.arcane.iris.world.safeguard.RuntimeLockNotice;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.tree.TreeFellerSVC;
 import art.arcane.iris.world.tree.TreeSVC;
 import art.arcane.volmlib.util.diagnostics.DebugDumpContributor;
@@ -302,7 +302,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
         };
         if (!e.isAsynchronous()) {
-            J.s(dispatcher);
+            Scheduler.s(dispatcher);
         } else {
             dispatcher.run();
         }
@@ -429,7 +429,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     static void later(NastyRunnable object) {
         try {
-            J.a(() -> {
+            Scheduler.a(() -> {
                 try {
                     object.run();
                 } catch (Throwable e) {
@@ -448,7 +448,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             File f = Iris.instance.getDataFile("debug", "chunk-errors", "chunk." + x + "." + z + ".txt");
 
             if (!f.exists()) {
-                J.attempt(() -> {
+                Scheduler.attempt(() -> {
                     PrintWriter pw = new PrintWriter(f);
                     pw.println("Thread: " + Thread.currentThread().getName());
                     pw.println("First: " + new Date(M.ms()));
@@ -498,7 +498,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             File f = plugin.getDataFile("debug", "caught-exceptions", n + ".txt");
 
             if (!f.exists()) {
-                J.attempt(() -> {
+                Scheduler.attempt(() -> {
                     PrintWriter pw = new PrintWriter(f);
                     pw.println("Thread: " + Thread.currentThread().getName());
                     pw.println("First: " + new Date(M.ms()));
@@ -756,7 +756,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         timings.mark("safeguard");
         getSender().setTag(logPrefix());
         // A cosmetic banner must never abort the bootstrap.
-        J.attempt(this::splash);
+        Scheduler.attempt(this::splash);
         IrisSafeguard.printReports();
         IrisSafeguard.printFooter();
         // Paper's bootstrap runs before any plugin logger exists, so orphan-storage warnings raised there
@@ -813,21 +813,21 @@ public final class IrisRuntime implements IrisPluginRuntime {
         pendingWorldReplacements.processPendingStartupReplacements();
         pendingWorldDeletes.processPendingStartupWorldDeletes();
 
-        if (J.isFolia() && IrisStartupValidation.isReady()) {
-            J.s(this::reconcileStartupWorlds, 1);
+        if (Scheduler.isFolia() && IrisStartupValidation.isReady()) {
+            Scheduler.s(this::reconcileStartupWorlds, 1);
         }
 
-        J.s(() -> {
+        Scheduler.s(() -> {
             pendingWorldReplacements.captureVanillaLevelContext();
             pendingWorldReplacements.verifyLoadedPublishedWorlds();
-            J.a(this::bstats);
-            J.ar(watch::checkConfigHotload, 10);
-            J.s(this::setupPapi);
+            Scheduler.a(this::bstats);
+            Scheduler.ar(watch::checkConfigHotload, 10);
+            Scheduler.s(this::setupPapi);
             if (IrisStartupValidation.isReady()) {
-                J.a(DatapackIngestService::runPostStartupTasks, 60);
+                Scheduler.a(DatapackIngestService::runPostStartupTasks, 60);
                 autoStartStudio();
             }
-            if (!J.isFolia() && IrisStartupValidation.isReady()) {
+            if (!Scheduler.isFolia() && IrisStartupValidation.isReady()) {
                 reconcileStartupWorlds();
             }
             IrisToolbelt.retainMantleDataForSlice(String.class.getCanonicalName());
@@ -839,7 +839,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisLanguage.checkUpstream();
         timings.report();
         if (BuildChannel.current().isDevelopment()) {
-            J.attempt(IrisRuntime::printDiagnostics);
+            Scheduler.attempt(IrisRuntime::printDiagnostics);
         }
     }
 
@@ -916,7 +916,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 Iris.reportError("Could not resume Iris startup world reconciliation.", failure);
                 return;
             }
-            J.s(() -> worldReconciler.checkForBukkitWorlds(s -> true));
+            Scheduler.s(() -> worldReconciler.checkForBukkitWorlds(s -> true));
         });
     }
 
@@ -988,14 +988,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
                 Iris.service(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
-                    J.s(() -> {
+                    Scheduler.s(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
                             final Runnable playerTask = () -> {
                                 i.setGameMode(GameMode.SPECTATOR);
                                 BukkitPlatform.teleportAsync(i, spawn);
                             };
-                            if (!J.runEntity(i, playerTask)) {
+                            if (!Scheduler.runEntity(i, playerTask)) {
                                 playerTask.run();
                             }
                         }
@@ -1071,7 +1071,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         Iris.error(failure.getMessage());
         // Deferred one tick: disablePlugin from inside onEnable re-enters onDisable
         // synchronously and the loader then continues registering the half-enabled plugin.
-        J.s(() -> Bukkit.getPluginManager().disablePlugin(plugin), 1);
+        Scheduler.s(() -> Bukkit.getPluginManager().disablePlugin(plugin), 1);
     }
 
     private static void reportLockedRuntime() {
@@ -1264,7 +1264,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
 
         try {
-            if (J.isFolia()) {
+            if (Scheduler.isFolia()) {
                 PregeneratorJob.shutdownAndWait(SERVER_STOP_PREGEN_TIMEOUT_MILLIS);
             } else {
                 List<World> worlds = Bukkit.getWorlds();
@@ -1429,7 +1429,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             IrisToolbelt.beginWorldMaintenance(world, reason, true);
         }
 
-        J.attempt(PregeneratorJob::shutdownInstance);
+        Scheduler.attempt(PregeneratorJob::shutdownInstance);
 
         List<CompletableFuture<Void>> closes = new ArrayList<>();
         for (PlatformChunkGenerator generator : generators) {

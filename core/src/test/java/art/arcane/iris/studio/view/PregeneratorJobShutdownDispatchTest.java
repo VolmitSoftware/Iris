@@ -9,7 +9,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.MemoryMonitor;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import org.bukkit.Bukkit;
@@ -185,7 +185,7 @@ public class PregeneratorJobShutdownDispatchTest {
             BukkitPlatform.hostPlugin(plugin);
             PregenApiSink sink = (phase, progress) -> {
                 dispatchEntered.countDown();
-                J.s(() -> delivered.add(phase));
+                Scheduler.s(() -> delivered.add(phase));
             };
             IrisServices.register(PregenApiSink.class, sink);
             set("bounds", new PregenRenderSnapshot.Bounds(0, 0, 0, 0));

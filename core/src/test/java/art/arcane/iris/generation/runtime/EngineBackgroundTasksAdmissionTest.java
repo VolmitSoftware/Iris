@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -38,7 +38,7 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch saveRelease = new CountDownLatch(1);
         try (ExecutorService workers = Executors.newFixedThreadPool(2);
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = scheduler(workers, new AtomicReference<>())) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers, new AtomicReference<>())) {
             try {
                 fixture.tasks().scheduleTrackedTask(() -> waitForRelease(firstEntered, firstRelease));
                 assertTrue(firstEntered.await(5, TimeUnit.SECONDS));
@@ -69,7 +69,7 @@ public class EngineBackgroundTasksAdmissionTest {
         AtomicReference<Throwable> logged = new AtomicReference<>();
         try (ExecutorService workers = Executors.newFixedThreadPool(2);
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = scheduler(workers, logged)) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers, logged)) {
             try {
                 fixture.tasks().scheduleTrackedTask(() -> waitForRelease(firstEntered, firstRelease));
                 assertTrue(firstEntered.await(5, TimeUnit.SECONDS));
@@ -102,7 +102,7 @@ public class EngineBackgroundTasksAdmissionTest {
         IllegalStateException failure = new IllegalStateException("previous storage failure");
         AtomicReference<Throwable> logged = new AtomicReference<>();
         try (ExecutorService workers = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = scheduler(workers, logged)) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers, logged)) {
             fixture.tasks().scheduleTrackedTask(() -> {
                 throw failure;
             });
@@ -124,7 +124,7 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch saveRelease = new CountDownLatch(1);
         try (ExecutorService workers = Executors.newFixedThreadPool(2);
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = scheduler(workers, new AtomicReference<>())) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers, new AtomicReference<>())) {
             try {
                 fixture.tasks().scheduleTrackedTask(() -> waitForRelease(firstEntered, firstRelease));
                 assertTrue(firstEntered.await(5, TimeUnit.SECONDS));
@@ -154,10 +154,10 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch gate = new CountDownLatch(1);
         AtomicBoolean ran = new AtomicBoolean();
         ExecutorService worker = Executors.newSingleThreadExecutor();
-        try (MockedStatic<J> scheduler = mockStatic(J.class)) {
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
             // Mirrors the ForkJoinPool behind J.a: cancel(true) reports success yet cannot stop a
             // callable the pool has already dequeued, so the claim must be decided by the task itself.
-            scheduler.when(() -> J.a(any(Callable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
                 Callable<Void> task = invocation.getArgument(0);
                 CompletableFuture<Void> handle = new CompletableFuture<>();
                 worker.execute(() -> {
@@ -190,7 +190,7 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         try (ExecutorService workers = Executors.newSingleThreadExecutor();
-             MockedStatic<J> scheduler = scheduler(workers, new AtomicReference<>())) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers, new AtomicReference<>())) {
             assertTrue(fixture.tasks().scheduleTrackedTask(() -> waitForReleaseIgnoringInterrupts(entered, release)));
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             fixture.tasks().cancelBackgroundTasks("close");
@@ -273,9 +273,9 @@ public class EngineBackgroundTasksAdmissionTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static MockedStatic<J> scheduler(ExecutorService workers, AtomicReference<Throwable> logged) {
-        MockedStatic<J> scheduler = mockStatic(J.class);
-        scheduler.when(() -> J.a(any(Callable.class))).thenAnswer(invocation -> {
+    private static MockedStatic<Scheduler> scheduler(ExecutorService workers, AtomicReference<Throwable> logged) {
+        MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
+        scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
             Callable<Void> task = invocation.getArgument(0);
             return workers.submit(() -> {
                 try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {

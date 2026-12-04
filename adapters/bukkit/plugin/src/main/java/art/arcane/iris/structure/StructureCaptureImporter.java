@@ -24,7 +24,7 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -178,7 +178,7 @@ public final class StructureCaptureImporter {
         AtomicReference<Throwable> errorRef = new AtomicReference<>();
         CountDownLatch latch = new CountDownLatch(1);
 
-        boolean scheduled = J.runRegion(world, anchorChunkX, anchorChunkZ, () -> {
+        boolean scheduled = Scheduler.runRegion(world, anchorChunkX, anchorChunkZ, () -> {
             try {
                 int[] box = INMS.get().placeStructure(world, anchorChunkX, anchorChunkZ, key, seed, MAX_SPAN);
                 if (box == null) {

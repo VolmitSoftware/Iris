@@ -17,7 +17,7 @@ import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.io.IO;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import org.bukkit.World;
 
@@ -57,7 +57,7 @@ public final class IrisPackBenchmarking {
                     IO.delete(IrisWorldStorage.dimensionRoot("benchmark"));
                     createBenchmark();
                     while (!IrisToolbelt.isIrisWorld(benchmarkWorld())) {
-                        J.sleep(1000);
+                        Scheduler.sleep(1000);
                         IrisLogging.debug("Iris PackBenchmark: Waiting...");
                     }
                     IrisLogging.info("Starting Benchmark!");
@@ -110,7 +110,7 @@ public final class IrisPackBenchmarking {
                 IrisLogging.reportError("Failed to write the Iris pack benchmark report.", e);
             }
 
-            J.sfut(() -> {
+            Scheduler.sfut(() -> {
                 World world = benchmarkWorld();
                 if (world == null) {
                     return null;

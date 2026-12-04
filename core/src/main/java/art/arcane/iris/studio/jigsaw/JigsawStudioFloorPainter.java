@@ -4,7 +4,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.ChunkCaptureArea;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -99,7 +99,7 @@ final class JigsawStudioFloorPainter {
     }
 
     private void schedule(ActiveStudio studio, String workcellId, int chunkX, int chunkZ) {
-        J.runRegion(studio.world(), chunkX, chunkZ, () -> paint(studio, workcellId, chunkX, chunkZ));
+        Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> paint(studio, workcellId, chunkX, chunkZ));
     }
 
     private void paint(ActiveStudio studio, String workcellId, int chunkX, int chunkZ) {

@@ -7,7 +7,7 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.generation.runtime.EngineTelemetrySnapshot;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.volmlib.integration.IntegrationHandshakeRequest;
 import art.arcane.volmlib.integration.IntegrationHandshakeResponse;
@@ -86,14 +86,14 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
     @Override
     public void onEnable() {
         Bukkit.getServicesManager().register(IntegrationServiceContract.class, this, Iris.instance, ServicePriority.Normal);
-        snapshotTaskId = J.ar(this::publishSnapshots, 20);
+        snapshotTaskId = Scheduler.ar(this::publishSnapshots, 20);
         Iris.verbose("Integration provider registered for Iris");
     }
 
     @Override
     public void onDisable() {
         if (snapshotTaskId != -1) {
-            J.car(snapshotTaskId);
+            Scheduler.car(snapshotTaskId);
             snapshotTaskId = -1;
         }
         snapshots.clear();

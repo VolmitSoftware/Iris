@@ -42,7 +42,7 @@ import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.SR;
 import art.arcane.iris.world.task.jobs.Job;
 import org.bukkit.enchantments.Enchantment;
@@ -386,8 +386,8 @@ public class WandSVC implements IrisService {
         enabled = true;
         activePlayers.clear();
         ticksUntilPlayerRescan = 0;
-        taskId = J.ar(this::tickAll, 1);
-        J.s(() -> {
+        taskId = Scheduler.ar(this::tickAll, 1);
+        Scheduler.s(() -> {
             wand = createWand();
             dust = createDust();
         });
@@ -397,7 +397,7 @@ public class WandSVC implements IrisService {
     public void onDisable() {
         enabled = false;
         if (taskId != -1) {
-            J.car(taskId);
+            Scheduler.car(taskId);
             taskId = -1;
         }
         wand = null;
@@ -420,7 +420,7 @@ public class WandSVC implements IrisService {
                 rescanPlayers();
             }
             for (Player player : activePlayers.values()) {
-                J.runEntity(player, () -> tick(player));
+                Scheduler.runEntity(player, () -> tick(player));
             }
         } catch (Exception e) {
             Iris.reportError(e);
@@ -448,13 +448,13 @@ public class WandSVC implements IrisService {
         if (!playerRescanScheduled.compareAndSet(false, true)) {
             return;
         }
-        if (!J.runGlobal(() -> {
+        if (!Scheduler.runGlobal(() -> {
             try {
                 if (!enabled) {
                     return;
                 }
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    J.runEntity(player, () -> refreshPlayer(player));
+                    Scheduler.runEntity(player, () -> refreshPlayer(player));
                 }
             } finally {
                 playerRescanScheduled.set(false);

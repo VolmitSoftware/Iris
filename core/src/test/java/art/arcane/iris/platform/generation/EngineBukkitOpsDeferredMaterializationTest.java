@@ -15,7 +15,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.iris.world.storage.matter.PreObjectMatterTest;
 import art.arcane.volmlib.util.function.Consumer4;
@@ -93,9 +93,9 @@ public class EngineBukkitOpsDeferredMaterializationTest {
         when(saved.useChunk(chunk)).thenAnswer(invocation -> stored.use());
         ExternalDataSVC provider = mock(ExternalDataSVC.class);
 
-        try (MockedStatic<J> scheduling = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            scheduling.when(J::isPrimaryThread).thenReturn(true);
+            scheduling.when(Scheduler::isPrimaryThread).thenReturn(true);
             services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(provider);
 
             EngineBukkitOps.updateChunk(engine, chunk, saved);

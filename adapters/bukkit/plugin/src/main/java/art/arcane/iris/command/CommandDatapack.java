@@ -43,7 +43,7 @@ import art.arcane.iris.pack.datapack.export.WorldgenExportTargets;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
@@ -67,7 +67,7 @@ public class CommandDatapack implements DirectorExecutor {
     ) {
         VolmitSender sender = sender();
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DATAPACK_STARTING_DATAPACK_INGEST));
-        J.a(() -> DatapackIngestService.ingestAll(sender, restart));
+        Scheduler.a(() -> DatapackIngestService.ingestAll(sender, restart));
     }
 
     @Director(description = "List configured datapack imports and their installed versions", descriptionKey = "iris.director.commanddatapack.director.list_configured_datapack_imports_their_installed_versions", aliases = {"ls"})
@@ -145,7 +145,7 @@ public class CommandDatapack implements DirectorExecutor {
         sender.sendMessage(LegacyChatColor.GRAY + IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_STARTED, MessageArgument.untrusted("dimension", request.dimension()), MessageArgument.untrusted("version", target.getVersion())));
         UUID audience = LanguageAudience.current();
         ExportFeedback feedback = new ExportFeedback(sender);
-        J.a(() -> LanguageAudience.run(audience, () -> runExport(service, request, feedback)));
+        Scheduler.a(() -> LanguageAudience.run(audience, () -> runExport(service, request, feedback)));
     }
 
     static DataVersion validateExport(WorldgenExportRequest request) {
@@ -243,7 +243,7 @@ public class CommandDatapack implements DirectorExecutor {
 
         private void deliver(Runnable delivery) {
             if (sender.isPlayer()) {
-                J.runEntity(sender.player(), delivery);
+                Scheduler.runEntity(sender.player(), delivery);
                 return;
             }
             delivery.run();

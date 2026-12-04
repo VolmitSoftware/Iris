@@ -6,7 +6,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 
 import java.util.Objects;
@@ -253,7 +253,7 @@ final class JigsawStudioRegistry {
             return;
         }
         try {
-            J.s(() -> {
+            Scheduler.s(() -> {
                 unregisterRetries.remove(requestId);
                 ActiveStudio current = service.studios.get(world.getUID());
                 if (current != null

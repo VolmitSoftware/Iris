@@ -15,7 +15,7 @@ import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.world.entity.IrisSpawner;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -97,7 +97,7 @@ public class WorldEntitySpawnerUndergroundOwnershipTest {
         assertSame(region, environment.region());
         BiomeEnvironment.Scope scope = mock(BiomeEnvironment.Scope.class);
         when(engine.openBiomeEnvironmentScope(environment)).thenReturn(scope);
-        try (MockedStatic<J> scheduler = mockStatic(J.class);
+        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
              MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
             positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(eq(chunk), any(RNG.class), eq(IrisSurface.LAND)))
                     .thenReturn(candidate);

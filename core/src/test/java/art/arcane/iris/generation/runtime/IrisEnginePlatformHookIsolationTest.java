@@ -26,7 +26,7 @@ public class IrisEnginePlatformHookIsolationTest {
     private static final List<String> BUKKIT_MODE_CLASSES = List.of(
             "art/arcane/iris/world/IrisToolbelt",
             "art/arcane/iris/spi/IrisServices",
-            "art/arcane/iris/world/task/J",
+            "art/arcane/iris/world/task/Scheduler",
             "art/arcane/iris/platform/bukkit/",
             "org/bukkit/"
     );
@@ -39,7 +39,7 @@ public class IrisEnginePlatformHookIsolationTest {
     private static final List<String> PLATFORM_POLICY_CLASSES = List.of(
             "art/arcane/iris/studio/view/PregeneratorJob",
             "art/arcane/iris/world/WorldMaintenance",
-            "art/arcane/iris/world/task/J",
+            "art/arcane/iris/world/task/Scheduler",
             "art/arcane/iris/platform/bukkit/",
             "org/bukkit/"
     );

@@ -30,7 +30,7 @@ import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.M;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.matter.Matter;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Chunk;
@@ -74,10 +74,10 @@ public class MedievalPregenMethod implements PregeneratorMethod {
         this.inFlight = new AtomicInteger();
         this.lastUse = new ConcurrentHashMap<>();
         int configuredThreads = IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism());
-        this.maxFutures = J.isFolia() ? Math.max(2, Math.min(64, configuredThreads)) : Math.max(16, Math.min(128, configuredThreads * 4));
+        this.maxFutures = Scheduler.isFolia() ? Math.max(2, Math.min(64, configuredThreads)) : Math.max(16, Math.min(128, configuredThreads * 4));
         this.directAsyncDisabled = new AtomicBoolean(false);
-        this.prefetchDisabled = new AtomicBoolean(J.isFolia());
-        int prefetchThreads = J.isFolia() ? 0 : Math.max(2, Math.min(16, configuredThreads));
+        this.prefetchDisabled = new AtomicBoolean(Scheduler.isFolia());
+        int prefetchThreads = Scheduler.isFolia() ? 0 : Math.max(2, Math.min(16, configuredThreads));
         this.prefetchPool = prefetchThreads > 0 ? newPrefetchPool(prefetchThreads) : null;
         PreservationRegistry preservation = IrisServices.getOrNull(PreservationRegistry.class);
         if (preservation != null && prefetchPool != null) {
@@ -144,12 +144,12 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     }
 
     private void unloadAndSaveAllChunks(boolean flushChunkIo) {
-        if (J.isFolia()) {
+        if (Scheduler.isFolia()) {
             lastUse.clear();
             return;
         }
 
-        CompletableFuture<Void> unload = J.sfut(() -> {
+        CompletableFuture<Void> unload = Scheduler.sfut(() -> {
             if (world == null) {
                 IrisLogging.warn("World was null somehow...");
                 return;
@@ -247,7 +247,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
         inFlight.incrementAndGet();
         // Single choke point for failure accounting: without onChunkFailed a lossy run can
         // never satisfy allVisitsComplete, so a finished pregen reports as aborted forever.
-        CompletableFuture<?> chunkFuture = J.isFolia()
+        CompletableFuture<?> chunkFuture = Scheduler.isFolia()
                 ? PaperLib.getChunkAtAsync(world, x, z, true).thenAccept(c -> {
                     if (c != null) {
                         lastUse.put(c, M.ms());
@@ -333,7 +333,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     private CompletableFuture<?> generateChunkDirectAsync(int x, int z, PregenListener listener) {
         CompletableFuture<Void> future = new CompletableFuture<>();
 
-        J.a(() -> {
+        Scheduler.a(() -> {
             try {
                 loadChunk(x, z, listener);
                 future.complete(null);
@@ -359,7 +359,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     }
 
     private CompletableFuture<?> generateChunkSync(int x, int z, PregenListener listener) {
-        return J.sfut(() -> loadChunk(x, z, listener));
+        return Scheduler.sfut(() -> loadChunk(x, z, listener));
     }
 
     private void loadChunk(int x, int z, PregenListener listener) {

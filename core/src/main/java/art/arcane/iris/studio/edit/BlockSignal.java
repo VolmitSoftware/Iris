@@ -18,7 +18,7 @@
 
 package art.arcane.iris.studio.edit;
 
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.SR;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -53,15 +53,15 @@ public class BlockSignal {
         e.setVelocity(new Vector(0, 0, 0));
         Location blockLocation = block.getLocation();
         Runnable removeTask = () -> {
-            if (!J.runEntity(e, e::remove) && !e.isDead()) {
+            if (!Scheduler.runEntity(e, e::remove) && !e.isDead()) {
                 e.remove();
             }
             active.decrementAndGet();
             sendBlockRefresh(block);
         };
-        boolean scheduled = J.runAt(blockLocation, removeTask, ticks);
-        if (!scheduled && !J.isFolia()) {
-            J.s(removeTask, ticks);
+        boolean scheduled = Scheduler.runAt(blockLocation, removeTask, ticks);
+        if (!scheduled && !Scheduler.isFolia()) {
+            Scheduler.s(removeTask, ticks);
         } else if (!scheduled) {
             removeTask.run();
         }
@@ -101,9 +101,9 @@ public class BlockSignal {
 
         Location location = new Location(world, x, y, z);
         Runnable createTask = () -> new BlockSignal(world.getBlockAt(x, y, z), ticks);
-        if (!J.runAt(location, createTask)) {
-            if (!J.isFolia()) {
-                J.s(createTask);
+        if (!Scheduler.runAt(location, createTask)) {
+            if (!Scheduler.isFolia()) {
+                Scheduler.s(createTask);
             }
         }
     }
@@ -130,7 +130,7 @@ public class BlockSignal {
         new SR(20) {
             @Override
             public void run() {
-                if (!J.runEntity(e, () -> {
+                if (!Scheduler.runEntity(e, () -> {
                     if (e.isDead()) {
                         cancel();
                         return;
@@ -146,12 +146,12 @@ public class BlockSignal {
         };
 
         return () -> {
-            if (!J.runEntity(e, e::remove) && !e.isDead()) {
+            if (!Scheduler.runEntity(e, e::remove) && !e.isDead()) {
                 e.remove();
             }
             Location blockLocation = block.getLocation();
             Runnable refreshTask = () -> sendBlockRefresh(block);
-            if (!J.runAt(blockLocation, refreshTask)) {
+            if (!Scheduler.runAt(blockLocation, refreshTask)) {
                 refreshTask.run();
             }
         };
@@ -169,7 +169,7 @@ public class BlockSignal {
                 continue;
             }
 
-            J.runEntity(player, () -> player.sendBlockChange(location, blockData));
+            Scheduler.runEntity(player, () -> player.sendBlockChange(location, blockData));
         }
     }
 }

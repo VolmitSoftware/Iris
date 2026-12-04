@@ -53,7 +53,7 @@ import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import art.arcane.iris.spi.TaskBoundary;
 import lombok.Data;
@@ -333,12 +333,12 @@ public class IrisCreator {
                         ? WorldLifecycleCaller.STUDIO
                         : WorldLifecycleCaller.CREATE;
                 WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(wc, studio(), benchmark, callerKind);
-                world = J.sfut(() -> INMS.get().createWorldAsync(wc, request))
+                world = Scheduler.sfut(() -> INMS.get().createWorldAsync(wc, request))
                         .thenCompose(Function.identity())
                         .get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
                 if (!studio && !benchmark) {
                     World createdWorld = world;
-                    J.sfut(() -> createdWorld.save()).get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                    Scheduler.sfut(() -> createdWorld.save()).get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
                     awaitInitialSpawnPreparation(access, name);
                 }
             } catch (Throwable e) {
@@ -347,7 +347,7 @@ public class IrisCreator {
                 if (e instanceof TimeoutException) {
                     ServerConfigurator.restart("World creation timed out for \"" + name + "\".");
                 }
-                if (J.isFolia() && containsCreateWorldUnsupportedOperation(e)) {
+                if (Scheduler.isFolia() && containsCreateWorldUnsupportedOperation(e)) {
                     throw new IrisException("Runtime world creation is blocked and the selected world lifecycle backend could not create the world.", e);
                 }
                 if (containsMissingDimensionTypes(e)) {
@@ -378,7 +378,7 @@ public class IrisCreator {
                         seed
                 ) == BukkitWorldConfiguration.Registration.CREATED;
                 World createdWorld = world;
-                CompletableFuture<Void> multiverseRegistration = J.sfut(
+                CompletableFuture<Void> multiverseRegistration = Scheduler.sfut(
                         () -> IrisServices.get(MultiverseCoreLink.class)
                                 .updateWorld(createdWorld, registrationName, dimension)
                 );
@@ -559,7 +559,7 @@ public class IrisCreator {
     private void reportSenderTeleportFailure(Player player, World world, Throwable throwable) {
         IrisLogging.reportError("World \"" + world.getName()
                 + "\" was created, but automatic teleport failed for player \"" + player.getName() + "\".", throwable);
-        J.runEntity(player, () -> new VolmitSender(player).sendMessage(IrisLanguage.text(
+        Scheduler.runEntity(player, () -> new VolmitSender(player).sendMessage(IrisLanguage.text(
                 RuntimeProgressMessages.WORLD_CREATE_TELEPORT_FAILED,
                 MessageArgument.untrusted("world", IrisWorldStorage.logicalName(world))
         )));
@@ -640,7 +640,7 @@ public class IrisCreator {
             int interval = studioProgressConsumer != null || creationReporter != null && sender.isPlayer()
                     ? PLAYER_PROGRESS_INTERVAL_TICKS
                     : CONSOLE_PROGRESS_INTERVAL_TICKS;
-            taskId.set(J.ar(() -> {
+            taskId.set(Scheduler.ar(() -> {
                 if (done.get()) {
                     cancelRepeatingTask(taskId);
                     return;
@@ -692,7 +692,7 @@ public class IrisCreator {
     ) {
         AtomicInteger taskId = new AtomicInteger(-1);
         int interval = sender.isPlayer() ? PLAYER_PROGRESS_INTERVAL_TICKS : CONSOLE_PROGRESS_INTERVAL_TICKS;
-        taskId.set(J.ar(() -> {
+        taskId.set(Scheduler.ar(() -> {
             if (done.get()) {
                 cancelRepeatingTask(taskId);
                 return;
@@ -743,7 +743,7 @@ public class IrisCreator {
 
         int id = taskId.getAndSet(-1);
         if (id >= 0) {
-            J.car(id);
+            Scheduler.car(id);
         }
     }
 
@@ -835,7 +835,7 @@ public class IrisCreator {
 
         if (bukkitRegistered) {
             try {
-                CompletableFuture<Boolean> multiverseRemoval = J.sfut(
+                CompletableFuture<Boolean> multiverseRemoval = Scheduler.sfut(
                         () -> IrisServices.get(MultiverseCoreLink.class).removeFromConfig(
                                 IrisWorldStorage.configuredWorldName(
                                         worldKey,

@@ -23,7 +23,7 @@ import art.arcane.iris.generation.runtime.BlockEditAccess;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.J;
+import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
@@ -37,13 +37,13 @@ public class EditSVC implements IrisService, BlockEditAccess<World, BlockData, B
     @Override
     public void onEnable() {
         this.editors = new KMap<>();
-        updateTaskId = J.sr(this::update, 1000);
+        updateTaskId = Scheduler.sr(this::update, 1000);
     }
 
     @Override
     public void onDisable() {
         if (updateTaskId != -1) {
-            J.csr(updateTaskId);
+            Scheduler.csr(updateTaskId);
             updateTaskId = -1;
         }
         if (editors == null) {

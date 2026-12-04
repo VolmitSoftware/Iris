@@ -522,8 +522,7 @@ tasks.named('shadowJar', ShadowJar).configure {
     // after this task runs. Both would be stripped as unreachable. Excluding them from minimization
     // leaves it reaching ~25KB of Gson internals, which is not worth a mode that fails silently.
     relocate('com.dfsek.paralithic', "${lib}.paralithic")
-    relocate('io.github.slimjar', "${lib}.slimjar")
-    relocate('com.moandjiezana.toml', "${lib}.toml")
+    shadedLibraryRelocations.each { String library, String target -> relocate(library, target) }
     exclude('modules/loader-agent.isolated-jar')
     exclude(unusedVolmLibPackages)
     exclude { FileTreeElement entry ->

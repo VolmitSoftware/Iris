@@ -1,3 +1,11 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
+plugins {
+    alias(libs.plugins.shadow)
+}
+
+apply from: rootProject.file('gradle/runtime-relocations.gradle')
+
 String apiVersion = providers.gradleProperty('apiVersion').get()
 def mainClass = 'art.arcane.iris.Iris'
 def bootstrapperClass = 'art.arcane.iris.IrisBootstrap'
@@ -126,6 +134,30 @@ tasks.named('compileJava', JavaCompile).configure {
 tasks.named('jar', Jar).configure {
     archiveBaseName.set('iris-bukkit-plugin')
 }
+
+// Every class in this module is relocated exactly like core's, except the server-linked classes that
+// gradle/runtime-relocations.gradle declares; those ship unrelocated from their own jar.
+List<String> serverLinkedClassEntries = serverLinkedClasses.collectMany { String type -> [type + '.class', type + '$*.class'] }
+
+tasks.named('shadowJar', ShadowJar).configure {
+    archiveBaseName.set('iris-bukkit-plugin')
+    exclude(serverLinkedClassEntries)
+    (runtimeDownloadRelocations + shadedLibraryRelocations).each { String library, String target -> relocate(library, target) }
+}
+
+TaskProvider<Jar> serverLinkedJar = tasks.register('serverLinkedJar', Jar) {
+    archiveBaseName.set('iris-bukkit-plugin')
+    archiveClassifier.set('server-linked')
+    from(sourceSets.main.output) {
+        include(serverLinkedClassEntries)
+    }
+}
+
+configurations.create('serverLinkedElements') {
+    canBeConsumed = true
+    canBeResolved = false
+}
+artifacts.add('serverLinkedElements', serverLinkedJar)
 
 tasks.named('test').configure {
 }

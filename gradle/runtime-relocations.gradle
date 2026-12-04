@@ -15,5 +15,23 @@ ext.runtimeDownloadRelocations = [
     'com.github.benmanes.caffeine'          : 'art.arcane.iris.util.caffeine'
 ] as LinkedHashMap<String, String>
 
+// Libraries core shades into its own jar instead of downloading them at startup.
+ext.shadedLibraryRelocations = [
+    'io.github.slimjar'    : 'art.arcane.iris.util.slimjar',
+    'com.moandjiezana.toml': 'art.arcane.iris.util.toml'
+] as LinkedHashMap<String, String>
+
 ext.runtimeDownloadedPrefixes = ext.runtimeDownloadRelocations.values()
     .collect { String target -> target.replace('.', '/') + '/' } as List<String>
+
+ext.relocatedLibraryPrefixes = (ext.runtimeDownloadRelocations.keySet() + ext.shadedLibraryRelocations.keySet())
+    .collect { String library -> library.replace('.', '/') + '/' } as List<String>
+
+// Bukkit plugin classes that call Paper APIs typed with the server's own Adventure and Aether: the bootstrap logger,
+// Paper's library resolver and the login disconnect message. Iris relocates its own copies of both namespaces, so
+// these classes ship unrelocated. Every other shipped class may only link to the relocated names.
+ext.serverLinkedClasses = [
+    'art/arcane/iris/IrisBootstrapSequence',
+    'art/arcane/iris/IrisPluginLoader',
+    'art/arcane/iris/world/PaperWorldReplacementEntryListener'
+]

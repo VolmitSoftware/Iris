@@ -400,15 +400,10 @@ public class IrisEngine implements Engine {
             if (!usesSavedBiomeEnvironment()) {
                 return Engine.super.draw(x, z);
             }
-            return generationHistory.router().biomes().readSurfaceBiome(x, z, saved -> {
-                if (saved.isPresent()) {
-                    return drawBiomeEnvironment(x, z, saved.get());
-                }
-                try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                             openGenerationHistoryReadScope(x, z, "draw a pregeneration preview")) {
-                    return Engine.super.draw(x, z);
-                }
-            });
+            return generationHistory.router().biomes().readSurfaceBiome(x, z, saved -> saved
+                    .map(environment -> drawBiomeEnvironment(x, z, environment))
+                    .orElseGet(() -> generationHistory.read(x, z, "draw a pregeneration preview",
+                            () -> Engine.super.draw(x, z))));
         } catch (GenerationSessionException failure) {
             throw new IllegalStateException("Pregeneration preview was rejected by the Iris lifecycle.", failure);
         }
@@ -416,11 +411,7 @@ public class IrisEngine implements Engine {
 
     @Override
     public BiomeEnvironment getBiomeEnvironment(int x, int y, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, y, z, false);
-        if (saved.isPresent()) {
-            return saved.get();
-        }
-        return resolveUnsavedBiomeEnvironment(x, y, z);
+        return savedVolumeEnvironment(x, y, z).orElseGet(() -> resolveUnsavedBiomeEnvironment(x, y, z));
     }
 
     public CompletableFuture<BiomeEnvironment> getBiomeEnvironmentAsync(int x, int y, int z) {
@@ -439,26 +430,14 @@ public class IrisEngine implements Engine {
 
     @Override
     public BiomeEnvironment getBiomeOrMantleEnvironment(int x, int y, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, y, z, false);
-        if (saved.isPresent()) {
-            return saved.get();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a mantle biome environment")) {
-            return Engine.super.getBiomeOrMantleEnvironment(x, y, z);
-        }
+        return savedVolumeEnvironment(x, y, z).orElseGet(() -> generationHistory.read(x, z,
+                "resolve a mantle biome environment", () -> Engine.super.getBiomeOrMantleEnvironment(x, y, z)));
     }
 
     @Override
     public BiomeEnvironment getSurfaceBiomeEnvironment(int x, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, 0, z, true);
-        if (saved.isPresent()) {
-            return saved.get();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a surface biome environment")) {
-            return Engine.super.getSurfaceBiomeEnvironment(x, z);
-        }
+        return savedSurfaceEnvironment(x, z).orElseGet(() -> generationHistory.read(x, z,
+                "resolve a surface biome environment", () -> Engine.super.getSurfaceBiomeEnvironment(x, z)));
     }
 
     @Override
@@ -470,10 +449,16 @@ public class IrisEngine implements Engine {
     }
 
     private BiomeEnvironment resolveUnsavedBiomeEnvironment(int x, int y, int z) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a biome environment")) {
-            return Engine.super.getBiomeEnvironment(x, y, z);
-        }
+        return generationHistory.read(x, z, "resolve a biome environment",
+                () -> Engine.super.getBiomeEnvironment(x, y, z));
+    }
+
+    private Optional<BiomeEnvironment> savedVolumeEnvironment(int x, int y, int z) {
+        return resolveSavedBiomeEnvironment(x, y, z, false);
+    }
+
+    private Optional<BiomeEnvironment> savedSurfaceEnvironment(int x, int z) {
+        return resolveSavedBiomeEnvironment(x, 0, z, true);
     }
 
     private Optional<BiomeEnvironment> resolveSavedBiomeEnvironment(int x, int y, int z, boolean surface) {
@@ -489,6 +474,11 @@ public class IrisEngine implements Engine {
         }
         IrisContext context = IrisContext.get();
         return context == null || context.getEngine() != this || context.getChunkContext() == null;
+    }
+
+    /** Natural terrain inside a generation runtime scope is already routed by that scope, so it reads directly. */
+    private <T> T readOutsideNaturalTerrain(int x, int z, String operation, Supplier<T> read) {
+        return usesScopedNaturalTerrain() ? read.get() : generationHistory.read(x, z, operation, read);
     }
 
     @BlockCoordinates
@@ -569,27 +559,15 @@ public class IrisEngine implements Engine {
     @BlockCoordinates
     @Override
     public IrisBiome getBiome(int x, int y, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, y, z, false);
-        if (saved.isPresent()) {
-            return saved.get().biome();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a biome")) {
-            return Engine.super.getBiome(x, y, z);
-        }
+        return savedVolumeEnvironment(x, y, z).map(BiomeEnvironment::biome).orElseGet(() -> generationHistory.read(
+                x, z, "resolve a biome", () -> Engine.super.getBiome(x, y, z)));
     }
 
     @BlockCoordinates
     @Override
     public IrisBiome getBiomeOrMantle(int x, int y, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, y, z, false);
-        if (saved.isPresent()) {
-            return saved.get().biome();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a biome or mantle biome")) {
-            return Engine.super.getBiomeOrMantle(x, y, z);
-        }
+        return savedVolumeEnvironment(x, y, z).map(BiomeEnvironment::biome).orElseGet(() -> generationHistory.read(
+                x, z, "resolve a biome or mantle biome", () -> Engine.super.getBiomeOrMantle(x, y, z)));
     }
 
     @BlockCoordinates
@@ -602,67 +580,40 @@ public class IrisEngine implements Engine {
             }
             return;
         }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a biome or mantle biome column")) {
-            Engine.super.getBiomeOrMantleColumn(x, z, step, biomes, regions);
-        }
+        generationHistory.run(x, z, "resolve a biome or mantle biome column",
+                () -> Engine.super.getBiomeOrMantleColumn(x, z, step, biomes, regions));
     }
 
     @BlockCoordinates
     @Override
     public IrisRegion getRegion(int x, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, 0, z, true);
-        if (saved.isPresent()) {
-            return saved.get().region();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a region")) {
-            return Engine.super.getRegion(x, z);
-        }
+        return savedSurfaceEnvironment(x, z).map(BiomeEnvironment::region).orElseGet(() -> generationHistory.read(
+                x, z, "resolve a region", () -> Engine.super.getRegion(x, z)));
     }
 
     @BlockCoordinates
     @Override
     public IrisRegion getRegion(int x, int y, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, y, z, false);
-        if (saved.isPresent()) {
-            return saved.get().region();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a vertical region")) {
-            return Engine.super.getRegion(x, y, z);
-        }
+        return savedVolumeEnvironment(x, y, z).map(BiomeEnvironment::region).orElseGet(() -> generationHistory.read(
+                x, z, "resolve a vertical region", () -> Engine.super.getRegion(x, y, z)));
     }
 
     @BlockCoordinates
     @Override
     public IrisBiome getCaveOrMantleBiome(int x, int y, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, y, z, false);
-        if (saved.isPresent()) {
-            return saved.get().biome();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a cave or mantle biome")) {
-            return Engine.super.getCaveOrMantleBiome(x, y, z);
-        }
+        return savedVolumeEnvironment(x, y, z).map(BiomeEnvironment::biome).orElseGet(() -> generationHistory.read(
+                x, z, "resolve a cave or mantle biome", () -> Engine.super.getCaveOrMantleBiome(x, y, z)));
     }
 
     @BlockCoordinates
     @Override
     public IrisBiome getCaveBiome(int x, int z) {
-        if (usesSavedBiomeEnvironment()) {
-            Optional<BiomeEnvironment> saved = generationHistory.router().biomes().resolveCaveBase(x, z);
-            if (saved.isPresent()) {
-                return saved.get().biome();
-            }
-        }
-        if (usesScopedNaturalTerrain()) {
-            return Engine.super.getCaveBiome(x, z);
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a cave biome")) {
-            return Engine.super.getCaveBiome(x, z);
-        }
+        return savedCaveBaseEnvironment(x, z).map(BiomeEnvironment::biome).orElseGet(() -> readOutsideNaturalTerrain(
+                x, z, "resolve a cave biome", () -> Engine.super.getCaveBiome(x, z)));
+    }
+
+    private Optional<BiomeEnvironment> savedCaveBaseEnvironment(int x, int z) {
+        return usesSavedBiomeEnvironment() ? generationHistory.router().biomes().resolveCaveBase(x, z) : Optional.empty();
     }
 
     @BlockCoordinates
@@ -673,48 +624,22 @@ public class IrisEngine implements Engine {
 
     @BlockCoordinates
     @Override
-    public IrisBiome getCaveBiome(
-            int x,
-            int y,
-            int z,
-            IrisDimensionCarvingResolver.State state
-    ) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, y, z, false);
-        if (saved.isPresent()) {
-            return saved.get().biome();
-        }
-        if (usesScopedNaturalTerrain()) {
-            return Engine.super.getCaveBiome(x, y, z, state);
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a vertical cave biome")) {
-            return Engine.super.getCaveBiome(x, y, z, state);
-        }
+    public IrisBiome getCaveBiome(int x, int y, int z, IrisDimensionCarvingResolver.State state) {
+        return savedVolumeEnvironment(x, y, z).map(BiomeEnvironment::biome).orElseGet(() -> readOutsideNaturalTerrain(
+                x, z, "resolve a vertical cave biome", () -> Engine.super.getCaveBiome(x, y, z, state)));
     }
 
     @BlockCoordinates
     @Override
     public IrisBiome getSurfaceBiome(int x, int z) {
-        Optional<BiomeEnvironment> saved = resolveSavedBiomeEnvironment(x, 0, z, true);
-        if (saved.isPresent()) {
-            return saved.get().biome();
-        }
-        if (usesScopedNaturalTerrain()) {
-            return Engine.super.getSurfaceBiome(x, z);
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve a surface biome")) {
-            return Engine.super.getSurfaceBiome(x, z);
-        }
+        return savedSurfaceEnvironment(x, z).map(BiomeEnvironment::biome).orElseGet(() -> readOutsideNaturalTerrain(
+                x, z, "resolve a surface biome", () -> Engine.super.getSurfaceBiome(x, z)));
     }
 
     @BlockCoordinates
     @Override
     public double getSlope(int x, int z) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve terrain slope")) {
-            return Engine.super.getSlope(x, z);
-        }
+        return generationHistory.read(x, z, "resolve terrain slope", () -> Engine.super.getSlope(x, z));
     }
 
     @BlockCoordinates
@@ -726,45 +651,36 @@ public class IrisEngine implements Engine {
     @BlockCoordinates
     @Override
     public int getHeight(int x, int z, boolean ignoreFluid) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x, z, "resolve terrain height")) {
-            return Engine.super.getHeight(x, z, ignoreFluid);
-        }
+        return generationHistory.read(x, z, "resolve terrain height", () -> Engine.super.getHeight(x, z, ignoreFluid));
     }
 
     @ChunkCoordinates
     @Override
     public Set<String> getObjectsAt(int x, int z) {
-        Optional<ChunkGenerationSemantics> recorded = recordedChunkSemantics(x, z);
-        if (recorded.isPresent()) {
-            return recorded.get().objectKeys();
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(x << 4, z << 4, "resolve chunk objects")) {
-            return getMantle().getObjectComponent().guess(x, z);
-        }
+        return recordedChunkSemantics(x, z).map(ChunkGenerationSemantics::objectKeys).orElseGet(() ->
+                generationHistory.read(x << 4, z << 4, "resolve chunk objects",
+                        () -> getMantle().getObjectComponent().guess(x, z)));
     }
 
     @ChunkCoordinates
     @Override
     public Set<ChunkGenerationSemantics.PointOfInterest> getPOIsAt(int chunkX, int chunkZ) {
-        Optional<ChunkGenerationSemantics> recorded = recordedChunkSemantics(chunkX, chunkZ);
-        if (recorded.isPresent()) {
-            return new HashSet<>(recorded.get().pointsOfInterest());
-        }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
-                     openGenerationHistoryReadScope(
-                             chunkX << 4, chunkZ << 4, "resolve chunk points of interest")) {
-            Set<ChunkGenerationSemantics.PointOfInterest> pois = new HashSet<>();
-            getMantle().getMantle().iterateChunk(
-                    chunkX,
-                    chunkZ,
-                    MatterStructurePOI.class,
-                    (x, y, z, data) -> pois.add(new ChunkGenerationSemantics.PointOfInterest(data.getType(), new ChunkGenerationSemantics.BlockPosition(
-                            Math.addExact(Math.multiplyExact(chunkX, 16), x), y,
-                            Math.addExact(Math.multiplyExact(chunkZ, 16), z)))));
-            return pois;
-        }
+        return recordedChunkSemantics(chunkX, chunkZ)
+                .<Set<ChunkGenerationSemantics.PointOfInterest>>map(recorded -> new HashSet<>(recorded.pointsOfInterest()))
+                .orElseGet(() -> generationHistory.read(chunkX << 4, chunkZ << 4, "resolve chunk points of interest",
+                        () -> mantlePointsOfInterest(chunkX, chunkZ)));
+    }
+
+    private Set<ChunkGenerationSemantics.PointOfInterest> mantlePointsOfInterest(int chunkX, int chunkZ) {
+        Set<ChunkGenerationSemantics.PointOfInterest> pois = new HashSet<>();
+        getMantle().getMantle().iterateChunk(
+                chunkX,
+                chunkZ,
+                MatterStructurePOI.class,
+                (x, y, z, data) -> pois.add(new ChunkGenerationSemantics.PointOfInterest(data.getType(), new ChunkGenerationSemantics.BlockPosition(
+                        Math.addExact(Math.multiplyExact(chunkX, 16), x), y,
+                        Math.addExact(Math.multiplyExact(chunkZ, 16), z)))));
+        return pois;
     }
 
     private Optional<ChunkGenerationSemantics> recordedChunkSemantics(int chunkX, int chunkZ) {
@@ -815,7 +731,7 @@ public class IrisEngine implements Engine {
     @Override
     public KList<NativeStructureVolume> getNativeStructureVolumes(int minX, int minZ, int maxX, int maxZ) {
         return nativeStructures.volumes(this, platformHooks,
-                (chunkMinimumX, chunkMinimumZ) -> openGenerationHistoryReadScope(
+                (chunkMinimumX, chunkMinimumZ) -> generationHistory.openReadScope(
                         chunkMinimumX, chunkMinimumZ, "resolve native structure volumes"),
                 minX, minZ, maxX, maxZ);
     }
@@ -892,18 +808,7 @@ public class IrisEngine implements Engine {
             int blockX,
             int blockZ
     ) throws IOException {
-        GenerationHistoryRuntimeRouter router = generationHistory.router();
-        if (router != null) {
-            return router.openCoordinateScope(blockX, blockZ);
-        }
-        if (!generationHistory.isRoutingRequired()) {
-            return null;
-        }
-        router = generationHistory.router();
-        if (router == null) {
-            throw new IllegalStateException("Iris generation-history runtime router is detached.");
-        }
-        return router.openCoordinateScope(blockX, blockZ);
+        return generationHistory.openCoordinateScope(blockX, blockZ);
     }
 
     public boolean hasGenerationRuntimeScope() {
@@ -916,22 +821,6 @@ public class IrisEngine implements Engine {
 
     private boolean usesScopedNaturalTerrain() {
         return hasGenerationRuntimeScope() && getComplex().isNaturalTerrainContext();
-    }
-
-    private GenerationHistoryRuntimeRouter.CoordinateScope openGenerationHistoryReadScope(
-            int blockX,
-            int blockZ,
-            String operation
-    ) {
-        try {
-            GenerationHistoryRuntimeRouter router = generationHistory.router();
-            return router == null
-                    ? openGenerationHistoryCoordinateScope(blockX, blockZ)
-                    : router.openReadScope(blockX, blockZ);
-        } catch (IOException failure) {
-            throw new IllegalStateException("Unable to " + operation + " through Iris generation history at "
-                    + blockX + "," + blockZ + ".", failure);
-        }
     }
 
     public void attachGenerationHistoryRuntimeRouter(GenerationHistoryRuntimeRouter router) {

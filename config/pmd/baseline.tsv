@@ -413,8 +413,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	Datap
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingGuard	DatapackStagingGuard#validateInstallParticipants(List<File>, VerifiedStagingInstall, Entry)	16
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingReapply	DatapackStagingReapply#metadataDigest(File)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackStartupValidation	DatapackStartupValidation#cacheStartupValidation	1
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStructureImports	DatapackStructureImports#autoImportDatapackStructuresLocked()	46
-NcssCount	art.arcane.iris.pack.datapack.DatapackStructureImports	DatapackStructureImports#autoImportDatapackStructuresLocked()	132
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackTransactions	DatapackTransactions#validateCoordinatorJournal(File, List<File>, Manifest, Path, CoordinatorJournal)	44
 ExcessiveParameterList	art.arcane.iris.pack.datapack.InstallExecution	InstallExecution#InstallExecution	1
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#resolve(String, String)	22

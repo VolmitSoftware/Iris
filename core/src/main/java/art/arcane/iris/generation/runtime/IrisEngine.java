@@ -92,6 +92,7 @@ public class IrisEngine implements Engine {
     final EngineBackgroundTasks backgroundTasks = new EngineBackgroundTasks();
     final GenerationHistoryAttachment generationHistory = new GenerationHistoryAttachment();
     final EngineRuntimeView runtimeView;
+    private final EngineSubterrain subterrain;
     private final EngineGenerationStats stats = new EngineGenerationStats();
     final EngineRuntimeRegistry runtimes;
     final EngineLifecycle lifecycle;
@@ -108,7 +109,6 @@ public class IrisEngine implements Engine {
     private final EngineDiagnostics diagnostics;
     private final GenerationCacheWarm cacheWarm;
     private volatile Path studioSource;
-    private volatile SubterrainGate subterrainGate;
     private volatile int parallelism;
     private volatile boolean failing;
 
@@ -171,6 +171,7 @@ public class IrisEngine implements Engine {
         this.studio = requiredMode.studio();
         this.runtimes = new EngineRuntimeRegistry(requiredTarget);
         this.runtimeView = new EngineRuntimeView(threadState, runtimes);
+        this.subterrain = new EngineSubterrain(runtimeView, generationHistory);
         Path initialMantleStorageDirectory = IrisEngineMantle.normalizeStorageDirectory(mantleStorageDirectory);
         GenerationKernelRegistry.Version initialKernelVersion = Objects.requireNonNull(kernelVersion, "generation kernel version");
         this.platformHooks = this.environment.services().platformHooks();
@@ -448,55 +449,12 @@ public class IrisEngine implements Engine {
     @BlockCoordinates
     @Override
     public SubterrainCell getSubterrainCell(int x, int y, int z) {
-        EngineThreadState.Frame frame = runtimeView.frame();
-        GenerationHistoryRuntimeRouter router = generationHistory.router();
-        if ((frame == null || frame.binding == null) && router != null) {
-            Optional<SubterrainCell> saved = router.biomes()
-                    .subterrainCell(x, y + runtimeView.targetIn(frame).getWorld().minHeight(), z);
-            if (saved.isPresent()) {
-                return saved.get();
-            }
-        }
-        if (frame == null || frame.assembly == null && (frame.environment == null || frame.binding != null)) {
-            GenerationRuntime current = runtimeView.selected(frame);
-            if (current == null) {
-                return SubterrainCell.OUTSIDE;
-            }
-            SubterrainPlanner planner = admittedSubterrainPlanner(current.complex(), current.dimension());
-            return planner == null ? SubterrainCell.OUTSIDE
-                    : planner.sample(x, y + current.target().getWorld().minHeight(), z);
-        }
-        SubterrainPlanner planner = subterrainPlannerIn(frame);
-        return planner == null ? SubterrainCell.OUTSIDE
-                : planner.sample(x, y + runtimeView.targetIn(frame).getWorld().minHeight(), z);
+        return subterrain.cell(x, y, z);
     }
 
     @ChunkCoordinates
     public SubterrainChunkCells subterrainChunkCells(int chunkX, int chunkZ) {
-        EngineThreadState.Frame frame = runtimeView.frame();
-        if ((frame == null || frame.binding == null) && generationHistory.router() != null) {
-            return SubterrainChunkCells.delegated(this);
-        }
-        SubterrainPlanner planner = subterrainPlannerIn(frame);
-        return SubterrainChunkCells.planned(this, planner, chunkX, chunkZ,
-                planner == null ? 0 : runtimeView.targetIn(frame).getWorld().minHeight());
-    }
-
-    private SubterrainPlanner subterrainPlannerIn(EngineThreadState.Frame frame) {
-        IrisComplex complex = runtimeView.complexIn(frame);
-        return complex == null ? null : admittedSubterrainPlanner(complex, runtimeView.dimensionIn(frame));
-    }
-
-    private SubterrainPlanner admittedSubterrainPlanner(IrisComplex complex, IrisDimension dimension) {
-        if (complex == null || dimension == null) {
-            return null;
-        }
-        SubterrainGate gate = subterrainGate;
-        if (gate == null || gate.dimension() != dimension) {
-            gate = new SubterrainGate(dimension, SubterrainChunkCells.admits(dimension));
-            subterrainGate = gate;
-        }
-        return gate.admitted() ? complex.getSubterrainPlanner() : null;
+        return subterrain.chunkCells(this, chunkX, chunkZ);
     }
 
     @ChunkCoordinates
@@ -1342,8 +1300,5 @@ public class IrisEngine implements Engine {
             threadState.setEnvironment(previous);
             closed = true;
         }
-    }
-
-    private record SubterrainGate(IrisDimension dimension, boolean admitted) {
     }
 }

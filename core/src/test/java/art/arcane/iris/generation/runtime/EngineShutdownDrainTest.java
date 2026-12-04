@@ -940,7 +940,9 @@ public class EngineShutdownDrainTest {
             setField(engine, "threadState", threadState);
             setField(engine, "lifecycle", lifecycle);
             setField(engine, "runtimes", runtimes);
-            setField(engine, "runtimeView", new EngineRuntimeView(threadState, runtimes));
+            EngineRuntimeView runtimeView = new EngineRuntimeView(threadState, runtimes);
+            setField(engine, "runtimeView", runtimeView);
+            setField(engine, "subterrain", new EngineSubterrain(runtimeView, history));
             setField(engine, "generationHistory", history);
             setField(engine, "nativeStructures", nativeStructures);
             setField(engine, "teardown", teardown);

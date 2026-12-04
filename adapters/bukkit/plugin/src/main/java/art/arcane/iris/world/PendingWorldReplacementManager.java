@@ -168,9 +168,8 @@ public final class PendingWorldReplacementManager implements Listener {
                         ServerProperties.BUKKIT_YML,
                         worldName
                 );
-                Transaction transaction = null;
-                boolean journalWritten = false;
-                boolean configurationApplied = false;
+                ReplacementStageRollback rollback =
+                        new ReplacementStageRollback(paths, worldName, originalConfiguration, dataDirectory());
                 try {
                     Files.createDirectory(paths.stage());
                     progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_SEED);
@@ -202,7 +201,7 @@ public final class PendingWorldReplacementManager implements Listener {
                     );
                     IrisWorldGeneratorResolver.requireSnapshotLoadable(stagedPack);
                     String packFingerprint = WorldReplacementFilesystem.fingerprintPack(stagedPack.toPath());
-                    transaction = new Transaction(
+                    Transaction transaction = new Transaction(
                             transactionId,
                             requiredWorldSlotKey,
                             worldName,
@@ -216,7 +215,7 @@ public final class PendingWorldReplacementManager implements Listener {
                     );
                     progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_SAVE);
                     writeTransaction(transaction);
-                    journalWritten = true;
+                    rollback.journalWritten(transactionId);
                     GeneratorReplacement replacement = BukkitWorldConfiguration.replaceIfMatching(
                             ServerProperties.BUKKIT_YML,
                             worldName,
@@ -227,9 +226,8 @@ public final class PendingWorldReplacementManager implements Listener {
                     if (!replacement.applied()) {
                         throw new IOException("bukkit.yml changed while the replacement was being staged.");
                     }
-                    configurationApplied = true;
-                    transaction = transaction.withPhase(Phase.ARMED);
-                    writeTransaction(transaction);
+                    rollback.configurationApplied(transaction);
+                    writeTransaction(transaction.withPhase(Phase.ARMED));
                     return new StagedReplacement(
                             requiredWorldKey,
                             worldName,
@@ -240,36 +238,7 @@ public final class PendingWorldReplacementManager implements Listener {
                     );
                 } catch (Throwable failure) {
                     progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_CLEANUP);
-                    if (configurationApplied && transaction != null) {
-                        try {
-                            WorldGeneratorSnapshot replacement = WorldReplacementBootstrap.replacementSnapshot(transaction);
-                            if (!BukkitWorldConfiguration.restoreIfMatching(
-                                    ServerProperties.BUKKIT_YML,
-                                    worldName,
-                                    replacement,
-                                    originalConfiguration
-                            )) {
-                                failure.addSuppressed(new IOException(
-                                        "bukkit.yml changed before the failed replacement could be restored."));
-                            }
-                        } catch (Throwable restoreFailure) {
-                            failure.addSuppressed(restoreFailure);
-                        }
-                    }
-                    if (!configurationApplied || configurationMatches(originalConfiguration, worldName)) {
-                        try {
-                            WorldReplacementFilesystem.discardStage(paths);
-                            if (journalWritten) {
-                                deleteJournal(transactionId);
-                            }
-                        } catch (Throwable cleanupFailure) {
-                            failure.addSuppressed(cleanupFailure);
-                        }
-                    }
-                    if (failure instanceof IOException ioFailure) {
-                        throw ioFailure;
-                    }
-                    throw new IOException("Failed to stage replacement for " + requiredWorldKey + ".", failure);
+                    throw rollback.undo(failure, requiredWorldKey);
                 }
             }
         }
@@ -329,8 +298,8 @@ public final class PendingWorldReplacementManager implements Listener {
                 overworldEntryAwaitingVerification = transaction.id();
             }
             try {
-                inspectStartupTransaction(transaction);
-            } catch (RestartBoundaryRequired boundary) {
+                StartupReplacementRecovery.settle(transaction, resolveTransactionTarget(transaction), dataDirectory());
+            } catch (StartupReplacementRecovery.RestartBoundaryRequired boundary) {
                 String message = "Pending replacement for " + transaction.worldKey()
                         + " still requires a complete server restart: " + detail(boundary);
                 restartBoundaries.add(message);
@@ -884,51 +853,6 @@ public final class PendingWorldReplacementManager implements Listener {
         }
     }
 
-    private void inspectStartupTransaction(Transaction transaction) throws IOException {
-        ExactWorldSlotPathPolicy.Target target = resolveTransactionTarget(transaction);
-        ReplacementPaths paths = WorldReplacementFilesystem.paths(target, transaction.id());
-        WorldGeneratorSnapshot current = BukkitWorldConfiguration.snapshot(
-                ServerProperties.BUKKIT_YML,
-                transaction.worldName()
-        );
-        WorldGeneratorSnapshot replacement = WorldReplacementBootstrap.replacementSnapshot(transaction);
-        if (transaction.phase() == Phase.CLEANUP_PENDING) {
-            if (!current.matchesGeneratorAndSeed(replacement)) {
-                throw new IOException("A verified replacement no longer matches bukkit.yml.");
-            }
-            WorldReplacementFilesystem.validateCommittedTarget(paths, transaction.packFingerprint());
-            return;
-        }
-        if (transaction.phase() == Phase.ROLLBACK_PENDING
-                || transaction.phase() == Phase.ROLLBACK_CLEANUP
-                || transaction.phase() == Phase.ARMED) {
-            throw new RestartBoundaryRequired("The world-storage transaction has not reached its cold bootstrap.");
-        }
-        if (transaction.phase() == Phase.PREPARED) {
-            if (current.matchesGeneratorAndSeed(transaction.originalConfiguration())) {
-                WorldReplacementFilesystem.discardStage(paths);
-                deleteJournal(transaction.id());
-                Iris.warn("Cancelled incomplete Iris world replacement for " + transaction.worldKey() + ".");
-                return;
-            } else if (current.matchesGeneratorAndSeed(replacement)) {
-                writeTransaction(transaction.withPhase(Phase.ARMED));
-                throw new RestartBoundaryRequired("The replacement was armed before its journal phase was durable.");
-            } else {
-                throw new IOException("bukkit.yml does not match the prepared replacement or its original state.");
-            }
-        }
-        if (transaction.phase() == Phase.PUBLISHED) {
-            if (!current.matchesGeneratorAndSeed(replacement)) {
-                throw new IOException("bukkit.yml changed after the replacement was published.");
-            }
-            WorldReplacementFilesystem.validatePublishedTarget(
-                    paths,
-                    transaction.originalTargetPresent(),
-                    transaction.packFingerprint()
-            );
-        }
-    }
-
     private synchronized void scheduleCommittedCleanup(Transaction transaction) {
         if (!cleanupInFlight.add(transaction.id())) {
             return;
@@ -1057,15 +981,6 @@ public final class PendingWorldReplacementManager implements Listener {
         return WorldReplacementJournal.resolveTarget(transaction, IrisWorldStorage.levelRoot().toPath());
     }
 
-    private static boolean configurationMatches(WorldGeneratorSnapshot expected, String worldName) {
-        try {
-            return BukkitWorldConfiguration.snapshot(ServerProperties.BUKKIT_YML, worldName)
-                    .matchesGeneratorAndSeed(expected);
-        } catch (IOException failure) {
-            return false;
-        }
-    }
-
     /** Captures vanilla-slot availability on the main thread at startup so staging never blocks on a main-thread hop. */
     public void captureVanillaLevelContext() {
         VanillaSlotAvailability.capture();
@@ -1129,10 +1044,5 @@ public final class PendingWorldReplacementManager implements Listener {
         }
     }
 
-    private static final class RestartBoundaryRequired extends IOException {
-        private RestartBoundaryRequired(String message) {
-            super(message);
-        }
-    }
 
 }

@@ -976,14 +976,13 @@ AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	Pend
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#scheduleCommittedCleanup	1
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#scheduleLoadedOverworldEntryPreparation	1
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#scheduleRuntimeCapture	1
-AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement	3
+AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement	1
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#verifyPublishedWorld	1
-CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#PendingWorldReplacementManager	219
-CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#inspectStartupTransaction(Transaction)	16
 CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#prepareReplacementEntry(UUID, Location, boolean)	15
-CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	25
-NcssCount	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	77
+CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	15
+NcssCount	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	60
 UnusedPrivateMethod	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#findTransaction(NamespacedKey)	1
+CyclomaticComplexity	art.arcane.iris.world.StartupReplacementRecovery	StartupReplacementRecovery#settle(Transaction, Target, Path)	16
 AvoidCatchingThrowable	art.arcane.iris.world.WorldRefusalReporter	WorldRefusalReporter#report	1
 CyclomaticComplexity	art.arcane.iris.world.entity.IrisEntity	IrisEntity#spawn(Engine, Location, RNG)	40
 NcssCount	art.arcane.iris.world.entity.IrisEntity	IrisEntity#spawn(Engine, Location, RNG)	91

@@ -39,9 +39,9 @@ final class BukkitRuntimeBiomes<H, V> {
     private final H fallback;
     private final ConcurrentHashMap<Integer, State<H, V>> states = new ConcurrentHashMap<>();
 
-    BukkitRuntimeBiomes(NativeBiomeRegistry<H, V> registry, H fallback) {
+    BukkitRuntimeBiomes(NativeBiomeRegistry<H, V> registry, BukkitBiomeCatalog<H, V> catalog, H fallback) {
         this.registry = registry;
-        this.catalog = new BukkitBiomeCatalog<>(registry, registry);
+        this.catalog = catalog;
         this.fallback = fallback;
     }
 

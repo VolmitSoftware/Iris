@@ -59,11 +59,11 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         this.possibleBiomeRegistry = options.possibleBiomeRegistry();
         this.biomeRng = new RNG(options.seed());
         this.biomeRegistry = registry;
-        this.catalog = new BukkitBiomeCatalog<>(registry, registry);
+        this.catalog = new BukkitBiomeCatalog<>(registry, registry, registry.lookup(Biome.PLAINS));
         this.fallbackBiome = catalog.fallbackBiome();
         this.resolver = new BiomeResolver(engine);
         this.engineColumns = BiomeColumns.of(engine);
-        this.runtimeBiomes = new BukkitRuntimeBiomes<>(registry, fallbackBiome);
+        this.runtimeBiomes = new BukkitRuntimeBiomes<>(registry, catalog, fallbackBiome);
         if (engine instanceof IrisEngine irisEngine) {
             irisEngine.addGenerationRuntimeRetirementListener(this::evictRuntimeCaches);
         }
@@ -172,7 +172,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             runtimeBiomeState();
             NativeBiomeRegistry<H, V> worldRegistry =
                     Objects.requireNonNull(possibleBiomeRegistry.get(), "possible biome registry");
-            return Set.copyOf(new BukkitBiomeCatalog<>(biomeRegistry, worldRegistry)
+            return Set.copyOf(new BukkitBiomeCatalog<>(biomeRegistry, worldRegistry, worldRegistry.lookup(Biome.PLAINS))
                     .possibleBiomes(engine, includeDimensionStack));
         });
     }

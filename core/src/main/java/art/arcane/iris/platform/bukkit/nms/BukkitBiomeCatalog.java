@@ -24,7 +24,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.biome.OwnedBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
-import org.bukkit.block.Biome;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,10 +36,12 @@ import java.util.Set;
 final class BukkitBiomeCatalog<H, V> {
     private final NativeBiomeRegistry<H, V> customRegistry;
     private final NativeBiomeRegistry<H, V> registry;
+    private final H preferredFallback;
 
-    BukkitBiomeCatalog(NativeBiomeRegistry<H, V> customRegistry, NativeBiomeRegistry<H, V> registry) {
+    BukkitBiomeCatalog(NativeBiomeRegistry<H, V> customRegistry, NativeBiomeRegistry<H, V> registry, H preferredFallback) {
         this.customRegistry = customRegistry;
         this.registry = registry;
+        this.preferredFallback = preferredFallback;
     }
 
     /** The host biomes' structure derivatives, then every visible biome when the dimension stack is included. */
@@ -88,9 +89,8 @@ final class BukkitBiomeCatalog<H, V> {
     }
 
     H fallbackBiome() {
-        H plains = registry.lookup(Biome.PLAINS);
-        if (plains != null) {
-            return plains;
+        if (preferredFallback != null) {
+            return preferredFallback;
         }
         H vanilla = firstHolder(registry);
         return vanilla != null ? vanilla : firstHolder(customRegistry);

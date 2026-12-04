@@ -626,13 +626,6 @@ ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter
 NcssCount	art.arcane.iris.structure.VillageImporter	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	191
 CyclomaticComplexity	art.arcane.iris.structure.authoring.StructureResourceBundle	StructureResourceBundle#validatePathSegment(String, String)	18
 CyclomaticComplexity	art.arcane.iris.structure.authoring.StructureTransactionReadSet	StructureTransactionReadSet#validatePath(String, boolean)	18
-CyclomaticComplexity	art.arcane.iris.structure.conversion.IrisStructureAdoptionService	IrisStructureAdoptionService#IrisStructureAdoptionService	223
-CyclomaticComplexity	art.arcane.iris.structure.conversion.IrisStructureAdoptionService	IrisStructureAdoptionService#inspect(IrisStructureAdoptionRequest)	44
-CyclomaticComplexity	art.arcane.iris.structure.conversion.IrisStructureAdoptionService	IrisStructureAdoptionService#inspectExclusivity(String, Map<String, String>)	34
-CyclomaticComplexity	art.arcane.iris.structure.conversion.IrisStructureAdoptionService	IrisStructureAdoptionService#rewriteResource(String, byte[], Map<String, String>)	16
-ExcessiveParameterList	art.arcane.iris.structure.conversion.IrisStructureAdoptionService	IrisStructureAdoptionService#planHash	1
-NcssCount	art.arcane.iris.structure.conversion.IrisStructureAdoptionService	IrisStructureAdoptionService#inspect(IrisStructureAdoptionRequest)	114
-NcssCount	art.arcane.iris.structure.conversion.IrisStructureAdoptionService	IrisStructureAdoptionService#inspectExclusivity(String, Map<String, String>)	76
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validateObject(String, IrisObject, List<VanillaJigsawExportDiagnostic>)	15
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validatePool(CompiledStructureGraph, Map<IrisJigsawWorkcellArchetype, ResolvedWorkcell>, String, IrisJigsawPool, List<VanillaJigsawExportDiagnostic>)	15
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validateSettings(VanillaJigsawExportSettings, List<VanillaJigsawExportDiagnostic>)	17

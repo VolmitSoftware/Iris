@@ -138,10 +138,11 @@ public class IrisStructureAdoptionScenarioTest {
 
     @Test
     public void resourcePathsCannotLeaveThePack() throws Exception {
-        IrisStructureAdoptionService service = service(villagePack(), RESOURCES, TOTAL_BYTES, STRUCTURES_SCANNED, ACTIVE_PLANS);
+        AdoptionPackFiles files = new AdoptionPackFiles(
+                AdoptionPackFiles.canonicalRoot(villagePack()), IrisStructureAdoptionLimits.defaults());
 
         IllegalArgumentException escape = org.junit.Assert.assertThrows(IllegalArgumentException.class,
-                () -> service.resolveSafe("jigsaw-pools/../../escape.json"));
+                () -> files.resolveSafe("jigsaw-pools/../../escape.json"));
 
         assertTrue(escape.getMessage().contains("escapes the pack root"));
     }
@@ -704,9 +705,10 @@ public class IrisStructureAdoptionScenarioTest {
     private static String planHash(List<IrisStructureAdoptionDiagnostic> diagnostics, Map<String, String> sourceHashes,
                                    Map<String, String> mappings, StructureTransactionReadSet readSet) {
         Instant createdAt = Instant.parse("2026-08-09T12:00:00Z");
-        return IrisStructureAdoptionService.planHash(new UUID(0L, 1L), createdAt, createdAt.plusSeconds(60L),
+        return new AdoptionPlanDraft(new AdoptionPlanStamp(new UUID(0L, 1L), createdAt, createdAt.plusSeconds(60L)),
                 IrisStructureAdoptionRequest.unowned("village"), new StructureKey("iris", "village"),
-                IrisStructureAdoptionDisposition.IN_PLACE, diagnostics, sourceHashes, mappings, readSet, "closure");
+                IrisStructureAdoptionDisposition.IN_PLACE, diagnostics, sourceHashes, mappings, readSet, 0L, "closure")
+                .planHash();
     }
 
     @Test

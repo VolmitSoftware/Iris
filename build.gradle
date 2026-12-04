@@ -762,7 +762,8 @@ allprojects {
 
 /**
  * PMD guards size, complexity and dead code in the production sources (config/pmd/ruleset.xml).
- * Violations that predate the rules are accepted in config/pmd/baseline.tsv, keyed by rule, file and symbol.
+ * Violations that predate the rules are accepted in config/pmd/baseline.tsv, keyed by rule, source type and symbol;
+ * the source type is the file's fully qualified top-level type, so moving a file between modules keeps its entries.
  * `check` fails on any violation that is not in the baseline or whose metric or count grew.
  * To shrink the baseline after fixing offenders, run `./gradlew pmdBaselineShrink` and commit the result:
  * it drops fixed entries and lowers improved values, and it can never add or raise one.
@@ -796,14 +797,12 @@ TaskProvider<PmdBaselineCheck> pmdBaselineCheck = tasks.register('pmdBaselineChe
     description = 'Fails when PMD reports a violation that config/pmd/baseline.tsv does not accept.'
     reports.from(pmdReports)
     baseline.set(layout.projectDirectory.file('config/pmd/baseline.tsv'))
-    sourceRoot.set(layout.projectDirectory)
 }
 tasks.register('pmdBaselineShrink', PmdBaselineShrink) {
     group = 'verification'
     description = 'Removes fixed violations from config/pmd/baseline.tsv and lowers improved values.'
     reports.from(pmdReports)
     baseline.set(layout.projectDirectory.file('config/pmd/baseline.tsv'))
-    sourceRoot.set(layout.projectDirectory)
 }
 tasks.named('check').configure {
     dependsOn(pmdBaselineCheck)

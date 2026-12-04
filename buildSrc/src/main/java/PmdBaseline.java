@@ -18,18 +18,22 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The accepted PMD violations, keyed by rule, file and symbol rather than line so unrelated edits do not
- * move them. Size and complexity rules carry their metric; the other rules carry an occurrence count.
+ * The accepted PMD violations, keyed by rule, source type and symbol rather than line so unrelated edits do not
+ * move them. The source type is the fully qualified name of the file's top-level type, so moving a file to another
+ * module or source root keeps its entries. Size and complexity rules carry their metric; the other rules carry an
+ * occurrence count.
  */
 final class PmdBaseline {
     static final String HEADER = """
             # PMD violations that predate the rules. `check` fails on any violation missing here or whose value grew.
-            # Columns: rule, file, symbol, value (the metric for size and complexity rules, otherwise the count).
+            # Columns: rule, source type (the file's top-level type), symbol, value (the metric for size and complexity rules,
+            # otherwise the count).
             # `./gradlew pmdBaselineShrink` drops fixed entries and lowers improved values; it never adds or raises one.
             """;
     private static final Set<String> METRIC_RULES = Set.of("CyclomaticComplexity", "NcssCount");
     private static final Pattern QUOTED = Pattern.compile("'([^']*)'");
     private static final Pattern NUMBER = Pattern.compile("\\d+");
+    private static final String JAVA_SUFFIX = ".java";
 
     private final Map<Key, Integer> values;
 
@@ -37,11 +41,11 @@ final class PmdBaseline {
         this.values = values;
     }
 
-    static PmdBaseline fromReports(Iterable<File> reports, Path sourceRoot) throws IOException {
+    static PmdBaseline fromReports(Iterable<File> reports) throws IOException {
         Map<Key, Integer> values = new TreeMap<>();
         for (File report : reports) {
             if (report.isFile()) {
-                readReport(report, sourceRoot, values);
+                readReport(report, values);
             }
         }
         return new PmdBaseline(values);
@@ -67,7 +71,7 @@ final class PmdBaseline {
 
     void write(Path file) throws IOException {
         StringBuilder text = new StringBuilder(HEADER);
-        values.forEach((key, value) -> text.append(key.rule()).append('\t').append(key.file()).append('\t')
+        values.forEach((key, value) -> text.append(key.rule()).append('\t').append(key.sourceType()).append('\t')
                 .append(key.symbol()).append('\t').append(value).append('\n'));
         Files.writeString(file, text);
     }
@@ -106,18 +110,19 @@ final class PmdBaseline {
         return values.equals(other.values);
     }
 
-    private static void readReport(File report, Path sourceRoot, Map<Key, Integer> values) throws IOException {
+    private static void readReport(File report, Map<Key, Integer> values) throws IOException {
         NodeList files = parse(report).getElementsByTagName("file");
         for (int fileIndex = 0; fileIndex < files.getLength(); fileIndex++) {
             Element file = (Element) files.item(fileIndex);
-            String path = relativePath(sourceRoot, file.getAttribute("name"));
+            String topLevelTypeName = topLevelTypeName(file.getAttribute("name"));
             NodeList violations = file.getElementsByTagName("violation");
             for (int index = 0; index < violations.getLength(); index++) {
                 Element violation = (Element) violations.item(index);
                 String rule = violation.getAttribute("rule");
                 String message = violation.getTextContent().trim();
                 int value = METRIC_RULES.contains(rule) ? metric(message) : 1;
-                values.merge(new Key(rule, path, symbol(violation, message)), value, Integer::sum);
+                Key key = new Key(rule, sourceType(violation, topLevelTypeName), symbol(violation, message));
+                values.merge(key, value, Integer::sum);
             }
         }
     }
@@ -132,10 +137,14 @@ final class PmdBaseline {
         }
     }
 
-    private static String relativePath(Path sourceRoot, String file) {
-        Path path = Path.of(file);
-        Path relative = path.startsWith(sourceRoot) ? sourceRoot.relativize(path) : path;
-        return relative.toString().replace(File.separatorChar, '/');
+    private static String topLevelTypeName(String file) {
+        String fileName = Path.of(file).getFileName().toString();
+        return fileName.endsWith(JAVA_SUFFIX) ? fileName.substring(0, fileName.length() - JAVA_SUFFIX.length()) : fileName;
+    }
+
+    private static String sourceType(Element violation, String topLevelTypeName) {
+        String packageName = violation.getAttribute("package");
+        return packageName.isEmpty() ? topLevelTypeName : packageName + "." + topLevelTypeName;
     }
 
     private static String symbol(Element violation, String message) {
@@ -161,12 +170,12 @@ final class PmdBaseline {
         return Integer.parseInt(number.group());
     }
 
-    record Key(String rule, String file, String symbol) implements Comparable<Key> {
+    record Key(String rule, String sourceType, String symbol) implements Comparable<Key> {
         @Override
         public int compareTo(Key other) {
-            int byFile = file.compareTo(other.file);
-            if (byFile != 0) {
-                return byFile;
+            int bySourceType = sourceType.compareTo(other.sourceType);
+            if (bySourceType != 0) {
+                return bySourceType;
             }
             int byRule = rule.compareTo(other.rule);
             return byRule != 0 ? byRule : symbol.compareTo(other.symbol);
@@ -174,7 +183,7 @@ final class PmdBaseline {
 
         @Override
         public String toString() {
-            return rule + " " + file + " " + symbol;
+            return rule + " " + sourceType + " " + symbol;
         }
     }
 }

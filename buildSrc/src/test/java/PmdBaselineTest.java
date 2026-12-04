@@ -12,6 +12,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class PmdBaselineTest {
+    private static final String SAMPLE_PACKAGE = "art.example";
+    private static final String SAMPLE_FILE = "core/src/main/java/art/example/Sample.java";
+
     @Rule
     public TemporaryFolder temp = new TemporaryFolder();
 
@@ -30,8 +33,8 @@ public class PmdBaselineTest {
         List<String> regressions = accepted.regressionsIn(reportOf(complexity("run()", 21), complexity("stop()", 16)));
 
         assertEquals(List.of(
-                "worse: CyclomaticComplexity src/Sample.java Sample#run() (20 -> 21)",
-                "new: CyclomaticComplexity src/Sample.java Sample#stop() (16)"), regressions);
+                "worse: CyclomaticComplexity art.example.Sample Sample#run() (20 -> 21)",
+                "new: CyclomaticComplexity art.example.Sample Sample#stop() (16)"), regressions);
     }
 
     @Test
@@ -40,7 +43,27 @@ public class PmdBaselineTest {
 
         List<String> regressions = accepted.regressionsIn(reportOf(emptyCatch("load"), emptyCatch("load")));
 
-        assertEquals(List.of("worse: EmptyCatchBlock src/Sample.java Sample#load (1 -> 2)"), regressions);
+        assertEquals(List.of("worse: EmptyCatchBlock art.example.Sample Sample#load (1 -> 2)"), regressions);
+    }
+
+    @Test
+    public void keepsAcceptingAFileMovedToAnotherModuleUnderTheSamePackage() throws IOException {
+        PmdBaseline accepted = baselineOf(complexity("run()", 20));
+
+        PmdBaseline moved = reportAt("adapters/bukkit/plugin/src/main/java/art/example/Sample.java", SAMPLE_PACKAGE,
+                complexity("run()", 20));
+
+        assertTrue(accepted.regressionsIn(moved).isEmpty());
+    }
+
+    @Test
+    public void treatsTheSameTypeNameInAnotherPackageAsNew() throws IOException {
+        PmdBaseline accepted = baselineOf(complexity("run()", 20));
+
+        PmdBaseline renamed = reportAt("core/src/main/java/art/other/Sample.java", "art.other", complexity("run()", 20));
+
+        assertEquals(List.of("new: CyclomaticComplexity art.other.Sample Sample#run() (20)"),
+                accepted.regressionsIn(renamed));
     }
 
     @Test
@@ -51,7 +74,7 @@ public class PmdBaselineTest {
 
         Path file = temp.getRoot().toPath().resolve("shrunk.tsv");
         shrunk.write(file);
-        assertEquals(List.of("CyclomaticComplexity\tsrc/Sample.java\tSample#run()\t17"), entryLines(file));
+        assertEquals(List.of("CyclomaticComplexity\tart.example.Sample\tSample#run()\t17"), entryLines(file));
     }
 
     @Test
@@ -70,7 +93,10 @@ public class PmdBaselineTest {
     }
 
     private PmdBaseline reportOf(String... violations) throws IOException {
-        Path root = temp.getRoot().toPath();
+        return reportAt(SAMPLE_FILE, SAMPLE_PACKAGE, violations);
+    }
+
+    private PmdBaseline reportAt(String sourceFile, String packageName, String... violations) throws IOException {
         File report = temp.newFile();
         Files.writeString(report.toPath(), """
                 <?xml version="1.0" encoding="UTF-8"?>
@@ -79,17 +105,19 @@ public class PmdBaselineTest {
                 %s
                 </file>
                 </pmd>
-                """.formatted(root.resolve("src/Sample.java"), String.join("\n", violations)));
-        return PmdBaseline.fromReports(List.of(report), root);
+                """.formatted(temp.getRoot().toPath().resolve(sourceFile),
+                String.join("\n", violations).replace("PACKAGE", packageName)));
+        return PmdBaseline.fromReports(List.of(report));
     }
 
     private static String complexity(String method, int value) {
-        return "<violation rule=\"CyclomaticComplexity\" class=\"Sample\" method=\"" + method.replace("()", "")
-                + "\">The method '" + method + "' has a cyclomatic complexity of " + value + ".</violation>";
+        return "<violation rule=\"CyclomaticComplexity\" package=\"PACKAGE\" class=\"Sample\" method=\""
+                + method.replace("()", "") + "\">The method '" + method + "' has a cyclomatic complexity of " + value
+                + ".</violation>";
     }
 
     private static String emptyCatch(String method) {
-        return "<violation rule=\"EmptyCatchBlock\" class=\"Sample\" method=\"" + method
+        return "<violation rule=\"EmptyCatchBlock\" package=\"PACKAGE\" class=\"Sample\" method=\"" + method
                 + "\">Avoid empty catch blocks</violation>";
     }
 

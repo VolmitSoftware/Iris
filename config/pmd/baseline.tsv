@@ -913,11 +913,6 @@ AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationKernelV1	Generati
 CyclomaticComplexity	art.arcane.iris.world.history.GenerationManifest	GenerationManifest#validate()	43
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationPackFingerprint	GenerationPackFingerprint#readBatch	1
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationPackRepository	GenerationPackRepository.FileTask#compute	1
-CyclomaticComplexity	art.arcane.iris.world.history.GenerationRegistryContractFactory	GenerationRegistryContractFactory#GenerationRegistryContractFactory	261
-CyclomaticComplexity	art.arcane.iris.world.history.GenerationRegistryContractFactory	GenerationRegistryContractFactory#addBiomeDefinitions(Map<PhysicalResourceKey, Definition>, Map<PhysicalResourceKey, GeneratedSource>, List<IrisBiome>, List<IrisBiome>, IrisDimension, String, String, IrisData, IDataFixer, PlatformGenerationRegistry, CustomBiomeAliasPolicy, Map<String, Set<String>>)	16
-CyclomaticComplexity	art.arcane.iris.world.history.GenerationRegistryContractFactory	GenerationRegistryContractFactory#captureRequiredDefinitions(Collection<GenerationRegistryContract>, IDataFixer, PlatformGenerationRegistry)	16
-ExcessiveParameterList	art.arcane.iris.world.history.GenerationRegistryContractFactory	GenerationRegistryContractFactory#addBiomeDefinitions	1
-ExcessiveParameterList	art.arcane.iris.world.history.GenerationRegistryContractFactory	GenerationRegistryContractFactory#putGeneratedDefinition	1
 CyclomaticComplexity	art.arcane.iris.world.history.GenerationSemanticCapture	GenerationSemanticCapture#captureWater(Engine, int, int, Builder)	16
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationSemanticQueries	GenerationSemanticQueries#runRiverSearch	1
 ExcessiveParameterList	art.arcane.iris.world.history.GenerationSemanticQueries	GenerationSemanticQueries#nearestSubterrain	1

@@ -282,6 +282,7 @@
 
 [iris.director.commanddebug]
 description = "Iris diagnostikos įrankiai"
+"director.info" = "Išvesti versijos ir sistemos informaciją"
 
 [iris.director.commandiris]
 "director.debugdump" = "Sukurti diagnostikos ataskaitą ir pasirinktinai ją įkelti"

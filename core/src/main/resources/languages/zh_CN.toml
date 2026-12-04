@@ -280,6 +280,7 @@
 
 [iris.director.commanddebug]
 description = "Iris诊断工具"
+"director.info" = "输出构建和系统信息"
 
 [iris.director.commandiris]
 "director.debugdump" = "创建诊断报告并选择是否上传"

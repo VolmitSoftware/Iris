@@ -282,6 +282,7 @@
 
 [iris.director.commanddebug]
 description = "Iris-diagnostiikkatyökalut"
+"director.info" = "Tulosta koontiversion ja järjestelmän tiedot"
 
 [iris.director.commandiris]
 "director.debugdump" = "Luo diagnostiikkaraportti ja lähetä se halutessasi"

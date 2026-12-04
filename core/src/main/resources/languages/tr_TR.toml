@@ -282,6 +282,7 @@
 
 [iris.director.commanddebug]
 description = "Iris tanılama araçları"
+"director.info" = "Derleme ve sistem bilgilerini yazdır"
 
 [iris.director.commandiris]
 "director.debugdump" = "Tanılama raporu oluştur ve isteğe bağlı olarak yükle"

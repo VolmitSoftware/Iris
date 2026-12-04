@@ -134,8 +134,7 @@ public class IrisSugarCaneTest {
         fixture.output.set(1, 4, 1, air);
         fixture.output.set(0, 3, 1, fixture.water);
 
-        DecoratorCore.placeSurfaceSingle(decorator, 1, 1, -15, 3, -15,
-                fixture.output, new RNG(3L), null, false, false, null);
+        DecoratorCore.placeSurfaceSingle(decorator, new DecorationColumn(fixture.output).moveTo(1, 1, -15, -15), 3, new RNG(3L), null, new DecoratorCore.PlaceOpts());
 
         assertSame(air, fixture.output.get(1, 4, 1));
     }
@@ -191,7 +190,7 @@ public class IrisSugarCaneTest {
         }
 
         private boolean place(int x, int z) {
-            return IrisSugarCane.canPlace(cane, output, x, 4, z, -16 + x, -16 + z, engine);
+            return IrisSugarCane.canPlace(cane, new DecorationColumn(output).moveTo(x, z, -16 + x, -16 + z), 4, engine);
         }
     }
 }

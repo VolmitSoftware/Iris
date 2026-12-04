@@ -72,40 +72,6 @@ UnusedPrivateMethod	art.arcane.iris.generation.block.VectorMap	VectorMap.Key#res
 CyclomaticComplexity	art.arcane.iris.generation.cache.ConcurrentClockCache	ConcurrentClockCache#putIfAbsent(long, V)	15
 AvoidCatchingThrowable	art.arcane.iris.generation.concurrent.MultiBurst	MultiBurst#completeValueAsync	2
 ExcessiveParameterList	art.arcane.iris.generation.context.ChunkContext	ChunkContext#ChunkContext	1
-CyclomaticComplexity	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#DecoratorCore	203
-CyclomaticComplexity	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeFloatingSimple(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, EngineMantle)	15
-CyclomaticComplexity	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeFloatingStacked(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, EngineMantle)	19
-CyclomaticComplexity	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeStackDown(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, int, PlaceOpts, EngineMantle)	23
-CyclomaticComplexity	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeStackUp(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, PlaceOpts)	25
-CyclomaticComplexity	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeSurfaceSingle(IrisDecorator, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, boolean, boolean, EngineMantle)	26
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#fixFacesForHunk	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#keepSupportedSides	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeFloatingSimple	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeFloatingStacked	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeSingleAt	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeStackDown	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeStackUp	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#placeSurfaceSingle	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#sturdy	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorCore	DecoratorCore#vineAboveCarries	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.DecoratorPlatformHooks	DecoratorPlatformHooks.FaceFixer#fixFaces	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.FloatingDecorator	FloatingDecorator#decorateColumn	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.HydrologyVegetation	HydrologyVegetation#decorate	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisCeilingDecorator	IrisCeilingDecorator#decorate	2
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisCeilingDecorator	IrisCeilingDecorator#place	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisSeaFloorDecorator	IrisSeaFloorDecorator#decorate	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisSeaFloorDecorator	IrisSeaFloorDecorator#place	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisSeaSurfaceDecorator	IrisSeaSurfaceDecorator#decorate	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisSeaSurfaceDecorator	IrisSeaSurfaceDecorator#place	1
-CyclomaticComplexity	art.arcane.iris.generation.decoration.IrisShoreLineDecorator	IrisShoreLineDecorator#placePicked(IrisDecorator, int, int, int, int, Hunk<NativeBlockState>, IrisBiome, int, int, PackRuntime)	23
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisShoreLineDecorator	IrisShoreLineDecorator#decorate	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisShoreLineDecorator	IrisShoreLineDecorator#decorateAcceptedShore	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisShoreLineDecorator	IrisShoreLineDecorator#place	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisShoreLineDecorator	IrisShoreLineDecorator#placePicked	1
-CyclomaticComplexity	art.arcane.iris.generation.decoration.IrisSugarCane	IrisSugarCane#canPlace(NativeBlockState, Hunk<NativeBlockState>, int, int, int, int, int, Engine)	21
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisSugarCane	IrisSugarCane#canPlace	1
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisSurfaceDecorator	IrisSurfaceDecorator#decorate	2
-ExcessiveParameterList	art.arcane.iris.generation.decoration.IrisSurfaceDecorator	IrisSurfaceDecorator#place	1
 ExcessiveParameterList	art.arcane.iris.generation.decoration.coral.CoralGenerator	CoralGenerator#placeWavy	1
 ExcessiveParameterList	art.arcane.iris.generation.decoration.coral.CoralGenerator	CoralGenerator#rasterizeArm	1
 ExcessiveParameterList	art.arcane.iris.generation.decoration.crystal.CrystalGenerator	CrystalGenerator#resolveRole	1
@@ -267,7 +233,6 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedWorldMan
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineBackgroundTasks	EngineBackgroundTasks#scheduleTrackedTask	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineComponent	EngineComponent#close	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineDataStore	EngineDataStore#savePrefetchOnce	1
-ExcessiveParameterList	art.arcane.iris.generation.runtime.EngineDecorator	EngineDecorator#decorate	2
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadComplex	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadSilently	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadStudio	2
@@ -338,7 +303,6 @@ CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarv
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#processZone(Hunk<NativeBlockState>, CaveTerrainSnapshot, CaveZone, int, int, int, int, CaveInputs, Long2ObjectOpenHashMap<IrisBiome>, Map<String, IrisBiome>, CaveLayerMemo)	23
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.CarveResolver#apply(int, int, int, MatterCavern, HydrologyCaveCell)	28
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.CaveInputs#resolve(int, int, int)	16
-ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#decorateZone	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#paintBoundaryZone	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#preserveSubterrain	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#processBoundaryColumnFromMask	1
@@ -348,7 +312,6 @@ ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCa
 NcssCount	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	69
 UnusedPrivateField	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.WallPainter#data	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#onActuate(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	25
-ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#decorateTerrainLedges	1
 UnusedPrivateField	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#rng	1
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits	1
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#scopedDepositTask	1

@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -9,6 +10,7 @@ import art.arcane.volmlib.util.hunk.Hunk;
 import org.junit.Test;
 import org.mockito.InOrder;
 
+import static art.arcane.iris.generation.stage.DecorantFixture.columnAt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -49,8 +51,7 @@ public class IrisDecorantActuatorRiverTest {
 
             decorant.actuate();
 
-            verify(decorant.surface, times(skipped ? 0 : 1)).decorate(eq(0), eq(0), eq(11), eq(-4), same(decorant.output),
-                    same(decorant.biome), eq(60), anyInt());
+            verify(decorant.surface, times(skipped ? 0 : 1)).decorate(columnAt(decorant.output, 0, 0, 11, -4), same(decorant.biome), eq(60), anyInt());
         }
     }
 
@@ -65,19 +66,17 @@ public class IrisDecorantActuatorRiverTest {
 
                 decorant.actuate();
 
-                verify(decorant.vegetation, times(role == WaterRole.NONE ? 0 : 1)).decorate(same(decorant.output), eq(0), eq(0), eq(11), eq(-4),
-                        eq(role), any(HydrologyVegetation.Water.class), any());
+                verify(decorant.vegetation, times(role == WaterRole.NONE ? 0 : 1)).decorate(columnAt(decorant.output, 0, 0, 11, -4), eq(role), any(HydrologyVegetation.Water.class), any());
                 if (role != WaterRole.NONE && biomeDecorated && !IrisDecorantActuator.skipsDecoration(role)) {
                     InOrder order = inOrder(decorant.vegetation, decorant.surface);
-                    order.verify(decorant.vegetation).decorate(same(decorant.output), eq(0), eq(0), eq(11), eq(-4), eq(role), any(), any());
-                    order.verify(decorant.surface).decorate(eq(0), eq(0), eq(11), eq(-4), same(decorant.output), same(decorant.biome), eq(60),
-                            anyInt());
+                    order.verify(decorant.vegetation).decorate(columnAt(decorant.output, 0, 0, 11, -4), eq(role), any(), any());
+                    order.verify(decorant.surface).decorate(columnAt(decorant.output, 0, 0, 11, -4), same(decorant.biome), eq(60), anyInt());
                 }
             }
         }
         DecorantFixture hydrologyOff = new DecorantFixture(WaterRole.NONE);
         hydrologyOff.actuate();
-        verify(hydrologyOff.vegetation, never()).decorate(any(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), any());
+        verify(hydrologyOff.vegetation, never()).decorate(any(), any(), any(), any());
     }
 
     @Test
@@ -91,10 +90,10 @@ public class IrisDecorantActuatorRiverTest {
         }
         IrisBiome cave = mock(IrisBiome.class);
 
-        decorant.actuator.decorateCaveColumn(decorant.output, cave, 0, 0, 11, -4, 60);
+        decorant.actuator.decorateCaveColumn(new DecorationColumn(decorant.output).moveTo(0, 0, 11, -4), cave, 60);
 
-        verify(decorant.surface).decorate(eq(0), eq(0), eq(11), eq(-4), same(decorant.output), same(cave), eq(30), eq(29));
-        verify(decorant.ceiling).decorate(eq(0), eq(0), eq(11), eq(-4), same(decorant.output), same(cave), eq(59), eq(29));
+        verify(decorant.surface).decorate(columnAt(decorant.output, 0, 0, 11, -4), same(cave), eq(30), eq(29));
+        verify(decorant.ceiling).decorate(columnAt(decorant.output, 0, 0, 11, -4), same(cave), eq(59), eq(29));
     }
 
     @Test

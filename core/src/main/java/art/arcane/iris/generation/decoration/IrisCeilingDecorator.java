@@ -23,7 +23,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.B;
-import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -38,15 +37,15 @@ public final class IrisCeilingDecorator extends IrisEngineDecorator {
 
     @BlockCoordinates
     @Override
-    public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
-                         Hunk<NativeBlockState> data, IrisBiome biome, int height, int max) {
-        decorate(x, z, realX, realX1, realX_1, realZ, realZ1, realZ_1, data, biome, biome.getInferredType(), height, max);
+    public void decorate(DecorationColumn column, IrisBiome biome, int height, int max) {
+        decorate(column, biome, biome.getInferredType(), height, max);
     }
 
     @BlockCoordinates
-    public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
-                         Hunk<NativeBlockState> data, IrisBiome biome, InferredType inferredType, int height, int max) {
+    public void decorate(DecorationColumn column, IrisBiome biome, InferredType inferredType, int height, int max) {
         boolean caveSkipFluid = IrisSurfaceDecorator.skipsFluid(inferredType);
+        int realX = column.worldX();
+        int realZ = column.worldZ();
         RNG rng = getRNG(realX, realZ);
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
         IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ);
@@ -56,28 +55,33 @@ public final class IrisCeilingDecorator extends IrisEngineDecorator {
         }
 
         try {
-            place(decorator, x, z, realX, realZ, data, height, max, caveSkipFluid, runtime);
+            place(decorator, column, height, max, caveSkipFluid, runtime);
         } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }
 
-    private void place(IrisDecorator decorator, int x, int z, int realX, int realZ, Hunk<NativeBlockState> data,
-                       int height, int max, boolean caveSkipFluid, PackRuntime runtime) {
+    private void place(IrisDecorator decorator, DecorationColumn column, int height, int max, boolean caveSkipFluid,
+                       PackRuntime runtime) {
         if (!decorator.isStacking()) {
             if (caveSkipFluid) {
-                NativeBlockState state = data.get(x, height, z);
+                NativeBlockState state = column.get(height);
                 if (B.isFluid(state)) {
                     return;
                 }
             }
-            DecoratorCore.placeSingleAt(decorator, x, z, realX, height, realZ, data, partRNG, runtime, true, getEngine().getMantle());
+            DecoratorCore.placeSingleAt(decorator, column, height, partRNG, runtime, true, getEngine().getMantle());
             return;
         }
 
         DecoratorCore.PlaceOpts opts = DecoratorCore.SCRATCH_OPTS.get();
         opts.reset();
         opts.caveSkipFluid = caveSkipFluid;
-        DecoratorCore.placeStackDown(decorator, x, z, realX, realZ, height, 0, data, partRNG, runtime, max, opts, getEngine().getMantle());
+        opts.mantle = getEngine().getMantle();
+        try {
+            DecoratorCore.placeStackDown(decorator, column, height, max, partRNG, runtime, opts);
+        } finally {
+            opts.mantle = null;
+        }
     }
 }

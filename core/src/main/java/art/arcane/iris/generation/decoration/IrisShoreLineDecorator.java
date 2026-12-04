@@ -21,7 +21,6 @@ package art.arcane.iris.generation.decoration;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.math.RNG;
@@ -37,47 +36,33 @@ public final class IrisShoreLineDecorator extends IrisEngineDecorator {
 
     @BlockCoordinates
     @Override
-    public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
-                         Hunk<NativeBlockState> data, IrisBiome biome, int height, int max) {
+    public void decorate(DecorationColumn column, IrisBiome biome, int height, int max) {
+        int realX = column.worldX();
+        int realZ = column.worldZ();
         double localFluidHeight = getEngine().getMantle().getFluidHeight(realX, realZ);
         if (height != Math.round(localFluidHeight)) {
             return;
         }
 
-        ProceduralStream<Double> heightStream = getComplex().getHeightStream();
-        if (Math.round(heightStream.get(realX1, realZ)) >= getEngine().getMantle().getFluidHeight(realX1, realZ)
-                && Math.round(heightStream.get(realX_1, realZ)) >= getEngine().getMantle().getFluidHeight(realX_1, realZ)
-                && Math.round(heightStream.get(realX, realZ1)) >= getEngine().getMantle().getFluidHeight(realX, realZ1)
-                && Math.round(heightStream.get(realX, realZ_1)) >= getEngine().getMantle().getFluidHeight(realX, realZ_1)) {
+        if (isDry(realX + 1, realZ) && isDry(realX - 1, realZ) && isDry(realX, realZ + 1) && isDry(realX, realZ - 1)) {
             return;
         }
 
-        place(x, z, realX, realZ, data, biome, height, max);
+        place(column, biome, height, max);
     }
 
-    public void decorateAcceptedShore(
-            int x,
-            int z,
-            int realX,
-            int realZ,
-            Hunk<NativeBlockState> data,
-            IrisBiome biome,
-            int height,
-            int max
-    ) {
-        place(x, z, realX, realZ, data, biome, height, max);
+    private boolean isDry(int worldX, int worldZ) {
+        ProceduralStream<Double> heightStream = getComplex().getHeightStream();
+        return Math.round(heightStream.get(worldX, worldZ)) >= getEngine().getMantle().getFluidHeight(worldX, worldZ);
     }
 
-    private void place(
-            int x,
-            int z,
-            int realX,
-            int realZ,
-            Hunk<NativeBlockState> data,
-            IrisBiome biome,
-            int height,
-            int max
-    ) {
+    public void decorateAcceptedShore(DecorationColumn column, IrisBiome biome, int height, int max) {
+        place(column, biome, height, max);
+    }
+
+    private void place(DecorationColumn column, IrisBiome biome, int height, int max) {
+        int realX = column.worldX();
+        int realZ = column.worldZ();
         RNG rng = getRNG(realX, realZ);
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
         IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ);
@@ -92,75 +77,81 @@ public final class IrisShoreLineDecorator extends IrisEngineDecorator {
         }
 
         try {
-            placePicked(decorator, x, z, realX, realZ, data, biome, height, max, runtime);
+            placePicked(decorator, column, biome, height, max, runtime);
         } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }
 
-    private void placePicked(IrisDecorator decorator, int x, int z, int realX, int realZ, Hunk<NativeBlockState> data,
-                             IrisBiome biome, int height, int max, PackRuntime runtime) {
-        NativeBlockState support = data.get(x, height, z);
+    private void placePicked(IrisDecorator decorator, DecorationColumn column, IrisBiome biome, int height, int max,
+                             PackRuntime runtime) {
+        NativeBlockState support = column.get(height);
         if (support == null || !support.isSolid()) {
             return;
         }
 
         IrisSurfaceDecorator.AquaticPlacementSnapshot aquaticSnapshot = IrisSurfaceDecorator.captureAquaticPlacement(
-                decorator, getData(), data, x, z, height, max);
+                decorator, getData(), column, height, max);
         if (!decorator.isStacking()) {
-            int targetY = height + 1;
-            if (targetY >= data.getHeight()
-                    || !DecoratorCore.canReplaceStackTarget(data.get(x, targetY, z), false)) {
-                return;
-            }
-            NativeBlockState block = decorator.getBlockData100(biome, partRNG, realX, height, realZ, runtime);
-            if (block != null && DecoratorCore.isValidShorelineSupport(decorator, block, support)
-                    && IrisSugarCane.canPlace(block, data, x, targetY, z, realX, realZ, getEngine())) {
-                data.set(x, targetY, z, block);
-                aquaticSnapshot.restoreIfUnsupported(data, x, z);
+            if (placeSingle(decorator, column, biome, height, support, false, runtime)) {
+                aquaticSnapshot.restoreIfUnsupported(column);
             }
             return;
         }
 
-        int stack = DecoratorCore.computeStack(decorator, partRNG, realX, realZ, runtime, max - height);
-
+        int stack = DecoratorCore.computeStack(decorator, partRNG, column.worldX(), column.worldZ(), runtime,
+                max - height);
         if (stack == 1) {
-            int targetY = height + 1;
-            if (targetY >= data.getHeight() || !DecoratorCore.canReplaceStackTarget(data.get(x, targetY, z), false)) {
-                return;
-            }
-
-            NativeBlockState block = decorator.getBlockDataForTop(biome, partRNG, realX, height, realZ, runtime);
-            if (block != null && DecoratorCore.isValidShorelineSupport(decorator, block, support)
-                    && IrisSugarCane.canPlace(block, data, x, targetY, z, realX, realZ, getEngine())) {
-                data.set(x, targetY, z, block);
-                aquaticSnapshot.restoreIfUnsupported(data, x, z);
+            if (placeSingle(decorator, column, biome, height, support, true, runtime)) {
+                aquaticSnapshot.restoreIfUnsupported(column);
             }
             return;
         }
 
+        placeStack(decorator, column, biome, height, stack, support, runtime);
+        aquaticSnapshot.restoreIfUnsupported(column);
+    }
+
+    private boolean placeSingle(IrisDecorator decorator, DecorationColumn column, IrisBiome biome, int height,
+                                NativeBlockState support, boolean top, PackRuntime runtime) {
+        int targetY = height + 1;
+        if (targetY >= column.height() || !DecoratorCore.canReplaceStackTarget(column.get(targetY), false)) {
+            return false;
+        }
+        NativeBlockState block = top
+                ? decorator.getBlockDataForTop(biome, partRNG, column.worldX(), height, column.worldZ(), runtime)
+                : decorator.getBlockData100(biome, partRNG, column.worldX(), height, column.worldZ(), runtime);
+        if (block == null || !DecoratorCore.isValidShorelineSupport(decorator, block, support)
+                || !IrisSugarCane.canPlace(block, column, targetY, getEngine())) {
+            return false;
+        }
+        column.set(targetY, block);
+        return true;
+    }
+
+    private void placeStack(IrisDecorator decorator, DecorationColumn column, IrisBiome biome, int height, int stack,
+                            NativeBlockState support, PackRuntime runtime) {
         for (int i = 0; i < stack; i++) {
             int h = height + i;
             int targetY = h + 1;
-            if (targetY >= data.getHeight()
-                    || !DecoratorCore.canReplaceStackTarget(data.get(x, targetY, z), false)) {
+            if (targetY >= column.height()
+                    || !DecoratorCore.canReplaceStackTarget(column.get(targetY), false)) {
                 break;
             }
             double threshold = ((double) i) / (stack - 1);
             NativeBlockState block = threshold >= decorator.getTopThreshold()
-                    ? decorator.getBlockDataForTop(biome, partRNG, realX, h, realZ, runtime)
-                    : decorator.getBlockData100(biome, partRNG, realX, h, realZ, runtime);
+                    ? decorator.getBlockDataForTop(biome, partRNG, column.worldX(), h, column.worldZ(), runtime)
+                    : decorator.getBlockData100(biome, partRNG, column.worldX(), h, column.worldZ(), runtime);
             if (block == null) {
                 break;
             }
-            if (!IrisSugarCane.canPlace(block, data, x, targetY, z, realX, realZ, getEngine())) {
+            if (!IrisSugarCane.canPlace(block, column, targetY, getEngine())) {
                 break;
             }
             if (i == 0 && !DecoratorCore.isValidShorelineSupport(decorator, block, support)) {
                 break;
             }
-            data.set(x, targetY, z, block);
+            column.set(targetY, block);
         }
-        aquaticSnapshot.restoreIfUnsupported(data, x, z);
     }
 }

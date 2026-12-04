@@ -33,26 +33,28 @@ public final class HydrologyVegetation {
         this.shoreRng = new RNG(DecoratorCore.partSeed(this.seed, IrisDecorationPart.SHORE_LINE));
     }
 
-    public void decorate(Hunk<NativeBlockState> output, int localX, int localZ, int x, int z, WaterRole role, Water water, PackRuntime runtime) {
+    public void decorate(DecorationColumn target, WaterRole role, Water water, PackRuntime runtime) {
         Placement placement = placement(role);
         if (placement == Placement.NONE) {
             return;
         }
+        int x = target.worldX();
+        int z = target.worldZ();
         Decorators decorators = water.decorators(x, z);
         if (decorators.empty()) {
             return;
         }
         int ground = water.ground(x, z);
-        if (ground < 0 || ground + 1 >= output.getHeight()) {
+        if (ground < 0 || ground + 1 >= target.height()) {
             return;
         }
-        Column column = new Column(output, localX, localZ, x, z, ground, water, runtime);
+        Column column = new Column(target, ground, water, runtime);
         if (placement == Placement.SHORE) {
             decorateShore(column, decorators.shore);
             return;
         }
         int head = water.head(x, z);
-        if (head <= ground || head + 1 >= output.getHeight()) {
+        if (head <= ground || head + 1 >= target.height()) {
             return;
         }
         decorateFloor(column, head, decorators.floor);
@@ -76,7 +78,7 @@ public final class HydrologyVegetation {
             return;
         }
         IrisDecorator decorator = pick(bucket, floorRng, column, IrisDecorationPart.SEA_FLOOR);
-        NativeBlockState support = column.output.get(column.localX, column.ground, column.localZ);
+        NativeBlockState support = column.target.get(column.ground);
         if (decorator == null || !B.isSolid(support) || !column.accepts(decorator, support)) {
             return;
         }
@@ -84,7 +86,7 @@ public final class HydrologyVegetation {
     }
 
     private void decorateSurface(Column column, int head, IrisDecorator[] bucket) {
-        NativeBlockState support = column.output.get(column.localX, head, column.localZ);
+        NativeBlockState support = column.target.get(head);
         if (!isWaterSource(support)) {
             return;
         }
@@ -92,11 +94,11 @@ public final class HydrologyVegetation {
         if (decorator == null || !column.accepts(decorator, support)) {
             return;
         }
-        column.place(decorator, surfaceRng, head + 1, column.output.getHeight() - head - 1, Slot.SURFACE, null);
+        column.place(decorator, surfaceRng, head + 1, column.target.height() - head - 1, Slot.SURFACE, null);
     }
 
     private void decorateShore(Column column, IrisDecorator[] bucket) {
-        NativeBlockState support = column.output.get(column.localX, column.ground, column.localZ);
+        NativeBlockState support = column.target.get(column.ground);
         if (bucket.length == 0 || support == null || !support.isSolid()) {
             return;
         }
@@ -104,7 +106,7 @@ public final class HydrologyVegetation {
         if (decorator == null || !column.accepts(decorator, support)) {
             return;
         }
-        column.place(decorator, shoreRng, column.ground + 1, column.output.getHeight() - column.ground - 1, Slot.SHORE, support);
+        column.place(decorator, shoreRng, column.ground + 1, column.target.height() - column.ground - 1, Slot.SHORE, support);
     }
 
     private IrisDecorator pick(IrisDecorator[] bucket, RNG partRng, Column column, IrisDecorationPart part) {
@@ -207,9 +209,7 @@ public final class HydrologyVegetation {
     }
 
     private final class Column {
-        private final Hunk<NativeBlockState> output;
-        private final int localX;
-        private final int localZ;
+        private final DecorationColumn target;
         private final int x;
         private final int z;
         private final int ground;
@@ -217,12 +217,10 @@ public final class HydrologyVegetation {
         private final PackRuntime runtime;
         private final IrisData data;
 
-        private Column(Hunk<NativeBlockState> output, int localX, int localZ, int x, int z, int ground, Water water, PackRuntime runtime) {
-            this.output = output;
-            this.localX = localX;
-            this.localZ = localZ;
-            this.x = x;
-            this.z = z;
+        private Column(DecorationColumn target, int ground, Water water, PackRuntime runtime) {
+            this.target = target;
+            this.x = target.worldX();
+            this.z = target.worldZ();
             this.ground = ground;
             this.water = water;
             this.runtime = runtime;
@@ -270,7 +268,7 @@ public final class HydrologyVegetation {
                 if (block == null) {
                     return;
                 }
-                output.set(localX, y, localZ, block);
+                target.set(y, block);
             }
         }
 
@@ -278,13 +276,13 @@ public final class HydrologyVegetation {
             NativeBlockState lower = fit(block.withProperty("half", "lower"), y, slot, decorator, support);
             NativeBlockState upper = lower == null ? null : fit(block.withProperty("half", "upper"), y + 1, slot, decorator, null);
             if (upper != null) {
-                output.set(localX, y, localZ, lower);
-                output.set(localX, y + 1, localZ, upper);
+                target.set(y, lower);
+                target.set(y + 1, upper);
             }
         }
 
         private NativeBlockState fit(NativeBlockState block, int y, Slot slot, IrisDecorator decorator, NativeBlockState support) {
-            NativeBlockState existing = output.get(localX, y, localZ);
+            NativeBlockState existing = target.get(y);
             if (slot == Slot.FLOOR) {
                 NativeBlockState placed = IrisProceduralBlocks.normalizeWaterlogging(block, existing, true);
                 return isWaterSource(existing) && IrisSurfaceDecorator.isAquaticPlacement(placed) ? placed : null;
@@ -298,13 +296,14 @@ public final class HydrologyVegetation {
             if (besideWater(y) || support != null && !DecoratorCore.isValidShorelineSupport(decorator, block, support)) {
                 return null;
             }
-            return IrisSugarCane.canPlace(block, output, localX, y, localZ, x, z, engine) ? block : null;
+            return IrisSugarCane.canPlace(block, target, y, engine) ? block : null;
         }
 
         private boolean besideWater(int y) {
             for (int[] side : SIDES) {
-                int neighbourX = localX + side[0];
-                int neighbourZ = localZ + side[1];
+                Hunk<NativeBlockState> output = target.output();
+                int neighbourX = target.localX() + side[0];
+                int neighbourZ = target.localZ() + side[1];
                 if (neighbourX >= 0 && neighbourX < output.getWidth() && neighbourZ >= 0 && neighbourZ < output.getDepth()) {
                     if (holdsWater(output.get(neighbourX, y, neighbourZ))) {
                         return true;

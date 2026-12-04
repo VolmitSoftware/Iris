@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.decoration.DecoratorPlatformHooks;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockFaces;
@@ -26,9 +27,9 @@ import art.arcane.volmlib.util.hunk.Hunk;
 
 public final class ModdedDecoratorHooks implements DecoratorPlatformHooks.FaceFixer, DecoratorPlatformHooks.SurfaceSturdiness {
     @Override
-    public NativeBlockState fixFaces(NativeBlockState state, Hunk<NativeBlockState> hunk, int rX, int rZ,
-                                     int x, int y, int z, EngineMantle mantle) {
-        return NativeBlockFaces.fixFaces(state, new Neighbors(hunk, rX, rZ, x, y, z, mantle));
+    public NativeBlockState fixFaces(NativeBlockState state, DecorationColumn column, int y, EngineMantle mantle) {
+        return NativeBlockFaces.fixFaces(state, new Neighbors(column.output(), column.localX(), column.localZ(),
+                column.worldX(), y, column.worldZ(), mantle));
     }
 
     @Override

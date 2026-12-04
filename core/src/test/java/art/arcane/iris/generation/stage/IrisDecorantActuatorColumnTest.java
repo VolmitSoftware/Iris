@@ -2,6 +2,7 @@ package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
@@ -18,6 +19,7 @@ import static art.arcane.iris.generation.stage.DecorantFixture.CHUNK_X;
 import static art.arcane.iris.generation.stage.DecorantFixture.CHUNK_Z;
 import static art.arcane.iris.generation.stage.DecorantFixture.SURFACE_Y;
 import static art.arcane.iris.generation.stage.DecorantFixture.WORLD_HEIGHT;
+import static art.arcane.iris.generation.stage.DecorantFixture.columnAt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -46,7 +48,7 @@ public class IrisDecorantActuatorColumnTest {
         decorant.actuate();
 
         verify(decorant.complex, never()).allowsNewDiscreteContentAt(anyInt(), anyInt());
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.surface, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -70,8 +72,8 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.vegetation, never()).decorate(any(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), any());
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.vegetation, never()).decorate(any(), any(), any(), any());
+        verify(decorant.surface, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -81,8 +83,8 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.shore, never()).decorateAcceptedShore(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.shore, never()).decorateAcceptedShore(any(), any(), anyInt(), anyInt());
+        verify(decorant.surface, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -112,10 +114,9 @@ public class IrisDecorantActuatorColumnTest {
 
             decorant.actuate();
 
-            verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
-            verify(decorant.shore, never()).decorateAcceptedShore(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
-            verify(decorant.seaSurface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                    any(), any(), anyInt(), anyInt());
+            verify(decorant.surface, never()).decorate(any(), any(), anyInt(), anyInt());
+            verify(decorant.shore, never()).decorateAcceptedShore(any(), any(), anyInt(), anyInt());
+            verify(decorant.seaSurface, never()).decorate(any(), any(), anyInt(), anyInt());
         }
     }
 
@@ -128,8 +129,7 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(cave), eq(30),
-                eq(SURFACE_Y - 30 - 1));
+        verify(decorant.surface).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(cave), eq(30), eq(SURFACE_Y - 30 - 1));
     }
 
     @Test
@@ -140,7 +140,7 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), same(cave), anyInt(), anyInt());
+        verify(decorant.surface, never()).decorate(any(), same(cave), anyInt(), anyInt());
         verifySurface(decorant, SURFACE_Y, WORLD_HEIGHT - SURFACE_Y);
     }
 
@@ -152,7 +152,7 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.surface, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -201,10 +201,8 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.shore).decorateAcceptedShore(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output),
-                same(decorant.biome), eq(SURFACE_Y), eq(WORLD_HEIGHT));
-        verify(decorant.shore, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), anyInt(), anyInt());
+        verify(decorant.shore).decorateAcceptedShore(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(decorant.biome), eq(SURFACE_Y), eq(WORLD_HEIGHT));
+        verify(decorant.shore, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -213,9 +211,7 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.shore).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_X + 1), eq(CHUNK_X - 1),
-                eq(CHUNK_Z), eq(CHUNK_Z + 1), eq(CHUNK_Z - 1), same(decorant.output), same(decorant.biome),
-                eq(SURFACE_Y), eq(WORLD_HEIGHT));
+        verify(decorant.shore).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(decorant.biome), eq(SURFACE_Y), eq(WORLD_HEIGHT));
     }
 
     @Test
@@ -224,9 +220,8 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.shore, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), anyInt(), anyInt());
-        verify(decorant.shore, never()).decorateAcceptedShore(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.shore, never()).decorate(any(), any(), anyInt(), anyInt());
+        verify(decorant.shore, never()).decorateAcceptedShore(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -236,11 +231,8 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.seaSurface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_X + 1), eq(CHUNK_X - 1),
-                eq(CHUNK_Z), eq(CHUNK_Z + 1), eq(CHUNK_Z - 1), same(decorant.output), same(decorant.biome),
-                eq(head), eq(WORLD_HEIGHT));
-        verify(decorant.seaFloor).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(decorant.biome),
-                eq(SURFACE_Y + 1), eq(head + 1));
+        verify(decorant.seaSurface).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(decorant.biome), eq(head), eq(WORLD_HEIGHT));
+        verify(decorant.seaFloor).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(decorant.biome), eq(SURFACE_Y + 1), eq(head + 1));
     }
 
     @Test
@@ -249,9 +241,8 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.seaSurface).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), anyInt(), anyInt());
-        verify(decorant.seaFloor, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.seaSurface).decorate(any(), any(), anyInt(), anyInt());
+        verify(decorant.seaFloor, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -265,8 +256,7 @@ public class IrisDecorantActuatorColumnTest {
         doAnswer(invocation -> {
             decorant.output.set(0, head + 1, 0, seagrass);
             return null;
-        }).when(decorant.seaSurface).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), anyInt(), anyInt());
+        }).when(decorant.seaSurface).decorate(any(), any(), anyInt(), anyInt());
 
         decorant.actuate();
 
@@ -280,8 +270,7 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.seaSurface).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), eq(head), anyInt());
+        verify(decorant.seaSurface).decorate(any(), any(), eq(head), anyInt());
     }
 
     @Test
@@ -292,8 +281,7 @@ public class IrisDecorantActuatorColumnTest {
         decorant.actuate();
 
         verifySurface(decorant, LEDGE_FLOOR_Y, headroom);
-        verify(decorant.ceiling).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(decorant.biome),
-                eq(LEDGE_CEILING_Y - 1), eq(headroom));
+        verify(decorant.ceiling).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(decorant.biome), eq(LEDGE_CEILING_Y - 1), eq(headroom));
     }
 
     @Test
@@ -313,8 +301,8 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), eq(LEDGE_FLOOR_Y), anyInt());
-        verify(decorant.ceiling, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.surface, never()).decorate(any(), any(), eq(LEDGE_FLOOR_Y), anyInt());
+        verify(decorant.ceiling, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -325,7 +313,7 @@ public class IrisDecorantActuatorColumnTest {
         decorant.actuate();
 
         verifySurface(decorant, LEDGE_FLOOR_Y, LEDGE_CEILING_Y - LEDGE_FLOOR_Y - 1);
-        verify(decorant.ceiling, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.ceiling, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -340,7 +328,7 @@ public class IrisDecorantActuatorColumnTest {
         unrelated.actuate();
 
         verifySurface(matching, LEDGE_FLOOR_Y, LEDGE_CEILING_Y - LEDGE_FLOOR_Y - 1);
-        verify(unrelated.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), eq(LEDGE_FLOOR_Y), anyInt());
+        verify(unrelated.surface, never()).decorate(any(), any(), eq(LEDGE_FLOOR_Y), anyInt());
     }
 
     @Test
@@ -351,8 +339,7 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.shore).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), eq(SURFACE_Y), anyInt());
+        verify(decorant.shore).decorate(any(), any(), eq(SURFACE_Y), anyInt());
     }
 
     @Test
@@ -375,7 +362,7 @@ public class IrisDecorantActuatorColumnTest {
 
         decorant.actuate();
 
-        verify(decorant.vegetation).decorate(any(), anyInt(), anyInt(), anyInt(), anyInt(), any(), water.capture(), any());
+        verify(decorant.vegetation).decorate(any(), any(), water.capture(), any());
         assertEquals(62, water.getValue().ground(5, 6));
         assertEquals(64, water.getValue().head(5, 6));
         assertEquals(0.25D, water.getValue().slope(5, 6), 0D);
@@ -388,9 +375,9 @@ public class IrisDecorantActuatorColumnTest {
         decorant.output.set(0, 0, 0, DecorantFixture.stone());
         decorant.output.set(0, SURFACE_Y, 0, null);
 
-        decorant.actuator.decorateCaveColumn(decorant.output, mock(IrisBiome.class), 0, 0, CHUNK_X, CHUNK_Z, 10);
+        decorant.actuator.decorateCaveColumn(new DecorationColumn(decorant.output).moveTo(0, 0, CHUNK_X, CHUNK_Z), mock(IrisBiome.class), 10);
 
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        verify(decorant.surface, never()).decorate(any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -400,10 +387,10 @@ public class IrisDecorantActuatorColumnTest {
         decorant.output.set(0, 30, 0, DecorantFixture.stone());
         decorant.output.set(0, 31, 0, DecorantFixture.stone());
 
-        decorant.actuator.decorateCaveColumn(decorant.output, cave, 0, 0, CHUNK_X, CHUNK_Z, SURFACE_Y);
+        decorant.actuator.decorateCaveColumn(new DecorationColumn(decorant.output).moveTo(0, 0, CHUNK_X, CHUNK_Z), cave, SURFACE_Y);
 
-        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(cave), eq(31), eq(28));
-        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), eq(30), anyInt());
+        verify(decorant.surface).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(cave), eq(31), eq(28));
+        verify(decorant.surface, never()).decorate(any(), any(), eq(30), anyInt());
     }
 
     @Test
@@ -413,10 +400,9 @@ public class IrisDecorantActuatorColumnTest {
         decorant.output.set(0, SURFACE_Y, 0, null);
         decorant.output.set(0, 30, 0, DecorantFixture.stone());
 
-        decorant.actuator.decorateCaveColumn(decorant.output, cave, 0, 0, CHUNK_X, CHUNK_Z, WORLD_HEIGHT + 50);
+        decorant.actuator.decorateCaveColumn(new DecorationColumn(decorant.output).moveTo(0, 0, CHUNK_X, CHUNK_Z), cave, WORLD_HEIGHT + 50);
 
-        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(cave), eq(30),
-                eq(WORLD_HEIGHT - 1 - 30));
+        verify(decorant.surface).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(cave), eq(30), eq(WORLD_HEIGHT - 1 - 30));
     }
 
     @Test
@@ -448,8 +434,7 @@ public class IrisDecorantActuatorColumnTest {
     }
 
     private static void verifySurface(DecorantFixture decorant, int y, int max) {
-        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(decorant.biome),
-                eq(y), eq(max));
+        verify(decorant.surface).decorate(columnAt(decorant.output, 0, 0, CHUNK_X, CHUNK_Z), same(decorant.biome), eq(y), eq(max));
     }
 
     /** Column 0,0 has stone at the surface and water up to the head; column 1,0 holds water at every level but dryNeighbourY. */

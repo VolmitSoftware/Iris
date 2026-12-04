@@ -65,12 +65,9 @@ public class DecoratorStackSamplingTest {
         DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
         int z = coordinate * 3 - 7;
         switch (direction) {
-            case 0 -> DecoratorCore.placeStackUp(decorator, 0, 0, coordinate, z, 0, height,
-                    output, rng, runtime, opts);
-            case 1 -> DecoratorCore.placeStackDown(decorator, 0, 0, coordinate, z, height, 0,
-                    output, rng, runtime, height, opts, null);
-            case 2 -> assertEquals(height, DecoratorCore.placeFloatingStacked(decorator, 0, 0,
-                    coordinate, z, 0, height + 1, output, rng, runtime, null));
+            case 0 -> DecoratorCore.placeStackUp(decorator, new DecorationColumn(output).moveTo(0, 0, coordinate, z), 0, height, rng, runtime, opts);
+            case 1 -> DecoratorCore.placeStackDown(decorator, new DecorationColumn(output).moveTo(0, 0, coordinate, z), height, height, rng, runtime, opts);
+            case 2 -> assertEquals(height, DecoratorCore.placeFloatingStacked(decorator, new DecorationColumn(output).moveTo(0, 0, coordinate, z), 0, height + 1, rng, runtime, null));
             default -> throw new IllegalArgumentException("Unknown stack direction");
         }
         boolean usedBody = false;

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.decoration;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.pack.loading.IrisData;
@@ -75,12 +76,14 @@ final class DecoratorCore {
         boolean caveSkipFluid;
         boolean underwater;
         int fluidHeight;
+        int lowestY;
         EngineMantle mantle;
 
         void reset() {
             caveSkipFluid = false;
             underwater = false;
             fluidHeight = 0;
+            lowestY = 0;
             mantle = null;
         }
     }
@@ -121,73 +124,66 @@ final class DecoratorCore {
         return picked;
     }
 
-    static void placeSurfaceSingle(IrisDecorator decorator,
-                                   int x, int z, int realX, int height, int realZ,
-                                   Hunk<NativeBlockState> data, RNG rng, PackRuntime runtime,
-                                   boolean underwater, boolean caveSkipFluid, EngineMantle mantle) {
-        if (height < 0 || height >= data.getHeight()) {
+    static void placeSurfaceSingle(IrisDecorator decorator, DecorationColumn column, int height, RNG rng,
+                                   PackRuntime runtime, PlaceOpts opts) {
+        if (!column.containsY(height)) {
             return;
         }
 
-        NativeBlockState bdx = data.get(x, height, z);
-        NativeBlockState bd = decorator.pickBlockData(rng, runtime, realX, realZ);
-
-        if (!IrisSpeleothems.isSpike(bd) && !underwater && !canGoOn(bd, bdx)
-                && !decorator.isForcePlace() && decorator.getForceBlock() == null) {
+        NativeBlockState surface = column.get(height);
+        NativeBlockState block = decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
+        if (lacksSupport(decorator, block, surface, opts.underwater)) {
             return;
         }
-
         if (decorator.getForceBlock() != null) {
-            if (caveSkipFluid && B.isFluid(bdx)) {
+            if (opts.caveSkipFluid && B.isFluid(surface)) {
                 return;
             }
-            data.set(x, height, z, fixFacesForHunk(
-                    decorator.getForceBlock().getBlockData(runtime.data()), data, x, z, realX, height, realZ, mantle));
+            column.set(height, fixFacesForHunk(
+                    decorator.getForceBlock().getBlockData(runtime.data()), column, height, opts.mantle));
         }
-
-        if (!decorator.isForcePlace()) {
-            if (decorator.getWhitelist() != null && !matchesPalette(decorator.getWhitelistArray(runtime.data()), bdx)) {
-                return;
-            }
-            if (decorator.getBlacklist() != null && matchesPalette(decorator.getBlacklistArray(runtime.data()), bdx)) {
-                return;
-            }
-        }
-
-        if (!IrisSugarCane.canPlace(bd, data, x, height + 1, z, realX, realZ,
-                mantle == null ? null : mantle.getEngine())) {
+        if (!decorator.isForcePlace() && !allowsSurface(decorator, surface, runtime.data())) {
             return;
         }
-
-        if (IrisSpeleothems.isSpike(bd)) {
-            placeSingleSpike(bd, data, x, z, height + 1, true, underwater && !caveSkipFluid);
+        if (!IrisSugarCane.canPlace(block, column, height + 1, engineOf(opts.mantle))) {
             return;
         }
-
-        String half = bd == null ? null : IrisProceduralBlocks.propertyValue(bd, "half");
-        if ("upper".equals(half) || "lower".equals(half)) {
-            int lowerY = height + 1;
-            int upperY = height + 2;
-            if (!canPlaceTwoBlockPlant(data, x, z, lowerY, upperY, caveSkipFluid)) {
-                return;
-            }
-
-            try {
-                NativeBlockState upper = bd.withProperty("half", "upper");
-                NativeBlockState lower = fixFacesForHunk(
-                        bd.withProperty("half", "lower"),
-                        data, x, z, realX, lowerY, realZ, mantle);
-                data.set(x, lowerY, z, lower);
-                data.set(x, upperY, z, IrisProceduralBlocks.normalizeWaterlogging(upper, data.get(x, upperY, z), true));
-            } catch (Exception e) {
-                skip(e, decorator, runtime.data(), realX, lowerY, realZ, null);
-            }
+        if (IrisSpeleothems.isSpike(block)) {
+            placeSingleSpike(block, column, height + 1, true, opts.underwater && !opts.caveSkipFluid);
+            return;
+        }
+        if (isTwoBlockPlant(block)) {
+            placeSurfaceTwoBlockPlant(decorator, block, column, height + 1, runtime, opts);
             return;
         }
 
         int targetY = height + 1;
-        if (targetY < data.getHeight() && B.isAir(data.get(x, targetY, z))) {
-            data.set(x, targetY, z, fixFacesForHunk(bd, data, x, z, realX, targetY, realZ, mantle));
+        if (targetY < column.height() && B.isAir(column.get(targetY))) {
+            column.set(targetY, fixFacesForHunk(block, column, targetY, opts.mantle));
+        }
+    }
+
+    private static boolean lacksSupport(IrisDecorator decorator, NativeBlockState block, NativeBlockState surface,
+                                        boolean underwater) {
+        return !IrisSpeleothems.isSpike(block) && !underwater && !canGoOn(block, surface)
+                && !decorator.isForcePlace() && decorator.getForceBlock() == null;
+    }
+
+    private static void placeSurfaceTwoBlockPlant(IrisDecorator decorator, NativeBlockState plant,
+                                                  DecorationColumn column, int lowerY, PackRuntime runtime,
+                                                  PlaceOpts opts) {
+        int upperY = lowerY + 1;
+        if (!canPlaceTwoBlockPlant(column, lowerY, upperY, opts.caveSkipFluid)) {
+            return;
+        }
+
+        try {
+            NativeBlockState upper = plant.withProperty("half", "upper");
+            NativeBlockState lower = fixFacesForHunk(plant.withProperty("half", "lower"), column, lowerY, opts.mantle);
+            column.set(lowerY, lower);
+            column.set(upperY, IrisProceduralBlocks.normalizeWaterlogging(upper, column.get(upperY), true));
+        } catch (Exception e) {
+            skip(e, decorator, runtime.data(), column.worldX(), lowerY, column.worldZ(), null);
         }
     }
 
@@ -204,280 +200,270 @@ final class DecoratorCore {
         return false;
     }
 
-    static void placeSingleAt(IrisDecorator decorator, int x, int z,
-                              int realX, int height, int realZ, Hunk<NativeBlockState> data,
-                              RNG rng, PackRuntime runtime, boolean applyFixFaces, EngineMantle mantle) {
-        NativeBlockState bd = decorator.pickBlockData(rng, runtime, realX, realZ);
+    static void placeSingleAt(IrisDecorator decorator, DecorationColumn column, int height, RNG rng,
+                              PackRuntime runtime, boolean applyFixFaces, EngineMantle mantle) {
+        NativeBlockState bd = decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
         if (bd == null) {
             return;
         }
-        if (!IrisSugarCane.canPlace(bd, data, x, height, z, realX, realZ,
-                mantle == null ? null : mantle.getEngine())) {
+        if (!IrisSugarCane.canPlace(bd, column, height, engineOf(mantle))) {
             return;
         }
         if (IrisSpeleothems.isSpike(bd)) {
-            if (height + 1 < data.getHeight() && allowsSurface(decorator, data.get(x, height + 1, z), runtime.data())) {
-                placeSingleSpike(bd, data, x, z, height, false, false);
+            if (height + 1 < column.height() && allowsSurface(decorator, column.get(height + 1), runtime.data())) {
+                placeSingleSpike(bd, column, height, false, false);
             }
             return;
         }
         if (applyFixFaces) {
-            bd = fixFacesForHunk(bd, data, x, z, realX, height, realZ, mantle);
+            bd = fixFacesForHunk(bd, column, height, mantle);
         }
-        data.set(x, height, z, IrisProceduralBlocks.normalizeWaterlogging(bd, data.get(x, height, z), true));
+        column.set(height, IrisProceduralBlocks.normalizeWaterlogging(bd, column.get(height), true));
     }
 
-    static void placeStackUp(IrisDecorator decorator, int x, int z, int realX, int realZ,
-                             int height, int max, Hunk<NativeBlockState> data,
-                             RNG rng, PackRuntime runtime, PlaceOpts opts) {
-        if (height < 0 || height >= data.getHeight()) {
+    static void placeStackUp(IrisDecorator decorator, DecorationColumn column, int height, int max, RNG rng,
+                             PackRuntime runtime, PlaceOpts opts) {
+        if (!column.containsY(height)) {
             return;
         }
 
-        NativeBlockState support = data.get(x, height, z);
+        NativeBlockState support = column.get(height);
         if (!allowsSurface(decorator, support, runtime.data())) {
             return;
         }
-        int effectiveMax = opts.underwater ? Math.min(max, opts.fluidHeight - height) : max;
-        int stack = computeStack(decorator, rng, realX, realZ, runtime, effectiveMax);
+        int stack = computeStack(decorator, rng, column.worldX(), column.worldZ(), runtime,
+                stackUpRoom(height, max, opts));
         int placed = 0;
         boolean hasSpikes = false;
         NativeBlockState sampledBlock = null;
         boolean sampledTop = false;
         for (int i = 0; i < stack; i++) {
             int y = height + 1 + i;
-            if (y >= data.getHeight()) {
+            if (y >= column.height()) {
                 break;
             }
-            NativeBlockState existing = data.get(x, y, z);
-            if (!canReplaceStackTarget(existing, opts.underwater)
-                    || (opts.caveSkipFluid && B.isFluid(existing))) {
+            NativeBlockState existing = column.get(y);
+            if (isBlockedStackTarget(existing, opts)) {
                 break;
             }
-            double threshold = stack == 1 ? 1.0 : ((double) i) / (stack - 1);
-            boolean top = threshold >= decorator.getTopThreshold();
+            boolean top = isStackTop(decorator, i, stack, 1.0);
             if (sampledBlock == null || top != sampledTop) {
-                sampledBlock = top
-                        ? decorator.pickBlockDataTop(rng, runtime, realX, realZ)
-                        : decorator.pickBlockData(rng, runtime, realX, realZ);
+                sampledBlock = pickStackBlock(decorator, top, rng, runtime, column);
                 sampledTop = top;
             }
             NativeBlockState block = sampledBlock;
-            if (block == null) {
+            if (block == null || !IrisSugarCane.canPlace(block, column, y, engineOf(opts.mantle))) {
                 break;
             }
-            if (!IrisSugarCane.canPlace(block, data, x, y, z, realX, realZ,
-                    opts.mantle == null ? null : opts.mantle.getEngine())) {
+            if (!fitsStackUp(block, column, y, i == 0, support, opts)) {
                 break;
             }
             if (IrisSpeleothems.isSpike(block)) {
-                if (!IrisSpeleothems.canPlace(block, data, x, z, y, true, opts.underwater)) {
-                    break;
-                }
                 block = IrisSpeleothems.orient(block, existing, true);
                 hasSpikes = true;
-            } else if (i == 0 && !opts.underwater && !canGoOn(block, support)) {
-                break;
             }
-            data.set(x, y, z, IrisProceduralBlocks.normalizeWaterlogging(stackedVineBlock(block, stack, i), existing, true));
+            column.set(y, IrisProceduralBlocks.normalizeWaterlogging(stackedVineBlock(block, stack, i), existing, true));
             placed++;
         }
-        if (placed > 0 && placed < stack) {
-            finishVineTip(data, x, z, height + placed);
-        }
+        finishCutVineTip(column, placed, stack, height + placed);
         if (hasSpikes) {
-            IrisSpeleothems.finishColumn(data, x, z, height + 1, placed, true);
+            IrisSpeleothems.finishColumn(column.output(), column.localX(), column.localZ(), height + 1, placed, true);
         }
     }
 
-    static void placeStackDown(IrisDecorator decorator, int x, int z, int realX, int realZ,
-                               int height, int minHeight, Hunk<NativeBlockState> data,
-                               RNG rng, PackRuntime runtime, int max, PlaceOpts opts, EngineMantle mantle) {
-        if (height < 0 || height >= data.getHeight()) {
+    private static int stackUpRoom(int height, int max, PlaceOpts opts) {
+        return opts.underwater ? Math.min(max, opts.fluidHeight - height) : max;
+    }
+
+    private static boolean fitsStackUp(NativeBlockState block, DecorationColumn column, int y, boolean firstBlock,
+                                       NativeBlockState support, PlaceOpts opts) {
+        if (IrisSpeleothems.isSpike(block)) {
+            return IrisSpeleothems.canPlace(block, column.output(), column.localX(), column.localZ(), y, true,
+                    opts.underwater);
+        }
+        return !firstBlock || opts.underwater || canGoOn(block, support);
+    }
+
+    static void placeStackDown(IrisDecorator decorator, DecorationColumn column, int height, int max, RNG rng,
+                               PackRuntime runtime, PlaceOpts opts) {
+        if (!column.containsY(height)) {
             return;
         }
-        NativeBlockState support = height + 1 < data.getHeight() ? data.get(x, height + 1, z) : null;
+        NativeBlockState support = column.containsY(height + 1) ? column.get(height + 1) : null;
         if (!allowsSurface(decorator, support, runtime.data())) {
             return;
         }
-        int stack = computeStack(decorator, rng, realX, realZ, runtime, max);
+        int stack = computeStack(decorator, rng, column.worldX(), column.worldZ(), runtime, max);
+        int lowestY = Math.max(0, opts.lowestY);
         int placed = 0;
         boolean hasSpikes = false;
         NativeBlockState sampledBlock = null;
         boolean sampledTop = false;
         for (int i = 0; i < stack; i++) {
             int y = height - i;
-            if (y < 0 || y < minHeight) {
+            if (y < lowestY) {
                 break;
             }
-            NativeBlockState existing = data.get(x, y, z);
-            if (!canReplaceStackTarget(existing, opts.underwater)
-                    || (opts.caveSkipFluid && B.isFluid(existing))) {
+            NativeBlockState existing = column.get(y);
+            if (isBlockedStackTarget(existing, opts)) {
                 break;
             }
-            double threshold = stack == 1 ? 1.0 : ((double) i) / (stack - 1);
-            boolean top = threshold >= decorator.getTopThreshold();
+            boolean top = isStackTop(decorator, i, stack, 1.0);
             if (sampledBlock == null || top != sampledTop) {
-                sampledBlock = top
-                        ? decorator.pickBlockDataTop(rng, runtime, realX, realZ)
-                        : decorator.pickBlockData(rng, runtime, realX, realZ);
+                sampledBlock = pickStackBlock(decorator, top, rng, runtime, column);
                 sampledTop = top;
             }
             NativeBlockState block = sampledBlock;
-            if (block == null) {
-                break;
-            }
-            if (!IrisSugarCane.canPlace(block, data, x, y, z, realX, realZ,
-                    mantle == null ? null : mantle.getEngine())) {
+            if (block == null || !IrisSugarCane.canPlace(block, column, y, engineOf(opts.mantle))) {
                 break;
             }
             if (IrisSpeleothems.isSpike(block)) {
-                if (!IrisSpeleothems.canPlace(block, data, x, z, y, false, opts.underwater)) {
+                if (!IrisSpeleothems.canPlace(block, column.output(), column.localX(), column.localZ(), y, false,
+                        opts.underwater)) {
                     break;
                 }
                 block = IrisSpeleothems.orient(block, existing, false);
                 hasSpikes = true;
             }
             block = stackedVineBlock(block, stack, i);
-            data.set(x, y, z, fixFacesForHunk(block, data, x, z, realX, y, realZ, mantle));
+            column.set(y, fixFacesForHunk(block, column, y, opts.mantle));
             placed++;
         }
-        if (placed > 0 && placed < stack) {
-            finishVineTip(data, x, z, height - placed + 1);
-        }
+        finishCutVineTip(column, placed, stack, height - placed + 1);
         if (hasSpikes) {
-            IrisSpeleothems.finishColumn(data, x, z, height, placed, false);
+            IrisSpeleothems.finishColumn(column.output(), column.localX(), column.localZ(), height, placed, false);
         }
     }
 
-    static void placeFloatingSimple(IrisDecorator decorator,
-                                    int xf, int zf, int realX, int realZ,
-                                    int height, int max, Hunk<NativeBlockState> data,
-                                    RNG rng, PackRuntime runtime, EngineMantle mantle) {
-        if (!hasFloatingSurface(data, xf, height, zf)) {
+    static void placeFloatingSimple(IrisDecorator decorator, DecorationColumn column, int height, int max, RNG rng,
+                                    PackRuntime runtime, EngineMantle mantle) {
+        if (!hasFloatingSurface(column, height)) {
             return;
         }
-        NativeBlockState bd = decorator.pickBlockData(rng, runtime, realX, realZ);
-        if (bd == null) {
+        NativeBlockState bd = decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
+        if (bd == null || !IrisSugarCane.canPlace(bd, column, height + 1, engineOf(mantle))) {
             return;
         }
-        if (!IrisSugarCane.canPlace(bd, data, xf, height + 1, zf, realX, realZ,
-                mantle == null ? null : mantle.getEngine())) {
-            return;
-        }
-
         if (IrisSpeleothems.isSpike(bd)) {
-            if (max > 1 && allowsSurface(decorator, data.get(xf, height, zf), runtime.data())) {
-                placeSingleSpike(bd, data, xf, zf, height + 1, true, false);
+            if (max > 1 && allowsSurface(decorator, column.get(height), runtime.data())) {
+                placeSingleSpike(bd, column, height + 1, true, false);
+            }
+            return;
+        }
+        if (isTwoBlockPlant(bd)) {
+            if (max > 2) {
+                placeFloatingTwoBlockPlant(decorator, bd, column, height + 1, runtime);
             }
             return;
         }
 
-        String half = IrisProceduralBlocks.propertyValue(bd, "half");
-        if ("upper".equals(half) || "lower".equals(half)) {
-            int lowerY = height + 1;
-            int upperY = height + 2;
-            if (max <= 2 || !canPlaceTwoBlockPlant(data, xf, zf, lowerY, upperY, false)) {
-                return;
-            }
-
-            try {
-                NativeBlockState upper = bd.withProperty("half", "upper");
-                NativeBlockState lower = bd.withProperty("half", "lower");
-                data.set(xf, lowerY, zf, IrisProceduralBlocks.normalizeWaterlogging(lower, data.get(xf, lowerY, zf), true));
-                data.set(xf, upperY, zf, IrisProceduralBlocks.normalizeWaterlogging(upper, data.get(xf, upperY, zf), true));
-            } catch (Exception e) {
-                skip(e, decorator, runtime.data(), realX, lowerY, realZ, null);
-            }
-            return;
-        }
-
-        if (max > 1 && height + 1 < data.getHeight()) {
-            data.set(xf, height + 1, zf, IrisProceduralBlocks.normalizeWaterlogging(bd, data.get(xf, height + 1, zf), true));
+        if (max > 1 && height + 1 < column.height()) {
+            column.set(height + 1, IrisProceduralBlocks.normalizeWaterlogging(bd, column.get(height + 1), true));
         }
     }
 
-    static int placeFloatingStacked(IrisDecorator decorator,
-                                    int xf, int zf, int realX, int realZ,
-                                    int height, int max, Hunk<NativeBlockState> data,
-                                    RNG rng, PackRuntime runtime, EngineMantle mantle) {
-        if (!hasFloatingSurface(data, xf, height, zf)) {
+    private static void placeFloatingTwoBlockPlant(IrisDecorator decorator, NativeBlockState plant,
+                                                   DecorationColumn column, int lowerY, PackRuntime runtime) {
+        int upperY = lowerY + 1;
+        if (!canPlaceTwoBlockPlant(column, lowerY, upperY, false)) {
+            return;
+        }
+
+        try {
+            NativeBlockState upper = plant.withProperty("half", "upper");
+            NativeBlockState lower = plant.withProperty("half", "lower");
+            column.set(lowerY, IrisProceduralBlocks.normalizeWaterlogging(lower, column.get(lowerY), true));
+            column.set(upperY, IrisProceduralBlocks.normalizeWaterlogging(upper, column.get(upperY), true));
+        } catch (Exception e) {
+            skip(e, decorator, runtime.data(), column.worldX(), lowerY, column.worldZ(), null);
+        }
+    }
+
+    static int placeFloatingStacked(IrisDecorator decorator, DecorationColumn column, int height, int max, RNG rng,
+                                    PackRuntime runtime, EngineMantle mantle) {
+        if (!hasFloatingSurface(column, height)) {
             return 0;
         }
-        int stack = decorator.getHeight(rng, realX, realZ, runtime);
-        if (decorator.isScaleStack()) {
-            stack = Math.min((int) Math.ceil((double) max * ((double) stack / 100)), decorator.getAbsoluteMaxStack());
-        } else {
-            stack = Math.min(max, stack);
-        }
-
+        int stack = computeStack(decorator, rng, column.worldX(), column.worldZ(), runtime, max);
         int placed = 0;
         boolean hasSpikes = false;
         NativeBlockState sampledBlock = null;
         boolean sampledTop = false;
         for (int i = 0; i < stack; i++) {
-            int h = height + 1 + i;
-            if (h >= height + max || h >= data.getHeight()) {
+            int y = height + 1 + i;
+            if (y >= height + max || y >= column.height()) {
                 break;
             }
-            double threshold = stack == 1 ? 0.0 : ((double) i) / (stack - 1);
-            boolean top = threshold >= decorator.getTopThreshold();
+            boolean top = isStackTop(decorator, i, stack, 0.0);
             if (sampledBlock == null || top != sampledTop) {
-                sampledBlock = top
-                        ? decorator.pickBlockDataTop(rng, runtime, realX, realZ)
-                        : decorator.pickBlockData(rng, runtime, realX, realZ);
+                sampledBlock = pickStackBlock(decorator, top, rng, runtime, column);
                 sampledTop = top;
             }
-            NativeBlockState bd = sampledBlock;
-            if (bd == null) {
+            NativeBlockState block = sampledBlock;
+            if (block == null || !IrisSugarCane.canPlace(block, column, y, engineOf(mantle))) {
                 break;
             }
-            if (!IrisSugarCane.canPlace(bd, data, xf, h, zf, realX, realZ,
-                    mantle == null ? null : mantle.getEngine())) {
-                break;
-            }
-            if (IrisSpeleothems.isSpike(bd)) {
-                if (!allowsSurface(decorator, data.get(xf, height, zf), runtime.data())
-                        || !IrisSpeleothems.canPlace(bd, data, xf, zf, h, true, false)) {
+            if (IrisSpeleothems.isSpike(block)) {
+                if (!allowsSurface(decorator, column.get(height), runtime.data())
+                        || !IrisSpeleothems.canPlace(block, column.output(), column.localX(), column.localZ(), y,
+                        true, false)) {
                     break;
                 }
-                bd = IrisSpeleothems.orient(bd, data.get(xf, h, zf), true);
+                block = IrisSpeleothems.orient(block, column.get(y), true);
                 hasSpikes = true;
             }
-            bd = stackedVineBlock(bd, stack, i);
-            data.set(xf, h, zf, IrisProceduralBlocks.normalizeWaterlogging(bd, data.get(xf, h, zf), true));
+            block = stackedVineBlock(block, stack, i);
+            column.set(y, IrisProceduralBlocks.normalizeWaterlogging(block, column.get(y), true));
             placed++;
         }
-        if (placed > 0 && placed < stack) {
-            finishVineTip(data, xf, zf, height + placed);
-        }
+        finishCutVineTip(column, placed, stack, height + placed);
         if (hasSpikes) {
-            IrisSpeleothems.finishColumn(data, xf, zf, height + 1, placed, true);
+            IrisSpeleothems.finishColumn(column.output(), column.localX(), column.localZ(), height + 1, placed, true);
         }
         return placed;
     }
 
-    private static boolean hasFloatingSurface(Hunk<NativeBlockState> data, int x, int height, int z) {
-        if (height < 0 || height >= data.getHeight()) {
-            return false;
-        }
-        NativeBlockState surface = data.get(x, height, z);
-        return B.isSolid(surface);
+    private static boolean isBlockedStackTarget(NativeBlockState existing, PlaceOpts opts) {
+        return !canReplaceStackTarget(existing, opts.underwater) || opts.caveSkipFluid && B.isFluid(existing);
     }
 
-    static NativeBlockState fixFacesForHunk(NativeBlockState b, Hunk<NativeBlockState> hunk, int rX, int rZ,
-                                              int x, int y, int z, EngineMantle mantle) {
-        b = IrisProceduralBlocks.normalizeWaterlogging(b, hunk.get(rX, y, rZ), true);
+    private static boolean isStackTop(IrisDecorator decorator, int index, int stack, double singleBlockThreshold) {
+        double threshold = stack == 1 ? singleBlockThreshold : ((double) index) / (stack - 1);
+        return threshold >= decorator.getTopThreshold();
+    }
+
+    private static NativeBlockState pickStackBlock(IrisDecorator decorator, boolean top, RNG rng, PackRuntime runtime,
+                                                   DecorationColumn column) {
+        return top
+                ? decorator.pickBlockDataTop(rng, runtime, column.worldX(), column.worldZ())
+                : decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
+    }
+
+    private static boolean isTwoBlockPlant(NativeBlockState block) {
+        String half = block == null ? null : IrisProceduralBlocks.propertyValue(block, "half");
+        return "upper".equals(half) || "lower".equals(half);
+    }
+
+    private static Engine engineOf(EngineMantle mantle) {
+        return mantle == null ? null : mantle.getEngine();
+    }
+
+    private static boolean hasFloatingSurface(DecorationColumn column, int height) {
+        return column.containsY(height) && B.isSolid(column.get(height));
+    }
+
+    static NativeBlockState fixFacesForHunk(NativeBlockState b, DecorationColumn column, int y, EngineMantle mantle) {
+        b = IrisProceduralBlocks.normalizeWaterlogging(b, column.get(y), true);
         if (!B.isVineBlock(b)) {
             return b;
         }
         DecoratorPlatformHooks.FaceFixer fixer = DecoratorPlatformHooks.faceFixer();
         if (fixer != null) {
-            return fixer.fixFaces(b, hunk, rX, rZ, x, y, z, mantle);
+            return fixer.fixFaces(b, column, y, mantle);
         }
         BlockData cloned = ((BlockData) b.nativeHandle()).clone();
         MultipleFacing data = (MultipleFacing) cloned;
-        if (keepSupportedSides(data, VINE.equals(IrisProceduralBlocks.materialKey(b)), hunk, rX, rZ, x, y, z, mantle)) {
+        if (keepSupportedSides(data, VINE.equals(IrisProceduralBlocks.materialKey(b)), column, y, mantle)) {
             return BukkitBlockState.of(cloned);
         }
         for (BlockFace f : data.getFaces()) {
@@ -486,7 +472,7 @@ final class DecoratorCore {
 
         boolean found = false;
         for (BlockFace f : Faces.CARTESIAN) {
-            if (data.getAllowedFaces().contains(f) && sturdy(f, hunk, rX, rZ, x, y, z, mantle)) {
+            if (data.getAllowedFaces().contains(f) && sturdy(f, column, y, mantle)) {
                 found = true;
                 data.setFace(f, true);
             }
@@ -500,15 +486,15 @@ final class DecoratorCore {
         return BukkitBlockState.of(cloned);
     }
 
-    private static boolean keepSupportedSides(MultipleFacing data, boolean vine, Hunk<NativeBlockState> hunk,
-                                              int rX, int rZ, int x, int y, int z, EngineMantle mantle) {
-        boolean ceiling = sturdy(BlockFace.UP, hunk, rX, rZ, x, y, z, mantle);
+    private static boolean keepSupportedSides(MultipleFacing data, boolean vine, DecorationColumn column, int y,
+                                              EngineMantle mantle) {
+        boolean ceiling = sturdy(BlockFace.UP, column, y, mantle);
         boolean side = false;
         for (BlockFace f : Faces.SIDES) {
             if (!data.getAllowedFaces().contains(f) || !data.hasFace(f)) {
                 continue;
             }
-            if (sturdy(f, hunk, rX, rZ, x, y, z, mantle) || vine && (ceiling || vineAboveCarries(f, hunk, rX, rZ, x, y, z, mantle))) {
+            if (sturdy(f, column, y, mantle) || vine && (ceiling || vineAboveCarries(f, column, y, mantle))) {
                 side = true;
             } else {
                 data.setFace(f, false);
@@ -520,34 +506,35 @@ final class DecoratorCore {
         if (data.getAllowedFaces().contains(BlockFace.UP)) {
             data.setFace(BlockFace.UP, ceiling);
         }
-        if (data.getAllowedFaces().contains(BlockFace.DOWN) && data.hasFace(BlockFace.DOWN) && !sturdy(BlockFace.DOWN, hunk, rX, rZ, x, y, z, mantle)) {
+        if (data.getAllowedFaces().contains(BlockFace.DOWN) && data.hasFace(BlockFace.DOWN) && !sturdy(BlockFace.DOWN, column, y, mantle)) {
             data.setFace(BlockFace.DOWN, false);
         }
         return true;
     }
 
-    private static boolean sturdy(BlockFace f, Hunk<NativeBlockState> hunk, int rX, int rZ, int x, int y, int z, EngineMantle mantle) {
+    private static boolean sturdy(BlockFace f, DecorationColumn column, int y, EngineMantle mantle) {
         int yy = y + f.getModY();
         BlockFace attached = f.getOppositeFace();
-        if (mantle != null && sturdy(mantle.getMantle().get(x + f.getModX(), yy, z + f.getModZ(), NativeBlockState.class), attached)) {
+        if (mantle != null && sturdy(mantle.getMantle().get(column.worldX() + f.getModX(), yy,
+                column.worldZ() + f.getModZ(), NativeBlockState.class), attached)) {
             return true;
         }
-        int xx = rX + f.getModX();
-        int zz = rZ + f.getModZ();
-        return xx >= 0 && xx <= 15 && zz >= 0 && zz <= 15 && yy >= 0 && yy < hunk.getHeight()
-                && sturdy(hunk.get(xx, yy, zz), attached);
+        int xx = column.localX() + f.getModX();
+        int zz = column.localZ() + f.getModZ();
+        return xx >= 0 && xx <= 15 && zz >= 0 && zz <= 15 && yy >= 0 && yy < column.height()
+                && sturdy(column.output().get(xx, yy, zz), attached);
     }
 
     private static boolean sturdy(NativeBlockState state, BlockFace attached) {
         return state != null && ((BlockData) state.nativeHandle()).isFaceSturdy(attached, BlockSupport.FULL);
     }
 
-    private static boolean vineAboveCarries(BlockFace f, Hunk<NativeBlockState> hunk, int rX, int rZ,
-                                            int x, int y, int z, EngineMantle mantle) {
-        if (mantle != null && carries(mantle.getMantle().get(x, y + 1, z, NativeBlockState.class), f)) {
+    private static boolean vineAboveCarries(BlockFace f, DecorationColumn column, int y, EngineMantle mantle) {
+        if (mantle != null && carries(mantle.getMantle().get(column.worldX(), y + 1, column.worldZ(),
+                NativeBlockState.class), f)) {
             return true;
         }
-        return y + 1 < hunk.getHeight() && carries(hunk.get(rX, y + 1, rZ), f);
+        return y + 1 < column.height() && carries(column.get(y + 1), f);
     }
 
     private static boolean carries(NativeBlockState state, BlockFace f) {
@@ -572,14 +559,13 @@ final class DecoratorCore {
         return B.isAir(state) || allowFluid && B.isFluid(state);
     }
 
-    private static boolean canPlaceTwoBlockPlant(Hunk<NativeBlockState> data, int x, int z,
-                                                 int lowerY, int upperY, boolean caveSkipFluid) {
-        if (lowerY < 0 || upperY >= data.getHeight()) {
+    private static boolean canPlaceTwoBlockPlant(DecorationColumn column, int lowerY, int upperY, boolean caveSkipFluid) {
+        if (lowerY < 0 || upperY >= column.height()) {
             return false;
         }
 
-        NativeBlockState lower = data.get(x, lowerY, z);
-        NativeBlockState upper = data.get(x, upperY, z);
+        NativeBlockState lower = column.get(lowerY);
+        NativeBlockState upper = column.get(upperY);
         return B.isAir(lower) && B.isAir(upper)
                 && (!caveSkipFluid || !B.isFluid(lower) && !B.isFluid(upper));
     }
@@ -601,21 +587,25 @@ final class DecoratorCore {
                 && (decorator.getBlacklist() == null || !matchesPalette(decorator.getBlacklistArray(data), surface));
     }
 
-    private static void placeSingleSpike(NativeBlockState spike, Hunk<NativeBlockState> data,
-                                          int x, int z, int y, boolean upward, boolean allowWater) {
-        if (!IrisSpeleothems.canPlace(spike, data, x, z, y, upward, allowWater)) {
+    private static void placeSingleSpike(NativeBlockState spike, DecorationColumn column, int y, boolean upward,
+                                         boolean allowWater) {
+        Hunk<NativeBlockState> data = column.output();
+        if (!IrisSpeleothems.canPlace(spike, data, column.localX(), column.localZ(), y, upward, allowWater)) {
             return;
         }
-        NativeBlockState existing = data.get(x, y, z);
-        data.set(x, y, z, IrisProceduralBlocks.normalizeWaterlogging(IrisSpeleothems.orient(spike, existing, upward), existing, true));
-        IrisSpeleothems.finishColumn(data, x, z, y, 1, upward);
+        NativeBlockState existing = column.get(y);
+        column.set(y, IrisProceduralBlocks.normalizeWaterlogging(IrisSpeleothems.orient(spike, existing, upward), existing, true));
+        IrisSpeleothems.finishColumn(data, column.localX(), column.localZ(), y, 1, upward);
     }
 
-    private static void finishVineTip(Hunk<NativeBlockState> data, int x, int z, int y) {
-        NativeBlockState state = data.get(x, y, z);
+    private static void finishCutVineTip(DecorationColumn column, int placed, int stack, int tipY) {
+        if (placed == 0 || placed >= stack) {
+            return;
+        }
+        NativeBlockState state = column.get(tipY);
         NativeBlockState tip = stackedVineBlock(state, 1, 0);
         if (tip != state) {
-            data.set(x, y, z, tip);
+            column.set(tipY, tip);
         }
     }
 

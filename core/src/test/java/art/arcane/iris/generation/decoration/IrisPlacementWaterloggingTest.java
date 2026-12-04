@@ -35,8 +35,8 @@ public class IrisPlacementWaterloggingTest {
         hunk.set(3, 28, 5, water);
         hunk.set(3, 29, 5, state("minecraft:cave_air"));
         when(wet.withProperty("waterlogged", "false")).thenReturn(dry);
-        assertSame(wet, DecoratorCore.fixFacesForHunk(dry, hunk, 3, 5, 3, 28, 5, null));
-        assertSame(dry, DecoratorCore.fixFacesForHunk(wet, hunk, 3, 5, 3, 29, 5, null));
+        assertSame(wet, DecoratorCore.fixFacesForHunk(dry, new DecorationColumn(hunk).moveTo(3, 5, 3, 5), 28, null));
+        assertSame(dry, DecoratorCore.fixFacesForHunk(wet, new DecorationColumn(hunk).moveTo(3, 5, 3, 5), 29, null));
     }
 
     @Test

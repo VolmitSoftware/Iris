@@ -20,7 +20,6 @@ package art.arcane.iris.generation.decoration;
 
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.volmlib.util.hunk.Hunk;
 
 public final class DecoratorPlatformHooks {
     private static volatile FaceFixer FACE_FIXER = null;
@@ -30,7 +29,7 @@ public final class DecoratorPlatformHooks {
     }
 
     public interface FaceFixer {
-        NativeBlockState fixFaces(NativeBlockState state, Hunk<NativeBlockState> hunk, int rX, int rZ, int x, int y, int z, EngineMantle mantle);
+        NativeBlockState fixFaces(NativeBlockState state, DecorationColumn column, int y, EngineMantle mantle);
     }
 
     public interface SurfaceSturdiness {

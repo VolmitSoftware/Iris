@@ -144,7 +144,7 @@ public class IrisSeaDecoratorBoundsTest {
         }
 
         private void decorate(int height, int maximum) {
-            placement.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, height, maximum);
+            placement.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), biome, height, maximum);
         }
     }
 }

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -1091,6 +1092,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
         ColumnExtent extent = output instanceof ColumnExtent columnExtent ? columnExtent : null;
         SolidMemo solids = new SolidMemo();
         ColumnWindow column = new ColumnWindow(output, height);
+        DecorationColumn decorationColumn = new DecorationColumn(output);
         for (int localX = 0; localX < width; localX++) {
             for (int localZ = 0; localZ < depth; localZ++) {
                 int worldX = blockX + localX;
@@ -1122,7 +1124,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                                         worldX, worldZ, resolver, caveBiomes, customBiomes);
                                 IrisBiome ceilingBiome = resolveCaveBoundaryBiome(terrain, localX, y - 1, localZ,
                                         worldX, worldZ, resolver, caveBiomes, customBiomes);
-                                decorateZone(output, zone, localX, localZ, worldX, worldZ,
+                                decorateZone(decorationColumn.moveTo(localX, localZ, worldX, worldZ), zone,
                                         floorBiome, ceilingBiome, floorCell);
                                 decorated = true;
                                 if (extent != null) {
@@ -1145,15 +1147,18 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
         restoreSubterrainSolids(output, blockX >> 4, blockZ >> 4, true, (worldX, y, worldZ) -> cells.hydrology(worldX & 15, y, worldZ & 15));
     }
 
-    private void decorateZone(Hunk<NativeBlockState> output, CaveZone zone, int rx, int rz, int xx, int zz,
-                              IrisBiome floorBiome, IrisBiome ceilingBiome, SubterrainCell feature) {
+    private void decorateZone(DecorationColumn column, CaveZone zone, IrisBiome floorBiome, IrisBiome ceilingBiome,
+                              SubterrainCell feature) {
         boolean reservedPassage = feature.owned() && feature.room().reservedPassage();
+        Hunk<NativeBlockState> output = column.output();
+        int rx = column.localX();
+        int rz = column.localZ();
         int maxY = output.getHeight();
         IrisDecorator[] surfaceDecorators = floorBiome == null
                 ? new IrisDecorator[0]
                 : floorBiome.getDecoratorBucket(IrisDecorationPart.NONE);
         if (!reservedPassage && surfaceDecorators.length > 0 && hasStableCaveFloorSupport(output, rx, zone.getFloor(), rz)) {
-            decorant.getSurfaceDecorator().decorate(rx, rz, xx, xx, xx, zz, zz, zz, output, floorBiome, InferredType.CAVE, zone.getFloor() - 1, zone.airThickness());
+            decorant.getSurfaceDecorator().decorate(column, floorBiome, InferredType.CAVE, zone.getFloor() - 1, zone.airThickness());
         }
 
         IrisDecorator[] ceilingDecorators = ceilingBiome == null
@@ -1161,7 +1166,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 : ceilingBiome.getDecoratorBucket(IrisDecorationPart.CEILING);
         int ceilingSpace = zone.airThickness() - (reservedPassage ? 3 : 0);
         if (ceilingSpace > 0 && ceilingDecorators.length > 0 && zone.getCeiling() + 1 < maxY && B.isSolid(output.getRaw(rx, zone.getCeiling() + 1, rz))) {
-            decorant.getCeilingDecorator().decorate(rx, rz, xx, xx, xx, zz, zz, zz, output, ceilingBiome, InferredType.CAVE, zone.getCeiling(), ceilingSpace);
+            decorant.getCeilingDecorator().decorate(column, ceilingBiome, InferredType.CAVE, zone.getCeiling(), ceilingSpace);
         }
 
     }

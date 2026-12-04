@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -186,7 +187,7 @@ public class DecoratorCoreTest {
         output.set(0, 2, 0, air);
         DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
 
-        DecoratorCore.placeStackUp(decorator, 0, 0, 0, 0, 1, 3, output, new RNG(1L), runtime, opts);
+        DecoratorCore.placeStackUp(decorator, column(output, 0, 0), 1, 3, new RNG(1L), runtime, opts);
 
         assertSame(support, output.get(0, 1, 0));
         assertSame(decorant, output.get(0, 2, 0));
@@ -210,7 +211,7 @@ public class DecoratorCoreTest {
         output.set(0, 2, 0, occupied);
         DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
 
-        DecoratorCore.placeStackUp(decorator, 0, 0, 0, 0, 1, 3, output, new RNG(1L), runtime, opts);
+        DecoratorCore.placeStackUp(decorator, column(output, 0, 0), 1, 3, new RNG(1L), runtime, opts);
 
         assertSame(support, output.get(0, 1, 0));
         assertSame(occupied, output.get(0, 2, 0));
@@ -242,7 +243,7 @@ public class DecoratorCoreTest {
         output.set(0, 4, 0, air);
         DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
 
-        DecoratorCore.placeStackUp(decorator, 0, 0, 0, 0, 1, 4, output, new RNG(1L), runtime, opts);
+        DecoratorCore.placeStackUp(decorator, column(output, 0, 0), 1, 4, new RNG(1L), runtime, opts);
 
         assertSame(decorant, output.get(0, 2, 0));
         assertSame(occupied, output.get(0, 3, 0));
@@ -263,9 +264,9 @@ public class DecoratorCoreTest {
 
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(1, 2, 1);
         DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
+        opts.lowestY = -64;
 
-        DecoratorCore.placeStackDown(
-                decorator, 0, 0, 0, 0, 0, -64, output, new RNG(1L), runtime, 2, opts, null);
+        DecoratorCore.placeStackDown(decorator, column(output, 0, 0), 0, 2, new RNG(1L), runtime, opts);
 
         assertSame(decorant, output.get(0, 0, 0));
     }
@@ -282,8 +283,7 @@ public class DecoratorCoreTest {
         output.set(0, 0, 0, existing);
         DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
 
-        DecoratorCore.placeStackDown(
-                decorator, 0, 0, 0, 0, 0, 0, output, new RNG(1L), runtime, 1, opts, null);
+        DecoratorCore.placeStackDown(decorator, column(output, 0, 0), 0, 1, new RNG(1L), runtime, opts);
 
         assertSame(existing, output.get(0, 0, 0));
     }
@@ -303,8 +303,7 @@ public class DecoratorCoreTest {
         output.set(0, 1, 0, upperExisting);
         DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
 
-        DecoratorCore.placeStackDown(
-                decorator, 0, 0, 0, 0, 1, 0, output, new RNG(1L), runtime, 2, opts, null);
+        DecoratorCore.placeStackDown(decorator, column(output, 0, 0), 1, 2, new RNG(1L), runtime, opts);
 
         assertSame(lowerExisting, output.get(0, 0, 0));
         assertSame(upperExisting, output.get(0, 1, 0));
@@ -324,8 +323,7 @@ public class DecoratorCoreTest {
 
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(1, 2, 1);
         output.set(0, 0, 0, sturdyState());
-        int placed = DecoratorCore.placeFloatingStacked(
-                decorator, 0, 0, 0, 0, 0, 3, output, new RNG(1L), runtime, null);
+        int placed = DecoratorCore.placeFloatingStacked(decorator, column(output, 0, 0), 0, 3, new RNG(1L), runtime, null);
 
         assertEquals(1, placed);
         assertSame(decorant, output.get(0, 1, 0));
@@ -355,12 +353,10 @@ public class DecoratorCoreTest {
             output.set(0, 3, 0, air);
             output.set(0, 4, 0, air);
 
-            DecoratorCore.placeFloatingSimple(
-                    decorator, 0, 0, 0, 0, 2, 3, output, new RNG(1L), runtime, null);
+            DecoratorCore.placeFloatingSimple(decorator, column(output, 0, 0), 2, 3, new RNG(1L), runtime, null);
             assertSame(air, output.get(0, 3, 0));
 
-            int placed = DecoratorCore.placeFloatingStacked(
-                    decorator, 0, 0, 0, 0, 2, 3, output, new RNG(1L), runtime, null);
+            int placed = DecoratorCore.placeFloatingStacked(decorator, column(output, 0, 0), 2, 3, new RNG(1L), runtime, null);
             assertEquals(0, placed);
             assertSame(surface, output.get(0, 2, 0));
             assertSame(air, output.get(0, 3, 0));
@@ -386,13 +382,11 @@ public class DecoratorCoreTest {
         output.set(0, 2, 0, airState());
         output.set(0, 3, 0, airState());
 
-        DecoratorCore.placeFloatingSimple(
-                decorator, 0, 0, 0, 0, 1, 3, output, new RNG(1L), runtime, null);
+        DecoratorCore.placeFloatingSimple(decorator, column(output, 0, 0), 1, 3, new RNG(1L), runtime, null);
         assertSame(decorant, output.get(0, 2, 0));
         output.set(0, 2, 0, airState());
 
-        int placed = DecoratorCore.placeFloatingStacked(
-                decorator, 0, 0, 0, 0, 1, 3, output, new RNG(1L), runtime, null);
+        int placed = DecoratorCore.placeFloatingStacked(decorator, column(output, 0, 0), 1, 3, new RNG(1L), runtime, null);
         assertEquals(2, placed);
         assertSame(surface, output.get(0, 1, 0));
         assertSame(decorant, output.get(0, 2, 0));
@@ -415,8 +409,7 @@ public class DecoratorCoreTest {
         output.set(0, 1, 0, air);
         output.set(0, 2, 0, occupied);
 
-        DecoratorCore.placeSurfaceSingle(
-                decorator, 0, 0, 0, 0, 0, output, new RNG(1L), runtime, false, false, null);
+        DecoratorCore.placeSurfaceSingle(decorator, column(output, 0, 0), 0, new RNG(1L), runtime, new DecoratorCore.PlaceOpts());
 
         assertSame(air, output.get(0, 1, 0));
         assertSame(occupied, output.get(0, 2, 0));
@@ -437,8 +430,7 @@ public class DecoratorCoreTest {
         output.set(0, 1, 0, air);
         output.set(0, 2, 0, occupied);
 
-        DecoratorCore.placeFloatingSimple(
-                decorator, 0, 0, 0, 0, 0, 3, output, new RNG(1L), runtime, null);
+        DecoratorCore.placeFloatingSimple(decorator, column(output, 0, 0), 0, 3, new RNG(1L), runtime, null);
 
         assertSame(air, output.get(0, 1, 0));
         assertSame(occupied, output.get(0, 2, 0));
@@ -463,8 +455,7 @@ public class DecoratorCoreTest {
         output.set(0, 1, 0, lowerAir);
         output.set(0, 2, 0, upperAir);
 
-        DecoratorCore.placeSurfaceSingle(
-                decorator, 0, 0, 0, 0, 0, output, new RNG(1L), runtime, false, false, null);
+        DecoratorCore.placeSurfaceSingle(decorator, column(output, 0, 0), 0, new RNG(1L), runtime, new DecoratorCore.PlaceOpts());
 
         assertSame(lower, output.get(0, 1, 0));
         assertSame(upper, output.get(0, 2, 0));
@@ -485,8 +476,7 @@ public class DecoratorCoreTest {
         output.set(0, 0, 0, support);
         output.set(0, 1, 0, air);
 
-        DecoratorCore.placeSurfaceSingle(
-                decorator, 0, 0, 0, 0, 0, output, new RNG(1L), runtime, false, false, null);
+        DecoratorCore.placeSurfaceSingle(decorator, column(output, 0, 0), 0, new RNG(1L), runtime, new DecoratorCore.PlaceOpts());
 
         assertSame(air, output.get(0, 1, 0));
     }
@@ -510,8 +500,7 @@ public class DecoratorCoreTest {
         output.set(0, 0, 0, support);
         output.set(0, 1, 0, air);
 
-        DecoratorCore.placeSurfaceSingle(
-                decorator, 0, 0, 0, 0, 0, output, new RNG(1L), runtime, false, false, null);
+        DecoratorCore.placeSurfaceSingle(decorator, column(output, 0, 0), 0, new RNG(1L), runtime, new DecoratorCore.PlaceOpts());
 
         assertSame(farmland, output.get(0, 0, 0));
         assertSame(wheat, output.get(0, 1, 0));
@@ -686,11 +675,9 @@ public class DecoratorCoreTest {
         for (boolean upward : new boolean[]{true, false}) {
             SpikeFixture fixture = new SpikeFixture(1, upward);
             if (upward) {
-                DecoratorCore.placeSurfaceSingle(fixture.decorator, 0, 0, 0, 0, 0,
-                        fixture.output, new RNG(1L), fixture.runtime, false, false, null);
+                DecoratorCore.placeSurfaceSingle(fixture.decorator, column(fixture.output, 0, 0), 0, new RNG(1L), fixture.runtime, new DecoratorCore.PlaceOpts());
             } else {
-                DecoratorCore.placeSingleAt(fixture.decorator, 0, 0, 0, 1, 0,
-                        fixture.output, new RNG(1L), fixture.runtime, true, null);
+                DecoratorCore.placeSingleAt(fixture.decorator, column(fixture.output, 0, 0), 1, new RNG(1L), fixture.runtime, true, null);
             }
             assertEquals("tip", fixture.property(1, "thickness"));
             assertEquals(upward ? "up" : "down", fixture.property(1, "vertical_direction"));
@@ -722,8 +709,7 @@ public class DecoratorCoreTest {
         when(fixture.decorator.getWhitelist()).thenReturn(new KList<>());
         when(fixture.decorator.getWhitelistArray(fixture.data)).thenReturn(new NativeBlockState[]{original});
 
-        DecoratorCore.placeSurfaceSingle(fixture.decorator, 0, 0, 0, 0, 0,
-                fixture.output, new RNG(1L), fixture.runtime, false, false, null);
+        DecoratorCore.placeSurfaceSingle(fixture.decorator, column(fixture.output, 0, 0), 0, new RNG(1L), fixture.runtime, new DecoratorCore.PlaceOpts());
 
         assertSame(replacement, fixture.output.get(0, 0, 0));
         assertEquals("tip", fixture.property(1, "thickness"));
@@ -761,12 +747,12 @@ public class DecoratorCoreTest {
         DecoratorPlatformHooks.FaceFixer faceFixer = mock(DecoratorPlatformHooks.FaceFixer.class);
         DecoratorPlatformHooks.SurfaceSturdiness sturdiness = mock(DecoratorPlatformHooks.SurfaceSturdiness.class);
         when(vine.isVineBlock()).thenReturn(true);
-        when(faceFixer.fixFaces(vine, output, 0, 0, 0, 0, 0, null)).thenReturn(fixed);
+        when(faceFixer.fixFaces(eq(vine), any(DecorationColumn.class), eq(0), isNull())).thenReturn(fixed);
         when(decorator.canPlaceOnto(surface)).thenReturn(true);
         when(sturdiness.canGoOn(surface, true)).thenReturn(true);
         DecoratorPlatformHooks.Bindings previous = DecoratorPlatformHooks.bind(faceFixer, sturdiness);
         try {
-            assertSame(fixed, DecoratorCore.fixFacesForHunk(vine, output, 0, 0, 0, 0, 0, null));
+            assertSame(fixed, DecoratorCore.fixFacesForHunk(vine, column(output, 0, 0), 0, null));
             assertTrue(DecoratorCore.canGoOn(decorator, surface));
         } finally {
             DecoratorPlatformHooks.restore(previous);
@@ -788,8 +774,7 @@ public class DecoratorCoreTest {
         output.set(8, 5, 7, sturdyState());
         output.set(9, 4, 8, sturdyState());
 
-        DecoratorCore.placeStackDown(decorator, 8, 8, 8, 8, 5, 0, output, new RNG(1L), runtime, 3,
-                new DecoratorCore.PlaceOpts(), null);
+        DecoratorCore.placeStackDown(decorator, column(output, 8, 8), 5, 3, new RNG(1L), runtime, new DecoratorCore.PlaceOpts());
 
         assertEquals(EnumSet.of(BlockFace.NORTH, BlockFace.UP), faces(output.get(8, 5, 8)));
         assertEquals(EnumSet.of(BlockFace.NORTH), faces(output.get(8, 4, 8)));
@@ -809,8 +794,7 @@ public class DecoratorCoreTest {
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, 8, 16);
         output.set(8, 6, 8, sturdyState());
 
-        DecoratorCore.placeStackDown(decorator, 8, 8, 8, 8, 5, 0, output, new RNG(1L), runtime, 3,
-                new DecoratorCore.PlaceOpts(), null);
+        DecoratorCore.placeStackDown(decorator, column(output, 8, 8), 5, 3, new RNG(1L), runtime, new DecoratorCore.PlaceOpts());
 
         assertEquals(EnumSet.of(BlockFace.NORTH, BlockFace.UP), faces(output.get(8, 5, 8)));
         assertEquals(EnumSet.of(BlockFace.NORTH), faces(output.get(8, 4, 8)));
@@ -823,9 +807,9 @@ public class DecoratorCoreTest {
         Hunk<NativeBlockState> walled = Hunk.newArrayHunk(16, 8, 16);
         walled.set(9, 3, 8, sturdyState());
 
-        assertEquals(EnumSet.of(BlockFace.EAST), faces(DecoratorCore.fixFacesForHunk(vine, walled, 8, 8, 8, 3, 8, null)));
+        assertEquals(EnumSet.of(BlockFace.EAST), faces(DecoratorCore.fixFacesForHunk(vine, column(walled, 8, 8), 3, null)));
         assertEquals(EnumSet.of(BlockFace.UP),
-                faces(DecoratorCore.fixFacesForHunk(vine, Hunk.newArrayHunk(16, 8, 16), 8, 8, 8, 3, 8, null)));
+                faces(DecoratorCore.fixFacesForHunk(vine, column(Hunk.newArrayHunk(16, 8, 16), 8, 8), 3, null)));
     }
 
     @Test
@@ -835,7 +819,7 @@ public class DecoratorCoreTest {
         output.set(8, 2, 8, sturdyState());
         output.set(8, 4, 8, facingState(GLOW_LICHEN, LICHEN_FACES, EnumSet.of(BlockFace.NORTH)));
 
-        assertEquals(EnumSet.of(BlockFace.DOWN), faces(DecoratorCore.fixFacesForHunk(lichen, output, 8, 8, 8, 3, 8, null)));
+        assertEquals(EnumSet.of(BlockFace.DOWN), faces(DecoratorCore.fixFacesForHunk(lichen, column(output, 8, 8), 3, null)));
     }
 
     @Test
@@ -845,7 +829,7 @@ public class DecoratorCoreTest {
         output.set(8, 3, 7, sturdyState());
         output.set(9, 3, 8, sturdyState());
 
-        assertEquals(EnumSet.of(BlockFace.NORTH), faces(DecoratorCore.fixFacesForHunk(vine, output, 8, 8, 8, 3, 8, null)));
+        assertEquals(EnumSet.of(BlockFace.NORTH), faces(DecoratorCore.fixFacesForHunk(vine, column(output, 8, 8), 3, null)));
     }
 
     @Test
@@ -857,7 +841,7 @@ public class DecoratorCoreTest {
         output.set(8, 4, 8, sturdyState());
 
         assertEquals(EnumSet.of(BlockFace.SOUTH, BlockFace.WEST, BlockFace.UP),
-                faces(DecoratorCore.fixFacesForHunk(vine, output, 8, 8, 8, 3, 8, null)));
+                faces(DecoratorCore.fixFacesForHunk(vine, column(output, 8, 8), 3, null)));
     }
 
     @Test
@@ -865,12 +849,12 @@ public class DecoratorCoreTest {
         NativeBlockState lone = facingState(VINE, VINE_FACES, EnumSet.of(BlockFace.UP));
         Hunk<NativeBlockState> ceiling = Hunk.newArrayHunk(16, 8, 16);
         ceiling.set(8, 4, 8, sturdyState());
-        assertEquals(EnumSet.of(BlockFace.UP), faces(DecoratorCore.fixFacesForHunk(lone, ceiling, 8, 8, 8, 3, 8, null)));
+        assertEquals(EnumSet.of(BlockFace.UP), faces(DecoratorCore.fixFacesForHunk(lone, column(ceiling, 8, 8), 3, null)));
 
         NativeBlockState sided = facingState(VINE, VINE_FACES, EnumSet.of(BlockFace.NORTH));
         ceiling.set(8, 3, 7, sturdyState());
         assertEquals(EnumSet.of(BlockFace.NORTH, BlockFace.UP),
-                faces(DecoratorCore.fixFacesForHunk(sided, ceiling, 8, 8, 8, 3, 8, null)));
+                faces(DecoratorCore.fixFacesForHunk(sided, column(ceiling, 8, 8), 3, null)));
     }
 
     private NativeBlockState facingState(String material, Set<BlockFace> allowed, Set<BlockFace> faces) {
@@ -964,9 +948,10 @@ public class DecoratorCoreTest {
         opts.underwater = submerged;
         opts.fluidHeight = height;
         if (upward) {
-            DecoratorCore.placeStackUp(decorator, 0, 0, 0, 0, 0, height, output, new RNG(1L), runtime, opts);
+            DecoratorCore.placeStackUp(decorator, column(output, 0, 0), 0, height, new RNG(1L), runtime, opts);
         } else {
-            DecoratorCore.placeStackDown(decorator, 0, 0, 0, 0, height, 1, output, new RNG(1L), runtime, height, opts, null);
+            opts.lowestY = 1;
+            DecoratorCore.placeStackDown(decorator, column(output, 0, 0), height, height, new RNG(1L), runtime, opts);
         }
         assertSame(support, output.get(0, upward ? 0 : height + 1, 0));
         return output;
@@ -1025,9 +1010,9 @@ public class DecoratorCoreTest {
             output.set(0, 2, 0, occupied);
 
             if (floating) {
-                DecoratorCore.placeFloatingSimple(decorator, 0, 0, 0, 0, 0, 3, output, new RNG(1L), runtime, null);
+                DecoratorCore.placeFloatingSimple(decorator, column(output, 0, 0), 0, 3, new RNG(1L), runtime, null);
             } else {
-                DecoratorCore.placeSurfaceSingle(decorator, 0, 0, 0, 0, 0, output, new RNG(1L), runtime, false, false, null);
+                DecoratorCore.placeSurfaceSingle(decorator, column(output, 0, 0), 0, new RNG(1L), runtime, new DecoratorCore.PlaceOpts());
             }
 
             assertSame(key, block, output.get(0, 1, 0));
@@ -1082,9 +1067,10 @@ public class DecoratorCoreTest {
 
         private void place() {
             if (upward) {
-                DecoratorCore.placeStackUp(decorator, 0, 0, 0, 0, 0, height, output, new RNG(1L), runtime, opts);
+                DecoratorCore.placeStackUp(decorator, column(output, 0, 0), 0, height, new RNG(1L), runtime, opts);
             } else {
-                DecoratorCore.placeStackDown(decorator, 0, 0, 0, 0, height, 1, output, new RNG(1L), runtime, height, opts, null);
+                opts.lowestY = 1;
+                DecoratorCore.placeStackDown(decorator, column(output, 0, 0), height, height, new RNG(1L), runtime, opts);
             }
         }
 
@@ -1093,4 +1079,7 @@ public class DecoratorCoreTest {
         }
     }
 
+    private static DecorationColumn column(Hunk<NativeBlockState> output, int x, int z) {
+        return new DecorationColumn(output).moveTo(x, z, x, z);
+    }
 }

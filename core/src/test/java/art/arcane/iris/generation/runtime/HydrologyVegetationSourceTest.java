@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.IrisBlockData;
@@ -222,7 +223,8 @@ public class HydrologyVegetationSourceTest {
                 return decorators;
             }
         };
-        new HydrologyVegetation(3L, null).decorate(chunk, 8, 8, 8, 8, WaterRole.SHORE, water, data.standalonePackRuntime());
+        new HydrologyVegetation(3L, null).decorate(new DecorationColumn(chunk).moveTo(8, 8, 8, 8), WaterRole.SHORE, water,
+                data.standalonePackRuntime());
         return ((PlantBlockState) chunk.get(8, 61, 8)).block();
     }
 

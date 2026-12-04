@@ -21,7 +21,6 @@ package art.arcane.iris.generation.decoration;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -36,12 +35,13 @@ public final class IrisSeaFloorDecorator extends IrisEngineDecorator {
 
     @BlockCoordinates
     @Override
-    public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
-                         Hunk<NativeBlockState> data, IrisBiome biome, int height, int max) {
-        int limit = Math.min(max, Math.min(getEngine().getHeight(), data.getHeight()));
+    public void decorate(DecorationColumn column, IrisBiome biome, int height, int max) {
+        int limit = Math.min(max, Math.min(getEngine().getHeight(), column.height()));
         if (height < 0 || height >= limit) {
             return;
         }
+        int realX = column.worldX();
+        int realZ = column.worldZ();
         RNG rng = getRNG(realX, realZ);
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
         IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ);
@@ -51,14 +51,16 @@ public final class IrisSeaFloorDecorator extends IrisEngineDecorator {
         }
 
         try {
-            place(decorator, x, z, realX, realZ, data, biome, height, max, limit, runtime);
+            place(decorator, column, biome, height, max, limit, runtime);
         } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }
 
-    private void place(IrisDecorator decorator, int x, int z, int realX, int realZ, Hunk<NativeBlockState> data,
-                       IrisBiome biome, int height, int max, int limit, PackRuntime runtime) {
+    private void place(IrisDecorator decorator, DecorationColumn column, IrisBiome biome, int height, int max, int limit,
+                       PackRuntime runtime) {
+        int realX = column.worldX();
+        int realZ = column.worldZ();
         if (!decorator.isStacking()) {
             if (!decorator.isForcePlace() && !decorator.getSlopeCondition().isDefault()
                     && !decorator.getSlopeCondition().isValid(getComplex().getSlopeStream().get(realX, realZ))) {
@@ -66,7 +68,7 @@ public final class IrisSeaFloorDecorator extends IrisEngineDecorator {
             }
             NativeBlockState block = decorator.getBlockData100(biome, partRNG, realX, height, realZ, runtime);
             if (block != null) {
-                data.set(x, height, z, block);
+                column.set(height, block);
             }
             return;
         }
@@ -82,7 +84,7 @@ public final class IrisSeaFloorDecorator extends IrisEngineDecorator {
             if (block == null) {
                 break;
             }
-            data.set(x, h, z, block);
+            column.set(h, block);
         }
     }
 }

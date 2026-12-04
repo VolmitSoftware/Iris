@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainRoom;
@@ -399,11 +400,12 @@ public class IrisNaturalCaveScanTest {
             field.setAccessible(true);
             field.set(modifier, decorant);
             doAnswer(call -> {
-                int x = call.getArgument(0);
-                int z = call.getArgument(1);
-                int y = call.getArgument(11);
-                Hunk<NativeBlockState> output = call.getArgument(8);
-                calls.add("floor:" + x + ":" + z + ":" + y + ":" + call.getArgument(12));
+                DecorationColumn column = call.getArgument(0);
+                int x = column.localX();
+                int z = column.localZ();
+                int y = call.getArgument(3);
+                Hunk<NativeBlockState> output = column.output();
+                calls.add("floor:" + x + ":" + z + ":" + y + ":" + call.getArgument(4));
                 output.setRaw(x, y + 1, z, floor);
                 if (y == 1) {
                     output.setRaw(x, 15, z, stone);
@@ -415,16 +417,17 @@ public class IrisNaturalCaveScanTest {
                     }
                 }
                 return null;
-            }).when(surface).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), eq(biome), any(), anyInt(), anyInt());
+            }).when(surface).decorate(any(), eq(biome), any(), anyInt(), anyInt());
             doAnswer(call -> {
-                int x = call.getArgument(0);
-                int z = call.getArgument(1);
-                int y = call.getArgument(11);
-                Hunk<NativeBlockState> output = call.getArgument(8);
-                calls.add("ceiling:" + x + ":" + z + ":" + y + ":" + call.getArgument(12));
+                DecorationColumn column = call.getArgument(0);
+                int x = column.localX();
+                int z = column.localZ();
+                int y = call.getArgument(3);
+                Hunk<NativeBlockState> output = column.output();
+                calls.add("ceiling:" + x + ":" + z + ":" + y + ":" + call.getArgument(4));
                 output.setRaw(x, y, z, ceiling);
                 return null;
-            }).when(roof).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), eq(biome), any(), anyInt(), anyInt());
+            }).when(roof).decorate(any(), eq(biome), any(), anyInt(), anyInt());
         }
 
         private <H extends Hunk<NativeBlockState>> H sparseOutput(H output) {

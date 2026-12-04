@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.decoration.IrisCeilingDecorator;
@@ -138,6 +139,7 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
         PrecisionStopwatch p = PrecisionStopwatch.start();
         HydrologyVegetation.Water water = new ComplexWater(getComplex());
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
+        DecorationColumn column = new DecorationColumn(output);
         for (int i = 0; i < output.getWidth(); i++) {
             int height;
             int realX = x + i;
@@ -148,6 +150,7 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
                 if (!getComplex().allowsNewDiscreteContentAt(realX, realZ)) {
                     continue;
                 }
+                column.moveTo(i, j, realX, realZ);
                 height = context.getRoundedHeight(i, j);
                 biome = context.getBiome().get(i, j);
                 cave = shouldRayDecorate() ? context.getCave().get(i, j) : null;
@@ -157,7 +160,7 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
                         getComplex().getWaterHeadStream().get(realX, realZ)) : transitionTerrain.fluidHeight();
 
                 if (role != WaterRole.NONE) {
-                    getHydrologyVegetation().decorate(output, i, j, realX, realZ, role, water, runtime);
+                    getHydrologyVegetation().decorate(column, role, water, runtime);
                 }
 
                 if (biome.getDecorators().isEmpty() && (cave == null || cave.getDecorators().isEmpty())) {
@@ -172,18 +175,13 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
                         NativeBlockState seaSurfaceOriginal = seaSurfaceY < output.getHeight()
                                 ? output.get(i, seaSurfaceY, j)
                                 : null;
-                        getSeaSurfaceDecorator().decorate(i, j,
-                                realX, realX + 1, realX - 1,
-                                realZ, realZ + 1, realZ - 1,
-                                output, biome, surfaceFluidHeight, getEngine().getHeight());
+                        getSeaSurfaceDecorator().decorate(column, biome, surfaceFluidHeight, getEngine().getHeight());
                         if (seaSurfaceY < output.getHeight()) {
                             restoreUnsupportedAquaticPlacement(
                                     output, i, seaSurfaceY, j, seaSurfaceOriginal);
                         }
                         if (hasConnectedWaterColumn(output, i, j, height + 1, surfaceFluidHeight)) {
-                            getSeaFloorDecorator().decorate(i, j,
-                                    realX, realZ, output, biome, height + 1,
-                                    surfaceFluidHeight + 1);
+                            getSeaFloorDecorator().decorate(column, biome, height + 1, surfaceFluidHeight + 1);
                         }
                     }
 
@@ -191,35 +189,23 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
                             ? shorelineDecorationMode(role, height, surfaceFluidHeight)
                             : ShorelineDecorationMode.NONE;
                     if (shorelineMode == ShorelineDecorationMode.ACCEPTED) {
-                        getShoreLineDecorator().decorateAcceptedShore(
-                                i,
-                                j,
-                                realX,
-                                realZ,
-                                output,
-                                biome,
-                                height,
-                                getEngine().getHeight()
-                        );
+                        getShoreLineDecorator().decorateAcceptedShore(column, biome, height, getEngine().getHeight());
                     } else if (shorelineMode == ShorelineDecorationMode.LEGACY) {
-                        getShoreLineDecorator().decorate(i, j,
-                                realX, realX + 1, realX - 1,
-                                realZ, realZ + 1, realZ - 1,
-                                output, biome, height, getEngine().getHeight());
+                        getShoreLineDecorator().decorate(column, biome, height, getEngine().getHeight());
                     }
 
                     if (surfaceInChunk) {
-                        getSurfaceDecorator().decorate(i, j, realX, realZ, output, biome, height, getEngine().getHeight() - height);
+                        getSurfaceDecorator().decorate(column, biome, height, getEngine().getHeight() - height);
                     }
 
                     Terrain3DColumn terrainColumn = getComplex().terrainColumn(realX, realZ);
                     if (terrainColumn != null) {
-                        decorateTerrainLedges(output, terrainColumn, transitionTerrain, biome, i, j, realX, realZ);
+                        decorateTerrainLedges(column, terrainColumn, transitionTerrain, biome);
                     }
                 }
 
                 if (cave != null && cave.getDecorators().isNotEmpty()) {
-                    decorateCaveColumn(output, cave, i, j, realX, realZ, height);
+                    decorateCaveColumn(column, cave, height);
                 }
             }
         }
@@ -228,14 +214,14 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
 
     }
 
-    void decorateCaveColumn(Hunk<NativeBlockState> output, IrisBiome cave, int localX, int localZ, int worldX, int worldZ, int height) {
+    void decorateCaveColumn(DecorationColumn column, IrisBiome cave, int height) {
         int emptyFor = 0;
         int lastSolid = 0;
-        for (int k = Math.min(height, output.getHeight() - 1); k > 0; k--) {
-            if (PREDICATE_SOLID.test(output.get(localX, k, localZ))) {
+        for (int k = Math.min(height, column.height() - 1); k > 0; k--) {
+            if (PREDICATE_SOLID.test(column.get(k))) {
                 if (emptyFor > 0) {
-                    getSurfaceDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, k, emptyFor);
-                    getCeilingDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, lastSolid - 1, emptyFor);
+                    getSurfaceDecorator().decorate(column, cave, k, emptyFor);
+                    getCeilingDecorator().decorate(column, cave, lastSolid - 1, emptyFor);
                     emptyFor = 0;
                 }
                 lastSolid = k;
@@ -249,25 +235,23 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
         return false; // TODO CAVES
     }
 
-    private void decorateTerrainLedges(Hunk<NativeBlockState> output, Terrain3DColumn column,
-                                       ChunkContext.TransitionTerrainColumn transition,
-                                       IrisBiome biome, int localX, int localZ, int worldX, int worldZ) {
-        Terrain3DColumn ledges = transition == null ? column : transition.solids();
+    private void decorateTerrainLedges(DecorationColumn column, Terrain3DColumn terrain,
+                                       ChunkContext.TransitionTerrainColumn transition, IrisBiome biome) {
+        Terrain3DColumn ledges = transition == null ? terrain : transition.solids();
+        Hunk<NativeBlockState> output = column.output();
         for (int span = 0; span + 1 < ledges.spanCount(); span++) {
             int floorY = ledges.floor(span);
             int ceilingY = ledges.ceiling(span + 1);
-            if (transition != null && resolveTerrainLedge(column, span, transition) == null) {
+            if (transition != null && resolveTerrainLedge(terrain, span, transition) == null) {
                 continue;
             }
             int headroom = ceilingY - floorY - 1;
-            if (headroom < 1 || !PREDICATE_SOLID.test(output.getRaw(localX, floorY, localZ))) {
+            if (headroom < 1 || !PREDICATE_SOLID.test(output.getRaw(column.localX(), floorY, column.localZ()))) {
                 continue;
             }
-            getSurfaceDecorator().decorate(localX, localZ, worldX, worldZ,
-                    output, biome, floorY, headroom);
-            if (PREDICATE_SOLID.test(output.getRaw(localX, ceilingY, localZ))) {
-                getCeilingDecorator().decorate(localX, localZ, worldX, worldZ,
-                        output, biome, ceilingY - 1, headroom);
+            getSurfaceDecorator().decorate(column, biome, floorY, headroom);
+            if (PREDICATE_SOLID.test(output.getRaw(column.localX(), ceilingY, column.localZ()))) {
+                getCeilingDecorator().decorate(column, biome, ceilingY - 1, headroom);
             }
         }
     }

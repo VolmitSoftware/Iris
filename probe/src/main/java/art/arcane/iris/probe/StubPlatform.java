@@ -67,7 +67,7 @@ public final class StubPlatform implements IrisPlatform {
 
     public static void bindGenerationStateHandlers() {
         String faultSurface = System.getProperty("iris.probe.faultSurface", "");
-        DecoratorPlatformHooks.bind((state, hunk, rX, rZ, x, y, z, mantle) -> state,
+        DecoratorPlatformHooks.bind((state, column, y, mantle) -> state,
                 (surface, upward) -> {
                     if (!faultSurface.isEmpty() && surface.key().startsWith(faultSurface)) {
                         throw new IllegalArgumentException("Probe fault on " + surface.key());

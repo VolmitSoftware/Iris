@@ -588,11 +588,12 @@ public class HydrologyVegetationTest {
 
         private Hunk<NativeBlockState> decorate(HydrologyVegetation vegetation, int chunkX, int chunkZ) {
             Hunk<NativeBlockState> chunk = paint(chunkX, chunkZ);
+            DecorationColumn column = new DecorationColumn(chunk);
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
                     int x = (chunkX << 4) + lx;
                     int z = (chunkZ << 4) + lz;
-                    vegetation.decorate(chunk, lx, lz, x, z, role(x, z), this, data.standalonePackRuntime());
+                    vegetation.decorate(column.moveTo(lx, lz, x, z), role(x, z), this, data.standalonePackRuntime());
                 }
             }
             return chunk;
@@ -660,11 +661,12 @@ public class HydrologyVegetationTest {
         }
 
         private void decorate(HydrologyVegetation vegetation, Hunk<NativeBlockState> chunk, int chunkX, int chunkZ) {
+            DecorationColumn column = new DecorationColumn(chunk);
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
                     int x = (chunkX << 4) + lx;
                     int z = (chunkZ << 4) + lz;
-                    vegetation.decorate(chunk, lx, lz, x, z, role(x, z), this, data.standalonePackRuntime());
+                    vegetation.decorate(column.moveTo(lx, lz, x, z), role(x, z), this, data.standalonePackRuntime());
                 }
             }
         }

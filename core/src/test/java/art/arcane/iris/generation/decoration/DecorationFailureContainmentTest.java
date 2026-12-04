@@ -100,9 +100,9 @@ public class DecorationFailureContainmentTest {
         doReturn(new IrisDecorator[]{decorator}).when(biome).getDecoratorBucket(IrisDecorationPart.CEILING);
 
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, 32, 16);
-        DecoratorPlatformHooks.Bindings previous = DecoratorPlatformHooks.bind((state, hunk, rX, rZ, x, y, z, mantle) -> {
-            if (x == FAILING_X) {
-                throw failure.apply(x);
+        DecoratorPlatformHooks.Bindings previous = DecoratorPlatformHooks.bind((state, column, y, mantle) -> {
+            if (column.worldX() == FAILING_X) {
+                throw failure.apply(column.worldX());
             }
             return state;
         }, (surface, upward) -> true);
@@ -110,7 +110,7 @@ public class DecorationFailureContainmentTest {
             IrisCeilingDecorator ceiling = new IrisCeilingDecorator(engine());
             for (int i = 0; i < 16; i++) {
                 int x = reverse ? 15 - i : i;
-                ceiling.decorate(x, 0, x, x, x, 0, 0, 0, output, biome, InferredType.CAVE, 9, 4);
+                ceiling.decorate(new DecorationColumn(output).moveTo(x, 0, x, 0), biome, InferredType.CAVE, 9, 4);
             }
         } finally {
             DecoratorPlatformHooks.restore(previous);

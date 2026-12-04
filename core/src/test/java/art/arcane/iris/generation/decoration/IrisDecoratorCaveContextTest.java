@@ -92,13 +92,13 @@ public class IrisDecoratorCaveContextTest {
         doReturn(fluid).when(output).get(0, 10, 0);
 
         IrisSurfaceDecorator surfaceDecorator = new IrisSurfaceDecorator(engine);
-        surfaceDecorator.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, InferredType.CAVE, 10, 10);
+        surfaceDecorator.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), biome, InferredType.CAVE, 10, 10);
         DecoratorCore.PlaceOpts surfaceOptions = DecoratorCore.SCRATCH_OPTS.get();
         assertTrue(surfaceOptions.caveSkipFluid);
         assertFalse(surfaceOptions.underwater);
 
         IrisCeilingDecorator ceilingDecorator = new IrisCeilingDecorator(engine);
-        ceilingDecorator.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, InferredType.CAVE, 10, 10);
+        ceilingDecorator.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), biome, InferredType.CAVE, 10, 10);
         DecoratorCore.PlaceOpts ceilingOptions = DecoratorCore.SCRATCH_OPTS.get();
         assertTrue(ceilingOptions.caveSkipFluid);
         assertEquals(InferredType.LAND, biome.getInferredType());
@@ -139,7 +139,7 @@ public class IrisDecoratorCaveContextTest {
         IrisSurfaceDecorator surface = new IrisSurfaceDecorator(engine);
 
         try (IrisContext.Scope scope = IrisContext.open(engine, 7L, chunk)) {
-            surface.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, 40, 88);
+            surface.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), biome, 40, 88);
             assertEquals(-1, surface.surfaceFluidHeight(0, 0));
             assertEquals(63, surface.surfaceFluidHeight(16, 0));
         }
@@ -213,10 +213,9 @@ public class IrisDecoratorCaveContextTest {
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(3, 4, 1);
         output.set(1, 1, 0, air);
 
-        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(
-                decorator, data, output, 1, 0, 0, 4);
+        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(decorator, data, new DecorationColumn(output).moveTo(1, 0, 1, 0), 0, 4);
         output.set(1, 1, 0, seagrass);
-        snapshot.restoreIfUnsupported(output, 1, 0);
+        snapshot.restoreIfUnsupported(new DecorationColumn(output).moveTo(1, 0, 1, 0));
 
         assertSame(air, output.get(1, 1, 0));
     }
@@ -232,10 +231,9 @@ public class IrisDecoratorCaveContextTest {
         output.set(1, 1, 0, sourceWater);
         output.set(0, 1, 0, adjacentWater);
 
-        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(
-                decorator, data, output, 1, 0, 0, 4);
+        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(decorator, data, new DecorationColumn(output).moveTo(1, 0, 1, 0), 0, 4);
         output.set(1, 1, 0, kelp);
-        snapshot.restoreIfUnsupported(output, 1, 0);
+        snapshot.restoreIfUnsupported(new DecorationColumn(output).moveTo(1, 0, 1, 0));
 
         assertSame(kelp, output.get(1, 1, 0));
     }
@@ -253,11 +251,10 @@ public class IrisDecoratorCaveContextTest {
         output.set(1, 2, 0, upperWater);
         output.set(0, 1, 0, adjacentWater);
 
-        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(
-                decorator, data, output, 1, 0, 0, 4);
+        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(decorator, data, new DecorationColumn(output).moveTo(1, 0, 1, 0), 0, 4);
         output.set(1, 1, 0, kelp);
         output.set(1, 2, 0, kelp);
-        snapshot.restoreIfUnsupported(output, 1, 0);
+        snapshot.restoreIfUnsupported(new DecorationColumn(output).moveTo(1, 0, 1, 0));
 
         assertSame(lowerWater, output.get(1, 1, 0));
         assertSame(upperWater, output.get(1, 2, 0));
@@ -275,11 +272,10 @@ public class IrisDecoratorCaveContextTest {
         output.set(1, 1, 0, lowerAir);
         output.set(1, 2, 0, upperAir);
 
-        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(
-                decorator, data, output, 1, 0, 0, 4);
+        IrisSurfaceDecorator.AquaticPlacementSnapshot snapshot = IrisSurfaceDecorator.captureAquaticPlacement(decorator, data, new DecorationColumn(output).moveTo(1, 0, 1, 0), 0, 4);
         output.set(1, 1, 0, lower);
         output.set(1, 2, 0, upper);
-        snapshot.restoreIfUnsupported(output, 1, 0);
+        snapshot.restoreIfUnsupported(new DecorationColumn(output).moveTo(1, 0, 1, 0));
 
         assertSame(lowerAir, output.get(1, 1, 0));
         assertSame(upperAir, output.get(1, 2, 0));
@@ -287,10 +283,9 @@ public class IrisDecoratorCaveContextTest {
         NativeBlockState dryWaterlogged = state("minecraft:mangrove_roots[waterlogged=true]");
         doReturn(true).when(dryWaterlogged).isWaterLogged();
         IrisDecorator waterloggedDecorator = aquaticDecorator(data, dryWaterlogged, false, 1);
-        IrisSurfaceDecorator.AquaticPlacementSnapshot waterloggedSnapshot = IrisSurfaceDecorator.captureAquaticPlacement(
-                waterloggedDecorator, data, output, 1, 0, 0, 4);
+        IrisSurfaceDecorator.AquaticPlacementSnapshot waterloggedSnapshot = IrisSurfaceDecorator.captureAquaticPlacement(waterloggedDecorator, data, new DecorationColumn(output).moveTo(1, 0, 1, 0), 0, 4);
         output.set(1, 1, 0, dryWaterlogged);
-        waterloggedSnapshot.restoreIfUnsupported(output, 1, 0);
+        waterloggedSnapshot.restoreIfUnsupported(new DecorationColumn(output).moveTo(1, 0, 1, 0));
 
         assertSame(lowerAir, output.get(1, 1, 0));
     }

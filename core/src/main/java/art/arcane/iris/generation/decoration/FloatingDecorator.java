@@ -21,9 +21,7 @@ package art.arcane.iris.generation.decoration;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
 /*
  * Floating island decoration path. Bypasses all canGoOn, slope, whitelist, and blacklist
@@ -31,27 +29,24 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
  * construction, so those material-compatibility checks are never meaningful here.
  */
 public class FloatingDecorator {
+    private static final IrisDecorationPart ISLAND_SURFACE = IrisDecorationPart.NONE;
 
-    public static int decorateColumn(Engine engine, IrisBiome target, IrisDecorationPart part,
-                                     int xf, int zf, int realX, int realZ,
-                                     int height, int max, Hunk<NativeBlockState> data, RNG rng,
-                                     Runnable candidatesNullCallback) {
-        RNG gRNG = new RNG(DecoratorCore.partSeed(engine.getSeedManager().getComponent(), part));
+    public static int decorateColumn(Engine engine, IrisBiome target, DecorationColumn column, int height, int max,
+                                     RNG rng) {
+        RNG gRNG = new RNG(DecoratorCore.partSeed(engine.getSeedManager().getComponent(), ISLAND_SURFACE));
         PackRuntime runtime = PackRuntime.of(engine);
-        IrisDecorator decorator = DecoratorCore.pickDecorator(target, part, gRNG, rng, runtime, realX, realZ);
+        IrisDecorator decorator = DecoratorCore.pickDecorator(target, ISLAND_SURFACE, gRNG, rng, runtime,
+                column.worldX(), column.worldZ());
 
         if (decorator == null) {
-            candidatesNullCallback.run();
             return 0;
         }
 
         if (!decorator.isStacking()) {
-            DecoratorCore.placeFloatingSimple(decorator, xf, zf, realX, realZ, height, max, data,
-                    gRNG, runtime, engine.getMantle());
+            DecoratorCore.placeFloatingSimple(decorator, column, height, max, gRNG, runtime, engine.getMantle());
             return max > 1 ? 1 : 0;
         }
 
-        return DecoratorCore.placeFloatingStacked(decorator, xf, zf, realX, realZ, height, max, data,
-                gRNG, runtime, engine.getMantle());
+        return DecoratorCore.placeFloatingStacked(decorator, column, height, max, gRNG, runtime, engine.getMantle());
     }
 }

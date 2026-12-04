@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockFaces;
@@ -58,7 +59,7 @@ public class ModdedDecoratorHooksTest {
                         return state;
                     });
 
-            assertSame(state, new ModdedDecoratorHooks().fixFaces(state, hunk, 1, 2, 99, 3, 108, null));
+            assertSame(state, new ModdedDecoratorHooks().fixFaces(state, new DecorationColumn(hunk).moveTo(1, 2, 99, 108), 3, null));
 
             faces.verify(() -> NativeBlockFaces.fixFaces(eq(state), any(NativeBlockFaces.Neighbors.class)));
         }
@@ -146,7 +147,7 @@ public class ModdedDecoratorHooksTest {
         NativeBlockState air = ModdedBlockState.of(Blocks.AIR.defaultBlockState(), null);
         when(mantle.getMantle()).thenReturn(storage);
         when(storage.get(anyInt(), anyInt(), anyInt(), eq(NativeBlockState.class))).thenReturn(air);
-        return new ModdedDecoratorHooks().fixFaces(state, hunk, 8, 8, 8, y, 8, mantle);
+        return new ModdedDecoratorHooks().fixFaces(state, new DecorationColumn(hunk).moveTo(8, 8, 8, 8), y, mantle);
     }
 
     private static NativeBlockState stone() {

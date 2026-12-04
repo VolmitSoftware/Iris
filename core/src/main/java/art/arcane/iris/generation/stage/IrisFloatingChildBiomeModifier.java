@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.stage;
 
 
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
@@ -36,7 +37,6 @@ import art.arcane.iris.generation.biome.FloatingIslandSample;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.decoration.IrisDecorationPart;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
@@ -60,8 +60,6 @@ import java.util.IdentityHashMap;
 
 public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<NativeBlockState> {
     public static final long FLOATING_BASE_SEED_SALT = 0x5EED_F107_00F1B10CL;
-    private static final Runnable NOOP_DECORATION_MISS = () -> {
-    };
     private final RNG rng;
     private final PlatformSource platform;
     private final EngineDecorator seaSurfaceDecorator;
@@ -335,6 +333,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
         IrisComplex complex = getComplex();
         long baseSeed = getEngine().getSeedManager().getTerrain() ^ FLOATING_BASE_SEED_SALT;
         FloatingIslandBoundarySampler boundarySampler = context.getFloatingIslandBoundarySampler();
+        DecorationColumn column = new DecorationColumn(output);
 
         for (int xf = 0; xf < 16; xf++) {
             for (int zf = 0; zf < 16; zf++) {
@@ -343,6 +342,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                 if (!complex.allowsNewDiscreteContentAt(wx, wz)) {
                     continue;
                 }
+                column.moveTo(xf, zf, wx, wz);
                 IrisBiome parent = boundarySampler.parent(wx, wz);
                 if (parent == null || parent.getFloatingChildBiomes() == null || parent.getFloatingChildBiomes().isEmpty()) {
                     continue;
@@ -365,7 +365,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                     if (above == null || above.isAir()) {
                         try {
                             RNG colRng = rng.nextParallelRNG((int) FloatingIslandSample.columnSeed(baseSeed, wx, wz));
-                            FloatingDecorator.decorateColumn(getEngine(), target, IrisDecorationPart.NONE, xf, zf, wx, wz, topY, max, output, colRng, NOOP_DECORATION_MISS);
+                            FloatingDecorator.decorateColumn(getEngine(), target, column, topY, max, colRng);
                         } catch (Exception e) {
                             GenerationFailures.skipPlacement(e, "floating decoration", "column", wx, topY, wz, target.getLoadKey());
                         }
@@ -399,7 +399,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                             && !featureOwns(wx, fluidTopY, wz) && !featureOwns(wx, fluidTopY + 1, wz)
                             && B.isAir(output.get(xf, fluidTopY + 1, zf))) {
                         try {
-                            seaSurfaceDecorator.decorate(xf, zf, wx, wx + 1, wx - 1, wz, wz + 1, wz - 1, output, target, fluidTopY, chunkHeight);
+                            seaSurfaceDecorator.decorate(column, target, fluidTopY, chunkHeight);
                         } catch (Exception e) {
                             GenerationFailures.skipPlacement(e, "floating decoration", "sea surface", wx, fluidTopY, wz, target.getLoadKey());
                         }

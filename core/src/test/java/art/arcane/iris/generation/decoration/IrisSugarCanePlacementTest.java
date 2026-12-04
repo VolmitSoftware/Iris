@@ -121,16 +121,20 @@ public class IrisSugarCanePlacementTest {
 
         private void place(Placement placement) {
             int world = -16 + local;
+            DecorationColumn column = new DecorationColumn(output).moveTo(local, local, world, world);
+            PackRuntime runtime = PackRuntime.standalone(null);
             switch (placement) {
-                case FLOATING_SINGLE -> DecoratorCore.placeFloatingSimple(decorator, local, local, world, world,
-                        3, 4, output, new RNG(1L), PackRuntime.standalone(null), mantle);
-                case FLOATING_STACK -> DecoratorCore.placeFloatingStacked(decorator, local, local, world, world,
-                        3, 4, output, new RNG(1L), PackRuntime.standalone(null), mantle);
-                case CEILING_SINGLE -> DecoratorCore.placeSingleAt(decorator, local, local, world, 4, world,
-                        output, new RNG(1L), PackRuntime.standalone(null), false, mantle);
-                case CEILING_STACK -> DecoratorCore.placeStackDown(decorator, local, local, world, world,
-                        4, 0, output, new RNG(1L), PackRuntime.standalone(null), 2, new DecoratorCore.PlaceOpts(), mantle);
+                case FLOATING_SINGLE -> DecoratorCore.placeFloatingSimple(decorator, column, 3, 4, new RNG(1L), runtime, mantle);
+                case FLOATING_STACK -> DecoratorCore.placeFloatingStacked(decorator, column, 3, 4, new RNG(1L), runtime, mantle);
+                case CEILING_SINGLE -> DecoratorCore.placeSingleAt(decorator, column, 4, new RNG(1L), runtime, false, mantle);
+                case CEILING_STACK -> DecoratorCore.placeStackDown(decorator, column, 4, 2, new RNG(1L), runtime, mantleOpts());
             }
+        }
+
+        private DecoratorCore.PlaceOpts mantleOpts() {
+            DecoratorCore.PlaceOpts opts = new DecoratorCore.PlaceOpts();
+            opts.mantle = mantle;
+            return opts;
         }
     }
 }

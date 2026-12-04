@@ -55,21 +55,21 @@ public final class IrisSurfaceDecorator extends IrisEngineDecorator {
 
     @BlockCoordinates
     @Override
-    public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
-                         Hunk<NativeBlockState> data, IrisBiome biome, int height, int max) {
-        decorate(x, z, realX, realX1, realX_1, realZ, realZ1, realZ_1, data, biome, biome.getInferredType(), height, max);
+    public void decorate(DecorationColumn column, IrisBiome biome, int height, int max) {
+        decorate(column, biome, biome.getInferredType(), height, max);
     }
 
     @BlockCoordinates
-    public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
-                         Hunk<NativeBlockState> data, IrisBiome biome, InferredType inferredType, int height, int max) {
+    public void decorate(DecorationColumn column, IrisBiome biome, InferredType inferredType, int height, int max) {
+        int realX = column.worldX();
+        int realZ = column.worldZ();
         int fluidHeight = surfaceFluidHeight(realX, realZ);
         if (inferredType == InferredType.SHORE && height < fluidHeight) {
             return;
         }
 
         boolean underwater = isUnderwater(inferredType, height, fluidHeight);
-        if (underwater && !hasFluidAbove(data, x, height, z)) {
+        if (underwater && !hasFluidAbove(column.output(), column.localX(), height, column.localZ())) {
             return;
         }
         boolean caveSkipFluid = skipsFluid(inferredType);
@@ -82,35 +82,35 @@ public final class IrisSurfaceDecorator extends IrisEngineDecorator {
         }
 
         try {
-            place(decorator, x, z, realX, realZ, data, height, max, underwater, fluidHeight, caveSkipFluid, runtime);
+            place(decorator, column, height, max, placeOpts(underwater, fluidHeight, caveSkipFluid), runtime);
         } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }
 
-    private void place(IrisDecorator decorator, int x, int z, int realX, int realZ, Hunk<NativeBlockState> data,
-                       int height, int max, boolean underwater, int fluidHeight, boolean caveSkipFluid, PackRuntime runtime) {
-        AquaticPlacementSnapshot aquaticSnapshot = captureAquaticPlacement(
-                decorator, getData(), data, x, z, height, max);
-        if (decorator.isStacking()) {
-            DecoratorCore.PlaceOpts opts = DecoratorCore.SCRATCH_OPTS.get();
-            opts.reset();
-            opts.underwater = underwater;
-            opts.fluidHeight = fluidHeight;
-            opts.caveSkipFluid = caveSkipFluid;
-            opts.mantle = getEngine().getMantle();
-            try {
-                DecoratorCore.placeStackUp(decorator, x, z, realX, realZ, height, max, data, partRNG, runtime, opts);
-            } finally {
-                opts.mantle = null;
-            }
-            aquaticSnapshot.restoreIfUnsupported(data, x, z);
-            return;
-        }
+    private static DecoratorCore.PlaceOpts placeOpts(boolean underwater, int fluidHeight, boolean caveSkipFluid) {
+        DecoratorCore.PlaceOpts opts = DecoratorCore.SCRATCH_OPTS.get();
+        opts.reset();
+        opts.underwater = underwater;
+        opts.fluidHeight = fluidHeight;
+        opts.caveSkipFluid = caveSkipFluid;
+        return opts;
+    }
 
-        DecoratorCore.placeSurfaceSingle(decorator, x, z, realX, height, realZ,
-                data, partRNG, runtime, underwater, caveSkipFluid, getEngine().getMantle());
-        aquaticSnapshot.restoreIfUnsupported(data, x, z);
+    private void place(IrisDecorator decorator, DecorationColumn column, int height, int max,
+                       DecoratorCore.PlaceOpts opts, PackRuntime runtime) {
+        AquaticPlacementSnapshot aquaticSnapshot = captureAquaticPlacement(decorator, getData(), column, height, max);
+        opts.mantle = getEngine().getMantle();
+        try {
+            if (decorator.isStacking()) {
+                DecoratorCore.placeStackUp(decorator, column, height, max, partRNG, runtime, opts);
+            } else {
+                DecoratorCore.placeSurfaceSingle(decorator, column, height, partRNG, runtime, opts);
+            }
+        } finally {
+            opts.mantle = null;
+        }
+        aquaticSnapshot.restoreIfUnsupported(column);
     }
 
     static boolean isUnderwater(InferredType inferredType, int height, int fluidHeight) {
@@ -174,9 +174,7 @@ public final class IrisSurfaceDecorator extends IrisEngineDecorator {
     static AquaticPlacementSnapshot captureAquaticPlacement(
             IrisDecorator decorator,
             IrisData irisData,
-            Hunk<NativeBlockState> data,
-            int x,
-            int z,
+            DecorationColumn column,
             int height,
             int max
     ) {
@@ -188,7 +186,7 @@ public final class IrisSurfaceDecorator extends IrisEngineDecorator {
                 ? maximumStackHeight(decorator, max)
                 : 2;
         int lowerY = Math.max(0, height);
-        int upperY = Math.min(data.getHeight() - 1, height + highestOffset);
+        int upperY = Math.min(column.height() - 1, height + highestOffset);
         if (lowerY > upperY) {
             return AquaticPlacementSnapshot.EMPTY;
         }
@@ -197,8 +195,8 @@ public final class IrisSurfaceDecorator extends IrisEngineDecorator {
         boolean[] connectedWater = new boolean[originals.length];
         for (int i = 0; i < originals.length; i++) {
             int y = lowerY + i;
-            originals[i] = data.get(x, y, z);
-            connectedWater[i] = hasConnectedWater(data, x, y, z);
+            originals[i] = column.get(y);
+            connectedWater[i] = hasConnectedWater(column.output(), column.localX(), y, column.localZ());
         }
         return new AquaticPlacementSnapshot(lowerY, originals, connectedWater);
     }
@@ -260,18 +258,18 @@ public final class IrisSurfaceDecorator extends IrisEngineDecorator {
             this.connectedWater = connectedWater;
         }
 
-        void restoreIfUnsupported(Hunk<NativeBlockState> data, int x, int z) {
-            if (!containsUnsupportedAquatic(data, x, z)) {
+        void restoreIfUnsupported(DecorationColumn column) {
+            if (!containsUnsupportedAquatic(column)) {
                 return;
             }
             for (int i = 0; i < originals.length; i++) {
-                data.set(x, lowerY + i, z, originals[i]);
+                column.set(lowerY + i, originals[i]);
             }
         }
 
-        private boolean containsUnsupportedAquatic(Hunk<NativeBlockState> data, int x, int z) {
+        private boolean containsUnsupportedAquatic(DecorationColumn column) {
             for (int i = 0; i < originals.length; i++) {
-                NativeBlockState placed = data.get(x, lowerY + i, z);
+                NativeBlockState placed = column.get(lowerY + i);
                 if (placed != originals[i] && isAquaticPlacement(placed) && !connectedWater[i]) {
                     return true;
                 }

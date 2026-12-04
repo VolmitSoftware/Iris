@@ -137,7 +137,7 @@ public class IrisDecoratorSeedCohesionTest {
                 Hunk<NativeBlockState> hunk = Hunk.newArrayHunk(1, 32, 1);
                 int x = column * 29 - 1312;
                 int z = column * 17 - 781;
-                placement.decorate(0, 0, x, x + 1, x - 1, z, z + 1, z - 1, hunk, biome, 4, 32);
+                placement.decorate(new DecorationColumn(hunk).moveTo(0, 0, x, z), biome, 4, 32);
                 long hash = 0xcbf29ce484222325L;
                 for (int y = 0; y < 32; y++) {
                     NativeBlockState block = hunk.get(0, y, 0);

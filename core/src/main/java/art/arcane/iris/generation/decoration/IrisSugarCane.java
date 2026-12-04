@@ -24,35 +24,50 @@ final class IrisSugarCane {
         return key != null && (key.equals("minecraft:sugar_cane") || key.startsWith("minecraft:sugar_cane["));
     }
 
-    static boolean canPlace(NativeBlockState block, Hunk<NativeBlockState> data,
-                            int x, int y, int z, int worldX, int worldZ, Engine engine) {
+    static boolean canPlace(NativeBlockState block, DecorationColumn column, int y, Engine engine) {
         if (!isSugarCane(block)) {
             return true;
         }
-        if (y <= 0 || y >= data.getHeight()) {
+        if (y <= 0 || y >= column.height()) {
             return false;
         }
-        int baseY = y - 1;
-        NativeBlockState support = data.get(x, baseY, z);
-        NativeBlockState target = data.get(x, y, z);
-        if (support == null || !block.canPlaceOnto(support) || target != null && !target.isAir()) {
+        if (!isFreeSpotOnSupport(block, column.get(y - 1), column.get(y))) {
             return false;
         }
+        int baseY = caneBaseY(column, y - 1);
+        NativeBlockState base = column.get(baseY);
+        if (base == null || isSugarCane(base) || !block.canPlaceOnto(base)) {
+            return false;
+        }
+        return hasWaterBeside(column, baseY, engine);
+    }
+
+    private static boolean isFreeSpotOnSupport(NativeBlockState block, NativeBlockState support,
+                                               NativeBlockState target) {
+        return support != null && block.canPlaceOnto(support) && (target == null || target.isAir());
+    }
+
+    private static int caneBaseY(DecorationColumn column, int supportY) {
+        int baseY = supportY;
+        NativeBlockState support = column.get(baseY);
         while (isSugarCane(support) && baseY > 0) {
-            support = data.get(x, --baseY, z);
+            support = column.get(--baseY);
         }
-        if (support == null || isSugarCane(support) || !block.canPlaceOnto(support)) {
-            return false;
-        }
+        return baseY;
+    }
+
+    private static boolean hasWaterBeside(DecorationColumn column, int baseY, Engine engine) {
+        Hunk<NativeBlockState> data = column.output();
         for (int[] offset : NEIGHBORS) {
-            int adjacentX = x + offset[0];
-            int adjacentZ = z + offset[1];
+            int adjacentX = column.localX() + offset[0];
+            int adjacentZ = column.localZ() + offset[1];
             if (adjacentX >= 0 && adjacentX < data.getWidth()
                     && adjacentZ >= 0 && adjacentZ < data.getDepth()) {
                 if (supportsAdjacent(data.get(adjacentX, baseY, adjacentZ))) {
                     return true;
                 }
-            } else if (engine != null && plannedWater(engine, worldX + offset[0], baseY, worldZ + offset[1])) {
+            } else if (engine != null
+                    && plannedWater(engine, column.worldX() + offset[0], baseY, column.worldZ() + offset[1])) {
                 return true;
             }
         }

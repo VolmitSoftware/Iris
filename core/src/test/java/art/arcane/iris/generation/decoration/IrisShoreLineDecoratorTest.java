@@ -67,8 +67,7 @@ public class IrisShoreLineDecoratorTest {
         NativeBlockState targetAir = airState();
         Hunk<NativeBlockState> output = output(carvedAir, targetAir);
 
-        fixture.shoreline.decorate(0, 0, 0, 1, -1, 0, 1, -1,
-                output, fixture.biome, FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(targetAir, output.get(0, FLUID_HEIGHT + 1, 0));
         verify(fixture.decorator).passesChanceGate(any(), anyDouble(), anyDouble(), MockPackData.decoratorRuntimeOf(fixture.data));
@@ -84,8 +83,7 @@ public class IrisShoreLineDecoratorTest {
         when(fluid.isFluid()).thenReturn(true);
         Hunk<NativeBlockState> output = output(fluid, targetAir);
 
-        fixture.shoreline.decorate(0, 0, 0, 1, -1, 0, 1, -1,
-                output, fixture.biome, FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(targetAir, output.get(0, FLUID_HEIGHT + 1, 0));
         verify(fixture.decorator, never()).getBlockData100(
@@ -100,8 +98,7 @@ public class IrisShoreLineDecoratorTest {
         when(fixture.decorant.canPlaceOnto(support)).thenReturn(true);
         Hunk<NativeBlockState> output = output(support, targetAir);
 
-        fixture.shoreline.decorate(0, 0, 0, 1, -1, 0, 1, -1,
-                output, fixture.biome, FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(fixture.decorant, output.get(0, FLUID_HEIGHT + 1, 0));
     }
@@ -114,21 +111,11 @@ public class IrisShoreLineDecoratorTest {
         when(fixture.decorant.canPlaceOnto(support)).thenReturn(true);
         Hunk<NativeBlockState> output = output(support, targetAir);
 
-        fixture.shoreline.decorate(0, 0, 0, 1, -1, 0, 1, -1,
-                output, fixture.biome, FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorate(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(targetAir, output.get(0, FLUID_HEIGHT + 1, 0));
 
-        fixture.shoreline.decorateAcceptedShore(
-                0,
-                0,
-                0,
-                0,
-                output,
-                fixture.biome,
-                FLUID_HEIGHT,
-                output.getHeight()
-        );
+        fixture.shoreline.decorateAcceptedShore(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(fixture.decorant, output.get(0, FLUID_HEIGHT + 1, 0));
     }
@@ -139,16 +126,7 @@ public class IrisShoreLineDecoratorTest {
         NativeBlockState targetAir = airState();
         Hunk<NativeBlockState> output = output(airState(), targetAir);
 
-        fixture.shoreline.decorateAcceptedShore(
-                0,
-                0,
-                0,
-                0,
-                output,
-                fixture.biome,
-                FLUID_HEIGHT,
-                output.getHeight()
-        );
+        fixture.shoreline.decorateAcceptedShore(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(targetAir, output.get(0, FLUID_HEIGHT + 1, 0));
     }
@@ -166,10 +144,10 @@ public class IrisShoreLineDecoratorTest {
         output.set(1, FLUID_HEIGHT, 1, support);
         output.set(1, FLUID_HEIGHT + 1, 1, air);
 
-        fixture.shoreline.decorateAcceptedShore(1, 1, 1, 1, output, fixture.biome, FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorateAcceptedShore(new DecorationColumn(output).moveTo(1, 1, 1, 1), fixture.biome, FLUID_HEIGHT, output.getHeight());
         assertSame(air, output.get(1, FLUID_HEIGHT + 1, 1));
         output.set(0, FLUID_HEIGHT, 1, water);
-        fixture.shoreline.decorateAcceptedShore(1, 1, 1, 1, output, fixture.biome, FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorateAcceptedShore(new DecorationColumn(output).moveTo(1, 1, 1, 1), fixture.biome, FLUID_HEIGHT, output.getHeight());
         assertSame(fixture.decorant, output.get(1, FLUID_HEIGHT + 1, 1));
     }
 
@@ -182,7 +160,7 @@ public class IrisShoreLineDecoratorTest {
         when(fixture.decorant.canPlaceOnto(stone)).thenReturn(false);
         Hunk<NativeBlockState> output = output(stone, air);
 
-        fixture.shoreline.decorateAcceptedShore(0, 0, 0, 0, output, fixture.biome, FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorateAcceptedShore(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(air, output.get(0, FLUID_HEIGHT + 1, 0));
     }
@@ -214,16 +192,7 @@ public class IrisShoreLineDecoratorTest {
         output.set(0, FLUID_HEIGHT + 1, 0, lowerOriginal);
         output.set(0, FLUID_HEIGHT + 2, 0, upperOriginal);
 
-        fixture.shoreline.decorateAcceptedShore(
-                0,
-                0,
-                0,
-                0,
-                output,
-                fixture.biome,
-                FLUID_HEIGHT,
-                output.getHeight()
-        );
+        fixture.shoreline.decorateAcceptedShore(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(lowerOriginal, output.get(0, FLUID_HEIGHT + 1, 0));
         assertSame(upperOriginal, output.get(0, FLUID_HEIGHT + 2, 0));
@@ -294,8 +263,7 @@ public class IrisShoreLineDecoratorTest {
         NativeBlockState beyondMaximum = output.get(0, FLUID_HEIGHT + 4, 0);
         output.set(0, FLUID_HEIGHT, 0, support);
 
-        fixture.shoreline.decorateAcceptedShore(0, 0, 0, 0, output, fixture.biome,
-                FLUID_HEIGHT, output.getHeight());
+        fixture.shoreline.decorateAcceptedShore(new DecorationColumn(output).moveTo(0, 0, 0, 0), fixture.biome, FLUID_HEIGHT, output.getHeight());
 
         assertSame(fixture.decorant, output.get(0, FLUID_HEIGHT + 1, 0));
         assertSame(fixture.decorant, output.get(0, FLUID_HEIGHT + 2, 0));

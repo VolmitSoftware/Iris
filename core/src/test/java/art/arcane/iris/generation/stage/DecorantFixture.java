@@ -3,6 +3,7 @@ package art.arcane.iris.generation.stage;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.ChunkedDataCache;
+import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.decoration.IrisCeilingDecorator;
 import art.arcane.iris.generation.decoration.IrisDecorator;
@@ -21,6 +22,7 @@ import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 
 import static org.mockito.Answers.CALLS_REAL_METHODS;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -87,6 +89,16 @@ final class DecorantFixture {
 
     void actuate() {
         actuator.onActuate(CHUNK_X, CHUNK_Z, output, false, context);
+    }
+
+    /**
+     * Matches the decoration column at the given position. The actuator moves one column through the chunk, so this
+     * reads its position when verified; the fixtures open a single column to decoration, which keeps that exact.
+     */
+    static DecorationColumn columnAt(Hunk<NativeBlockState> output, int localX, int localZ, int worldX, int worldZ) {
+        return argThat(column -> column != null && column.output() == output
+                && column.localX() == localX && column.localZ() == localZ
+                && column.worldX() == worldX && column.worldZ() == worldZ);
     }
 
     static NativeBlockState stone() {

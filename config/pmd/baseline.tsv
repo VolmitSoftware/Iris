@@ -465,11 +465,6 @@ ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/VillageImpor
 NcssCount	core/src/main/java/art/arcane/iris/structure/VillageImporter.java	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	191
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureResourceBundle.java	StructureResourceBundle#validatePathSegment(String, String)	18
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionReadSet.java	StructureTransactionReadSet#validatePath(String, boolean)	18
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#StructureTransactionWriter	426
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#buildPlan(StructureResourceBundle, StructureWriteOptions, Provenance, ExistingProvenancePolicy)	15
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#buildRemovalPlan(List<OwnedRemoval>, boolean)	19
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#coordinatorReferencesClaim(PreparedRemovalToken, RecoveryOwner)	36
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#recoverTransaction(Path)	17
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#IrisStructureAdoptionService	223
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#inspect(IrisStructureAdoptionRequest)	44
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#inspectExclusivity(String, Map<String, String>)	34

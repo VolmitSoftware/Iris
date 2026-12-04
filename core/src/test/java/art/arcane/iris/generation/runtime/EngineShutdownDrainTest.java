@@ -17,6 +17,7 @@ import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.mantle.EngineMantle;
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -35,7 +36,6 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -45,7 +45,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withEnvironment;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -110,14 +110,13 @@ public class EngineShutdownDrainTest {
 
     @Test
     public void closeKeepsRuntimeOpenUntilAdmittedGenerationFinishes() throws Exception {
-        ShutdownFixture fixture = new ShutdownFixture();
         GenerationSessionManager sessions = spy(new GenerationSessionManager());
-        when(fixture.engine.getGenerationSessions()).thenReturn(sessions);
+        ShutdownFixture fixture = new ShutdownFixture(sessions, spy(new EngineNativeStructures(false)));
         CountDownLatch draining = new CountDownLatch(1);
         doAnswer(invocation -> {
             draining.countDown();
             return invocation.callRealMethod();
-        }).when(sessions).sealAndAwait("close", IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS, true);
+        }).when(sessions).sealAndAwait("close", EngineLifecycle.SESSION_DRAIN_TIMEOUT_MILLIS, true);
         GenerationSessionLease activeGeneration = sessions.acquire("chunk_generate");
         try (ExecutorService worker = Executors.newSingleThreadExecutor()) {
             Future<?> closing = worker.submit(() -> {
@@ -170,10 +169,10 @@ public class EngineShutdownDrainTest {
         doAnswer(invocation -> {
             Future<?> continuation = worker.submit(() -> {
                 try (IrisEngine.GenerationRuntimeScope ignored = fixture.engine.openGenerationRuntimeScope(binding)) {
-                    assertSame(binding, fixture.engine.threadState.binding());
+                    assertSame(binding, fixture.threadState.binding());
                     assertSame(fixture.runtime, fixture.runtimes.active());
                     assertTrue(fixture.lifecycle.isClosing());
-                    assertThrows(IllegalStateException.class, () -> fixture.engine.requireRunning("start generation"));
+                    assertThrows(IllegalStateException.class, () -> fixture.lifecycle.requireRunning("start generation"));
                 }
             });
             continuation.get(5, TimeUnit.SECONDS);
@@ -231,7 +230,7 @@ public class EngineShutdownDrainTest {
             assertTrue(allowRetirement.await(5, TimeUnit.SECONDS));
             return null;
         }).when(detachedComplex).close();
-        when(fixture.engine.backgroundTasks.drainBackgroundTasks("close")).thenAnswer(invocation -> {
+        when(fixture.background.drainBackgroundTasks("close")).thenAnswer(invocation -> {
             backgroundDrained.countDown();
             return new EngineBackgroundTasks.BackgroundTaskDrain(null, true);
         });
@@ -284,9 +283,9 @@ public class EngineShutdownDrainTest {
 
     @Test
     public void settledStructureBootstrapFailureDoesNotPreventEngineCleanup() throws Exception {
-        ShutdownFixture fixture = new ShutdownFixture();
         NativeStructureBootstrapBarrier barrier = new NativeStructureBootstrapBarrier();
-        setField(fixture.engine, "nativeStructures", new EngineNativeStructures(barrier, false));
+        ShutdownFixture fixture = new ShutdownFixture(
+                mock(GenerationSessionManager.class), new EngineNativeStructures(barrier, false));
         CompletableFuture<Void> rings = new CompletableFuture<>();
         barrier.start(() -> {
         }, () -> rings);
@@ -354,7 +353,7 @@ public class EngineShutdownDrainTest {
         InOrder shutdownOrder = inOrder(fixture.manager, fixture.history, fixture.sessions);
         shutdownOrder.verify(fixture.manager).close();
         shutdownOrder.verify(fixture.history).closeAttached();
-        shutdownOrder.verify(fixture.sessions).sealAndAwait("close", IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS, true);
+        shutdownOrder.verify(fixture.sessions).sealAndAwait("close", EngineLifecycle.SESSION_DRAIN_TIMEOUT_MILLIS, true);
         verify(fixture.manager).close();
         assertTrue(fixture.lifecycle.isClosed());
     }
@@ -485,7 +484,7 @@ public class EngineShutdownDrainTest {
         IllegalStateException failure = new IllegalStateException("Planner still active");
         doThrow(failure).when(complex).close();
 
-        assertSame(failure, new EngineShutdownSequence(null).closeGenerationRuntime(runtime, null));
+        assertSame(failure, standaloneTeardown().closeGenerationRuntime(runtime, null));
         verifyNoInteractions(mantle);
         assertFalse(hash.isCancelled());
     }
@@ -501,7 +500,7 @@ public class EngineShutdownDrainTest {
         when(runtime.mantle()).thenReturn(mantle);
         when(runtime.hash32()).thenReturn(hash);
 
-        assertNull(new EngineShutdownSequence(null).closeGenerationRuntime(runtime, null));
+        assertNull(standaloneTeardown().closeGenerationRuntime(runtime, null));
         InOrder releases = inOrder(complex, mantle);
         releases.verify(complex).close();
         releases.verify(mantle).saveAllNow();
@@ -519,7 +518,7 @@ public class EngineShutdownDrainTest {
         IllegalStateException failure = new IllegalStateException("Planner still active");
         doThrow(failure).when(assembly.complex).close();
 
-        assertSame(failure, new EngineShutdownSequence(null).closeAssembly(assembly, null));
+        assertSame(failure, standaloneTeardown().closeAssembly(assembly, null));
         verifyNoInteractions(assembly.mantle);
         assertTrue(assembly.ownsMantle);
         assertFalse(assembly.hash32.isCancelled());
@@ -531,7 +530,7 @@ public class EngineShutdownDrainTest {
         assembly.ownsMantle = true;
         IllegalStateException failure = new IllegalStateException("Save failed");
         doThrow(failure).doNothing().when(assembly.mantle).saveAllNow();
-        EngineShutdownSequence shutdown = new EngineShutdownSequence(null);
+        RuntimeTeardown shutdown = standaloneTeardown();
 
         assertSame(failure, shutdown.closeAssembly(assembly, null));
         assertTrue(assembly.ownsMantle);
@@ -550,7 +549,7 @@ public class EngineShutdownDrainTest {
         assembly.ownsMantle = true;
         IllegalStateException failure = new IllegalStateException("Close failed");
         doThrow(failure).doNothing().when(assembly.mantle).close();
-        EngineShutdownSequence shutdown = new EngineShutdownSequence(null);
+        RuntimeTeardown shutdown = standaloneTeardown();
 
         assertSame(failure, shutdown.closeAssembly(assembly, null));
         assertTrue(assembly.ownsMantle);
@@ -570,33 +569,33 @@ public class EngineShutdownDrainTest {
         assembly.mantle = mock(EngineMantle.class);
         assembly.ownsMantle = true;
         RuntimeAssembly previous = mock(RuntimeAssembly.class);
-        fixture.engine.threadState.setAssembly(previous);
+        fixture.threadState.setAssembly(previous);
         IllegalStateException failure = new IllegalStateException("Planner still active");
         doAnswer(invocation -> {
-            assertSame(assembly, fixture.engine.threadState.assembly());
+            assertSame(assembly, fixture.threadState.assembly());
             throw failure;
         }).when(assembly.complex).close();
 
-        assertSame(failure, fixture.shutdown.closeAssembly(assembly, null));
-        assertSame(previous, fixture.engine.threadState.assembly());
-        fixture.engine.threadState.setAssembly(null);
-        assertTrue(fixture.shutdown.retainsData(detachedTarget.getData()));
-        assertTrue(fixture.shutdown.closeDetachedTarget(detachedTarget, null) instanceof IllegalStateException);
+        assertSame(failure, fixture.teardown.closeAssembly(assembly, null));
+        assertSame(previous, fixture.threadState.assembly());
+        fixture.threadState.setAssembly(null);
+        assertTrue(fixture.teardown.retainsData(detachedTarget.getData()));
+        assertTrue(fixture.teardown.closeDetachedTarget(detachedTarget, null) instanceof IllegalStateException);
         verify(detachedTarget, never()).close();
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             assertThrows(IllegalStateException.class, fixture.shutdown::close);
             verify(fixture.target, never()).close();
             verifyNoInteractions(assembly.mantle);
             doAnswer(invocation -> {
-                assertSame(assembly, fixture.engine.threadState.assembly());
+                assertSame(assembly, fixture.threadState.assembly());
                 return null;
             }).when(assembly.complex).close();
             fixture.shutdown.close();
         }
 
-        assertNull(fixture.engine.threadState.assembly());
+        assertNull(fixture.threadState.assembly());
         assertFalse(assembly.ownsMantle);
-        assertFalse(fixture.shutdown.retainsData(detachedTarget.getData()));
+        assertFalse(fixture.teardown.retainsData(detachedTarget.getData()));
         verify(assembly.mantle).close();
         verify(detachedTarget).close();
         verify(detachedTarget.getData()).close();
@@ -614,12 +613,12 @@ public class EngineShutdownDrainTest {
         doThrow(closeFailure).when(fixture.complex).close();
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> new EngineRuntimeBuilder(fixture.engine).publishRuntime(fixture.runtime, null));
+                () -> fixture.builder.publishRuntime(fixture.runtime, null));
 
         assertSame(startFailure, failure.getCause());
         assertSame(closeFailure, startFailure.getSuppressed()[0]);
         assertSame(fixture.runtime, fixture.runtimes.active());
-        assertTrue(fixture.shutdown.retainsData(fixture.target.getData()));
+        assertTrue(fixture.teardown.retainsData(fixture.target.getData()));
         verify(fixture.mantle, never()).close();
         doNothing().when(fixture.complex).close();
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
@@ -636,10 +635,10 @@ public class EngineShutdownDrainTest {
         fixture.runtimes.clearActive();
         doThrow(new IllegalStateException("Manager start failed")).when(fixture.manager).start();
         doThrow(new GenerationSessionException("Generation still active", false)).when(fixture.sessions)
-                .sealAndAwait("failed world manager start", IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS, true);
+                .sealAndAwait("failed world manager start", EngineLifecycle.SESSION_DRAIN_TIMEOUT_MILLIS, true);
 
         assertThrows(IllegalStateException.class,
-                () -> new EngineRuntimeBuilder(fixture.engine).publishRuntime(fixture.runtime, null));
+                () -> fixture.builder.publishRuntime(fixture.runtime, null));
 
         assertSame(fixture.runtime, fixture.runtimes.active());
         verify(fixture.manager, never()).close();
@@ -663,17 +662,17 @@ public class EngineShutdownDrainTest {
         doThrow(new IllegalStateException("Next mode active")).when(nextMode).close();
 
         assertThrows(IllegalStateException.class,
-                () -> new EngineRuntimeBuilder(fixture.engine).publishRuntime(next, fixture.runtime));
+                () -> fixture.builder.publishRuntime(next, fixture.runtime));
 
         assertSame(fixture.runtime, fixture.runtimes.active());
-        assertTrue(fixture.shutdown.retainsData(nextTarget.getData()));
+        assertTrue(fixture.teardown.retainsData(nextTarget.getData()));
         verifyNoInteractions(fixture.mantle);
         doNothing().when(fixture.complex).close();
         doNothing().when(nextMode).close();
         try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
             fixture.shutdown.close();
         }
-        assertFalse(fixture.shutdown.retainsData(nextTarget.getData()));
+        assertFalse(fixture.teardown.retainsData(nextTarget.getData()));
         verify(nextTarget).close();
         verify(fixture.target).close();
         verify(fixture.mantle).saveAllNow();
@@ -709,7 +708,7 @@ public class EngineShutdownDrainTest {
         doThrow(new IllegalStateException("Previous planner still active")).when(fixture.complex).close();
         doThrow(new IllegalStateException("Replacement planner still active")).when(replacement).close();
 
-        assertThrows(IllegalStateException.class, () -> new EngineHotloader(fixture.engine).hotloadComplex());
+        assertThrows(IllegalStateException.class, () -> fixture.hotloader().hotloadComplex());
 
         assertSame(fixture.runtime, fixture.runtimes.active());
         assertSame(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
@@ -738,7 +737,7 @@ public class EngineShutdownDrainTest {
         doThrow(drainFailure).when(replacement).close();
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> new EngineHotloader(fixture.engine).hotloadComplex());
+                () -> fixture.hotloader().hotloadComplex());
 
         assertSame(buildFailure, failure.getCause());
         assertSame(drainFailure, buildFailure.getSuppressed()[0]);
@@ -763,7 +762,7 @@ public class EngineShutdownDrainTest {
         when(kernel.createDimensionStackContext(fixture.engine))
                 .thenThrow(new IllegalStateException("Dimension stack failed"));
 
-        assertThrows(IllegalStateException.class, () -> new EngineHotloader(fixture.engine).hotloadComplex());
+        assertThrows(IllegalStateException.class, () -> fixture.hotloader().hotloadComplex());
 
         assertSame(fixture.runtime, fixture.runtimes.active());
         assertSame(EngineLifecycle.State.RUNNING, fixture.lifecycle.state());
@@ -784,7 +783,7 @@ public class EngineShutdownDrainTest {
             return null;
         }).when(fixture.nativeStructures).awaitBootstrap("complex hotload");
 
-        new EngineHotloader(fixture.engine).hotloadComplex();
+        fixture.hotloader().hotloadComplex();
 
         assertSame(replacement, fixture.runtimes.active().generation().complex());
         assertSame(EngineLifecycle.State.RUNNING, fixture.lifecycle.state());
@@ -799,7 +798,7 @@ public class EngineShutdownDrainTest {
         IrisComplex replacement = mock(IrisComplex.class);
         fixture.prepareComplexHotload(replacement);
 
-        new EngineHotloader(fixture.engine).hotloadComplex();
+        fixture.hotloader().hotloadComplex();
 
         InOrder order = inOrder(fixture.complex, replacement);
         order.verify(fixture.complex).close();
@@ -814,7 +813,7 @@ public class EngineShutdownDrainTest {
         EngineRuntime next = new EngineRuntime(nextGeneration, new ChangingEffects(fixture.engine), mock(EngineWorldManager.class));
         IrisComplex nextComplex = nextGeneration.complex();
 
-        new EngineRuntimeBuilder(fixture.engine).publishRuntime(next, fixture.runtime);
+        fixture.builder.publishRuntime(next, fixture.runtime);
 
         InOrder order = inOrder(fixture.complex, nextComplex);
         order.verify(fixture.complex).close();
@@ -829,7 +828,7 @@ public class EngineShutdownDrainTest {
         fixture.prepareComplexHotload(replacement);
         doThrow(new IllegalStateException("Session activation failed")).when(fixture.sessions).activateNextSession();
 
-        assertThrows(IllegalStateException.class, () -> new EngineHotloader(fixture.engine).hotloadComplex());
+        assertThrows(IllegalStateException.class, () -> fixture.hotloader().hotloadComplex());
 
         assertSame(replacement, fixture.runtimes.active().generation().complex());
         assertSame(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
@@ -894,23 +893,68 @@ public class EngineShutdownDrainTest {
         }
     }
 
+    private static RuntimeTeardown standaloneTeardown() {
+        EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class),
+                mock(EngineBackgroundTasks.class), new EngineRuntimeRegistry(target()));
+        return new RuntimeTeardown(lifecycle, new EngineRuntimeRegistry(target()), new EngineThreadState(),
+                mock(EngineHost.class), runtime -> null);
+    }
+
     private static final class ShutdownFixture {
-        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
+        private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
+        private final IrisEngine engine = withEnvironment(mock(IrisEngine.class), environment(hooks));
         private final EngineTarget target = target();
         private final EngineMantle mantle = mock(EngineMantle.class);
         private final GenerationRuntime generation = generation(target, mantle);
         private final IrisComplex complex = generation.complex();
         private final EngineWorldManager manager = mock(EngineWorldManager.class);
         private final EngineRuntime runtime = new EngineRuntime(generation, mock(EngineEffects.class), manager);
-        private final GenerationSessionManager sessions = mock(GenerationSessionManager.class);
+        private final GenerationSessionManager sessions;
         private final EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
-        private final EngineLifecycle lifecycle = new EngineLifecycle(sessions, background);
         private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(target);
+        private final EngineLifecycle lifecycle;
+        private final EngineThreadState threadState = new EngineThreadState();
         private final GenerationHistoryAttachment history = spy(new GenerationHistoryAttachment());
-        private final EngineNativeStructures nativeStructures = spy(new EngineNativeStructures(false));
-        private final EngineShutdownSequence shutdown = new EngineShutdownSequence(engine);
+        private final EngineNativeStructures nativeStructures;
+        private final EngineHost host = new EngineHost(engine, engine.getEnvironment(), hooks, false);
+        private final EngineDataStore engineData = mock(EngineDataStore.class);
+        private final RuntimeTeardown teardown;
+        private final EngineShutdownSequence shutdown;
+        private final EngineRuntimeBuilder builder;
 
-        private GenerationKernelRegistry.RuntimeKernel prepareComplexHotload(IrisComplex replacement) throws Exception {
+        private ShutdownFixture() throws Exception {
+            this(mock(GenerationSessionManager.class), spy(new EngineNativeStructures(false)));
+        }
+
+        private ShutdownFixture(GenerationSessionManager sessions, EngineNativeStructures nativeStructures) throws Exception {
+            this.sessions = sessions;
+            this.nativeStructures = nativeStructures;
+            this.lifecycle = new EngineLifecycle(sessions, background, runtimes);
+            this.teardown = new RuntimeTeardown(lifecycle, runtimes, threadState, host,
+                    generationRuntime -> new IrisEngine.GenerationRuntimeBinding(engine, generationRuntime));
+            this.shutdown = new EngineShutdownSequence(lifecycle, teardown, history, nativeStructures, engineData, host,
+                    target.getWorld());
+            this.builder = spy(new EngineRuntimeBuilder(engine, host, lifecycle, runtimes, threadState, teardown));
+            when(background.drainBackgroundTasks(anyString()))
+                    .thenReturn(new EngineBackgroundTasks.BackgroundTaskDrain(null, true));
+            setField(engine, "threadState", threadState);
+            setField(engine, "lifecycle", lifecycle);
+            setField(engine, "runtimes", runtimes);
+            setField(engine, "generationHistory", history);
+            setField(engine, "nativeStructures", nativeStructures);
+            setField(engine, "teardown", teardown);
+            setField(engine, "shutdownSequence", shutdown);
+            doCallRealMethod().when(engine).closeDetachedGenerationRuntime(any());
+            runtimes.publish(runtime);
+            lifecycle.resume();
+            clearInvocations(sessions, background);
+        }
+
+        private EngineHotloader hotloader() {
+            return new EngineHotloader(lifecycle, runtimes, nativeStructures, builder, host, engineData, history);
+        }
+
+        private GenerationKernelRegistry.RuntimeKernel prepareComplexHotload(IrisComplex replacement) {
             GenerationKernelRegistry.RuntimeKernel kernel = mock(GenerationKernelRegistry.RuntimeKernel.class);
             when(kernel.createComplex(engine, null, false)).thenReturn(replacement);
             when(generation.runtimeKernel()).thenReturn(kernel);
@@ -918,14 +962,11 @@ public class EngineShutdownDrainTest {
             when(nextGeneration.complex()).thenReturn(replacement);
             when(generation.withComplex(anyInt(), same(replacement), any(), isNull(), isNull(), any()))
                     .thenReturn(nextGeneration);
-            EngineRuntimeBuilder builder = spy(new EngineRuntimeBuilder(engine));
-            doReturn(new GenerationRuntime.BiomeMaxes(0D, 0D, 0D)).when(builder).computeBiomeMaxes();
-            setField(engine, "runtimeBuilder", builder);
-            when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.empty());
+            doReturn(new GenerationRuntime.BiomeMaxes(0D, 0D, 0D)).when(builder).computeBiomeMaxes(any());
             return kernel;
         }
 
-        private void attachHistory(GenerationHistory history) throws Exception {
+        private void attachHistory(GenerationHistory history) {
             GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
             when(router.engine()).thenReturn(engine);
             when(router.history()).thenReturn(history);
@@ -933,27 +974,10 @@ public class EngineShutdownDrainTest {
             engine.attachGenerationHistoryRuntimeRouter(router);
         }
 
-        private ShutdownFixture() throws Exception {
-            when(background.drainBackgroundTasks(anyString()))
-                    .thenReturn(new EngineBackgroundTasks.BackgroundTaskDrain(null, true));
-            setField(engine, "backgroundTasks", background);
-            setField(engine, "shutdownSequence", shutdown);
-            setField(engine, "engineDataStore", mock(EngineDataStore.class));
-            setField(engine, "threadState", new EngineThreadState());
-            setField(engine, "lifecycle", lifecycle);
-            setField(engine, "runtimes", runtimes);
-            setField(engine, "generationHistory", history);
-            setField(engine, "nativeStructures", nativeStructures);
-            when(engine.getGenerationSessions()).thenReturn(sessions);
-            when(engine.getPlatformHooks()).thenReturn(mock(EnginePlatformHooks.class));
-            when(engine.getMantle()).thenReturn(mantle);
-            IrisWorld world = target.getWorld();
-            when(engine.getWorld()).thenReturn(world);
-            doCallRealMethod().when(engine).requireRunning(anyString());
-            doCallRealMethod().when(engine).closeDetachedGenerationRuntime(any());
-            runtimes.publish(runtime);
-            lifecycle.resume();
-            clearInvocations(sessions, background);
+        private static EngineEnvironment environment(EnginePlatformHooks hooks) {
+            EngineServices services = mock(EngineServices.class);
+            when(services.platformHooks()).thenReturn(hooks);
+            return new EngineEnvironment(IrisSettings::get, IrisPlatforms.live(), services);
         }
     }
 

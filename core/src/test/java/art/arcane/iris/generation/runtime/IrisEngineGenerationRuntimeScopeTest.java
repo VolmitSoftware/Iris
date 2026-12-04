@@ -87,7 +87,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisComplex historicalComplex = mock(IrisComplex.class, withSettings().stubOnly());
         RuntimeFixture historical = runtime(2, 2D, 2D, 2D, runtimeKernel(GenerationKernelRegistry.standard().current()), historicalComplex);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
-        setField(engine, "runtimeBuilder", new EngineRuntimeBuilder(engine));
+        setField(engine, "runtimeBuilder", runtimeBuilder(engine));
         AtomicBoolean main = new AtomicBoolean();
         EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         when(hooks.isMainThread()).thenAnswer(ignored -> main.get());
@@ -805,9 +805,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
     public void transferredMantleIsNotClosedWithTheRetiredRuntime() throws Exception {
         RuntimeFixture active = runtime(1, 1D, 1D, 1D);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
-        EngineShutdownSequence shutdownSequence = new EngineShutdownSequence(engine);
-
-        Throwable failure = shutdownSequence.closeRuntime(engine.runtimes.active(), active.mantle, null);
+        Throwable failure = engine.teardown.closeRuntime(engine.runtimes.active(), active.mantle, null);
 
         assertNull(failure);
         verify(active.mantle, never()).saveAllNow();
@@ -825,10 +823,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
                 Path.of("build", "test-mantles", "assembly"));
         assembly.mantle = mock(EngineMantle.class);
         assembly.ownsMantle = true;
-        EngineShutdownSequence shutdownSequence = new EngineShutdownSequence(engine);
-
-        assertNull(shutdownSequence.closeAssembly(assembly, null));
-        assertNull(shutdownSequence.closeAssembly(assembly, null));
+        assertNull(engine.teardown.closeAssembly(assembly, null));
+        assertNull(engine.teardown.closeAssembly(assembly, null));
 
         verify(assembly.mantle).saveAllNow();
         verify(assembly.mantle).close();
@@ -977,18 +973,37 @@ public class IrisEngineGenerationRuntimeScopeTest {
             EngineWorldManager worldManager
     ) throws Exception {
         IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class, CALLS_REAL_METHODS));
-        EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class));
-        lifecycle.resume();
-        setField(engine, "lifecycle", lifecycle);
-        setField(engine, "threadState", new EngineThreadState());
         EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(generationRuntime.target());
         runtimes.replaceActive(new EngineRuntime(generationRuntime, effects, worldManager));
+        EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class),
+                mock(EngineBackgroundTasks.class), runtimes);
+        lifecycle.resume();
+        EngineThreadState threadState = new EngineThreadState();
+        GenerationHistoryAttachment history = new GenerationHistoryAttachment();
+        EngineNativeStructures nativeStructures = new EngineNativeStructures(false);
+        EngineHost host = host(engine);
+        RuntimeTeardown teardown = new RuntimeTeardown(lifecycle, runtimes, threadState, host,
+                runtime -> new IrisEngine.GenerationRuntimeBinding(engine, runtime));
+        setField(engine, "lifecycle", lifecycle);
+        setField(engine, "threadState", threadState);
         setField(engine, "runtimes", runtimes);
-        setField(engine, "generationHistory", new GenerationHistoryAttachment());
-        setField(engine, "shutdownSequence", new EngineShutdownSequence(engine));
-        setField(engine, "hotloader", new EngineHotloader(engine));
-        setField(engine, "nativeStructures", new EngineNativeStructures(false));
+        setField(engine, "generationHistory", history);
+        setField(engine, "nativeStructures", nativeStructures);
+        setField(engine, "teardown", teardown);
+        setField(engine, "shutdownSequence", new EngineShutdownSequence(lifecycle, teardown, history, nativeStructures,
+                mock(EngineDataStore.class), host, generationRuntime.target().getWorld()));
+        setField(engine, "hotloader", new EngineHotloader(lifecycle, runtimes, nativeStructures,
+                mock(EngineRuntimeBuilder.class), host, mock(EngineDataStore.class), history));
         return engine;
+    }
+
+    private static EngineHost host(IrisEngine engine) {
+        return new EngineHost(engine, engine.getEnvironment(), mock(EnginePlatformHooks.class), false);
+    }
+
+    private static EngineRuntimeBuilder runtimeBuilder(IrisEngine engine) {
+        return new EngineRuntimeBuilder(engine, host(engine), engine.lifecycle, engine.runtimes, engine.threadState,
+                engine.teardown);
     }
 
     private static IrisEngine.GenerationRuntimeBinding detachedBinding(

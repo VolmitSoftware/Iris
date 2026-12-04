@@ -41,7 +41,8 @@ public class IrisEngineLifecycleGateTest {
     }
 
     private static EngineLifecycle lifecycle() {
-        return new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class));
+        return new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class),
+                new EngineRuntimeRegistry(null));
     }
 
     private static IrisEngine engine(EngineLifecycle lifecycle) throws ReflectiveOperationException {

@@ -18,25 +18,36 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDrain;
+
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The lifecycle phase of one {@link IrisEngine} together with the admission switches that must move with it:
  * every transition back to running opens a fresh generation session and background admission, and every stop
- * closes background admission, so no caller can change the phase without the gates that guard it.
+ * closes background admission, so no caller can change the phase without the gates that guard it. Draining the
+ * generation sessions and background tasks for a transition or a close goes through here for the same reason.
  */
 final class EngineLifecycle {
+    static final long SESSION_DRAIN_TIMEOUT_MILLIS = 15000L;
+
     private final Object lock = new Object();
     private final GenerationSessionManager sessions;
     private final EngineBackgroundTasks backgroundTasks;
+    private final EngineRuntimeRegistry runtimes;
     private final AtomicBoolean closing = new AtomicBoolean(true);
     private volatile State state = State.INITIALIZING;
     private volatile boolean closed;
 
-    EngineLifecycle(GenerationSessionManager sessions, EngineBackgroundTasks backgroundTasks) {
+    EngineLifecycle(
+            GenerationSessionManager sessions,
+            EngineBackgroundTasks backgroundTasks,
+            EngineRuntimeRegistry runtimes
+    ) {
         this.sessions = sessions;
         this.backgroundTasks = backgroundTasks;
+        this.runtimes = runtimes;
     }
 
     Object lock() {
@@ -82,6 +93,51 @@ final class EngineLifecycle {
 
     String describe() {
         return state.name().toLowerCase(Locale.ROOT);
+    }
+
+    void requireRunning(String operation) {
+        if (!isRunning() || runtimes.active() == null) {
+            throw new GenerationClosedException("Cannot " + operation + " while Iris engine " + runtimes.worldName()
+                    + " is " + describe() + ".");
+        }
+    }
+
+    long currentSessionId() {
+        return sessions.currentSessionId();
+    }
+
+    void sealSessions(String reason, long timeoutMillis, boolean teardown) throws GenerationSessionException {
+        sessions.sealAndAwait(reason, timeoutMillis, teardown);
+    }
+
+    void sealForTransition(String reason, boolean teardown) {
+        suspendAdmission();
+        try {
+            sessions.sealAndAwait(reason, SESSION_DRAIN_TIMEOUT_MILLIS, teardown);
+            backgroundTasks.drainBackgroundTasks(reason).requireComplete(reason);
+        } catch (GenerationSessionException e) {
+            throw new IllegalStateException("Failed to drain Iris generation for " + reason + ".", e);
+        }
+    }
+
+    boolean scheduleTrackedTask(Runnable task) {
+        return backgroundTasks.scheduleTrackedTask(task);
+    }
+
+    BackgroundTaskDrain drainBackgroundTasks(String reason) {
+        return backgroundTasks.drainBackgroundTasks(reason);
+    }
+
+    void cancelBackgroundTasks(String reason) {
+        backgroundTasks.cancelBackgroundTasks(reason);
+    }
+
+    void closeBackgroundAdmission() {
+        backgroundTasks.closeBackgroundTaskAdmission();
+    }
+
+    void openBackgroundAdmission() {
+        backgroundTasks.openBackgroundTaskAdmission();
     }
 
     void beginHotload() {

@@ -26,6 +26,7 @@ import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
+import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.spi.IrisLogging;
@@ -47,18 +48,36 @@ import static art.arcane.iris.generation.runtime.EngineShutdownSequence.propagat
  * Assembles and publishes {@link EngineRuntime} snapshots for an {@link IrisEngine}.
  * A runtime is built into a thread-local {@link RuntimeAssembly} so partially constructed state is
  * visible only to the building thread, then frozen and published to the engine's volatile runtime
- * field as a single atomic swap.
+ * field as a single atomic swap. The engine itself is only handed to the generation kernel's factories,
+ * which build their parts for it.
  */
 final class EngineRuntimeBuilder {
     private final IrisEngine engine;
+    private final EngineHost host;
+    private final EngineLifecycle lifecycle;
+    private final EngineRuntimeRegistry runtimes;
+    private final EngineThreadState threadState;
+    private final RuntimeTeardown teardown;
 
-    EngineRuntimeBuilder(IrisEngine engine) {
+    EngineRuntimeBuilder(
+            IrisEngine engine,
+            EngineHost host,
+            EngineLifecycle lifecycle,
+            EngineRuntimeRegistry runtimes,
+            EngineThreadState threadState,
+            RuntimeTeardown teardown
+    ) {
         this.engine = engine;
+        this.host = host;
+        this.lifecycle = lifecycle;
+        this.runtimes = runtimes;
+        this.threadState = threadState;
+        this.teardown = teardown;
     }
 
     EngineRuntime buildInitialRuntime(InitialRuntime initialRuntime, PreparedHydrologyCacheIdentity cacheIdentity) {
         return buildRuntime(
-                engine.getTarget(),
+                runtimes.publishedTarget(),
                 initialRuntime.mantleStorageDirectory(),
                 initialRuntime.kernelVersion(),
                 initialRuntime.transitionPlan(),
@@ -74,9 +93,8 @@ final class EngineRuntimeBuilder {
                 active.kernelVersion(),
                 active.transitionPlan(),
                 active.mantle(),
-                PreparedHydrologyCacheIdentity.capture(runtimeTarget, engine.getEnvironment().platform(),
-                        selectRuntimeKernel(active.kernelVersion()),
-                        active.transitionPlan(), engine.isStudio()));
+                host.hydrologyCacheIdentity(runtimeTarget, selectRuntimeKernel(active.kernelVersion()),
+                        active.transitionPlan()));
     }
 
     private EngineRuntime buildRuntime(
@@ -94,8 +112,8 @@ final class EngineRuntimeBuilder {
                 mantleStorageDirectory,
                 selectRuntimeKernel(kernelVersion),
                 transitionPlan);
-        engine.threadState.setAssembly(assembly);
-        try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessions().currentSessionId(), null)) {
+        threadState.setAssembly(assembly);
+        try (IrisContext.Scope ignored = IrisContext.open(engine, lifecycle.currentSessionId(), null)) {
             IrisLogging.debug("Setup Engine " + assembly.cacheId);
             long started = M.ms();
             if (transferredMantle == null) {
@@ -115,7 +133,7 @@ final class EngineRuntimeBuilder {
             assembly.upperContext = assembly.runtimeKernel.createUpperContext(engine);
             IrisLogging.debug("[IrisEngine timing] buildUpperContext=" + (M.ms() - started) + "ms");
             started = M.ms();
-            assembly.effects = engine.getEnvironment().services().effectsProvider().create(engine);
+            assembly.effects = host.createEffects();
             if (assembly.effects == null) {
                 throw new IllegalStateException("Engine effects provider returned null");
             }
@@ -134,22 +152,22 @@ final class EngineRuntimeBuilder {
             );
             IrisLogging.debug("[IrisEngine timing] setupMode=" + (M.ms() - started) + "ms");
             started = M.ms();
-            assembly.worldManager = engine.getEnvironment().services().worldManagerProvider().create(engine);
+            assembly.worldManager = host.createWorldManager();
             if (assembly.worldManager == null) {
                 throw new IllegalStateException("Engine world manager provider returned null");
             }
             IrisLogging.debug("[IrisEngine timing] IrisWorldManager=" + (M.ms() - started) + "ms");
-            BiomeMaxes biomeMaxes = computeBiomeMaxes();
-            enablePreparedCache(assembly, cacheIdentity, engine);
+            BiomeMaxes biomeMaxes = computeBiomeMaxes(assembly.target.getDimension());
+            host.enablePreparedCache(assembly, cacheIdentity);
             return assembly.freezeRuntime(biomeMaxes);
         } catch (Throwable e) {
-            Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
+            Throwable cleanupFailure = teardown.closeAssembly(assembly, e);
             if (cleanupFailure != e) {
                 e.addSuppressed(cleanupFailure);
             }
             throw new IllegalStateException("Failed to build a complete Iris engine runtime.", e);
         } finally {
-            engine.threadState.setAssembly(null);
+            threadState.setAssembly(null);
         }
     }
 
@@ -174,10 +192,10 @@ final class EngineRuntimeBuilder {
                 mantleStorageDirectory,
                 selectRuntimeKernel(kernelVersion),
                 transitionPlan);
-        PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
-                runtimeTarget, engine.getEnvironment().platform(), assembly.runtimeKernel, transitionPlan, engine.isStudio());
-        engine.threadState.setAssembly(assembly);
-        try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessions().currentSessionId(), null)) {
+        PreparedHydrologyCacheIdentity cacheIdentity = host.hydrologyCacheIdentity(
+                runtimeTarget, assembly.runtimeKernel, transitionPlan);
+        threadState.setAssembly(assembly);
+        try (IrisContext.Scope ignored = IrisContext.open(engine, lifecycle.currentSessionId(), null)) {
             IrisLogging.debug("Setup Detached Generation Runtime " + assembly.cacheId);
             assembly.mantle = assembly.runtimeKernel.createMantle(engine, assembly.mantleStorageDirectory);
             assembly.ownsMantle = true;
@@ -193,64 +211,99 @@ final class EngineRuntimeBuilder {
                     assembly.mode,
                     assembly.dimensionStackContext
             );
-            BiomeMaxes biomeMaxes = computeBiomeMaxes();
-            enablePreparedCache(assembly, cacheIdentity, engine);
+            BiomeMaxes biomeMaxes = computeBiomeMaxes(assembly.target.getDimension());
+            host.enablePreparedCache(assembly, cacheIdentity);
             return assembly.freezeGeneration(biomeMaxes);
         } catch (Throwable e) {
-            Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
+            Throwable cleanupFailure = teardown.closeAssembly(assembly, e);
             if (cleanupFailure != e) {
                 e.addSuppressed(cleanupFailure);
             }
             throw new IllegalStateException("Failed to build a detached Iris generation runtime.", e);
         } finally {
-            engine.threadState.setAssembly(null);
+            threadState.setAssembly(null);
         }
     }
 
-    static void enablePreparedCache(RuntimeAssembly assembly, PreparedHydrologyCacheIdentity identity, Engine engine) {
-        if (identity != null) {
-            identity.enableIfUnchanged(assembly.target, engine.getEnvironment().platform(), assembly.runtimeKernel,
-                    assembly.transitionPlan, assembly.complex, engine.isStudio());
+    RuntimeAssembly complexAssembly(GenerationRuntime previous) {
+        return new RuntimeAssembly(
+                engine,
+                RuntimeAssembly.nextRuntimeId(),
+                previous.target(),
+                previous.mantleStorageDirectory(),
+                previous.runtimeKernel(),
+                previous.transitionPlan());
+    }
+
+    /** The previous runtime with a freshly built complex and the contexts derived from it; nothing else is rebuilt. */
+    EngineRuntime buildComplexReplacement(RuntimeAssembly assembly, EngineRuntime previous) {
+        PreparedHydrologyCacheIdentity cacheIdentity = host.hydrologyCacheIdentity(
+                assembly.target, assembly.runtimeKernel, assembly.transitionPlan);
+        threadState.setAssembly(assembly);
+        try (IrisContext.Scope ignored = IrisContext.open(engine, lifecycle.currentSessionId(), null)) {
+            assembly.complex = assembly.runtimeKernel.createComplex(engine, assembly.transitionPlan, false);
+            assembly.dimensionStackContext = assembly.runtimeKernel.createDimensionStackContext(engine);
+            assembly.upperContext = assembly.runtimeKernel.createUpperContext(engine);
+            BiomeMaxes biomeMaxes = computeBiomeMaxes(assembly.target.getDimension());
+            host.enablePreparedCache(assembly, cacheIdentity);
+            GenerationRuntime nextGeneration = previous.generation().withComplex(
+                    assembly.cacheId,
+                    assembly.complex,
+                    assembly.packRuntime,
+                    assembly.upperContext,
+                    assembly.dimensionStackContext,
+                    biomeMaxes);
+            return previous.withGeneration(nextGeneration);
+        } finally {
+            threadState.setAssembly(null);
         }
+    }
+
+    Throwable discardAssembly(RuntimeAssembly assembly, Throwable failure) {
+        return teardown.closeAssembly(assembly, failure);
+    }
+
+    boolean retainsData(IrisData data) {
+        return teardown.retainsData(data);
     }
 
     void publishRuntime(EngineRuntime next, EngineRuntime previous) {
-        Throwable retirementFailure = engine.shutdownSequence.closeRuntime(
+        Throwable retirementFailure = teardown.closeRuntime(
                 previous,
                 next.generation().mantle(),
                 null);
         if (retirementFailure != null) {
-            Throwable cleanupFailure = engine.shutdownSequence.closeRuntime(
+            Throwable cleanupFailure = teardown.closeRuntime(
                     next, previous == null ? null : previous.generation().mantle(), null);
             if (cleanupFailure != null) {
-                engine.shutdownSequence.retainUnpublishedRuntime(next);
+                teardown.retainUnpublishedRuntime(next);
                 retirementFailure = CleanupFailures.append(retirementFailure, cleanupFailure);
             }
-            engine.lifecycle.fail();
+            lifecycle.fail();
             throw new IllegalStateException("Failed to retire the previous Iris engine runtime.", retirementFailure);
         }
 
-        engine.runtimes.publish(next);
-        engine.lifecycle.resume();
+        runtimes.publish(next);
+        lifecycle.resume();
         try {
             next.worldManager().start();
         } catch (Throwable e) {
-            engine.lifecycle.halt();
+            lifecycle.halt();
             Throwable cleanupFailure = null;
             try {
-                engine.getGenerationSessions().sealAndAwait(
+                lifecycle.sealSessions(
                         "failed world manager start",
-                        IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS,
+                        EngineLifecycle.SESSION_DRAIN_TIMEOUT_MILLIS,
                         true
                 );
             } catch (Throwable drainFailure) {
                 cleanupFailure = drainFailure;
             }
             if (cleanupFailure == null) {
-                cleanupFailure = engine.shutdownSequence.closeRuntime(next, null);
+                cleanupFailure = teardown.closeRuntime(next, null);
             }
             if (cleanupFailure == null) {
-                engine.runtimes.clearActiveIf(next);
+                runtimes.clearActiveIf(next);
             } else {
                 e.addSuppressed(cleanupFailure);
             }
@@ -266,10 +319,8 @@ final class EngineRuntimeBuilder {
         EngineEffects effects = null;
         EngineWorldManager worldManager = null;
         try {
-            effects = Objects.requireNonNull(engine.getEnvironment().services().effectsProvider().create(engine),
-                    "Studio engine effects");
-            worldManager = Objects.requireNonNull(engine.getEnvironment().services().worldManagerProvider().create(engine),
-                    "Studio world manager");
+            effects = Objects.requireNonNull(host.createEffects(), "Studio engine effects");
+            worldManager = Objects.requireNonNull(host.createWorldManager(), "Studio world manager");
         } catch (Throwable failure) {
             if (effects != null) {
                 EngineEffects createdEffects = effects;
@@ -292,15 +343,15 @@ final class EngineRuntimeBuilder {
             retirementFailure = CleanupFailures.run(retirementFailure, effects::close);
             throw new IllegalStateException("Failed to retire Studio runtime services.", retirementFailure);
         }
-        engine.runtimes.replaceActive(next);
-        engine.lifecycle.resume();
+        runtimes.replaceActive(next);
+        lifecycle.resume();
         scheduleRuntimeTasks(next);
     }
 
     private void scheduleRuntimeTasks(EngineRuntime engineRuntime) {
         schedulePackHash(engineRuntime.generation());
         try {
-            if (!engine.backgroundTasks.scheduleTrackedTask(() -> engine.getPlatformHooks().refreshDatapackWorkspace(engine))) {
+            if (!lifecycle.scheduleTrackedTask(host::refreshDatapackWorkspace)) {
                 throw new IllegalStateException("Iris background task admission closed before datapack workspace refresh.");
             }
         } catch (Exception e) {
@@ -310,7 +361,7 @@ final class EngineRuntimeBuilder {
 
     private void schedulePackHash(GenerationRuntime generationRuntime) {
         try {
-            if (!engine.backgroundTasks.scheduleTrackedTask(() -> {
+            if (!lifecycle.scheduleTrackedTask(() -> {
                 try {
                     generationRuntime.hash32().complete(computePackHash(generationRuntime.data()));
                 } catch (Throwable e) {
@@ -338,11 +389,11 @@ final class EngineRuntimeBuilder {
         return IO.hashRecursiveMeta(roots);
     }
 
-    BiomeMaxes computeBiomeMaxes() {
+    BiomeMaxes computeBiomeMaxes(IrisDimension dimension) {
         double objectDensity = 0D;
         double layerDensity = 0D;
         double decoratorDensity = 0D;
-        for (IrisBiome i : engine.getDimension().getReachableBiomes(engine)) {
+        for (IrisBiome i : dimension.getReachableBiomes(engine)) {
             double density = 0;
 
             for (IrisObjectPlacement j : i.getObjects()) {
@@ -369,17 +420,12 @@ final class EngineRuntimeBuilder {
     }
 
     void restoreRuntimeAfterFailedTransition(EngineRuntime previous) {
-        engine.runtimes.replaceActive(previous);
-        engine.lifecycle.recoverFromFailedTransition();
+        runtimes.replaceActive(previous);
+        lifecycle.recoverFromFailedTransition();
     }
 
     EngineRuntime requireRuntime(String operation) {
-        EngineRuntime current = engine.runtimes.active();
-        if (current == null) {
-            throw new IllegalStateException("Cannot " + operation + " without an active Iris runtime for "
-                    + engine.getWorld().name() + ".");
-        }
-        return current;
+        return runtimes.requireActive(operation);
     }
 
     static GenerationKernelRegistry.RuntimeKernel selectRuntimeKernel(

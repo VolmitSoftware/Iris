@@ -101,7 +101,8 @@ public class EngineRuntimeBuilderStudioServiceTest {
     private static final class Fixture implements AutoCloseable {
         private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         private final GenerationSessionManager sessions = new GenerationSessionManager(true);
-        private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
+        private final EngineTarget target = mock(EngineTarget.class);
+        private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(target);
         private final List<TestWorldManager> registered = new CopyOnWriteArrayList<>();
         private final EngineEffects previousEffects = mock(EngineEffects.class);
         private final EngineEffects nextEffects = mock(EngineEffects.class);
@@ -113,7 +114,6 @@ public class EngineRuntimeBuilderStudioServiceTest {
         private final MockedStatic<IrisServices> services;
 
         private Fixture() throws Exception {
-            EngineTarget target = mock(EngineTarget.class);
             when(engine.getTarget()).thenReturn(target);
             when(target.getWorld()).thenReturn(irisWorld);
             when(engine.isStudio()).thenReturn(true);
@@ -121,7 +121,7 @@ public class EngineRuntimeBuilderStudioServiceTest {
             when(engine.getGenerationSessions()).thenReturn(sessions);
             EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
             when(background.scheduleTrackedTask(any(Runnable.class))).thenReturn(true);
-            EngineLifecycle lifecycle = new EngineLifecycle(sessions, background);
+            EngineLifecycle lifecycle = new EngineLifecycle(sessions, background, runtimes);
             lifecycle.beginHotload();
             when(engine.isClosing()).thenAnswer(invocation -> lifecycle.isClosing());
             setField("backgroundTasks", background);
@@ -131,7 +131,9 @@ public class EngineRuntimeBuilderStudioServiceTest {
             replacement = new TestWorldManager(engine, registered);
             runtimes.replaceActive(new EngineRuntime(mock(GenerationRuntime.class), previousEffects, previous));
             previous.start();
-            builder = new EngineRuntimeBuilder(engine);
+            builder = new EngineRuntimeBuilder(engine,
+                    new EngineHost(engine, engine.getEnvironment(), mock(EnginePlatformHooks.class), true),
+                    lifecycle, runtimes, new EngineThreadState(), mock(RuntimeTeardown.class));
             EngineEffectsProvider effectsProvider = mock(EngineEffectsProvider.class);
             EngineWorldManagerProvider managerProvider = mock(EngineWorldManagerProvider.class);
             when(effectsProvider.create(engine)).thenReturn(nextEffects);

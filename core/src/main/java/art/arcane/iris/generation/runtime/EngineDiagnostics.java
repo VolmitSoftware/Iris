@@ -3,18 +3,25 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidationRegistry;
+import art.arcane.iris.generation.runtime.IrisEngine.InitializationMode;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.spi.PlatformSource;
+import art.arcane.iris.world.IrisWorld;
 
 import java.io.File;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 final class EngineDiagnostics {
-    private final IrisEngine engine;
+    private final PlatformSource platform;
+    private final InitializationMode mode;
+    private final IrisWorld world;
 
-    EngineDiagnostics(IrisEngine engine) {
-        this.engine = engine;
+    EngineDiagnostics(PlatformSource platform, InitializationMode mode, IrisWorld world) {
+        this.platform = platform;
+        this.mode = mode;
+        this.world = world;
     }
 
     /**
@@ -23,26 +30,26 @@ final class EngineDiagnostics {
      * falls back to what this engine has gated while building its runtime (dimension, regions, biomes). Never throws:
      * a report failure must not take an otherwise working world down with it.
      */
-    void logPackCompatSummary() {
+    void logPackCompatSummary(EngineTarget target) {
         try {
-            File folder = engine.getData().getDataFolder();
+            File folder = target.getData().getDataFolder();
             // Runtime data comes from an immutable snapshot; the dimension key identifies the pack.
-            String pack = engine.getDimension().getLoadKey();
-            String world = engine.getTarget().getWorld().name();
-            IrisPlatform platform = engine.getEnvironment().platform().getOrNull();
-            String version = platform == null ? null : platform.minecraftVersion();
+            String pack = target.getDimension().getLoadKey();
+            String worldName = world.name();
+            IrisPlatform running = platform.getOrNull();
+            String version = running == null ? null : running.minecraftVersion();
             PackValidationResult published = PackValidationRegistry.get(folder.toPath());
             if (published == null) {
                 published = PackValidationRegistry.get(folder.getName());
             }
             PackCompatReport report = published != null && !published.getCompatFindings().isEmpty()
                     ? PackCompatReport.of(published.getCompatFindings())
-                    : engine.getData().getCompatReport();
+                    : target.getData().getCompatReport();
             if (!report.isEmpty()) {
-                IrisLogging.info("World '" + world + "' pack '" + pack + "' " + report.summaryLine(version));
+                IrisLogging.info("World '" + worldName + "' pack '" + pack + "' " + report.summaryLine(version));
             }
-            if (engine.getDimension().isCompatExcluded()) {
-                IrisLogging.error("World '" + world + "' pack '" + pack + "' cannot generate on Minecraft "
+            if (target.getDimension().isCompatExcluded()) {
+                IrisLogging.error("World '" + worldName + "' pack '" + pack + "' cannot generate on Minecraft "
                         + (version == null || version.isBlank() ? "unknown" : version));
             }
         } catch (Exception e) {
@@ -52,12 +59,12 @@ final class EngineDiagnostics {
     }
 
     void logStudioInitializationPhase(String phase, long startedAtNanos, boolean skipped) {
-        if (!engine.isStudio()) {
+        if (!mode.studio()) {
             return;
         }
         IrisLogging.info("[Studio engine timing] world=%s kind=%s phase=%s duration=%dms skipped=%s",
-                engine.getTarget().getWorld().name(),
-                engine.getInitializationMode().name().toLowerCase(Locale.ROOT),
+                world.name(),
+                mode.name().toLowerCase(Locale.ROOT),
                 phase,
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAtNanos),
                 Boolean.toString(skipped));

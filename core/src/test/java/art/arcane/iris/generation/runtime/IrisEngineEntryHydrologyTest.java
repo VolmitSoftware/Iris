@@ -276,7 +276,8 @@ public class IrisEngineEntryHydrologyTest {
         Field scopes = IrisEngine.class.getDeclaredField("threadState");
         scopes.setAccessible(true);
         scopes.set(engine, new EngineThreadState());
-        EngineLifecycle running = new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class));
+        EngineLifecycle running = new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class),
+                new EngineRuntimeRegistry(null));
         running.resume();
         Field lifecycle = IrisEngine.class.getDeclaredField("lifecycle");
         lifecycle.setAccessible(true);

@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.StructureReachability;
@@ -12,7 +11,6 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -36,29 +34,22 @@ public class EngineHotloaderRetirementTest {
         EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
         when(background.drainBackgroundTasks(anyString())).thenReturn(
                 new EngineBackgroundTasks.BackgroundTaskDrain(null, true));
-        EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class), background);
-        Object lifecycleLock = lifecycle.lock();
-        setField(engine, "lifecycle", lifecycle);
-        setField(engine, "backgroundTasks", background);
-        EngineRuntimeBuilder runtimeBuilder = mock(EngineRuntimeBuilder.class);
-        setField(engine, "runtimeBuilder", runtimeBuilder);
-        EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
+        IrisWorld world = mock(IrisWorld.class);
+        when(world.name()).thenReturn("studio");
+        EngineTarget target = mock(EngineTarget.class);
+        when(target.getWorld()).thenReturn(world);
+        EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(target);
         runtimes.replaceActive(mock(EngineRuntime.class));
-        setField(engine, "runtimes", runtimes);
-        setField(engine, "nativeStructures", new EngineNativeStructures(false));
-        setField(engine, "engineDataStore", mock(EngineDataStore.class));
+        EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class), background, runtimes);
+        Object lifecycleLock = lifecycle.lock();
+        EngineRuntimeBuilder runtimeBuilder = mock(EngineRuntimeBuilder.class);
         lifecycle.resume();
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         GenerationHistory history = mock(GenerationHistory.class);
         when(router.history()).thenReturn(history);
-        when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
-        when(engine.isStudio()).thenReturn(true);
-        IrisWorld world = mock(IrisWorld.class);
-        when(world.name()).thenReturn("studio");
-        when(engine.getWorld()).thenReturn(world);
-        when(engine.getDimension()).thenReturn(mock(IrisDimension.class));
-        when(engine.getEngineData()).thenReturn(mock(IrisEngineData.class, RETURNS_DEEP_STUBS));
-        when(engine.getPlatformHooks()).thenReturn(mock(EnginePlatformHooks.class));
+        EngineHotloader hotloader = new EngineHotloader(lifecycle, runtimes, new EngineNativeStructures(false),
+                runtimeBuilder, new EngineHost(engine, engine.getEnvironment(), mock(EnginePlatformHooks.class), true),
+                mock(EngineDataStore.class), new GenerationHistoryAttachment());
         GenerationHistoryRuntimeRouter.StudioCutover cutover = mock(
                 GenerationHistoryRuntimeRouter.StudioCutover.class);
         when(router.beginStudioCutover(anyLong())).thenReturn(cutover);
@@ -84,7 +75,7 @@ public class EngineHotloaderRetirementTest {
             updates.when(() -> StudioGenerationUpdate.prepare(engine, history)).thenReturn(update);
             configuration.when(IrisSettings::get).thenReturn(settings);
 
-            new EngineHotloader(engine).hotloadSilently();
+            hotloader.hotloadStudio(router);
         }
 
         assertTrue(drained.get());

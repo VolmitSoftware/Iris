@@ -60,6 +60,19 @@ final class EngineRuntimeRegistry {
         return publishedTarget;
     }
 
+    String worldName() {
+        return publishedTarget.getWorld().name();
+    }
+
+    EngineRuntime requireActive(String operation) {
+        EngineRuntime current = active;
+        if (current == null) {
+            throw new IllegalStateException("Cannot " + operation + " without an active Iris runtime for "
+                    + worldName() + ".");
+        }
+        return current;
+    }
+
     void publishTarget(EngineTarget target) {
         publishedTarget = target;
     }

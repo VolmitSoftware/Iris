@@ -2,6 +2,8 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformSource;
+import art.arcane.iris.world.IrisWorld;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -40,11 +42,12 @@ public class EngineDiagnosticsFailureTest {
 
     @Test
     public void aFailedCompatSummaryIsReportedWithItsCauseAndDoesNotThrow() {
-        IrisEngine engine = mock(IrisEngine.class);
+        EngineTarget target = mock(EngineTarget.class);
         IllegalStateException failure = new IllegalStateException("engine data unavailable");
-        when(engine.getData()).thenThrow(failure);
+        when(target.getData()).thenThrow(failure);
 
-        new EngineDiagnostics(engine).logPackCompatSummary();
+        new EngineDiagnostics(PlatformSource.of(capturingPlatform), IrisEngine.InitializationMode.RUNTIME,
+                mock(IrisWorld.class)).logPackCompatSummary(target);
 
         ArgumentCaptor<Throwable> reported = ArgumentCaptor.forClass(Throwable.class);
         verify(capturingPlatform).reportError(anyString(), reported.capture());

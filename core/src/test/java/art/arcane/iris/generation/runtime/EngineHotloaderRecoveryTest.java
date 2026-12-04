@@ -13,7 +13,6 @@ import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.util.Optional;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
@@ -22,11 +21,9 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -89,8 +86,11 @@ public class EngineHotloaderRecoveryTest {
         private final EngineRuntime previousRuntime = mock(EngineRuntime.class);
         private final GenerationSessionManager sessions = new GenerationSessionManager(true);
         private final EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
-        private final EngineLifecycle lifecycle = new EngineLifecycle(sessions, background);
-        private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
+        private final IrisWorld world = mock(IrisWorld.class);
+        private final EngineTarget target = mock(EngineTarget.class);
+        private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(target);
+        private final EngineLifecycle lifecycle = new EngineLifecycle(sessions, background, runtimes);
+        private final EngineHotloader hotloader;
         private final GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         private final GenerationHistory history = mock(GenerationHistory.class);
         private final GenerationManifest previousManifest = mock(GenerationManifest.class);
@@ -100,28 +100,24 @@ public class EngineHotloaderRecoveryTest {
         private final IOException failure = new IOException("Unable to capture terrain boundary");
 
         private RecoveryFixture(long currentActivationId) throws Exception {
-            setField(engine, "lifecycle", lifecycle);
-            setField(engine, "runtimes", runtimes);
-            setField(engine, "nativeStructures", new EngineNativeStructures(false));
-            setField(engine, "engineDataStore", mock(EngineDataStore.class));
-            setField(engine, "backgroundTasks", background);
-            setField(engine, "runtimeBuilder", new EngineRuntimeBuilder(engine));
+            when(world.name()).thenReturn("studio-recovery");
+            when(target.getWorld()).thenReturn(world);
+            EngineHost host = new EngineHost(engine, engine.getEnvironment(), mock(EnginePlatformHooks.class), true);
+            EngineRuntimeBuilder runtimeBuilder = new EngineRuntimeBuilder(engine, host, lifecycle, runtimes,
+                    new EngineThreadState(), mock(RuntimeTeardown.class));
+            hotloader = new EngineHotloader(lifecycle, runtimes, new EngineNativeStructures(false), runtimeBuilder, host,
+                    mock(EngineDataStore.class), new GenerationHistoryAttachment());
             runtimes.replaceActive(previousRuntime);
             lifecycle.resume();
             clearInvocations(background);
-            when(engine.isStudio()).thenReturn(true);
             when(engine.isClosing()).thenAnswer(invocation -> lifecycle.isClosing());
             when(engine.getGenerationSessions()).thenReturn(sessions);
             when(engine.acquireGenerationLease(anyString())).thenAnswer(invocation ->
                     sessions.acquireForEngine(engine, invocation.getArgument(0, String.class)));
-            when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
             when(router.history()).thenReturn(history);
             when(router.beginStudioCutover(anyLong())).thenReturn(cutover);
             when(background.drainBackgroundTasks(anyString())).thenReturn(
                     new EngineBackgroundTasks.BackgroundTaskDrain(null, true));
-            IrisWorld world = mock(IrisWorld.class);
-            when(world.name()).thenReturn("studio-recovery");
-            when(engine.getWorld()).thenReturn(world);
             GenerationActivation previousActivation = mock(GenerationActivation.class);
             when(previousActivation.activationId()).thenReturn(1L);
             when(previousManifest.activeActivation()).thenReturn(previousActivation);
@@ -130,11 +126,6 @@ public class EngineHotloaderRecoveryTest {
             when(currentActivation.activationId()).thenReturn(currentActivationId);
             when(stagedManifest.activeActivation()).thenReturn(currentActivation);
             when(history.manifest()).thenReturn(previousManifest, stagedManifest);
-            doAnswer(invocation -> {
-                lifecycle.suspendAdmission();
-                sessions.sealAndAwait(invocation.getArgument(0, String.class), 1000L);
-                return null;
-            }).when(engine).sealForTransition(anyString(), anyBoolean());
             doThrow(failure).when(cutover).promotePending();
         }
 
@@ -147,7 +138,7 @@ public class EngineHotloaderRecoveryTest {
                 configuration.when(IrisSettings::get).thenReturn(settings);
 
                 IllegalStateException thrown = assertThrows(IllegalStateException.class,
-                        () -> new EngineHotloader(engine).hotloadSilently());
+                        () -> hotloader.hotloadStudio(router));
                 assertSame(failure, thrown.getCause());
             }
             verify(cutover).close();

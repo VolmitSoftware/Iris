@@ -19,8 +19,9 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.spi.PlatformSource;
+import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.lifecycle.VanishedWorldStorage;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.io.IO;
 import com.google.gson.Gson;
@@ -35,15 +36,20 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * On-disk persistence for a single engine: its {@link IrisEngineData} and the one prefetch save per runtime.
+ * The engine data lives beside the world as {@code iris/engine-data/<dimension key>.json}.
  * Loads are double-checked against the cached data and serialized on a dedicated lock, and every write goes
  * through an atomic temp-file move so a crash mid-save can never truncate the live engine data.
  */
 final class EngineDataStore {
     private static final String ENGINE_DATA_DIRECTORY = "iris/engine-data";
-    private final IrisEngine engine;
+    private final PlatformSource platform;
+    private final IrisWorld world;
+    private final Supplier<String> dimensionKey;
+    private final Runnable prefetchSave;
     private final Object engineDataLock = new Object();
     /**
      * Set once this store has written {@code iris/engine-data} into the world folder. From then on that
@@ -53,8 +59,11 @@ final class EngineDataStore {
     private volatile IrisEngineData engineData;
     private final AtomicBoolean prefetchSaveStarted = new AtomicBoolean(false);
 
-    EngineDataStore(IrisEngine engine) {
-        this.engine = engine;
+    EngineDataStore(PlatformSource platform, IrisWorld world, Supplier<String> dimensionKey, Runnable prefetchSave) {
+        this.platform = platform;
+        this.world = world;
+        this.dimensionKey = dimensionKey;
+        this.prefetchSave = prefetchSave;
     }
 
     IrisEngineData getEngineData() {
@@ -83,10 +92,10 @@ final class EngineDataStore {
 
             if (loaded == null) {
                 loaded = new IrisEngineData();
-                IrisPlatform platform = engine.getEnvironment().platform().get();
-                loaded.getStatistics().setVersion(platform.irisVersionNumber());
-                loaded.getStatistics().setMCVersion(platform.minecraftVersionNumber());
-                loaded.getStatistics().setUpgradedVersion(platform.irisVersionNumber());
+                IrisPlatform running = platform.get();
+                loaded.getStatistics().setVersion(running.irisVersionNumber());
+                loaded.getStatistics().setMCVersion(running.minecraftVersionNumber());
+                loaded.getStatistics().setUpgradedVersion(running.irisVersionNumber());
                 if (loaded.getStatistics().getVersion() == -1 || loaded.getStatistics().getMCVersion() == -1) {
                     IrisLogging.error("Failed to setup Engine Data!");
                 }
@@ -116,7 +125,7 @@ final class EngineDataStore {
      * Once this store has written that directory, its absence is the delete.
      */
     private boolean storageVanished() {
-        File worldFolder = engine.getWorld().worldFolder();
+        File worldFolder = world.worldFolder();
         if (!engineDataEstablished) {
             return VanishedWorldStorage.vanished(worldFolder);
         }
@@ -125,8 +134,8 @@ final class EngineDataStore {
 
     private File engineDataFile() {
         return new File(
-                engine.getWorld().worldFolder(),
-                ENGINE_DATA_DIRECTORY + "/" + engine.getDimension().getLoadKey() + ".json");
+                world.worldFolder(),
+                ENGINE_DATA_DIRECTORY + "/" + dimensionKey.get() + ".json");
     }
 
     void saveEngineData() {
@@ -136,7 +145,7 @@ final class EngineDataStore {
             }
             File f = engineDataFile();
             try {
-                writeEngineDataAtomically(f, engine.getEngineData());
+                writeEngineDataAtomically(f, getEngineData());
                 engineDataEstablished = true;
                 IrisLogging.debug("Saved Engine Data");
             } catch (IOException e) {
@@ -152,24 +161,17 @@ final class EngineDataStore {
             return;
         }
         try {
-            engine.getData().savePrefetch(engine);
+            prefetchSave.run();
         } catch (Throwable e) {
             prefetchSaveStarted.set(false);
             throw EngineShutdownSequence.propagate(e);
         }
     }
 
-    void allowPrefetchResave() {
+    /** A hotload brings new pack data, so its prefetch is saved again and the hotload is counted. */
+    void recordHotload() {
         prefetchSaveStarted.set(false);
-    }
-
-    void releaseEngineData() {
-        IrisData data = engine.getData();
-        data.unregisterEngine(engine);
-        if (data.getEngines().isEmpty()) {
-            data.close();
-            data.clearLists();
-        }
+        getEngineData().getStatistics().hotloaded();
     }
 
     static void writeEngineDataAtomically(File file, IrisEngineData data) throws IOException {

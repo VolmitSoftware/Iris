@@ -20,7 +20,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
-import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDrain;
 import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -77,7 +76,6 @@ import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 public class IrisEngine implements Engine {
-    static final long SESSION_DRAIN_TIMEOUT_MILLIS = 15000L;
     private static final long MAINTENANCE_REFUSAL_WARNING_MILLIS = 5000L;
     private static final long OBJECT_CLEANUP_INTERVAL_MILLIS = 10000L;
     private static final int PREFETCH_SAVE_CHUNK_COUNT = 661;
@@ -98,14 +96,17 @@ public class IrisEngine implements Engine {
     final EngineBackgroundTasks backgroundTasks = new EngineBackgroundTasks();
     final GenerationHistoryAttachment generationHistory = new GenerationHistoryAttachment();
     private final EngineGenerationStats stats = new EngineGenerationStats();
-    final EngineDataStore engineDataStore = new EngineDataStore(this);
-    final EngineRuntimeBuilder runtimeBuilder = new EngineRuntimeBuilder(this);
-    final EngineShutdownSequence shutdownSequence = new EngineShutdownSequence(this);
-    final EngineHotloader hotloader = new EngineHotloader(this);
-    private final EngineDiagnostics diagnostics = new EngineDiagnostics(this);
     final EngineRuntimeRegistry runtimes;
     final EngineLifecycle lifecycle;
     final EngineNativeStructures nativeStructures;
+    private final EngineHost host;
+    final EngineDataStore engineDataStore;
+    final RuntimeTeardown teardown;
+    final EngineShutdownSequence shutdownSequence;
+    final EngineRuntimeBuilder runtimeBuilder;
+    final EngineHotloader hotloader;
+    private final EngineDiagnostics diagnostics;
+    private volatile Path studioSource;
     private volatile SubterrainGate subterrainGate;
     private volatile int parallelism;
     private volatile boolean failing;
@@ -151,7 +152,7 @@ public class IrisEngine implements Engine {
                 transitionPlan);
     }
 
-    // The engine hands itself to its collaborators while it is built; they only keep the reference.
+    // The engine hands itself to its host binding and runtime builder while it is built; they only keep the reference.
     @SuppressWarnings("this-escape")
     public IrisEngine(
             EngineTarget target,
@@ -172,8 +173,19 @@ public class IrisEngine implements Engine {
         GenerationKernelRegistry.Version initialKernelVersion = Objects.requireNonNull(kernelVersion, "generation kernel version");
         this.platformHooks = this.environment.services().platformHooks();
         this.generationSessions = new GenerationSessionManager(studio);
-        this.lifecycle = new EngineLifecycle(generationSessions, backgroundTasks);
+        this.lifecycle = new EngineLifecycle(generationSessions, backgroundTasks, runtimes);
         this.nativeStructures = new EngineNativeStructures(!studio);
+        this.host = new EngineHost(this, this.environment, platformHooks, studio);
+        this.engineDataStore = new EngineDataStore(this.environment.platform(), requiredTarget.getWorld(),
+                () -> getDimension().getLoadKey(), () -> getData().savePrefetch(this));
+        this.teardown = new RuntimeTeardown(lifecycle, runtimes, threadState, host,
+                runtime -> new GenerationRuntimeBinding(this, runtime));
+        this.shutdownSequence = new EngineShutdownSequence(lifecycle, teardown, generationHistory, nativeStructures,
+                engineDataStore, host, requiredTarget.getWorld());
+        this.runtimeBuilder = new EngineRuntimeBuilder(this, host, lifecycle, runtimes, threadState, teardown);
+        this.hotloader = new EngineHotloader(lifecycle, runtimes, nativeStructures, runtimeBuilder, host,
+                engineDataStore, generationHistory);
+        this.diagnostics = new EngineDiagnostics(this.environment.platform(), requiredMode, requiredTarget.getWorld());
         getEngineData();
         verifySeed(requiredTarget);
         this.seedManager = EngineRuntimeBuilder.selectRuntimeKernel(initialKernelVersion)
@@ -210,7 +222,7 @@ public class IrisEngine implements Engine {
         phaseStartedAt = System.nanoTime();
         runtimeBuilder.publishRuntime(runtimeBuilder.buildInitialRuntime(initialRuntime, cacheIdentity), null);
         IrisLogging.debug("[IrisEngine timing] setupEngine total=" + (M.ms() - startedAtMillis) + "ms");
-        diagnostics.logPackCompatSummary();
+        diagnostics.logPackCompatSummary(getTarget());
         diagnostics.logStudioInitializationPhase("build_runtime", phaseStartedAt, false);
         prepareGenerationCaches(mode, System.nanoTime());
         EngineTickRegistry.registerTicking(this);
@@ -347,24 +359,13 @@ public class IrisEngine implements Engine {
         }
     }
 
-    void sealForTransition(String reason, boolean teardown) {
-        lifecycle.suspendAdmission();
-        try {
-            generationSessions.sealAndAwait(reason, SESSION_DRAIN_TIMEOUT_MILLIS, teardown);
-            BackgroundTaskDrain backgroundDrain = backgroundTasks.drainBackgroundTasks(reason);
-            backgroundDrain.requireComplete(reason);
-        } catch (GenerationSessionException e) {
-            throw new IllegalStateException("Failed to drain Iris generation for " + reason + ".", e);
-        }
-    }
-
     public CompletableFuture<Void> startNativeStructureBootstrap(
             Runnable claim,
             Supplier<CompletableFuture<Void>> starter,
             Runnable activation
     ) {
         synchronized (lifecycle.lock()) {
-            requireRunning("prepare native structure placements");
+            lifecycle.requireRunning("prepare native structure placements");
             CompletableFuture<Void> completion = nativeStructures.startBootstrap(claim, starter);
             activation.run();
             return completion;
@@ -691,7 +692,8 @@ public class IrisEngine implements Engine {
 
     @Override
     public void hotload() {
-        hotloader.hotload();
+        hotloadSilently();
+        platformHooks.fireHotloadEvent(this);
     }
 
     public void configureStudioGenerationSource(Path source) {
@@ -700,32 +702,43 @@ public class IrisEngine implements Engine {
         }
         Path required = Objects.requireNonNull(source, "Studio generation source").toAbsolutePath().normalize();
         synchronized (lifecycle.lock()) {
-            requireRunning("configure the Studio authoring pack");
-            hotloader.configureStudioSource(required);
+            lifecycle.requireRunning("configure the Studio authoring pack");
+            if (studioSource != null && !studioSource.equals(required)) {
+                throw new IllegalStateException("The Studio authoring pack is already configured.");
+            }
+            studioSource = required;
         }
     }
 
     public Path getStudioGenerationSource() {
-        return Objects.requireNonNull(hotloader.studioSource(), "Studio authoring pack is not configured");
+        return Objects.requireNonNull(studioSource, "Studio authoring pack is not configured");
     }
 
     @Override
     public Path getPackSource() {
-        Path source = hotloader.studioSource();
+        Path source = studioSource;
         return source == null ? getData().getDataFolder().toPath() : source;
     }
 
     public void hotloadComplex() {
+        if (usesStudioGenerationHistory()) {
+            hotloadSilently();
+            return;
+        }
         hotloader.hotloadComplex();
     }
 
     public void hotloadSilently() {
+        GenerationHistoryRuntimeRouter router = generationHistory.router();
+        if (studio && router != null) {
+            hotloader.hotloadStudio(router);
+            return;
+        }
         hotloader.hotloadSilently();
     }
 
-    void prepareRuntimeHotload() {
-        nativeStructures.forgetVolumes();
-        platformHooks.prepareRuntimeHotload(this);
+    private boolean usesStudioGenerationHistory() {
+        return studio && generationHistory.router() != null;
     }
 
     @Override
@@ -829,7 +842,7 @@ public class IrisEngine implements Engine {
             throw new IllegalArgumentException("Generation-history runtime router belongs to a different Iris engine.");
         }
         synchronized (lifecycle.lock()) {
-            requireRunning("attach a generation-history runtime router");
+            lifecycle.requireRunning("attach a generation-history runtime router");
             generationHistory.attach(required, shutdownSequence::retainGenerationHistory);
         }
     }
@@ -839,7 +852,7 @@ public class IrisEngine implements Engine {
     }
 
     public GenerationRuntimeBinding getActiveGenerationRuntimeBinding() {
-        EngineRuntime current = runtimeBuilder.requireRuntime("capture the active generation runtime");
+        EngineRuntime current = runtimes.requireActive("capture the active generation runtime");
         return new GenerationRuntimeBinding(this, current.generation());
     }
 
@@ -923,8 +936,8 @@ public class IrisEngine implements Engine {
                 return new GenerationRuntimeBinding(this, detached);
             } catch (Throwable e) {
                 Throwable cleanupFailure = detached == null
-                        ? shutdownSequence.closeDetachedTarget(requiredTarget, null)
-                        : shutdownSequence.closeDetachedGenerationRuntime(detached, null);
+                        ? teardown.closeDetachedTarget(requiredTarget, null)
+                        : teardown.closeDetachedGenerationRuntime(detached, null);
                 if (cleanupFailure != null) {
                     e.addSuppressed(cleanupFailure);
                 }
@@ -969,7 +982,7 @@ public class IrisEngine implements Engine {
     public void closeDetachedGenerationRuntime(GenerationRuntimeBinding binding) {
         GenerationRuntimeBinding required = Objects.requireNonNull(binding, "detached generation runtime binding");
         GenerationRuntime retired;
-        EngineShutdownSequence.DetachedRuntimeClose retirement;
+        RuntimeTeardown.DetachedRuntimeClose retirement;
         synchronized (lifecycle.lock()) {
             if (required.engine != this) {
                 throw new IllegalArgumentException("Generation runtime binding belongs to a different Iris engine.");
@@ -981,16 +994,16 @@ public class IrisEngine implements Engine {
                 return;
             }
             retired = required.runtime;
-            retirement = shutdownSequence.claimDetachedRuntimeClose(retired, true);
+            retirement = teardown.claimDetachedRuntimeClose(retired, true);
         }
         Throwable failure = null;
         try {
             failure = retireGenerationRuntimeCaches(retired.cacheId(), null);
-            failure = shutdownSequence.closeDetachedGenerationRuntime(retired, failure);
+            failure = teardown.closeDetachedGenerationRuntime(retired, failure);
         } catch (Throwable closeFailure) {
             failure = CleanupFailures.append(failure, closeFailure);
         } finally {
-            shutdownSequence.finishDetachedRuntimeClose(retired, retirement, failure);
+            teardown.finishDetachedRuntimeClose(retired, retirement, failure);
         }
         if (failure != null) {
             throw new IllegalStateException("Failed to close a detached Iris generation runtime.", failure);
@@ -1472,19 +1485,12 @@ public class IrisEngine implements Engine {
         return current;
     }
 
-    void requireRunning(String operation) {
-        if (!lifecycle.isRunning() || runtimes.active() == null) {
-            throw new GenerationClosedException("Cannot " + operation + " while Iris engine " + getWorld().name()
-                    + " is " + lifecycle.describe() + ".");
-        }
-    }
-
     private void requireGenerationRuntimeMutation(String operation) {
         if (studio && !lifecycle.isClosed() && lifecycle.isHotloading() && hotloader.isStudioCutoverActive()
                 && generationHistory.router() != null) {
             return;
         }
-        requireRunning(operation);
+        lifecycle.requireRunning(operation);
     }
 
     @Override

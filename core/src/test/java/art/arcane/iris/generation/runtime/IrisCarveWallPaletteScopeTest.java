@@ -197,7 +197,8 @@ public class IrisCarveWallPaletteScopeTest {
             active = runtime(MockPackData.create(), mock(IrisComplex.class), engineMantle);
             detached = runtime(MockPackData.create(), mock(IrisComplex.class), engineMantle);
             field(engine, IrisEngine.class, "lifecycle",
-                    new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class)));
+                    new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class),
+                            new EngineRuntimeRegistry(null)));
             field(engine, IrisEngine.class, "threadState", new EngineThreadState());
             field(engine, IrisEngine.class, "generationHistory", new GenerationHistoryAttachment());
             EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);

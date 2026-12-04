@@ -26,6 +26,7 @@ lz4 = "1.8.1" # https://central.sonatype.com/artifact/org.lz4/lz4-java
 lru = "1.4.2" # https://central.sonatype.com/artifact/com.googlecode.concurrentlinkedhashmap/concurrentlinkedhashmap-lru
 zip = "1.18.2" # https://central.sonatype.com/artifact/org.zeroturnaround/zt-zip
 gson = "2.14.0" # https://central.sonatype.com/artifact/com.google.code.gson/gson
+minecraft-gson-floor = "2.10.1" # Gson shipped by Minecraft 1.21.1, the oldest mod target
 guava = "33.6.0-jre" # https://central.sonatype.com/artifact/com.google.guava/guava
 asm = "9.10.1" # https://central.sonatype.com/artifact/org.ow2.asm/asm
 caffeine = "3.2.4" # https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine
@@ -90,6 +91,7 @@ fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
 lru = { module = "com.googlecode.concurrentlinkedhashmap:concurrentlinkedhashmap-lru", version.ref = "lru" }
 zip = { module = "org.zeroturnaround:zt-zip", version.ref = "zip" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+minecraft-gson-floor = { module = "com.google.code.gson:gson", version.ref = "minecraft-gson-floor" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }

@@ -192,11 +192,18 @@ dependencies {
     testRuntimeOnly(variantOf(libs.lwjgl.opengl) { classifier('natives-linux') })
 }
 
+Configuration minecraftGsonFloor = configurations.create('minecraftGsonFloor') {
+    transitive = false
+}
+dependencies.add('minecraftGsonFloor', libs.minecraft.gson.floor)
+
 tasks.named('test').configure {
     timeout = java.time.Duration.ofMinutes(60)
     maxHeapSize = '2g'
     jvmArgs('-XX:+ExitOnOutOfMemoryError')
     systemProperty('iris.generation.counters', 'true')
+    inputs.files(minecraftGsonFloor).withPropertyName('minecraftGsonFloor')
+    jvmArgumentProviders.add({ ["-Diris.minecraftGsonFloorJar=${minecraftGsonFloor.singleFile.absolutePath}".toString()] } as CommandLineArgumentProvider)
     String exportProbePack = providers.gradleProperty('iris.exportProbePack').orNull
     if (exportProbePack != null) {
         systemProperty('iris.exportProbePack', exportProbePack)

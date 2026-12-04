@@ -10,8 +10,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Minimal, dependency-free class-file reader. Only the structural facts the purity gate needs:
- * the annotation descriptors on the class, the supertype chain names, and the declared fields.
+ * Minimal, dependency-free class-file reader. Only the structural facts the purity gates need:
+ * the annotation descriptors on the class, the supertype chain names, the declared fields, and the
+ * classes and members the class links to.
  * <p>
  * Reading bytes instead of reflecting is deliberate: {@code Class#getDeclaredFields()} and
  * {@code Class#getInterfaces()} resolve the types they describe, so on a classloader that hides
@@ -54,22 +55,39 @@ public final class ClassFileFacts {
     public record DeclaredField(String name, String descriptor, String signature, boolean isStatic, boolean isTransient) {
     }
 
+    public enum MemberKind {
+        FIELD,
+        METHOD
+    }
+
+    /**
+     * A field or method this class links to, named the way the constant pool names it: {@code owner} is the type
+     * the compiler resolved the member on, and {@code descriptor} is the raw JVM descriptor.
+     */
+    public record MemberReference(String owner, String name, String descriptor, MemberKind kind) {
+    }
+
     private final String internalName;
     private final String superName;
     private final List<String> interfaceNames;
     private final List<DeclaredField> fields;
     private final Set<String> classAnnotationDescriptors;
+    private final Set<String> referencedClassNames;
+    private final List<MemberReference> memberReferences;
 
     private ClassFileFacts(String internalName,
                            String superName,
                            List<String> interfaceNames,
                            List<DeclaredField> fields,
-                           Set<String> classAnnotationDescriptors) {
+                           Set<String> classAnnotationDescriptors,
+                           ConstantPool constantPool) {
         this.internalName = internalName;
         this.superName = superName;
         this.interfaceNames = Collections.unmodifiableList(interfaceNames);
         this.fields = Collections.unmodifiableList(fields);
         this.classAnnotationDescriptors = Collections.unmodifiableSet(classAnnotationDescriptors);
+        this.referencedClassNames = Collections.unmodifiableSet(constantPool.classNames());
+        this.memberReferences = Collections.unmodifiableList(constantPool.memberReferences());
     }
 
     public String internalName() {
@@ -96,6 +114,18 @@ public final class ClassFileFacts {
         return classAnnotationDescriptors.contains(descriptor);
     }
 
+    /**
+     * Every class constant, including this class itself; array classes keep their descriptor form, such as
+     * {@code [Ljava/lang/String;}.
+     */
+    public Set<String> referencedClassNames() {
+        return referencedClassNames;
+    }
+
+    public List<MemberReference> memberReferences() {
+        return memberReferences;
+    }
+
     public static ClassFileFacts read(byte[] bytes) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes));
         int magic = in.readInt();
@@ -105,41 +135,19 @@ public final class ClassFileFacts {
         in.readUnsignedShort();
         in.readUnsignedShort();
 
-        int constantPoolCount = in.readUnsignedShort();
-        String[] utf8 = new String[constantPoolCount];
-        int[] classNameIndex = new int[constantPoolCount];
-        for (int i = 1; i < constantPoolCount; i++) {
-            int tag = in.readUnsignedByte();
-            switch (tag) {
-                case CONSTANT_UTF8 -> utf8[i] = in.readUTF();
-                case CONSTANT_INTEGER, CONSTANT_FLOAT, CONSTANT_FIELDREF, CONSTANT_METHODREF,
-                     CONSTANT_INTERFACE_METHODREF, CONSTANT_NAME_AND_TYPE, CONSTANT_DYNAMIC,
-                     CONSTANT_INVOKE_DYNAMIC -> in.readInt();
-                case CONSTANT_LONG, CONSTANT_DOUBLE -> {
-                    in.readLong();
-                    i++;
-                }
-                case CONSTANT_CLASS -> classNameIndex[i] = in.readUnsignedShort();
-                case CONSTANT_STRING, CONSTANT_METHOD_TYPE, CONSTANT_MODULE, CONSTANT_PACKAGE ->
-                        in.readUnsignedShort();
-                case CONSTANT_METHOD_HANDLE -> {
-                    in.readUnsignedByte();
-                    in.readUnsignedShort();
-                }
-                default -> throw new IOException("Unknown constant pool tag " + tag + " at " + i);
-            }
-        }
+        ConstantPool constantPool = ConstantPool.read(in);
+        String[] utf8 = constantPool.utf8;
 
         in.readUnsignedShort();
         int thisClass = in.readUnsignedShort();
         int superClass = in.readUnsignedShort();
-        String internalName = utf8[classNameIndex[thisClass]];
-        String superName = superClass == 0 ? null : utf8[classNameIndex[superClass]];
+        String internalName = constantPool.className(thisClass);
+        String superName = superClass == 0 ? null : constantPool.className(superClass);
 
         int interfaceCount = in.readUnsignedShort();
         List<String> interfaceNames = new ArrayList<>(interfaceCount);
         for (int i = 0; i < interfaceCount; i++) {
-            interfaceNames.add(utf8[classNameIndex[in.readUnsignedShort()]]);
+            interfaceNames.add(constantPool.className(in.readUnsignedShort()));
         }
 
         int fieldCount = in.readUnsignedShort();
@@ -164,7 +172,7 @@ public final class ClassFileFacts {
         Set<String> classAnnotations = new LinkedHashSet<>();
         readAttributes(in, utf8, classAnnotations);
 
-        return new ClassFileFacts(internalName, superName, interfaceNames, fields, classAnnotations);
+        return new ClassFileFacts(internalName, superName, interfaceNames, fields, classAnnotations, constantPool);
     }
 
     /**
@@ -233,6 +241,105 @@ public final class ClassFileFacts {
                 }
             }
             default -> throw new IOException("Unknown element value tag " + (char) tag);
+        }
+    }
+
+    /**
+     * The constant pool entries the facts above are resolved from. Entries this reader has no use for are skipped
+     * by their fixed sizes.
+     */
+    private static final class ConstantPool {
+        private static final int DOUBLE_WIDTH_SLOTS = 2;
+
+        private final String[] utf8;
+        private final int[] classNameIndex;
+        private final int[] memberTag;
+        private final int[] memberClassIndex;
+        private final int[] memberNameAndTypeIndex;
+        private final int[] nameIndex;
+        private final int[] descriptorIndex;
+
+        private ConstantPool(int count) {
+            utf8 = new String[count];
+            classNameIndex = new int[count];
+            memberTag = new int[count];
+            memberClassIndex = new int[count];
+            memberNameAndTypeIndex = new int[count];
+            nameIndex = new int[count];
+            descriptorIndex = new int[count];
+        }
+
+        static ConstantPool read(DataInputStream in) throws IOException {
+            int count = in.readUnsignedShort();
+            ConstantPool pool = new ConstantPool(count);
+            int index = 1;
+            while (index < count) {
+                index += pool.readEntry(in, index);
+            }
+            return pool;
+        }
+
+        /**
+         * Reads the entry at {@code index} and returns how many pool slots it occupies.
+         */
+        private int readEntry(DataInputStream in, int index) throws IOException {
+            int tag = in.readUnsignedByte();
+            switch (tag) {
+                case CONSTANT_UTF8 -> utf8[index] = in.readUTF();
+                case CONSTANT_CLASS -> classNameIndex[index] = in.readUnsignedShort();
+                case CONSTANT_FIELDREF, CONSTANT_METHODREF, CONSTANT_INTERFACE_METHODREF -> {
+                    memberTag[index] = tag;
+                    memberClassIndex[index] = in.readUnsignedShort();
+                    memberNameAndTypeIndex[index] = in.readUnsignedShort();
+                }
+                case CONSTANT_NAME_AND_TYPE -> {
+                    nameIndex[index] = in.readUnsignedShort();
+                    descriptorIndex[index] = in.readUnsignedShort();
+                }
+                case CONSTANT_INTEGER, CONSTANT_FLOAT, CONSTANT_DYNAMIC, CONSTANT_INVOKE_DYNAMIC -> in.readInt();
+                case CONSTANT_LONG, CONSTANT_DOUBLE -> {
+                    in.readLong();
+                    return DOUBLE_WIDTH_SLOTS;
+                }
+                case CONSTANT_STRING, CONSTANT_METHOD_TYPE, CONSTANT_MODULE, CONSTANT_PACKAGE -> in.readUnsignedShort();
+                case CONSTANT_METHOD_HANDLE -> {
+                    in.readUnsignedByte();
+                    in.readUnsignedShort();
+                }
+                default -> throw new IOException("Unknown constant pool tag " + tag + " at " + index);
+            }
+            return 1;
+        }
+
+        String className(int classIndex) {
+            return utf8[classNameIndex[classIndex]];
+        }
+
+        Set<String> classNames() {
+            Set<String> names = new LinkedHashSet<>();
+            for (int index = 1; index < classNameIndex.length; index++) {
+                if (classNameIndex[index] != 0) {
+                    names.add(className(index));
+                }
+            }
+            return names;
+        }
+
+        List<MemberReference> memberReferences() {
+            List<MemberReference> references = new ArrayList<>();
+            for (int index = 1; index < memberTag.length; index++) {
+                if (memberTag[index] != 0) {
+                    references.add(memberReference(index));
+                }
+            }
+            return references;
+        }
+
+        private MemberReference memberReference(int index) {
+            int nameAndType = memberNameAndTypeIndex[index];
+            MemberKind kind = memberTag[index] == CONSTANT_FIELDREF ? MemberKind.FIELD : MemberKind.METHOD;
+            return new MemberReference(className(memberClassIndex[index]), utf8[nameIndex[nameAndType]],
+                    utf8[descriptorIndex[nameAndType]], kind);
         }
     }
 }

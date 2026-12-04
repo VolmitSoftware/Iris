@@ -261,7 +261,7 @@ public final class ContentKeyValidator {
         }
         try {
             return IrisPlatforms.isBound() && IrisSettings.get().getGeneral().isStrictContentKeys();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return false;
         }
     }
@@ -513,7 +513,7 @@ public final class ContentKeyValidator {
                 }
             }
             propertyIssues.addAll(validateBlockStateProperties(registries, referenced.blockStates()));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("PackValidator content-key validation failed for pack '" + packFolder.getName() + "'", e);
         }
         return new ContentKeyIssues(List.copyOf(strict), List.copyOf(propertyIssues), List.copyOf(advisory));
@@ -541,12 +541,12 @@ public final class ContentKeyValidator {
                 JSONObject json;
                 try {
                     json = new JSONObject(Files.readString(path, StandardCharsets.UTF_8));
-                } catch (Throwable ignored) {
+                } catch (IOException | RuntimeException ignored) {
                     continue;
                 }
                 collectFromNode(json, blocks, inLoot ? items : null, inEntities ? entities : null, customBlocks, blockStates);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("PackValidator failed to walk pack for content-key extraction", e);
         }
 
@@ -584,7 +584,7 @@ public final class ContentKeyValidator {
                     addBlockRef(key, blocks, customBlocks, blockStates);
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("PackValidator failed to scan object palettes for content-key extraction", e);
         }
     }

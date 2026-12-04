@@ -524,7 +524,7 @@ final class CompatWalker {
                 Constructor<?> constructor = type.getDeclaredConstructor();
                 constructor.setAccessible(true);
                 return constructor.newInstance();
-            } catch (Throwable e) {
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                 return null;
             }
         }

@@ -201,7 +201,7 @@ public final class CompatPools {
 
         try {
             data.getCompatReport().record(finding);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
             // A report is best effort: never let reporting break a pool build.
         }
     }

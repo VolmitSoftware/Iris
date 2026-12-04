@@ -59,7 +59,7 @@ public final class ObjectResourceLoader extends ResourceLoader<IrisObject> {
             logLoad(j, t);
             tlt.addAndGet(p.getMilliseconds());
             return t;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             String message = e.getMessage();
             String reason = e.getClass().getSimpleName();
             if (message != null && !message.isBlank()) {

@@ -501,7 +501,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                     return t;
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
 
@@ -652,7 +652,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         }
         try {
             t.setCompat(t.evaluateCompat(getContentGate()));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             t.setCompat(CompatStatus.OK);
         }
@@ -736,7 +736,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             target.put(registrant, r);
 
             return r;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             IrisLogging.error("Failed to create loader! " + registrant.getCanonicalName());
         }
@@ -966,7 +966,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
 
                     queue.add(field.getType());
                 }
-            } catch (Throwable ignored) {
+            } catch (RuntimeException | LinkageError ignored) {
             }
         }
 
@@ -1033,7 +1033,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                     return adapter.fromJsonTree(value);
                 } catch (IrisEngineStreamType.UnknownStreamException unknownStream) {
                     throw unknownStream;
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     IrisLogging.error("Failed to read " + typeToken.getRawType().getCanonicalName() + " at " + path
                             + " (" + e.getMessage() + "), using defaults");
                     IrisLogging.reportError(e);
@@ -1058,7 +1058,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             return adapter.fromJsonTree(snippet);
         } catch (IrisEngineStreamType.UnknownStreamException unknownStream) {
             throw unknownStream;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.error("Couldn't read snippet " + reference + " in " + path + " (" + e.getMessage() + ")");
             return null;
         }
@@ -1068,7 +1068,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private static <T> @Nullable T defaultInstance(TypeToken<T> typeToken) {
         try {
             return (T) typeToken.getRawType().getConstructor().newInstance();
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
             return null;
         }
     }
@@ -1164,7 +1164,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         try (JsonReader snippetReader = new JsonReader(new FileReader(lookup.file()))) {
             snippetReader.setStrictness(Strictness.LENIENT);
             return JsonParser.parseReader(snippetReader);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.error("Couldn't read snippet " + lookup.key() + " in " + path + " (" + e.getMessage() + ")");
             return null;
         }
@@ -1194,7 +1194,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                     .map(s -> s.substring(0, s.length() - ".json".length()))
                     .map(s -> SnippetFolder.PREFIX + s)
                     .toList();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Failed to scan Iris snippets in " + snippetFolder + ".", e);
             return List.of();
         }

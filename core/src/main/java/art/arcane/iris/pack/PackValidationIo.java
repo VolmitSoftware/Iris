@@ -19,6 +19,7 @@
 package art.arcane.iris.pack;
 
 import art.arcane.volmlib.util.json.JSONObject;
+import java.io.UncheckedIOException;
 
 import java.io.File;
 import java.io.IOException;
@@ -85,7 +86,7 @@ public final class PackValidationIo {
             stream.filter(Files::isRegularFile)
                     .filter(p -> p.getFileName().toString().endsWith(".json"))
                     .forEach(p -> out.add(p.toFile()));
-        } catch (Throwable ignored) {
+        } catch (IOException | UncheckedIOException ignored) {
         }
         return out;
     }

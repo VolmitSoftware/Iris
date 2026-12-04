@@ -134,7 +134,7 @@ public final class ContentGate {
                 readyKnown = true;
             }
             return ready;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return false;
         }
     }
@@ -238,7 +238,7 @@ public final class ContentGate {
             NativeBlockState air;
             try {
                 air = registries.air();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 air = null;
             }
             if (air == null) {
@@ -300,7 +300,7 @@ public final class ContentGate {
                 customMisses.add(key);
             }
             return custom;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return null;
         }
@@ -375,7 +375,7 @@ public final class ContentGate {
                         merged.putIfAbsent(key, state);
                     }
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.warn("Could not read blockFallbacks from " + file.getName() + ": " + e.getMessage());
             }
         }
@@ -420,7 +420,7 @@ public final class ContentGate {
     private NativeBlockState lookup(String normalized) {
         try {
             return registries.blockOrNull(normalized, false);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return null;
         }
     }
@@ -457,7 +457,7 @@ public final class ContentGate {
                 case ENCHANTMENT -> registries.enchantmentKeys();
                 case POTION_EFFECT -> registries.potionEffectKeys();
             };
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return null;
         }
         if (keys == null || keys.isEmpty()) {

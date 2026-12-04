@@ -173,7 +173,7 @@ public final class DatapackIngestService {
         }
         try {
             new IrisCodeWorkspace(new IrisProject(data.getDataFolder())).updateWorkspace();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }

@@ -86,7 +86,7 @@ public class IrisColor {
                 String v = (hex.startsWith("#") ? hex : "#" + hex).trim();
                 try {
                     return Color.decode(v);
-                } catch (Throwable e) {
+                } catch (NumberFormatException e) {
                     IrisLogging.reportError(e);
 
                 }

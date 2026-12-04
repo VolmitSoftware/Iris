@@ -255,7 +255,7 @@ final class SchemaRegistryProperties {
                 prop.put("$ref", "#/definitions/" + key);
             }
             description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid " + fancyType + " (use ctrl+space for auto complete!)");
-        } catch (Throwable e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             IrisLogging.reportError("Could not execute apply method in " + functionClass.getName(), e);
         }
 

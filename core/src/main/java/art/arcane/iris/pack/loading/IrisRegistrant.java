@@ -65,7 +65,7 @@ public abstract class IrisRegistrant {
     public File openInVSCode() {
         try {
             Desktop.getDesktop().open(getLoadFile());
-        } catch (Throwable e) {
+        } catch (Exception | LinkageError e) {
             IrisLogging.reportError(e);
         }
 

@@ -59,7 +59,7 @@ final class PackDimensionValidator {
             JSONObject dimJson;
             try {
                 dimJson = new JSONObject(Files.readString(dimFile.toPath(), StandardCharsets.UTF_8));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 blockingErrors.add("Dimension '" + dimensionKey + "' has invalid JSON: " + e.getMessage());
                 continue;
             }
@@ -99,7 +99,7 @@ final class PackDimensionValidator {
                 JSONObject regionJson;
                 try {
                     regionJson = new JSONObject(Files.readString(regionFile.toPath(), StandardCharsets.UTF_8));
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     blockingErrors.add("Region '" + regionKey + "' has invalid JSON: " + e.getMessage());
                     continue;
                 }
@@ -276,7 +276,7 @@ final class PackDimensionValidator {
                 return;
             }
             new JSONObject(Files.readString(snippet.file().toPath(), StandardCharsets.UTF_8));
-        } catch (Throwable error) {
+        } catch (Exception error) {
             blockingErrors.add(context + " references invalid style snippet '" + reference + "': "
                     + error.getMessage());
         }
@@ -639,7 +639,7 @@ final class PackDimensionValidator {
         }
         try {
             return new JSONObject(Files.readString(snippet.file().toPath(), StandardCharsets.UTF_8));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return null;
         }
     }

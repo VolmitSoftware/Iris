@@ -200,7 +200,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
                 schemaBuildExecutor().execute(() -> {
                     try {
                         IO.writeAll(a, new SchemaBuilder(objectClass, manager).construct().toString(4));
-                    } catch (Throwable e) {
+                    } catch (Exception e) {
                         IrisLogging.reportError(e);
                     } finally {
                         schemaBuildQueue.remove(schemaPath);
@@ -456,7 +456,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             logLoad(j, t);
             tlt.addAndGet(p.getMilliseconds());
             return t;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             failLoad(j, rawText, e);
             if (e instanceof IrisEngineStreamType.UnknownStreamException unknownStream) {

@@ -77,7 +77,7 @@ final class SchemaEnums {
                     j.put("description", desc);
                     j.put("x-intellij-html-description", desc.replace("\n", "<br>"));
                     a.put(j);
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     IrisLogging.reportError(e);
                 }
             } else {

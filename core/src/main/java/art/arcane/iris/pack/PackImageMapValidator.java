@@ -75,7 +75,7 @@ final class PackImageMapValidator {
             Map<String, MapResource> resources = compileResources(data, blockingErrors);
             PlatformRegistries registries = liveRegistries(validateLiveRegistries);
             validateDimensions(packFolder, dimensionFiles, data, resources, registries, blockingErrors, warnings);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError("Image-map pack validation failed for '" + packFolder.getName() + "'.", error);
             blockingErrors.add("Image-map validation could not inspect pack '" + packFolder.getName()
                     + "': " + failureMessage(error) + ".");
@@ -83,7 +83,7 @@ final class PackImageMapValidator {
             if (data != null) {
                 try {
                     data.close();
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     IrisLogging.reportError("Failed to close detached image-map validation data for '"
                             + packFolder.getName() + "'.", error);
                     blockingErrors.add("Image-map validation could not release detached pack data: "
@@ -499,7 +499,7 @@ final class PackImageMapValidator {
                     if (block == null) {
                         blockingErrors.add(context + " references unknown surface block target '" + target + "'.");
                     }
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     IrisLogging.reportError("Could not validate image-map surface block target '" + target + "'.", error);
                     blockingErrors.add(context + " could not validate surface block target '" + target
                             + "': " + failureMessage(error) + ".");
@@ -878,7 +878,7 @@ final class PackImageMapValidator {
                 return null;
             }
             return registries;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError("Could not read live block registries for image-map validation.", error);
             return null;
         }

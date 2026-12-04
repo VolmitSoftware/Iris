@@ -20,6 +20,7 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -117,7 +118,7 @@ public final class PackDownloadExecution implements Runnable {
             work.run(cancellation);
         } catch (PackDownloader.PackDownloadCancelledException ignored) {
         } catch (Throwable failure) {
-            IrisLogging.reportError("Pack download worker failed.", failure);
+            TaskBoundary.report("Pack download worker failed.", failure);
         } finally {
             cancellation.complete();
             finish();
@@ -129,9 +130,7 @@ public final class PackDownloadExecution implements Runnable {
             return;
         }
         try {
-            lease.close();
-        } catch (Throwable failure) {
-            IrisLogging.reportError("Failed to release the pack download lifecycle lease.", failure);
+            TaskBoundary.run("Failed to release the pack download lifecycle lease.", lease::close);
         } finally {
             completion.complete(null);
         }

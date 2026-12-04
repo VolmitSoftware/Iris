@@ -57,7 +57,7 @@ public final class MatterObjectResourceLoader extends ResourceLoader<IrisMatterO
             logLoad(j, t);
             tlt.addAndGet(p.getMilliseconds());
             return t;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             warnReadFailureOnce(j, "Couldn't read " + resourceTypeName + " file: " + j.getPath() + ": " + e.getMessage(), e);
             return null;
         }

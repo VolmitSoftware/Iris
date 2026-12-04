@@ -71,7 +71,7 @@ public class IrisCompat {
                 for (IrisCompatabilityItemFilter i : rea.getItemFilters()) {
                     def.getItemFilters().add(i);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         }

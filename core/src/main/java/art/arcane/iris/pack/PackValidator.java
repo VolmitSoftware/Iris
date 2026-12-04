@@ -217,7 +217,7 @@ public final class PackValidator {
                     minecraftVersion, findings, blockingErrors);
             addDistinct(blockingErrors, excludedLandErrors(data, dimensions.regionKeys(), minecraftVersion));
             return findings;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Version-content gating failed for pack '" + packFolder.getName() + "'", e);
             blockingErrors.add("Version-content gating failed with " + e.getClass().getSimpleName()
                     + ": " + Objects.requireNonNullElse(e.getMessage(), "No failure detail."));
@@ -226,7 +226,7 @@ public final class PackValidator {
             if (data != null) {
                 try {
                     data.close();
-                } catch (Throwable closeFailure) {
+                } catch (Exception closeFailure) {
                     IrisLogging.reportError("Failed to close validation data for pack '" + packFolder.getName() + "'", closeFailure);
                 }
             }

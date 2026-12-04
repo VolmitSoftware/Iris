@@ -70,7 +70,7 @@ final class PackGeneratorDuplicateValidator {
             String fingerprint;
             try {
                 fingerprint = fingerprint(new JSONObject(Files.readString(generatorFile.toPath(), StandardCharsets.UTF_8)));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 continue;
             }
             byFingerprint.computeIfAbsent(fingerprint, ignored -> new ArrayList<>()).add(key);
@@ -100,7 +100,7 @@ final class PackGeneratorDuplicateValidator {
             JSONObject biome;
             try {
                 biome = new JSONObject(Files.readString(biomeFile.toPath(), StandardCharsets.UTF_8));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 continue;
             }
             JSONArray links = biome.optJSONArray("generators");
@@ -132,7 +132,7 @@ final class PackGeneratorDuplicateValidator {
         }
         try {
             return new JSONObject(Files.readString(snippet.file().toPath(), StandardCharsets.UTF_8));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return null;
         }
     }

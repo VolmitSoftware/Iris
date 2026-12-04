@@ -69,7 +69,7 @@ final class PackStyledRangeDefaultValidator {
                 JSONObject json;
                 try {
                     json = new JSONObject(Files.readString(resourceFile.toPath(), StandardCharsets.UTF_8));
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     continue;
                 }
 
@@ -124,7 +124,7 @@ final class PackStyledRangeDefaultValidator {
             try {
                 range = new JSONObject(Files.readString(snippet.file().toPath(), StandardCharsets.UTF_8));
                 via = " (via snippet '" + snippet.key() + "')";
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 return;
             }
         }

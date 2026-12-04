@@ -668,7 +668,7 @@ public class ServerConfigurator {
         }
         try {
             timingConsumer.accept(phase, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAtNanos));
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             IrisLogging.reportError("Datapack timing consumer failed during phase \"" + phase + "\".", exception);
         }
     }

@@ -270,7 +270,7 @@ final class SchemaPropertyBuilder {
                     d.add(SchemaBuilder.SYMBOL_LIMIT__N + " Default Value is " + value);
                 }
             }
-        } catch (Throwable e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             IrisLogging.reportError("Schema default value unavailable for "
                     + cl.getCanonicalName() + "." + k.getName(), e);
         }

@@ -60,7 +60,7 @@ final class PackSpawnValidator {
             JSONObject spawner;
             try {
                 spawner = new JSONObject(Files.readString(spawnerFile.toPath(), StandardCharsets.UTF_8));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 blockingErrors.add("Spawner '" + spawnerKey + "' has invalid JSON: " + e.getMessage());
                 continue;
             }
@@ -149,7 +149,7 @@ final class PackSpawnValidator {
             try {
                 new JSONObject(Files.readString(entityFile, StandardCharsets.UTF_8));
                 validEntityFiles.add(entityFile);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 invalidEntityFiles.put(entityFile, message);
                 blockingErrors.add("Spawner '" + spawnerKey + "' " + field + " entry at index " + index
@@ -171,7 +171,7 @@ final class PackSpawnValidator {
             JSONObject biome;
             try {
                 biome = new JSONObject(Files.readString(biomeFile.toPath(), StandardCharsets.UTF_8));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 blockingErrors.add("Biome '" + biomeKey + "' has invalid JSON: " + e.getMessage());
                 continue;
             }
@@ -276,7 +276,7 @@ final class PackSpawnValidator {
             SpawnCategoryResolution resolution;
             try {
                 resolution = categoryResolver == null ? null : categoryResolver.apply(typeKey);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError("PackValidator failed to resolve spawn category for '" + typeKey + "'", e);
                 blockingErrors.add("Biome '" + biomeKey + "' custom derivative '" + derivativeId
                         + "' spawn category lookup failed for '" + typeKey + "': " + e.getMessage());

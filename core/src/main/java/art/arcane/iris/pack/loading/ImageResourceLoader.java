@@ -106,7 +106,7 @@ public final class ImageResourceLoader extends ResourceLoader<IrisImage> {
                     reader.dispose();
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             warnReadFailureOnce(j, "Couldn't read " + resourceTypeName + " file: " + j.getPath() + ": " + e.getMessage(), e);
             return null;
         }

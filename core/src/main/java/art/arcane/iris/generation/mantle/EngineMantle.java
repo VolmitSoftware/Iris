@@ -29,6 +29,7 @@ import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveStorage;
 import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.volmlib.util.collection.KList;
@@ -267,6 +268,21 @@ public interface EngineMantle extends MatterGenerator {
     @BlockCoordinates
     default void updateBlock(int x, int y, int z) {
         getMantle().set(x, y, z, UpdateMatter.ON);
+    }
+
+    /** Queues a block update for an updatable block and marks the chunk of a custom block as holding one. */
+    @BlockCoordinates
+    default void recordBlockWrite(int x, int y, int z, NativeBlockState data) {
+        if (data == null) {
+            return;
+        }
+
+        if (BlockStates.isUpdatable(data)) {
+            updateBlock(x, y, z);
+        }
+        if (data.isCustom()) {
+            getMantle().flag(x >> 4, z >> 4, MantleFlag.CUSTOM_ACTIVE, true);
+        }
     }
 
     default int getLoadedRegionCount() {

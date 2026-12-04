@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.nms.INMS;
@@ -238,7 +239,7 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         Runnable forget = () -> cleanup.remove(key, self[0]);
         Runnable task = managedTask("bukkit_world_manager_chunk_cleanup", () -> {
             forget.run();
-            getEngine().cleanupMantleChunk(cX, cZ);
+            cleanupMantleChunk(cX, cZ);
         }, forget);
 
         try {
@@ -252,6 +253,16 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
             });
         } catch (RejectedExecutionException ex) {
             IrisLogging.debug("Skipped mantle cleanup schedule for " + cX + ", " + cZ + "; cleanup executor is stopped.");
+        }
+    }
+
+    private void cleanupMantleChunk(int chunkX, int chunkZ) {
+        Engine engine = getEngine();
+        if (engine.getPlatformHooks().shouldSkipMantleCleanup(engine)) {
+            return;
+        }
+        if (engine.getEnvironment().currentSettings().getPerformance().isTrimMantleInStudio() || !engine.isStudio()) {
+            engine.getMantle().cleanupChunksCoveredBy(chunkX, chunkZ, false, EngineMantle.ChunkCleanupCallback.NONE);
         }
     }
 

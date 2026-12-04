@@ -41,6 +41,15 @@ public final class GenerationSessionManager {
         return transitionGate;
     }
 
+    /** Continues the session of the calling thread's generation context for this engine, or acquires a new one. */
+    public GenerationSessionLease leaseFor(Engine engine, String operation) throws GenerationSessionException {
+        IrisContext context = IrisContext.get();
+        if (context != null && context.getEngine() == engine && context.getGenerationSessionId() != 0L) {
+            return continueSession(operation, context.getGenerationSessionId());
+        }
+        return acquireForEngine(engine, operation);
+    }
+
     public GenerationSessionLease acquireForEngine(Engine engine, String operation) throws GenerationSessionException {
         GenerationTransitionGate.Participation participation;
         try {

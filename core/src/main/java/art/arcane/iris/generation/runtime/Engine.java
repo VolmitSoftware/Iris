@@ -21,13 +21,11 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 
-import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
 
 
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.render.RenderType;
 import art.arcane.iris.studio.render.Renderer;
 import art.arcane.iris.pack.loading.IrisData;
@@ -36,32 +34,21 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.pack.value.IrisColor;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
-import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.generation.context.ChunkContext;
-import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.block.DataProvider;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
-import art.arcane.volmlib.util.function.Function2;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.math.M;
-import art.arcane.volmlib.util.math.RNG;
-import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.awt.Color;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 
 public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, Hotloadable, EngineLifecycleControl,
         EnginePersistence, EngineMetricsSource, EngineBiomeQueries, EngineObjectPlacements {
@@ -118,15 +105,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     @Override
     default GenerationSessionLease acquireGenerationLease(String operation) throws GenerationSessionException {
         GenerationSessionManager generationSessions = getGenerationSessions();
-        if (generationSessions == null) {
-            return GenerationSessionLease.noop();
-        }
-
-        IrisContext context = IrisContext.get();
-        if (context != null && context.getEngine() == this && context.getGenerationSessionId() != 0L) {
-            return generationSessions.continueSession(operation, context.getGenerationSessionId());
-        }
-        return generationSessions.acquireForEngine(this, operation);
+        return generationSessions == null ? GenerationSessionLease.noop() : generationSessions.leaseFor(this, operation);
     }
 
     EngineWorldManager getWorldManager();
@@ -151,23 +130,6 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
 
     @BlockCoordinates
     void generate(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, boolean multicore) throws WrongEngineBroException;
-
-    @Override
-    default void save() {
-        NativeStructureOwnershipStore.flush(this);
-        syncGenerationHistory();
-        getMantle().save();
-        getWorldManager().onSave();
-        saveEngineData();
-    }
-
-    @Override
-    default void saveNow() {
-        NativeStructureOwnershipStore.flush(this);
-        syncGenerationHistory();
-        getMantle().saveAllNow();
-        saveEngineData();
-    }
 
     SeedManager getSeedManager();
 
@@ -296,21 +258,6 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
                 : Math.max(terrainHeight, mantle.getFluidHeight(x, z));
     }
 
-    @BlockCoordinates
-    @Override
-    default void catchBlockUpdates(int x, int y, int z, NativeBlockState data) {
-        if (data == null) {
-            return;
-        }
-
-        if (BlockStates.isUpdatable(data)) {
-            getMantle().updateBlock(x, y, z);
-        }
-        if (data.isCustom()) {
-            getMantle().getMantle().flag(x >> 4, z >> 4, MantleFlag.CUSTOM_ACTIVE, true);
-        }
-    }
-
     EngineEffects getEffects();
 
     default MultiBurst burst() {
@@ -326,33 +273,6 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     IrisRegion getFocusRegion();
 
     CompletableFuture<Long> getHash32();
-
-    default <T> IrisPosition lookForStreamResult(T find, ProceduralStream<T> stream, Function2<T, T, Boolean> matcher, long timeout) {
-        AtomicInteger checked = new AtomicInteger();
-        AtomicLong time = new AtomicLong(M.ms());
-        AtomicReference<IrisPosition> r = new AtomicReference<>();
-        BurstExecutor b = burst().burst();
-
-        while (M.ms() - time.get() < timeout && r.get() == null) {
-            b.queue(() -> {
-                for (int i = 0; i < 1000; i++) {
-                    if (M.ms() - time.get() > timeout) {
-                        return;
-                    }
-
-                    int x = RNG.r.i(-29999970, 29999970);
-                    int z = RNG.r.i(-29999970, 29999970);
-                    checked.incrementAndGet();
-                    if (matcher.apply(stream.get(x, z), find)) {
-                        r.set(new IrisPosition(x, 120, z));
-                        time.set(0);
-                    }
-                }
-            });
-        }
-
-        return r.get();
-    }
 
     default int getHeight() {
         return getWorld().getHeight();
@@ -371,18 +291,4 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     }
 
     int getCacheID();
-
-    default void cleanupMantleChunk(int x, int z) {
-        if (getPlatformHooks().shouldSkipMantleCleanup(this)) {
-            return;
-        }
-        if (getEnvironment().currentSettings().getPerformance().isTrimMantleInStudio() || !isStudio()) {
-            getMantle().cleanupChunksCoveredBy(
-                    x,
-                    z,
-                    false,
-                    EngineMantle.ChunkCleanupCallback.NONE
-            );
-        }
-    }
 }

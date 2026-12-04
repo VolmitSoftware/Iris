@@ -970,6 +970,23 @@ public class IrisEngine implements Engine {
     }
 
     @Override
+    public void save() {
+        NativeStructureOwnershipStore.flush(this);
+        syncGenerationHistory();
+        getMantle().save();
+        getWorldManager().onSave();
+        saveEngineData();
+    }
+
+    @Override
+    public void saveNow() {
+        NativeStructureOwnershipStore.flush(this);
+        syncGenerationHistory();
+        getMantle().saveAllNow();
+        saveEngineData();
+    }
+
+    @Override
     public void saveEngineData() {
         engineDataStore.saveEngineData();
     }
@@ -986,6 +1003,12 @@ public class IrisEngine implements Engine {
             throw new IllegalStateException("Unable to force Iris generation history to stable storage for "
                     + getWorld().name() + ".", failure);
         }
+    }
+
+    @BlockCoordinates
+    @Override
+    public void catchBlockUpdates(int x, int y, int z, NativeBlockState data) {
+        getMantle().recordBlockWrite(x, y, z, data);
     }
 
     @Override

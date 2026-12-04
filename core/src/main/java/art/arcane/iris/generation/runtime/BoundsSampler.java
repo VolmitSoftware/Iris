@@ -121,7 +121,7 @@ final class BoundsSampler implements NoiseBoundsProvider {
             } finally {
                 ChunkBakeCache.exitSparse();
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.rethrowEngineFailure(e);
             reportFailure(e, xx, zz);
         }

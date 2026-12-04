@@ -156,7 +156,7 @@ final class WorldChunkMaintenance {
                         }
                     }));
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             } finally {
                 chunkDiscoveryScanScheduled.set(false);
@@ -188,7 +188,7 @@ final class WorldChunkMaintenance {
                 if (!mantle.hasFlag(chunkX, chunkZ, MantleFlag.DISCOVERED)) {
                     mantle.flag(chunkX, chunkZ, MantleFlag.DISCOVERED, true);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             } finally {
                 discoveredFlagQueue.remove(key);
@@ -245,7 +245,7 @@ final class WorldChunkMaintenance {
             }
 
             scheduleForcedChunkUpdates(world);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         } finally {
             chunkUpdateScanScheduled.set(false);
@@ -480,7 +480,7 @@ final class WorldChunkMaintenance {
     private void persistInitialSpawnFlag(int chunkX, int chunkZ, long key, GenerationSessionLease lease) {
         try (lease; IrisContext.Scope ignored = IrisContext.open(manager.getEngine(), lease.sessionId(), null)) {
             manager.getMantle().flag(chunkX, chunkZ, MantleFlag.INITIAL_SPAWNED_MARKER, true);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             IrisLogging.reportError("Failed to save initial Iris entity completion in chunk " + chunkX + "," + chunkZ + ".", failure);
         } finally {
             markerFlagQueue.remove(key);
@@ -505,7 +505,7 @@ final class WorldChunkMaintenance {
         J.a(manager.managedTask("bukkit_world_manager_mantle_warmup", () -> {
             try {
                 manager.getMantle().getChunk(chunkX, chunkZ);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             } finally {
                 mantleWarmupQueue.remove(key);
@@ -632,7 +632,7 @@ final class WorldChunkMaintenance {
                     }
                 }
                 spawnInitially(chunk);
-            } catch (Throwable failure) {
+            } catch (Exception failure) {
                 reportMaterializationFailure(target, failure);
             } finally {
                 synchronized (this) {

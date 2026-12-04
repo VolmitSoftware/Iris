@@ -135,7 +135,7 @@ final class WorldEntitySpawner {
             } catch (ExecutionException e) {
                 Throwable cause = e.getCause() == null ? e : e.getCause();
                 reportEntityCountFailure("Failed to count entities; pausing Iris entity spawning until a complete count is available.", cause);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 reportEntityCountFailure("Failed to count entities; pausing Iris entity spawning until a complete count is available.", e);
             } finally {
                 future.complete(null);

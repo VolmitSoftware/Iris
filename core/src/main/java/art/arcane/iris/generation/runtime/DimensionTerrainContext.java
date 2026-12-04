@@ -336,7 +336,7 @@ public final class DimensionTerrainContext implements DataProvider {
                             minimum += sampledBiome.getGenLinkMin(key);
                         }
                         return new NoiseBounds(minimum, maximum);
-                    } catch (Throwable e) {
+                    } catch (Exception e) {
                         GenerationFailures.rethrowEngineFailure(e);
                         IrisLogging.reportError(e);
                         return ZERO_NOISE_BOUNDS;

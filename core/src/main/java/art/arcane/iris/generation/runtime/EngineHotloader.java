@@ -33,11 +33,11 @@ import art.arcane.iris.world.history.GenerationManifest;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
-import static art.arcane.iris.generation.runtime.EngineShutdownSequence.runCleanup;
 
 /**
  * Reloads mutable engine runtimes and publishes immutable Studio generation activations.
@@ -120,7 +120,7 @@ final class EngineHotloader {
                 } finally {
                     engine.threadState.setAssembly(null);
                 }
-                Throwable retirementFailure = runCleanup(null, previousGeneration.complex()::close);
+                Throwable retirementFailure = CleanupFailures.run(null, previousGeneration.complex()::close);
                 if (retirementFailure != null) {
                     engine.lifecycle.fail();
                     throw new IllegalStateException("Failed to retire the previous Iris biome complex.", retirementFailure);
@@ -182,7 +182,7 @@ final class EngineHotloader {
                 engine.runtimeBuilder.publishRuntime(nextRuntime, previousRuntime);
                 published = true;
                 previousData.unregisterEngine(engine);
-                Throwable previousDataFailure = runCleanup(null, previousData::close);
+                Throwable previousDataFailure = CleanupFailures.run(null, previousData::close);
                 if (previousDataFailure != null) {
                     IrisLogging.error("Failed to completely release the previous Iris data runtime.");
                     IrisLogging.reportError(previousDataFailure);
@@ -203,7 +203,7 @@ final class EngineHotloader {
                 if (!published) {
                     if (replacementData != null && !engine.shutdownSequence.retainsData(replacementData)) {
                         replacementData.unregisterEngine(engine);
-                        Throwable replacementDataFailure = runCleanup(null, replacementData::close);
+                        Throwable replacementDataFailure = CleanupFailures.run(null, replacementData::close);
                         if (replacementDataFailure != null) {
                             e.addSuppressed(replacementDataFailure);
                         }
@@ -211,7 +211,7 @@ final class EngineHotloader {
                     IrisStructureLocator.invalidate(engine);
                     StructureReachability.invalidate(engine);
                     if (!engine.lifecycle.hasFailed()) {
-                        Throwable rollbackFailure = runCleanup(null, engine.getMantle()::hotload);
+                        Throwable rollbackFailure = CleanupFailures.run(null, engine.getMantle()::hotload);
                         if (rollbackFailure == null) {
                             engine.runtimeBuilder.restoreRuntimeAfterFailedTransition(previousRuntime);
                         } else {
@@ -332,7 +332,7 @@ final class EngineHotloader {
                 if (update != null) {
                     try {
                         update.close();
-                    } catch (Throwable cleanupFailure) {
+                    } catch (Exception cleanupFailure) {
                         IrisLogging.reportError("Failed to remove the staged Studio pack after its update.", cleanupFailure);
                     }
                 }
@@ -364,7 +364,7 @@ final class EngineHotloader {
             }
             String packKey = engine.getPackSource().getFileName().toString();
             protocolServer.broadcastStudioHotload(packKey, 0, failed, message);
-        } catch (Throwable broadcastFailure) {
+        } catch (Exception broadcastFailure) {
             IrisLogging.error("Iris studio hotload broadcast failed: " + broadcastFailure.getClass().getSimpleName()
                     + ": " + broadcastFailure.getMessage());
         }

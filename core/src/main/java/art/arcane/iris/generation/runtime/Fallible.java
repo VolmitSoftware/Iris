@@ -24,7 +24,7 @@ public interface Fallible {
     default void fail(String error) {
         try {
             throw new RuntimeException();
-        } catch (Throwable e) {
+        } catch (RuntimeException e) {
             IrisLogging.reportError(e);
             fail(error, e);
         }

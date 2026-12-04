@@ -54,6 +54,7 @@ import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterSlice;
 import art.arcane.iris.generation.concurrent.HyperLock;
 import art.arcane.iris.generation.concurrent.MultiBurst;
+import art.arcane.iris.spi.CleanupFailures;
 import lombok.AccessLevel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -107,11 +108,7 @@ public final class IrisEngineMantle implements EngineMantle {
             registerComponent(new MantleFloatingObjectComponent(this));
             registerComponent(new IrisStructureComponent(this));
         } catch (Throwable failure) {
-            try {
-                mantle.close();
-            } catch (Throwable closeFailure) {
-                failure.addSuppressed(closeFailure);
-            }
+            CleanupFailures.run(failure, mantle::close);
             throw EngineShutdownSequence.propagate(failure);
         }
         object = createdObject;
@@ -504,7 +501,7 @@ public final class IrisEngineMantle implements EngineMantle {
                         try {
                             File dump = IrisPlatforms.get().dataFile("dump", name + ".bin");
                             worker.dumpDecoded(name, dump.toPath());
-                        } catch (Throwable dumpFailure) {
+                        } catch (Exception dumpFailure) {
                             IrisLogging.warn("Failed to dump mantle region " + name + " for diagnostics");
                             IrisLogging.reportError(dumpFailure);
                         }

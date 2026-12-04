@@ -42,7 +42,7 @@ final class WorldTeleportWarmup {
                     player,
                     destination.clone(),
                     cause);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             reportFailure(player, destination, failure);
             return;
         }

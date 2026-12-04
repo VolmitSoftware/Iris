@@ -32,6 +32,7 @@ import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.scheduling.Looper;
+import art.arcane.iris.spi.CleanupFailures;
 import lombok.AccessLevel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -298,47 +299,14 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
 
     @Override
     public synchronized void close() {
-        Throwable failure = null;
-        try {
-            chunkMaintenance.close();
-        } catch (Throwable e) {
-            failure = appendCloseFailure(failure, e);
-        }
-        try {
-            super.close();
-        } catch (Throwable e) {
-            failure = appendCloseFailure(failure, e);
-        }
-        try {
-            blockDropRouter.close();
-        } catch (Throwable e) {
-            failure = appendCloseFailure(failure, e);
-        }
+        Throwable failure = CleanupFailures.run(null, chunkMaintenance::close);
+        failure = CleanupFailures.run(failure, super::close);
+        failure = CleanupFailures.run(failure, blockDropRouter::close);
         if (!looperStopped) {
-            try {
-                if (looper != null) {
-                    looper.interrupt();
-                    awaitLooper(looper);
-                }
-                looperStopped = true;
-            } catch (Throwable e) {
-                failure = appendCloseFailure(failure, e);
-            }
+            failure = CleanupFailures.run(failure, this::stopLooper);
         }
         if (!cleanupServiceStopped) {
-            try {
-                if (cleanupService != null) {
-                    for (Future<?> future : cleanup.values()) {
-                        future.cancel(false);
-                    }
-                    cleanup.clear();
-                    cleanupService.shutdownNow();
-                    awaitCleanupService(cleanupService);
-                }
-                cleanupServiceStopped = true;
-            } catch (Throwable e) {
-                failure = appendCloseFailure(failure, e);
-            }
+            failure = CleanupFailures.run(failure, this::stopCleanupService);
         }
         if (failure != null) {
             throw new IllegalStateException("Failed to completely stop the Bukkit Iris world manager.", failure);
@@ -386,13 +354,23 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         return (double) entityCount / (loadedChunkCount + 1) * 1.28;
     }
 
-    private static Throwable appendCloseFailure(Throwable failure, Throwable next) {
-        if (failure == null) {
-            return next;
+    private void stopLooper() {
+        if (looper != null) {
+            looper.interrupt();
+            awaitLooper(looper);
         }
-        if (failure != next) {
-            failure.addSuppressed(next);
+        looperStopped = true;
+    }
+
+    private void stopCleanupService() {
+        if (cleanupService != null) {
+            for (Future<?> future : cleanup.values()) {
+                future.cancel(false);
+            }
+            cleanup.clear();
+            cleanupService.shutdownNow();
+            awaitCleanupService(cleanupService);
         }
-        return failure;
+        cleanupServiceStopped = true;
     }
 }

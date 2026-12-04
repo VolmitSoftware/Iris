@@ -44,7 +44,7 @@ final class EngineDiagnostics {
                 IrisLogging.error("World '" + world + "' pack '" + pack + "' cannot generate on Minecraft "
                         + (version == null || version.isBlank() ? "unknown" : version));
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Failed to report pack compatibility for an Iris world;"
                     + " the world keeps generating and the summary is missing.", e);
         }

@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -165,15 +166,7 @@ final class EngineRuntimeRegistry {
 
     Throwable notifyRetired(int runtimeId, Throwable failure) {
         for (IntConsumer listener : retirementListeners) {
-            try {
-                listener.accept(runtimeId);
-            } catch (Throwable listenerFailure) {
-                if (failure == null) {
-                    failure = listenerFailure;
-                } else if (failure != listenerFailure) {
-                    failure.addSuppressed(listenerFailure);
-                }
-            }
+            failure = CleanupFailures.run(failure, () -> listener.accept(runtimeId));
         }
         return failure;
     }

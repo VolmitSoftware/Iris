@@ -33,6 +33,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.math.M;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.io.File;
 import java.io.IOException;
@@ -222,7 +223,7 @@ final class EngineRuntimeBuilder {
                     next, previous == null ? null : previous.generation().mantle(), null);
             if (cleanupFailure != null) {
                 engine.shutdownSequence.retainUnpublishedRuntime(next);
-                retirementFailure = EngineShutdownSequence.appendFailure(retirementFailure, cleanupFailure);
+                retirementFailure = CleanupFailures.append(retirementFailure, cleanupFailure);
             }
             engine.lifecycle.fail();
             throw new IllegalStateException("Failed to retire the previous Iris engine runtime.", retirementFailure);
@@ -271,7 +272,7 @@ final class EngineRuntimeBuilder {
         } catch (Throwable failure) {
             if (effects != null) {
                 EngineEffects createdEffects = effects;
-                EngineShutdownSequence.runCleanup(failure, createdEffects::close);
+                CleanupFailures.run(failure, createdEffects::close);
             }
             throw propagate(failure);
         }
@@ -279,15 +280,15 @@ final class EngineRuntimeBuilder {
         try {
             worldManager.start();
         } catch (Throwable failure) {
-            failure = EngineShutdownSequence.runCleanup(failure, worldManager::close);
-            failure = EngineShutdownSequence.runCleanup(failure, effects::close);
+            failure = CleanupFailures.run(failure, worldManager::close);
+            failure = CleanupFailures.run(failure, effects::close);
             throw new IllegalStateException("Failed to start the replacement Studio world manager.", failure);
         }
-        Throwable retirementFailure = EngineShutdownSequence.runCleanup(null, previous.worldManager()::close);
-        retirementFailure = EngineShutdownSequence.runCleanup(retirementFailure, previous.effects()::close);
+        Throwable retirementFailure = CleanupFailures.run(null, previous.worldManager()::close);
+        retirementFailure = CleanupFailures.run(retirementFailure, previous.effects()::close);
         if (retirementFailure != null) {
-            retirementFailure = EngineShutdownSequence.runCleanup(retirementFailure, worldManager::close);
-            retirementFailure = EngineShutdownSequence.runCleanup(retirementFailure, effects::close);
+            retirementFailure = CleanupFailures.run(retirementFailure, worldManager::close);
+            retirementFailure = CleanupFailures.run(retirementFailure, effects::close);
             throw new IllegalStateException("Failed to retire Studio runtime services.", retirementFailure);
         }
         engine.runtimes.replaceActive(next);
@@ -301,7 +302,7 @@ final class EngineRuntimeBuilder {
             if (!engine.backgroundTasks.scheduleTrackedTask(() -> engine.getPlatformHooks().refreshDatapackWorkspace(engine))) {
                 throw new IllegalStateException("Iris background task admission closed before datapack workspace refresh.");
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }

@@ -26,6 +26,7 @@ import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
+import art.arcane.iris.spi.CleanupFailures;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -207,24 +208,16 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
     private Throwable closeManagerResources() {
         Throwable failure = null;
         if (listenerRegistered) {
-            try {
+            failure = CleanupFailures.run(null, () -> {
                 unregisterManagerListener();
                 listenerRegistered = false;
-            } catch (Throwable e) {
-                failure = e;
-            }
+            });
         }
         if (taskId != -1) {
-            try {
+            failure = CleanupFailures.run(failure, () -> {
                 cancelManagerTick(taskId);
                 taskId = -1;
-            } catch (Throwable e) {
-                if (failure == null) {
-                    failure = e;
-                } else if (failure != e) {
-                    failure.addSuppressed(e);
-                }
-            }
+            });
         }
         return failure;
     }

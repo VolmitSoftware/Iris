@@ -178,7 +178,7 @@ final class MarkerSpawnScanner {
         J.a(manager.managedTask("bukkit_world_manager_remove_marker", () -> {
             try {
                 manager.getMantle().remove(marker.getX(), marker.getY(), marker.getZ(), MatterMarker.class);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         }));

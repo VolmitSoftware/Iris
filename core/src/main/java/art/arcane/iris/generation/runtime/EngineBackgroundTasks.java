@@ -21,6 +21,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,7 +37,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 
-import static art.arcane.iris.generation.runtime.EngineShutdownSequence.appendFailure;
 import static art.arcane.iris.generation.runtime.EngineShutdownSequence.propagate;
 
 /**
@@ -133,7 +133,7 @@ final class EngineBackgroundTasks {
         Throwable failure = null;
         try {
             while (true) {
-                failure = appendFailure(failure, drainTaskBatch(tasks, settledAtEntry, deadline, reason));
+                failure = CleanupFailures.append(failure, drainTaskBatch(tasks, settledAtEntry, deadline, reason));
                 observed.addAll(tasks);
                 synchronized (backgroundTaskLock) {
                     tasks = new ArrayList<>();
@@ -150,7 +150,7 @@ final class EngineBackgroundTasks {
                     for (TrackedBackgroundTask task : tasks) {
                         cancelBackgroundTask(task, reason);
                     }
-                    failure = appendFailure(failure, new TimeoutException(
+                    failure = CleanupFailures.append(failure, new TimeoutException(
                             "Timed out waiting for Iris background tasks during " + reason + "."));
                     synchronized (backgroundTaskLock) {
                         return new BackgroundTaskDrain(failure, allTasksComplete());
@@ -184,7 +184,7 @@ final class EngineBackgroundTasks {
             long remaining = deadline - clock.getAsLong();
             if (remaining <= 0L) {
                 cancelBackgroundTask(task, reason);
-                failure = appendFailure(failure, new TimeoutException("Timed out waiting for Iris background tasks during " + reason + "."));
+                failure = CleanupFailures.append(failure, new TimeoutException("Timed out waiting for Iris background tasks during " + reason + "."));
                 continue;
             }
             boolean alreadyDone = settledAtEntry.contains(task);
@@ -193,13 +193,13 @@ final class EngineBackgroundTasks {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 cancelBackgroundTask(task, reason);
-                failure = appendFailure(failure, e);
+                failure = CleanupFailures.append(failure, e);
             } catch (ExecutionException | TimeoutException e) {
                 cancelBackgroundTask(task, reason);
                 // A task that had settled before this drain began was already reported when it
                 // failed; only genuinely in-flight failures may poison this transition.
                 if (!alreadyDone) {
-                    failure = appendFailure(failure, e);
+                    failure = CleanupFailures.append(failure, e);
                 } else {
                     IrisLogging.debug("Ignoring pre-settled background task failure during " + reason + ".");
                 }

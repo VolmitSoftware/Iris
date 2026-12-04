@@ -20,6 +20,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.J;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -32,6 +33,7 @@ import java.util.Set;
  * no ticking work runs when no engine is loaded.
  */
 final class EngineTickRegistry {
+    private static final String ENGINE_TICK_FAILURE = "Iris engine tick failed.";
     private static final Object TICK_LOCK = new Object();
     private static final Set<IrisEngine> TICK_ENGINES = Collections.newSetFromMap(new IdentityHashMap<>());
     private static int sharedTickTask = -1;
@@ -64,11 +66,7 @@ final class EngineTickRegistry {
             engines = List.copyOf(TICK_ENGINES);
         }
         for (IrisEngine engine : engines) {
-            try {
-                engine.tickRandomPlayer();
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
-            }
+            TaskBoundary.run(ENGINE_TICK_FAILURE, engine::tickRandomPlayer);
         }
     }
 }

@@ -67,7 +67,7 @@ public class EnginePlayer {
             for (IrisEffect effect : region.getEffects()) {
                 try {
                     effect.apply(player, getEngine());
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     IrisLogging.reportError(e);
 
                 }
@@ -78,7 +78,7 @@ public class EnginePlayer {
             for (IrisEffect effect : biome.getEffects()) {
                 try {
                     effect.apply(player, getEngine());
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     IrisLogging.reportError(e);
 
                 }
@@ -113,7 +113,7 @@ public class EnginePlayer {
             biome = null;
             region = null;
             lastLocation = null;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
         return true;

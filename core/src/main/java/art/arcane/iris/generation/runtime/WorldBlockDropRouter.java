@@ -176,7 +176,7 @@ final class WorldBlockDropRouter {
             if (router != null) {
                 try {
                     routed = router.routeDrop(drop);
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     IrisLogging.reportError("Failed to route a deferred Iris block drop.", error);
                 }
             }

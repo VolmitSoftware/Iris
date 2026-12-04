@@ -59,6 +59,7 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.awt.Color;
 import java.io.IOException;
@@ -220,7 +221,7 @@ public class IrisEngine implements Engine {
     private void writeStructureIndex() {
         try {
             StructureIndexService.writeOnce(getData());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }
@@ -1088,7 +1089,7 @@ public class IrisEngine implements Engine {
             failure = retireGenerationRuntimeCaches(retired.cacheId(), null);
             failure = shutdownSequence.closeDetachedGenerationRuntime(retired, failure);
         } catch (Throwable closeFailure) {
-            failure = EngineShutdownSequence.appendFailure(failure, closeFailure);
+            failure = CleanupFailures.append(failure, closeFailure);
         } finally {
             shutdownSequence.finishDetachedRuntimeClose(retired, retirement, failure);
         }
@@ -1349,7 +1350,7 @@ public class IrisEngine implements Engine {
         if (!backgroundTasks.scheduleTrackedTask(() -> {
             try {
                 getData().getObjectLoader().clean();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
                 IrisLogging.error("Cleanup failed! Enable debug to see stacktrace.");
             }

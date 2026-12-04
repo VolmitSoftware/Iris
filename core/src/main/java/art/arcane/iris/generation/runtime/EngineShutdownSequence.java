@@ -31,6 +31,7 @@ import art.arcane.iris.world.history.GenerationAdmission;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -76,12 +77,12 @@ final class EngineShutdownSequence {
         if (!engine.lifecycle.beginShutdown()) {
             return;
         }
-        Throwable routerFailure = runCleanup(null, this::drainNativeStructureBootstrap);
+        Throwable routerFailure = CleanupFailures.run(null, this::drainNativeStructureBootstrap);
         if (routerFailure == null) {
             routerFailure = stopWorldManager();
         }
         if (routerFailure == null) {
-            routerFailure = runCleanup(null, engine.generationHistory::closeAttached);
+            routerFailure = CleanupFailures.run(null, engine.generationHistory::closeAttached);
         }
         if (routerFailure != null) {
             engine.lifecycle.fail();
@@ -98,13 +99,13 @@ final class EngineShutdownSequence {
         // shutdown before anything is saved or released. On failure, save what
         // can be saved and leave the close incomplete-but-retryable (a live pregen writer
         // may still hold the mantle, so the releases are skipped).
-        Throwable pregenFailure = runCleanup(null, () -> engine.getPlatformHooks().shutdownPregenerator(engine));
+        Throwable pregenFailure = CleanupFailures.run(null, () -> engine.getPlatformHooks().shutdownPregenerator(engine));
         if (pregenFailure != null) {
             engine.lifecycle.fail();
             failure = pregenFailure;
-            failure = runCleanup(failure, engine.engineDataStore::savePrefetchOnce);
-            failure = runCleanup(failure, engine::saveEngineData);
-            failure = runCleanup(failure, () -> engine.getMantle().saveAllNow());
+            failure = CleanupFailures.run(failure, engine.engineDataStore::savePrefetchOnce);
+            failure = CleanupFailures.run(failure, engine::saveEngineData);
+            failure = CleanupFailures.run(failure, () -> engine.getMantle().saveAllNow());
             reportIncompleteClose(failure);
             return;
         }
@@ -123,7 +124,7 @@ final class EngineShutdownSequence {
                 engine.getGenerationSessions().sealAndAwait("close-retry", CLOSE_RETRY_DRAIN_TIMEOUT_MILLIS, true);
                 drainFailure = null;
             } catch (GenerationSessionException e) {
-                drainFailure = appendFailure(drainFailure, e);
+                drainFailure = CleanupFailures.append(drainFailure, e);
             }
         }
         if (drainFailure != null) {
@@ -131,7 +132,7 @@ final class EngineShutdownSequence {
             // dirty plates can still be flushed (saveAll is synchronized) so terrain since
             // the last periodic save is not lost. The close stays incomplete and retryable.
             engine.lifecycle.fail();
-            failure = runCleanup(drainFailure, () -> engine.getMantle().saveAllNow());
+            failure = CleanupFailures.run(drainFailure, () -> engine.getMantle().saveAllNow());
             reportIncompleteClose(failure);
             return;
         }
@@ -143,14 +144,14 @@ final class EngineShutdownSequence {
         }
 
         if (backgroundDrain.allowsResourceRelease()) {
-            Throwable ownershipFailure = runCleanup(null,
+            Throwable ownershipFailure = CleanupFailures.run(null,
                     () -> NativeStructureOwnershipStore.close(engine));
-            failure = appendFailure(failure, ownershipFailure);
+            failure = CleanupFailures.append(failure, ownershipFailure);
             if (ownershipFailure == null) {
-                Throwable prefetchFailure = runCleanup(null, engine.engineDataStore::savePrefetchOnce);
-                Throwable engineDataFailure = runCleanup(null, engine::saveEngineData);
-                failure = appendFailure(failure, prefetchFailure);
-                failure = appendFailure(failure, engineDataFailure);
+                Throwable prefetchFailure = CleanupFailures.run(null, engine.engineDataStore::savePrefetchOnce);
+                Throwable engineDataFailure = CleanupFailures.run(null, engine::saveEngineData);
+                failure = CleanupFailures.append(failure, prefetchFailure);
+                failure = CleanupFailures.append(failure, engineDataFailure);
                 failure = releaseRuntime(failure);
                 if (runtimeReleased) {
                     failure = releaseTarget(failure);
@@ -174,7 +175,7 @@ final class EngineShutdownSequence {
             failure = releaseGenerationAdmissions(failure);
             if (failure == null) {
                 engine.lifecycle.markClosed();
-                failure = appendFailure(failure, runCleanup(null, this::releaseStructureRegistries));
+                failure = CleanupFailures.append(failure, CleanupFailures.run(null, this::releaseStructureRegistries));
                 IrisLogging.debug("Engine Fully Shutdown!");
             }
         }
@@ -195,8 +196,8 @@ final class EngineShutdownSequence {
         Iterator<GenerationAdmission.RuntimeLease> admissions = generationAdmissions.iterator();
         while (admissions.hasNext()) {
             GenerationAdmission.RuntimeLease admission = admissions.next();
-            Throwable admissionFailure = runCleanup(null, admission::close);
-            failure = appendFailure(failure, admissionFailure);
+            Throwable admissionFailure = CleanupFailures.run(null, admission::close);
+            failure = CleanupFailures.append(failure, admissionFailure);
             if (admissionFailure == null) {
                 admissions.remove();
             }
@@ -228,14 +229,14 @@ final class EngineShutdownSequence {
             engine.getGenerationSessions().sealAndAwait("failed initialization", 0L, true);
         } catch (Throwable e) {
             sessionsDrained = false;
-            cleanupFailure = appendFailure(cleanupFailure, e);
+            cleanupFailure = CleanupFailures.append(cleanupFailure, e);
         }
         engine.backgroundTasks.cancelBackgroundTasks("failed initialization");
         BackgroundTaskDrain backgroundDrain = engine.backgroundTasks.drainBackgroundTasks("failed initialization");
-        cleanupFailure = appendFailure(cleanupFailure, backgroundDrain.failure());
+        cleanupFailure = CleanupFailures.append(cleanupFailure, backgroundDrain.failure());
         if (!sessionsDrained || !backgroundDrain.allowsResourceRelease()) {
             if (!backgroundDrain.allowsResourceRelease()) {
-                cleanupFailure = appendFailure(cleanupFailure,
+                cleanupFailure = CleanupFailures.append(cleanupFailure,
                         new IllegalStateException("Iris background tasks remain active after failed initialization."));
             }
             if (cleanupFailure != original) {
@@ -243,9 +244,9 @@ final class EngineShutdownSequence {
             }
             return;
         }
-        Throwable ownershipFailure = runCleanup(null,
+        Throwable ownershipFailure = CleanupFailures.run(null,
                 () -> NativeStructureOwnershipStore.close(engine));
-        cleanupFailure = appendFailure(cleanupFailure, ownershipFailure);
+        cleanupFailure = CleanupFailures.append(cleanupFailure, ownershipFailure);
         if (ownershipFailure == null) {
             cleanupFailure = releaseRuntime(cleanupFailure);
             if (runtimeReleased) {
@@ -261,7 +262,7 @@ final class EngineShutdownSequence {
                 cleanupFailure = releaseGenerationAdmissions(cleanupFailure);
                 if (generationAdmissions.isEmpty()) {
                     engine.lifecycle.markReleasedAfterFailedConstruction();
-                    cleanupFailure = appendFailure(cleanupFailure, runCleanup(null, this::releaseStructureRegistries));
+                    cleanupFailure = CleanupFailures.append(cleanupFailure, CleanupFailures.run(null, this::releaseStructureRegistries));
                 }
             }
         }
@@ -292,7 +293,7 @@ final class EngineShutdownSequence {
         } else if (engine != null) {
             engine.lifecycle.fail();
         }
-        return appendFailure(failure, assemblyFailure);
+        return CleanupFailures.append(failure, assemblyFailure);
     }
 
     void retainUnpublishedRuntime(EngineRuntime runtime) {
@@ -336,10 +337,10 @@ final class EngineShutdownSequence {
         }
         Throwable serviceFailure = engineRuntime == engine.runtimes.active()
                 ? stopWorldManager()
-                : runCleanup(null, engineRuntime.worldManager()::close);
-        serviceFailure = runCleanup(serviceFailure, engineRuntime.effects()::close);
+                : CleanupFailures.run(null, engineRuntime.worldManager()::close);
+        serviceFailure = CleanupFailures.run(serviceFailure, engineRuntime.effects()::close);
         if (serviceFailure != null) {
-            return appendFailure(failure, serviceFailure);
+            return CleanupFailures.append(failure, serviceFailure);
         }
         return closeGenerationRuntime(engineRuntime.generation(), retainedMantle, failure);
     }
@@ -356,18 +357,18 @@ final class EngineShutdownSequence {
         if (generationRuntime == null) {
             return failure;
         }
-        Throwable modeFailure = runCleanup(null, generationRuntime.mode()::close);
+        Throwable modeFailure = CleanupFailures.run(null, generationRuntime.mode()::close);
         if (modeFailure != null) {
-            return appendFailure(failure, modeFailure);
+            return CleanupFailures.append(failure, modeFailure);
         }
-        Throwable complexFailure = runCleanup(null, generationRuntime.complex()::close);
-        failure = appendFailure(failure, complexFailure);
+        Throwable complexFailure = CleanupFailures.run(null, generationRuntime.complex()::close);
+        failure = CleanupFailures.append(failure, complexFailure);
         if (complexFailure != null) {
             return failure;
         }
-        failure = runCleanup(failure, () -> generationRuntime.hash32().cancel(true));
+        failure = CleanupFailures.run(failure, () -> generationRuntime.hash32().cancel(true));
         if (generationRuntime.mantle() != retainedMantle) {
-            failure = appendFailure(failure, closeMantle(generationRuntime.mantle()));
+            failure = CleanupFailures.append(failure, closeMantle(generationRuntime.mantle()));
         }
         return failure;
     }
@@ -412,7 +413,7 @@ final class EngineShutdownSequence {
             runtimeFailure = scopeFailure;
         }
         if (runtimeFailure != null) {
-            return appendFailure(failure, runtimeFailure);
+            return CleanupFailures.append(failure, runtimeFailure);
         }
         return closeDetachedTarget(generationRuntime.target(), failure);
     }
@@ -420,19 +421,19 @@ final class EngineShutdownSequence {
     Throwable closeDetachedTarget(EngineTarget target, Throwable failure) {
         for (RuntimeAssembly assembly : incompleteAssemblies) {
             if (assembly.target == target) {
-                return appendFailure(failure,
+                return CleanupFailures.append(failure,
                         new IllegalStateException("Iris runtime assembly still owns the detached target."));
             }
         }
         for (EngineRuntime runtime : unpublishedRuntimes.toArray(new EngineRuntime[0])) {
             if (runtime.generation().target() == target) {
-                return appendFailure(failure,
+                return CleanupFailures.append(failure,
                         new IllegalStateException("Iris unpublished runtime still owns the detached target."));
             }
         }
-        failure = runCleanup(failure, () -> target.getData().unregisterEngine(engine));
-        failure = runCleanup(failure, target::close);
-        failure = runCleanup(failure, target.getData()::close);
+        failure = CleanupFailures.run(failure, () -> target.getData().unregisterEngine(engine));
+        failure = CleanupFailures.run(failure, target::close);
+        failure = CleanupFailures.run(failure, target.getData()::close);
         return failure;
     }
 
@@ -442,15 +443,15 @@ final class EngineShutdownSequence {
         }
         Throwable incompleteFailure = closeIncompleteRuntimes();
         if (incompleteFailure != null) {
-            return appendFailure(failure, incompleteFailure);
+            return CleanupFailures.append(failure, incompleteFailure);
         }
         Throwable detachedFailure = closeDetachedGenerationRuntimes(null);
         if (detachedFailure != null) {
-            return appendFailure(failure, detachedFailure);
+            return CleanupFailures.append(failure, detachedFailure);
         }
         Throwable runtimeFailure = closeRuntime(engine.runtimes.active(), null);
         if (runtimeFailure != null) {
-            return appendFailure(failure, runtimeFailure);
+            return CleanupFailures.append(failure, runtimeFailure);
         }
         engine.runtimes.clearActive();
         runtimeReleased = true;
@@ -462,7 +463,7 @@ final class EngineShutdownSequence {
         if (worldManagerStopped || active == null) {
             return null;
         }
-        Throwable failure = runCleanup(null, active.worldManager()::close);
+        Throwable failure = CleanupFailures.run(null, active.worldManager()::close);
         if (failure == null) {
             worldManagerStopped = true;
         }
@@ -470,12 +471,12 @@ final class EngineShutdownSequence {
     }
 
     private Throwable closeAssemblyResources(RuntimeAssembly assembly) {
-        Throwable failure = runCleanup(null, () -> {
+        Throwable failure = CleanupFailures.run(null, () -> {
             if (assembly.worldManager != null) {
                 assembly.worldManager.close();
             }
         });
-        failure = runCleanup(failure, () -> {
+        failure = CleanupFailures.run(failure, () -> {
             if (assembly.effects != null) {
                 assembly.effects.close();
             }
@@ -483,7 +484,7 @@ final class EngineShutdownSequence {
         if (failure != null) {
             return failure;
         }
-        failure = runCleanup(null, () -> {
+        failure = CleanupFailures.run(null, () -> {
             if (assembly.mode != null) {
                 assembly.mode.close();
             }
@@ -491,7 +492,7 @@ final class EngineShutdownSequence {
         if (failure != null) {
             return failure;
         }
-        failure = runCleanup(null, () -> {
+        failure = CleanupFailures.run(null, () -> {
             if (assembly.complex != null) {
                 assembly.complex.close();
             }
@@ -499,7 +500,7 @@ final class EngineShutdownSequence {
         if (failure != null) {
             return failure;
         }
-        failure = runCleanup(null, () -> {
+        failure = CleanupFailures.run(null, () -> {
             if (assembly.hash32 != null) {
                 assembly.hash32.cancel(true);
             }
@@ -509,7 +510,7 @@ final class EngineShutdownSequence {
             if (mantleFailure == null) {
                 assembly.ownsMantle = false;
             }
-            failure = appendFailure(failure, mantleFailure);
+            failure = CleanupFailures.append(failure, mantleFailure);
         }
         return failure;
     }
@@ -521,7 +522,7 @@ final class EngineShutdownSequence {
             if (assemblyFailure == null && assembly.target != engine.runtimes.publishedTarget()) {
                 incompleteTargets.add(assembly.target);
             }
-            failure = appendFailure(failure, assemblyFailure);
+            failure = CleanupFailures.append(failure, assemblyFailure);
         }
         GenerationRuntime active = engine.runtimes.activeGeneration();
         EngineMantle retainedMantle = active == null ? null : active.mantle();
@@ -533,21 +534,21 @@ final class EngineShutdownSequence {
                     incompleteTargets.add(unpublished.generation().target());
                 }
             }
-            failure = appendFailure(failure, runtimeFailure);
+            failure = CleanupFailures.append(failure, runtimeFailure);
         }
         for (EngineTarget target : incompleteTargets.toArray(new EngineTarget[0])) {
             Throwable targetFailure = closeDetachedTarget(target, null);
             if (targetFailure == null) {
                 incompleteTargets.remove(target);
             }
-            failure = appendFailure(failure, targetFailure);
+            failure = CleanupFailures.append(failure, targetFailure);
         }
         return failure;
     }
 
     private static Throwable closeMantle(EngineMantle mantle) {
-        Throwable failure = runCleanup(null, mantle::saveAllNow);
-        return failure == null ? runCleanup(null, mantle::close) : failure;
+        Throwable failure = CleanupFailures.run(null, mantle::saveAllNow);
+        return failure == null ? CleanupFailures.run(null, mantle::close) : failure;
     }
 
     private Throwable closeDetachedGenerationRuntimes(Throwable failure) {
@@ -567,7 +568,7 @@ final class EngineShutdownSequence {
             } else {
                 detachedFailure = close.completion().join();
             }
-            failure = appendFailure(failure, detachedFailure);
+            failure = CleanupFailures.append(failure, detachedFailure);
         }
         return failure;
     }
@@ -579,9 +580,9 @@ final class EngineShutdownSequence {
         if (targetReleased) {
             return failure;
         }
-        Throwable targetFailure = runCleanup(null, engine.runtimes.publishedTarget()::close);
+        Throwable targetFailure = CleanupFailures.run(null, engine.runtimes.publishedTarget()::close);
         if (targetFailure != null) {
-            return appendFailure(failure, targetFailure);
+            return CleanupFailures.append(failure, targetFailure);
         }
         targetReleased = true;
         return failure;
@@ -591,9 +592,9 @@ final class EngineShutdownSequence {
         if (engineDataReleased) {
             return failure;
         }
-        Throwable dataFailure = runCleanup(null, engine.engineDataStore::releaseEngineData);
+        Throwable dataFailure = CleanupFailures.run(null, engine.engineDataStore::releaseEngineData);
         if (dataFailure != null) {
-            return appendFailure(failure, dataFailure);
+            return CleanupFailures.append(failure, dataFailure);
         }
         engineDataReleased = true;
         return failure;
@@ -603,38 +604,16 @@ final class EngineShutdownSequence {
         if (preservationReleased) {
             return failure;
         }
-        Throwable preservationFailure = runCleanup(null, () -> {
+        Throwable preservationFailure = CleanupFailures.run(null, () -> {
             PreservationRegistry registry = IrisServices.getOrNull(PreservationRegistry.class);
             if (registry != null) {
                 registry.dereference();
             }
         });
         if (preservationFailure != null) {
-            return appendFailure(failure, preservationFailure);
+            return CleanupFailures.append(failure, preservationFailure);
         }
         preservationReleased = true;
-        return failure;
-    }
-
-    static Throwable runCleanup(Throwable failure, Runnable cleanup) {
-        try {
-            cleanup.run();
-        } catch (Throwable e) {
-            return appendFailure(failure, e);
-        }
-        return failure;
-    }
-
-    static Throwable appendFailure(Throwable failure, Throwable additional) {
-        if (additional == null) {
-            return failure;
-        }
-        if (failure == null) {
-            return additional;
-        }
-        if (failure != additional) {
-            failure.addSuppressed(additional);
-        }
         return failure;
     }
 

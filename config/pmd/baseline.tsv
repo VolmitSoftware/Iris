@@ -366,12 +366,6 @@ CyclomaticComplexity	art.arcane.iris.localization.IrisLanguage	IrisLanguage#Iris
 CyclomaticComplexity	art.arcane.iris.localization.IrisLanguage	IrisLanguage#translateColors(String)	22
 CyclomaticComplexity	art.arcane.iris.localization.IrisLanguageGuide	IrisLanguageGuide#replaceHeader(String, String, String)	19
 CyclomaticComplexity	art.arcane.iris.pack.ContentKeyValidator	ContentKeyValidator#validateBlockStateProperties(PlatformRegistries, Collection<String>)	17
-CyclomaticComplexity	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#DefaultPackBootstrapProvisioner	209
-CyclomaticComplexity	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#acquireArchive(Path, Properties, PackSpec, Consumer<String>, ProvisionOptions)	26
-CyclomaticComplexity	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#extractArchive(Path, Path, PackSpec)	18
-CyclomaticComplexity	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#provision(Path, Consumer<String>, ProvisionOptions)	38
-NcssCount	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#acquireArchive(Path, Properties, PackSpec, Consumer<String>, ProvisionOptions)	75
-NcssCount	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#provision(Path, Consumer<String>, ProvisionOptions)	134
 CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionValidator#validateDimensionHeights(File, String, JSONObject, List<String>)	23
 CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionValidator#validateDimensionStack(File, String, JSONObject, Set<String>, List<String>)	17
 AvoidCatchingThrowable	art.arcane.iris.pack.PackDownloadExecution	PackDownloadExecution#run	1

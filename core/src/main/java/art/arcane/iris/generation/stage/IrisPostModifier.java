@@ -59,12 +59,12 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         int[] heights = heightPlane(x, z, width, depth, planeWidth);
         boolean[] rivers = waterPlane(getComplex().getWaterRoleStream(), x, z, width, depth);
         IrisDimension dimension = getDimension();
-        boolean walls = dimension.isPostProcessingWalls();
-        boolean slabs = dimension.isPostProcessingSlabs();
+        PostColumn column = new PostColumn(new PostChunk(sync, context, heights, rivers, planeWidth,
+                dimension.isPostProcessingWalls(), dimension.isPostProcessingSlabs()));
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < depth; j++) {
                 try {
-                    post(i, j, sync, i + x, j + z, context, heights, rivers, planeWidth, walls, slabs);
+                    post(column.moveTo(i, j, i + x, j + z));
                 } catch (Throwable e) {
                     GenerationFailures.skipPlacement(e, "post", "column", i + x, -1, j + z, "none");
                 }
@@ -117,196 +117,169 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         return heights;
     }
 
-    private void post(int currentPostX, int currentPostZ, Hunk<NativeBlockState> currentData, int x, int z, ChunkContext context, int[] heights, boolean[] rivers, int planeWidth, boolean walls, boolean slabs) {
-        // x/z are world coordinates, the hunk is indexed relative to this chunk origin.
-        int originX = x - currentPostX;
-        int originZ = z - currentPostZ;
-        int center = (currentPostZ + 1) * planeWidth + currentPostX + 1;
-        int h = heights[center];
-        int ha = heights[center + 1];
-        int hb = heights[center + planeWidth];
-        int hc = heights[center - 1];
-        int hd = heights[center - planeWidth];
-        int fluidHeight = (int) Math.round(getComplex().getWaterHeadStream().get(x, z));
-        boolean river = skipsHydrologyColumn(rivers, center, planeWidth);
+    void post(PostChunk chunk, int localX, int localZ, int x, int z) {
+        post(new PostColumn(chunk).moveTo(localX, localZ, x, z));
+    }
 
-        // Floating Nibs
-        int g = 0;
-
-        if (h < 1) {
+    private void post(PostColumn column) {
+        if (column.h < 1) {
             return;
         }
 
-        g += ha < h - 1 ? 1 : 0;
-        g += hb < h - 1 ? 1 : 0;
-        g += hc < h - 1 ? 1 : 0;
-        g += hd < h - 1 ? 1 : 0;
-
-        if (!river && g == 4 && isAir(x, h - 1, z, originX, originZ, currentData)) {
-            setPostBlock(x, h, z, AIR.get(), originX, originZ, currentData);
-
-            for (int i = h - 1; i > 0; i--) {
-                if (!isAir(x, i, z, originX, originZ, currentData)) {
-                    h = i;
-                    break;
-                }
-            }
+        removeFloatingNib(column);
+        if (column.countNeighboursAt(column.h - 1) >= 4 && !column.river) {
+            flattenNib(column);
+        } else if (!column.river) {
+            fillPothole(column);
         }
 
-        // Nibs
-        g = 0;
-        g += ha == h - 1 ? 1 : 0;
-        g += hb == h - 1 ? 1 : 0;
-        g += hc == h - 1 ? 1 : 0;
-        g += hd == h - 1 ? 1 : 0;
-
-        if (river) {
-            g = -1;
-        }
-
-        if (g >= 4) {
-            NativeBlockState bcState = getPostBlock(x, h, z, originX, originZ, currentData);
-            NativeBlockState bState = getPostBlock(x, h + 1, z, originX, originZ, currentData);
-
-            if (bState.isOccluding() && bState.isSolid()) {
-                if (bcState.isSolid()) {
-                    setPostBlock(x, h, z, bState, originX, originZ, currentData);
-                    h--;
-                }
-            }
-        } else if (!river) {
-            // Potholes
-            g = 0;
-            g += ha == h + 1 ? 1 : 0;
-            g += hb == h + 1 ? 1 : 0;
-            g += hc == h + 1 ? 1 : 0;
-            g += hd == h + 1 ? 1 : 0;
-
-            if (g >= 4) {
-                NativeBlockState ba = getPostBlock(x, ha, z, originX, originZ, currentData);
-                NativeBlockState bb = getPostBlock(x, hb, z, originX, originZ, currentData);
-                NativeBlockState bc = getPostBlock(x, hc, z, originX, originZ, currentData);
-                NativeBlockState bd = getPostBlock(x, hd, z, originX, originZ, currentData);
-                g = 0;
-                g = B.isSolid(ba) ? g + 1 : g;
-                g = B.isSolid(bb) ? g + 1 : g;
-                g = B.isSolid(bc) ? g + 1 : g;
-                g = B.isSolid(bd) ? g + 1 : g;
-
-                if (g >= 3) {
-                    setPostBlock(x, h + 1, z, getPostBlock(x, h, z, originX, originZ, currentData), originX, originZ, currentData);
-                    h++;
-                }
-            }
-        }
-
-        // Wall Patcher
-        IrisBiome biome = context.getBiome().get(currentPostX, currentPostZ);
-
+        PostChunk chunk = column.chunk;
+        IrisBiome biome = chunk.context().getBiome().get(column.localX, column.localZ);
         // Neighbour heights come from trueHeight, which excludes fluid, so every coastal column reads a
         // seaward drop and would have its beach surface replaced with the wall palette.
-        if (walls && !river && !biome.isShore()) {
-            if (!biome.getWall().getPalette().isEmpty()) {
-                if (ha < h - 2 || hb < h - 2 || hc < h - 2 || hd < h - 2) {
-                    boolean brokeGround = false;
-                    int max = Math.abs(Math.max(h - ha, Math.max(h - hb, Math.max(h - hc, h - hd))));
+        if (chunk.walls() && !column.river && !biome.isShore() && !biome.getWall().getPalette().isEmpty()) {
+            patchWall(column, biome);
+        }
+        if (chunk.slabs() && !column.river && isSolid(column.x, column.h, column.z, column.originX, column.originZ, column.data)) {
+            placeSlab(column, biome);
+        }
+        updateWaterlogging(column);
+        settleFoliage(column);
+    }
 
-                    for (int i = h; i > h - max; i--) {
-                        NativeBlockState d = biome.getWall().get(rng, x + i, i + h, z + i, getComplex().getPackRuntime());
-
-                        if (d != null) {
-                            if (isAirOrWater(x, i, z, originX, originZ, currentData)) {
-                                if (brokeGround) {
-                                    break;
-                                }
-
-                                continue;
-                            }
-
-                            setPostBlock(x, i, z, d, originX, originZ, currentData);
-                            brokeGround = true;
-                        }
-                    }
-                }
-            }
+    private void removeFloatingNib(PostColumn column) {
+        if (column.river || column.countNeighboursBelow(column.h - 1) != 4 || !column.isAir(column.h - 1)) {
+            return;
         }
 
-        // Slab
-        if (slabs && !river && isSolid(x, h, z, originX, originZ, currentData)) {
-            //@builder
-            if ((ha == h + 1 && isSolidNonSlab(x + 1, ha, z, originX, originZ, currentData))
-                    || (hb == h + 1 && isSolidNonSlab(x, hb, z + 1, originX, originZ, currentData))
-                    || (hc == h + 1 && isSolidNonSlab(x - 1, hc, z, originX, originZ, currentData))
-                    || (hd == h + 1 && isSolidNonSlab(x, hd, z - 1, originX, originZ, currentData)))
-            //@done
-            {
-                IrisSlopeClip sc = biome.getSlab().getSlopeCondition();
-                NativeBlockState d = sc.isValid(getComplex().getSlopeStream().get(x, z)) ? biome.getSlab().get(rng, x, h, z, getComplex().getPackRuntime()) : null;
-
-                if (d != null) {
-                    boolean cancel = B.isAir(d);
-
-                    if (IrisProceduralBlocks.materialKey(d).equals("minecraft:snow") && h + 1 <= fluidHeight) {
-                        cancel = true;
-                    }
-
-                    if (isSnowLayer(x, h, z, originX, originZ, currentData)) {
-                        cancel = true;
-                    }
-
-                    if (!cancel && isAirOrWater(x, h + 1, z, originX, originZ, currentData)) {
-                        setPostBlock(x, h + 1, z, d, originX, originZ, currentData);
-                        h++;
-                    }
-                }
+        column.set(column.h, AIR.get());
+        for (int y = column.h - 1; y > 0; y--) {
+            if (!column.isAir(y)) {
+                column.h = y;
+                return;
             }
         }
+    }
 
-        // Waterlogging
-        NativeBlockState b = getPostBlock(x, h, z, originX, originZ, currentData);
+    private static void flattenNib(PostColumn column) {
+        NativeBlockState surface = column.block(column.h);
+        NativeBlockState above = column.block(column.h + 1);
+        if (above.isOccluding() && above.isSolid() && surface.isSolid()) {
+            column.set(column.h, above);
+            column.h--;
+        }
+    }
 
-        if (IrisProceduralBlocks.hasProperty(b, "waterlogged")) {
-            boolean w = false;
-
-            if (h <= fluidHeight + 1) {
-                if (isWaterOrWaterlogged(x, h + 1, z, originX, originZ, currentData)) {
-                    w = true;
-                } else if ((isWaterOrWaterlogged(x + 1, h, z, originX, originZ, currentData) || isWaterOrWaterlogged(x - 1, h, z, originX, originZ, currentData) || isWaterOrWaterlogged(x, h, z + 1, originX, originZ, currentData) || isWaterOrWaterlogged(x, h, z - 1, originX, originZ, currentData))) {
-                    w = true;
-                }
-            }
-
-            if (w != "true".equals(IrisProceduralBlocks.propertyValue(b, "waterlogged"))) {
-                setPostBlock(x, h, z, b.withProperty("waterlogged", String.valueOf(w)), originX, originZ, currentData);
-            }
+    private static void fillPothole(PostColumn column) {
+        if (column.countNeighboursAt(column.h + 1) < 4) {
+            return;
         }
 
-        // Foliage
-        b = getPostBlock(x, h + 1, z, originX, originZ, currentData);
+        int solid = column.solidAt(column.ha) + column.solidAt(column.hb) + column.solidAt(column.hc) + column.solidAt(column.hd);
+        if (solid >= 3) {
+            column.set(column.h + 1, column.block(column.h));
+            column.h++;
+        }
+    }
 
-        if (B.isVineBlock(b)) {
-            NativeBlockState result = b;
-            int finalH = h + 1;
-
-            for (String face : IrisProceduralBlocks.FACE_PROPERTIES) {
-                if (!IrisProceduralBlocks.hasProperty(b, face)) {
-                    continue;
-                }
-                int[] mod = IrisProceduralBlocks.faceOffset(face);
-                NativeBlockState d = getPostBlock(x + mod[0], finalH + mod[1], z + mod[2], originX, originZ, currentData);
-                result = result.withProperty(face, String.valueOf(!B.isAir(d) && !B.isVineBlock(d)));
-            }
-            if (!result.equals(b)) {
-                setPostBlock(x, h + 1, z, result, originX, originZ, currentData);
-            }
+    private void patchWall(PostColumn column, IrisBiome biome) {
+        int h = column.h;
+        if (column.ha >= h - 2 && column.hb >= h - 2 && column.hc >= h - 2 && column.hd >= h - 2) {
+            return;
         }
 
-        if (B.isFoliage(b) || IrisProceduralBlocks.materialKey(b).equals("minecraft:dead_bush")) {
-            NativeBlockState onto = getPostBlock(x, h, z, originX, originZ, currentData);
-
-            if (!B.canPlaceOnto(b, onto) && !B.isDecorant(b)) {
-                setPostBlock(x, h + 1, z, AIR.get(), originX, originZ, currentData);
+        boolean brokeGround = false;
+        int depth = Math.abs(Math.max(h - column.ha, Math.max(h - column.hb, Math.max(h - column.hc, h - column.hd))));
+        for (int y = h; y > h - depth; y--) {
+            NativeBlockState wall = biome.getWall().get(rng, column.x + y, y + h, column.z + y, getComplex().getPackRuntime());
+            if (wall == null) {
+                continue;
             }
+            if (isAirOrWater(column.x, y, column.z, column.originX, column.originZ, column.data)) {
+                if (brokeGround) {
+                    return;
+                }
+                continue;
+            }
+            column.set(y, wall);
+            brokeGround = true;
+        }
+    }
+
+    private void placeSlab(PostColumn column, IrisBiome biome) {
+        if (!column.hasSolidStepUp()) {
+            return;
+        }
+
+        IrisSlopeClip slope = biome.getSlab().getSlopeCondition();
+        NativeBlockState slab = slope.isValid(getComplex().getSlopeStream().get(column.x, column.z))
+                ? biome.getSlab().get(rng, column.x, column.h, column.z, getComplex().getPackRuntime())
+                : null;
+        if (slab == null || B.isAir(slab)) {
+            return;
+        }
+        if (IrisProceduralBlocks.materialKey(slab).equals("minecraft:snow") && column.h + 1 <= column.fluidHeight) {
+            return;
+        }
+        if (isSnowLayer(column.x, column.h, column.z, column.originX, column.originZ, column.data)) {
+            return;
+        }
+        if (isAirOrWater(column.x, column.h + 1, column.z, column.originX, column.originZ, column.data)) {
+            column.set(column.h + 1, slab);
+            column.h++;
+        }
+    }
+
+    private void updateWaterlogging(PostColumn column) {
+        NativeBlockState surface = column.block(column.h);
+        if (!IrisProceduralBlocks.hasProperty(surface, "waterlogged")) {
+            return;
+        }
+
+        boolean waterlogged = column.h <= column.fluidHeight + 1 && touchesWater(column);
+        if (waterlogged != "true".equals(IrisProceduralBlocks.propertyValue(surface, "waterlogged"))) {
+            column.set(column.h, surface.withProperty("waterlogged", String.valueOf(waterlogged)));
+        }
+    }
+
+    private boolean touchesWater(PostColumn column) {
+        int x = column.x;
+        int h = column.h;
+        int z = column.z;
+        return isWaterOrWaterlogged(x, h + 1, z, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x + 1, h, z, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x - 1, h, z, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x, h, z + 1, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x, h, z - 1, column.originX, column.originZ, column.data);
+    }
+
+    private static void settleFoliage(PostColumn column) {
+        NativeBlockState plant = column.block(column.h + 1);
+        if (B.isVineBlock(plant)) {
+            attachVine(column, plant);
+        }
+        if (!B.isFoliage(plant) && !IrisProceduralBlocks.materialKey(plant).equals("minecraft:dead_bush")) {
+            return;
+        }
+        NativeBlockState onto = column.block(column.h);
+        if (!B.canPlaceOnto(plant, onto) && !B.isDecorant(plant)) {
+            column.set(column.h + 1, AIR.get());
+        }
+    }
+
+    private static void attachVine(PostColumn column, NativeBlockState vine) {
+        NativeBlockState attached = vine;
+        int vineY = column.h + 1;
+        for (String face : IrisProceduralBlocks.FACE_PROPERTIES) {
+            if (!IrisProceduralBlocks.hasProperty(vine, face)) {
+                continue;
+            }
+            int[] offset = IrisProceduralBlocks.faceOffset(face);
+            NativeBlockState support = column.block(column.x + offset[0], vineY + offset[1], column.z + offset[2]);
+            attached = attached.withProperty(face, String.valueOf(!B.isAir(support) && !B.isVineBlock(support)));
+        }
+        if (!attached.equals(vine)) {
+            column.set(vineY, attached);
         }
     }
 
@@ -386,5 +359,97 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         NativeBlockState b = h.getClosest(x - originX, y, z - originZ);
 
         return b == null ? AIR.get() : b;
+    }
+
+    /**
+     * The chunk-wide inputs of the post pass: the hunk being edited, the height plane padded by one column on
+     * every side (see {@link #heightPlane}), the matching hydrology plane, and the dimension's wall and slab toggles.
+     */
+    record PostChunk(Hunk<NativeBlockState> data, ChunkContext context, int[] heights, boolean[] rivers, int planeWidth,
+                     boolean walls, boolean slabs) {
+    }
+
+    /**
+     * The column being post-processed: its world position, the hunk origin, the four neighbour heights in
+     * +x, +z, -x, -z order, and its surface height {@code h}, which each step may move. One instance walks a
+     * whole chunk so the pass allocates nothing per column.
+     */
+    private final class PostColumn {
+        private final PostChunk chunk;
+        private final Hunk<NativeBlockState> data;
+        private int localX;
+        private int localZ;
+        private int x;
+        private int z;
+        private int originX;
+        private int originZ;
+        private int ha;
+        private int hb;
+        private int hc;
+        private int hd;
+        private int fluidHeight;
+        private boolean river;
+        private int h;
+
+        private PostColumn(PostChunk chunk) {
+            this.chunk = chunk;
+            this.data = chunk.data();
+        }
+
+        private PostColumn moveTo(int localX, int localZ, int x, int z) {
+            this.localX = localX;
+            this.localZ = localZ;
+            this.x = x;
+            this.z = z;
+            this.originX = x - localX;
+            this.originZ = z - localZ;
+            int planeWidth = chunk.planeWidth();
+            int center = (localZ + 1) * planeWidth + localX + 1;
+            int[] heights = chunk.heights();
+            this.h = heights[center];
+            this.ha = heights[center + 1];
+            this.hb = heights[center + planeWidth];
+            this.hc = heights[center - 1];
+            this.hd = heights[center - planeWidth];
+            this.fluidHeight = (int) Math.round(getComplex().getWaterHeadStream().get(x, z));
+            this.river = skipsHydrologyColumn(chunk.rivers(), center, planeWidth);
+            return this;
+        }
+
+        private int solidAt(int y) {
+            return B.isSolid(block(y)) ? 1 : 0;
+        }
+
+        private int countNeighboursAt(int height) {
+            return (ha == height ? 1 : 0) + (hb == height ? 1 : 0) + (hc == height ? 1 : 0) + (hd == height ? 1 : 0);
+        }
+
+        private int countNeighboursBelow(int height) {
+            return (ha < height ? 1 : 0) + (hb < height ? 1 : 0) + (hc < height ? 1 : 0) + (hd < height ? 1 : 0);
+        }
+
+        private boolean hasSolidStepUp() {
+            int step = h + 1;
+            return (ha == step && isSolidNonSlab(x + 1, ha, z, originX, originZ, data))
+                    || (hb == step && isSolidNonSlab(x, hb, z + 1, originX, originZ, data))
+                    || (hc == step && isSolidNonSlab(x - 1, hc, z, originX, originZ, data))
+                    || (hd == step && isSolidNonSlab(x, hd, z - 1, originX, originZ, data));
+        }
+
+        private boolean isAir(int y) {
+            return IrisPostModifier.this.isAir(x, y, z, originX, originZ, data);
+        }
+
+        private NativeBlockState block(int y) {
+            return block(x, y, z);
+        }
+
+        private NativeBlockState block(int blockX, int y, int blockZ) {
+            return getPostBlock(blockX, y, blockZ, originX, originZ, data);
+        }
+
+        private void set(int y, NativeBlockState state) {
+            setPostBlock(x, y, z, state, originX, originZ, data);
+        }
     }
 }

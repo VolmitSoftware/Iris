@@ -43,7 +43,6 @@ import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Arrays;
 
 import static org.junit.Assert.assertSame;
@@ -144,11 +143,8 @@ public class IrisPostModifierWallShoreTest {
         Arrays.fill(heights, SURFACE);
         heights[5] = SURFACE - 4;
 
-        Method post = IrisPostModifier.class.getDeclaredMethod("post", int.class, int.class, Hunk.class,
-                int.class, int.class, ChunkContext.class, int[].class, boolean[].class, int.class, boolean.class, boolean.class);
-        post.setAccessible(true);
         boolean[] rivers = IrisPostModifier.waterPlane(roles, 0, 0, PLANE_WIDTH - 2, PLANE_WIDTH - 2);
-        post.invoke(modifier, 0, 0, data, 0, 0, context, heights, rivers, PLANE_WIDTH, walls, false);
+        modifier.post(new IrisPostModifier.PostChunk(data, context, heights, rivers, PLANE_WIDTH, walls, false), 0, 0, 0, 0);
         return data.get(0, SURFACE, 0);
     }
 

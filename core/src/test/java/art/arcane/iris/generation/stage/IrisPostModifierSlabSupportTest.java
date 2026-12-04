@@ -15,7 +15,6 @@ import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Arrays;
 
 import static org.junit.Assert.assertSame;
@@ -89,10 +88,8 @@ public class IrisPostModifierSlabSupportTest {
         Arrays.fill(heights, SURFACE);
         heights[2 * PLANE_WIDTH + 3] = SURFACE + 1;
 
-        Method post = IrisPostModifier.class.getDeclaredMethod("post", int.class, int.class, Hunk.class,
-                int.class, int.class, ChunkContext.class, int[].class, boolean[].class, int.class, boolean.class, boolean.class);
-        post.setAccessible(true);
-        post.invoke(modifier, 1, 1, output, 1, 1, context, heights, new boolean[heights.length], PLANE_WIDTH, false, true);
+        modifier.post(new IrisPostModifier.PostChunk(output, context, heights, new boolean[heights.length], PLANE_WIDTH, false, true),
+                1, 1, 1, 1);
         return output.get(1, SURFACE + 1, 1);
     }
 

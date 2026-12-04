@@ -323,9 +323,6 @@ ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisF
 NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	65
 UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#usesBottomPalette(IrisFloatingChildBiomes)	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisPerfectionModifier.java	IrisPerfectionModifier#perfectColumn	1
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisPostModifier.java	IrisPostModifier#post(int, int, Hunk<NativeBlockState>, int, int, ChunkContext, int[], boolean[], int, boolean, boolean)	77
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisPostModifier.java	IrisPostModifier#post	1
-NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisPostModifier.java	IrisPostModifier#post(int, int, Hunk<NativeBlockState>, int, int, ChunkContext, int[], boolean[], int, boolean, boolean)	113
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisTerrainNormalActuator.java	IrisTerrainNormalActuator.ColumnPainter#paint(int, int)	54
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisTerrainNormalActuator.java	IrisTerrainNormalActuator#paintWaterMaterial	1
 NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisTerrainNormalActuator.java	IrisTerrainNormalActuator.ColumnPainter#paint(int, int)	98

@@ -3,6 +3,7 @@ package art.arcane.iris.world.runtime;
 import java.io.File;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 public final class TransientWorldCleanupSupport {
@@ -41,11 +42,7 @@ public final class TransientWorldCleanupSupport {
 
     public static LinkedHashSet<String> collectTransientStudioWorldNames(File levelRoot) {
         LinkedHashSet<String> names = new LinkedHashSet<>();
-        if (levelRoot == null) {
-            return names;
-        }
-
-        File namespacesRoot = new File(levelRoot, "dimensions");
+        File namespacesRoot = new File(Objects.requireNonNull(levelRoot, "levelRoot"), "dimensions");
         File[] namespaces = namespacesRoot.listFiles(File::isDirectory);
         if (namespaces == null) {
             return names;

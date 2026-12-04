@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile.structure;
 
 import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.compile.DimensionStage;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
@@ -80,7 +81,7 @@ final class StructureTestPacks {
         PackCompileContext context = ExportTestPacks.context(data, DataVersion.V26_3);
         new DimensionStage().apply(context);
         context.setBiomeCodes(new BiomeCodes(ZERO, ZERO, ZERO, new ClimateLayout(List.of()), EXPORTED));
-        BiomeDefinitionCompiler.Definitions definitions = BiomeDefinitionCompiler.forTarget(DataVersion.V26_3).compile(context, EXPORTED);
+        BiomeDefinitionCompiler.Definitions definitions = BiomeDefinitionCompiler.forTarget(DataVersion.V26_3, IrisPlatforms.live()).compile(context, EXPORTED);
         context.setBiomes(definitions.biomes());
         context.jsonResources().addAll(definitions.tags());
         return context;

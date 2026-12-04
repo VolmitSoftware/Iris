@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile;
 
 import art.arcane.iris.generation.block.IrisBlockData;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.pack.ContentKeyValidator;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
@@ -8,7 +9,6 @@ import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.LegacyBlockRenames;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformRegistries;
 
 import java.util.HashMap;
@@ -34,7 +34,8 @@ public final class BlockStateResolver {
     }
 
     public static BlockStateResolver forContext(PackCompileContext context) {
-        PlatformRegistries registries = IrisPlatforms.isBound() ? IrisPlatforms.get().registries() : null;
+        PlatformSource platform = context.platform();
+        PlatformRegistries registries = platform.isBound() ? platform.get().registries() : null;
         return new BlockStateResolver(context.data(), registries, context.diagnostics());
     }
 

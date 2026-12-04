@@ -105,7 +105,7 @@ public class BiomeDefinitionCompilerTest {
             DataVersion target = DataVersion.V26_3;
             PackCompileContext context = context(data, target);
 
-            BiomeDefinitionCompiler.Definitions definitions = BiomeDefinitionCompiler.forTarget(target)
+            BiomeDefinitionCompiler.Definitions definitions = BiomeDefinitionCompiler.forTarget(target, IrisPlatforms.live())
                     .compile(context, Map.of(MEADOW, "meadow", "iris_export:deep", "deep"));
 
             for (BiomeDef biome : definitions.biomes()) {
@@ -132,9 +132,9 @@ public class BiomeDefinitionCompilerTest {
             PackCompileContext current = context(data, DataVersion.V26_3);
             PackCompileContext older = context(data, DataVersion.V26_3);
 
-            JsonObject biome = only(BiomeDefinitionCompiler.forTarget(DataVersion.V26_3).compile(current, Map.of(MEADOW, "meadow")).biomes()).json();
+            JsonObject biome = only(BiomeDefinitionCompiler.forTarget(DataVersion.V26_3, IrisPlatforms.live()).compile(current, Map.of(MEADOW, "meadow")).biomes()).json();
             doReturn("26.2").when(IrisPlatforms.get()).minecraftVersion();
-            BiomeDefinitionCompiler.forTarget(DataVersion.V26_3).compile(older, Map.of(MEADOW, "meadow"));
+            BiomeDefinitionCompiler.forTarget(DataVersion.V26_3, IrisPlatforms.live()).compile(older, Map.of(MEADOW, "meadow"));
 
             assertTrue(biome.getAsJsonObject("attributes").has("minecraft:audio/background_music"));
             assertTrue(current.diagnostics().isEmpty());

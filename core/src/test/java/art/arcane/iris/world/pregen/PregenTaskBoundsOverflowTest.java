@@ -151,14 +151,6 @@ public class PregenTaskBoundsOverflowTest {
         }
     }
 
-    @Test
-    public void clampSaturatesInsteadOfWrapping() {
-        assertEquals(Integer.MAX_VALUE, PregenTask.clampBlock((long) Integer.MAX_VALUE + 1L));
-        assertEquals(Integer.MIN_VALUE, PregenTask.clampBlock((long) Integer.MIN_VALUE - 1L));
-        assertEquals(0, PregenTask.clampBlock(0L));
-        assertEquals(-7, PregenTask.clampBlock(-7L));
-    }
-
     private static void assertRegionTraversal(PregenTask task) {
         int[] chunks = task.chunkBounds();
         LinkedHashSet<Position2> expected = new LinkedHashSet<>();

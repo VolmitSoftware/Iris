@@ -38,21 +38,8 @@ import java.util.NoSuchElementException;
 @Data
 public class PregenTask {
     static final int MAX_WORLD_BLOCK = 29_999_984;
-    /**
-     * Saturation limits for block bounds. The full int range is safe downstream: the widest derived value is
-     * regionToChunk(blockToRegionFloor(MAX_BLOCK)) + 31 shifted back to blocks, which lands inside int.
-     */
-    static final int MIN_BLOCK = Integer.MIN_VALUE;
-    static final int MAX_BLOCK = Integer.MAX_VALUE;
-    /**
-     * Widest region span a pregen may cover on one axis: the Minecraft world limit of +/- 30,000,000 blocks,
-     * which is 58594 regions each way. Clamping alone is not enough - a saturated bound spans 8.4 million
-     * regions per axis, and the spiral over that is ~7e13 iterations, which never finishes and looks like a
-     * hang. A request past the world limit is a bad request, so it fails at construction.
-     */
-    static final int MAX_REGION_SPAN = 117_189;
     static final int CHUNK_LATTICE_STRIDE = 4;
-    private static final int MAX_CACHED_ORDERS = 512;
+    static final int MAX_CACHED_ORDERS = 512;
     private static final LinkedHashMap<Long, int[]> ORDERS = new LinkedHashMap<>(64, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, int[]> eldest) {
@@ -81,7 +68,7 @@ public class PregenTask {
         this.center = new ProxiedPos(center);
         this.radiusX = radiusX;
         this.radiusZ = radiusZ;
-        bounds.update();
+        bounds.compute();
     }
 
     private static void requireWithinWorld(Position2 center, int radiusX, int radiusZ) {
@@ -97,10 +84,6 @@ public class PregenTask {
         }
     }
 
-    public static void iterateRegion(int xr, int zr, Spiraled s, Position2 pull) {
-        iterateRegion(xr, zr, s, pull.getX(), pull.getZ());
-    }
-
     public static void iterateRegion(int xr, int zr, Spiraled s, int pullX, int pullZ) {
         for (int packed : orderForPull(pullX, pullZ)) {
             s.on(PowerOfTwoCoordinates.unpackLocal32X(packed) + PowerOfTwoCoordinates.regionToChunk(xr), PowerOfTwoCoordinates.unpackLocal32Z(packed) + PowerOfTwoCoordinates.regionToChunk(zr));
@@ -111,7 +94,7 @@ public class PregenTask {
         iterateRegion(xr, zr, s, -PowerOfTwoCoordinates.regionToChunk(xr), -PowerOfTwoCoordinates.regionToChunk(zr));
     }
 
-    private static int[] orderForPull(int pullX, int pullZ) {
+    static int[] orderForPull(int pullX, int pullZ) {
         long key = orderKey(pullX, pullZ);
         synchronized (ORDERS) {
             int[] cached = ORDERS.get(key);
@@ -120,16 +103,20 @@ public class PregenTask {
             }
         }
 
-        int[] computed = computeOrder(key);
+        int[] computed = computeOrder(pullX, pullZ);
         synchronized (ORDERS) {
             ORDERS.put(key, computed);
         }
         return computed;
     }
 
-    private static int[] computeOrder(long key) {
-        int pullX = (int) (key >> 32);
-        int pullZ = (int) key;
+    static int cachedOrderCount() {
+        synchronized (ORDERS) {
+            return ORDERS.size();
+        }
+    }
+
+    static int[] computeOrder(int pullX, int pullZ) {
         if (pullX >= 0 && pullX <= 31 && pullZ >= 0 && pullZ <= 31) {
             return packOrder(contiguousOrder(pullX, pullZ));
         }
@@ -176,18 +163,15 @@ public class PregenTask {
      * first lattice writes most of the region's mantle and the later ones find it already done.
      */
     static KList<Position2> latticeOrder(KList<Position2> pulled) {
-        KList<Position2> ordered = new KList<>();
-        for (int classX = 0; classX < CHUNK_LATTICE_STRIDE; classX++) {
-            for (int classZ = 0; classZ < CHUNK_LATTICE_STRIDE; classZ++) {
-                for (Position2 position : pulled) {
-                    if (Math.floorMod(position.getX(), CHUNK_LATTICE_STRIDE) == classX
-                            && Math.floorMod(position.getZ(), CHUNK_LATTICE_STRIDE) == classZ) {
-                        ordered.add(position);
-                    }
-                }
-            }
-        }
+        KList<Position2> ordered = new KList<>(pulled);
+        ordered.sort(Comparator.comparingInt(PregenTask::latticeClass));
         return ordered;
+    }
+
+    /** The lattice a chunk belongs to, numbered in the order lattices are visited; the sort keeps pull order inside one. */
+    static int latticeClass(Position2 position) {
+        return Math.floorMod(position.getX(), CHUNK_LATTICE_STRIDE) * CHUNK_LATTICE_STRIDE
+                + Math.floorMod(position.getZ(), CHUNK_LATTICE_STRIDE);
     }
 
     private static long orderKey(int pullX, int pullZ) {
@@ -282,19 +266,15 @@ public class PregenTask {
     }
 
     private class Bounds {
-        private Bound chunk = null;
-        private Bound region = null;
+        private Bound chunk;
+        private Bound region;
 
-        /**
-         * Saturating block bounds. center +/- radius is int arithmetic that wraps for far-out centers or huge
-         * radii, and a wrapped bound silently inverts min/max so every check() fails and the job pregenerates
-         * nothing. Clamp in long space instead.
-         */
-        public void update() {
-            int maxX = clampBlock((long) center.getX() + radiusX);
-            int maxZ = clampBlock((long) center.getZ() + radiusZ);
-            int minX = clampBlock((long) center.getX() - radiusX);
-            int minZ = clampBlock((long) center.getZ() - radiusZ);
+        /** The constructor has already kept the area inside the world, so center +/- radius cannot overflow. */
+        void compute() {
+            int maxX = center.getX() + radiusX;
+            int maxZ = center.getZ() + radiusZ;
+            int minX = center.getX() - radiusX;
+            int minZ = center.getZ() - radiusZ;
 
             chunk = new Bound(
                     PowerOfTwoCoordinates.blockToChunkFloor(minX),
@@ -308,38 +288,15 @@ public class PregenTask {
                     PowerOfTwoCoordinates.chunkToRegion(chunk.maxX()),
                     PowerOfTwoCoordinates.chunkToRegion(chunk.maxZ())
             );
-            requireSaneSpan(region);
         }
 
-        /**
-         * A clamped bound is ordered but can still be absurd. Refuse it here instead of handing the spiral a
-         * span no run could ever finish.
-         */
-        private void requireSaneSpan(Bound region) {
-            if (region.sizeX() > MAX_REGION_SPAN || region.sizeZ() > MAX_REGION_SPAN) {
-                throw new IllegalArgumentException("Pregen area is larger than a Minecraft world: center "
-                        + center.getX() + "," + center.getZ() + " radius " + radiusX + "x" + radiusZ
-                        + " blocks spans " + region.sizeX() + "x" + region.sizeZ() + " regions, limit "
-                        + MAX_REGION_SPAN + ".");
-            }
-        }
-
-        public Bound chunk() {
-            if (chunk == null) update();
+        Bound chunk() {
             return chunk;
         }
 
-        public Bound region() {
-            if (region == null) update();
+        Bound region() {
             return region;
         }
-    }
-
-    static int clampBlock(long block) {
-        if (block > MAX_BLOCK) {
-            return MAX_BLOCK;
-        }
-        return block < MIN_BLOCK ? MIN_BLOCK : (int) block;
     }
 
     private static final class RegionOrder implements Iterator<long[]> {

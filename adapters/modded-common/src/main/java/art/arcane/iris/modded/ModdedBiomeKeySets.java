@@ -22,13 +22,19 @@ package art.arcane.iris.modded;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.biome.EngineQueryScope;
 import art.arcane.iris.platform.biome.OwnedBiome;
+import art.arcane.iris.world.history.GenerationEpoch;
+import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.iris.world.history.GenerationRegistryContract;
+import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeResourceKeys;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourceAccess;
 
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -67,6 +73,28 @@ record ModdedBiomeKeySets(
             String derivative = NativeResourceKeys.normalize(irisBiome.getStructureDerivativeKey());
             if (derivative != null) {
                 keys.add(derivative);
+            }
+        }
+        return Set.copyOf(keys);
+    }
+
+    /** The biome keys every recorded generation epoch registered, so a restored world keeps them reachable. */
+    static Set<String> retainedBiomeKeys(Engine engine) {
+        if (!(engine instanceof IrisEngine irisEngine)) {
+            return Set.of();
+        }
+        GenerationHistoryRuntimeRouter router = irisEngine.getGenerationHistoryRuntimeRouter().orElse(null);
+        if (router == null) {
+            return Set.of();
+        }
+        LinkedHashSet<String> keys = new LinkedHashSet<>();
+        Collection<GenerationEpoch> epochs = router.history().manifest().epochs();
+        for (GenerationEpoch epoch : epochs) {
+            GenerationRegistryContract contract = epoch.registryContract();
+            for (GenerationRegistryContract.PhysicalResourceKey key : contract.definitions().keySet()) {
+                if (GenerationRegistryContractFactory.BIOME_REGISTRY.equals(key.registryKey())) {
+                    keys.add(key.resourceKey());
+                }
             }
         }
         return Set.copyOf(keys);

@@ -42,6 +42,7 @@ import art.arcane.iris.modded.ModdedDimensionManager;
 import art.arcane.iris.modded.ModdedForcedDatapack;
 import art.arcane.iris.modded.ModdedScheduler;
 import art.arcane.iris.modded.ModdedWorkspaceGenerator;
+import art.arcane.iris.modded.StructureBiomeUniverse;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.iris.modded.command.ModdedPregenJob;
 import art.arcane.volmlib.util.collection.KList;
@@ -186,7 +187,7 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
                 engine.getDimension(),
                 replacement,
                 "irisworldgen");
-        IrisModdedChunkGenerator.requireStructureBiomeUniverseCompatible(
+        StructureBiomeUniverse.requireCompatible(
                 engine.getDimension(), replacement);
     }
 

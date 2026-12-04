@@ -71,7 +71,6 @@ import art.arcane.iris.world.history.TerrainNativeBlockKeys;
 import art.arcane.volmlib.nativelib.terrain.NativeChunkWritePolicy;
 
 import art.arcane.iris.world.history.NativeBiomeSpawnSelection;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
@@ -80,10 +79,7 @@ import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.structure.nativegen.NativeFeatureGenerationPolicy;
 import art.arcane.iris.structure.nativegen.NativeStructureStartPlan;
-import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
-import art.arcane.iris.world.history.GenerationRegistryContract;
-import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
@@ -99,13 +95,10 @@ import art.arcane.iris.spi.CleanupFailures;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -210,7 +203,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         );
         try {
             if (activeEngine != null) {
-                requireStructureBiomeUniverseCompatible(
+                StructureBiomeUniverse.requireCompatible(
                         activeEngine.getDimension(), replacement.getDimension());
             }
             nativeGenerator.installVolumeIndex(level, replacement);
@@ -346,13 +339,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     }
 
     NativeWorld resolveBoundLevel(NativeModdedServer server, List<NativeWorld> snapshot) {
-        for (NativeWorld level : snapshot) {
-            if (nativeGenerator.represents(level)) {
-                return level;
-            }
-        }
-        NativeWorld overworld = server.overworld();
-        return overworld != null && nativeGenerator.represents(overworld) ? overworld : null;
+        return ModdedGeneratorLevels.resolveBound(server, snapshot, nativeGenerator::represents);
     }
 
     Engine engine() {
@@ -394,7 +381,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     private Engine readyEngine() {
         requireBindingAllowed();
         Engine cached = engine;
-        requireCompletedShutdown(cached);
+        EngineShutdownWait.requireCompleted(cached, dimensionKey);
         if (cached != null && !cached.isClosed()) {
             return cached;
         }
@@ -412,28 +399,11 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     }
 
     NativeWorld requirePublishedLevel(NativeModdedServer server, String levelKey) {
-        if (server == null) {
-            throw new IllegalStateException("Iris generator '" + dimensionKey
-                    + "' cannot resolve level '" + levelKey + "': server is unavailable");
-        }
-        NativeWorld level = server.world(levelKey);
-        if (level == null) {
-            throw new IllegalStateException("Iris generator '" + dimensionKey
-                    + "' has no published NativeWorld for '" + levelKey + "'");
-        }
-        requireGeneratorLevel(level, levelKey);
-        return level;
+        return ModdedGeneratorLevels.requirePublished(server, levelKey, dimensionKey, nativeGenerator::represents);
     }
 
     private void requireGeneratorLevel(NativeWorld level, String levelKey) {
-        if (!levelKey.equals(level.name())) {
-            throw new IllegalStateException("Iris generator '" + dimensionKey + "' resolved level '"
-                    + level.name() + "' while binding '" + levelKey + "'");
-        }
-        if (!nativeGenerator.represents(level)) {
-            throw new IllegalStateException("Published NativeWorld '" + levelKey
-                    + "' does not use Iris generator '" + dimensionKey + "'");
-        }
+        ModdedGeneratorLevels.requireGeneratorLevel(level, levelKey, dimensionKey, nativeGenerator::represents);
     }
 
     synchronized void bindLevel(NativeWorld level) {
@@ -445,7 +415,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
             nativeGenerator.initializeStructureState(level);
             return;
         }
-        requireCompletedShutdown(engine);
+        EngineShutdownWait.requireCompleted(engine, dimensionKey);
         unloading = false;
         Engine bound = bindEngine(level);
         nativeGenerator.installVolumeIndex(level, bound);
@@ -464,7 +434,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         // Cache the owning level so hot paths never scan the level map to find themselves.
         boundLevel = level;
         Engine cached = engine;
-        requireCompletedShutdown(cached);
+        EngineShutdownWait.requireCompleted(cached, dimensionKey);
         if (cached != null && !cached.isClosed() && cached.getComplex() != null) {
             engineBinding.complete(cached);
             return cached;
@@ -472,7 +442,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         synchronized (this) {
             requireBindingAllowed();
             Engine existing = engine;
-            requireCompletedShutdown(existing);
+            EngineShutdownWait.requireCompleted(existing, dimensionKey);
             if (existing != null && !existing.isClosed() && existing.getComplex() != null) {
                 engineBinding.complete(existing);
                 return existing;
@@ -486,7 +456,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
                         seedOverride,
                         generationMode
                 );
-                requireCompletedShutdown(created);
+                EngineShutdownWait.requireCompleted(created, dimensionKey);
                 if (created.isClosed() || created.getComplex() == null) {
                     throw new IllegalStateException("Iris generator '" + dimensionKey
                             + "' created an engine without a ready biome complex");
@@ -548,30 +518,6 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
                 ));
     }
 
-    private void requireCompletedShutdown(Engine current) {
-        if (current == null || !current.isClosing() || current.isClosed()) {
-            return;
-        }
-        // closing && !closed is usually a TRANSIENT seal: hotloadComplex/hotloadSilently set closing while
-        // they swap the runtime and clear it on completion. Wait the transition out instead of crashing the
-        // chunk pipeline; only a seal that never resolves is a genuine incomplete shutdown.
-        long deadline = System.currentTimeMillis() + 30_000L;
-        while (System.currentTimeMillis() < deadline && !current.hasFailed()) {
-            if (current.isClosed() || !current.isClosing()) {
-                return;
-            }
-            try {
-                Thread.sleep(10L);
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-        throw new IllegalStateException("Iris generator '" + dimensionKey
-                + "' cannot bind while its previous engine shutdown remains incomplete"
-                + (current.hasFailed() ? " (engine failed)" : " (waited 30s)"));
-    }
-
     private void requireBindingAllowed() {
         if (unloading) {
             throw new IllegalStateException("Iris generator '" + dimensionKey + "' is unloading and cannot bind an engine");
@@ -586,7 +532,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         requireBindingAllowed();
         engineBinding.throwIfFailed(dimensionKey);
         Engine cached = engine;
-        requireCompletedShutdown(cached);
+        EngineShutdownWait.requireCompleted(cached, dimensionKey);
         if (cached != null && !cached.isClosed() && cached.getComplex() != null) {
             return cached;
         }
@@ -597,12 +543,12 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     Engine awaitStructureEngine() {
         requireBindingAllowed();
         Engine current = engine;
-        requireCompletedShutdown(current);
+        EngineShutdownWait.requireCompleted(current, dimensionKey);
         if (current != null && !current.isClosed() && current.getComplex() != null) {
             return current;
         }
         Engine bound = engineBinding.await(dimensionKey);
-        requireCompletedShutdown(bound);
+        EngineShutdownWait.requireCompleted(bound, dimensionKey);
         if (bound.isClosed() || bound.getComplex() == null) {
             throw new IllegalStateException("Iris generator '" + dimensionKey
                     + "' completed bootstrap without a ready biome complex");
@@ -613,7 +559,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     private Engine requireDataQueryEngine(String operation) {
         requireBindingAllowed();
         Engine current = engine;
-        requireCompletedShutdown(current);
+        EngineShutdownWait.requireCompleted(current, dimensionKey);
         if (current != null && !current.isClosed() && current.getComplex() != null) {
             return current;
         }
@@ -657,7 +603,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
             }
             Engine current = engine;
             if (current != null && !current.isClosed() && !current.isClosing()) {
-                Set<String> retained = retainedBiomeKeys(current);
+                Set<String> retained = ModdedBiomeKeySets.retainedBiomeKeys(current);
                 if (!retained.isEmpty()) {
                     configuredStructureBiomeKeys = retained;
                     return retained;
@@ -679,27 +625,6 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
             configuredStructureBiomeKeys = resolved;
             return resolved;
         }
-    }
-
-    static Set<String> retainedBiomeKeys(Engine engine) {
-        if (!(engine instanceof IrisEngine irisEngine)) {
-            return Set.of();
-        }
-        GenerationHistoryRuntimeRouter router = irisEngine.getGenerationHistoryRuntimeRouter().orElse(null);
-        if (router == null) {
-            return Set.of();
-        }
-        LinkedHashSet<String> keys = new LinkedHashSet<>();
-        Collection<GenerationEpoch> epochs = router.history().manifest().epochs();
-        for (GenerationEpoch epoch : epochs) {
-            GenerationRegistryContract contract = epoch.registryContract();
-            for (GenerationRegistryContract.PhysicalResourceKey key : contract.definitions().keySet()) {
-                if (GenerationRegistryContractFactory.BIOME_REGISTRY.equals(key.registryKey())) {
-                    keys.add(key.resourceKey());
-                }
-            }
-        }
-        return Set.copyOf(keys);
     }
 
     private static ModdedDimensionMetadata.DimensionMetadata engineHeights(Engine engine) {
@@ -801,28 +726,6 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         nativeGenerator.installVolumeIndex(level, current);
     }
 
-    public static void requireStructureBiomeUniverseCompatible(
-            IrisDimension active,
-            IrisDimension replacement
-    ) {
-        IrisData activeData = Objects.requireNonNull(active.getLoader(),
-                "Active Iris dimension has no pack loader");
-        IrisData replacementData = Objects.requireNonNull(replacement.getLoader(),
-                "Replacement Iris dimension has no pack loader");
-        requireStructureBiomeUniverseCompatible(
-                ModdedBiomeKeySets.collectStructureBiomeKeys(active, activeData),
-                ModdedBiomeKeySets.collectStructureBiomeKeys(replacement, replacementData));
-    }
-
-    static void requireStructureBiomeUniverseCompatible(Set<String> active, Set<String> replacement) {
-        if (active.equals(replacement)) {
-            return;
-        }
-        throw new IllegalArgumentException("Iris cannot hotload a changed host structure-biome derivative set "
-                + "from " + new TreeSet<>(active) + " to " + new TreeSet<>(replacement)
-                + ". Restart the server so Minecraft can rebuild its immutable structure state.");
-    }
-
     private void resetRuntimeCaches() {
         configuredStructureBiomeKeys = null;
         nativeGenerator.clearCaches();
@@ -899,57 +802,12 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         importedFeatures.evictRuntime(runtimeIdentity);
     }
 
-    private GenerationHistoryRuntimeRouter.RuntimeRoute openHistoryRoute(
-            Engine current,
-            int chunkX,
-            int chunkZ,
-            String operation
-    ) {
-        if (allowsGenerationHistoryBypass(current)) {
-            return null;
-        }
-        GenerationHistoryRuntimeRouter router = requireHistoryRouter(current, operation);
-        try {
-            return router.openRoute(chunkX, chunkZ);
-        } catch (IOException failure) {
-            throw new IllegalStateException("Iris " + operation + " could not route chunk "
-                    + chunkX + "," + chunkZ + " through generation history.", failure);
-        }
-    }
-
-    private GenerationHistoryRuntimeRouter.CoordinateScope openHistoryCoordinateScope(
-            Engine current,
-            int blockX,
-            int blockZ,
-            String operation
-    ) {
-        if (allowsGenerationHistoryBypass(current)) {
-            return null;
-        }
-        GenerationHistoryRuntimeRouter router = requireHistoryRouter(current, operation);
-        try {
-            return router.openCoordinateScope(blockX, blockZ);
-        } catch (IOException failure) {
-            throw new IllegalStateException("Iris " + operation + " could not route block "
-                    + blockX + "," + blockZ + " through generation history.", failure);
-        }
-    }
-
-    private GenerationHistoryRuntimeRouter requireHistoryRouter(Engine current, String operation) {
-        if (!(current instanceof IrisEngine irisEngine)) {
-            throw new IllegalStateException("Iris " + operation + " requires an IrisEngine runtime.");
-        }
-        return irisEngine.getGenerationHistoryRuntimeRouter().orElseThrow(() ->
-                new IllegalStateException("Iris " + operation
-                        + " requires an attached generation-history runtime router."));
-    }
-
     private String structureStateKey() {
         Engine current = boundEngineOrNull();
         if (current == null || allowsGenerationHistoryBypass(current)) {
             return "transient:" + UUID.randomUUID();
         }
-        return "epoch:" + requireHistoryRouter(current, "structure state key").history().activeEpoch().epochId();
+        return "epoch:" + ModdedHistoryRoutes.requireRouter(current, "structure state key").history().activeEpoch().epochId();
     }
 
     boolean allowsGenerationHistoryBypass(Engine current) {
@@ -961,12 +819,6 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         }
         throw new IllegalStateException("Only an explicitly transient Iris Studio engine may bypass "
                 + "generation-history routing.");
-    }
-
-    private static GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope openHistoryRuntimeScope(
-            GenerationHistoryRuntimeRouter.RuntimeRoute route
-    ) {
-        return route == null ? null : route.openRuntimeScope();
     }
 
     GenerationSessionLease requireGenerationLease(Engine current, String operation) {
@@ -991,7 +843,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         ModdedBiomePolicy<H, S> policy = new ModdedBiomePolicy<>(source);
         policy.bind(new ModdedBiomePolicy.RuntimeCallbacks(this::boundEngineOrNull, this::awaitStructureEngine,
                 this::allowsGenerationHistoryBypass, this::configuredStructureBiomeKeys,
-                IrisModdedChunkGenerator::retainedBiomeKeys, this::visibleBiomeSeed, this::structureStateKey));
+                ModdedBiomeKeySets::retainedBiomeKeys, this::visibleBiomeSeed, this::structureStateKey));
         return policy;
     }
 
@@ -1044,12 +896,16 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
 
     @Override
     public NativeGenerationRoute route(Engine current, Position position, String operation) {
-        return openHistoryRoute(current, position.x(), position.z(), operation);
+        return allowsGenerationHistoryBypass(current)
+                ? null
+                : ModdedHistoryRoutes.openRoute(current, position.x(), position.z(), operation);
     }
 
     @Override
     public NativeGenerationScope coordinateScope(Engine current, Position position, String operation) {
-        return openHistoryCoordinateScope(current, position.x(), position.z(), operation);
+        return allowsGenerationHistoryBypass(current)
+                ? null
+                : ModdedHistoryRoutes.openCoordinateScope(current, position.x(), position.z(), operation);
     }
 
     @Override
@@ -1137,12 +993,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
 
     @Override
     public RuntimeException generationFailure(Engine current, Position chunk, Throwable failure) {
-        if (failure instanceof GenerationSessionException session && (current.isClosing() || session.isExpectedTeardown())) {
-            ModdedIrisLog.debug("Iris chunk {},{} skipped: engine sealed for hotload/teardown", chunk.x(), chunk.z());
-            return new IllegalStateException("Iris chunk generation was rejected during an engine transition.", failure);
-        }
-        ModdedIrisLog.error("Iris failed to generate chunk {},{}", chunk.x(), chunk.z(), failure);
-        return new IllegalStateException("Iris generation failed for chunk " + chunk.x() + "," + chunk.z(), failure);
+        return ModdedGenerationFailures.chunk(current, chunk.x(), chunk.z(), failure);
     }
 
     @Override
@@ -1168,16 +1019,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
 
     @Override
     public RuntimeException queryFailure(String operation, Throwable failure) {
-        if (failure instanceof GenerationSessionException) {
-            return new IllegalStateException("Iris " + operation + " query could not acquire its engine runtime.", failure);
-        }
-        if (failure instanceof RuntimeException runtime) {
-            return runtime;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        return new IllegalStateException("Iris " + operation + " query failed.", failure);
+        return ModdedGenerationFailures.query(operation, failure);
     }
 
     @Override

@@ -144,12 +144,12 @@ public class IrisModdedStructureParityTest {
 
     @Test
     public void liveReplacementRequiresTheSameStructureBiomeUniverse() {
-        IrisModdedChunkGenerator.requireStructureBiomeUniverseCompatible(
+        StructureBiomeUniverse.requireCompatible(
                 Set.of("minecraft:plains", "minecraft:beach"),
                 Set.of("minecraft:beach", "minecraft:plains"));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> IrisModdedChunkGenerator.requireStructureBiomeUniverseCompatible(
+                () -> StructureBiomeUniverse.requireCompatible(
                         Set.of("minecraft:plains"), Set.of("minecraft:desert")));
 
         assertTrue(error.getMessage().contains("Restart the server"));

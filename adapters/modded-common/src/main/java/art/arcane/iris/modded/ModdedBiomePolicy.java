@@ -27,7 +27,6 @@ import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
-import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.biome.BiomeColumns;
@@ -44,7 +43,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
 import art.arcane.volmlib.nativelib.terrain.NativeModdedBiomePolicy;
 import art.arcane.volmlib.util.math.RNG;
 
-import java.io.IOException;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -692,18 +690,7 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         if (current != null && current.historyBypass().test(engine)) {
             return null;
         }
-        if (!(engine instanceof IrisEngine irisEngine)) {
-            throw new IllegalStateException("Iris " + operation + " requires an IrisEngine runtime.");
-        }
-        GenerationHistoryRuntimeRouter router = irisEngine.getGenerationHistoryRuntimeRouter().orElseThrow(() ->
-                new IllegalStateException("Iris " + operation
-                        + " requires an attached generation-history runtime router."));
-        try {
-            return router.openCoordinateScope(blockX, blockZ);
-        } catch (IOException failure) {
-            throw new IllegalStateException("Iris " + operation + " could not route block "
-                    + blockX + "," + blockZ + " through generation history.", failure);
-        }
+        return ModdedHistoryRoutes.openCoordinateScope(engine, blockX, blockZ, operation);
     }
 
     private record QuartSample<S>(int quartX, int quartY, int quartZ, S sampler) {

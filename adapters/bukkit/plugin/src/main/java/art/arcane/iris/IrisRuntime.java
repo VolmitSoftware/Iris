@@ -66,6 +66,7 @@ import art.arcane.iris.platform.bootstrap.Bindings;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bootstrap.SlimJar;
 import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BukkitIrisSplash;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
 import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
@@ -1550,7 +1551,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         List<IrisSplashPackScanner.SplashPackMetadata> packs = IrisSplashPackScanner.collect(packFolder, Iris::reportError);
         List<List<IrisSplashComposer.Detail>> startupFacts = startupFacts(packs);
         if (IrisSettings.get().getGeneral().isSplashLogoStartup()) {
-            printWithoutLogPrefix(IrisSafeguard.mode().composeSplash(startupFacts));
+            printWithoutLogPrefix(BukkitIrisSplash.compose(IrisSafeguard.mode(), startupFacts));
         } else {
             startupFacts.forEach(row -> Iris.info(IrisSplashComposer.plainRow(row)));
         }

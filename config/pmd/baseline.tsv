@@ -362,8 +362,6 @@ NcssCount	art.arcane.iris.generation.validation.GoldenHashEngine	GoldenHashEngin
 ExcessiveParameterList	art.arcane.iris.generation.validation.GoldenHashScanner	GoldenHashScanner#GoldenHashScanner	1
 CyclomaticComplexity	art.arcane.iris.integration.ExternalDataSVC	ExternalDataSVC#parseState(Identifier)	17
 EmptyCatchBlock	art.arcane.iris.integration.MultiverseCoreLink	MultiverseCoreLink#describeFailure	1
-CyclomaticComplexity	art.arcane.iris.localization.IrisLanguage	IrisLanguage#IrisLanguage	323
-CyclomaticComplexity	art.arcane.iris.localization.IrisLanguage	IrisLanguage#translateColors(String)	22
 CyclomaticComplexity	art.arcane.iris.localization.IrisLanguageGuide	IrisLanguageGuide#replaceHeader(String, String, String)	19
 CyclomaticComplexity	art.arcane.iris.pack.ContentKeyValidator	ContentKeyValidator#validateBlockStateProperties(PlatformRegistries, Collection<String>)	17
 CyclomaticComplexity	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#DefaultPackBootstrapProvisioner	209

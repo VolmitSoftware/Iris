@@ -1,0 +1,896 @@
+# PMD violations that predate the rules. `check` fails on any violation missing here or whose value grew.
+# Columns: rule, file, symbol, value (the metric for size and complexity rules, otherwise the count).
+# `./gradlew pmdBaselineShrink` drops fixed entries and lowers improved values; it never adds or raises one.
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisBootstrapSequence.java	IrisBootstrapSequence#requireUsableWorldStorage(BukkitStartupPaths)	17
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java	IrisRuntime#IrisRuntime	263
+NcssCount	adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java	IrisRuntime#enable()	90
+ExcessiveParameterList	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandDatapack.java	CommandDatapack#export	1
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandFind.java	CommandFind#selectStructureLookupRoute(boolean, IrisNativeStructureDecision, boolean, boolean, boolean, boolean, boolean)	18
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandFind.java	CommandFind#structure(String)	16
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandIris.java	CommandIris#reportRemovalResult(VolmitSender, String, RemovalResult, Throwable)	17
+ExcessiveParameterList	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandJigsaw.java	CommandJigsaw#create	1
+ExcessiveParameterList	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandJigsawAdopt.java	CommandJigsawAdopt#runAdoptionInspect	1
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandJigsawOpen.java	CommandJigsawOpen#openProject(Player, VolmitSender, IrisDimension, String, long)	20
+ExcessiveParameterList	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandJigsawOpen.java	CommandJigsawOpen#finishOpenAttempt	1
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandObject.java	CommandObject#studio(IrisDimension, long)	18
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandStudio.java	CommandStudio#objects()	21
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandStudio.java	CommandStudio#profile(IrisDimension)	20
+NcssCount	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandStudio.java	CommandStudio#objects()	97
+NcssCount	adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandStudio.java	CommandStudio#profile(IrisDimension)	104
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/generation/runtime/IrisEngineSVC.java	IrisEngineSVC#add(World)	21
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/studio/wand/WandSVC.java	WandSVC#draw(Location[], Player)	19
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/BukkitWorldReconciler.java	BukkitWorldReconciler.BukkitBackend#validateLoadedRuntime(World, NamespacedKey, String, Long)	33
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/IrisWorldGeneratorResolver.java	IrisWorldGeneratorResolver#validateAllPacks(boolean)	17
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java	PendingWorldReplacementManager#PendingWorldReplacementManager	269
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java	PendingWorldReplacementManager#inspectStartupTransaction(Transaction)	16
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java	PendingWorldReplacementManager#prepareReplacementEntry(UUID, Location, boolean)	15
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	25
+NcssCount	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	77
+UnusedPrivateMethod	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java	PendingWorldReplacementManager#findTransaction(NamespacedKey)	1
+CyclomaticComplexity	adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/tree/TreeFellingRunner.java	TreeFellingRunner#probeAndMutate(FellingRun, TreeMember, DamageReservation, AtomicBoolean)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/diagnostics/LogFilterSVC.java	LogFilterSVC#filter	7
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashRenderer.java	IrisSplashRenderer#splashFinGlyph(int, int, double[][][], double[][][], double)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/bake/TerrainProgram.java	TerrainProgram#accumulate(IrisGenerator[], int, TerrainBatchScratch, double[], double[], int, double[], double[], double[])	19
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/bake/TerrainProgram.java	TerrainProgram#accumulate	2
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#carveSolidInterior(boolean[], boolean[], int, int, int, CarveSampler)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#sampleEntry(IrisBiome, IrisFloatingChildBiomes, int, int, int, long, PackRuntime, FloatingIslandBoundarySampler, int, int)	36
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#sampleMerged(IrisBiome, KList<IrisFloatingChildBiomes>, int, int, int, long, PackRuntime, FloatingIslandBoundarySampler, int, int)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#layerFootprintSolid	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#layerNeighborSupport	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#sampleEntry	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#sampleMerged	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/biome/FloatingIslandSample.java	FloatingIslandSample#sampleEntry(IrisBiome, IrisFloatingChildBiomes, int, int, int, long, PackRuntime, FloatingIslandBoundarySampler, int, int)	115
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiome.java	IrisBiome#generateCeilingLayers	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiome.java	IrisBiome#generateLayers	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiome.java	IrisBiome#generateLayersWithSlope	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/biome/IrisBiomeCustom.java	IrisBiomeCustom#generateJson(IDataFixer, ContentGate)	15
+NcssCount	core/src/main/java/art/arcane/iris/generation/biome/IrisBiomeCustom.java	IrisBiomeCustom#generateJson(IDataFixer, ContentGate)	65
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiomeLayerGenerator.java	IrisBiomeLayerGenerator#appendLayer	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiomeLayerGenerator.java	IrisBiomeLayerGenerator#appendSurfaceFallback	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiomeLayerGenerator.java	IrisBiomeLayerGenerator#generateCeilingLayers	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiomeLayerGenerator.java	IrisBiomeLayerGenerator#generateLayers	3
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/biome/IrisBiomeLayerGenerator.java	IrisBiomeLayerGenerator#generateLockedLayers	2
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/block/LegacyTileData.java	LegacyTileData.BannerHandler#BannerHandler(DataInputStream)	21
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/block/LegacyTileData.java	LegacyTileData.BannerHandler#fromBukkit(BlockState, Material)	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/block/LegacyTileData.java	LegacyTileData.LootableHandler#fromBukkit(BlockState, Material)	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/block/LegacyTileData.java	LegacyTileData.SignHandler#fromBukkit(BlockState, Material)	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/block/LegacyTileData.java	LegacyTileData.SpawnerHandler#fromBukkit(BlockState, Material)	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/block/VectorMap.java	VectorMap.Key#resolve(int, int, int)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/cache/ConcurrentClockCache.java	ConcurrentClockCache#putIfAbsent(long, V)	15
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/context/ChunkContext.java	ChunkContext#ChunkContext	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#DecoratorCore	203
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeFloatingSimple(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, EngineMantle)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeFloatingStacked(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, EngineMantle)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeStackDown(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, int, PlaceOpts, EngineMantle)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeStackUp(IrisDecorator, int, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, PlaceOpts)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeSurfaceSingle(IrisDecorator, int, int, int, int, int, Hunk<NativeBlockState>, RNG, PackRuntime, boolean, boolean, EngineMantle)	26
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#fixFacesForHunk	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#keepSupportedSides	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeFloatingSimple	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeFloatingStacked	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeSingleAt	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeStackDown	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeStackUp	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#placeSurfaceSingle	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#sturdy	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorCore.java	DecoratorCore#vineAboveCarries	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/DecoratorPlatformHooks.java	DecoratorPlatformHooks.FaceFixer#fixFaces	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/FloatingDecorator.java	FloatingDecorator#decorateColumn	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/HydrologyVegetation.java	HydrologyVegetation#decorate	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisCeilingDecorator.java	IrisCeilingDecorator#decorate	2
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisCeilingDecorator.java	IrisCeilingDecorator#place	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisSeaFloorDecorator.java	IrisSeaFloorDecorator#decorate	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisSeaFloorDecorator.java	IrisSeaFloorDecorator#place	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisSeaSurfaceDecorator.java	IrisSeaSurfaceDecorator#decorate	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisSeaSurfaceDecorator.java	IrisSeaSurfaceDecorator#place	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/IrisShoreLineDecorator.java	IrisShoreLineDecorator#placePicked(IrisDecorator, int, int, int, int, Hunk<NativeBlockState>, IrisBiome, int, int, PackRuntime)	23
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisShoreLineDecorator.java	IrisShoreLineDecorator#decorate	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisShoreLineDecorator.java	IrisShoreLineDecorator#decorateAcceptedShore	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisShoreLineDecorator.java	IrisShoreLineDecorator#place	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisShoreLineDecorator.java	IrisShoreLineDecorator#placePicked	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/IrisSugarCane.java	IrisSugarCane#canPlace(NativeBlockState, Hunk<NativeBlockState>, int, int, int, int, int, Engine)	21
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisSugarCane.java	IrisSugarCane#canPlace	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisSurfaceDecorator.java	IrisSurfaceDecorator#decorate	2
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/IrisSurfaceDecorator.java	IrisSurfaceDecorator#place	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/coral/CoralGenerator.java	CoralGenerator#placeWavy	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/coral/CoralGenerator.java	CoralGenerator#rasterizeArm	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/crystal/CrystalGenerator.java	CrystalGenerator#resolveRole	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/formation/FormationShapeBuilder.java	FormationShapeBuilder#ball	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/formation/FormationShapeBuilder.java	FormationShapeBuilder#column	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/formation/FormationShapeBuilder.java	FormationShapeBuilder#disc	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/formation/FormationShapeBuilder.java	FormationShapeBuilder#ringDisc	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/formation/FormationShapeBuilder.java	FormationShapeBuilder#taperedPeak	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/ruin/RuinGenerator.java	RuinGenerator#structuralBlock	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/ruin/RuinShapes.java	RuinShapes#pillar(RuinBlockCanvas, int, int, RNG)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/ProceduralTreeGenerator.java	ProceduralTreeGenerator#generate(IrisProceduralTree, int, RNG, IrisData)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeBlockResolver.java	TreeBlockResolver#resolve(IrisProceduralTree, IrisData, Cell, Vec, RNG)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeCanopyBuilder.java	TreeCanopyBuilder#passesLeafTest(IrisTreeLeafMode, double, double, double, RNG, int, int, int, long, boolean)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeCanopyBuilder.java	TreeCanopyBuilder#branchCanopy	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeCanopyBuilder.java	TreeCanopyBuilder#growSubBranches	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeCanopyBuilder.java	TreeCanopyBuilder#passesLeafTest	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeCanopyBuilder.java	TreeCanopyBuilder#placeLeafCluster	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeCanopyBuilder.java	TreeCanopyBuilder#placeLeafDisc	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeCanopyBuilder.java	TreeCanopyBuilder#rasterizeBranch	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeDecoratorApplier.java	TreeDecoratorApplier#apply(TreeBlockCanvas, IrisProceduralTree, long, List<int[]>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeFunctions.java	TreeFunctions#azimuthDegrees(IrisTreeAzimuthMode, double, int, IrisProceduralTree, double, RNG)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeFunctions.java	TreeFunctions#trunkWidthMultiplier(IrisProceduralTree, double)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeProfiles.java	TreeProfiles#fractions(IrisTreeProfile)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeProfiles.java	TreeProfiles#radiusScale(IrisTreeProfile)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/decoration/tree/TreeSupport.java	TreeSupport#ensureLeavesSupported(TreeBlockCanvas, int)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/engine/HydrologyFeatureSearch.java	HydrologyFeatureSearch#disabledReason(HydrologySettings, HydrologyFeatureType)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/engine/HydrologyRuntime.java	HydrologyRuntime#HydrologyRuntime	212
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/engine/IrisHydrologyTerrainSource.java	IrisHydrologyTerrainSource#sampleParallel(int[], int[], HydrologySampleBuffer, boolean, int)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/grid/BasinExtractor.java	BasinExtractor#basins(DemGrid, float[], float, float)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/grid/Breacher.java	Breacher#route(DemGrid, int, float, BitSet, IntPredicate)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/grid/ChannelHeads.java	ChannelHeads#keep(DemGrid, float[], int[], BitSet, float, IntPredicate, IntPredicate)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/grid/PriorityFlood.java	PriorityFlood#fill(DemGrid, BitSet, float)	15
+UnusedPrivateField	core/src/main/java/art/arcane/iris/generation/hydrology/plan/HydrologyPlanCache.java	HydrologyPlanCache.Job#order	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/plan/HydrologySettings.java	HydrologySettings#HydrologySettings	248
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/plan/HydrologySettings.java	HydrologySettings#delta(IrisHydrologyTier, float, String)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/plan/HydrologySettings.java	HydrologySettings#requireDecorator(IrisDecorator, String)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/plan/InlandHollows.java	InlandHollows#basin(Hollow, float, float)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/plan/TrunkRouter.java	TrunkRouter#search(DemGrid, boolean[], int, int, int, int, int, int, float)	15
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/plan/TrunkRouter.java	TrunkRouter#search	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/plan/WindowPlanner.java	WindowPlanner#requireSeaConnectedHeads(WindowPlan, int)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/raster/ChunkWaterRaster.java	ChunkWaterRaster#ChunkWaterRaster	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/raster/RasterComposer.java	RasterComposer#dry(int, int, int, int, double)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/raster/ReachGeometry.java	ReachGeometry#of(Reach, Reach, long, int)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/raster/ReachSegments.java	ReachSegments#nearest(double, double, Scope, ReachCursor)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/raster/RiffleProfile.java	RiffleProfile.DistanceField#spread()	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/CavePoolFiller.java	CavePoolFiller.Search#flood(int, int)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/CaveSpringPlacer.java	CaveSpringPlacer#contained(CarvedTerrain, int, int, int)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#GrottoPlanner	227
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#check(WindowKey, View, Anchor, List<Anchor>, List<float[]>, float, float, boolean, boolean, float)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#cutOff(Grotto)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#room(View, Anchor, List<Anchor>, float, float, boolean, float[])	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#walk(WindowKey, View, Anchor, List<Anchor>, int)	23
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#check	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#holes	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#build(View, Anchor, List<Anchor>, Walk)	68
+NcssCount	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoPlanner.java	GrottoPlanner#walk(WindowKey, View, Anchor, List<Anchor>, int)	74
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/underground/GrottoRasterizer.java	GrottoRasterizer#cells(Grotto, int, int, Exclusion)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/CupCarver.java	CupCarver#addCup	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/water/PondPlanner.java	PondPlanner#PondPlanner	236
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/PondPlanner.java	PondPlanner#box	2
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/PondPlanner.java	PondPlanner#flooded	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/PondPlanner.java	PondPlanner#pond	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/PondPlanner.java	PondPlanner#shorelineMask	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/Reach.java	Reach#Reach	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/ReachFitter.java	ReachFitter#fit	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/water/ReachGrader.java	ReachGrader#grade(List<ReachDraft>, int[], int, int, PondChain, long)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/ReachGrader.java	ReachGrader#settle	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/water/ReachShaper.java	ReachShaper#shape(WindowKey, DemGrid, int[], float[], BitSet, boolean[], List<Pond>, HeightLattice, long)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/ReachShaper.java	ReachShaper#shape	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/StepPools.java	StepPools#group	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/water/TidalPlanner.java	TidalPlanner#TidalPlanner	216
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/water/TidalPlanner.java	TidalPlanner#coastDistance(DemGrid, boolean[])	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/water/TidalPlanner.java	TidalPlanner#groundedHead(float[], float[], long, long)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/hydrology/water/TidalPlanner.java	TidalPlanner#trace(Land, float[], boolean[], Anchor, List<Anchor>, int)	28
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/hydrology/water/TidalPlanner.java	TidalPlanner#site	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/image/IrisImageMapCompiler.java	IrisImageMapCompiler#compile(IrisImageMap, IrisImage)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/image/IrisImageMapCompiler.java	IrisImageMapCompiler#compileSourceTransform(IrisImageMap)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/image/IrisImageMapCompiler.java	IrisImageMapCompiler#validateLegend(IrisImageMap, List<String>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/image/IrisImageMapCompiler.java	IrisImageMapCompiler#validateType(IrisImageMap, IrisImage, List<String>)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/image/IrisImageMapRuntime.java	IrisImageMapRuntime#compileBinding(IrisImageMapBinding, IrisData, IrisDimension, Set<IrisRegion>, Set<IrisBiome>)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/image/IrisImageMapRuntime.java	IrisImageMapRuntime#validateApplication(String, IrisImageMapApplication, IrisImageMapType, List<IrisImageMapMask>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/BiomeLocator.java	BiomeLocator#forBiome(Engine, String, int)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/BiomeLocator.java	BiomeLocator#landingScoped(Engine, NativeWorld, SubterrainPosition, Optional<ReadSession>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/BiomeLocator.java	BiomeLocator#positionScoped(Engine, Position2, Optional<ReadSession>)	29
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/HintedLocator.java	HintedLocator#biomePlan(Engine, String)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/HintedLocator.java	HintedLocator#objectPlan(Engine, String)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/HintedLocator.java	HintedLocator#search(Engine, SearchPlan, Position2, int, SearchCandidate, long, Consumer<Integer>, AtomicBoolean)	19
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/locator/HintedLocator.java	HintedLocator#processBatch	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/locator/HintedLocator.java	HintedLocator#refine	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/locator/HintedLocator.java	HintedLocator#search	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/locator/HintedLocator.java	HintedLocator.BiomeSource#closure(String)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/SubterrainLocator.java	SubterrainLocator#dryLanding(SubterrainPlanner, Result, BooleanSupplier, Predicate<Result>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/locator/SubterrainLocator.java	SubterrainLocator#nearest(SubterrainPlanner, Query, int, int, int, int, Predicate<Result>, BooleanSupplier)	33
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/locator/SubterrainLocator.java	SubterrainLocator#nearest	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/CarveOrphanSweep.java	CarveOrphanSweep#sweep(int[], int, int, int, CarveAccess)	36
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/CarveOrphanSweep.java	CarveOrphanSweep#sweep(int[], int, int, int, CarveAccess)	88
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/CaveObjectPlacementTransaction.java	CaveObjectPlacementTransaction#commit()	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#IrisCaveCarver3D	601
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carve(MantleWriter, int, int, double[], double, double, IrisRange, int[], long[], int[], IrisRange, CaveFluidSupportPlan)	29
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassAdaptive(MantleChunk<Matter>, int, int, int, int, int, double, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassExact(MantleChunk<Matter>, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassLattice(MantleChunk<Matter>, int, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#resolveLatticeWarp(CaveLatticeBatch, CaveDensityLattice, int, int)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#runDensityTasks(List<Runnable>, ForkJoinPool)	22
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carve	3
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassAdaptive	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassExact	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassFallback	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassLattice	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsNoWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsNoWarpNoModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpModulesSampled	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpOnly	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptiveRow	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDeepAdaptivePlaneFromSamples	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlane	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptive	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveNoWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveNoWarpNoModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveWarpOnly	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneNoWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneWarpOnly	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointNoWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointNoWarpModulesFromExactDensity	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointWarpModules	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointWarpModulesFromExactDensity	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyMixedCell	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyPlainMixedCell	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#emitCellPass	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#prepareAdaptivePlaneColumns	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#prepareCellPlan	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#resolveMatter	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#IrisCaveCarver3D	2048
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carve(MantleWriter, int, int, double[], double, double, IrisRange, int[], long[], int[], IrisRange, CaveFluidSupportPlan)	109
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassAdaptive(MantleChunk<Matter>, int, int, int, int, int, double, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	90
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassExact(MantleChunk<Matter>, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	81
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassLattice(MantleChunk<Matter>, int, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	93
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#resolveLatticeWarp(CaveLatticeBatch, CaveDensityLattice, int, int)	62
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpModules(CaveCarveScratch, int, int, int, int[], double[], int, boolean[], int, double, double[], int, int, CaveFieldModuleState[], int, double[], double[])	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#isAquiferCandidate(int, int, int, double)	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#sampleDensityOptimized(int, int, int)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#forceCarveStructure(MantleWriter, KList<PlacedStructurePiece>, IrisStructureTerrain)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#carveBox	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#carveOverboreBox	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#markerSearchBounds	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#writeFoundationSupport	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#forceCarveStructure(MantleWriter, KList<PlacedStructurePiece>, IrisStructureTerrain)	62
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleCarvedTerrain.java	MantleCarvedTerrain#voxel(int, int, int)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleCarvingComponent.java	MantleCarvingComponent#resolveColumnProfile(int, int, double, IrisRegion, IrisBiome, IrisBiome, State)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleCarvingComponent.java	MantleCarvingComponent#resolveDimensionCarvingProfiles(int, int, State, BlendScratch)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleCarvingComponent.java	MantleCarvingComponent#carveProfile	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleCarvingComponent.java	MantleCarvingComponent#resolveWeightedProfiles(int, int, IrisComplex, State)	63
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#generateLayer(MantleWriter, int, int, ChunkContext)	28
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceAnchoredChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceFloatingChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceInvertedChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	23
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#isFootprintFlatBottom	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceAnchoredChunk	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceFloatingChunk	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceInvertedChunk	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#generateLayer(MantleWriter, int, int, ChunkContext)	69
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceAnchoredChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	63
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleFloatingObjectComponent.java	MantleFloatingObjectComponent#tryPlaceInvertedChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	78
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#MantleObjectComponent	343
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObjects(ObjectPassPlacer, RNG, int, int, IrisBiome, IrisBiome, IrisRegion, IrisComplex, boolean)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralFrom(ObjectPassPlacer, RNG, int, int, IrisProceduralObjects, String, IrisCaveProfile, String)	29
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#findCaveAnchorY	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#findCavePlacementAnchor	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#logCaveReject	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeCaveObject	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeContainedCaveObject	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObject	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObjects	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralFrom	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralObjects	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeUpperObject	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeUpperObjects	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeCaveObject(ObjectPassPlacer, RNG, int, int, IrisObjectPlacement, IrisCaveProfile, IrisComplex, boolean, int, int, String, String, CaveAnchorCache)	61
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeObjects(ObjectPassPlacer, RNG, int, int, IrisBiome, IrisBiome, IrisRegion, IrisComplex, boolean)	86
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MantleObjectComponent.java	MantleObjectComponent#placeProceduralFrom(ObjectPassPlacer, RNG, int, int, IrisProceduralObjects, String, IrisCaveProfile, String)	69
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleWriter.java	MantleWriter#MantleWriter	260
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleWriter.java	MantleWriter#getCarvedColumn(int, int, int)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleWriter.java	MantleWriter#getPrerequisiteCarvedColumn(int, int, int)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MantleWriter.java	MantleWriter#setData(int, int, int, T)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/MatterGenerator.java	MatterGenerator#generateMatterWindow(int, int, boolean, ChunkContext, IrisComplex, MatterGenerationPhase)	49
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MatterGenerator.java	MatterGenerator#completeComponentTask	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MatterGenerator.java	MatterGenerator#runComponentAsync	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MatterGenerator.java	MatterGenerator#runComponentTask	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/MatterGenerator.java	MatterGenerator#runComponentWithContext	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/MatterGenerator.java	MatterGenerator#generateMatterWindow(int, int, boolean, ChunkContext, IrisComplex, MatterGenerationPhase)	120
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/ObjectContinuationBundle.java	ObjectContinuationBundle.Fragment#decode()	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/ObjectDestinationTransaction.java	ObjectDestinationTransaction#commitFenced()	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/ObjectHydrologyVeto.java	ObjectHydrologyVeto#keeps(int, int, int, boolean, ObjectWaterRule)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/ObjectSourcePlan.java	ObjectSourcePlan#ObjectSourcePlan(MutationLog, int, List<PlacementRange>)	15
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/ObjectSourcePlan.java	ObjectSourcePlan#crossingPlacement	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/SurfaceFluidBoundaryPlan.java	SurfaceFluidBoundaryPlan#fill(int[], double[], boolean[], double[], int, int, long[])	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/noise/GeneratorProgram.java	GeneratorProgram#fillSurfaceHeights(TerrainBatchScratch, double[], double[], int, double[])	29
+NcssCount	core/src/main/java/art/arcane/iris/generation/noise/GeneratorProgram.java	GeneratorProgram#fillSurfaceHeights(TerrainBatchScratch, double[], double[], int, double[])	72
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/noise/IrisGeneratorStyle.java	IrisGeneratorStyle#createNoCache(RNG, PackRuntime, int, int, boolean)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/DimensionStackLayout.java	DimensionStackLayout#create(int, int, List<LayerInput>, int[])	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	28
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#implode	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	133
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/Engine.java	Engine#getBiomeOrMantleColumn(int, int, int, IrisBiome[], IrisRegion[])	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/EngineDecorator.java	EngineDecorator#decorate	2
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadSilently()	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	21
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadSilently()	67
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	80
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#cleanupFailedConstruction(Throwable)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#close()	28
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#close()	74
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/GenerationCacheWarmer.java	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/GenerationFailures.java	GenerationFailures#skipWarning	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	639
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	55
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#cornerBlockHeight(GridBoundsCache, Engine, int, double, double, long)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#chunkCornerBounds	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#resolveSurfaceBiome	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	1685
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	128
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#naturalHeightBounds(Engine, KList<IrisShapedGeneratorStyle>, double, double)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#IrisEngine	439
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#buildDetachedGenerationRuntime(EngineTarget, Path, Version, TransitionGenerationPlan)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#generate(int, int, Hunk<NativeBlockState>, Hunk<NativeBiome>, boolean)	16
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#IrisEngine(EngineTarget, InitializationMode, Path, Version, TransitionGenerationPlan)	72
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#EngineSafe()	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#warmupChunk(int, int)	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/PreparedHydrologyCacheIdentity.java	PreparedHydrologyCacheIdentity#fromInputs	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/PreservationSVC.java	PreservationSVC#shutdownResources(long)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/WorldEntitySpawner.java	WorldEntitySpawner#onAsyncTick()	24
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/WorldEntitySpawner.java	WorldEntitySpawner#onAsyncTick()	64
+UnusedPrivateField	core/src/main/java/art/arcane/iris/generation/runtime/WorldEntitySpawner.java	WorldEntitySpawner#cooldown	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisBiomeActuator.java	IrisBiomeActuator#applyDimensionStackBiomes	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisBiomeActuator.java	IrisBiomeActuator#writeHistoricalColumn	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#IrisCarveModifier	277
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#addCrossChunkBoundaryWalls(Mantle<Matter>, CaveTerrainSnapshot, CarveWallBuffer, CarveColumnMask[], int, int, int[])	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#decorateNaturalCaves(int, int, Hunk<NativeBlockState>, ChunkContext)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#paintBoundaryZone(Hunk<NativeBlockState>, CaveTerrainSnapshot, CarveWallBuffer, int, int, int, int, int, int, CaveInputs, Long2ObjectOpenHashMap<IrisBiome>, Map<String, IrisBiome>, CaveLayerMemo)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#processZone(Hunk<NativeBlockState>, CaveTerrainSnapshot, CaveZone, int, int, int, int, CaveInputs, Long2ObjectOpenHashMap<IrisBiome>, Map<String, IrisBiome>, CaveLayerMemo)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier.CarveResolver#apply(int, int, int, MatterCavern, HydrologyCaveCell)	28
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier.CaveInputs#resolve(int, int, int)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#decorateZone	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#paintBoundaryZone	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#preserveSubterrain	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#processBoundaryColumnFromMask	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#processColumnFromMask	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#processZone	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#resolveCaveBoundaryBiome	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	69
+UnusedPrivateField	core/src/main/java/art/arcane/iris/generation/stage/IrisCarveModifier.java	IrisCarveModifier.WallPainter#data	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisDecorantActuator.java	IrisDecorantActuator#onActuate(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	25
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisDecorantActuator.java	IrisDecorantActuator#decorateTerrainLedges	1
+UnusedPrivateField	core/src/main/java/art/arcane/iris/generation/stage/IrisDecorantActuator.java	IrisDecorantActuator#rng	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	28
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier#prepareClump(IrisDepositGenerator, DepositPlan, int, boolean, boolean, boolean, State, boolean, int, int, int, HeightMap, ChunkContext, int)	32
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier.ClumpPlacement#place(int, int, int, NativeBlockState, RNG)	25
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier#generate	2
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier#prepare	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier#prepareClump	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier#resolveDepositVariant	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisDepositModifier.java	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	64
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisDimensionStackActuator.java	IrisDimensionStackActuator#renderLayer(int, int, int, int, Hunk<NativeBlockState>, Layer, MetadataCleaner)	31
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#decorateColumns(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	33
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#generatePaletteLayers(IrisDimension, KList<IrisBiomePaletteLayer>, double, double, RNG, int, PackRuntime, IrisComplex)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	31
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#createPaletteContext	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#generateBottomPaletteLayers	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#generatePaletteLayers	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#writeIslandSkyBiomes	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	65
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/stage/IrisFloatingChildBiomeModifier.java	IrisFloatingChildBiomeModifier#usesBottomPalette(IrisFloatingChildBiomes)	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisPerfectionModifier.java	IrisPerfectionModifier#perfectColumn	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisPostModifier.java	IrisPostModifier#post(int, int, Hunk<NativeBlockState>, int, int, ChunkContext, int[], boolean[], int, boolean, boolean)	77
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisPostModifier.java	IrisPostModifier#post	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisPostModifier.java	IrisPostModifier#post(int, int, Hunk<NativeBlockState>, int, int, ChunkContext, int[], boolean[], int, boolean, boolean)	113
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisTerrainNormalActuator.java	IrisTerrainNormalActuator.ColumnPainter#paint(int, int)	54
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/stage/IrisTerrainNormalActuator.java	IrisTerrainNormalActuator#paintWaterMaterial	1
+NcssCount	core/src/main/java/art/arcane/iris/generation/stage/IrisTerrainNormalActuator.java	IrisTerrainNormalActuator.ColumnPainter#paint(int, int)	98
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/stage/IrisTransitionGeometryActuator.java	IrisTransitionGeometryActuator#blendGeometry(int, int, Hunk<NativeBlockState>, ChunkContext, GeometrySource, TransitionGenerationPlan)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/subterrain/SubterrainPlan.java	SubterrainPlan#anchor()	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/subterrain/SubterrainPlan.java	SubterrainPlan#tube(int, int, int)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/subterrain/SubterrainPlanner.java	SubterrainPlanner.Definition#from(IrisSubterrainFeature)	49
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimension.java	IrisDimension#IrisDimension	270
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimension.java	IrisDimension#getAllRegions(DataProvider)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimension.java	IrisDimension#getReachableBiomes(DataProvider)	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimension.java	IrisDimension#isCanonicalRegistryValue(String, boolean)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimensionCarvingResolver.java	IrisDimensionCarvingResolver#resolveBoundFromRoot(Engine, IrisDimensionCarvingEntry, int, int, int, IrisData, State)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimensionType.java	IrisDimensionType#IrisDimensionType(Dimension, IrisDimensionTypeOptions, int, int, int)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimensionTypeOptions.java	IrisDimensionTypeOptions#IrisDimensionTypeOptions(TriState, TriState, TriState, TriState, TriState, TriState, TriState, TriState, double, float, Long, Integer, int)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimensionTypeOptions.java	IrisDimensionTypeOptions#resolve(IrisDimensionTypeOptions)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimensionTypeOptions.java	IrisDimensionTypeOptions#write(DataOutput)	18
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/terrain/IrisDimensionTypeOptions.java	IrisDimensionTypeOptions#IrisDimensionTypeOptions	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/Terrain3DRuntime.java	Terrain3DRuntime#createColumn(int, int)	16
+NcssCount	core/src/main/java/art/arcane/iris/generation/terrain/Terrain3DRuntime.java	Terrain3DRuntime#createColumn(int, int)	63
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/transform/TerrainTransformRuntime.java	TerrainTransformRuntime#generate(int, int, Hunk<NativeBlockState>, Hunk<NativeBiome>, boolean, ChunkContext)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/terrain/transform/TerrainTransformRuntime.java	TerrainTransformRuntime.Snapshot#Snapshot(SnapshotData, boolean)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/validation/GoldenHashEngine.java	GoldenHashEngine#diagnose(String)	29
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/validation/GoldenHashEngine.java	GoldenHashEngine#verify(Map<Long, String>)	15
+NcssCount	core/src/main/java/art/arcane/iris/generation/validation/GoldenHashEngine.java	GoldenHashEngine#diagnose(String)	60
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/validation/GoldenHashScanner.java	GoldenHashScanner#GoldenHashScanner	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/integration/ExternalDataSVC.java	ExternalDataSVC#parseState(Identifier)	17
+EmptyCatchBlock	core/src/main/java/art/arcane/iris/integration/MultiverseCoreLink.java	MultiverseCoreLink#describeFailure	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/localization/IrisLanguage.java	IrisLanguage#IrisLanguage	323
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/localization/IrisLanguage.java	IrisLanguage#translateColors(String)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/localization/IrisLanguageGuide.java	IrisLanguageGuide#replaceHeader(String, String, String)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/ContentKeyValidator.java	ContentKeyValidator#validateBlockStateProperties(PlatformRegistries, Collection<String>)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/DefaultPackBootstrapProvisioner.java	DefaultPackBootstrapProvisioner#DefaultPackBootstrapProvisioner	209
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/DefaultPackBootstrapProvisioner.java	DefaultPackBootstrapProvisioner#acquireArchive(Path, Properties, PackSpec, Consumer<String>, ProvisionOptions)	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/DefaultPackBootstrapProvisioner.java	DefaultPackBootstrapProvisioner#extractArchive(Path, Path, PackSpec)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/DefaultPackBootstrapProvisioner.java	DefaultPackBootstrapProvisioner#provision(Path, Consumer<String>, ProvisionOptions)	38
+NcssCount	core/src/main/java/art/arcane/iris/pack/DefaultPackBootstrapProvisioner.java	DefaultPackBootstrapProvisioner#acquireArchive(Path, Properties, PackSpec, Consumer<String>, ProvisionOptions)	75
+NcssCount	core/src/main/java/art/arcane/iris/pack/DefaultPackBootstrapProvisioner.java	DefaultPackBootstrapProvisioner#provision(Path, Consumer<String>, ProvisionOptions)	134
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackDimensionValidator.java	PackDimensionValidator#validateDimensionHeights(File, String, JSONObject, List<String>)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackDimensionValidator.java	PackDimensionValidator#validateDimensionStack(File, String, JSONObject, Set<String>, List<String>)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackDownloader.java	PackDownloader#publishPreparedPack(File, Path, Path, PreparedPack, boolean, Consumer<String>, DownloadCancellation, DownloadProgressListener)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackDownloader.java	PackDownloader#unpackArchive(Path, Path, ArchiveLimits, DownloadCancellation)	31
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackDownloader.java	PackDownloader#downloadLocked	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackDownloader.java	PackDownloader#installExtractedPack	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackDownloader.java	PackDownloader#publishPreparedPack	1
+NcssCount	core/src/main/java/art/arcane/iris/pack/PackDownloader.java	PackDownloader#unpackArchive(Path, Path, ArchiveLimits, DownloadCancellation)	61
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackExportClosure.java	PackExportClosure#collectDimensionKeys(IrisDimension, Function<String, IrisDimension>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackFingerprints.java	PackFingerprints#computePackContentSnapshot(File)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackHydrologyValidator.java	PackHydrologyValidator#range(String, Object, Floor, boolean, List<String>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#PackImageMapValidator	239
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#validateDimensions(File, File[], IrisData, Map<String, MapResource>, PlatformRegistries, Set<String>, Set<String>)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#validateGeneratorStyleReferences(String, IrisDimension, IrisData, Map<String, MapResource>, Set<String>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#validateLegendTargets(File, String, Set<String>, IrisData, IrisImageMapApplication, IrisImageMap, PlatformRegistries, Set<String>)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#validateBindings	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#validateLegendTargets	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#validateMapReference	1
+NcssCount	core/src/main/java/art/arcane/iris/pack/PackImageMapValidator.java	PackImageMapValidator#validateDimensions(File, File[], IrisData, Map<String, MapResource>, PlatformRegistries, Set<String>, Set<String>)	62
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackLootValidator.java	PackLootValidator#validateLootReference(String, String, Object, Set<String>, List<String>, List<String>)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackNativeStructureValidator.java	PackNativeStructureValidator#validateNativeStructureReplacements(File, Set<String>, Map<String, List<SampledVerticalEnvelope>>)	29
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackNativeStructureValidator.java	PackNativeStructureValidator#validateReplacementVerticalEnvelope	1
+NcssCount	core/src/main/java/art/arcane/iris/pack/PackNativeStructureValidator.java	PackNativeStructureValidator#validateNativeStructureReplacements(File, Set<String>, Map<String, List<SampledVerticalEnvelope>>)	67
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackSpawnValidator.java	PackSpawnValidator#validateCustomBiomeDerivativeSpawns(String, JSONObject, int, Function<String, SpawnCategoryResolution>, List<String>)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackSpawnValidator.java	PackSpawnValidator#validateSpawnerSpawnEntries(String, JSONObject, String, Path, Set<Path>, Map<Path, String>, List<String>)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackStructurePlacementValidator.java	PackStructurePlacementValidator#PackStructurePlacementValidator	231
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackStructurePlacementValidator.java	PackStructurePlacementValidator#validateImportedStructureAdjustmentEnvelopes(String, JSONObject, RegistrySnapshot, List<String>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackStructurePlacementValidator.java	PackStructurePlacementValidator#validateNativeStructures(String, JSONArray, Set<String>, Set<String>, Set<String>, JigsawMetadataResolver, PlatformStructureHooks, List<String>)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackStructurePlacementValidator.java	PackStructurePlacementValidator#validatePlacementConfiguration(String, JSONObject, List<String>)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackStructurePlacementValidator.java	PackStructurePlacementValidator#validateStructurePlacements(File, Set<String>, boolean, List<String>)	28
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/PackStructurePlacementValidator.java	PackStructurePlacementValidator#validateNativeStructures	1
+NcssCount	core/src/main/java/art/arcane/iris/pack/PackStructurePlacementValidator.java	PackStructurePlacementValidator#validateStructurePlacements(File, Set<String>, boolean, List<String>)	64
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackTerrain3DValidator.java	PackTerrain3DValidator#validateStyle(File, JsonElement, String, int, List<String>)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/PackValidationCache.java	PackValidationCache#load(Path, String, String, List<String>)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackArchive.java	DatapackArchive#copyLocalDatapack(URI, File)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackArchive.java	DatapackArchive#download(String, File, String, String)	28
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackArchive.java	DatapackArchive#requireLocalDatapackPath(URI)	15
+NcssCount	core/src/main/java/art/arcane/iris/pack/datapack/DatapackArchive.java	DatapackArchive#download(String, File, String, String)	61
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackCoordinatorResolution.java	DatapackCoordinatorResolution#coordinatorCommitDecision(Manifest, CoordinatorJournal)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackCoordinatorResolution.java	DatapackCoordinatorResolution#validateCoordinatorDirectory(CoordinatorDirectory, CoordinatorOperation, Set<Path>, Set<Path>, Set<Path>)	36
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackIngestService.java	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackIngestService.java	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	25
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/DatapackIngestService.java	DatapackIngestService#ingestSingle	1
+NcssCount	core/src/main/java/art/arcane/iris/pack/datapack/DatapackIngestService.java	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	71
+NcssCount	core/src/main/java/art/arcane/iris/pack/datapack/DatapackIngestService.java	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	75
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackInstall.java	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	32
+NcssCount	core/src/main/java/art/arcane/iris/pack/datapack/DatapackInstall.java	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	65
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackInstallPlanner.java	DatapackInstallPlanner#prepareInstall(File, File, Entry, String, boolean, VerifiedStagingInstall)	37
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackInstallPlanner.java	DatapackInstallPlanner#publishInstallPlan(InstallPlan)	15
+NcssCount	core/src/main/java/art/arcane/iris/pack/datapack/DatapackInstallPlanner.java	DatapackInstallPlanner#prepareInstall(File, File, Entry, String, boolean, VerifiedStagingInstall)	82
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackOwnership.java	DatapackOwnership#directoryHash(File)	36
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackOwnership.java	DatapackOwnership#readOwnershipOrNull(File)	19
+NcssCount	core/src/main/java/art/arcane/iris/pack/datapack/DatapackOwnership.java	DatapackOwnership#directoryHash(File)	61
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackPackMetadata.java	DatapackPackMetadata#validatePackMetadata(File)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackRemoval.java	DatapackRemoval#finishCommittedRemoval(String, ManifestWrite, DirectoryRemoval, EditableImportRemoval, DatapackCoordinator, Throwable)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackRemoval.java	DatapackRemoval#removeOutcomeLocked(VolmitSender, String, File, List<File>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackScratchRecovery.java	DatapackScratchRecovery#recoverInstallScratchRoot(Path)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackScratchRecovery.java	DatapackScratchRecovery#recoverStagingScratch(File)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackStagingGuard.java	DatapackStagingGuard#validateInstallParticipants(List<File>, VerifiedStagingInstall, Entry)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackStagingReapply.java	DatapackStagingReapply#metadataDigest(File)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/DatapackStartupValidation.java	DatapackStartupValidation#cacheStartupValidation	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackStructureImports.java	DatapackStructureImports#autoImportDatapackStructuresLocked()	46
+NcssCount	core/src/main/java/art/arcane/iris/pack/datapack/DatapackStructureImports.java	DatapackStructureImports#autoImportDatapackStructuresLocked()	132
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/DatapackTransactions.java	DatapackTransactions#validateCoordinatorJournal(File, List<File>, Manifest, Path, CoordinatorJournal)	44
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/InstallExecution.java	InstallExecution#InstallExecution	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/IrisDatapackCompiler.java	IrisDatapackCompiler#IrisDatapackCompiler	213
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/IrisDatapackCompiler.java	IrisDatapackCompiler#biomeAliasContext(Path, Map<Path, PackInspection>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/ModrinthResolver.java	ModrinthResolver#resolve(String, String)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/ModrinthResolver.java	ModrinthResolver#selectFile(JsonObject)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/Ownership.java	Ownership#Ownership	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/ServerConfigurator.java	ServerConfigurator#installDataPacksIfChanged(boolean, BiConsumer<String, Long>)	16
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/pack/datapack/ServerConfigurator.java	ServerConfigurator#readFingerprintCache(Path)	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/pack/datapack/ServerConfigurator.java	ServerConfigurator#writeFingerprintCache(Path, PackFingerprint)	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/VerifiedStagingInstall.java	VerifiedStagingInstall#VerifiedStagingInstall	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/VanillaBlockState.java	VanillaBlockState#parse(String)	24
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/biome/BiomePools.java	BiomePools#load(IrisDimension, IrisData)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/biome/CarvingZones.java	CarvingZones#plan(IrisDimension, IrisData, int)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/cave/WallShellCalibrator.java	WallShellCalibrator#sample(CaveInterior, SplittableRandom)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/noise/DefaultCellularStyleLowering.java	DefaultCellularStyleLowering#lower(IrisGeneratorStyle, long, NoiseRegistry, ExportCapabilities)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/noise/DefaultCellularStyleLowering.java	DefaultCellularStyleLowering#shape(NoiseStyle)	92
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/object/BlockStateRotation.java	BlockStateRotation#mapCompound(String)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/object/PlacementCompiler.java	PlacementCompiler#modifiers(PlacementInput, List<TemplateChoice>, double, int, double, boolean, boolean)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/object/PlacementCompiler.java	PlacementCompiler#support(List<TemplateChoice>, IrisObjectPlacement)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/structure/DatapackBundle.java	DatapackBundle#load(PackCompileContext)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/structure/PlacementCompiler.java	PlacementCompiler#compile(Build)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/structure/PlacementCompiler.java	PlacementCompiler#suppressedSources(PackCompileContext)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/structure/StructureJson.java	StructureJson#shift(JsonElement, int)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/surface/RepaintFeatureCompiler.java	RepaintFeatureCompiler#slopeRules(IrisBiome, String)	15
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/terrain/IslandCompiler.java	IslandCompiler#IslandCompiler	1
+UnusedPrivateField	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/terrain/IslandCompiler.java	IslandCompiler#capabilities	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/export/compile/terrain/VolumetricCompiler.java	VolumetricCompiler#terrain3d	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/pack/datapack/export/ir/DimensionDef.java	DimensionDef#aligned	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/ir/FieldEvaluator.java	FieldEvaluator#grid(Grid, Point)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/datapack/export/lower/GenerationCostCounter.java	GenerationCostCounter#field(RouterDef, Root)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/ingest/ModIngester.java	ModIngester#requireSeparate(Path, Path)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/ingest/OreDepositConverter.java	OreDepositConverter#placement(JsonArray, VerticalBounds)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/ingest/VanillaBlockStates.java	VanillaBlockStates#palette(JsonElement)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/ingest/VanillaPlacementChain.java	VanillaPlacementChain#read(JsonArray)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/loading/IrisData.java	IrisData#IrisData	238
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/loading/ResourceLoader.java	ResourceLoader#loadFirstAccess(Engine)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/loading/ResourceLoader.java	ResourceLoader#saveFirstAccess(Engine)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/schema/SchemaBuilder.java	SchemaBuilder#getType(Class<?>)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/schema/SchemaRegistryProperties.java	SchemaRegistryProperties#stringArrayRegistryType(Field, JSONObject, KList<String>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/schema/SchemaRegistryProperties.java	SchemaRegistryProperties#stringRegistryType(Field, JSONObject, KList<String>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/validation/CompatWalker.java	CompatWalker#walkObject(Object, String)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/validation/CompatWalker.java	CompatWalker.ClassPlan#build(Class<?>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/validation/ContentGate.java	ContentGate#keySet(CompatRegistry)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/validation/IrisCompat.java	IrisCompat#getItem(String)	15
+NcssCount	core/src/main/java/art/arcane/iris/pack/validation/LegacyBlockRenames.java	LegacyBlockRenames#defaults0()	132
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/pack/value/IrisDirection.java	IrisDirection#getDirection(BlockFace)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/bootstrap/WebCache.java	WebCache#transfer(String, String, Path, long, Duration, TransferProgressListener)	23
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/platform/bootstrap/WebCache.java	WebCache#download(String, String, File, long)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/bukkit/BukkitBlockState.java	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java	BukkitBiomePolicy#BukkitBiomePolicy	261
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java	BukkitBiomePolicy#resolveBiomeResolution(int, int, int, State, boolean, DimensionStackLayout, ChunkResolution)	27
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/generation/BukkitChunkGenerator.java	BukkitChunkGenerator#BukkitChunkGenerator	313
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/generation/BukkitChunkGenerator.java	BukkitChunkGenerator#startSpawnHydrology(Engine, HydrologyRuntime, Location)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/platform/generation/EngineBukkitOps.java	EngineBukkitOps#populateInventory(Engine, Inventory, List<ItemStack>, RNG)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/platform/generation/EngineBukkitOps.java	EngineBukkitOps#addItems	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/BulkStructureImporter.java	BulkStructureImporter#importAllVanilla(IrisData, Mode, boolean, VolmitSender)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/BulkStructureImporter.java	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	27
+NcssCount	core/src/main/java/art/arcane/iris/structure/BulkStructureImporter.java	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	103
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/FeatureImporter.java	FeatureImporter#createScratchWorld(VolmitSender)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/FeatureImporter.java	FeatureImporter#importAllObjectFeatures(IrisData, int, VolmitSender)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/StructureCaptureImporter.java	StructureCaptureImporter#importStructures(IrisData, Mode, VolmitSender, Set<String>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/StructureImporter.java	StructureImporter#captureStructure(Structure)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/StructureImporter.java	StructureImporter#importStructure(IrisData, NamespacedKey, String, Mode, boolean, Ownership)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/VillageImporter.java	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	49
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/VillageImporter.java	VillageImporter#buildBundle	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/VillageImporter.java	VillageImporter#connectorJson	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/VillageImporter.java	VillageImporter#normalizePoolMember	1
+NcssCount	core/src/main/java/art/arcane/iris/structure/VillageImporter.java	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	191
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureResourceBundle.java	StructureResourceBundle#validatePathSegment(String, String)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionReadSet.java	StructureTransactionReadSet#validatePath(String, boolean)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#StructureTransactionWriter	426
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#buildPlan(StructureResourceBundle, StructureWriteOptions, Provenance, ExistingProvenancePolicy)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#buildRemovalPlan(List<OwnedRemoval>, boolean)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#coordinatorReferencesClaim(PreparedRemovalToken, RecoveryOwner)	36
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/authoring/StructureTransactionWriter.java	StructureTransactionWriter#recoverTransaction(Path)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#IrisStructureAdoptionService	223
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#inspect(IrisStructureAdoptionRequest)	44
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#inspectExclusivity(String, Map<String, String>)	34
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#rewriteResource(String, byte[], Map<String, String>)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#planHash	1
+NcssCount	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#inspect(IrisStructureAdoptionRequest)	114
+NcssCount	core/src/main/java/art/arcane/iris/structure/conversion/IrisStructureAdoptionService.java	IrisStructureAdoptionService#inspectExclusivity(String, Map<String, String>)	76
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/export/VanillaJigsawExportCompiler.java	VanillaJigsawExportCompiler#validateObject(String, IrisObject, List<VanillaJigsawExportDiagnostic>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/export/VanillaJigsawExportCompiler.java	VanillaJigsawExportCompiler#validatePool(CompiledStructureGraph, Map<IrisJigsawWorkcellArchetype, ResolvedWorkcell>, String, IrisJigsawPool, List<VanillaJigsawExportDiagnostic>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/export/VanillaJigsawExportCompiler.java	VanillaJigsawExportCompiler#validateSettings(VanillaJigsawExportSettings, List<VanillaJigsawExportDiagnostic>)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/export/VanillaJigsawExportCompiler.java	VanillaJigsawExportCompiler#validateStructure(IrisStructure, VanillaJigsawExportSettings, List<VanillaJigsawExportDiagnostic>)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/graph/IrisObjectFrameReader.java	IrisObjectFrameReader#readBounds(byte[], String)	22
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/graph/IrisObjectFrameReader.java	IrisObjectFrameReader#requirePosition	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/graph/PlanarJigsawWorkcellResolver.java	PlanarJigsawWorkcellResolver#resolve(IrisStructure)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/graph/StructureGraphCompiler.java	StructureGraphCompiler.CompilationState#CompilationState	278
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/graph/StructureGraphCompiler.java	StructureGraphCompiler.CompilationState#analyzeThemeReachability(String, String)	24
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/graph/StructureGraphCompiler.java	StructureGraphCompiler.CompilationState#scanConnectors(String, IrisJigsawPiece, IrisObject)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/graph/StructureGraphCompiler.java	StructureGraphCompiler.CompilationState#validateRequiredCaps()	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/jigsaw/IrisJigsawPool.java	IrisJigsawPool#evaluateCompat(ContentGate)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/nativegen/NativeStructureOwnershipRecord.java	NativeStructureOwnershipRecord#create	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisObject.java	IrisObject#place	2
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisObject.java	IrisObject#placeOnFloor	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisObjectCompat.java	IrisObjectCompat#unplaceableKeys	1
+EmptyCatchBlock	core/src/main/java/art/arcane/iris/structure/object/IrisObjectIO.java	IrisObjectIO#resolvePaletteState	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisObjectPlacementRunner.java	IrisObjectPlacementRunner#place	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisObjectPlacementRunner.java	IrisObjectPlacementRunner#placeAutomatic	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/IrisObjectRotation.java	IrisObjectRotation#getHexFace(IrisBlockVector)	35
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/IrisObjectRotation.java	IrisObjectRotation#rotate(BlockData, int, int, int)	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/IrisObjectRotation.java	IrisObjectRotation#rotate(IrisBlockVector, int, int, int)	23
+NcssCount	core/src/main/java/art/arcane/iris/structure/object/IrisObjectRotation.java	IrisObjectRotation#rotate(BlockData, int, int, int)	77
+NcssCount	core/src/main/java/art/arcane/iris/structure/object/IrisObjectRotation.java	IrisObjectRotation#rotate(IrisBlockVector, int, int, int)	62
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/IrisObjectShaping.java	IrisObjectShaping#ensureSmartBoredLocked(IrisObject)	24
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/IrisObjectShaping.java	IrisObjectShaping#isStiltFiller(NativeBlockState)	45
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/IrisObjectTransforms.java	IrisObjectTransforms#scaled(IrisObject, double, IrisObjectPlacementScaleInterpolator, ScaleOrigin)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisObjectVacuum.java	IrisObjectVacuum#columnInfluence	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisObjectVacuum.java	IrisObjectVacuum#columnTargetY	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/IrisStaticObject.java	IrisStaticObject#validate(int, int)	23
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisSurfaceSupport.java	IrisSurfaceSupport#intersectsHydrology	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisSurfaceSupport.java	IrisSurfaceSupport#intersectsUnevenWater	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisSurfaceSupport.java	IrisSurfaceSupport#isUnsupported	2
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/IrisSurfaceSupport.java	IrisSurfaceSupport.Stencil#isColumnUnsupported	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/ObjectBlockPass.java	ObjectBlockPass#process()	30
+NcssCount	core/src/main/java/art/arcane/iris/structure/object/ObjectBlockPass.java	ObjectBlockPass#process()	60
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/ObjectMarkerPlacement.java	ObjectMarkerPlacement#resolve(PlacementContext, IrisObjectPlacement, ObjectPlacementBake)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/ObjectPlacementBake.java	ObjectPlacementBake.Layout#build(IrisObject)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/PlacementContext.java	PlacementContext#PlacementContext	2
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/PlacementContext.java	PlacementContext#automatic	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleNativeStructureProtection.java	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	28
+NcssCount	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleNativeStructureProtection.java	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	76
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/PlacementModulePaint.java	PlacementModulePaint#transformedPaintSupport	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleStilt.java	PlacementModuleStilt#fill(PlacementContext, PlacementState, Void)	74
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleStilt.java	PlacementModuleStilt#fillCaveColumn(PlacementState, NativeBlockState, NativeBlockState, int, int, int, long, boolean, boolean)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleStilt.java	PlacementModuleStilt#seat(PlacementContext, PlacementState, Void)	25
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleStilt.java	PlacementModuleStilt#fillCaveColumn	1
+NcssCount	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleStilt.java	PlacementModuleStilt#fill(PlacementContext, PlacementState, Void)	170
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleSurfaceSupport.java	PlacementModuleSurfaceSupport#hydrologyRejection(PlacementContext, PlacementState)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleVacuum.java	PlacementModuleVacuum#vacuumTerrain(IrisObject, IObjectPlacer, IrisObjectPlacement, int, int, int, int, int, int, int, int)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/PlacementModuleVacuum.java	PlacementModuleVacuum#vacuumTerrain	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/object/PlacementPalette.java	PlacementPalette#PlacementPalette	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#IrisStructureLocator	401
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#collect(KList<IrisStructurePlacement>, IrisData, Set<String>, Set<String>, Set<String>, Set<String>, List<IrisStructurePlacement>, boolean)	35
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#locateFiltered(Engine, String, int, int, int, CandidateFilter)	46
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#locateInPlacementRingsFiltered(Engine, String, int, int, int, CandidateFilter)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#matches(IrisStructurePlacement, String, IrisData)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#resolvePlacement(Engine, IrisStructurePlacement, int, int)	38
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#resolveUndergroundBurialShift(Engine, KList<PlacedStructurePiece>, IrisStructurePlacement, int, int, int)	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#collect	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#firstDensityCandidateInRing	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#firstRandomSpreadCandidateInRing	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#nearestConcentricCandidate	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#resolveBurialEnvelopeShift	1
+NcssCount	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#locateFiltered(Engine, String, int, int, int, CandidateFilter)	78
+NcssCount	core/src/main/java/art/arcane/iris/structure/placement/IrisStructureLocator.java	IrisStructureLocator#resolvePlacement(Engine, IrisStructurePlacement, int, int)	70
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/LootResolver.java	LootResolver#resolveEnvironmentSources	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#StructureAssembler	315
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#assemble(RNG)	33
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#attachFromPool(Deque<PieceExpansion>, KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, IrisJigsawPool, OpenConnector, String, boolean, boolean, boolean, RNG)	31
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#attachOne(Deque<PieceExpansion>, KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, IrisJigsawPool, OpenConnector, int, String, boolean, RNG)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#capReservationsRemainViable(KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, OpenConnector, PlacedStructurePiece, IrisJigsawConnector, List<ConnectorClosure>, String, String)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#eligibleEntries(IrisJigsawPool, String, int, Map<String, Integer>, boolean, boolean)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#requiredClosures(KList<PlacedStructurePiece>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, OpenConnector, PlacedStructurePiece, IrisJigsawConnector, boolean)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#reserveTerminalCap(OpenConnector, List<PlacedStructurePiece>, Map<String, Integer>, String)	21
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#attach	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#attachFromPool	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#attachOne	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#capReservationsRemainViable	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#enqueuePieceExpansion	1
+NcssCount	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#assemble(RNG)	67
+NcssCount	core/src/main/java/art/arcane/iris/structure/placement/StructureAssembler.java	StructureAssembler#attachFromPool(Deque<PieceExpansion>, KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, IrisJigsawPool, OpenConnector, String, boolean, boolean, boolean, RNG)	63
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureCaveAnchorResolver.java	StructureCaveAnchorResolver#addCenterAnchor	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureCaveAnchorResolver.java	StructureCaveAnchorResolver#anchorsInColumn	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/structure/placement/StructureCaveAnchorResolver.java	StructureCaveAnchorResolver#centerAnchorsInColumn	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#StudioSVC	330
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#createProject(VolmitSender, String, String, File)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#installIntoDirectory(VolmitSender, IrisDimension, File, boolean)	23
+NcssCount	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#createProject(VolmitSender, String, String, File)	66
+NcssCount	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#installIntoDirectory(VolmitSender, IrisDimension, File, boolean)	80
+UnusedPrivateField	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#counter	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/edit/DustRevealer.java	DustRevealer#describe(Engine, World, Block, VolmitSender)	24
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/generation/JigsawStudioGenerator.java	JigsawStudioGenerator#JigsawStudioGenerator	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/generation/JigsawStudioGenerator.java	JigsawStudioGenerator#paintRectangle	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/generation/ObjectStudioGenerator.java	ObjectStudioGenerator#placeSlice	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioActivation.java	JigsawStudioActivation#stage(String, String, JigsawStudioMode, JigsawStudioCompatibilityTarget, JigsawStudioCellDimensions, IrisData, JigsawStudioLayout, UUID, UUID)	19
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioActivation.java	JigsawStudioActivation#activate	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioActivation.java	JigsawStudioActivation#createActiveRequest	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioActivation.java	JigsawStudioActivation#stage	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioAutosaveScheduler.java	JigsawStudioAutosaveScheduler#drainAutosaveSynchronously(AutosaveTicket)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioCapture.java	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	39
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioCapture.java	JigsawStudioCapture#captureChunkIntersection(World, JigsawStudioBounds, IrisJigsawPiece, IrisObject, ChunkCaptureArea, int, boolean)	21
+NcssCount	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioCapture.java	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	70
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioCaptureScheduler.java	JigsawStudioCaptureScheduler#resolveCaptureTarget(ActiveStudio, JigsawStudioBay, JigsawStudioVariant)	18
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioCaptureScheduler.java	JigsawStudioCaptureScheduler#scheduleCapture	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioChunkWriter.java	JigsawStudioChunkWriter#applyRenderedBayChunk(World, JigsawStudioBay, RenderedBay, int, int, boolean)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioChunkWriter.java	JigsawStudioChunkWriter#nbtContains(Object, Object)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioChunkWriter.java	JigsawStudioChunkWriter#verifyRenderedBayChunk(World, JigsawStudioBay, RenderedBay, int, int, boolean)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioConnectorTool.java	JigsawStudioConnectorTool#commitEdit(ActiveStudio, JigsawStudioBay, JigsawStudioVariant, Edit)	24
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioConnectorTool.java	JigsawStudioConnectorTool#process(Player, ActiveStudio, ToolClick, int)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioDetailsMenu.java	JigsawStudioDetailsMenu#addDetailsHeader(UIWindow, JigsawStudioMenuState, Workcell, Variant, int)	32
+NcssCount	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioDetailsMenu.java	JigsawStudioDetailsMenu#addDetailsHeader(UIWindow, JigsawStudioMenuState, Workcell, Variant, int)	67
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioGraphDocuments.java	JigsawStudioGraphDocuments#expectedThemeSetSources(IrisStructure, Set<String>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioGraphEditor.java	JigsawStudioGraphEditor#deletePieceVariant(Path, String, String)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioGraphEditor.java	JigsawStudioGraphEditor#duplicateActiveFamily(Path, String, Map<String, String>, String)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioGraphEditor.java	JigsawStudioGraphEditor#resizePieceObject(Path, String, String, JigsawStudioCellDimensions)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioGraphEditor.java	JigsawStudioGraphEditor#updatePlanarWorkcellCapacity(Path, String, JigsawPlanarArchetype, JigsawStudioCellDimensions)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioMenuController.java	JigsawStudioMenuController#JigsawStudioMenuController	261
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioObjectResizer.java	JigsawStudioObjectResizer#relocateConnectorPayloads(Map<LocalPosition, NativeBlockState>, Map<LocalPosition, TileData>, List<ConnectorResize>, String)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioObjectResizer.java	JigsawStudioObjectResizer#resizePlanarPieceObject(IrisObject, IrisJigsawPiece, JigsawPlanarArchetype, JigsawStudioCellDimensions, String)	16
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioPlayerContext.java	JigsawStudioPlayerContext#displayKey(String)	1
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioProtection.java	JigsawStudioProtection#isPreviewBlock(Block)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioRegistry.java	JigsawStudioRegistry#register(Engine, JigsawStudioGenerator)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioResourceBundleAssembler.java	JigsawStudioResourceBundleAssembler#assemble(Path, String, String, byte[], List<IrisJigsawConnector>, boolean)	29
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioSaveLifecycle.java	JigsawStudioSaveLifecycle#startSave(ActiveStudio, World, JigsawStudioBay, Player, boolean)	24
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioSaveLifecycle.java	JigsawStudioSaveLifecycle#tryBeginClose(UUID, UUID, boolean)	15
+NcssCount	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioSaveLifecycle.java	JigsawStudioSaveLifecycle#startSave(ActiveStudio, World, JigsawStudioBay, Player, boolean)	62
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioSession.java	JigsawStudioSession#replaceLayoutAndRebind(JigsawStudioLayout, Map<String, String>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioStructureEditor.java	JigsawStudioStructureEditor#updateWorkcell(byte[], JigsawPlanarArchetype, JigsawStudioCellDimensions, Boolean, String, Path)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioToolbelt.java	JigsawStudioToolbelt#useTool(Player, JigsawStudioToolPayload, ItemStack, boolean)	34
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioToolboxMenu.java	JigsawStudioToolboxMenu#toolboxTools(JigsawStudioMenuState, Workcell)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioVariantEditor.java	JigsawStudioVariantEditor#deleteVariant(Player, String, String)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioVariantEditor.java	JigsawStudioVariantEditor#switchVariant(Player, String, String, boolean)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioVariantProperties.java	JigsawStudioVariantProperties#adjustVariantChance(Player, String, String, String, int, int)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioVariantProperties.java	JigsawStudioVariantProperties#resizeVariant(Player, String, String, JigsawStudioCellDimensions)	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioVariantProperties.java	JigsawStudioVariantProperties#updateVariantThemes(Player, String, String, List<String>)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioVisualization.java	JigsawStudioVisualization#drawConnectorLine	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioVisualization.java	JigsawStudioVisualization#drawLine	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioWorkcellEditor.java	JigsawStudioWorkcellEditor#setConnectorBlocksVisible(Player, String, boolean)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/jigsaw/JigsawStudioWorkcellEditor.java	JigsawStudioWorkcellEditor#updateThemeSetWeight(Player, String, int)	18
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/map/EntityBlockShapes.java	EntityBlockShapes#polygon	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/ImageMapExplorer.java	ImageMapExplorer#readDefinition()	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/ImageMapStudioModel.java	ImageMapStudioModel#warnings(IrisImageMap, int, int, IrisWorldBoundary)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/ImageMapStudioPreviewPanel.java	ImageMapStudioPreviewPanel.WorldCanvas#renderSnapshot(int, int)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/MapCanvas.java	MapCanvas#MapCanvas	261
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/NoiseExplorerGUI.java	NoiseExplorerGUI#NoiseExplorerGUI	327
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/NoiseExplorerGUI.java	NoiseExplorerGUI#categorize(NoiseStyle)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/NoiseExplorerGUI.java	NoiseExplorerGUI#categoryLabel(NoiseCategory)	19
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/map/NoiseTerrainRenderer.java	NoiseTerrainRenderer#fillQuad	1
+UnusedPrivateField	core/src/main/java/art/arcane/iris/studio/map/ObjectBrowser.java	ObjectBrowser#onObjectChosen	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/map/ObjectRenderer.java	ObjectRenderer#drawQuad(Quad, Pass)	17
+UnusedPrivateField	core/src/main/java/art/arcane/iris/studio/map/RegionNavigator.java	RegionNavigator#onRegionChosen	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/map/components/MapTile.java	MapTile#MapTile	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/object/ObjectStudioLayout.java	ObjectStudioLayout#load(File, Map<String, IrisData>, int)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/object/ObjectStudioSaveService.java	ObjectStudioSaveService#captureAndSave(ActiveStudio, World, GridCell, Player)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/object/StudioOpenCoordinator.java	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	32
+NcssCount	core/src/main/java/art/arcane/iris/studio/object/StudioOpenCoordinator.java	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	92
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/tree/TreePlausibilizeBatch.java	TreePlausibilizeBatch#run(List<Target>, boolean, int, IrisData, Consumer<Output>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/tree/TreePlausibilizer.java	TreePlausibilizer.Workspace#directConnect(List<Long>)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/view/PregenRenderer.java	PregenRenderer#updateStatus(PregenRenderSnapshot)	35
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/view/PregeneratorJob.java	PregeneratorJob#onTick	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/workspace/ImageMapStudioExporter.java	ImageMapStudioExporter.AtomicFileSet#close()	16
+NcssCount	core/src/main/java/art/arcane/iris/studio/workspace/IrisCodeWorkspace.java	IrisCodeWorkspace#createCodeWorkspaceConfig(boolean)	63
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/workspace/IrisPackageCompiler.java	IrisPackageCompiler#compilePackage(IrisData, VolmitSender, boolean, boolean)	49
+NcssCount	core/src/main/java/art/arcane/iris/studio/workspace/IrisPackageCompiler.java	IrisPackageCompiler#compilePackage(IrisData, VolmitSender, boolean, boolean)	155
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/IrisCreator.java	IrisCreator#create()	24
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/IrisCreator.java	IrisCreator#createReserved(NamespacedKey, IrisDimension, WorldCreationProgressReporter)	52
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/IrisCreator.java	IrisCreator#rollbackWorldCreation(NamespacedKey, World, PlatformChunkGenerator, File, boolean, Throwable)	26
+NcssCount	core/src/main/java/art/arcane/iris/world/IrisCreator.java	IrisCreator#createReserved(NamespacedKey, IrisDimension, WorldCreationProgressReporter)	128
+NcssCount	core/src/main/java/art/arcane/iris/world/IrisCreator.java	IrisCreator#rollbackWorldCreation(NamespacedKey, World, PlatformChunkGenerator, File, boolean, Throwable)	61
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/IrisRuntimeSchedulerMode.java	IrisRuntimeSchedulerMode#resolve(IrisSettingsPregen)	32
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/IrisWorldBoundary.java	IrisWorldBoundary#validate()	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/IrisWorldStorage.java	IrisWorldStorage#replacementKeyFromName(String, String)	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/entity/IrisEntity.java	IrisEntity#spawn(Engine, Location, RNG)	40
+NcssCount	core/src/main/java/art/arcane/iris/world/entity/IrisEntity.java	IrisEntity#spawn(Engine, Location, RNG)	91
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/world/entity/IrisEntity.java	IrisEntity#surfaceY(Location)	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/entity/IrisEntitySpawn.java	IrisEntitySpawn#isAreaClearForSpawn(Location, Vector3d, IrisSurface)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/entity/IrisSpawner.java	IrisSpawner#isValid(IrisBiome)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/BoundaryColumnGeometry.java	BoundaryColumnGeometry#surfaceOffsetNear(double, WaterCap)	22
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/ChunkGenerationOwnership.java	ChunkGenerationOwnership#anyMatchingInSquare(int, int, int, AssignmentPredicate)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/ChunkGenerationOwnership.java	ChunkGenerationOwnership#loadRegionCatalog()	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationBoundaryStore.java	GenerationBoundaryStore#load(long)	38
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationBoundaryStore.java	GenerationBoundaryStore.MaskShard#read(Path, String)	17
+NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationBoundaryStore.java	GenerationBoundaryStore#load(long)	71
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationBuildRevision.java	GenerationBuildRevision#requireCanonicalEntries(String)	32
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistory.java	GenerationHistory#GenerationHistory	232
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationHistory.java	GenerationHistory#create	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#GenerationHistoryRuntimeRouter	257
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#acquireSavedMantle(GenerationActivation, GenerationEpoch)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#close()	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter#requireBindingContract(GenerationActivation, GenerationEpoch, GenerationRuntimeBinding)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter.RuntimeRoute#close()	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryRuntimeRouter.java	GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope#close()	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationHistoryStore.java	GenerationHistoryStore#readManifest(Path)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationKernelCatalog.java	GenerationKernelCatalog#parse(byte[])	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationManifest.java	GenerationManifest#validate()	43
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationRegistryContractFactory.java	GenerationRegistryContractFactory#GenerationRegistryContractFactory	261
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationRegistryContractFactory.java	GenerationRegistryContractFactory#addBiomeDefinitions(Map<PhysicalResourceKey, Definition>, Map<PhysicalResourceKey, GeneratedSource>, List<IrisBiome>, List<IrisBiome>, IrisDimension, String, String, IrisData, IDataFixer, PlatformGenerationRegistry, CustomBiomeAliasPolicy, Map<String, Set<String>>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationRegistryContractFactory.java	GenerationRegistryContractFactory#captureRequiredDefinitions(Collection<GenerationRegistryContract>, IDataFixer, PlatformGenerationRegistry)	16
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationRegistryContractFactory.java	GenerationRegistryContractFactory#addBiomeDefinitions	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationRegistryContractFactory.java	GenerationRegistryContractFactory#putGeneratedDefinition	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticCapture.java	GenerationSemanticCapture#captureWater(Engine, int, int, Builder)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#GenerationSemanticIndex	320
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#findNearestChunk(Query, Predicate<ChunkGenerationSemantics>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#findNearestRiver(RiverQuery, Predicate<ChunkGenerationSemantics>)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#findNearestStructure(Query, Predicate<ChunkGenerationSemantics>)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#loadShards()	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#persistClaimBatch(long, List<Claim>)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.Catalog#read(Path)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#RegionShard	223
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#decode(Path, byte[])	38
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#encode()	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#readMetadata(Path, String)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#readSummary(Path, String)	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionSummary#decode(Path, byte[], boolean)	25
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.SemanticJournal#append(Path, int, int, List<ChunkGenerationSemantics>, boolean, DeferredDurability, boolean)	24
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.SemanticJournal#replay(Path, int, int)	23
+NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#GenerationSemanticIndex	1798
+NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#decode(Path, byte[])	72
+NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#encode()	73
+UnusedPrivateMethod	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionSummary#riverTypes()	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticQueries.java	GenerationSemanticQueries#nearestSubterrain	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/NativeTerrainReceipt.java	NativeTerrainReceipt#decode(byte[], String)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/NativeTerrainReceipt.java	NativeTerrainReceipt#restore(byte[], String, int, int, int, int)	15
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/SavedBiomeCapture.java	SavedBiomeCapture#captureVertical	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedBiomeRecovery.java	SavedBiomeRecovery#recover(Input)	34
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedBiomeRuntime.java	SavedBiomeRuntime#readQuery(int, int, PendingQuery)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedBiomeStore.java	SavedBiomeStore#SavedBiomeStore	232
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedBiomeStore.java	SavedBiomeStore#decode(byte[])	32
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedBiomeStore.java	SavedBiomeStore#encode(SavedBiomeChunk)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedBiomeStore.java	SavedBiomeStore#loadIndex(RegionIndex)	26
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedBiomeStore.java	SavedBiomeStore#persistBatch(List<PendingWrite>)	27
+NcssCount	core/src/main/java/art/arcane/iris/world/history/SavedBiomeStore.java	SavedBiomeStore#decode(byte[])	60
+NcssCount	core/src/main/java/art/arcane/iris/world/history/SavedBiomeStore.java	SavedBiomeStore#persistBatch(List<PendingWrite>)	70
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainChunk.java	SavedTerrainChunk#capture(int, int, int, int, String, VoxelSource, boolean)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainChunk.java	SavedTerrainChunk#statusRank(String)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainChunkReader.java	SavedTerrainChunkReader#decodeSection(CompoundTag, Format)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainChunkReader.java	SavedTerrainChunkReader#readRoot(CompoundTag, int, int, int, int)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainChunkReader.java	SavedTerrainChunkReader.StatusReader#readPayload(int, int)	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainRecoveryScan.java	SavedTerrainRecoveryScan#await(List<Future<BitSet>>)	17
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainRecoveryScan.java	SavedTerrainRecoveryScan#filterRegion(Region, ChunkPredicate)	21
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainRegionSnapshot.java	SavedTerrainRegionSnapshot#payload(int)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainStatusCache.java	SavedTerrainStatusCache#decode(byte[])	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainStatusNbt.java	SavedTerrainStatusNbt#read(byte[], int, int, int, int)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/SavedTerrainStatusNbt.java	SavedTerrainStatusNbt#skip(int, int)	36
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/TerrainBoundarySignatureStore.java	TerrainBoundarySignatureStore#load(long)	41
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/TerrainBoundarySignatureStore.java	TerrainBoundarySignatureStore.CellShard#read(Path, String, int, int)	27
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/TerrainBoundarySignatureStore.java	TerrainBoundarySignatureStore.CellShard#readSignature(Path, DataInputStream, int, int)	23
+NcssCount	core/src/main/java/art/arcane/iris/world/history/TerrainBoundarySignatureStore.java	TerrainBoundarySignatureStore#load(long)	71
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/TransitionGeometryBlender.java	TransitionGeometryBlender#blendVoxel(ColumnProfile, List<WeightedProfile>, int, double)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/lifecycle/BukkitStartupPaths.java	BukkitStartupPaths#parseArgument(String, String, ArgumentKind, String[])	15
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java	BukkitWorldConfiguration#readIrisWorldCandidates(YamlConfiguration, String)	18
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java	BukkitWorldConfiguration#snapshot(YamlConfiguration, String)	18
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/lifecycle/CapabilitySnapshot.java	CapabilitySnapshot#CapabilitySnapshot	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/lifecycle/WorldReplacementBootstrap.java	WorldReplacementBootstrap#reconcileTransaction(Path, Path, File, Transaction, Consumer<String>)	23
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/lifecycle/WorldReplacementFilesystem.java	WorldReplacementFilesystem#prepareRollback(ReplacementPaths, boolean)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/lifecycle/WorldReplacementFilesystem.java	WorldReplacementFilesystem#publish(ReplacementPaths, boolean, String)	19
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/loot/IrisLoot.java	IrisLoot#applyProperties(ItemStack, RNG, boolean, IrisLootTable)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/loot/IrisLoot.java	IrisLoot#get	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/pregen/AsyncPregenMethod.java	AsyncPregenMethod#AsyncPregenMethod	232
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/pregen/CachedPregenMethod.java	CachedPregenMethod#onTick	1
+UnusedPrivateField	core/src/main/java/art/arcane/iris/world/pregen/HybridPregenMethod.java	HybridPregenMethod#world	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/pregen/IrisPregenerator.java	IrisPregenerator#onTick	1
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/pregen/PregenListener.java	PregenListener#onTick	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/pregen/PregenMantleBackpressure.java	PregenMantleBackpressure#enforceMantleBudget()	15
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/pregen/PregenMantleBackpressure.java	PregenMantleBackpressure#PregenMantleBackpressure	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/runtime/WorldRuntimeControlService.java	WorldRuntimeControlService#isSafeFloor(Block)	16
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/runtime/WorldRuntimeControlService.java	WorldRuntimeControlService#resolveBooleanGameRule(World, String[])	20
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/runtime/WorldRuntimeControlService.java	WorldRuntimeControlService#resolveIntGameRule(World, String[])	20
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/runtime/WorldRuntimeControlService.java	WorldRuntimeControlService#findSafeLocationInColumn	1
+EmptyCatchBlock	core/src/main/java/art/arcane/iris/world/storage/DeferredDurability.java	DeferredDurability#forceFile	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/storage/matter/PreObjectMatter.java	PreObjectMatter#validateFlags(int)	17
+ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/task/jobs/DownloadJob.java	DownloadJob#onUpdate	1
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/tree/TreeMarkerTraversal.java	TreeMarkerTraversal#discover(Position, String, int, int, MarkerLookup)	16
+NcssCount	core/src/main/java/art/arcane/iris/world/tree/TreeSVC.java	TreeSVC#growTree(StructureGrowEvent, PlatformChunkGenerator, Engine)	92
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveFluidProbe.java	CaveFluidProbe#bodies(Grid)	15
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/CaveFluidProbe.java	CaveFluidProbe#chunk	1
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CavePoolProbe.java	CavePoolProbe#count(Survey, Area)	32
+NcssCount	probe/src/main/java/art/arcane/iris/probe/CavePoolProbe.java	CavePoolProbe#count(Survey, Area)	105
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#CaveStiltProbe	252
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#classify(String)	17
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#color(String)	20
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#noteLine(String[], String, int, int, int, Map<String, AtomicLong>, int)	28
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#scanChunk(Engine, GeneratedChunk, List<Run>, Map<Long, ColumnHash[]>, Map<String, Instance>, Map<String, AtomicLong>)	22
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#scanColumn(Engine, String[], String[], int, int, int, int, int, List<Run>, Map<String, AtomicLong>)	16
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#scanFloaters(GeneratedChunk, String[], String[], Map<String, AtomicLong>, List<String>)	17
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#summarize(long, List<Run>, Map<String, Instance>, Map<String, AtomicLong>, int)	24
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#biomeNear	1
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#noteInstance	1
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/CaveStiltProbe.java	CaveStiltProbe#scanColumn	1
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GenerationDiff.java	GenerationDiff#compareChunk(Totals, ChunkSnapshot, int, ChunkSnapshot, int)	25
+NcssCount	probe/src/main/java/art/arcane/iris/probe/GenerationDiff.java	GenerationDiff#compareChunk(Totals, ChunkSnapshot, int, ChunkSnapshot, int)	94
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GenerationProbe.java	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	15
+NcssCount	probe/src/main/java/art/arcane/iris/probe/GenerationProbe.java	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	75
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#GrottoProbe	277
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#blocks(Target, File, int, int, int, int)	20
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#code(NativeBlockState)	31
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#look(Grotto, Volume, int, boolean)	16
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#march(Volume, double, double, double, double, double, double, boolean)	23
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#section(Grotto, Volume, int, Stats)	26
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#stats(Engine, Grotto, Volume, int)	34
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#topMap(Grotto, Volume, int, int[])	15
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#march	1
+NcssCount	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#blocks(Target, File, int, int, int, int)	78
+NcssCount	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#section(Grotto, Volume, int, Stats)	82
+NcssCount	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#stats(Engine, Grotto, Volume, int)	78
+UnusedPrivateField	probe/src/main/java/art/arcane/iris/probe/GrottoProbe.java	GrottoProbe#SECTION_SCALE	1
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/HydrologyRasterMetrics.java	HydrologyRasterMetrics#rising(WindowKey, WindowPlan)	18
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/HydrologyVoxels.java	HydrologyVoxels#resolve(NativeBlockState)	18
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/HydrologyVoxels.java	HydrologyVoxels.WaterScan#column(Volume, int, int, int, int)	15
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/MouthProbe.java	MouthProbe#dump(Target, File, int, int)	16
+NcssCount	probe/src/main/java/art/arcane/iris/probe/MouthProbe.java	MouthProbe#dump(Target, File, int, int)	60
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/RealPackProbeSupport.java	RealPackProbeSupport.Workspace#openEngine(long, boolean, String)	21
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/StubPlatform.java	StubPlatform.StubBlockState#canPlaceOnto(NativeBlockState)	17
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/Terrain3DProbe.java	Terrain3DProbe#inspectColumn(int, boolean[], boolean[], boolean[], boolean[])	33
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/Terrain3DProbe.java	Terrain3DProbe.SectionRenderer#color(NativeBlockState, Terrain3DColumn, int, int)	16
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/Terrain3DProbe.java	Terrain3DProbe.TerrainTopology#column(int, int, TopologyColumn)	15
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/Terrain3DProbe.java	Terrain3DProbe.TerrainTopology#inspect()	19
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/Terrain3DProbe.java	Terrain3DProbe.SectionRenderer#column	1
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe#TidalReachProbe	233
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe#armStats(Reach, Columns, long[], long[])	36
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe#scan(Reach, RasterCache, Map<Long, Slab>, int, Plans)	19
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe.Slab#capture(Hunk<NativeBlockState>, int, int)	15
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe.Slab#color(NativeBlockState)	22
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe#edge	1
+ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe#slice	1
+NcssCount	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe#armStats(Reach, Columns, long[], long[])	89
+NcssCount	probe/src/main/java/art/arcane/iris/probe/TidalReachProbe.java	TidalReachProbe#blocks(Target, File, int)	60
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/TransitionProbe.java	TransitionProbe#generate(GenerationRequest, Evidence)	19
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/TransitionProbe.java	TransitionProbe.Configuration#parse(String[])	19
+NcssCount	probe/src/main/java/art/arcane/iris/probe/TransitionProbe.java	TransitionProbe#generate(GenerationRequest, Evidence)	66
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/WaterPerchCensus.java	WaterPerchCensus#readChunk(CompoundTag, int, int, Map<Long, int[]>, Map<Long, int[]>, List<Start>)	20
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/WaterPerchCensus.java	WaterPerchCensus#readRegion(Path, int, int, Map<Long, int[]>, Map<Long, int[]>, List<Start>)	15
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/WaterPerchCensus.java	WaterPerchCensus#scan(Path, int)	21
+NcssCount	probe/src/main/java/art/arcane/iris/probe/WaterPerchCensus.java	WaterPerchCensus#scan(Path, int)	68
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/fidelity/FidelityStats.java	FidelityStats#acceptColumn(FidelityChunk, int, int)	21
+CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/fidelity/RegionFileFidelitySource.java	RegionFileFidelitySource#decodeSection(CompoundTag, String[], int, int)	16
+CyclomaticComplexity	spi/src/main/java/art/arcane/iris/spi/protocol/IrisMessageCodec.java	IrisMessageCodec#decode(byte[])	18
+NcssCount	spi/src/main/java/art/arcane/iris/spi/protocol/IrisMessageCodec.java	IrisMessageCodec#encode(IrisMessage)	80

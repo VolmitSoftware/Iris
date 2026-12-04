@@ -753,6 +753,55 @@ allprojects {
     }
 }
 
+/**
+ * PMD guards size, complexity and dead code in the production sources (config/pmd/ruleset.xml).
+ * Violations that predate the rules are accepted in config/pmd/baseline.tsv, keyed by rule, file and symbol.
+ * `check` fails on any violation that is not in the baseline or whose metric or count grew.
+ * To shrink the baseline after fixing offenders, run `./gradlew pmdBaselineShrink` and commit the result:
+ * it drops fixed entries and lowers improved values, and it can never add or raise one.
+ */
+List<String> pmdProjectPaths = [':core', ':core:agent', ':spi', ':probe', ':adapters:bukkit:plugin']
+configure(pmdProjectPaths.collect { String path -> project(path) }) {
+    apply plugin: 'pmd'
+    pmd {
+        toolVersion = '7.30.0'
+        sourceSets = [project.sourceSets.main]
+        ruleSets = []
+        ruleSetFiles = rootProject.files('config/pmd/ruleset.xml')
+        ignoreFailures = true
+        consoleOutput = false
+    }
+    tasks.withType(Pmd).configureEach {
+        reports.xml.required = true
+        reports.html.required = false
+    }
+    tasks.named('pmdMain', Pmd).configure {
+        // PMD's own aux classpath re-resolves compile-only plugin APIs transitively, which pulls in artifacts no repository serves.
+        classpath = project.sourceSets.main.output + project.sourceSets.main.compileClasspath
+    }
+}
+List<TaskProvider<Pmd>> pmdTasks = pmdProjectPaths.collect { String path -> project(path).tasks.named('pmdMain', Pmd) }
+FileCollection pmdReports = files(pmdTasks.collect { TaskProvider<Pmd> task ->
+    task.map { Pmd pmd -> pmd.reports.xml.outputLocation.get().asFile }
+}).builtBy(pmdTasks)
+TaskProvider<PmdBaselineCheck> pmdBaselineCheck = tasks.register('pmdBaselineCheck', PmdBaselineCheck) {
+    group = 'verification'
+    description = 'Fails when PMD reports a violation that config/pmd/baseline.tsv does not accept.'
+    reports.from(pmdReports)
+    baseline.set(layout.projectDirectory.file('config/pmd/baseline.tsv'))
+    sourceRoot.set(layout.projectDirectory)
+}
+tasks.register('pmdBaselineShrink', PmdBaselineShrink) {
+    group = 'verification'
+    description = 'Removes fixed violations from config/pmd/baseline.tsv and lowers improved values.'
+    reports.from(pmdReports)
+    baseline.set(layout.projectDirectory.file('config/pmd/baseline.tsv'))
+    sourceRoot.set(layout.projectDirectory)
+}
+tasks.named('check').configure {
+    dependsOn(pmdBaselineCheck)
+}
+
 if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25)) {
     System.err.println()
     System.err.println('=========================================================================================================')

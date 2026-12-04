@@ -94,9 +94,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
             int height,
             int fluidHeight
     ) {
-        return height < fluidHeight
-                && height + 1 < output.getHeight()
-                && IrisSurfaceDecorator.hasConnectedWater(output, x, height + 1, z);
+        return height < fluidHeight && IrisSurfaceDecorator.hasConnectedWater(output, x, height + 1, z);
     }
 
     static boolean hasConnectedWaterColumn(
@@ -144,11 +142,11 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
         for (int i = 0; i < output.getWidth(); i++) {
             int height;
-            int realX = Math.round(x + i);
+            int realX = x + i;
             int realZ;
             IrisBiome biome, cave;
             for (int j = 0; j < output.getDepth(); j++) {
-                realZ = Math.round(z + j);
+                realZ = z + j;
                 if (!getComplex().allowsNewDiscreteContentAt(realX, realZ)) {
                     continue;
                 }
@@ -176,8 +174,8 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                                 ? output.get(i, seaSurfaceY, j)
                                 : null;
                         getSeaSurfaceDecorator().decorate(i, j,
-                                realX, Math.round(x + i + 1), Math.round(x + i - 1),
-                                realZ, Math.round(z + j + 1), Math.round(z + j - 1),
+                                realX, realX + 1, realX - 1,
+                                realZ, realZ + 1, realZ - 1,
                                 output, biome, surfaceFluidHeight, getEngine().getHeight());
                         if (seaSurfaceY < output.getHeight()) {
                             restoreUnsupportedAquaticPlacement(
@@ -204,8 +202,8 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                         );
                     } else if (shorelineMode == ShorelineDecorationMode.LEGACY) {
                         getShoreLineDecorator().decorate(i, j,
-                                realX, Math.round(x + i + 1), Math.round(x + i - 1),
-                                realZ, Math.round(z + j + 1), Math.round(z + j - 1),
+                                realX, realX + 1, realX - 1,
+                                realZ, realZ + 1, realZ - 1,
                                 output, biome, height, getEngine().getHeight());
                     }
 
@@ -275,9 +273,6 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
 
     static TerrainLedge resolveTerrainLedge(Terrain3DColumn natural, int span,
                                             ChunkContext.TransitionTerrainColumn transition) {
-        if (transition == null) {
-            return new TerrainLedge(natural.floor(span), natural.ceiling(span + 1));
-        }
         Terrain3DColumn blended = transition.solids();
         int blendedFloor = blended.floor(span);
         int blendedCeiling = blended.ceiling(span + 1);

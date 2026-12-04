@@ -454,40 +454,6 @@ public final class IrisComplex implements DataProvider {
         }
     }
 
-    private void prefetchBaseHeights(int chunkX, int chunkZ, long[] naturalMissing) {
-        ChunkPlanes.Plane base = bakeCache.plane(BakePlane.BASE_HEIGHT, chunkX, chunkZ);
-        int originX = chunkX << 4;
-        int originZ = chunkZ << 4;
-        long[] compute = new long[4];
-        boolean any = false;
-        for (int index = 0; index < 256; index++) {
-            if ((naturalMissing[index >>> 6] & (1L << (index & 63))) == 0L || base.ready(index)) {
-                continue;
-            }
-            int x = originX + (index & 15);
-            int z = originZ + (index >> 4);
-            if (terrain3D != null && !terrain3D.requiresBaseHeight(x, z)) {
-                continue;
-            }
-            compute[index >>> 6] |= 1L << (index & 63);
-            any = true;
-        }
-        if (!any) {
-            return;
-        }
-        double[] values = new double[256];
-        long revision = ProvisionalSampling.revision();
-        baseHeight.bakeChunk(chunkX, chunkZ, compute, values);
-        if (revision != ProvisionalSampling.revision()) {
-            return;
-        }
-        for (int index = 0; index < 256; index++) {
-            if ((compute[index >>> 6] & (1L << (index & 63))) != 0L) {
-                base.storeDouble(index, values[index]);
-            }
-        }
-    }
-
     private final class BakeSource implements PlaneSource {
         @Override
         public void fill(BakePlane plane, int chunkX, int chunkZ, long[] missing, Object values) {
@@ -516,6 +482,41 @@ public final class IrisComplex implements DataProvider {
             for (int index = 0; index < 256; index++) {
                 if ((missing[index >>> 6] & (1L << (index & 63))) != 0L) {
                     values[index] = source.get(originX + (index & 15), originZ + (index >> 4));
+                }
+            }
+        }
+
+        /** Bakes the base heights the missing natural heights read, in one batch, where 3D terrain still needs them. */
+        private void prefetchBaseHeights(int chunkX, int chunkZ, long[] naturalMissing) {
+            ChunkPlanes.Plane base = bakeCache.plane(BakePlane.BASE_HEIGHT, chunkX, chunkZ);
+            int originX = chunkX << 4;
+            int originZ = chunkZ << 4;
+            long[] compute = new long[4];
+            boolean any = false;
+            for (int index = 0; index < 256; index++) {
+                if ((naturalMissing[index >>> 6] & (1L << (index & 63))) == 0L || base.ready(index)) {
+                    continue;
+                }
+                int x = originX + (index & 15);
+                int z = originZ + (index >> 4);
+                if (terrain3D != null && !terrain3D.requiresBaseHeight(x, z)) {
+                    continue;
+                }
+                compute[index >>> 6] |= 1L << (index & 63);
+                any = true;
+            }
+            if (!any) {
+                return;
+            }
+            double[] values = new double[256];
+            long revision = ProvisionalSampling.revision();
+            baseHeight.bakeChunk(chunkX, chunkZ, compute, values);
+            if (revision != ProvisionalSampling.revision()) {
+                return;
+            }
+            for (int index = 0; index < 256; index++) {
+                if ((compute[index >>> 6] & (1L << (index & 63))) != 0L) {
+                    base.storeDouble(index, values[index]);
                 }
             }
         }

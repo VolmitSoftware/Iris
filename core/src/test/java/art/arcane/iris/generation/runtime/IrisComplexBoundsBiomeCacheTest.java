@@ -13,21 +13,22 @@ import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
@@ -87,7 +88,6 @@ public class IrisComplexBoundsBiomeCacheTest {
                     .setFunction(InterpolationMethod.STARCAST_12).setHorizontalScale(1.25D);
             fixture.setBounds(interpolator, first, -15.25D, 63.5D);
             fixture.setBounds(interpolator, second, 7.75D, 127.25D);
-            Object otherThread = fixture.newGridCache();
             for (int z = -2; z <= 2; z++) {
                 for (int x = -2; x <= 2; x++) {
                     fixture.sample(interpolator, x, z);
@@ -99,7 +99,7 @@ public class IrisComplexBoundsBiomeCacheTest {
                     NoiseBounds expected = interpolator.interpolateBounds(x, z, (xx, zz) ->
                             (int) xx < 0 || (int) zz < 0
                                     ? new NoiseBounds(-15.25D, 63.5D) : new NoiseBounds(7.75D, 127.25D));
-                    assertBits(expected, fixture.sample(otherThread, interpolator, x, z));
+                    assertBits(expected, fixture.sampleOnOtherThread(interpolator, x, z));
                 }
             }
             assertTrue(firstReads > 0L);
@@ -120,8 +120,8 @@ public class IrisComplexBoundsBiomeCacheTest {
             fixture.setBounds(interpolator, second, 50D, 80D);
 
             assertBits(new NoiseBounds(-10D, 20D), fixture.sample(interpolator, 0, 0));
-            fixture.complex.setBaseBiomeStream(new CachedStream2D<>("bounds", mock(Engine.class), constant(second), 16));
-            assertBits(new NoiseBounds(50D, 80D), fixture.sample(fixture.newGridCache(), interpolator, 0, 0));
+            fixture.setBaseBiomes(new CachedStream2D<>("bounds", mock(Engine.class), constant(second), 16));
+            assertBits(new NoiseBounds(50D, 80D), fixture.sampleOnOtherThread(interpolator, 0, 0));
         }
     }
 
@@ -192,7 +192,7 @@ public class IrisComplexBoundsBiomeCacheTest {
         fixture.setBounds(interpolator, second, 50D, 80D);
 
         assertBits(new NoiseBounds(-10D, 20D), fixture.sample(interpolator, 0, 0));
-        fixture.complex.setBaseBiomeStream(constant(second));
+        fixture.setBaseBiomes(constant(second));
         assertBits(new NoiseBounds(50D, 80D), fixture.sample(interpolator, 0, 0));
     }
 
@@ -221,11 +221,7 @@ public class IrisComplexBoundsBiomeCacheTest {
             @Override
             public NoiseBounds interpolateBounds(double x, double z, NoiseBoundsProvider provider) {
                 NoiseBounds before = provider.noise(x, z);
-                try {
-                    assertBits(new NoiseBounds(50D, 80D), fixture.sample(nested, x, z));
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException(e);
-                }
+                assertBits(new NoiseBounds(50D, 80D), fixture.sample(nested, x, z));
                 assertBits(before, provider.noise(x, z));
                 return before;
             }
@@ -238,33 +234,26 @@ public class IrisComplexBoundsBiomeCacheTest {
 
     @Test
     public void coordinateMemoKeepsExactKeysAndBoundedStorage() throws Exception {
-        Class<?> type = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$CoordinateBiomeCache");
-        Constructor<?> constructor = type.getDeclaredConstructor(int.class);
-        constructor.setAccessible(true);
-        Object cache = constructor.newInstance(4096);
-        Method get = type.getDeclaredMethod("get", double.class, double.class);
-        Method put = type.getDeclaredMethod("put", double.class, double.class, Object.class);
-        get.setAccessible(true);
-        put.setAccessible(true);
+        CoordinateBiomeCache cache = new CoordinateBiomeCache(4096);
         IrisBiome first = new IrisBiome();
         IrisBiome second = new IrisBiome();
         double[][] coordinates = {{0D, -0D}, {-0D, 0D}, {-0.25D, 0.75D}, {-0.75D, 0.25D},
                 {0.125D, 0.125D}, {Math.nextUp(0.125D), 0.125D}, {1e12D, -1e12D}};
 
         for (double[] coordinate : coordinates) {
-            put.invoke(cache, coordinate[0], coordinate[1], first);
-            assertSame(first, get.invoke(cache, coordinate[0], coordinate[1]));
-            assertNull(get.invoke(cache, Math.nextUp(coordinate[0]), coordinate[1]));
+            cache.put(coordinate[0], coordinate[1], first);
+            assertSame(first, cache.get(coordinate[0], coordinate[1]));
+            assertNull(cache.get(Math.nextUp(coordinate[0]), coordinate[1]));
         }
         for (int i = 0; i < 100_000; i++) {
-            put.invoke(cache, (double) i, (double) -i, second);
-            assertSame(second, get.invoke(cache, (double) i, (double) -i));
+            cache.put((double) i, (double) -i, second);
+            assertSame(second, cache.get((double) i, (double) -i));
         }
         for (double[] coordinate : coordinates) {
-            Object result = get.invoke(cache, coordinate[0], coordinate[1]);
+            Object result = cache.get(coordinate[0], coordinate[1]);
             assertTrue(result == null || result == first);
         }
-        Field values = type.getDeclaredField("values");
+        Field values = CoordinateBiomeCache.class.getDeclaredField("values");
         values.setAccessible(true);
         assertEquals(4096, ((Object[]) values.get(cache)).length);
     }
@@ -279,48 +268,48 @@ public class IrisComplexBoundsBiomeCacheTest {
     }
 
     private static final class Fixture {
-        private final IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        private final Map<IrisInterpolator, IdentityHashMap<IrisBiome, Object>> bounds = new HashMap<>();
-        private final Object cache;
-        private final Method sample;
-        private final Constructor<?> boundsConstructor;
+        private final StubTerrainBiomes biomes;
+        private final Map<IrisInterpolator, IdentityHashMap<IrisBiome, GeneratorBounds>> bounds = new HashMap<>();
+        private final List<IrisInterpolator> interpolators = new ArrayList<>();
+        private NoiseBoundsGrid grid;
 
-        private Fixture(ProceduralStream<IrisBiome> stream) throws Exception {
-            complex.setBaseBiomeStream(stream);
-            Field field = IrisComplex.class.getDeclaredField("generatorBounds");
-            field.setAccessible(true);
-            field.set(complex, bounds);
-            Class<?> cacheClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GridBoundsCache");
-            Constructor<?> constructor = cacheClass.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            cache = constructor.newInstance();
-            sample = IrisComplex.class.getDeclaredMethod("sampleBoundsRaw", cacheClass, Engine.class,
-                    IrisInterpolator.class, int.class, IrisGenerator[].class, double.class, double.class);
-            sample.setAccessible(true);
-            boundsConstructor = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GeneratorBounds")
-                    .getDeclaredConstructor(double.class, double.class);
-            boundsConstructor.setAccessible(true);
+        private Fixture(ProceduralStream<IrisBiome> stream) {
+            biomes = new StubTerrainBiomes(stream);
         }
 
-        private void setBounds(IrisInterpolator interpolator, IrisBiome biome, double min, double max) throws Exception {
+        private void setBaseBiomes(ProceduralStream<IrisBiome> stream) {
+            biomes.setBaseBiomes(stream);
+        }
+
+        private void setBounds(IrisInterpolator interpolator, IrisBiome biome, double min, double max) {
+            if (!bounds.containsKey(interpolator)) {
+                interpolators.add(interpolator);
+            }
             bounds.computeIfAbsent(interpolator, ignored -> new IdentityHashMap<>())
-                    .put(biome, boundsConstructor.newInstance(min, max));
+                    .put(biome, new GeneratorBounds(min, max));
         }
 
-        private NoiseBounds sample(IrisInterpolator interpolator, double x, double z) throws ReflectiveOperationException {
-            return sample(cache, interpolator, x, z);
+        private NoiseBounds sample(IrisInterpolator interpolator, double x, double z) {
+            return grid().sampleBounds(interpolators.indexOf(interpolator), x, z);
         }
 
-        private NoiseBounds sample(Object gridCache, IrisInterpolator interpolator, double x, double z)
-                throws ReflectiveOperationException {
-            return (NoiseBounds) sample.invoke(complex, gridCache, null, interpolator, 0, new IrisGenerator[0], x, z);
+        private NoiseBounds sampleOnOtherThread(IrisInterpolator interpolator, double x, double z) throws Exception {
+            NoiseBoundsGrid sampled = grid();
+            int group = interpolators.indexOf(interpolator);
+            try (ExecutorService otherThread = Executors.newSingleThreadExecutor()) {
+                return otherThread.submit(() -> sampled.sampleBounds(group, x, z)).get();
+            }
         }
 
-        private Object newGridCache() throws ReflectiveOperationException {
-            Class<?> cacheClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GridBoundsCache");
-            Constructor<?> constructor = cacheClass.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            return constructor.newInstance();
+        private NoiseBoundsGrid grid() {
+            if (grid == null) {
+                GeneratorGroup[] groups = new GeneratorGroup[interpolators.size()];
+                for (int group = 0; group < groups.length; group++) {
+                    groups[group] = new GeneratorGroup(interpolators.get(group), new IrisGenerator[0]);
+                }
+                grid = new NoiseBoundsGrid(new TerrainGenerators(groups, bounds), biomes, null, 1, false);
+            }
+            return grid;
         }
     }
 }

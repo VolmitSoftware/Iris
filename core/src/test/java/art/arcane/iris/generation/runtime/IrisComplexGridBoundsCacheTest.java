@@ -10,9 +10,6 @@ import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -28,17 +25,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
-import static org.mockito.Answers.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
 
 @RunWith(Enclosed.class)
 public class IrisComplexGridBoundsCacheTest {
     public static class CornerCache {
         @Test(timeout = 10_000L)
         public void concurrentFirstSamplesShareOneCornerTable() throws Exception {
-            IrisComplex complex = createComplex();
-            Method sharedCache = IrisComplex.class.getDeclaredMethod("sharedCornerBounds");
-            sharedCache.setAccessible(true);
+            NoiseBoundsGrid grid = createGrid(4, new CountingInterpolator(1D, 2D));
             CountDownLatch entered = new CountDownLatch(4);
             CountDownLatch release = new CountDownLatch(1);
             try (ExecutorService readers = Executors.newFixedThreadPool(4)) {
@@ -47,7 +40,7 @@ public class IrisComplexGridBoundsCacheTest {
                     results.add(readers.submit(() -> {
                         entered.countDown();
                         assertTrue(release.await(5L, TimeUnit.SECONDS));
-                        return (SharedCornerBounds) sharedCache.invoke(complex);
+                        return grid.sharedCornerBounds();
                     }));
                 }
                 assertTrue(entered.await(5L, TimeUnit.SECONDS));
@@ -59,14 +52,10 @@ public class IrisComplexGridBoundsCacheTest {
             }
         }
 
-    @Test
-        public void gridBoundsCacheIsIsolatedPerComplex() throws Exception {
-            IrisComplex first = createComplex();
-            IrisComplex second = createComplex();
-            Method cornerBounds = cornerBoundsMethod();
-
-            long firstPacked = invokeCornerBounds(first, cornerBounds, new CountingInterpolator(1.25D, 2.5D), 64, -32);
-            long secondPacked = invokeCornerBounds(second, cornerBounds, new CountingInterpolator(10.25D, 20.5D), 64, -32);
+        @Test
+        public void gridBoundsCacheIsIsolatedPerGrid() {
+            long firstPacked = cornerBounds(createGrid(4, new CountingInterpolator(1.25D, 2.5D)), 64, -32);
+            long secondPacked = cornerBounds(createGrid(4, new CountingInterpolator(10.25D, 20.5D)), 64, -32);
 
             assertNotEquals(firstPacked, secondPacked);
             assertEquals(1.25F, unpackLow(firstPacked), 0D);
@@ -75,57 +64,52 @@ public class IrisComplexGridBoundsCacheTest {
             assertEquals(20.5F, unpackHigh(secondPacked), 0D);
         }
 
-    @Test
-        public void gridBoundsCacheReusesCornersWithinSameComplex() throws Exception {
-            IrisComplex complex = createComplex();
-            Method cornerBounds = cornerBoundsMethod();
+        @Test
+        public void gridBoundsCacheReusesCornersWithinSameGrid() {
             CountingInterpolator interpolator = new CountingInterpolator(3.5D, 7.25D);
+            NoiseBoundsGrid grid = createGrid(4, interpolator);
 
-            long firstPacked = invokeCornerBounds(complex, cornerBounds, interpolator, 128, 96);
-            long secondPacked = invokeCornerBounds(complex, cornerBounds, interpolator, 128, 96);
+            long firstPacked = cornerBounds(grid, 128, 96);
+            long secondPacked = cornerBounds(grid, 128, 96);
 
             assertEquals(firstPacked, secondPacked);
             assertEquals(1, interpolator.getInvocations());
         }
 
         @Test
-        public void distantCornersKeepTheirOwnBounds() throws Exception {
-            IrisComplex complex = createComplex();
-            Method cornerBounds = cornerBoundsMethod();
+        public void distantCornersKeepTheirOwnBounds() {
             CoordinateInterpolator interpolator = new CoordinateInterpolator();
+            NoiseBoundsGrid grid = createGrid(4, interpolator);
             int[][] coordinates = {{64, -32}, {64 + (1 << 21), -32}, {64 - (1 << 21), -32},
                     {64, -32 + (1 << 21)}, {64, -32 - (1 << 21)}};
 
             for (int[] coordinate : coordinates) {
-                long packed = invokeCornerBounds(complex, cornerBounds, interpolator,
-                        coordinate[0], coordinate[1]);
+                long packed = cornerBounds(grid, coordinate[0], coordinate[1]);
                 assertBoundsBitsEqual(packedCoordinateBounds(coordinate[0], coordinate[1]),
                         new NoiseBounds(unpackLow(packed), unpackHigh(packed)));
             }
             assertEquals(coordinates.length, interpolator.getInvocations());
         }
 
-    @Test
-        public void nonFiniteCornerBoundsAreNeverCached() throws Exception {
-            IrisComplex complex = createComplex();
-            Method cornerBounds = cornerBoundsMethod();
+        @Test
+        public void nonFiniteCornerBoundsAreNeverCached() {
             CountingInterpolator interpolator = new CountingInterpolator(Double.NaN, 7.25D);
+            NoiseBoundsGrid grid = createGrid(4, interpolator);
 
-            long firstPacked = invokeCornerBounds(complex, cornerBounds, interpolator, 128, 96);
-            long secondPacked = invokeCornerBounds(complex, cornerBounds, interpolator, 128, 96);
+            long firstPacked = cornerBounds(grid, 128, 96);
+            long secondPacked = cornerBounds(grid, 128, 96);
 
             assertTrue(Double.isNaN(unpackLow(firstPacked)));
             assertTrue(Double.isNaN(unpackLow(secondPacked)));
             assertEquals(2, interpolator.getInvocations());
         }
 
-    @Test
-        public void alignedGridSampleUsesOnlyTheContributingCorner() throws Exception {
-            IrisComplex complex = createComplex();
-            Method gridSampleBounds = gridSampleBoundsMethod();
+        @Test
+        public void alignedGridSampleUsesOnlyTheContributingCorner() {
             CountingInterpolator interpolator = new CountingInterpolator(3.5D, 7.25D);
+            NoiseBoundsGrid grid = createGrid(4, interpolator);
 
-            NoiseBounds bounds = invokeGridSampleBounds(complex, gridSampleBounds, interpolator, 64D, -32D);
+            NoiseBounds bounds = grid.sampleBounds(0, 64D, -32D);
 
             assertEquals(3.5F, bounds.min(), 0D);
             assertEquals(7.25F, bounds.max(), 0D);
@@ -135,29 +119,25 @@ public class IrisComplexGridBoundsCacheTest {
 
     public static class CoarseBounds {
         @Test
-        public void coarseBoundsUseGlobalCornersAcrossNegativeChunkSeams() throws Exception {
+        public void coarseBoundsUseGlobalCornersAcrossNegativeChunkSeams() {
             for (int step : new int[]{8, 16, 32}) {
-                IrisComplex complex = createComplex();
-                setStep(complex, step);
-                CoordinateInterpolator interpolator = new CoordinateInterpolator();
+                NoiseBoundsGrid grid = createGrid(step, new CoordinateInterpolator());
                 for (double x : new double[]{-33D, -32D, -17D, -16D, -1D, 0D, 15D, 16D, 31D, 32D}) {
                     for (double z : new double[]{-17D, -0.25D, 0D, 15.5D, 16D}) {
-                        NoiseBounds actual = invokeGridSampleBounds(complex, gridSampleBoundsMethod(), interpolator, x, z);
-                        assertBoundsBitsEqual(expectedGridSampleBounds(x, z, step), actual);
+                        assertBoundsBitsEqual(expectedGridSampleBounds(x, z, step), grid.sampleBounds(0, x, z));
                     }
                 }
             }
         }
 
         @Test
-        public void coarseGridReducesDistinctEnvelopeEvaluationsForDenseTerrainNodes() throws Exception {
+        public void coarseGridReducesDistinctEnvelopeEvaluationsForDenseTerrainNodes() {
             for (int step : new int[]{4, 8, 16, 32}) {
-                IrisComplex complex = createComplex();
-                setStep(complex, step);
                 CountingInterpolator interpolator = new CountingInterpolator(1D, 9D);
+                NoiseBoundsGrid grid = createGrid(step, interpolator);
                 for (int x = 0; x < 32; x += 4) {
                     for (int z = 0; z < 32; z += 4) {
-                        NoiseBounds actual = invokeGridSampleBounds(complex, gridSampleBoundsMethod(), interpolator, x, z);
+                        NoiseBounds actual = grid.sampleBounds(0, x, z);
                         assertEquals(1D, actual.min(), 0D);
                         assertEquals(9D, actual.max(), 0D);
                     }
@@ -168,34 +148,20 @@ public class IrisComplexGridBoundsCacheTest {
         }
 
         @Test
-        public void everyInterpolatorGroupKeepsItsOwnEnvelopeAndGenerators() throws Exception {
-            IrisComplex complex = createComplex();
-            setStep(complex, 16);
+        public void everyInterpolatorGroupKeepsItsOwnEnvelopeAndGenerators() {
             CountingInterpolator first = new CountingInterpolator(1D, 2D);
             CountingInterpolator second = new CountingInterpolator(10D, 20D);
             SampleGenerator firstGenerator = new SampleGenerator(0.25D);
             SampleGenerator secondGenerator = new SampleGenerator(0.75D);
-            setField(complex, "frozenInterpolators", new IrisInterpolator[]{first, second});
-            setField(complex, "frozenGenerators", new IrisGenerator[][]{{firstGenerator}, {secondGenerator}});
-            setField(complex, "biomeBuffetGenerators", new HashMap<>());
-            Method method = IrisComplex.class.getDeclaredMethod("getInterpolatedHeight", Engine.class,
-                    double.class, double.class, long.class);
-            method.setAccessible(true);
-            assertEquals(18.75D, (double) method.invoke(complex, null, -1D, 17D, 31L), 0D);
+            NoiseBoundsGrid grid = createGrid(16, new GeneratorGroup(first, new IrisGenerator[]{firstGenerator}),
+                    new GeneratorGroup(second, new IrisGenerator[]{secondGenerator}));
+            NoiseBoundsGrid.GroupHeight scalar = (group, low, high, x, z, seed) ->
+                    TerrainGenerators.averageHeight(null, grid.generators().generators(group), low, high, x, z, seed);
+            assertEquals(18.75D, grid.sumGroupHeights(-1D, 17D, 31L + 239945L, scalar), 0D);
             assertEquals(4, first.getInvocations());
             assertEquals(4, second.getInvocations());
             assertEquals(1, firstGenerator.invocations);
             assertEquals(1, secondGenerator.invocations);
-        }
-
-        private static void setStep(IrisComplex complex, int step) throws Exception {
-            setField(complex, "biomeBoundsSamplingStep", step);
-        }
-
-        private static void setField(IrisComplex complex, String name, Object value) throws Exception {
-            Field field = IrisComplex.class.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(complex, value);
         }
     }
 
@@ -221,12 +187,11 @@ public class IrisComplexGridBoundsCacheTest {
         }
 
         @Test
-        public void gridSampleMatchesLegacyBilerpBitForBit() throws Exception {
-            IrisComplex complex = createComplex();
-            Method gridSampleBounds = gridSampleBoundsMethod();
+        public void gridSampleMatchesLegacyBilerpBitForBit() {
             CoordinateInterpolator interpolator = new CoordinateInterpolator();
+            NoiseBoundsGrid grid = createGrid(4, interpolator);
 
-            NoiseBounds actual = invokeGridSampleBounds(complex, gridSampleBounds, interpolator, x, z);
+            NoiseBounds actual = grid.sampleBounds(0, x, z);
             NoiseBounds expected = legacyGridSampleBounds(x, z);
 
             assertBoundsBitsEqual(expected, actual);
@@ -234,79 +199,18 @@ public class IrisComplexGridBoundsCacheTest {
         }
     }
 
-    private static IrisComplex createComplex() throws Exception {
-        IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        Field biomeBoundsSamplingStep = IrisComplex.class.getDeclaredField("biomeBoundsSamplingStep");
-        biomeBoundsSamplingStep.setAccessible(true);
-        biomeBoundsSamplingStep.setInt(complex, 4);
-
-        Field generatorBounds = IrisComplex.class.getDeclaredField("generatorBounds");
-        generatorBounds.setAccessible(true);
-        generatorBounds.set(complex, new HashMap<>());
-
-        Class<?> cacheClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GridBoundsCache");
-        Constructor<?> cacheConstructor = cacheClass.getDeclaredConstructor();
-        cacheConstructor.setAccessible(true);
-        ThreadSlots<Object> cache = new ThreadSlots<>(() -> newCache(cacheConstructor));
-        Field gridBoundsCache = IrisComplex.class.getDeclaredField("gridBoundsCache");
-        gridBoundsCache.setAccessible(true);
-        gridBoundsCache.set(complex, cache);
-        return complex;
+    private static NoiseBoundsGrid createGrid(int step, IrisInterpolator interpolator) {
+        return createGrid(step, new GeneratorGroup(interpolator, new IrisGenerator[0]));
     }
 
-    private static Object newCache(Constructor<?> constructor) {
-        try {
-            return constructor.newInstance();
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+    private static NoiseBoundsGrid createGrid(int step, GeneratorGroup... groups) {
+        return new NoiseBoundsGrid(new TerrainGenerators(groups, new HashMap<>()), new StubTerrainBiomes(null), null, step, false);
     }
 
-    private static Method cornerBoundsMethod() throws Exception {
-        Class<?> cacheClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GridBoundsCache");
-        Method method = IrisComplex.class.getDeclaredMethod(
-                "cornerBounds",
-                cacheClass,
-                Engine.class,
-                IrisInterpolator.class,
-                int.class,
-                IrisGenerator[].class,
-                int.class,
-                int.class
-        );
-        method.setAccessible(true);
-        return method;
-    }
-
-    private static Method gridSampleBoundsMethod() throws Exception {
-        Method method = IrisComplex.class.getDeclaredMethod(
-                "gridSampleBounds",
-                Engine.class,
-                IrisInterpolator.class,
-                int.class,
-                IrisGenerator[].class,
-                double.class,
-                double.class
-        );
-        method.setAccessible(true);
-        return method;
-    }
-
-    private static long invokeCornerBounds(IrisComplex complex, Method method, IrisInterpolator interpolator, int x, int z) throws Exception {
-        Field gridBoundsCache = IrisComplex.class.getDeclaredField("gridBoundsCache");
-        gridBoundsCache.setAccessible(true);
-        ThreadSlots<?> cache = (ThreadSlots<?>) gridBoundsCache.get(complex);
-        return (long) method.invoke(complex, cache.get(), null, interpolator, 0, new IrisGenerator[0], x, z);
-    }
-
-    private static NoiseBounds invokeGridSampleBounds(
-            IrisComplex complex,
-            Method method,
-            IrisInterpolator interpolator,
-            double x,
-            double z
-    ) throws Exception {
-        return (NoiseBounds) method.invoke(complex, null, interpolator, 0, new IrisGenerator[0], x, z);
+    /** The packed corner bounds, read back through an aligned sample that touches only that corner. */
+    private static long cornerBounds(NoiseBoundsGrid grid, int x, int z) {
+        NoiseBounds bounds = grid.sampleBounds(0, x, z);
+        return ((long) Float.floatToRawIntBits((float) bounds.min()) << 32) | (Float.floatToRawIntBits((float) bounds.max()) & 0xFFFFFFFFL);
     }
 
     private static NoiseBounds legacyGridSampleBounds(double x, double z) {

@@ -86,10 +86,12 @@ public class IrisComplexBakeParityTest {
     @Test
     public void regionConstantBoundsEqualFullBiomeBoundsBitForBit() throws Exception {
         try (Statics ignored = new Statics(); Fixture shortcut = new Fixture(pack()); Fixture full = new Fixture(pack())) {
-            Field regionBounds = IrisComplex.class.getDeclaredField("regionBounds");
+            Field boundsGrid = IrisComplex.class.getDeclaredField("boundsGrid");
+            boundsGrid.setAccessible(true);
+            Field regionBounds = NoiseBoundsGrid.class.getDeclaredField("regionBounds");
             regionBounds.setAccessible(true);
-            assertNotNull(regionBounds.get(shortcut.complex));
-            regionBounds.set(full.complex, null);
+            assertNotNull(regionBounds.get(boundsGrid.get(shortcut.complex)));
+            regionBounds.set(boundsGrid.get(full.complex), null);
             SplittableRandom random = new SplittableRandom(0x5EEDL);
             for (int column = 0; column < 2048; column++) {
                 int x = random.nextInt(-6400, 6400);

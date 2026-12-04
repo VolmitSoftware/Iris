@@ -21,16 +21,12 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.bake.BakePlane;
 import art.arcane.iris.generation.bake.ChunkBakeCache;
 import art.arcane.iris.generation.bake.ChunkPlanes;
-import art.arcane.iris.generation.bake.GeneratorEvaluations;
 import art.arcane.iris.generation.bake.PlaneSource;
-import art.arcane.iris.generation.bake.TerrainProgram;
-import art.arcane.iris.generation.noise.TerrainBatchScratch;
 import art.arcane.iris.generation.stream.BakedDoubleStream;
 import art.arcane.iris.generation.stream.BakedHeightStream;
 import art.arcane.iris.generation.stream.BakedStream;
 import art.arcane.iris.generation.stream.GenerationStreams;
 import art.arcane.iris.generation.stream.RarityStream;
-import art.arcane.iris.generation.stream.CachedStream2D;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
@@ -63,7 +59,6 @@ import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
 import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.terrain.ContinentGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.context.IrisContext;
@@ -75,19 +70,14 @@ import art.arcane.iris.generation.noise.IrisInterpolator;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.RegionSelection;
-import art.arcane.iris.generation.noise.IrisShapedGeneratorStyle;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.generation.terrain.Terrain3DRuntime;
-import art.arcane.iris.generation.terrain.ProceduralTerrainHeightSampler;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.generation.block.DataProvider;
-import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.volmlib.util.interpolation.NoiseBounds;
-import art.arcane.volmlib.util.interpolation.NoiseBoundsProvider;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import lombok.AccessLevel;
@@ -97,13 +87,9 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
-import java.util.Arrays;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -113,31 +99,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiFunction;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "gridBoundsCache", "sharedCornerBounds", "sharedBaseHeights", "sharedBoundsBiomes", "regionBounds", "contextRegionStream", "terrainProgram", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "frozenInterpolators", "frozenGenerators", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
-@ToString(exclude = {"data", "gridBoundsCache", "sharedCornerBounds", "sharedBaseHeights", "sharedBoundsBiomes", "regionBounds", "contextRegionStream", "terrainProgram", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "frozenInterpolators", "frozenGenerators", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@EqualsAndHashCode(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@ToString(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
 public final class IrisComplex implements DataProvider {
-    private static final NoiseBounds ZERO_NOISE_BOUNDS = new NoiseBounds(0D, 0D);
-    private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
-    private static final AtomicLong lastBoundsFailureLog = new AtomicLong(0L);
-    private static final int GRID_BOUNDS_CACHE_SIZE = 8192;
     private static final int STUDIO_NOISE_CACHE_SIZE = 32_768;
     private static final int TERRAIN_COLUMN_CACHE_SIZE = 524_288;
-    /** One million corners: about 20 MB, roughly a 4000 by 4000 block area at the 4-block grid. */
-    private static final int SHARED_CORNER_BOUNDS_CAPACITY = 1 << 20;
     private static final double SEAM_DAM_REACH = GenerationBlend.newEpochWeight(1D, TransitionDisplacementField.SEAM_BLEND_WIDTH);
     private static final int CONTAINMENT_DISTANCE = 2;
-    private static final Comparator<IrisInterpolator> INTERPOLATOR_ORDER = Comparator
-            .comparing((IrisInterpolator interpolator) -> interpolator.getFunction().name())
-            .thenComparingDouble(IrisInterpolator::getHorizontalScale);
-    private static final Comparator<IrisGenerator> GENERATOR_ORDER = Comparator.comparing(
-            IrisGenerator::getLoadKey,
-            Comparator.nullsFirst(Comparator.naturalOrder())
-    );
-    private static final ThreadLocal<TerrainBatchScratch> BATCH_SCRATCH = ThreadLocal.withInitial(TerrainBatchScratch::new);
     private static final InferredType[] INFERRED_BIOME_PREPARATION_ORDER = {
             InferredType.LAND,
             InferredType.CAVE,
@@ -151,17 +122,13 @@ public final class IrisComplex implements DataProvider {
     static final ProceduralStream<IrisBiome> NO_BIOMES = ProceduralStream.of((x, z) -> null,
             Interpolated.of(value -> 0D, value -> null));
     @Getter(AccessLevel.NONE)
-    private final transient ThreadSlots<GridBoundsCache> gridBoundsCache = new ThreadSlots<>(GridBoundsCache::new);
-    @Getter(AccessLevel.NONE)
     private final transient ThreadSlots<EffectiveWater.Chunks> effectiveChunks = new ThreadSlots<>(EffectiveWater.Chunks::new);
     @Getter(AccessLevel.NONE)
-    private final int biomeBoundsSamplingStep;
-    private transient volatile SharedCornerBounds sharedCornerBounds;
-    private transient volatile SharedBaseHeights sharedBaseHeights;
-    private transient volatile SharedBoundsBiomes sharedBoundsBiomes;
+    @Setter(AccessLevel.NONE)
+    private final transient NoiseBoundsGrid boundsGrid;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    private transient volatile TerrainProgram terrainProgram;
+    private final transient BaseTerrainHeight baseHeight;
     @Getter(AccessLevel.NONE)
     private final transient ChunkBakeCache bakeCache;
     @Getter(AccessLevel.NONE)
@@ -183,10 +150,6 @@ public final class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     private final transient ProceduralStream<IrisBiome> trueBiomeSource;
     @Getter(AccessLevel.NONE)
-    private final transient IrisInterpolator[] frozenInterpolators;
-    @Getter(AccessLevel.NONE)
-    private final transient IrisGenerator[][] frozenGenerators;
-    @Getter(AccessLevel.NONE)
     private final transient Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> inferredBiomeStreams;
     private final TransitionGenerationPlan transitionGenerationPlan;
     @Getter(AccessLevel.NONE)
@@ -207,14 +170,10 @@ public final class IrisComplex implements DataProvider {
     private ProceduralStream<IrisBiome> seaBiomeStream;
     private ProceduralStream<IrisBiome> shoreBiomeStream;
     private ProceduralStream<IrisBiome> baseBiomeStream;
-    @Getter(AccessLevel.NONE)
-    private final transient boolean reuseNaturalBaseBiome;
     private ProceduralStream<IrisBiome> naturalTrueBiomeStream;
     private ProceduralStream<IrisBiome> trueBiomeStream;
     private ProceduralStream<Double> naturalHeightStream;
     private ProceduralStream<Double> baseTerrainHeightStream;
-    @Getter(AccessLevel.NONE)
-    private final ProceduralTerrainHeightSampler proceduralTerrainHeight;
     @Getter(AccessLevel.NONE)
     private final transient Engine terrainEngine;
     @Setter(AccessLevel.NONE)
@@ -238,7 +197,6 @@ public final class IrisComplex implements DataProvider {
     private ProceduralStream<Double> heightStream;
     private ProceduralStream<Integer> roundedHeighteightStream;
     private ProceduralStream<Double> maxHeightStream;
-    private ProceduralStream<Double> overlayStream;
     private ProceduralStream<Double> heightFluidStream;
     private ProceduralStream<Double> slopeStream;
     private ProceduralStream<Double> naturalSlopeStream;
@@ -253,24 +211,13 @@ public final class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     private final transient HydrologyVegetationSource waterVegetation;
     private final BiomeBuffetLayout biomeBuffet;
-    @Getter(AccessLevel.NONE)
-    private final Map<IrisBiome, GeneratorGroup[]> biomeBuffetGenerators;
     private IrisBiome focusBiome;
     private IrisRegion focusRegion;
-    private Map<IrisInterpolator, IdentityHashMap<IrisBiome, GeneratorBounds>> generatorBounds;
-    @Getter(AccessLevel.NONE)
-    private final transient RegionBounds regionBounds;
     @Getter(AccessLevel.NONE)
     private final transient ProceduralStream<IrisRegion> contextRegionStream;
     private Set<IrisBiome> generatorBiomes;
     @Setter(AccessLevel.NONE)
     private final transient HydrologyRuntime hydrologyRuntime;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    private final transient boolean heightBatch;
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    private final transient boolean chunkHeightBatch;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private final transient HydrologyShoreBiomes shoreBiomes;
@@ -312,7 +259,6 @@ public final class IrisComplex implements DataProvider {
                 (x, z) -> regionStream.get(x, z).getLoadKey()),
                 bounds -> transitionGenerationPlan == null || transitionGenerationPlan.allowsNewFootprint(
                         bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()));
-        biomeBoundsSamplingStep = engine.getDimension().getBiomeBoundsSamplingStep();
         this.detached = detached;
         this.transitionGenerationPlan = transitionGenerationPlan;
         int cacheSize = noiseCacheSize(engine, IrisSettings.get().getPerformance().getNoiseCacheSize(), detached);
@@ -378,41 +324,22 @@ public final class IrisComplex implements DataProvider {
             }
             imageMapRuntime.getMappedBiomes().forEach(this::registerGenerators);
         }
-        reuseNaturalBaseBiome = hasFixedNaturalBiomeNoise(engine.getDimension(), generatorBiomes);
+        boolean naturalBiomesFixed = hasFixedNaturalBiomeNoise(engine.getDimension(), generatorBiomes);
         inferredBiomeStreams = compileInferredBiomeStreams(
                 preparedRegions,
                 (region, inferredType) -> compileInferredBiomeStream(engine, region, inferredType, emptyBiome)
         );
         GeneratorGroup[] generatorGroups = focusBiome == null && !buffetActive
-                ? contributingGroups(freezeGeneratorGroups(generators), baseCapableBiomes(preparedRegions))
-                : freezeGeneratorGroups(generators);
-        int interpolatorCount = generatorGroups.length;
-        frozenInterpolators = new IrisInterpolator[interpolatorCount];
-        frozenGenerators = new IrisGenerator[interpolatorCount][];
-        for (int frozenIndex = 0; frozenIndex < generatorGroups.length; frozenIndex++) {
-            frozenInterpolators[frozenIndex] = generatorGroups[frozenIndex].interpolator();
-            frozenGenerators[frozenIndex] = generatorGroups[frozenIndex].generators();
-        }
-        generatorBounds = buildGeneratorBounds(engine);
-        regionBounds = focusedBiomes == null && !imageMapRuntime.has(IrisImageMapApplication.BIOME)
-                ? RegionBounds.compile(preparedRegions, frozenInterpolators.length, new BoundsReach(), this::groupBounds)
+                ? GeneratorGroup.contributing(GeneratorGroup.freeze(generators), baseCapableBiomes(preparedRegions))
+                : GeneratorGroup.freeze(generators);
+        TerrainGenerators terrainGenerators = TerrainGenerators.freeze(generatorGroups, generatorBiomes, focusBiome);
+        RegionBounds regionBounds = focusedBiomes == null && !imageMapRuntime.has(IrisImageMapApplication.BIOME)
+                ? RegionBounds.compile(preparedRegions, terrainGenerators.groupCount(), new BoundsReach(), terrainGenerators::groupBounds)
                 : null;
-        biomeBuffetGenerators = compileBuffetGeneratorGroups();
-        chunkHeightBatch = engine.getDimension().getTerrainSamplingStep() == 1 && biomeBuffetGenerators.isEmpty()
-                && (biomeBuffet == null || biomeBuffet.cells().isEmpty());
-        heightBatch = heightBatchSupported(engine.getDimension());
-        KList<IrisShapedGeneratorStyle> overlayNoise = engine.getDimension().getOverlayNoise();
-        overlayStream = overlayNoise.isEmpty()
-                ? ProceduralStream.ofDouble((x, z) -> 0.0D)
-                : ProceduralStream.ofDouble((x, z) -> {
-            double value = 0D;
-
-            for (IrisShapedGeneratorStyle style : overlayNoise) {
-                value += style.get(rng, packRuntime, x, z);
-            }
-
-            return value;
-        });
+        Map<IrisBiome, GeneratorGroup[]> buffetGroups = compileBuffetGeneratorGroups();
+        boundsGrid = new NoiseBoundsGrid(terrainGenerators, new TerrainBiomeReads(), regionBounds,
+                engine.getDimension().getBiomeBoundsSamplingStep(), buffetActive);
+        baseHeight = new BaseTerrainHeight(engine, packRuntime, rng, imageMapRuntime, boundsGrid, buffetGroups, naturalBiomesFixed);
         bakeCache = new ChunkBakeCache(new BakeSource(), detached ? ChunkBakeCache.MINIMUM_CAPACITY
                 : ChunkBakeCache.capacityFor(Runtime.getRuntime().maxMemory()));
         rockSource = engine.getDimension().getRockPalette().getLayerGenerator(rng.nextParallelRNG(45), packRuntime).stream()
@@ -468,11 +395,8 @@ public final class IrisComplex implements DataProvider {
                     return mapped == null ? proceduralBaseBiomeStream.get(x, y, z) : mapped;
                 }, proceduralBaseBiomeStream);
         baseBiomeStream = focusedBiomes != null ? focusedBiomes : new BakedStream<>(bakeCache, BakePlane.BASE_BIOME, baseBiomeSource);
-        proceduralTerrainHeight = new ProceduralTerrainHeightSampler(
-                (x, z) -> getHeight(engine, x, z, engine.getSeedManager().getHeight()),
-                engine.getDimension().getTerrainSamplingStep());
         baseTerrainHeightStream = new BakedDoubleStream(bakeCache, BakePlane.BASE_HEIGHT,
-                ProceduralStream.ofDouble(this::sampleUnblendedNaturalTerrainHeight));
+                ProceduralStream.ofDouble(baseHeight::unblendedNaturalHeight));
         boolean terrain3DEnabled = false;
         for (IrisBiome biome : generatorBiomes) {
             if (biome.getTerrain3D() != null) {
@@ -798,220 +722,25 @@ public final class IrisComplex implements DataProvider {
         return column == null ? getHeightStream().getDouble(x, z) : column.nearestSurfaceY(surfaceY);
     }
 
-    private boolean heightBatchSupported(IrisDimension dimension) {
-        if (dimension.getTerrainSamplingStep() != 1 || !biomeBuffetGenerators.isEmpty()
-                || !reuseNaturalBaseBiome) {
-            return false;
-        }
-        for (IrisGenerator[] group : frozenGenerators) {
-            for (IrisGenerator generator : group) {
-                if (!generator.supportsBatch()) {
-                    return false;
-                }
-            }
-        }
-        for (IrisShapedGeneratorStyle overlay : dimension.getOverlayNoise()) {
-            if (overlay.getClass() != IrisShapedGeneratorStyle.class) {
-                return false;
-            }
-            for (IrisGeneratorStyle style = overlay.getGenerator(); style != null; style = style.getFracture()) {
-                if (style.getClass() != IrisGeneratorStyle.class || style.getExpression() != null) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private void batchBaseHeights(TerrainBatchScratch scratch, double[] xs, double[] zs, int size, double[] values) {
-        double[] lows = scratch.buffer(size);
-        double[] highs = scratch.buffer(size);
-        Arrays.fill(values, 0, size, 0D);
-        TerrainProgram program = terrainProgram();
-        long evaluations = 0L;
-        for (int group = 0; group < frozenInterpolators.length; group++) {
-            if (frozenGenerators[group].length == 0) {
-                continue;
-            }
-            for (int index = 0; index < size; index++) {
-                NoiseBounds bounds = gridSampleBounds(terrainEngine, frozenInterpolators[group], group,
-                        frozenGenerators[group], xs[index], zs[index]);
-                lows[index] = bounds.min();
-                highs[index] = bounds.max();
-            }
-            evaluations += program.accumulate(group, scratch, xs, zs, size, lows, highs, values);
-        }
-        GeneratorEvaluations.batched(evaluations);
-        for (int index = 0; index < size; index++) {
-            values[index] = finishBaseHeight(xs[index], zs[index], values[index]);
-        }
-    }
-
     public void sampleHydrologyHeights(int[] xs, int[] zs, int from, int to, boolean baseOnly, double[] heights) {
         int count = to - from;
         if (count <= 0) {
             return;
         }
-        if (!heightBatch) {
+        if (!baseHeight.batched()) {
             ProceduralStream<Double> stream = baseOnly ? baseTerrainHeightStream : naturalHeightStream;
             for (int index = 0; index < count; index++) {
                 heights[index] = stream.getDouble(xs[from + index], zs[from + index]);
             }
             return;
         }
-        SharedBaseHeights memo = sharedBaseHeights();
-        TerrainBatchScratch scratch = BATCH_SCRATCH.get();
-        int mark = scratch.mark();
-        int indexMark = scratch.indexMark();
-        try {
-            double[] batchXs = scratch.buffer(count);
-            double[] batchZs = scratch.buffer(count);
-            double[] computed = scratch.buffer(count);
-            int[] slots = scratch.indices(count);
-            int missing = 0;
-            for (int index = 0; index < count; index++) {
-                int x = xs[from + index];
-                int z = zs[from + index];
-                double known = memo.get(x, z);
-                if (Double.isNaN(known)) {
-                    batchXs[missing] = x;
-                    batchZs[missing] = z;
-                    slots[missing++] = index;
-                } else {
-                    heights[index] = known;
-                }
-            }
-            if (missing > 0) {
-                batchBaseHeights(scratch, batchXs, batchZs, missing, computed);
-                for (int index = 0; index < missing; index++) {
-                    heights[slots[index]] = computed[index];
-                    memo.put((int) batchXs[index], (int) batchZs[index], computed[index]);
-                }
-            }
-        } finally {
-            scratch.reset(mark);
-            scratch.resetIndices(indexMark);
-        }
+        baseHeight.batchMemoized(xs, zs, from, count, heights);
         if (baseOnly || terrain3D == null && transitionDisplacement == null) {
             return;
         }
         for (int index = 0; index < count; index++) {
             heights[index] = naturalHeightStream.getDouble(xs[from + index], zs[from + index]);
         }
-    }
-
-    private void bakeBaseHeights(int chunkX, int chunkZ, long[] missing, double[] values) {
-        int originX = chunkX << 4;
-        int originZ = chunkZ << 4;
-        if (!chunkHeightBatch) {
-            for (int index = 0; index < 256; index++) {
-                if ((missing[index >>> 6] & (1L << (index & 63))) != 0L) {
-                    values[index] = sampleUnblendedNaturalTerrainHeight(originX + (index & 15), originZ + (index >> 4));
-                }
-            }
-            return;
-        }
-        TerrainBatchScratch scratch = BATCH_SCRATCH.get();
-        int mark = scratch.mark();
-        int indexMark = scratch.indexMark();
-        try {
-            double[] xs = scratch.buffer(256);
-            double[] zs = scratch.buffer(256);
-            double[] lows = scratch.buffer(256);
-            double[] highs = scratch.buffer(256);
-            double[] heights = scratch.buffer(256);
-            int[] columns = scratch.indices(256);
-            int count = 0;
-            for (int index = 0; index < 256; index++) {
-                if ((missing[index >>> 6] & (1L << (index & 63))) != 0L) {
-                    xs[count] = originX + (index & 15);
-                    zs[count] = originZ + (index >> 4);
-                    heights[count] = 0D;
-                    columns[count++] = index;
-                }
-            }
-            if (count == 0) {
-                return;
-            }
-            TerrainProgram program = terrainProgram();
-            GridBoundsCache cache = gridBoundsCache.get();
-            int grid = biomeBoundsSamplingStep;
-            boolean corners = ChunkCorners.supports(grid);
-            long evaluations = 0L;
-            for (int group = 0; group < frozenInterpolators.length; group++) {
-                if (frozenGenerators[group].length == 0) {
-                    continue;
-                }
-                if (corners) {
-                    if (!chunkCornerBounds(cache, group, grid, originX, originZ, xs, zs, count, lows, highs)) {
-                        continue;
-                    }
-                } else {
-                    for (int index = 0; index < count; index++) {
-                        NoiseBounds bounds = gridSampleBounds(terrainEngine, frozenInterpolators[group], group,
-                                frozenGenerators[group], xs[index], zs[index]);
-                        lows[index] = bounds.min();
-                        highs[index] = bounds.max();
-                    }
-                }
-                evaluations += program.accumulate(group, scratch, xs, zs, count, lows, highs, heights);
-            }
-            for (int index = 0; index < count; index++) {
-                values[columns[index]] = finishBaseHeight(xs[index], zs[index], heights[index]);
-            }
-            GeneratorEvaluations.bakedChunk(evaluations);
-        } finally {
-            scratch.reset(mark);
-            scratch.resetIndices(indexMark);
-        }
-    }
-
-    private boolean chunkCornerBounds(GridBoundsCache cache, int group, int grid, int originX, int originZ,
-                                      double[] xs, double[] zs, int count, double[] lows, double[] highs) {
-        int cells = 16 / grid;
-        int stride = cells + 1;
-        long[] packed = new long[stride * stride];
-        boolean silent = true;
-        for (int row = 0; row < stride; row++) {
-            for (int column = 0; column < stride; column++) {
-                long corner = cornerBounds(cache, terrainEngine, frozenInterpolators[group], group,
-                        frozenGenerators[group], originX + column * grid, originZ + row * grid);
-                packed[row * stride + column] = corner;
-                silent &= silentBounds(corner);
-            }
-        }
-        if (silent) {
-            return false;
-        }
-        for (int index = 0; index < count; index++) {
-            double x = xs[index];
-            double z = zs[index];
-            int gx = ((int) Math.floor(x)) & ~(grid - 1);
-            int gz = ((int) Math.floor(z)) & ~(grid - 1);
-            double fx = (x - gx) / grid;
-            double fz = (z - gz) / grid;
-            int cornerIndex = ((gz - originZ) / grid) * stride + (gx - originX) / grid;
-            long b00 = packed[cornerIndex];
-            if (fx == 0D && fz == 0D) {
-                lows[index] = boundsLow(b00);
-                highs[index] = boundsHigh(b00);
-            } else if (fz == 0D) {
-                long b10 = packed[cornerIndex + 1];
-                lows[index] = biLerp(boundsLow(b00), boundsLow(b10), boundsLow(b00), boundsLow(b10), fx, fz);
-                highs[index] = biLerp(boundsHigh(b00), boundsHigh(b10), boundsHigh(b00), boundsHigh(b10), fx, fz);
-            } else if (fx == 0D) {
-                long b01 = packed[cornerIndex + stride];
-                lows[index] = biLerp(boundsLow(b00), boundsLow(b00), boundsLow(b01), boundsLow(b01), fx, fz);
-                highs[index] = biLerp(boundsHigh(b00), boundsHigh(b00), boundsHigh(b01), boundsHigh(b01), fx, fz);
-            } else {
-                long b10 = packed[cornerIndex + 1];
-                long b01 = packed[cornerIndex + stride];
-                long b11 = packed[cornerIndex + stride + 1];
-                lows[index] = biLerp(boundsLow(b00), boundsLow(b10), boundsLow(b01), boundsLow(b11), fx, fz);
-                highs[index] = biLerp(boundsHigh(b00), boundsHigh(b10), boundsHigh(b01), boundsHigh(b11), fx, fz);
-            }
-        }
-        return true;
     }
 
     private void prefetchBaseHeights(int chunkX, int chunkZ, long[] naturalMissing) {
@@ -1037,7 +766,7 @@ public final class IrisComplex implements DataProvider {
         }
         double[] values = new double[256];
         long revision = ProvisionalSampling.revision();
-        bakeBaseHeights(chunkX, chunkZ, compute, values);
+        baseHeight.bakeChunk(chunkX, chunkZ, compute, values);
         if (revision != ProvisionalSampling.revision()) {
             return;
         }
@@ -1046,25 +775,6 @@ public final class IrisComplex implements DataProvider {
                 base.storeDouble(index, values[index]);
             }
         }
-    }
-
-    private double finishBaseHeight(double x, double z, double interpolated) {
-        double height = Math.max(Math.min(interpolated + fluidHeight + overlayStream.get(x, z), terrainEngine.getHeight()), 0);
-        return imageMapRuntime.sampleTerrainHeight(x, z, height);
-    }
-
-    private TerrainProgram terrainProgram() {
-        TerrainProgram program = terrainProgram;
-        if (program == null) {
-            synchronized (this) {
-                program = terrainProgram;
-                if (program == null) {
-                    program = TerrainProgram.compile(packRuntime, frozenGenerators, terrainEngine.getSeedManager().getHeight() + 239945);
-                    terrainProgram = program;
-                }
-            }
-        }
-        return program;
     }
 
     private IrisBiome proceduralBaseBiome(double x, double z) {
@@ -1077,7 +787,7 @@ public final class IrisComplex implements DataProvider {
             switch (plane) {
                 case REGION -> objectPlane(regionSource, chunkX, chunkZ, missing, (Object[]) values);
                 case BASE_BIOME -> objectPlane(baseBiomeSource, chunkX, chunkZ, missing, (Object[]) values);
-                case BASE_HEIGHT -> bakeBaseHeights(chunkX, chunkZ, missing, (double[]) values);
+                case BASE_HEIGHT -> baseHeight.bakeChunk(chunkX, chunkZ, missing, (double[]) values);
                 case NATURAL_HEIGHT -> naturalPlane(chunkX, chunkZ, missing, (double[]) values);
                 case NATURAL_TRUE_BIOME -> objectPlane(naturalTrueBiomeSource, chunkX, chunkZ, missing, (Object[]) values);
                 case HEIGHT -> heightPlane(chunkX, chunkZ, missing, (double[]) values);
@@ -1130,24 +840,6 @@ public final class IrisComplex implements DataProvider {
 
     public long[] bakeCensus() {
         return bakeCache.census();
-    }
-
-    private double sampleUnblendedNaturalTerrainHeight(double x, double z) {
-        if (!memoColumn(x) || !memoColumn(z)) {
-            return imageMapRuntime.sampleTerrainHeight(x, z, proceduralTerrainHeight.sample(x, z));
-        }
-        SharedBaseHeights memo = sharedBaseHeights();
-        double known = memo.get((int) x, (int) z);
-        if (!Double.isNaN(known)) {
-            return known;
-        }
-        double height = imageMapRuntime.sampleTerrainHeight(x, z, proceduralTerrainHeight.sample(x, z));
-        memo.put((int) x, (int) z, height);
-        return height;
-    }
-
-    private static boolean memoColumn(double coordinate) {
-        return (int) coordinate == coordinate && Double.doubleToRawLongBits(coordinate) != NEGATIVE_ZERO_BITS;
     }
 
     static double calculateNaturalSlope(double naturalHeight, double easternHeight, double southernHeight) {
@@ -1826,8 +1518,16 @@ public final class IrisComplex implements DataProvider {
         return null;
     }
 
+    public ProceduralStream<Double> getOverlayStream() {
+        return baseHeight.overlay();
+    }
+
+    public SharedCornerBounds getSharedCornerBounds() {
+        return boundsGrid.allocatedSharedCorners();
+    }
+
     public double sampleProceduralTerrainHeight(double worldX, double worldZ) {
-        return proceduralTerrainHeight.sample(worldX, worldZ);
+        return baseHeight.procedural(worldX, worldZ);
     }
 
     private IrisBiome resolveHydrologySurfaceBiome(double terrainHeight, double x, double z) {
@@ -1886,319 +1586,6 @@ public final class IrisComplex implements DataProvider {
     private IrisBiome fixBiomeType(double height, IrisBiome biome, IrisRegion region, double x, double z, double fluidHeight) {
         IrisBiome resolved = surfaceBiomeResolver.resolve(height, biome, region, x, z, fluidHeight);
         return resolved == biome ? biome : childSelector.implode(resolved, x, z);
-    }
-
-    private double interpolateGenerators(Engine engine, IrisInterpolator interpolator, int interpolatorIndex, IrisGenerator[] generators, double x, double z, long seed) {
-        if (generators.length == 0) {
-            return 0;
-        }
-
-        NoiseBounds sampledBounds = gridSampleBounds(engine, interpolator, interpolatorIndex, generators, x, z);
-        double hi = sampledBounds.max();
-        double lo = sampledBounds.min();
-
-        return groupHeight(interpolatorIndex, generators, lo, hi, x, z, seed + 239945);
-    }
-
-    private double groupHeight(int group, IrisGenerator[] generators, double low, double high, double x, double z, long heightSeed) {
-        TerrainProgram program = terrainProgram;
-        if (program == null && terrainEngine != null) {
-            program = terrainProgram();
-        }
-        if (program == null || program.heightSeed() != heightSeed || group >= program.groups()
-                || program.groupSize(group) != generators.length || generators != frozenGenerators[group]) {
-            return averageGeneratorHeights(packRuntime, generators, low, high, x, z, heightSeed);
-        }
-        return program.average(group, BATCH_SCRATCH.get(), low, high, x, z);
-    }
-
-    private NoiseBounds gridSampleBounds(Engine engine, IrisInterpolator interpolator, int interpolatorIndex, IrisGenerator[] generators, double x, double z) {
-        if (biomeBuffet != null && !biomeBuffet.cells().isEmpty()) {
-            return generatorBounds.get(interpolator).get(focusedBiomeAt(x, z)).noiseBounds;
-        }
-        int grid = biomeBoundsSamplingStep;
-        GridBoundsCache cache = gridBoundsCache.get();
-        if (grid <= 1) {
-            return sampleBoundsRaw(cache, engine, interpolator, interpolatorIndex, generators, x, z);
-        }
-
-        int xi = (int) Math.floor(x);
-        int zi = (int) Math.floor(z);
-        int mask = grid - 1;
-        int gx = xi & ~mask;
-        int gz = zi & ~mask;
-        double fx = (x - gx) / grid;
-        double fz = (z - gz) / grid;
-
-        long b00 = cornerBounds(cache, engine, interpolator, interpolatorIndex, generators, gx, gz);
-        if (fx == 0D && fz == 0D) {
-            return new NoiseBounds(boundsLow(b00), boundsHigh(b00));
-        }
-
-        if (fz == 0D) {
-            long b10 = cornerBounds(cache, engine, interpolator, interpolatorIndex, generators, gx + grid, gz);
-            return new NoiseBounds(
-                    biLerp(boundsLow(b00), boundsLow(b10), boundsLow(b00), boundsLow(b10), fx, fz),
-                    biLerp(boundsHigh(b00), boundsHigh(b10), boundsHigh(b00), boundsHigh(b10), fx, fz)
-            );
-        }
-
-        if (fx == 0D) {
-            long b01 = cornerBounds(cache, engine, interpolator, interpolatorIndex, generators, gx, gz + grid);
-            return new NoiseBounds(
-                    biLerp(boundsLow(b00), boundsLow(b00), boundsLow(b01), boundsLow(b01), fx, fz),
-                    biLerp(boundsHigh(b00), boundsHigh(b00), boundsHigh(b01), boundsHigh(b01), fx, fz)
-            );
-        }
-
-        long b10 = cornerBounds(cache, engine, interpolator, interpolatorIndex, generators, gx + grid, gz);
-        long b01 = cornerBounds(cache, engine, interpolator, interpolatorIndex, generators, gx, gz + grid);
-        long b11 = cornerBounds(cache, engine, interpolator, interpolatorIndex, generators, gx + grid, gz + grid);
-
-        double lo = biLerp(boundsLow(b00), boundsLow(b10), boundsLow(b01), boundsLow(b11), fx, fz);
-        double hi = biLerp(boundsHigh(b00), boundsHigh(b10), boundsHigh(b01), boundsHigh(b11), fx, fz);
-        return new NoiseBounds(lo, hi);
-    }
-
-    private long cornerBounds(GridBoundsCache cache, Engine engine, IrisInterpolator interpolator, int interpolatorIndex, IrisGenerator[] generators, int gx, int gz) {
-        int slot = cache.slot(gx, gz, interpolatorIndex);
-        if (cache.valid[slot] && cache.gx[slot] == gx && cache.gz[slot] == gz && cache.idx[slot] == interpolatorIndex) {
-            return cache.packed[slot];
-        }
-
-        // The per-thread table above catches the walk through one chunk; the shared table
-        // catches the same corner reached by another thread or by hydrology planning earlier.
-        SharedCornerBounds shared = sharedCornerBounds();
-        long sharedKey = SharedCornerBounds.key(gx, gz);
-        long packed = shared.get(sharedKey, interpolatorIndex);
-        if (packed == Long.MIN_VALUE) {
-            if (GenerationCounter.ENABLED) {
-                GenerationCounter.CORNER_STARCASTS.increment();
-            }
-            packed = computePackedBounds(cache, engine, interpolator, interpolatorIndex, generators, gx, gz);
-            if (!Double.isFinite(boundsLow(packed)) || !Double.isFinite(boundsHigh(packed))) {
-                // A non-finite corner is a transient sampling fault, not a fact about the terrain:
-                // hand it back uncached so the next sample recomputes it instead of pinning it.
-                return packed;
-            }
-            shared.put(sharedKey, interpolatorIndex, packed);
-        }
-        cache.gx[slot] = gx;
-        cache.gz[slot] = gz;
-        cache.idx[slot] = interpolatorIndex;
-        cache.packed[slot] = packed;
-        cache.valid[slot] = true;
-        return packed;
-    }
-
-    /** Coarse bounds allocate their shared table on the first corner sample. */
-    private SharedCornerBounds sharedCornerBounds() {
-        SharedCornerBounds shared = sharedCornerBounds;
-        if (shared == null) {
-            synchronized (this) {
-                shared = sharedCornerBounds;
-                if (shared == null) {
-                    shared = new SharedCornerBounds(SHARED_CORNER_BOUNDS_CAPACITY);
-                    sharedCornerBounds = shared;
-                }
-            }
-        }
-        return shared;
-    }
-
-    private SharedBaseHeights sharedBaseHeights() {
-        SharedBaseHeights shared = sharedBaseHeights;
-        if (shared == null) {
-            synchronized (this) {
-                shared = sharedBaseHeights;
-                if (shared == null) {
-                    shared = new SharedBaseHeights(SharedBaseHeights.capacityFor(Runtime.getRuntime().maxMemory()));
-                    sharedBaseHeights = shared;
-                }
-            }
-        }
-        return shared;
-    }
-
-    private SharedBoundsBiomes sharedBoundsBiomes(ProceduralStream<IrisBiome> source) {
-        SharedBoundsBiomes shared = sharedBoundsBiomes;
-        if (shared != null && shared.source() == source) {
-            return shared;
-        }
-        synchronized (this) {
-            shared = sharedBoundsBiomes;
-            if (shared == null || shared.source() != source) {
-                shared = new SharedBoundsBiomes(source, SharedBoundsBiomes.capacityFor(Runtime.getRuntime().maxMemory()));
-                sharedBoundsBiomes = shared;
-            }
-            return shared;
-        }
-    }
-
-    private long computePackedBounds(GridBoundsCache cache, Engine engine, IrisInterpolator interpolator, int interpolatorIndex,
-                                     IrisGenerator[] generators, int gx, int gz) {
-        NoiseBounds bounds = sampleBoundsRaw(cache, engine, interpolator, interpolatorIndex, generators, gx, gz);
-        return (((long) Float.floatToRawIntBits((float) bounds.min())) << 32) | (Float.floatToRawIntBits((float) bounds.max()) & 0xFFFFFFFFL);
-    }
-
-    private static double boundsLow(long packed) {
-        return Float.intBitsToFloat((int) (packed >>> 32));
-    }
-
-    private static double boundsHigh(long packed) {
-        return Float.intBitsToFloat((int) (packed & 0xFFFFFFFFL));
-    }
-
-    private static double biLerp(double v00, double v10, double v01, double v11, double fx, double fz) {
-        double a = v00 + ((v10 - v00) * fx);
-        double b = v01 + ((v11 - v01) * fx);
-        return a + ((b - a) * fz);
-    }
-
-    private NoiseBounds sampleBoundsRaw(GridBoundsCache cache, Engine engine, IrisInterpolator interpolator, int interpolatorIndex,
-                                        IrisGenerator[] generators, double x, double z) {
-        IdentityHashMap<IrisBiome, GeneratorBounds> cachedBounds = generatorBounds.get(interpolator);
-        BoundsSampler sampler = cache.sampler.isInUse() ? new BoundsSampler() : cache.sampler;
-        sampler.bind(this, engine, interpolatorIndex, generators, cachedBounds);
-
-        try {
-            return interpolator.interpolateBounds(x, z, sampler);
-        } finally {
-            sampler.release();
-        }
-    }
-
-    private double getInterpolatedHeight(Engine engine, double x, double z, long seed) {
-        double h = 0;
-        if (!biomeBuffetGenerators.isEmpty()) {
-            IrisBiome biome = focusedBiomeAt(x, z);
-            for (GeneratorGroup group : biomeBuffetGenerators.get(biome)) {
-                NoiseBounds bounds = generatorBounds.get(group.interpolator()).get(biome).noiseBounds;
-                h += averageGeneratorHeights(packRuntime, group.generators(), bounds.min(), bounds.max(), x, z, seed + 239945);
-            }
-            return h;
-        }
-
-        int grid = biomeBoundsSamplingStep;
-        GridBoundsCache cache = gridBoundsCache.get();
-        if (!ChunkCorners.supports(grid) || cache.cornersInUse) {
-            for (int interpolatorIndex = 0; interpolatorIndex < frozenInterpolators.length; interpolatorIndex++) {
-                h += interpolateGenerators(engine, frozenInterpolators[interpolatorIndex], interpolatorIndex, frozenGenerators[interpolatorIndex], x, z, seed);
-            }
-            return h;
-        }
-
-        cache.cornersInUse = true;
-        try {
-            return cornerBlockHeight(cache, engine, grid, x, z, seed);
-        } finally {
-            cache.cornersInUse = false;
-        }
-    }
-
-    private double cornerBlockHeight(GridBoundsCache cache, Engine engine, int grid, double x, double z, long seed) {
-        double h = 0;
-        int xi = (int) Math.floor(x);
-        int zi = (int) Math.floor(z);
-        int gx = xi & ~(grid - 1);
-        int gz = zi & ~(grid - 1);
-        double fx = (x - gx) / grid;
-        double fz = (z - gz) / grid;
-        ChunkCorners corners = cache.chunkCorners(xi >> 4, zi >> 4, frozenInterpolators.length, grid);
-        int cornerX = (gx - corners.originX) / grid;
-        int cornerZ = (gz - corners.originZ) / grid;
-        int cell = cornerZ * corners.cellsPerAxis + cornerX;
-        long heightSeed = seed + 239945;
-        for (int interpolatorIndex = 0; interpolatorIndex < frozenInterpolators.length; interpolatorIndex++) {
-            IrisGenerator[] generators = frozenGenerators[interpolatorIndex];
-            if (generators.length == 0) {
-                continue;
-            }
-            int state = corners.cellState(interpolatorIndex, cell);
-            if (state == ChunkCorners.SILENT) {
-                continue;
-            }
-            long b00 = cornerAt(cache, engine, corners, interpolatorIndex, cornerX, cornerZ);
-            long b10 = fx == 0D ? 0L : cornerAt(cache, engine, corners, interpolatorIndex, cornerX + 1, cornerZ);
-            long b01 = fz == 0D ? 0L : cornerAt(cache, engine, corners, interpolatorIndex, cornerX, cornerZ + 1);
-            long b11 = fx == 0D || fz == 0D ? 0L : cornerAt(cache, engine, corners, interpolatorIndex, cornerX + 1, cornerZ + 1);
-            if (state == ChunkCorners.UNKNOWN) {
-                corners.classify(interpolatorIndex, cornerX, cornerZ, cell);
-                if (silentBounds(b00) && silentBounds(b10) && silentBounds(b01) && silentBounds(b11)) {
-                    continue;
-                }
-            }
-            double lo;
-            double hi;
-            if (fx == 0D && fz == 0D) {
-                lo = boundsLow(b00);
-                hi = boundsHigh(b00);
-            } else if (fz == 0D) {
-                lo = biLerp(boundsLow(b00), boundsLow(b10), boundsLow(b00), boundsLow(b10), fx, fz);
-                hi = biLerp(boundsHigh(b00), boundsHigh(b10), boundsHigh(b00), boundsHigh(b10), fx, fz);
-            } else if (fx == 0D) {
-                lo = biLerp(boundsLow(b00), boundsLow(b00), boundsLow(b01), boundsLow(b01), fx, fz);
-                hi = biLerp(boundsHigh(b00), boundsHigh(b00), boundsHigh(b01), boundsHigh(b01), fx, fz);
-            } else {
-                lo = biLerp(boundsLow(b00), boundsLow(b10), boundsLow(b01), boundsLow(b11), fx, fz);
-                hi = biLerp(boundsHigh(b00), boundsHigh(b10), boundsHigh(b01), boundsHigh(b11), fx, fz);
-            }
-            h += groupHeight(interpolatorIndex, generators, lo, hi, x, z, heightSeed);
-        }
-
-        return h;
-    }
-
-    private long cornerAt(GridBoundsCache cache, Engine engine, ChunkCorners corners, int interpolatorIndex, int column, int row) {
-        if (corners.known(interpolatorIndex, column, row)) {
-            return corners.corner(interpolatorIndex, column, row);
-        }
-        long packed = cornerBounds(cache, engine, frozenInterpolators[interpolatorIndex], interpolatorIndex,
-                frozenGenerators[interpolatorIndex], corners.originX + column * corners.grid, corners.originZ + row * corners.grid);
-        if (Double.isFinite(boundsLow(packed)) && Double.isFinite(boundsHigh(packed))) {
-            corners.remember(interpolatorIndex, column, row, packed);
-        }
-        return packed;
-    }
-
-    private static boolean silentBounds(long packed) {
-        return (packed & 0x7FFFFFFF7FFFFFFFL) == 0L;
-    }
-
-    private NoiseBounds naturalHeightBounds(
-            Engine engine,
-            KList<IrisShapedGeneratorStyle> overlayNoise,
-            double x,
-            double z
-    ) {
-        double minimum = fluidHeight;
-        double maximum = fluidHeight;
-        for (int interpolatorIndex = 0; interpolatorIndex < frozenInterpolators.length; interpolatorIndex++) {
-            NoiseBounds bounds = gridSampleBounds(
-                    engine,
-                    frozenInterpolators[interpolatorIndex],
-                    interpolatorIndex,
-                    frozenGenerators[interpolatorIndex],
-                    x,
-                    z
-            );
-            minimum += Math.min(bounds.min(), bounds.max());
-            maximum += Math.max(bounds.min(), bounds.max());
-        }
-        for (IrisShapedGeneratorStyle style : overlayNoise) {
-            minimum += Math.min(style.getMin(), style.getMax());
-            maximum += Math.max(style.getMin(), style.getMax());
-        }
-        minimum = imageMapRuntime.sampleTerrainHeight(x, z, minimum);
-        maximum = imageMapRuntime.sampleTerrainHeight(x, z, maximum);
-        return new NoiseBounds(
-                Math.max(0D, Math.min(engine.getHeight(), Math.min(minimum, maximum))),
-                Math.max(0D, Math.min(engine.getHeight(), Math.max(minimum, maximum)))
-        );
-    }
-
-    private double getHeight(Engine engine, double x, double z, long seed) {
-        return Math.max(Math.min(getInterpolatedHeight(engine, x, z, seed) + fluidHeight + overlayStream.get(x, z), engine.getHeight()), 0);
     }
 
     private void prepareInferredBiomes(IrisRegion region, KList<IrisRegion> preparedRegions) {
@@ -2278,7 +1665,7 @@ public final class IrisComplex implements DataProvider {
                     groups.computeIfAbsent(generator.getInterpolator(), ignored -> new HashSet<>()).add(generator);
                 }
             }
-            cells.put(cell.biome(), freezeGeneratorGroups(groups));
+            cells.put(cell.biome(), GeneratorGroup.freeze(groups));
         }
         return cells;
     }
@@ -2290,39 +1677,6 @@ public final class IrisComplex implements DataProvider {
 
     private void registerGenerator(IrisGenerator cachedGenerator) {
         generators.computeIfAbsent(cachedGenerator.getInterpolator(), (k) -> new HashSet<>()).add(cachedGenerator);
-    }
-
-    static GeneratorGroup[] freezeGeneratorGroups(Map<IrisInterpolator, Set<IrisGenerator>> generators) {
-        GeneratorGroup[] groups = new GeneratorGroup[generators.size()];
-        int groupIndex = 0;
-        for (Map.Entry<IrisInterpolator, Set<IrisGenerator>> entry : generators.entrySet()) {
-            IrisGenerator[] groupGenerators = entry.getValue().toArray(new IrisGenerator[0]);
-            Arrays.sort(groupGenerators, GENERATOR_ORDER);
-            groups[groupIndex] = new GeneratorGroup(entry.getKey(), groupGenerators);
-            groupIndex++;
-        }
-        Arrays.sort(groups, Comparator.comparing(GeneratorGroup::interpolator, INTERPOLATOR_ORDER));
-        return groups;
-    }
-
-    static GeneratorGroup[] contributingGroups(GeneratorGroup[] groups, Collection<IrisBiome> baseBiomes) {
-        List<GeneratorGroup> contributing = new ArrayList<>(groups.length);
-        for (GeneratorGroup group : groups) {
-            if (contributesHeight(group.generators(), baseBiomes)) {
-                contributing.add(group);
-            }
-        }
-        return contributing.toArray(new GeneratorGroup[0]);
-    }
-
-    private static boolean contributesHeight(IrisGenerator[] generators, Collection<IrisBiome> baseBiomes) {
-        for (IrisBiome biome : baseBiomes) {
-            GeneratorBounds bounds = computeGeneratorBounds(generators, biome);
-            if (bounds.min != 0D || bounds.max != 0D) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private Collection<IrisBiome> baseCapableBiomes(KList<IrisRegion> regions) {
@@ -2345,108 +1699,6 @@ public final class IrisComplex implements DataProvider {
             }
         }
         return reached;
-    }
-
-    private NoiseBounds groupBounds(int group, IrisBiome biome) {
-        GeneratorBounds cached = generatorBounds.get(frozenInterpolators[group]).get(biome);
-        return (cached == null ? computeGeneratorBounds(frozenGenerators[group], biome) : cached).noiseBounds;
-    }
-
-    static double averageGeneratorHeights(
-            PackRuntime runtime,
-            IrisGenerator[] generators,
-            double low,
-            double high,
-            double x,
-            double z,
-            long seed
-    ) {
-        if (generators.length == 0) {
-            return 0D;
-        }
-        if (!Double.isFinite(low) || !Double.isFinite(high)) {
-            throw new IllegalStateException("Terrain generator bounds were not finite at " + x + "," + z
-                    + " (generator=" + generators[0].getLoadKey() + ", bounds=" + low + ".." + high + ").");
-        }
-        double height = 0D;
-        if (low == high) {
-            for (int i = 0; i < generators.length; i++) {
-                height += low;
-            }
-            return height / generators.length;
-        }
-        GeneratorEvaluations.scalar(generators.length);
-        if (GenerationCounter.ENABLED) {
-            GenerationCounter.GENERATOR_EVALUATIONS.add(generators.length);
-        }
-        for (IrisGenerator generator : generators) {
-            double noise = generator.getHeight(runtime, x, z, seed);
-            if (!Double.isFinite(noise)) {
-                throw new IllegalStateException("Terrain generator noise was not finite at " + x + "," + z
-                        + " (generator=" + generator.getLoadKey() + ", noise=" + noise
-                        + ", bounds=" + low + ".." + high + ").");
-            }
-            height += M.lerp(low, high, noise);
-        }
-        return height / generators.length;
-    }
-
-    private Map<IrisInterpolator, IdentityHashMap<IrisBiome, GeneratorBounds>> buildGeneratorBounds(Engine engine) {
-        Map<IrisInterpolator, IdentityHashMap<IrisBiome, GeneratorBounds>> bounds = new HashMap<>();
-        KList<IrisBiome> allBiomes = new KList<>(generatorBiomes);
-
-        if (focusBiome != null && !allBiomes.contains(focusBiome)) {
-            allBiomes.add(focusBiome);
-        }
-
-        for (int i = 0; i < frozenInterpolators.length; i++) {
-            IdentityHashMap<IrisBiome, GeneratorBounds> interpolatorBounds = new IdentityHashMap<>(Math.max(allBiomes.size(), 16));
-            for (IrisBiome biome : allBiomes) {
-                interpolatorBounds.put(biome, computeGeneratorBounds(frozenGenerators[i], biome));
-            }
-            bounds.put(frozenInterpolators[i], interpolatorBounds);
-        }
-
-        return bounds;
-    }
-
-    private static GeneratorBounds computeGeneratorBounds(IrisGenerator[] generators, IrisBiome biome) {
-        double min = 0D;
-        double max = 0D;
-
-        for (IrisGenerator gen : generators) {
-            String key = gen.getLoadKey();
-            if (key == null || key.isBlank()) {
-                continue;
-            }
-
-            max += biome.getGenLinkMax(key);
-            min += biome.getGenLinkMin(key);
-        }
-
-        return new GeneratorBounds(min, max);
-    }
-
-    private GeneratorBounds resolveGeneratorBounds(
-            Engine engine,
-            IrisGenerator[] generators,
-            IrisBiome biome,
-            IdentityHashMap<IrisBiome, GeneratorBounds> cachedBounds,
-            IdentityHashMap<IrisBiome, GeneratorBounds> localBounds
-    ) {
-        GeneratorBounds bounds = cachedBounds == null ? null : cachedBounds.get(biome);
-        if (bounds != null) {
-            return bounds;
-        }
-
-        GeneratorBounds local = localBounds.get(biome);
-        if (local != null) {
-            return local;
-        }
-
-        GeneratorBounds computed = computeGeneratorBounds(generators, biome);
-        localBounds.put(biome, computed);
-        return computed;
     }
 
     private List<IrisBiome> childLineage(IrisBiome biome, int x, int z) {
@@ -2486,137 +1738,35 @@ public final class IrisComplex implements DataProvider {
         return true;
     }
 
-    private static class GeneratorBounds {
-        private final double min;
-        private final double max;
-        private final NoiseBounds noiseBounds;
-
-        private GeneratorBounds(double min, double max) {
-            this.min = min;
-            this.max = max;
-            this.noiseBounds = new NoiseBounds(min, max);
-        }
-    }
-
-    private static final class GridBoundsCache {
-        private final int[] gx = new int[GRID_BOUNDS_CACHE_SIZE];
-        private final int[] gz = new int[GRID_BOUNDS_CACHE_SIZE];
-        private final int[] idx = new int[GRID_BOUNDS_CACHE_SIZE];
-        private final long[] packed = new long[GRID_BOUNDS_CACHE_SIZE];
-        private final boolean[] valid = new boolean[GRID_BOUNDS_CACHE_SIZE];
-        private final BoundsSampler sampler = new BoundsSampler();
-        private ChunkCorners recentCorners;
-        private ChunkCorners previousCorners;
-        private boolean cornersInUse;
-
-        private ChunkCorners chunkCorners(int chunkX, int chunkZ, int groups, int grid) {
-            ChunkCorners recent = recentCorners;
-            if (recent != null && recent.matches(chunkX, chunkZ, groups, grid)) {
-                return recent;
-            }
-            ChunkCorners previous = previousCorners;
-            if (previous != null && previous.matches(chunkX, chunkZ, groups, grid)) {
-                previousCorners = recent;
-                recentCorners = previous;
-                return previous;
-            }
-            ChunkCorners reused = previous != null && previous.fits(groups, grid) ? previous : new ChunkCorners(groups, grid);
-            reused.reset(chunkX, chunkZ);
-            previousCorners = recent;
-            recentCorners = reused;
-            return reused;
+    private final class TerrainBiomeReads implements TerrainBiomes {
+        @Override
+        public ProceduralStream<IrisBiome> baseBiomes() {
+            return baseBiomeStream;
         }
 
-        private int slot(int cornerX, int cornerZ, int interpolatorIndex) {
-            long h = (cornerX * 0x9E3779B97F4A7C15L) ^ (cornerZ * 0xC2B2AE3D27D4EB4FL) ^ (interpolatorIndex * 0x165667B19E3779F9L);
-            h ^= (h >>> 32);
-            return (int) (h & (GRID_BOUNDS_CACHE_SIZE - 1));
-        }
-    }
-
-    private static final class ChunkCorners {
-        private static final int UNKNOWN = 0;
-        private static final int SILENT = 1;
-        private static final int ACTIVE = 2;
-
-        private final int groups;
-        private final int grid;
-        private final int cornersPerAxis;
-        private final int cellsPerAxis;
-        private final long[] packed;
-        private final boolean[] known;
-        private final byte[] cellStates;
-        private int chunkX;
-        private int chunkZ;
-        private int originX;
-        private int originZ;
-
-        private ChunkCorners(int groups, int grid) {
-            this.groups = groups;
-            this.grid = grid;
-            cellsPerAxis = 16 / grid;
-            cornersPerAxis = cellsPerAxis + 1;
-            packed = new long[groups * cornersPerAxis * cornersPerAxis];
-            known = new boolean[packed.length];
-            cellStates = new byte[groups * cellsPerAxis * cellsPerAxis];
+        @Override
+        public IrisRegion region(double x, double z) {
+            return contextRegionStream.get(x, z);
         }
 
-        private static boolean supports(int grid) {
-            return grid >= 2 && grid <= 16 && Integer.bitCount(grid) == 1;
+        @Override
+        public InferredType baseType(IrisRegion region, double x, double z) {
+            return baseTypeIn(region, x, z);
         }
 
-        private boolean fits(int groups, int grid) {
-            return this.groups == groups && this.grid == grid;
+        @Override
+        public IrisBiome pickedBiome(IrisRegion region, InferredType type, double x, double z) {
+            return createInferredBiomeStream(region, type).get(x, z);
         }
 
-        private boolean matches(int chunkX, int chunkZ, int groups, int grid) {
-            return this.chunkX == chunkX && this.chunkZ == chunkZ && fits(groups, grid);
+        @Override
+        public IrisBiome implode(IrisBiome biome, double x, double z) {
+            return childSelector.implode(biome, x, z);
         }
 
-        private void reset(int chunkX, int chunkZ) {
-            this.chunkX = chunkX;
-            this.chunkZ = chunkZ;
-            originX = chunkX << 4;
-            originZ = chunkZ << 4;
-            Arrays.fill(known, false);
-            Arrays.fill(cellStates, (byte) UNKNOWN);
-        }
-
-        private int cellState(int group, int cell) {
-            return cellStates[group * cellsPerAxis * cellsPerAxis + cell];
-        }
-
-        private void setCellState(int group, int cell, int state) {
-            cellStates[group * cellsPerAxis * cellsPerAxis + cell] = (byte) state;
-        }
-
-        private boolean known(int group, int column, int row) {
-            return known[index(group, column, row)];
-        }
-
-        private long corner(int group, int column, int row) {
-            return packed[index(group, column, row)];
-        }
-
-        private void remember(int group, int column, int row, long value) {
-            int index = index(group, column, row);
-            packed[index] = value;
-            known[index] = true;
-        }
-
-        private void classify(int group, int column, int row, int cell) {
-            int first = index(group, column, row);
-            int second = first + cornersPerAxis;
-            if (!known[first] || !known[first + 1] || !known[second] || !known[second + 1]) {
-                return;
-            }
-            boolean silent = silentBounds(packed[first]) && silentBounds(packed[first + 1])
-                    && silentBounds(packed[second]) && silentBounds(packed[second + 1]);
-            setCellState(group, cell, silent ? SILENT : ACTIVE);
-        }
-
-        private int index(int group, int column, int row) {
-            return (group * cornersPerAxis + row) * cornersPerAxis + column;
+        @Override
+        public IrisBiome focusedBiome(double x, double z) {
+            return focusedBiomeAt(x, z);
         }
     }
 
@@ -2644,201 +1794,6 @@ public final class IrisComplex implements DataProvider {
             }
             return reached;
         }
-    }
-
-    /**
-     * Reusable per-thread bounds provider. Holds the biome memo and the lazily computed generator
-     * bounds for one sampleBoundsRaw pass so the pass allocates nothing; {@link #bind}
-     * resets generator bounds while retaining bounded coordinate samples for the same biome stream.
-     * <p>
-     * Single threaded and non reentrant by contract, matching the thread local sample caches in
-     * IrisInterpolation that this provider is invoked through. If a nested pass ever does appear,
-     * {@link #isInUse()} makes the caller fall back to a freshly allocated sampler.
-     */
-    private static final class BoundsSampler implements NoiseBoundsProvider {
-        private final CoordinateBiomeCache sampleCache = new CoordinateBiomeCache(4096);
-        private WeakReference<ProceduralStream<IrisBiome>> sampleSource = new WeakReference<>(null);
-        private final IdentityHashMap<IrisBiome, GeneratorBounds> localBounds = new IdentityHashMap<>(8);
-        private IrisComplex complex;
-        private Engine engine;
-        private int group;
-        private IrisGenerator[] generators;
-        private IdentityHashMap<IrisBiome, GeneratorBounds> cachedBounds;
-        private SharedBoundsBiomes sharedBiomes;
-        private BakedStream<IrisBiome> bakedBiomes;
-        private RegionBounds regional;
-        private boolean integerCoordinates;
-        private boolean inUse;
-
-        private boolean isInUse() {
-            return inUse;
-        }
-
-        private void bind(IrisComplex complex, Engine engine, int group, IrisGenerator[] generators,
-                          IdentityHashMap<IrisBiome, GeneratorBounds> cachedBounds) {
-            this.complex = complex;
-            this.engine = engine;
-            this.group = group;
-            this.generators = generators;
-            this.cachedBounds = cachedBounds;
-            this.integerCoordinates = complex.baseBiomeStream instanceof BakedStream<?>
-                    || complex.baseBiomeStream instanceof CachedStream2D<?>;
-            this.sharedBiomes = integerCoordinates ? complex.sharedBoundsBiomes(complex.baseBiomeStream) : null;
-            this.bakedBiomes = complex.regionBounds != null && complex.baseBiomeStream instanceof BakedStream<IrisBiome> baked
-                    ? baked : null;
-            this.regional = bakedBiomes == null ? null : complex.regionBounds;
-            this.inUse = true;
-            if (sampleSource.get() != complex.baseBiomeStream) {
-                sampleCache.clear();
-                sampleSource = new WeakReference<>(complex.baseBiomeStream);
-            }
-
-            if (!localBounds.isEmpty()) {
-                localBounds.clear();
-            }
-        }
-
-        private void release() {
-            complex = null;
-            engine = null;
-            generators = null;
-            cachedBounds = null;
-            sharedBiomes = null;
-            bakedBiomes = null;
-            regional = null;
-            inUse = false;
-        }
-
-        @Override
-        public NoiseBounds noise(double xx, double zz) {
-            try {
-                double sampleX = integerCoordinates ? (int) xx : xx;
-                double sampleZ = integerCoordinates ? (int) zz : zz;
-                Object known = sampleCache.get(sampleX, sampleZ);
-                if (known == null && sharedBiomes != null) {
-                    known = sharedBiomes.get((int) sampleX, (int) sampleZ);
-                    if (known != null) {
-                        sampleCache.put(sampleX, sampleZ, known);
-                    }
-                }
-                if (known instanceof IrisBiome biome) {
-                    return bounds(biome);
-                }
-                ChunkBakeCache.enterSparse();
-                try {
-                    return regional == null ? bounds(remember(sampleX, sampleZ, complex.baseBiomeStream.get(xx, zz)))
-                            : regionalBounds(known, sampleX, sampleZ);
-                } finally {
-                    ChunkBakeCache.exitSparse();
-                }
-            } catch (Throwable e) {
-                GenerationFailures.rethrowEngineFailure(e);
-                long now = System.currentTimeMillis();
-                long last = lastBoundsFailureLog.get();
-                // The five second gate keeps this off the hot path; the once key keeps it out of a log
-                // scan for the rest of the generation, where the same cause repeats for every column.
-                if (now - last >= 5000L && lastBoundsFailureLog.compareAndSet(last, now)
-                        && IrisLogging.warnOnce("biome-bounds:" + e.getClass().getName() + ":" + e.getMessage(),
-                        "Failed to sample interpolated biome bounds at " + xx + " " + zz + ", flattening height to zero: " + e.getClass().getSimpleName() + ": " + e.getMessage())) {
-                    IrisLogging.reportError(e);
-                }
-            }
-
-            return ZERO_NOISE_BOUNDS;
-        }
-
-        private NoiseBounds regionalBounds(Object known, double x, double z) {
-            RegionBounds.Pick pick = known instanceof RegionBounds.Pick picked ? picked : null;
-            IrisRegion region = pick != null ? pick.region() : known instanceof IrisRegion cached ? cached : null;
-            if (region == null) {
-                IrisBiome baked = bakedBiomes.baked((int) x, (int) z);
-                if (baked != null) {
-                    return bounds(remember(x, z, baked));
-                }
-                region = remember(x, z, complex.contextRegionStream.get(x, z));
-            }
-            RegionBounds.Constants constants = regional.of(region);
-            NoiseBounds constant = constants == null ? null : constants.any(group);
-            if (constant != null) {
-                return constant;
-            }
-            InferredType type = pick != null ? pick.type() : complex.baseTypeIn(region, x, z);
-            constant = constants == null ? null : constants.typed(type, group);
-            if (constant != null) {
-                return constant;
-            }
-            IrisBiome picked = pick != null ? pick.biome() : complex.createInferredBiomeStream(region, type).get(x, z);
-            constant = regional.pick(picked, group);
-            if (constant != null) {
-                if (pick == null) {
-                    remember(x, z, new RegionBounds.Pick(region, type, picked));
-                }
-                return constant;
-            }
-            return bounds(remember(x, z, complex.childSelector.implode(picked, x, z)));
-        }
-
-        private NoiseBounds bounds(IrisBiome biome) {
-            return complex.resolveGeneratorBounds(engine, generators, biome, cachedBounds, localBounds).noiseBounds;
-        }
-
-        private <T> T remember(double x, double z, T sample) {
-            if (sharedBiomes != null) {
-                sharedBiomes.put((int) x, (int) z, sample);
-            }
-            sampleCache.put(x, z, sample);
-            return sample;
-        }
-    }
-
-    /**
-     * Bounded biome memo keyed on the packed coordinate bits, replacing a linear scan that was
-     * quadratic in the number of columns a wide starcast touches. Single threaded by contract.
-     */
-    private static final class CoordinateBiomeCache {
-        private final long[] xBits;
-        private final long[] zBits;
-        private final Object[] values;
-        private final int mask;
-
-        private CoordinateBiomeCache(int capacity) {
-            xBits = new long[capacity];
-            zBits = new long[capacity];
-            values = new Object[capacity];
-            mask = capacity - 1;
-        }
-
-        private void clear() {
-            Arrays.fill(values, null);
-        }
-
-        private Object get(double x, double z) {
-            long xb = Double.doubleToLongBits(x);
-            long zb = Double.doubleToLongBits(z);
-            int slot = mix(xb, zb) & mask;
-            return xBits[slot] == xb && zBits[slot] == zb ? values[slot] : null;
-        }
-
-        private void put(double x, double z, Object sample) {
-            long xb = Double.doubleToLongBits(x);
-            long zb = Double.doubleToLongBits(z);
-            int slot = mix(xb, zb) & mask;
-            xBits[slot] = xb;
-            zBits[slot] = zb;
-            values[slot] = sample;
-        }
-
-        private int mix(long xb, long zb) {
-            long hash = xb * 0x9E3779B97F4A7C15L;
-            hash ^= Long.rotateLeft(zb * 0xC2B2AE3D27D4EB4FL, 32);
-            hash ^= (hash >>> 33);
-            hash *= 0xff51afd7ed558ccdL;
-            hash ^= (hash >>> 33);
-            return (int) hash;
-        }
-    }
-
-    record GeneratorGroup(IrisInterpolator interpolator, IrisGenerator[] generators) {
     }
 
     public void close() {

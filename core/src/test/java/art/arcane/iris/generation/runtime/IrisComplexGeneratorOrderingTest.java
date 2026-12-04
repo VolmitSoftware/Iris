@@ -36,7 +36,7 @@ public class IrisComplexGeneratorOrderingTest {
 
         String expected = "BILINEAR@4.0[delta]|BILINEAR@16.0[alpha,beta]|STARCAST_3@8.0[zeta]";
         for (int[] permutation : PERMUTATIONS) {
-            IrisComplex.GeneratorGroup[] groups = IrisComplex.freezeGeneratorGroups(
+            GeneratorGroup[] groups = GeneratorGroup.freeze(
                     groupByInterpolator(generators, permutation)
             );
             assertEquals(expected, signature(groups));
@@ -55,12 +55,12 @@ public class IrisComplexGeneratorOrderingTest {
         long expectedBits = Double.doubleToRawLongBits(0.25D);
 
         for (int[] permutation : PERMUTATIONS) {
-            IrisComplex.GeneratorGroup[] groups = IrisComplex.freezeGeneratorGroups(
+            GeneratorGroup[] groups = GeneratorGroup.freeze(
                     groupByInterpolator(generators, permutation)
             );
             double output = 0D;
-            for (IrisComplex.GeneratorGroup group : groups) {
-                output += IrisComplex.averageGeneratorHeights(PackRuntime.standalone(null),
+            for (GeneratorGroup group : groups) {
+                output += TerrainGenerators.averageHeight(PackRuntime.standalone(null),
                         group.generators(),
                         0D,
                         1D,
@@ -77,8 +77,8 @@ public class IrisComplexGeneratorOrderingTest {
     public void emptyGeneratorCollectionFreezesAndAccumulatesAsEmpty() {
         Map<IrisInterpolator, Set<IrisGenerator>> generators = Map.of();
 
-        assertEquals(0, IrisComplex.freezeGeneratorGroups(generators).length);
-        assertEquals(0D, IrisComplex.averageGeneratorHeights(PackRuntime.standalone(null),
+        assertEquals(0, GeneratorGroup.freeze(generators).length);
+        assertEquals(0D, TerrainGenerators.averageHeight(PackRuntime.standalone(null),
                 new IrisGenerator[0],
                 -1D,
                 1D,
@@ -119,9 +119,9 @@ public class IrisComplexGeneratorOrderingTest {
         return groups;
     }
 
-    private String signature(IrisComplex.GeneratorGroup[] groups) {
+    private String signature(GeneratorGroup[] groups) {
         StringJoiner groupSignature = new StringJoiner("|");
-        for (IrisComplex.GeneratorGroup group : groups) {
+        for (GeneratorGroup group : groups) {
             StringJoiner generatorKeys = new StringJoiner(",");
             for (IrisGenerator generator : group.generators()) {
                 generatorKeys.add(generator.getLoadKey());

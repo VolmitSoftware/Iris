@@ -197,9 +197,9 @@ public final class DimensionTerrainContext implements DataProvider {
             allBiomes.add(focusBiome);
         }
 
-        IrisComplex.GeneratorGroup[] generatorGroups = IrisComplex.freezeGeneratorGroups(generators);
+        GeneratorGroup[] generatorGroups = GeneratorGroup.freeze(generators);
         Map<IrisInterpolator, IdentityHashMap<IrisBiome, NoiseBounds>> generatorBounds = new HashMap<>();
-        for (IrisComplex.GeneratorGroup group : generatorGroups) {
+        for (GeneratorGroup group : generatorGroups) {
             IdentityHashMap<IrisBiome, NoiseBounds> interpolatorBounds =
                     new IdentityHashMap<>(Math.max(allBiomes.size(), 16));
             for (IrisBiome biome : allBiomes) {
@@ -308,7 +308,7 @@ public final class DimensionTerrainContext implements DataProvider {
                 return mappedTerrainHeight(imageMapRuntime, fluidHeight, x, z);
             }
             double interpolatedHeight = 0D;
-            for (IrisComplex.GeneratorGroup group : generatorGroups) {
+            for (GeneratorGroup group : generatorGroups) {
                 IrisInterpolator interpolator = group.interpolator();
                 IrisGenerator[] groupGenerators = group.generators();
                 if (groupGenerators.length == 0) {
@@ -342,7 +342,7 @@ public final class DimensionTerrainContext implements DataProvider {
                         return ZERO_NOISE_BOUNDS;
                     }
                 });
-                interpolatedHeight += IrisComplex.averageGeneratorHeights(
+                interpolatedHeight += TerrainGenerators.averageHeight(
                         dimensionRuntime,
                         groupGenerators,
                         sampledBounds.min(),

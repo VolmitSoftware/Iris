@@ -6,22 +6,18 @@ import art.arcane.volmlib.util.interpolation.NoiseBounds;
 import art.arcane.volmlib.util.interpolation.NoiseBoundsProvider;
 import org.junit.Test;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.SplittableRandom;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
-import static org.mockito.Answers.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
 
 public class IrisComplexChunkCornersTest {
+    private static final long HEIGHT_SEED = 31L + 239945L;
+
     @Test
-    public void chunkCornerHeightsMatchPerGroupGridSamplingBitForBit() throws Exception {
+    public void chunkCornerHeightsMatchPerGroupGridSamplingBitForBit() {
         for (int step : new int[]{2, 4, 8, 16}) {
             IrisInterpolator[] interpolators = {
                     new PatchInterpolator(0, 1D),
@@ -37,8 +33,8 @@ public class IrisComplexChunkCornersTest {
                     {new WaveGenerator(0.75D), new WaveGenerator(-1D), new WaveGenerator(0.125D)},
                     {new WaveGenerator(4D)}
             };
-            IrisComplex candidate = createComplex(step, interpolators, generators);
-            IrisComplex reference = createComplex(step, interpolators, generators);
+            NoiseBoundsGrid candidate = createGrid(step, interpolators, generators);
+            NoiseBoundsGrid reference = createGrid(step, interpolators, generators);
             SplittableRandom random = new SplittableRandom(step * 31L);
             for (int sample = 0; sample < 60_000; sample++) {
                 double x = coordinate(random);
@@ -51,12 +47,12 @@ public class IrisComplexChunkCornersTest {
     }
 
     @Test
-    public void silentCellsNeverEvaluateTheirGenerators() throws Exception {
+    public void silentCellsNeverEvaluateTheirGenerators() {
         WaveGenerator quiet = new WaveGenerator(1D);
         WaveGenerator loud = new WaveGenerator(1D);
         IrisInterpolator[] interpolators = {new ZeroInterpolator(true), new PatchInterpolator(0, 2D)};
         IrisGenerator[][] generators = {{quiet}, {loud}};
-        IrisComplex complex = createComplex(4, interpolators, generators);
+        NoiseBoundsGrid complex = createGrid(4, interpolators, generators);
 
         for (int x = 0; x < 64; x++) {
             for (int z = 0; z < 64; z++) {
@@ -69,11 +65,11 @@ public class IrisComplexChunkCornersTest {
     }
 
     @Test
-    public void sparseSamplesFetchOnlyTheCornersTheirColumnsUse() throws Exception {
+    public void sparseSamplesFetchOnlyTheCornersTheirColumnsUse() {
         CountingInterpolator counting = new CountingInterpolator();
         IrisInterpolator[] interpolators = {counting};
         IrisGenerator[][] generators = {{new WaveGenerator(1D)}};
-        IrisComplex complex = createComplex(4, interpolators, generators);
+        NoiseBoundsGrid complex = createGrid(4, interpolators, generators);
 
         for (int sample = 0; sample < 32; sample++) {
             interpolatedHeight(complex, sample * 64D, sample * -64D);
@@ -89,12 +85,12 @@ public class IrisComplexChunkCornersTest {
     }
 
     @Test
-    public void nestedHeightSamplesLeaveTheOuterChunkBlockIntact() throws Exception {
+    public void nestedHeightSamplesLeaveTheOuterChunkBlockIntact() {
         ReentrantGenerator reentrant = new ReentrantGenerator();
         IrisInterpolator[] interpolators = {new ZeroFreeInterpolator(), new PatchInterpolator(4, -2D)};
         IrisGenerator[][] generators = {{reentrant}, {new WaveGenerator(0.5D)}};
-        IrisComplex candidate = createComplex(4, interpolators, generators);
-        IrisComplex reference = createComplex(4, interpolators, generators);
+        NoiseBoundsGrid candidate = createGrid(4, interpolators, generators);
+        NoiseBoundsGrid reference = createGrid(4, interpolators, generators);
         SplittableRandom random = new SplittableRandom(99L);
         for (int sample = 0; sample < 4_000; sample++) {
             double x = coordinate(random);
@@ -107,22 +103,22 @@ public class IrisComplexChunkCornersTest {
     }
 
     @Test
-    public void nonFiniteCornersFailTheSameWayAndAreRetried() throws Exception {
+    public void nonFiniteCornersFailTheSameWayAndAreRetried() {
         NaNCornerInterpolator interpolator = new NaNCornerInterpolator();
         IrisInterpolator[] interpolators = {interpolator};
         IrisGenerator[][] generators = {{new WaveGenerator(1D)}};
-        IrisComplex complex = createComplex(4, interpolators, generators);
+        NoiseBoundsGrid complex = createGrid(4, interpolators, generators);
 
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
                 interpolatedHeight(complex, 2D, 2D);
                 fail("A non-finite corner must fail the column");
-            } catch (InvocationTargetException expected) {
-                assertTrue(expected.getCause() instanceof IllegalStateException);
+            } catch (IllegalStateException expected) {
+                assertTrue(expected.getMessage().contains("not finite"));
             }
         }
         assertEquals(2, interpolator.nanCalls);
-        IrisComplex reference = createComplex(4, interpolators, generators);
+        NoiseBoundsGrid reference = createGrid(4, interpolators, generators);
         assertEquals(Double.doubleToRawLongBits(expectedHeight(reference, interpolators, generators, 0D, 0D)),
                 Double.doubleToRawLongBits(interpolatedHeight(complex, 0D, 0D)));
     }
@@ -138,55 +134,33 @@ public class IrisComplexChunkCornersTest {
     }
 
     private static double expectedHeight(
-            IrisComplex complex,
+            NoiseBoundsGrid grid,
             IrisInterpolator[] interpolators,
             IrisGenerator[][] generators,
             double x,
             double z
-    ) throws Exception {
-        Method interpolate = IrisComplex.class.getDeclaredMethod("interpolateGenerators", Engine.class,
-                IrisInterpolator.class, int.class, IrisGenerator[].class, double.class, double.class, long.class);
-        interpolate.setAccessible(true);
+    ) {
         double height = 0;
         for (int group = 0; group < interpolators.length; group++) {
-            height += (double) interpolate.invoke(complex, null, interpolators[group], group, generators[group], x, z, 31L);
+            height += grid.groupHeight(group, x, z, HEIGHT_SEED, scalarHeights(grid));
         }
         return height;
     }
 
-    private static double interpolatedHeight(IrisComplex complex, double x, double z) throws Exception {
-        Method method = IrisComplex.class.getDeclaredMethod("getInterpolatedHeight", Engine.class,
-                double.class, double.class, long.class);
-        method.setAccessible(true);
-        return (double) method.invoke(complex, null, x, z, 31L);
+    private static double interpolatedHeight(NoiseBoundsGrid grid, double x, double z) {
+        return grid.sumGroupHeights(x, z, HEIGHT_SEED, scalarHeights(grid));
     }
 
-    private static IrisComplex createComplex(int step, IrisInterpolator[] interpolators, IrisGenerator[][] generators) throws Exception {
-        IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        setField(complex, "biomeBoundsSamplingStep", step);
-        setField(complex, "generatorBounds", new HashMap<>());
-        setField(complex, "biomeBuffetGenerators", new HashMap<>());
-        setField(complex, "frozenInterpolators", interpolators);
-        setField(complex, "frozenGenerators", generators);
-        Class<?> cacheClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GridBoundsCache");
-        Constructor<?> cacheConstructor = cacheClass.getDeclaredConstructor();
-        cacheConstructor.setAccessible(true);
-        setField(complex, "gridBoundsCache", new ThreadSlots<>(() -> newCache(cacheConstructor)));
-        return complex;
+    private static NoiseBoundsGrid.GroupHeight scalarHeights(NoiseBoundsGrid grid) {
+        return (group, low, high, x, z, seed) -> TerrainGenerators.averageHeight(null, grid.generators().generators(group), low, high, x, z, seed);
     }
 
-    private static Object newCache(Constructor<?> constructor) {
-        try {
-            return constructor.newInstance();
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
+    private static NoiseBoundsGrid createGrid(int step, IrisInterpolator[] interpolators, IrisGenerator[][] generators) {
+        GeneratorGroup[] groups = new GeneratorGroup[interpolators.length];
+        for (int group = 0; group < groups.length; group++) {
+            groups[group] = new GeneratorGroup(interpolators[group], generators[group]);
         }
-    }
-
-    private static void setField(IrisComplex complex, String name, Object value) throws Exception {
-        Field field = IrisComplex.class.getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(complex, value);
+        return new NoiseBoundsGrid(new TerrainGenerators(groups, new HashMap<>()), new StubTerrainBiomes(null), null, step, false);
     }
 
     private static final class PatchInterpolator extends IrisInterpolator {
@@ -253,7 +227,7 @@ public class IrisComplexChunkCornersTest {
     }
 
     private static final class ReentrantGenerator extends IrisGenerator {
-        private IrisComplex target;
+        private NoiseBoundsGrid target;
         private boolean nested;
 
         @Override

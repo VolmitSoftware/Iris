@@ -41,13 +41,7 @@ public class BlockSignal {
         // Count only after the entity actually exists, and release unconditionally: a refused
         // Folia schedule or a spawn failure must not inflate the throttle counter forever.
         Location tg = block.getLocation().clone().add(0.5, 0, 0.5);
-        FallingBlock e;
-        try {
-            e = block.getWorld().spawnFallingBlock(tg, block.getBlockData());
-        } catch (Throwable spawnFailure) {
-            sendBlockRefresh(block);
-            throw spawnFailure;
-        }
+        FallingBlock e = spawnRefreshingOnFailure(block, tg);
         active.incrementAndGet();
         e.setGravity(false);
         e.setInvulnerable(true);
@@ -70,6 +64,21 @@ public class BlockSignal {
             J.s(removeTask, ticks);
         } else if (!scheduled) {
             removeTask.run();
+        }
+    }
+
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
+    private static FallingBlock spawnRefreshingOnFailure(Block block, Location target) {
+        boolean spawned = false;
+        try {
+            FallingBlock entity = block.getWorld().spawnFallingBlock(target, block.getBlockData());
+            spawned = true;
+            return entity;
+        } finally {
+            if (!spawned) {
+                sendBlockRefresh(block);
+            }
         }
     }
 

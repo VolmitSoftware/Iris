@@ -733,8 +733,6 @@ CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	St
 NcssCount	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#createProject(VolmitSender, String, String, File)	66
 NcssCount	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#installIntoDirectory(VolmitSender, IrisDimension, File, boolean)	80
 UnusedPrivateField	core/src/main/java/art/arcane/iris/studio/StudioSVC.java	StudioSVC#counter	1
-AvoidCatchingThrowable	core/src/main/java/art/arcane/iris/studio/edit/BlockSignal.java	BlockSignal#BlockSignal	1
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/studio/edit/DustRevealer.java	DustRevealer#describe(Engine, World, Block, VolmitSender)	24
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/generation/JigsawStudioGenerator.java	JigsawStudioGenerator#JigsawStudioGenerator	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/generation/JigsawStudioGenerator.java	JigsawStudioGenerator#paintRectangle	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/studio/generation/ObjectStudioGenerator.java	ObjectStudioGenerator#placeSlice	1
@@ -1013,7 +1011,6 @@ AvoidCatchingThrowable	core/src/main/java/art/arcane/iris/world/task/J.java	J#se
 AvoidCatchingThrowable	core/src/main/java/art/arcane/iris/world/task/J.java	J#sfut	3
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/task/jobs/DownloadJob.java	DownloadJob#onUpdate	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/tree/TreeMarkerTraversal.java	TreeMarkerTraversal#discover(Position, String, int, int, MarkerLookup)	16
-NcssCount	core/src/main/java/art/arcane/iris/world/tree/TreeSVC.java	TreeSVC#growTree(StructureGrowEvent, PlatformChunkGenerator, Engine)	92
 AvoidCatchingThrowable	probe/src/main/java/art/arcane/iris/probe/CaveFluidProbe.java	CaveFluidProbe#main	1
 CyclomaticComplexity	probe/src/main/java/art/arcane/iris/probe/CaveFluidProbe.java	CaveFluidProbe#bodies(Grid)	15
 ExcessiveParameterList	probe/src/main/java/art/arcane/iris/probe/CaveFluidProbe.java	CaveFluidProbe#chunk	1

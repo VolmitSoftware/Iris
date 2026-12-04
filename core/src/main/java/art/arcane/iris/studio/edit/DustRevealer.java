@@ -188,45 +188,8 @@ public class DustRevealer {
                 RuntimeUiMessages.DUST_BLOCK,
                 MessageArgument.untrusted("block", block.getType().name())
         ), false));
-        if (offset > 0) {
-            lines.add(new DustLine(IrisLanguage.text(
-                    RuntimeUiMessages.DUST_POSITION_ABOVE,
-                    MessageArgument.trusted("offset", offset),
-                    MessageArgument.trusted("surfaceY", surfaceY)
-            ), true));
-        } else if (offset < 0) {
-            lines.add(new DustLine(IrisLanguage.text(
-                    RuntimeUiMessages.DUST_POSITION_BELOW,
-                    MessageArgument.trusted("offset", -offset),
-                    MessageArgument.trusted("surfaceY", surfaceY)
-            ), true));
-        } else {
-            lines.add(new DustLine(IrisLanguage.text(
-                    RuntimeUiMessages.DUST_POSITION_AT,
-                    MessageArgument.trusted("surfaceY", surfaceY)
-            ), true));
-        }
-
-        String placedBy;
-        if (offset > 0) {
-            placedBy = objectKey != null
-                    ? IrisLanguage.text(
-                            RuntimeUiMessages.DUST_PLACED_BY_OBJECT_ABOVE,
-                            MessageArgument.untrusted("object", objectKey)
-                    )
-                    : IrisLanguage.text(RuntimeUiMessages.DUST_PLACED_BY_DECORATION_ABOVE);
-        } else if (objectKey != null) {
-            placedBy = IrisLanguage.text(
-                    RuntimeUiMessages.DUST_PLACED_BY_BURIED_OBJECT,
-                    MessageArgument.untrusted("object", objectKey)
-            );
-        } else {
-            placedBy = IrisLanguage.text(
-                    RuntimeUiMessages.DUST_PLACED_BY_TERRAIN,
-                    MessageArgument.trusted("depth", Math.max(0, surfaceRelative - relativeY))
-            );
-        }
-        lines.add(new DustLine(placedBy, true));
+        lines.add(new DustLine(positionText(offset, surfaceY), true));
+        lines.add(new DustLine(placedByText(offset, objectKey, Math.max(0, surfaceRelative - relativeY)), true));
         lines.add(new DustLine(IrisLanguage.text(
                 RuntimeUiMessages.DUST_OBJECT_AT_BLOCK,
                 MessageArgument.untrusted(
@@ -235,48 +198,10 @@ public class DustRevealer {
                 )
         ), false));
         if (objectKey == null) {
-            String columnObject = findColumnObject(engine, x, relativeY, z, minHeight);
-            lines.add(new DustLine(IrisLanguage.text(
-                    columnObject == null
-                            ? RuntimeUiMessages.DUST_COLUMN_OBJECT_NONE
-                            : RuntimeUiMessages.DUST_COLUMN_OBJECT,
-                    MessageArgument.trusted(
-                            columnObject == null ? "detail" : "object",
-                            columnObject == null ? IrisLanguage.text(RuntimeUiMessages.DUST_COLUMN_NONE) : columnObject
-                    )
-            ), false));
+            lines.add(new DustLine(columnObjectText(findColumnObject(engine, x, relativeY, z, minHeight)), false));
         }
-
-        if (surfaceBiome != null) {
-            lines.add(new DustLine(IrisLanguage.text(
-                    RuntimeUiMessages.DUST_SURFACE_BIOME_DETAIL,
-                    MessageArgument.untrusted("biome", surfaceBiome.getLoadKey()),
-                    MessageArgument.untrusted("derivative", biomeKey(surfaceBiome.getDerivative()))
-            ), false));
-        }
-        if (biomeHere != null && (surfaceBiome == null || !biomeHere.getLoadKey().equals(surfaceBiome.getLoadKey()))) {
-            lines.add(new DustLine(IrisLanguage.text(
-                    RuntimeUiMessages.DUST_BIOME_AT_Y,
-                    MessageArgument.untrusted("biome", biomeHere.getLoadKey())
-            ), false));
-        }
-        if (caveBiome != null && (surfaceBiome == null || !caveBiome.getLoadKey().equals(surfaceBiome.getLoadKey()))) {
-            lines.add(new DustLine(IrisLanguage.text(
-                    RuntimeUiMessages.DUST_CAVE_BIOME,
-                    MessageArgument.untrusted("biome", caveBiome.getLoadKey())
-            ), false));
-        }
-
-        try {
-            lines.add(new DustLine(IrisLanguage.text(
-                    RuntimeUiMessages.DUST_SERVER_BIOME,
-                    MessageArgument.untrusted("biome", INMS.get().getTrueBiomeBaseKey(block.getLocation())),
-                    MessageArgument.trusted("id", INMS.get().getBiomeId(block.getLocation()))
-            ), false));
-        } catch (Exception e) {
-            IrisLogging.reportError(e);
-        }
-
+        addBiomeLines(lines, surfaceBiome, biomeHere, caveBiome);
+        addServerBiomeLine(lines, block);
         if (region != null) {
             lines.add(new DustLine(IrisLanguage.text(
                     RuntimeUiMessages.DUST_REGION,
@@ -293,6 +218,103 @@ public class DustRevealer {
             ), false));
         }
 
+        sendLines(sender, lines);
+    }
+
+    private static String positionText(int offset, int surfaceY) {
+        if (offset > 0) {
+            return IrisLanguage.text(
+                    RuntimeUiMessages.DUST_POSITION_ABOVE,
+                    MessageArgument.trusted("offset", offset),
+                    MessageArgument.trusted("surfaceY", surfaceY)
+            );
+        }
+        if (offset < 0) {
+            return IrisLanguage.text(
+                    RuntimeUiMessages.DUST_POSITION_BELOW,
+                    MessageArgument.trusted("offset", -offset),
+                    MessageArgument.trusted("surfaceY", surfaceY)
+            );
+        }
+        return IrisLanguage.text(
+                RuntimeUiMessages.DUST_POSITION_AT,
+                MessageArgument.trusted("surfaceY", surfaceY)
+        );
+    }
+
+    private static String placedByText(int offset, String objectKey, int terrainDepth) {
+        if (offset > 0) {
+            return objectKey != null
+                    ? IrisLanguage.text(
+                            RuntimeUiMessages.DUST_PLACED_BY_OBJECT_ABOVE,
+                            MessageArgument.untrusted("object", objectKey)
+                    )
+                    : IrisLanguage.text(RuntimeUiMessages.DUST_PLACED_BY_DECORATION_ABOVE);
+        }
+        if (objectKey != null) {
+            return IrisLanguage.text(
+                    RuntimeUiMessages.DUST_PLACED_BY_BURIED_OBJECT,
+                    MessageArgument.untrusted("object", objectKey)
+            );
+        }
+        return IrisLanguage.text(
+                RuntimeUiMessages.DUST_PLACED_BY_TERRAIN,
+                MessageArgument.trusted("depth", terrainDepth)
+        );
+    }
+
+    private static String columnObjectText(String columnObject) {
+        if (columnObject == null) {
+            return IrisLanguage.text(
+                    RuntimeUiMessages.DUST_COLUMN_OBJECT_NONE,
+                    MessageArgument.trusted("detail", IrisLanguage.text(RuntimeUiMessages.DUST_COLUMN_NONE))
+            );
+        }
+        return IrisLanguage.text(
+                RuntimeUiMessages.DUST_COLUMN_OBJECT,
+                MessageArgument.trusted("object", columnObject)
+        );
+    }
+
+    private static void addBiomeLines(KList<DustLine> lines, IrisBiome surfaceBiome, IrisBiome biomeHere, IrisBiome caveBiome) {
+        if (surfaceBiome != null) {
+            lines.add(new DustLine(IrisLanguage.text(
+                    RuntimeUiMessages.DUST_SURFACE_BIOME_DETAIL,
+                    MessageArgument.untrusted("biome", surfaceBiome.getLoadKey()),
+                    MessageArgument.untrusted("derivative", biomeKey(surfaceBiome.getDerivative()))
+            ), false));
+        }
+        if (biomeHere != null && differsFromSurface(biomeHere, surfaceBiome)) {
+            lines.add(new DustLine(IrisLanguage.text(
+                    RuntimeUiMessages.DUST_BIOME_AT_Y,
+                    MessageArgument.untrusted("biome", biomeHere.getLoadKey())
+            ), false));
+        }
+        if (caveBiome != null && differsFromSurface(caveBiome, surfaceBiome)) {
+            lines.add(new DustLine(IrisLanguage.text(
+                    RuntimeUiMessages.DUST_CAVE_BIOME,
+                    MessageArgument.untrusted("biome", caveBiome.getLoadKey())
+            ), false));
+        }
+    }
+
+    private static boolean differsFromSurface(IrisBiome biome, IrisBiome surfaceBiome) {
+        return surfaceBiome == null || !biome.getLoadKey().equals(surfaceBiome.getLoadKey());
+    }
+
+    private static void addServerBiomeLine(KList<DustLine> lines, Block block) {
+        try {
+            lines.add(new DustLine(IrisLanguage.text(
+                    RuntimeUiMessages.DUST_SERVER_BIOME,
+                    MessageArgument.untrusted("biome", INMS.get().getTrueBiomeBaseKey(block.getLocation())),
+                    MessageArgument.trusted("id", INMS.get().getBiomeId(block.getLocation()))
+            ), false));
+        } catch (Exception e) {
+            IrisLogging.reportError(e);
+        }
+    }
+
+    private static void sendLines(VolmitSender sender, KList<DustLine> lines) {
         StringBuilder payload = new StringBuilder();
         sender.sendMessage(C.IRIS + lines.get(0).text());
         payload.append(lines.get(0).text());

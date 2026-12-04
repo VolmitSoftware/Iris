@@ -167,94 +167,7 @@ public class TreeSVC implements IrisService {
         String treeMarker = object.getLoadKey() + "@" + ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE);
         List<BlockState> blockStateList = new KList<>();
         KMap<Location, BlockData> dataCache = new KMap<>();
-        // TODO: REAL CLASSES!!!!
-
-        IObjectPlacer placer = new IObjectPlacer() {
-
-            @Override
-            public int getHighest(int x, int z, IrisData data) {
-                return event.getWorld().getHighestBlockYAt(x, z);
-            }
-
-            @Override
-            public int getHighest(int x, int z, IrisData data, boolean ignoreFluid) {
-                return event.getWorld().getHighestBlockYAt(x, z, ignoreFluid ? HeightMap.OCEAN_FLOOR : HeightMap.WORLD_SURFACE);
-            }
-
-            @Override
-            public void set(int x, int y, int z, NativeBlockState s) {
-                BlockData d = (BlockData) s.nativeHandle();
-                Block b = event.getWorld().getBlockAt(x, y, z);
-                // Listeners get the post-growth tree, per the StructureGrowEvent contract;
-                // a fresh snapshot here handed every plugin an all-air "tree".
-                BlockState state = b.getState();
-                if (d instanceof IrisCustomData data)
-                    state.setBlockData(data.getBase());
-                else state.setBlockData(d);
-                blockStateList.add(state);
-                dataCache.put(new Location(event.getWorld(), x, y, z), d);
-            }
-
-            @Override
-            public NativeBlockState get(int x, int y, int z) {
-                return BukkitBlockState.of(event.getWorld().getBlockAt(x, y, z).getBlockData());
-            }
-
-            @Override
-            public boolean isPreventingDecay() {
-                return true;
-            }
-
-            @Override
-            public boolean isCarved(int x, int y, int z) {
-                return false;
-            }
-
-            @Override
-            public boolean isSurfaceSolid(int x, int y, int z) {
-                return event.getWorld().getBlockAt(x, y, z).getType().isSolid();
-            }
-
-            @Override
-            public boolean isSolid(int x, int y, int z) {
-                return event.getWorld().getBlockAt(x, y, z).getBlockData().getMaterial().isSolid();
-            }
-
-            @Override
-            public boolean isUnderwater(int x, int z) {
-                return false;
-            }
-
-            @Override
-            public int getFluidHeight() {
-                return worldFluidHeight(engine);
-            }
-
-            @Override
-            public boolean isDebugSmartBore() {
-                return false;
-            }
-
-            @Override
-            public void setTile(int xx, int yy, int zz, TileData tile) {
-
-            }
-
-            @Override
-            public <T> void setData(int xx, int yy, int zz, T data) {
-
-            }
-
-            @Override
-            public <T> T getData(int xx, int yy, int zz, Class<T> t) {
-                return null;
-            }
-
-            @Override
-            public Engine getEngine() {
-                return engine;
-            }
-        };
+        IObjectPlacer placer = new SaplingGrowthPlacer(event.getWorld(), engine, blockStateList, dataCache);
 
         object.place(
                 saplingPlane.getCenter().getBlockX(),
@@ -448,6 +361,104 @@ public class TreeSVC implements IrisService {
             grow(world, center.add(-1, 0, 0), valid, l);
             grow(world, center.add(0, 0, 1), valid, l);
             grow(world, center.add(0, 0, -1), valid, l);
+        }
+    }
+
+    private static final class SaplingGrowthPlacer implements IObjectPlacer {
+        private final World world;
+        private final Engine engine;
+        private final List<BlockState> placedStates;
+        private final KMap<Location, BlockData> placedData;
+
+        private SaplingGrowthPlacer(World world, Engine engine, List<BlockState> placedStates, KMap<Location, BlockData> placedData) {
+            this.world = world;
+            this.engine = engine;
+            this.placedStates = placedStates;
+            this.placedData = placedData;
+        }
+
+        @Override
+        public int getHighest(int x, int z, IrisData data) {
+            return world.getHighestBlockYAt(x, z);
+        }
+
+        @Override
+        public int getHighest(int x, int z, IrisData data, boolean ignoreFluid) {
+            return world.getHighestBlockYAt(x, z, ignoreFluid ? HeightMap.OCEAN_FLOOR : HeightMap.WORLD_SURFACE);
+        }
+
+        @Override
+        public void set(int x, int y, int z, NativeBlockState s) {
+            BlockData d = (BlockData) s.nativeHandle();
+            Block b = world.getBlockAt(x, y, z);
+            // Listeners get the post-growth tree, per the StructureGrowEvent contract;
+            // a fresh snapshot here handed every plugin an all-air "tree".
+            BlockState state = b.getState();
+            if (d instanceof IrisCustomData data)
+                state.setBlockData(data.getBase());
+            else state.setBlockData(d);
+            placedStates.add(state);
+            placedData.put(new Location(world, x, y, z), d);
+        }
+
+        @Override
+        public NativeBlockState get(int x, int y, int z) {
+            return BukkitBlockState.of(world.getBlockAt(x, y, z).getBlockData());
+        }
+
+        @Override
+        public boolean isPreventingDecay() {
+            return true;
+        }
+
+        @Override
+        public boolean isCarved(int x, int y, int z) {
+            return false;
+        }
+
+        @Override
+        public boolean isSurfaceSolid(int x, int y, int z) {
+            return world.getBlockAt(x, y, z).getType().isSolid();
+        }
+
+        @Override
+        public boolean isSolid(int x, int y, int z) {
+            return world.getBlockAt(x, y, z).getBlockData().getMaterial().isSolid();
+        }
+
+        @Override
+        public boolean isUnderwater(int x, int z) {
+            return false;
+        }
+
+        @Override
+        public int getFluidHeight() {
+            return worldFluidHeight(engine);
+        }
+
+        @Override
+        public boolean isDebugSmartBore() {
+            return false;
+        }
+
+        @Override
+        public void setTile(int xx, int yy, int zz, TileData tile) {
+
+        }
+
+        @Override
+        public <T> void setData(int xx, int yy, int zz, T data) {
+
+        }
+
+        @Override
+        public <T> T getData(int xx, int yy, int zz, Class<T> t) {
+            return null;
+        }
+
+        @Override
+        public Engine getEngine() {
+            return engine;
         }
     }
 }

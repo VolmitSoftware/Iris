@@ -55,7 +55,7 @@ public class TreeSVCLifecycleTest {
 
             StructureGrowEvent during = fixture.event();
             CompletableFuture<Void> cutover = CompletableFuture.runAsync(() -> {
-                try (GenerationTransitionGate.Transition ignored = fixture.sessions.transitionGate().beginTransition(2_000L)) {
+                try (GenerationTransitionGate.Transition _ = fixture.sessions.transitionGate().beginTransition(2_000L)) {
                     fixture.sessions.sealAndAwait("Studio generation cutover", 2_000L);
                     Future<?> growth = owner.submit(() -> fixture.grow(during));
                     owner.submit(checkpoints::incrementAndGet).get(2L, TimeUnit.SECONDS);
@@ -122,7 +122,7 @@ public class TreeSVCLifecycleTest {
             when(data.clone()).thenReturn(data);
             doReturn(mock(Cuboid.class)).when(service).getSaplings(any(), any(), any());
             when(engine.getBiome(8, 80, 8)).thenAnswer(invocation -> {
-                try (GenerationTransitionGate.Participation ignored = sessions.transitionGate().enter()) {
+                try (GenerationTransitionGate.Participation _ = sessions.transitionGate().enter()) {
                     biomeReads.incrementAndGet();
                     return new IrisBiome();
                 }
@@ -136,7 +136,7 @@ public class TreeSVCLifecycleTest {
 
         private void grow(StructureGrowEvent event) {
             try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-                 MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+                 MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
                 toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
                 toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
                 service.on(event);

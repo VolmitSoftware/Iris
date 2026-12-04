@@ -152,8 +152,8 @@ public class TreeSVCSaplingTest {
 
         private void grow(StructureGrowEvent event) {
             try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-                 MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
-                 MockedStatic<J> tasks = mockStatic(J.class)) {
+                 MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class);
+                 MockedStatic<J> _ = mockStatic(J.class)) {
                 toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
                 toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
                 service.on(event);

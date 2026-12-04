@@ -91,4 +91,3 @@ art.arcane.iris.world.lifecycle.WorldLifecycleService	BUKKIT_API	org.bukkit.gene
 art.arcane.iris.world.lifecycle.WorldLifecycleSupport	BUKKIT_API	org.bukkit.generator.WorldInfo
 art.arcane.iris.world.runtime.WorldRuntimeControlService	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.world.runtime.WorldRuntimeControlService$GameModeRestore	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.world.tree.TreeSVC	BUKKIT_API	org.bukkit.event.Listener

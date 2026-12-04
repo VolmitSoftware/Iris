@@ -128,7 +128,7 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
                 processEntry(levelRoot, worldName, remaining);
             }
             writePendingWorldDeleteMap(queueFile, remaining);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Failed to process queued startup world deletions.", failure);
         }
     }
@@ -332,7 +332,7 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
             if (unregistered > 0) {
                 Iris.info("Unregistered " + unregistered + " transient studio world(s) from bukkit.yml on startup.");
             }
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Failed to unregister transient studio worlds from bukkit.yml on startup.", failure);
         }
     }

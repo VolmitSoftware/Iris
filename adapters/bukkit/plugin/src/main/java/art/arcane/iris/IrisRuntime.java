@@ -128,6 +128,7 @@ import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.plugin.ComponentLog;
 import art.arcane.volmlib.util.plugin.ComponentText;
+import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -186,7 +187,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     static {
         try {
             InstanceState.updateInstanceId();
-        } catch (Throwable ex) {
+        } catch (Exception ex) {
             IrisLogging.reportError("Failed to update the Iris instance id.", ex);
         }
     }
@@ -431,7 +432,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 try {
                     object.run();
                 } catch (Throwable e) {
-                    Iris.reportError(e);
+                    TaskBoundary.report("Deferred Iris task failed.", e);
                 }
             }, RNG.r.i(100, 1200));
         } catch (IllegalPluginAccessException ex) {
@@ -557,7 +558,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
             pw.close();
             Iris.info("DUMPED! See " + fi.getAbsolutePath());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             Iris.reportError("Failed to write the Iris thread dump.", e);
         }
     }
@@ -793,20 +794,13 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 // must never lock every login over a broken cosmetic service. Log loudly,
                 // continue degraded, and clean up whatever the partial onEnable started
                 // (a failed service is excluded from the teardown loop).
-                Iris.reportError("Failed to enable " + service.getClass().getSimpleName() + "; continuing with a degraded runtime.", e);
-                try {
-                    service.onDisable();
-                } catch (Throwable cleanup) {
-                    Iris.reportError("Failed to clean up partially enabled " + service.getClass().getSimpleName() + ".", cleanup);
-                }
+                TaskBoundary.report("Failed to enable " + service.getClass().getSimpleName() + "; continuing with a degraded runtime.", e);
+                TaskBoundary.run("Failed to clean up partially enabled " + service.getClass().getSimpleName() + ".", service::onDisable);
             }
         }
         for (IrisService service : enabledServices) {
-            try {
-                plugin.registerListener(service);
-            } catch (Throwable e) {
-                Iris.reportError("Failed to register listener for " + service.getClass().getSimpleName() + ".", e);
-            }
+            TaskBoundary.run("Failed to register listener for " + service.getClass().getSimpleName() + ".",
+                    () -> plugin.registerListener(service));
         }
         timings.mark("serviceEnable");
         if (datapackValidation == StartupValidationOutcome.READY) {
@@ -1495,7 +1489,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
         try {
             Bukkit.getPluginManager().registerEvents(listener, plugin);
-        } catch (Throwable failure) {
+        } catch (RuntimeException | LinkageError failure) {
             registration.unregister();
             Iris.warn("Failed to attach the Iris PlaceholderAPI listener: "
                     + failure.getClass().getName() + ": " + failure.getMessage());

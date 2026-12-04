@@ -304,7 +304,7 @@ public final class PendingWorldReplacementManager implements Listener {
         ArrayList<String> restartBoundaries = new ArrayList<>();
         try {
             loadOverworldEntryGuard();
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             String message = "Iris could not load the Overworld replacement entry guard: " + detail(failure);
             Iris.reportError(message, failure);
             IrisStartupValidation.markPacksInvalid(List.of(message));
@@ -319,7 +319,7 @@ public final class PendingWorldReplacementManager implements Listener {
         List<Transaction> transactions;
         try {
             transactions = loadTransactions();
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Failed to read pending Iris world replacements.", failure);
             IrisStartupValidation.markPacksInvalid(List.of(
                     "Pending Iris world replacement journal validation failed: " + detail(failure)));
@@ -336,7 +336,7 @@ public final class PendingWorldReplacementManager implements Listener {
                         + " still requires a complete server restart: " + detail(boundary);
                 restartBoundaries.add(message);
                 Iris.warn(message);
-            } catch (Throwable failure) {
+            } catch (Exception failure) {
                 String message = "Pending replacement for " + transaction.worldKey()
                         + " failed safely: " + detail(failure);
                 failures.add(message);
@@ -362,7 +362,7 @@ public final class PendingWorldReplacementManager implements Listener {
             synchronized (this) {
                 transactions = loadTransactions();
             }
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Failed to inspect published Iris world replacements.", failure);
             return;
         }
@@ -516,7 +516,7 @@ public final class PendingWorldReplacementManager implements Listener {
     private void completeOverworldEntry(UUID playerId, UUID transactionId) {
         try {
             J.a(() -> completeOverworldEntryAsync(playerId, transactionId));
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Could not record a completed Overworld replacement entry for " + playerId + ".", failure);
         }
     }
@@ -541,7 +541,7 @@ public final class PendingWorldReplacementManager implements Listener {
                 overworldEntryGuard = updated.orElse(null);
                 retire = overworldEntryGuard != null && overworldEntryGuard.pendingPlayers().isEmpty();
             }
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Could not record a completed Overworld replacement entry for " + playerId + ".", failure);
             return;
         }
@@ -553,7 +553,7 @@ public final class PendingWorldReplacementManager implements Listener {
     private void retireOverworldEntryIfComplete(UUID transactionId) {
         try {
             J.a(() -> retireOverworldEntryIfCompleteAsync(transactionId));
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Could not schedule Overworld replacement entry marker retirement.", failure);
         }
     }
@@ -581,7 +581,7 @@ public final class PendingWorldReplacementManager implements Listener {
             overworldSpawnPersistence = null;
             overworldEntryWorld = null;
             pendingEntryAcknowledgements.entrySet().removeIf(entry -> entry.getValue().equals(transactionId));
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Could not retire the completed Overworld replacement entry marker.", failure);
         }
     }
@@ -605,7 +605,7 @@ public final class PendingWorldReplacementManager implements Listener {
         WorldSlotKey worldKey;
         try {
             worldKey = toWorldSlotKey(WorldIdentity.key(event.getWorld()));
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Failed to capture a loaded world identity for replacement verification.", failure);
             return;
         }
@@ -721,7 +721,7 @@ public final class PendingWorldReplacementManager implements Listener {
             try {
                 event.getPlayer().saveData();
                 completeOverworldEntry(playerId, transactionId);
-            } catch (Throwable failure) {
+            } catch (Exception failure) {
                 Iris.reportError("Could not persist safe Overworld replacement entry for " + playerId + ".", failure);
             }
         });
@@ -736,7 +736,7 @@ public final class PendingWorldReplacementManager implements Listener {
             synchronized (this) {
                 transaction = findTransaction(worldKey);
             }
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Failed to inspect a loaded Iris world replacement.", failure);
             return;
         }
@@ -878,7 +878,7 @@ public final class PendingWorldReplacementManager implements Listener {
                 scheduleLoadedOverworldEntryPreparation();
             }
             scheduleCommittedCleanup(committed);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("The replacement for " + transaction.worldKey()
                     + " was verified, but its cleanup journal could not be advanced."
                     + " The retained backup was not removed.", failure);
@@ -1019,7 +1019,7 @@ public final class PendingWorldReplacementManager implements Listener {
                 deleteJournal(current.id());
                 Iris.success("Removed the retained backup for " + current.worldKey() + ".");
             }
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Could not clean the retained backup for " + transaction.worldKey()
                     + "; cleanup will retry without rolling back the verified world.", failure);
         } finally {
@@ -1144,7 +1144,7 @@ public final class PendingWorldReplacementManager implements Listener {
                     Iris.instance.getServer().getAllowNether(),
                     Iris.instance.getServer().getAllowEnd()
             );
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             Iris.reportError("Could not capture vanilla-slot availability at startup;"
                     + " world replacement staging will resolve it on demand.", failure);
         }

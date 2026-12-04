@@ -46,7 +46,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
         progress.send(RuntimeProgressMessages.WORLD_REPLACE_START);
         try {
             progress.taskId = J.ar(progress::heartbeat, HEARTBEAT_INTERVAL_TICKS);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             IrisLogging.reportError("Could not start world replacement progress updates for " + worldKey + ".", failure);
         }
         return progress;
@@ -61,7 +61,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
         if (taskId >= 0) {
             try {
                 J.car(taskId);
-            } catch (Throwable failure) {
+            } catch (Exception failure) {
                 IrisLogging.reportError("Could not cancel world replacement progress updates for " + worldKey + ".", failure);
             }
         }
@@ -103,7 +103,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
             } else {
                 J.runEntity(player, () -> deliverToPlayer(message));
             }
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             IrisLogging.reportError("Could not report world replacement progress for " + worldKey + ".", failure);
         }
     }

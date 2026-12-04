@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static art.arcane.iris.pack.ImageMapKeys.failureMessage;
+import static art.arcane.iris.pack.PackValidationIo.failureMessage;
 
 final class PackImageMapValidator {
     private PackImageMapValidator() {

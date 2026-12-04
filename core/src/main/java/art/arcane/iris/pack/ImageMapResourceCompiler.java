@@ -17,7 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-import static art.arcane.iris.pack.ImageMapKeys.failureMessage;
+import static art.arcane.iris.pack.PackValidationIo.failureMessage;
 import static art.arcane.iris.pack.ImageMapKeys.normalized;
 
 /** Loads and compiles every image-map resource of a pack against its PNG source, reporting each that fails. */

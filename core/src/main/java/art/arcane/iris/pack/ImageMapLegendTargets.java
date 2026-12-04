@@ -15,7 +15,7 @@ import java.io.File;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-import static art.arcane.iris.pack.ImageMapKeys.failureMessage;
+import static art.arcane.iris.pack.PackValidationIo.failureMessage;
 import static art.arcane.iris.pack.ImageMapKeys.localIrisTarget;
 import static art.arcane.iris.pack.ImageMapKeys.resourceFile;
 

@@ -125,4 +125,9 @@ public final class PackValidationIo {
         }
         return keys;
     }
+
+    static String failureMessage(Throwable throwable) {
+        String message = throwable.getMessage();
+        return message == null || message.isBlank() ? throwable.getClass().getSimpleName() : message;
+    }
 }

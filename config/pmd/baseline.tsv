@@ -390,13 +390,6 @@ ExcessiveParameterList	art.arcane.iris.pack.PackNativeStructureValidator	PackNat
 NcssCount	art.arcane.iris.pack.PackNativeStructureValidator	PackNativeStructureValidator#validateNativeStructureReplacements(File, Set<String>, Map<String, List<SampledVerticalEnvelope>>)	67
 CyclomaticComplexity	art.arcane.iris.pack.PackSpawnValidator	PackSpawnValidator#validateCustomBiomeDerivativeSpawns(String, JSONObject, int, Function<String, SpawnCategoryResolution>, List<String>)	21
 CyclomaticComplexity	art.arcane.iris.pack.PackSpawnValidator	PackSpawnValidator#validateSpawnerSpawnEntries(String, JSONObject, String, Path, Set<Path>, Map<Path, String>, List<String>)	18
-CyclomaticComplexity	art.arcane.iris.pack.PackStructurePlacementValidator	PackStructurePlacementValidator#PackStructurePlacementValidator	231
-CyclomaticComplexity	art.arcane.iris.pack.PackStructurePlacementValidator	PackStructurePlacementValidator#validateImportedStructureAdjustmentEnvelopes(String, JSONObject, RegistrySnapshot, List<String>)	16
-CyclomaticComplexity	art.arcane.iris.pack.PackStructurePlacementValidator	PackStructurePlacementValidator#validateNativeStructures(String, JSONArray, Set<String>, Set<String>, Set<String>, JigsawMetadataResolver, PlatformStructureHooks, List<String>)	22
-CyclomaticComplexity	art.arcane.iris.pack.PackStructurePlacementValidator	PackStructurePlacementValidator#validatePlacementConfiguration(String, JSONObject, List<String>)	19
-CyclomaticComplexity	art.arcane.iris.pack.PackStructurePlacementValidator	PackStructurePlacementValidator#validateStructurePlacements(File, Set<String>, boolean, List<String>)	28
-ExcessiveParameterList	art.arcane.iris.pack.PackStructurePlacementValidator	PackStructurePlacementValidator#validateNativeStructures	1
-NcssCount	art.arcane.iris.pack.PackStructurePlacementValidator	PackStructurePlacementValidator#validateStructurePlacements(File, Set<String>, boolean, List<String>)	64
 CyclomaticComplexity	art.arcane.iris.pack.PackTerrain3DValidator	PackTerrain3DValidator#validateStyle(File, JsonElement, String, int, List<String>)	18
 CyclomaticComplexity	art.arcane.iris.pack.PackValidationCache	PackValidationCache#load(Path, String, String, List<String>)	25
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#copyLocalDatapack(URI, File)	15

@@ -21,11 +21,6 @@ final class ImageMapKeys {
         return value.trim();
     }
 
-    static String failureMessage(Throwable error) {
-        String message = error.getMessage();
-        return message == null || message.isBlank() ? error.getClass().getSimpleName() : message;
-    }
-
     /** The normalized color targets and fallback target of a legend, sorted. */
     static Set<String> legendTargets(IrisImageMap definition) {
         Set<String> targets = new TreeSet<>();

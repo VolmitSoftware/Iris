@@ -19,7 +19,6 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.subterrain.SubterrainCell;
-import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
@@ -49,7 +48,6 @@ import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.noise.FractalBillowSimplexNoise;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
 import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.volmlib.util.scheduling.ChronoLatch;
 
 import lombok.Getter;
 
@@ -66,7 +64,6 @@ import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 public class IrisEngine implements Engine {
-    private static final long OBJECT_CLEANUP_INTERVAL_MILLIS = 10000L;
 
     private final InitializationMode initializationMode;
     private final boolean studio;
@@ -75,8 +72,6 @@ public class IrisEngine implements Engine {
     @Getter
     private final EngineEnvironment environment;
     private final EnginePlatformHooks platformHooks;
-    private final AtomicBoolean cleaning = new AtomicBoolean(false);
-    private final ChronoLatch cleanLatch = new ChronoLatch(OBJECT_CLEANUP_INTERVAL_MILLIS);
     private final AtomicBoolean modeFallbackLogged = new AtomicBoolean(false);
     final EngineThreadState threadState = new EngineThreadState();
     final EngineBackgroundTasks backgroundTasks = new EngineBackgroundTasks();
@@ -100,6 +95,7 @@ public class IrisEngine implements Engine {
     private final GenerationCacheWarm cacheWarm;
     private final ChunkGeneration chunkGeneration;
     private final StudioPackSource studioSource;
+    private final ObjectLoaderCleanup objectCleanup;
     private volatile int parallelism;
     private volatile boolean failing;
 
@@ -170,6 +166,7 @@ public class IrisEngine implements Engine {
         this.lifecycle = new EngineLifecycle(generationSessions, backgroundTasks, runtimes);
         this.nativeStructures = new EngineNativeStructures(!studio);
         this.studioSource = new StudioPackSource(studio, lifecycle);
+        this.objectCleanup = new ObjectLoaderCleanup(lifecycle, backgroundTasks, this::getData);
         this.runtimes.addRetirementListener(nativeStructures::forgetRuntime);
         this.bindings = new RuntimeBindings(this);
         this.host = new EngineHost(this, this.environment, platformHooks, studio);
@@ -922,32 +919,7 @@ public class IrisEngine implements Engine {
 
     @Override
     public void recycle() {
-        if (lifecycle.isStopped()) {
-            return;
-        }
-        if (!cleanLatch.flip()) {
-            return;
-        }
-
-        if (cleaning.get()) {
-            cleanLatch.flipDown();
-            return;
-        }
-
-        cleaning.set(true);
-
-        if (!backgroundTasks.scheduleTrackedTask(() -> {
-            try {
-                getData().getObjectLoader().clean();
-            } catch (Exception e) {
-                IrisLogging.reportError(e);
-                IrisLogging.error("Cleanup failed! Enable debug to see stacktrace.");
-            }
-
-            cleaning.lazySet(false);
-        })) {
-            cleaning.set(false);
-        }
+        objectCleanup.recycle();
     }
 
     @BlockCoordinates

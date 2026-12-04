@@ -228,7 +228,7 @@ public final class ModdedStructureCommands {
             if (engine != null && engine.getData().getStructureLoader() != null) {
                 return NativeCommandRegistration.suggest(engine.getData().getStructureLoader().getPossibleKeys(), builder);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
         return builder.buildFuture();
     }

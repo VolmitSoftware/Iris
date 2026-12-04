@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -57,22 +58,51 @@ public class SwallowedFailurePolicyTest {
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java"
     );
+    private static final List<String> PRODUCTION_ROOTS = List.of(
+            "src/main/java",
+            "agent/src/main/java",
+            "../spi/src/main/java",
+            "../probe/src/main/java",
+            "../adapters/bukkit/plugin/src/main/java",
+            "../adapters/client-common/src/main/java",
+            "../adapters/modded-common/src/main/java",
+            "../adapters/fabric/src/main/java",
+            "../adapters/forge/src/main/java",
+            "../adapters/neoforge/src/main/java"
+    );
+    private static final Set<String> BROAD_FAILURE_TYPES = Set.of("Throwable", "Exception", "Error");
     private static final Pattern IGNORED_CATCH = Pattern.compile("^\\s*}?\\s*catch \\([^)]*\\)\\s*\\{\\s*$");
+    private static final Pattern CATCH_DECLARATION = Pattern.compile("catch \\(([^)]*)\\s+(\\w+)\\)");
 
     @Test
     public void noProtectedPathEndsAFailureInAnEmptyCatch() throws IOException {
         List<String> offenders = new ArrayList<>();
-        for (Path file : protectedSources()) {
-            List<String> lines = Files.readAllLines(file);
-            for (int i = 0; i < lines.size() - 1; i++) {
-                Matcher matcher = IGNORED_CATCH.matcher(lines.get(i));
-                if (matcher.matches() && "}".equals(lines.get(i + 1).trim())) {
-                    offenders.add(file + ":" + (i + 1) + " " + lines.get(i).trim());
-                }
+        for (Path file : sourcesUnder(PROTECTED_ROOTS)) {
+            for (EmptyCatch emptyCatch : emptyCatches(file)) {
+                offenders.add(emptyCatch.location());
             }
         }
 
         assertTrue("Empty catch blocks on protected paths: " + String.join("\n", offenders), offenders.isEmpty());
+    }
+
+    /**
+     * Outside the protected paths an empty catch is allowed only when it says so: the caught type is
+     * narrower than {@code Exception} and the parameter is named {@code ignored}.
+     */
+    @Test
+    public void everyProductionEmptyCatchIsNarrowAndNamedIgnored() throws IOException {
+        List<String> offenders = new ArrayList<>();
+        for (Path file : sourcesUnder(PRODUCTION_ROOTS)) {
+            for (EmptyCatch emptyCatch : emptyCatches(file)) {
+                if (!emptyCatch.isDeclaredIgnorable()) {
+                    offenders.add(emptyCatch.location());
+                }
+            }
+        }
+
+        assertTrue("Empty catch blocks that are broad or not named ignored: " + String.join("\n", offenders),
+                offenders.isEmpty());
     }
 
     /**
@@ -82,22 +112,34 @@ public class SwallowedFailurePolicyTest {
     @Test
     public void theProbeHelperIsTheOnlyQuietFailurePath() throws IOException {
         List<String> offenders = new ArrayList<>();
-        for (Path file : protectedSources()) {
+        for (Path file : sourcesUnder(PRODUCTION_ROOTS)) {
             String source = Files.readString(file);
             if (source.contains("catch (Throwable ignored)") || source.contains("catch (Exception ignored)")) {
                 offenders.add(file.toString());
             }
         }
 
-        assertTrue("Protected paths still name a caught failure \"ignored\": " + String.join("\n", offenders),
+        assertTrue("Production sources still ignore a broad caught failure: " + String.join("\n", offenders),
                 offenders.isEmpty());
     }
 
-    private static List<Path> protectedSources() throws IOException {
+    private static List<EmptyCatch> emptyCatches(Path file) throws IOException {
+        List<EmptyCatch> found = new ArrayList<>();
+        List<String> lines = Files.readAllLines(file);
+        for (int i = 0; i < lines.size() - 1; i++) {
+            String line = lines.get(i);
+            if (IGNORED_CATCH.matcher(line).matches() && "}".equals(lines.get(i + 1).trim())) {
+                found.add(new EmptyCatch(file + ":" + (i + 1) + " " + line.trim(), line));
+            }
+        }
+        return found;
+    }
+
+    private static List<Path> sourcesUnder(List<String> roots) throws IOException {
         List<Path> files = new ArrayList<>();
-        for (String root : PROTECTED_ROOTS) {
+        for (String root : roots) {
             Path path = Path.of(root);
-            assertTrue("Protected root is missing: " + root, Files.exists(path));
+            assertTrue("Source root is missing: " + root, Files.exists(path));
             if (Files.isRegularFile(path)) {
                 files.add(path);
                 continue;
@@ -107,5 +149,20 @@ public class SwallowedFailurePolicyTest {
             }
         }
         return files;
+    }
+
+    private record EmptyCatch(String location, String declaration) {
+        boolean isDeclaredIgnorable() {
+            Matcher matcher = CATCH_DECLARATION.matcher(declaration);
+            if (!matcher.find() || !matcher.group(2).startsWith("ignored")) {
+                return false;
+            }
+            for (String caughtType : matcher.group(1).split("\\|")) {
+                if (BROAD_FAILURE_TYPES.contains(caughtType.trim())) {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
 }

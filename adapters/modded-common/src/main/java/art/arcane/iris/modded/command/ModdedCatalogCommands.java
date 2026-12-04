@@ -69,21 +69,21 @@ final class ModdedCatalogCommands {
 
     static LiteralArgumentBuilder<NativeCommandSource> catalogTree() {
         return NativeCommandRegistration.literal("catalog").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource())))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> list(context.getSource())))
                 .then(NativeCommandRegistration.literal("refresh")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> refresh(context.getSource()))))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> refresh(context.getSource()))))
                 .then(NativeCommandRegistration.argument("namespace", StringArgumentType.word()).suggests(NAMESPACES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 detail(context.getSource(), StringArgumentType.getString(context, "namespace")))));
     }
 
     static LiteralArgumentBuilder<NativeCommandSource> ingestTree() {
         return NativeCommandRegistration.literal("ingest").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "ingest")))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "ingest")))
                 .then(NativeCommandRegistration.literal("mods")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ingest(context.getSource(), "")))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ingest(context.getSource(), "")))
                         .then(NativeCommandRegistration.argument("arguments", StringArgumentType.greedyString()).suggests(INGEST_ARGUMENTS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                         ingest(context.getSource(), StringArgumentType.getString(context, "arguments"))))));
     }
 

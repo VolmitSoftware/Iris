@@ -42,11 +42,11 @@ final class ModdedDeveloperCommands {
 
     static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "developer")))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "developer")))
                 .then(NativeCommandRegistration.literal("network")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> network(context.getSource()))))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> network(context.getSource()))))
                 .then(NativeCommandRegistration.literal("ip")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> network(context.getSource()))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> network(context.getSource()))));
     }
 
     private static int network(NativeCommandSource source) {

@@ -97,21 +97,21 @@ public final class ModdedObjectCommands {
         ModdedObjectUndo.init();
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
-        root.executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
+        root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
 
         root.then(NativeCommandRegistration.literal("wand")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> giveWand(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> giveWand(context.getSource()))));
         root.then(NativeCommandRegistration.literal("dust")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> giveDust(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> giveDust(context.getSource()))));
         root.then(NativeCommandRegistration.literal("d")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> giveDust(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> giveDust(context.getSource()))));
 
         root.then(NativeCommandRegistration.literal("save")
                 .then(NativeCommandRegistration.literal("overwrite")
                         .then(NativeCommandRegistration.argument("name", StringArgumentType.greedyString())
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> save(context.getSource(), StringArgumentType.getString(context, "name"), true)))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> save(context.getSource(), StringArgumentType.getString(context, "name"), true)))))
                 .then(NativeCommandRegistration.argument("name", StringArgumentType.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> save(context.getSource(), StringArgumentType.getString(context, "name"), false)))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> save(context.getSource(), StringArgumentType.getString(context, "name"), false)))));
 
         root.then(pasteTree());
 
@@ -121,13 +121,13 @@ public final class ModdedObjectCommands {
         root.then(resizeTree("shift", ResizeOp.SHIFT));
 
         root.then(NativeCommandRegistration.literal("xpy")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), false))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), false))));
         root.then(NativeCommandRegistration.literal("x+y")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), false))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), false))));
         root.then(NativeCommandRegistration.literal("xay")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), true))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), true))));
         root.then(NativeCommandRegistration.literal("x&y")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), true))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> autoSelect(context.getSource(), true))));
 
         root.then(positionTree("position1", true));
         root.then(positionTree("p1", true));
@@ -136,27 +136,27 @@ public final class ModdedObjectCommands {
 
         root.then(NativeCommandRegistration.literal("analyze")
                 .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> analyze(context.getSource(), StringArgumentType.getString(context, "key"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> analyze(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(NativeCommandRegistration.literal("shrink")
                 .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> shrink(context.getSource(), StringArgumentType.getString(context, "key"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> shrink(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(NativeCommandRegistration.literal("undo")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), 1)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), 1)))
                 .then(NativeCommandRegistration.argument("amount", IntegerArgumentType.integer(1, 32))
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), IntegerArgumentType.getInteger(context, "amount"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), IntegerArgumentType.getInteger(context, "amount"))))));
         root.then(NativeCommandRegistration.literal("u")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), 1)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), 1)))
                 .then(NativeCommandRegistration.argument("amount", IntegerArgumentType.integer(1, 32))
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), IntegerArgumentType.getInteger(context, "amount"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), IntegerArgumentType.getInteger(context, "amount"))))));
 
         root.then(bukkitOnly("we", "WorldEdit selection import requires the Bukkit plugin with WorldEdit installed."));
         root.then(bukkitOnly("studio", "The object studio world requires the Bukkit studio toolchain; it is not available on modded servers."));
         root.then(bukkitOnly("convert", "Schematic conversion (.schem -> .iob) requires the Bukkit plugin."));
         root.then(NativeCommandRegistration.literal("plausibilize")
                 .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> plausibilize(context.getSource(), StringArgumentType.getString(context, "args"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> plausibilize(context.getSource(), StringArgumentType.getString(context, "args"))))));
 
         return root;
     }
@@ -164,11 +164,11 @@ public final class ModdedObjectCommands {
     private static LiteralArgumentBuilder<NativeCommandSource> pasteTree() {
         LiteralArgumentBuilder<NativeCommandSource> paste = NativeCommandRegistration.literal("paste");
         paste.then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"), 0, null))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"), 0, null))));
         paste.then(NativeCommandRegistration.literal("rotate")
                 .then(NativeCommandRegistration.argument("degrees", IntegerArgumentType.integer(-270, 270)).suggests(ROTATIONS)
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"),
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"),
                                         IntegerArgumentType.getInteger(context, "degrees"), null))))));
         paste.then(NativeCommandRegistration.literal("at")
                 .then(NativeCommandRegistration.argument("x", IntegerArgumentType.integer())
@@ -177,32 +177,32 @@ public final class ModdedObjectCommands {
                                         .then(NativeCommandRegistration.literal("rotate")
                                                 .then(NativeCommandRegistration.argument("degrees", IntegerArgumentType.integer(-270, 270)).suggests(ROTATIONS)
                                                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
-                                                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"),
+                                                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"),
                                                                         IntegerArgumentType.getInteger(context, "degrees"),
                                                                         new NativeBlockPoint(IntegerArgumentType.getInteger(context, "x"), IntegerArgumentType.getInteger(context, "y"), IntegerArgumentType.getInteger(context, "z"))))))))
                                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
-                                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"), 0,
+                                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"), 0,
                                                         new NativeBlockPoint(IntegerArgumentType.getInteger(context, "x"), IntegerArgumentType.getInteger(context, "y"), IntegerArgumentType.getInteger(context, "z"))))))))));
         return paste;
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> resizeTree(String name, ResizeOp op) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> resize(context.getSource(), 1, op)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> resize(context.getSource(), 1, op)))
                 .then(NativeCommandRegistration.argument("amount", IntegerArgumentType.integer(1, 256))
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> resize(context.getSource(), IntegerArgumentType.getInteger(context, "amount"), op))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> resize(context.getSource(), IntegerArgumentType.getInteger(context, "amount"), op))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> positionTree(String name, boolean first) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> position(context.getSource(), first, false)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> position(context.getSource(), first, false)))
                 .then(NativeCommandRegistration.literal("look")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> position(context.getSource(), first, true))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> position(context.getSource(), first, true))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> bukkitOnly(String name, String message) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                     IrisModdedCommands.fail(context.getSource(), message);
                     return 0;
                 }));

@@ -52,56 +52,56 @@ public final class ModdedPackCommands {
     public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
-        root.executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
+        root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
 
         root.then(NativeCommandRegistration.literal("validate")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), StringArgumentType.getString(context, "pack"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), StringArgumentType.getString(context, "pack"))))));
         root.then(NativeCommandRegistration.literal("v")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), StringArgumentType.getString(context, "pack"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), StringArgumentType.getString(context, "pack"))))));
 
         root.then(NativeCommandRegistration.literal("cleanup")
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
                         .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
         root.then(NativeCommandRegistration.literal("c")
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
                         .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
 
         root.then(NativeCommandRegistration.literal("restore")
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
                         .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
         root.then(NativeCommandRegistration.literal("r")
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), false)))
                         .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), StringArgumentType.getString(context, "pack"), true))))));
 
         root.then(NativeCommandRegistration.literal("status")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> status(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> status(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> status(context.getSource(), StringArgumentType.getString(context, "pack"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> status(context.getSource(), StringArgumentType.getString(context, "pack"))))));
         root.then(NativeCommandRegistration.literal("s")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> status(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> status(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> status(context.getSource(), StringArgumentType.getString(context, "pack"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> status(context.getSource(), StringArgumentType.getString(context, "pack"))))));
 
         root.then(NativeCommandRegistration.literal("compat")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), StringArgumentType.getString(context, "pack"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), StringArgumentType.getString(context, "pack"))))));
         root.then(NativeCommandRegistration.literal("cp")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), StringArgumentType.getString(context, "pack"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> compat(context.getSource(), StringArgumentType.getString(context, "pack"))))));
 
         return root;
     }

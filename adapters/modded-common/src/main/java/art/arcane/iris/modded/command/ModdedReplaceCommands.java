@@ -77,7 +77,7 @@ final class ModdedReplaceCommands {
         return NativeCommandRegistration.literal(name).requires(GATE)
                 .then(NativeCommandRegistration.argument(ARGUMENTS, StringArgumentType.greedyString())
                         .suggests(ModdedReplaceCommands::suggest)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> replace(
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> replace(
                                 context.getSource(),
                                 StringArgumentType.getString(context, ARGUMENTS)))));
     }

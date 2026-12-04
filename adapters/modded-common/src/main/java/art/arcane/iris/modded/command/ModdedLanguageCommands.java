@@ -25,18 +25,18 @@ final class ModdedLanguageCommands {
 
     static LiteralArgumentBuilder<NativeCommandSource> tree() {
         return NativeCommandRegistration.literal("language")
-                .executes(ModdedCommandTree.localized(context -> open(context.getSource())))
+                .executes(ModdedCommandBoundary.guard(context -> open(context.getSource())))
                 .then(scope("self", false))
                 .then(scope("server", true).requires(NativeCommandRegistration.GAMEMASTERS))
                 .then(NativeCommandRegistration.literal("update").requires(NativeCommandRegistration.GAMEMASTERS)
-                        .executes(ModdedCommandTree.localized(context -> update(context.getSource()))));
+                        .executes(ModdedCommandBoundary.guard(context -> update(context.getSource()))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> scope(String name, boolean server) {
         return NativeCommandRegistration.literal(name)
                 .then(NativeCommandRegistration.argument("locale", StringArgumentType.word())
                         .suggests((context, builder) -> NativeCommandRegistration.suggest(IrisLanguage.availableLocales(), builder))
-                        .executes(ModdedCommandTree.localized(context -> select(context.getSource(), server, StringArgumentType.getString(context, "locale")))));
+                        .executes(ModdedCommandBoundary.guard(context -> select(context.getSource(), server, StringArgumentType.getString(context, "locale")))));
     }
 
     private static int open(NativeCommandSource source) {

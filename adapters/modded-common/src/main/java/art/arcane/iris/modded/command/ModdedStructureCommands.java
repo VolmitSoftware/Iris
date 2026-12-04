@@ -62,23 +62,23 @@ public final class ModdedStructureCommands {
     public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
-        root.executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
+        root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
 
         root.then(NativeCommandRegistration.literal("list")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
         root.then(NativeCommandRegistration.literal("ls")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
 
         root.then(NativeCommandRegistration.literal("info")
                 .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(IRIS_STRUCTURE_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> info(context.getSource(), StringArgumentType.getString(context, "key"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> info(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(NativeCommandRegistration.literal("place")
                 .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(IRIS_STRUCTURE_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> place(context.getSource(), StringArgumentType.getString(context, "key"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> place(context.getSource(), StringArgumentType.getString(context, "key"))))));
         root.then(NativeCommandRegistration.literal("p")
                 .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(IRIS_STRUCTURE_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> place(context.getSource(), StringArgumentType.getString(context, "key"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> place(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(message("import", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
         root.then(message("import-all", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
@@ -95,20 +95,20 @@ public final class ModdedStructureCommands {
 
     private static LiteralArgumentBuilder<NativeCommandSource> verifyTree(String name) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.verifyStructures(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.verifyStructures(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ALL_STRUCTURE_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.verifyStructures(
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.verifyStructures(
                                 context.getSource(), StringArgumentType.getString(context, "key")))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                     IrisModdedCommands.fail(context.getSource(), text);
                     return 0;
                 }))
                 .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                             IrisModdedCommands.fail(context.getSource(), text);
                             return 0;
                         })));

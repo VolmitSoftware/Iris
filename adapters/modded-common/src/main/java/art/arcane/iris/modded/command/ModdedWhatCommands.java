@@ -75,27 +75,27 @@ public final class ModdedWhatCommands {
 
     public static LiteralArgumentBuilder<NativeCommandSource> tree() {
         return NativeCommandRegistration.literal("what").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                         inspectHere(context.getSource())))
                 .then(NativeCommandRegistration.literal("here")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 inspectHere(context.getSource()))))
                 .then(NativeCommandRegistration.literal("biome")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 inspectBiome(context.getSource()))))
                 .then(NativeCommandRegistration.literal("region")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 inspectRegion(context.getSource()))))
                 .then(NativeCommandRegistration.literal("block")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 inspectBlock(context.getSource()))))
                 .then(NativeCommandRegistration.literal("hand")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 inspectHand(context.getSource()))))
                 .then(NativeCommandRegistration.literal("markers")
                         .then(NativeCommandRegistration.argument("marker", StringArgumentType.greedyString())
                                 .suggests(MARKER_TYPES)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                         inspectMarkers(
                                                 context.getSource(),
                                                 StringArgumentType.getString(context, "marker"))))));

@@ -77,26 +77,26 @@ public final class ModdedDatapackCommands {
     public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
-        root.executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
+        root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
 
         root.then(NativeCommandRegistration.literal("status")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> status(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> status(context.getSource()))));
 
         root.then(NativeCommandRegistration.literal("install")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> install(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> install(context.getSource()))));
 
         root.then(NativeCommandRegistration.literal("list")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
         root.then(NativeCommandRegistration.literal("ls")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
 
         root.then(message("ingest", "Managed Modrinth datapack ingest is Bukkit-only. On modded servers install the datapack folder or zip in world/datapacks, enable it, restart, then use /iris datapack list to confirm it is enabled. Registered structures generate natively in Iris dimensions."));
         root.then(message("pull", "Managed Modrinth datapack ingest is Bukkit-only. On modded servers install the datapack folder or zip in world/datapacks, enable it, restart, then use /iris datapack list to confirm it is enabled. Registered structures generate natively in Iris dimensions."));
 
         root.then(NativeCommandRegistration.literal("export")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> export(context.getSource(), "")))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> export(context.getSource(), "")))
                 .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> export(context.getSource(), StringArgumentType.getString(context, "args"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> export(context.getSource(), StringArgumentType.getString(context, "args"))))));
 
         root.then(message("remove", "Managed datapack removal is Bukkit-only. On modded servers disable the pack, delete its folder or zip from world/datapacks, and restart."));
         root.then(message("rm", "Managed datapack removal is Bukkit-only. On modded servers disable the pack, delete its folder or zip from world/datapacks, and restart."));
@@ -106,12 +106,12 @@ public final class ModdedDatapackCommands {
 
     private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                     IrisModdedCommands.fail(context.getSource(), text);
                     return 0;
                 }))
                 .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                             IrisModdedCommands.fail(context.getSource(), text);
                             return 0;
                         })));

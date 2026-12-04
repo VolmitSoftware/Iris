@@ -18,8 +18,6 @@
 
 package art.arcane.iris.modded.command;
 
-import art.arcane.volmlib.util.localization.LanguageAudience;
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -65,17 +63,17 @@ final class ModdedCommandTree {
     static LiteralArgumentBuilder<NativeCommandSource> rootTree() {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal("iris");
 
-        root.executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "")));
+        root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "")));
         root.then(helpTree());
         root.then(ModdedLanguageCommands.tree());
 
         root.then(NativeCommandRegistration.literal("version").requires(READ_ONLY)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.version(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.version(context.getSource()))));
 
         root.then(NativeCommandRegistration.literal("info").requires(READ_ONLY)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("dimension", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.DIMENSION_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), StringArgumentType.getString(context, "dimension"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), StringArgumentType.getString(context, "dimension"))))));
 
         // ModdedWhatCommands.tree() gates itself at LEVEL_GAMEMASTERS and keeps that gate:
         // "what markers" drives lease-gated 9x9 mantle scans, and the Bukkit twin puts the
@@ -86,27 +84,27 @@ final class ModdedCommandTree {
         root.then(teleportTree("tp"));
 
         root.then(NativeCommandRegistration.literal("evacuate").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.evacuate(context.getSource(), null)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.evacuate(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.dimension()).suggests(ModdedCommandSuggestions.DIMENSION_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.evacuate(context.getSource(), NativeCommandArguments.getDimension(context, "dimension"))))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.evacuate(context.getSource(), NativeCommandArguments.getDimension(context, "dimension"))))));
 
         root.then(NativeCommandRegistration.literal("debug").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.debug(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.debug(context.getSource()))));
 
         root.then(NativeCommandRegistration.literal("reload").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.reload(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.reload(context.getSource()))));
         root.then(NativeCommandRegistration.literal("height").requires(READ_ONLY)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.height(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.height(context.getSource()))));
         root.then(NativeCommandRegistration.literal("worlds").requires(READ_ONLY)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), null))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), null))));
         root.then(NativeCommandRegistration.literal("accesslist").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), null))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.info(context.getSource(), null))));
 
         root.then(gotoTree("goto"));
         root.then(gotoTree("find"));
 
         root.then(NativeCommandRegistration.literal("seed").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.seed(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.seed(context.getSource()))));
 
         root.then(goldenhashTree("goldenhash"));
         root.then(goldenhashTree("gold"));
@@ -124,11 +122,11 @@ final class ModdedCommandTree {
         root.then(pregenTree("pregenerate"));
 
         root.then(NativeCommandRegistration.literal("wand").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedObjectCommands.giveWand(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedObjectCommands.giveWand(context.getSource()))));
         root.then(NativeCommandRegistration.literal("dust").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedObjectCommands.giveDust(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedObjectCommands.giveDust(context.getSource()))));
         root.then(NativeCommandRegistration.literal("d").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedObjectCommands.giveDust(context.getSource()))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedObjectCommands.giveDust(context.getSource()))));
         root.then(ModdedObjectCommands.tree("object"));
         root.then(ModdedObjectCommands.tree("o"));
         root.then(editTree());
@@ -158,30 +156,22 @@ final class ModdedCommandTree {
         return root;
     }
 
-    static Command<NativeCommandSource> localized(Command<NativeCommandSource> command) {
-        return context -> {
-            try (LanguageAudience.Scope audience = LanguageAudience.open(context.getSource().playerId())) {
-                return command.run(context);
-            }
-        };
-    }
-
     private static LiteralArgumentBuilder<NativeCommandSource> createTree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
                 .then(NativeCommandRegistration.argument("name", StringArgumentType.word())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 ModdedWorldCommands.createWorld(
                                         context.getSource(),
                                         StringArgumentType.getString(context, "name"),
                                         "overworld",
                                         1337L)))
                         .then(NativeCommandRegistration.argument("pack", StringArgumentType.string()).suggests(ModdedCommandSuggestions.PACK_NAMES)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedWorldCommands.createWorld(context.getSource(),
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedWorldCommands.createWorld(context.getSource(),
                                         StringArgumentType.getString(context, "name"),
                                         StringArgumentType.getString(context, "pack"),
                                         1337L)))
                                 .then(NativeCommandRegistration.argument("seed", LongArgumentType.longArg())
-                                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedWorldCommands.createWorld(context.getSource(),
+                                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedWorldCommands.createWorld(context.getSource(),
                                                 StringArgumentType.getString(context, "name"),
                                                 StringArgumentType.getString(context, "pack"),
                                                 LongArgumentType.getLong(context, "seed")))))));
@@ -190,25 +180,25 @@ final class ModdedCommandTree {
     private static LiteralArgumentBuilder<NativeCommandSource> teleportTree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
                 .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.dimension()).suggests(ModdedCommandSuggestions.DIMENSION_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 IrisModdedCommands.tp(context.getSource(), NativeCommandArguments.getDimension(context, "dimension"), null)))
                         .then(NativeCommandRegistration.argument("player", NativeCommandArguments.player())
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                         IrisModdedCommands.tp(context.getSource(), NativeCommandArguments.getDimension(context, "dimension"),
                                                 NativeCommandArguments.getPlayer(context, "player"))))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> helpTree() {
         return NativeCommandRegistration.literal("help").requires(READ_ONLY)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "")))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "")))
                 .then(NativeCommandRegistration.argument("section", StringArgumentType.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), StringArgumentType.getString(context, "section")))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), StringArgumentType.getString(context, "section")))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> downloadTree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
                 .then(NativeCommandRegistration.argument("source", StringArgumentType.greedyString()).suggests(DOWNLOAD_SOURCES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.download(
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.download(
                                 context.getSource(),
                                 StringArgumentType.getString(context, "source")
                         ))));
@@ -216,65 +206,65 @@ final class ModdedCommandTree {
 
     private static LiteralArgumentBuilder<NativeCommandSource> metricsTree(String name) {
         return NativeCommandRegistration.literal(name).requires(READ_ONLY)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.metrics(context.getSource())));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.metrics(context.getSource())));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> gotoTree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)))
                 .then(NativeCommandRegistration.literal("biome")
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.BIOME_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoBiome(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoBiome(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("region")
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.REGION_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoRegion(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoRegion(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("object")
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.OBJECT_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoObject(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoObject(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("river")
                         .then(NativeCommandRegistration.argument("type", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.HYDROLOGY_TYPES)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoRiver(context.getSource(), StringArgumentType.getString(context, "type"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoRiver(context.getSource(), StringArgumentType.getString(context, "type"))))))
                 .then(NativeCommandRegistration.literal("unregistered")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 ModdedUnregisteredStructures.print(context.getSource()))))
                 .then(NativeCommandRegistration.literal("structure")
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.STRUCTURE_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoStructure(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoStructure(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("poi")
                         .then(NativeCommandRegistration.argument("type", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.POI_TYPES)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoPoi(context.getSource(), StringArgumentType.getString(context, "type"))))));
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedLocateCommands.gotoPoi(context.getSource(), StringArgumentType.getString(context, "type"))))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> pregenTree(String name) {
         RequiredArgumentBuilder<NativeCommandSource, Integer> radius = NativeCommandRegistration.argument("radius", IntegerArgumentType.integer(1, 100000))
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, false, false, false, false, false)));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, false, false, false, false, false)));
         attachPregenCenter(radius, false);
         attachPregenFlags(radius, false, false, false, false, false);
         RequiredArgumentBuilder<NativeCommandSource, ?> dimension = NativeCommandRegistration.argument("dimension", NativeCommandArguments.dimension()).suggests(ModdedCommandSuggestions.DIMENSION_NAMES)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, true, false, false, false, false)));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, true, false, false, false, false)));
         attachPregenCenter(dimension, true);
         attachPregenFlags(dimension, true, false, false, false, false);
         radius.then(dimension);
 
         return NativeCommandRegistration.literal(name).requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)))
                 .then(NativeCommandRegistration.literal("start")
                         .then(radius))
                 .then(NativeCommandRegistration.literal("stop")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStop(context.getSource()))))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStop(context.getSource()))))
                 .then(NativeCommandRegistration.literal("x")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStop(context.getSource()))))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStop(context.getSource()))))
                 .then(NativeCommandRegistration.literal("pause")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenPause(context.getSource()))))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenPause(context.getSource()))))
                 .then(NativeCommandRegistration.literal("resume")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenPause(context.getSource()))))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenPause(context.getSource()))))
                 .then(NativeCommandRegistration.literal("status")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStatus(context.getSource()))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStatus(context.getSource()))));
     }
 
     private static void attachPregenCenter(ArgumentBuilder<NativeCommandSource, ?> node, boolean withDimension) {
         RequiredArgumentBuilder<NativeCommandSource, Integer> z = NativeCommandRegistration.argument("z", IntegerArgumentType.integer())
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, withDimension, true, false, false, false)));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, withDimension, true, false, false, false)));
         attachPregenFlags(z, withDimension, true, false, false, false);
         node.then(NativeCommandRegistration.literal("at")
                 .then(NativeCommandRegistration.argument("x", IntegerArgumentType.integer())
@@ -295,22 +285,22 @@ final class ModdedCommandTree {
 
     private static LiteralArgumentBuilder<NativeCommandSource> pregenFlagNode(String name, boolean withDimension, boolean withCenter, boolean gui, boolean sync, boolean nocache) {
         LiteralArgumentBuilder<NativeCommandSource> flag = NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, withDimension, withCenter, gui, sync, nocache)));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedPregenCommands.pregenStart(context, withDimension, withCenter, gui, sync, nocache)));
         attachPregenFlags(flag, withDimension, withCenter, gui, sync, nocache);
         return flag;
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> goldenhashTree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> radiusAndThreads = NativeCommandRegistration.literal(name).requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), 8, 8, ModdedGoldenHash.Mode.AUTO)));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), 8, 8, ModdedGoldenHash.Mode.AUTO)));
         attachModes(radiusAndThreads, (CommandContext<NativeCommandSource> context) -> 8, (CommandContext<NativeCommandSource> context) -> 8);
 
         com.mojang.brigadier.builder.RequiredArgumentBuilder<NativeCommandSource, Integer> radius = NativeCommandRegistration.argument("radius", IntegerArgumentType.integer(0, 256))
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), IntegerArgumentType.getInteger(context, "radius"), 8, ModdedGoldenHash.Mode.AUTO)));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), IntegerArgumentType.getInteger(context, "radius"), 8, ModdedGoldenHash.Mode.AUTO)));
         attachModes(radius, (CommandContext<NativeCommandSource> context) -> IntegerArgumentType.getInteger(context, "radius"), (CommandContext<NativeCommandSource> context) -> 8);
 
         com.mojang.brigadier.builder.RequiredArgumentBuilder<NativeCommandSource, Integer> threads = NativeCommandRegistration.argument("threads", IntegerArgumentType.integer(1, 64))
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), IntegerArgumentType.getInteger(context, "radius"), IntegerArgumentType.getInteger(context, "threads"), ModdedGoldenHash.Mode.AUTO)));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), IntegerArgumentType.getInteger(context, "radius"), IntegerArgumentType.getInteger(context, "threads"), ModdedGoldenHash.Mode.AUTO)));
         attachModes(threads, (CommandContext<NativeCommandSource> context) -> IntegerArgumentType.getInteger(context, "radius"), (CommandContext<NativeCommandSource> context) -> IntegerArgumentType.getInteger(context, "threads"));
 
         radius.then(threads);
@@ -324,33 +314,33 @@ final class ModdedCommandTree {
 
     private static void attachModes(com.mojang.brigadier.builder.ArgumentBuilder<NativeCommandSource, ?> node, IntExtractor radius, IntExtractor threads) {
         node.then(NativeCommandRegistration.literal("capture")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), radius.extract(context), threads.extract(context), ModdedGoldenHash.Mode.CAPTURE))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), radius.extract(context), threads.extract(context), ModdedGoldenHash.Mode.CAPTURE))));
         node.then(NativeCommandRegistration.literal("verify")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), radius.extract(context), threads.extract(context), ModdedGoldenHash.Mode.VERIFY))));
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.goldenhash(context.getSource(), radius.extract(context), threads.extract(context), ModdedGoldenHash.Mode.VERIFY))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> editTree() {
         return NativeCommandRegistration.literal("edit").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "edit")))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "edit")))
                 .then(NativeCommandRegistration.literal("biome")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), null)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), null)))
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.BIOME_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("b")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), null)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), null)))
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.BIOME_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editBiome(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("region")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), null)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), null)))
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.REGION_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("r")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), null)))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), null)))
                         .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ModdedCommandSuggestions.REGION_KEYS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), StringArgumentType.getString(context, "key"))))))
+                                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editRegion(context.getSource(), StringArgumentType.getString(context, "key"))))))
                 .then(NativeCommandRegistration.literal("dimension")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editDimension(context.getSource()))))
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editDimension(context.getSource()))))
                 .then(NativeCommandRegistration.literal("d")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editDimension(context.getSource()))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedEditCommands.editDimension(context.getSource()))));
     }
 }

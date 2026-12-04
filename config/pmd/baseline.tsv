@@ -396,8 +396,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	Datapac
 ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle	1
 NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	71
 NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	75
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstall	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	32
-NcssCount	art.arcane.iris.pack.datapack.DatapackInstall	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	65
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	DatapackInstallPlanner#publishInstallPlan(InstallPlan)	15
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#readOwnershipOrNull(File)	19
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackPackMetadata	DatapackPackMetadata#validatePackMetadata(File)	23

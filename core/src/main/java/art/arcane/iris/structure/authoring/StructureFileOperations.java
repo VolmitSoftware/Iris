@@ -20,15 +20,11 @@ package art.arcane.iris.structure.authoring;
 
 import art.arcane.iris.world.storage.Durability;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -90,80 +86,6 @@ interface StructureFileOperations {
         }
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {
             Durability.force(channel);
-        }
-    }
-}
-
-final class NioStructureFileOperations implements StructureFileOperations {
-    @Override
-    public boolean exists(Path path) {
-        return Files.exists(path, LinkOption.NOFOLLOW_LINKS);
-    }
-
-    @Override
-    public boolean isRegularFile(Path path) {
-        return Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS);
-    }
-
-    @Override
-    public byte[] readAllBytes(Path path) throws IOException {
-        return Files.readAllBytes(path);
-    }
-
-    @Override
-    public String sha256(Path path) throws IOException {
-        try (InputStream input = Files.newInputStream(path)) {
-            return StructureHash.sha256(input);
-        }
-    }
-
-    @Override
-    public void createDirectories(Path path) throws IOException {
-        Files.createDirectories(path);
-    }
-
-    @Override
-    public void writeNew(Path path, byte[] content) throws IOException {
-        Files.write(path, content, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-    }
-
-    @Override
-    public void move(Path source, Path target) throws IOException {
-        try {
-            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
-    @Override
-    public void moveNew(Path source, Path target) throws IOException {
-        Files.move(source, target);
-    }
-
-    @Override
-    public void deleteIfExists(Path path) throws IOException {
-        Files.deleteIfExists(path);
-    }
-
-    @Override
-    public void deleteTree(Path root) throws IOException {
-        if (!exists(root)) {
-            return;
-        }
-        List<Path> paths;
-        try (Stream<Path> stream = Files.walk(root)) {
-            paths = stream.sorted(Comparator.reverseOrder()).toList();
-        }
-        for (Path path : paths) {
-            Files.deleteIfExists(path);
-        }
-    }
-
-    @Override
-    public List<Path> list(Path root, int maxEntries) throws IOException {
-        try (Stream<Path> stream = Files.list(root)) {
-            return stream.limit(maxEntries + 1L).sorted().toList();
         }
     }
 }

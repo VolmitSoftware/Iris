@@ -74,6 +74,7 @@ public final class ClassFileFacts {
     private final Set<String> classAnnotationDescriptors;
     private final Set<String> referencedClassNames;
     private final List<MemberReference> memberReferences;
+    private final List<String> utf8Constants;
 
     private ClassFileFacts(String internalName,
                            String superName,
@@ -88,6 +89,7 @@ public final class ClassFileFacts {
         this.classAnnotationDescriptors = Collections.unmodifiableSet(classAnnotationDescriptors);
         this.referencedClassNames = Collections.unmodifiableSet(constantPool.classNames());
         this.memberReferences = Collections.unmodifiableList(constantPool.memberReferences());
+        this.utf8Constants = Collections.unmodifiableList(constantPool.utf8Constants());
     }
 
     public String internalName() {
@@ -124,6 +126,21 @@ public final class ClassFileFacts {
 
     public List<MemberReference> memberReferences() {
         return memberReferences;
+    }
+
+    /**
+     * Whether any type this class links to lives under {@code internalPackagePrefix}, such as {@code org/bukkit/}. Every
+     * class name, descriptor and generic signature in the constant pool counts, so a type that only appears in a
+     * declared method's parameters is found as well as one the class instantiates or calls.
+     */
+    public boolean linksToPackage(String internalPackagePrefix) {
+        String inDescriptor = "L" + internalPackagePrefix;
+        for (String constant : utf8Constants) {
+            if (constant.startsWith(internalPackagePrefix) || constant.contains(inDescriptor)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static ClassFileFacts read(byte[] bytes) throws IOException {
@@ -323,6 +340,16 @@ public final class ClassFileFacts {
                 }
             }
             return names;
+        }
+
+        List<String> utf8Constants() {
+            List<String> constants = new ArrayList<>();
+            for (String constant : utf8) {
+                if (constant != null) {
+                    constants.add(constant);
+                }
+            }
+            return constants;
         }
 
         List<MemberReference> memberReferences() {

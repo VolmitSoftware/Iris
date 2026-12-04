@@ -25,6 +25,10 @@ jobs:
   modded:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [Fabric, Forge, Neoforge]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -32,5 +36,5 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v5
-      # The modded adapters build outside the root build; this compiles and tests them for the default minecraftVersion.
-      - run: ./gradlew buildFabric -PuseLocalVolmLib=false --console=plain
+      # The modded adapters build outside the root build; this compiles and tests each loader for the default minecraftVersion.
+      - run: ./gradlew build${{ matrix.loader }} -PuseLocalVolmLib=false --console=plain

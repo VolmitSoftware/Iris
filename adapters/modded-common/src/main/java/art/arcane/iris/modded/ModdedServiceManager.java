@@ -22,6 +22,7 @@ import art.arcane.iris.modded.service.ModdedService;
 import art.arcane.iris.modded.service.ModdedTickableService;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -123,7 +124,7 @@ public final class ModdedServiceManager {
         try {
             service.onServerTick(server);
         } catch (Throwable error) {
-            ModdedIrisLog.error("Iris service tick failed for {}", service.getClass().getName(), error);
+            TaskBoundary.report("Iris service tick failed for " + service.getClass().getName() + ".", error);
         }
     }
 

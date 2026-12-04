@@ -50,6 +50,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
+import art.arcane.iris.spi.TaskBoundary;
 public final class ModdedRegen {
     private static final int APPLY_AHEAD = 8;
     private static final long CHUNK_SLOT_TIMEOUT_MILLIS = 120000L;
@@ -104,7 +105,7 @@ public final class ModdedRegen {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Throwable e) {
-            ModdedIrisLog.error("Iris regen failed", e);
+            TaskBoundary.report("Iris regen failed.", e);
             fail("Regen failed: " + e);
         } finally {
             WorldMaintenance.endWorldMaintenance(worldIdentity, "regen");
@@ -158,11 +159,11 @@ public final class ModdedRegen {
                 try {
                     engine.generate(chunkX << 4, chunkZ << 4, blocks, biomes, false);
                 } catch (Throwable e) {
-                    ModdedIrisLog.error("Iris regen chunk {},{} generation failed", chunkX, chunkZ, e);
                     fail("Chunk " + chunkX + "," + chunkZ + " generation FAILED: " + e.getClass().getSimpleName());
                     completed.incrementAndGet();
                     inFlight.release();
                     allApplied.countDown();
+                    TaskBoundary.report("Iris regen chunk " + chunkX + "," + chunkZ + " generation failed.", e);
                     return;
                 }
                 source.execute(() -> {
@@ -175,7 +176,7 @@ public final class ModdedRegen {
                         success = true;
                         applied.incrementAndGet();
                     } catch (Throwable e) {
-                        ModdedIrisLog.error("Iris regen chunk {},{} apply failed", chunkX, chunkZ, e);
+                        TaskBoundary.report("Iris regen chunk " + chunkX + "," + chunkZ + " apply failed.", e);
                         fail("Chunk " + chunkX + "," + chunkZ + " apply FAILED: " + e.getClass().getSimpleName());
                     } finally {
                         int done = completed.incrementAndGet();

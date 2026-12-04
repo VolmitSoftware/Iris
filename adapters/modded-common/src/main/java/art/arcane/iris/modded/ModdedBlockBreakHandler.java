@@ -45,6 +45,7 @@ import art.arcane.iris.modded.service.ModdedTreeFellerService;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.matter.MatterMarker;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -126,8 +127,8 @@ public final class ModdedBlockBreakHandler {
         try {
             return evaluate(level, position, pending);
         } catch (Throwable error) {
-            ModdedIrisLog.error("Iris block-break processing failed at {},{},{} in {}", position.x(), position.y(), position.z(),
-                    level.name(), error);
+            TaskBoundary.report("Iris block-break processing failed at " + position.x() + "," + position.y() + ","
+                    + position.z() + " in " + level.name() + ".", error);
             return Result.empty();
         }
     }

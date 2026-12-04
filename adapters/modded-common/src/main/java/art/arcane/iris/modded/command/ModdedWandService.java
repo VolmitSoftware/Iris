@@ -25,12 +25,12 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEditInteraction;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeTaggedItems;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemStack;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
-import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText.Format;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.awt.Color;
 import java.util.List;
@@ -43,6 +43,7 @@ public final class ModdedWandService {
     private static final String WAND_TAG = "iris_wand";
     private static final String DUST_TAG = "iris_dust";
     private static final int DRAW_INTERVAL_TICKS = 5;
+    private static final String WAND_DRAW_FAILURE = "Iris wand selection draw failed.";
     private static final double DRAW_STEP = 0.5D;
     private static final double DRAW_KEEP_CHANCE = 0.4D;
     private static final int DRAW_POINT_CAP = 400;
@@ -146,11 +147,7 @@ public final class ModdedWandService {
         if (tickCounter % DRAW_INTERVAL_TICKS != 0) {
             return;
         }
-        try {
-            server.forEachPlayer(context -> drawSelection(context.editing()));
-        } catch (Throwable e) {
-            ModdedIrisLog.error("Iris wand selection draw failed", e);
-        }
+        TaskBoundary.run(WAND_DRAW_FAILURE, () -> server.forEachPlayer(context -> drawSelection(context.editing())));
     }
 
     private static void drawSelection(NativeEditPlayer player) {

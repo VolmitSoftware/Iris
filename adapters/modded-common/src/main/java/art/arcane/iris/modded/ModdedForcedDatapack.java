@@ -45,6 +45,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.io.File;
 import java.io.IOException;
@@ -206,13 +207,8 @@ public final class ModdedForcedDatapack {
      * or lifecycle hook never blocks on pack staging.
      */
     public static void scheduleRegeneration(String reason) {
-        Runnable task = () -> {
-            try {
-                regenerateIfStale(reason);
-            } catch (Throwable failure) {
-                ModdedIrisLog.error("Iris forced datapack regeneration failed ({})", reason, failure);
-            }
-        };
+        Runnable task = TaskBoundary.guard("Iris forced datapack regeneration failed (" + reason + ").",
+                () -> regenerateIfStale(reason));
         ModdedScheduler scheduler = ModdedEngineBootstrap.schedulerOrNull();
         if (scheduler != null) {
             scheduler.async(task);
@@ -442,11 +438,8 @@ public final class ModdedForcedDatapack {
      * ExceptionInInitializerError are exactly the per-pack failures that must stay contained.
      */
     private static void rethrowIfUnrecoverable(Throwable failure) {
-        if (failure instanceof OutOfMemoryError outOfMemory) {
-            throw outOfMemory;
-        }
-        if (failure instanceof StackOverflowError stackOverflow) {
-            throw stackOverflow;
+        if (failure instanceof VirtualMachineError fatal) {
+            throw fatal;
         }
     }
 

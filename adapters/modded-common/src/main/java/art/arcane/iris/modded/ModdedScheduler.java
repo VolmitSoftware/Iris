@@ -23,6 +23,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedServerLevels;
 
 import art.arcane.iris.spi.PlatformScheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +48,7 @@ public final class ModdedScheduler implements PlatformScheduler {
     private static final long ASYNC_BACKLOG_WARN_INTERVAL_MILLIS = 30000L;
     private static final long DRAIN_BUDGET_NANOS = TimeUnit.MILLISECONDS.toNanos(5L);
     private static final int DRAIN_TASK_CAP = 512;
+    private static final String SCHEDULED_TASK_FAILURE = "Iris scheduled task failed.";
 
     private static volatile Thread mainThread;
 
@@ -117,7 +119,7 @@ public final class ModdedScheduler implements PlatformScheduler {
             return;
         }
         if (isMainThread()) {
-            runGuarded(task);
+            TaskBoundary.run(SCHEDULED_TASK_FAILURE, task);
             return;
         }
         mainQueue.add(task);
@@ -135,7 +137,7 @@ public final class ModdedScheduler implements PlatformScheduler {
         }
         ThreadPoolExecutor executor = asyncExecutor;
         warnOnBacklog(executor);
-        executor.execute(() -> runGuarded(task));
+        executor.execute(TaskBoundary.guard(SCHEDULED_TASK_FAILURE, task));
     }
 
     public boolean asyncIfRunning(Runnable task, Runnable rejection) {
@@ -144,7 +146,7 @@ public final class ModdedScheduler implements PlatformScheduler {
         }
         ThreadPoolExecutor executor = asyncExecutor;
         RejectionAwareTask submittedTask = new RejectionAwareTask(
-                () -> runGuarded(task),
+                TaskBoundary.guard(SCHEDULED_TASK_FAILURE, task),
                 Objects.requireNonNull(rejection, "rejection")
         );
         warnOnBacklog(executor);
@@ -228,7 +230,7 @@ public final class ModdedScheduler implements PlatformScheduler {
         int executed = 0;
         Runnable task;
         while ((task = mainQueue.poll()) != null) {
-            runGuarded(task);
+            TaskBoundary.run(SCHEDULED_TASK_FAILURE, task);
             executed++;
             if (executed >= DRAIN_TASK_CAP || System.nanoTime() >= deadline) {
                 // Budget spent; the remainder stays queued in order and runs next tick.
@@ -251,14 +253,6 @@ public final class ModdedScheduler implements PlatformScheduler {
                 return;
             }
             mainQueue.add(delayed.task());
-        }
-    }
-
-    private void runGuarded(Runnable task) {
-        try {
-            task.run();
-        } catch (Throwable error) {
-            ModdedIrisLog.error("Iris scheduled task failed", error);
         }
     }
 

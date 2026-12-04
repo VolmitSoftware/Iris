@@ -5,7 +5,6 @@ import org.junit.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,15 +14,13 @@ import java.util.zip.DeflaterOutputStream;
 
 import static org.junit.Assert.assertArrayEquals;
 
-public class SavedBiomeStoreEncodingTest {
+public class SavedBiomeCodecTest {
     @Test
     public void encodedRecordsMatchTheReferenceEncoding() throws Exception {
-        Method encode = SavedBiomeStore.class.getDeclaredMethod("encode", SavedBiomeChunk.class);
-        encode.setAccessible(true);
         Random random = new Random(20261022L);
         for (int sample = 0; sample < 40; sample++) {
             SavedBiomeChunk chunk = randomChunk(random, sample);
-            assertArrayEquals("sample " + sample, referenceEncode(chunk), (byte[]) encode.invoke(null, chunk));
+            assertArrayEquals("sample " + sample, referenceEncode(chunk), SavedBiomeCodec.encode(chunk));
         }
     }
 

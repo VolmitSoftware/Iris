@@ -922,13 +922,6 @@ ExcessiveParameterList	art.arcane.iris.world.history.SavedBiomeCapture	SavedBiom
 CyclomaticComplexity	art.arcane.iris.world.history.SavedBiomeRecovery	SavedBiomeRecovery#recover(Input)	34
 AvoidCatchingThrowable	art.arcane.iris.world.history.SavedBiomeRuntime	SavedBiomeRuntime#definitions	1
 CyclomaticComplexity	art.arcane.iris.world.history.SavedBiomeRuntime	SavedBiomeRuntime#readQuery(int, int, PendingQuery)	16
-CyclomaticComplexity	art.arcane.iris.world.history.SavedBiomeStore	SavedBiomeStore#SavedBiomeStore	232
-CyclomaticComplexity	art.arcane.iris.world.history.SavedBiomeStore	SavedBiomeStore#decode(byte[])	32
-CyclomaticComplexity	art.arcane.iris.world.history.SavedBiomeStore	SavedBiomeStore#encode(SavedBiomeChunk)	16
-CyclomaticComplexity	art.arcane.iris.world.history.SavedBiomeStore	SavedBiomeStore#loadIndex(RegionIndex)	26
-CyclomaticComplexity	art.arcane.iris.world.history.SavedBiomeStore	SavedBiomeStore#persistBatch(List<PendingWrite>)	27
-NcssCount	art.arcane.iris.world.history.SavedBiomeStore	SavedBiomeStore#decode(byte[])	60
-NcssCount	art.arcane.iris.world.history.SavedBiomeStore	SavedBiomeStore#persistBatch(List<PendingWrite>)	70
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainChunk	SavedTerrainChunk#capture(int, int, int, int, String, VoxelSource, boolean)	21
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainChunk	SavedTerrainChunk#statusRank(String)	16
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainChunkReader	SavedTerrainChunkReader#decodeSection(CompoundTag, Format)	16

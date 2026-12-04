@@ -1,6 +1,8 @@
 package art.arcane.iris.world.runtime;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 import java.io.IOException;
@@ -14,6 +16,53 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class TransientWorldCleanupSupportTest {
+    private static final String BASE_NAME = "iris-123e4567-e89b-12d3-a456-426614174000";
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    @Test
+    public void missingOrBlankNamesHaveNoTransientBase() {
+        assertNull(TransientWorldCleanupSupport.transientStudioBaseWorldName(null));
+        assertNull(TransientWorldCleanupSupport.transientStudioBaseWorldName("   "));
+        assertFalse(TransientWorldCleanupSupport.isTransientStudioWorldName(null));
+    }
+
+    @Test
+    public void missingOrBlankNamesHaveNoWorldFamily() {
+        assertEquals(List.of(), TransientWorldCleanupSupport.worldFamilyNames(null));
+        assertEquals(List.of(), TransientWorldCleanupSupport.worldFamilyNames("   "));
+        assertEquals(List.of("world", "world_nether", "world_the_end"), TransientWorldCleanupSupport.worldFamilyNames(" world "));
+    }
+
+    @Test
+    public void levelWithoutDimensionsHasNoTransientWorlds() throws IOException {
+        assertEquals(new LinkedHashSet<String>(), TransientWorldCleanupSupport.collectTransientStudioWorldNames(null));
+        assertEquals(new LinkedHashSet<String>(), TransientWorldCleanupSupport.collectTransientStudioWorldNames(folder.newFolder("level")));
+    }
+
+    @Test
+    public void findsTransientWorldsNestedUnderWorldKeyFolders() throws IOException {
+        File level = folder.newFolder("level");
+        assertTrue(new File(level, "dimensions/iris/studio/" + BASE_NAME).mkdirs());
+
+        assertEquals(new LinkedHashSet<>(List.of(BASE_NAME)), TransientWorldCleanupSupport.collectTransientStudioWorldNames(level));
+    }
+
+    @Test
+    public void skipsFoldersItCannotList() throws IOException {
+        File level = folder.newFolder("level");
+        File unreadable = new File(level, "dimensions/minecraft/locked");
+        assertTrue(unreadable.mkdirs());
+        assertTrue(new File(level, "dimensions/minecraft/" + BASE_NAME).mkdirs());
+        assertTrue(unreadable.setReadable(false));
+        try {
+            assertEquals(new LinkedHashSet<>(List.of(BASE_NAME)), TransientWorldCleanupSupport.collectTransientStudioWorldNames(level));
+        } finally {
+            unreadable.setReadable(true);
+        }
+    }
+
     @Test
     public void identifiesTransientStudioBaseNamesAndSidecars() {
         String baseName = "iris-123e4567-e89b-12d3-a456-426614174000";

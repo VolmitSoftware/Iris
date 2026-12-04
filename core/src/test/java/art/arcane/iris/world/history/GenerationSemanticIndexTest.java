@@ -32,6 +32,24 @@ public final class GenerationSemanticIndexTest {
     @ClassRule
     public static final DurabilityMode DURABILITY = DurabilityMode.relaxed();
 
+    private static final String EXPECTED_JOURNALED_FILES = """
+            index.isix=5d13575ffe1cf2bd
+            r.-2.-1.119bd87d4475b8007381c90d69e28f1fcc6bef14d6b7767c12a98fd987b5b658.isem=119bd87d4475b800
+            r.-2.-1.isix=192a8317488cb0e8
+            r.0.0.38fc5a82b6703c6f987b048ea79e2b1f4ad63382399e583dad0e6f40fba9cd89.isem=38fc5a82b6703c6f
+            r.0.0.isix=66e0e5b4c4a6353b
+            r.2.-1.iswal=6e309e3f1f3c9935
+            """;
+    private static final String EXPECTED_COMPACTED_FILES = """
+            index.isix=56bb002edd2b6057
+            r.-2.-1.119bd87d4475b8007381c90d69e28f1fcc6bef14d6b7767c12a98fd987b5b658.isem=119bd87d4475b800
+            r.-2.-1.isix=192a8317488cb0e8
+            r.0.0.38fc5a82b6703c6f987b048ea79e2b1f4ad63382399e583dad0e6f40fba9cd89.isem=38fc5a82b6703c6f
+            r.0.0.isix=66e0e5b4c4a6353b
+            r.2.-1.5cba97599cee930a53ff548cc896405d5f98e8746d5c01e0eb855a11c39572d2.isem=5cba97599cee930a
+            r.2.-1.isix=6d9d918c23a9ef07
+            """;
+
     @Rule
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -64,6 +82,22 @@ public final class GenerationSemanticIndexTest {
                 "minecraft:village_plains"
         );
         assertEquals(new ChunkGenerationSemantics.BlockPosition(-520, 72, -7), structure.exactPosition().orElseThrow());
+    }
+
+    @Test
+    public void persistedFilesKeepTheirExactBytes() throws Exception {
+        Path root = temporaryFolder.newFolder("persisted-bytes").toPath();
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(root);
+        index.recordAndPersist(completeSemantics(-33, -1, 7L));
+        index.recordAndPersist(completeSemantics(4, 7, 2L));
+        index.claimAndPersist(completeSemantics(64, -32, 3L));
+        index.claimAndPersist(sealedRegion(65, -32, 3L, "iris:temperate"));
+        String journaled = fileDigests(index.storageDirectory());
+
+        index.compactJournals();
+
+        assertEquals(EXPECTED_JOURNALED_FILES, journaled);
+        assertEquals(EXPECTED_COMPACTED_FILES, fileDigests(index.storageDirectory()));
     }
 
     @Test
@@ -886,6 +920,17 @@ public final class GenerationSemanticIndexTest {
         GenerationSemanticIndex index = GenerationSemanticIndex.load(dimensionRoot);
         index.recordAndPersist(completeSemantics(0, 0, 1L));
         return dimensionRoot;
+    }
+
+    private static String fileDigests(Path directory) throws Exception {
+        try (Stream<Path> files = Files.list(directory)) {
+            StringBuilder digests = new StringBuilder();
+            for (Path file : files.sorted().toList()) {
+                byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file));
+                digests.append(file.getFileName()).append('=').append(HexFormat.of().formatHex(digest, 0, 8)).append('\n');
+            }
+            return digests.toString();
+        }
     }
 
     private static ChunkGenerationSemantics completeSemantics(int chunkX, int chunkZ, long activationId) {

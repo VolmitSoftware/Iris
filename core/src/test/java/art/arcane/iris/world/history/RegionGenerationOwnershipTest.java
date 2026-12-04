@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.zip.CRC32;
 
 import static org.junit.Assert.assertEquals;
@@ -16,6 +18,8 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public final class RegionGenerationOwnershipTest {
+    private static final String EXPECTED_STABLE_DIGEST = "9d305e2a0120bf2c6fadf9bfeedb6b4b4a152c6a663ed105a0bebc6571974cd8";
+
     @Rule
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -39,6 +43,20 @@ public final class RegionGenerationOwnershipTest {
         assertEquals(19L, loaded.resolve(-17, -9, 31L));
         assertEquals(31L, loaded.resolve(-16, -8, 31L));
         assertFalse(loaded.persist(directory));
+    }
+
+    @Test
+    public void persistedBytesStayStable() throws Exception {
+        Path directory = temporaryFolder.newFolder("stable-bytes").toPath();
+        RegionGenerationOwnership ownership = new RegionGenerationOwnership(-1, 2);
+        ownership.assign(-32, 64, 7L);
+        ownership.assign(-1, 95, 7L);
+        ownership.assign(-17, 70, 19L);
+        ownership.persist(directory);
+
+        byte[] encoded = Files.readAllBytes(directory.resolve(RegionGenerationOwnership.fileName(-1, 2)));
+
+        assertEquals(EXPECTED_STABLE_DIGEST, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(encoded)));
     }
 
     @Test

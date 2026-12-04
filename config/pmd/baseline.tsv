@@ -578,16 +578,14 @@ AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoiseChunk	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#getEngine	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#initialize	1
-AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#setupEngine	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#updateSpawnLocation	2
-CyclomaticComplexity	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#BukkitChunkGenerator	262
-CyclomaticComplexity	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#startSpawnHydrology(Engine, HydrologyRuntime, Location)	16
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#caveDestination	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#runScheduledMaterializationPasses	1
 CyclomaticComplexity	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#populateInventory(Engine, Inventory, List<ItemStack>, RNG)	16
 ExcessiveParameterList	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#addItems	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.GenerationStageGate	GenerationStageGate#runExclusively	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.GenerationStageGate	GenerationStageGate#runWhileExclusive	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GeneratorEngines	GeneratorEngines#attachHistory	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.GeneratorTargets	GeneratorTargets#loadHistoryTarget	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.PlatformChunkGenerator	PlatformChunkGenerator#hotloadComplexAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.protocol.IrisCursorRequestService	IrisCursorRequestService#drainPending	1

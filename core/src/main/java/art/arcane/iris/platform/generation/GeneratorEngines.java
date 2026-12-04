@@ -18,17 +18,23 @@
 
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.IrisEngine;
+import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.world.history.GenerationHistory;
+import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 
 /** Builds a generator's engine, bound to the active generation-history activation when the world has one. */
 final class GeneratorEngines {
@@ -64,5 +70,23 @@ final class GeneratorEngines {
             createdEngine.configureStudioGenerationSource(studioGenerationSource.toPath());
         }
         return createdEngine;
+    }
+
+    /** Binds a new engine to the prepared history activation, closing the engine when that fails. */
+    static void attachHistory(IrisEngine createdEngine, GenerationHistory.StartupPreparation preparation) {
+        try {
+            GenerationHistoryRuntimeRouter.attachPrepared(createdEngine, preparation, IrisBoundarySignatureSampler.INSTANCE);
+        } catch (Throwable failure) {
+            CleanupFailures.run(failure, createdEngine::close);
+            throw GeneratorFailures.engineSetupFailure(failure);
+        }
+    }
+
+    /** Block drops an engine still holds for its world, written out before the engine may close. */
+    static CompletableFuture<Void> flushPendingBlockDropsAsync(@Nullable Engine engine) {
+        if (engine != null && engine.getWorldManager() instanceof IrisWorldManager manager) {
+            return manager.flushPendingBlockDropsAsync();
+        }
+        return CompletableFuture.completedFuture(null);
     }
 }

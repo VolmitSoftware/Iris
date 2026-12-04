@@ -88,27 +88,27 @@ public class BukkitChunkGeneratorInitializationModeTest {
 
     @Test
     public void standardStudioTerrainModeTracksHotloadedDimension() {
-        assertFalse(BukkitChunkGenerator.usesFlatStudioTerrain(true, false, StudioMode.NORMAL));
-        assertTrue(BukkitChunkGenerator.usesFlatStudioTerrain(true, false, StudioMode.OBJECT_BUFFET));
-        assertFalse(BukkitChunkGenerator.usesFlatStudioTerrain(true, false, StudioMode.NORMAL));
-        assertTrue(BukkitChunkGenerator.usesFlatStudioTerrain(true, true, StudioMode.NORMAL));
-        assertFalse(BukkitChunkGenerator.usesFlatStudioTerrain(false, false, StudioMode.OBJECT_BUFFET));
+        assertFalse(StudioGenerationRules.usesFlatStudioTerrain(true, false, StudioMode.NORMAL));
+        assertTrue(StudioGenerationRules.usesFlatStudioTerrain(true, false, StudioMode.OBJECT_BUFFET));
+        assertFalse(StudioGenerationRules.usesFlatStudioTerrain(true, false, StudioMode.NORMAL));
+        assertTrue(StudioGenerationRules.usesFlatStudioTerrain(true, true, StudioMode.NORMAL));
+        assertFalse(StudioGenerationRules.usesFlatStudioTerrain(false, false, StudioMode.OBJECT_BUFFET));
     }
 
     @Test
     public void authoringBaseHeightMatchesTheFloorAndEmptyShortWorlds() {
-        assertEquals(65, BukkitChunkGenerator.authoringBaseHeight(-64, 320));
-        assertEquals(129, BukkitChunkGenerator.authoringBaseHeight(128, 256));
-        assertEquals(-64, BukkitChunkGenerator.authoringBaseHeight(-64, 64));
-        assertEquals(-64, BukkitChunkGenerator.authoringBaseHeight(-64, 0));
+        assertEquals(65, StudioGenerationRules.authoringBaseHeight(-64, 320));
+        assertEquals(129, StudioGenerationRules.authoringBaseHeight(128, 256));
+        assertEquals(-64, StudioGenerationRules.authoringBaseHeight(-64, 64));
+        assertEquals(-64, StudioGenerationRules.authoringBaseHeight(-64, 0));
     }
 
     @Test
     public void runtimeAndOrdinaryStudioWarmGenerationCaches() {
         IrisEngine.InitializationMode runtime =
-                BukkitChunkGenerator.selectInitializationMode(false, false, false, false);
+                StudioGenerationRules.selectInitializationMode(false, false, false, false);
         IrisEngine.InitializationMode studio =
-                BukkitChunkGenerator.selectInitializationMode(true, false, false, false);
+                StudioGenerationRules.selectInitializationMode(true, false, false, false);
 
         assertEquals(IrisEngine.InitializationMode.RUNTIME, runtime);
         assertFalse(runtime.studio());
@@ -121,19 +121,19 @@ public class BukkitChunkGeneratorInitializationModeTest {
     @Test
     public void onlyFreshNormalWorldsUseCreationCacheWarmMode() {
         IrisEngine.InitializationMode mode =
-                BukkitChunkGenerator.selectInitializationMode(false, false, false, true);
+                StudioGenerationRules.selectInitializationMode(false, false, false, true);
 
         assertEquals(IrisEngine.InitializationMode.WORLD_CREATION, mode);
         assertFalse(mode.studio());
         assertTrue(mode.warmGenerationCaches());
         assertEquals(IrisEngine.InitializationMode.STUDIO,
-                BukkitChunkGenerator.selectInitializationMode(true, false, false, true));
+                StudioGenerationRules.selectInitializationMode(true, false, false, true));
     }
 
     @Test
     public void activeJigsawStudioSkipsGenerationCacheWarm() {
         IrisEngine.InitializationMode mode =
-                BukkitChunkGenerator.selectInitializationMode(true, true, false, false);
+                StudioGenerationRules.selectInitializationMode(true, true, false, false);
 
         assertEquals(IrisEngine.InitializationMode.JIGSAW_STUDIO, mode);
         assertTrue(mode.studio());
@@ -143,35 +143,35 @@ public class BukkitChunkGeneratorInitializationModeTest {
     @Test
     public void activeObjectStudioSkipsGenerationCacheWarm() {
         IrisEngine.InitializationMode mode =
-                BukkitChunkGenerator.selectInitializationMode(true, false, true, false);
+                StudioGenerationRules.selectInitializationMode(true, false, true, false);
 
         assertEquals(IrisEngine.InitializationMode.OBJECT_STUDIO, mode);
         assertTrue(mode.studio());
         assertFalse(mode.warmGenerationCaches());
         assertEquals(IrisEngine.InitializationMode.RUNTIME,
-                BukkitChunkGenerator.selectInitializationMode(false, false, true, false));
+                StudioGenerationRules.selectInitializationMode(false, false, true, false));
     }
 
     @Test
     public void jigsawBootstrapAndInitializationFailureSkipNativeStructureGeneration() {
-        assertFalse(BukkitChunkGenerator.shouldGenerateNativeStructures(true, false, false));
-        assertFalse(BukkitChunkGenerator.shouldGenerateNativeStructures(true, true, false));
-        assertFalse(BukkitChunkGenerator.shouldGenerateNativeStructures(false, true, false));
-        assertFalse(BukkitChunkGenerator.shouldGenerateNativeStructures(false, false, true));
-        assertTrue(BukkitChunkGenerator.shouldGenerateNativeStructures(false, false, false));
+        assertFalse(StudioGenerationRules.shouldGenerateNativeStructures(true, false, false));
+        assertFalse(StudioGenerationRules.shouldGenerateNativeStructures(true, true, false));
+        assertFalse(StudioGenerationRules.shouldGenerateNativeStructures(false, true, false));
+        assertFalse(StudioGenerationRules.shouldGenerateNativeStructures(false, false, true));
+        assertTrue(StudioGenerationRules.shouldGenerateNativeStructures(false, false, false));
     }
 
     @Test
     public void onlyOrdinaryOpenStudioRunsThePackHotloader() {
-        assertFalse(BukkitChunkGenerator.shouldRunStudioHotload(false, false, false));
-        assertFalse(BukkitChunkGenerator.shouldRunStudioHotload(true, true, false));
-        assertFalse(BukkitChunkGenerator.shouldRunStudioHotload(true, false, true));
-        assertTrue(BukkitChunkGenerator.shouldRunStudioHotload(true, false, false));
+        assertFalse(StudioGenerationRules.shouldRunStudioHotload(false, false, false));
+        assertFalse(StudioGenerationRules.shouldRunStudioHotload(true, true, false));
+        assertFalse(StudioGenerationRules.shouldRunStudioHotload(true, false, true));
+        assertTrue(StudioGenerationRules.shouldRunStudioHotload(true, false, false));
     }
 
     @Test
     public void transientStudioWorldsAreNotPersisted() {
-        assertFalse(BukkitChunkGenerator.shouldPersistWorldRegistration(true));
-        assertTrue(BukkitChunkGenerator.shouldPersistWorldRegistration(false));
+        assertFalse(StudioGenerationRules.shouldPersistWorldRegistration(true));
+        assertTrue(StudioGenerationRules.shouldPersistWorldRegistration(false));
     }
 }

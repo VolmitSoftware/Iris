@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.LegacyChatColor;
@@ -27,6 +28,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.world.IrisWorld;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -63,6 +65,24 @@ final class GeneratorTargets {
             }
             throw new IOException("Unable to load the active Iris generation pack.", failure);
         }
+    }
+
+    static boolean servesPackRoot(IrisData data, Path packRoot) {
+        return !data.isClosed() && data.getDataFolder().toPath().equals(packRoot);
+    }
+
+    /** Closes pack data no engine, pending startup target or active engine still reads from. */
+    static void closeIfUnowned(IrisData data, @Nullable EngineTarget pendingTarget, @Nullable Engine activeEngine) {
+        if (data.isClosed() || !data.getEngines().isEmpty()) {
+            return;
+        }
+        if (pendingTarget != null && pendingTarget.getData() == data) {
+            return;
+        }
+        if (activeEngine != null && activeEngine.getData() == data) {
+            return;
+        }
+        data.close();
     }
 
     static EngineTarget loadInstalledTarget(IrisWorld world, File dataLocation, String dimensionKey) {

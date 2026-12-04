@@ -31,7 +31,6 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -67,72 +66,21 @@ public class IrisCaveCarver3DNearParityTest {
     private static final int SURFACE_CEILING_FADE_DEPTH = 12;
     private static final double SURFACE_CEILING_SOLID_EPSILON = 0.000001D;
 
-    private static Method sampleDensityMethod;
-    private static Method aquiferCandidateMethod;
-    private static Method aquiferCupSupportMethod;
-    private static Method deepAdaptivePlaneMethod;
+    private static Field scratchCacheField;
     private static Field baseDensityField;
     private static Field detailDensityField;
-    private static Field modulesField;
     private static Field moduleDensityField;
-    private static Field engineField;
-    private static Field dataField;
-    private static Field profileField;
-    private static Field surfaceBreakDensityField;
-    private static Field thresholdRngField;
-    private static Field carveAirField;
-    private static Field carveFluidField;
-    private static Field carveLavaField;
-    private static Field carveForcedAirField;
 
     @BeforeClass
     public static void setupReflection() throws Exception {
-        sampleDensityMethod = IrisCaveCarver3D.class.getDeclaredMethod("sampleDensityOptimized", int.class, int.class, int.class);
-        sampleDensityMethod.setAccessible(true);
-        aquiferCandidateMethod = IrisCaveCarver3D.class.getDeclaredMethod("isAquiferCandidate", int.class, int.class, int.class, double.class);
-        aquiferCandidateMethod.setAccessible(true);
-        aquiferCupSupportMethod = IrisCaveCarver3D.class.getDeclaredMethod(
-                "hasAquiferCupSupport", CaveCarveScratch.class, int.class, int.class, int.class, double.class);
-        aquiferCupSupportMethod.setAccessible(true);
-        deepAdaptivePlaneMethod = IrisCaveCarver3D.class.getDeclaredMethod(
-                "classifyDeepAdaptivePlaneFromSamples",
-                CaveCarveScratch.class,
-                int[].class,
-                double[].class,
-                int.class,
-                boolean[].class,
-                int.class,
-                double[].class,
-                int.class,
-                int.class
-        );
-        deepAdaptivePlaneMethod.setAccessible(true);
-        baseDensityField = IrisCaveCarver3D.class.getDeclaredField("baseDensity");
+        scratchCacheField = IrisCaveCarver3D.class.getDeclaredField("scratchCache");
+        scratchCacheField.setAccessible(true);
+        baseDensityField = CaveDensityField.class.getDeclaredField("baseDensity");
         baseDensityField.setAccessible(true);
-        detailDensityField = IrisCaveCarver3D.class.getDeclaredField("detailDensity");
+        detailDensityField = CaveDensityField.class.getDeclaredField("detailDensity");
         detailDensityField.setAccessible(true);
-        modulesField = IrisCaveCarver3D.class.getDeclaredField("modules");
-        modulesField.setAccessible(true);
         moduleDensityField = CaveFieldModuleState.class.getDeclaredField("density");
         moduleDensityField.setAccessible(true);
-        engineField = IrisCaveCarver3D.class.getDeclaredField("engine");
-        engineField.setAccessible(true);
-        dataField = IrisCaveCarver3D.class.getDeclaredField("data");
-        dataField.setAccessible(true);
-        profileField = IrisCaveCarver3D.class.getDeclaredField("profile");
-        profileField.setAccessible(true);
-        surfaceBreakDensityField = IrisCaveCarver3D.class.getDeclaredField("surfaceBreakDensity");
-        surfaceBreakDensityField.setAccessible(true);
-        thresholdRngField = IrisCaveCarver3D.class.getDeclaredField("thresholdRng");
-        thresholdRngField.setAccessible(true);
-        carveAirField = IrisCaveCarver3D.class.getDeclaredField("carveAir");
-        carveAirField.setAccessible(true);
-        carveFluidField = IrisCaveCarver3D.class.getDeclaredField("carveFluid");
-        carveFluidField.setAccessible(true);
-        carveLavaField = IrisCaveCarver3D.class.getDeclaredField("carveLava");
-        carveLavaField.setAccessible(true);
-        carveForcedAirField = IrisCaveCarver3D.class.getDeclaredField("carveForcedAir");
-        carveForcedAirField.setAccessible(true);
     }
 
     @Test
@@ -154,13 +102,10 @@ public class IrisCaveCarver3DNearParityTest {
             sampledY.add((int) y);
             return x * 0.0001D + y * 0.01D + z * 0.0002D;
         }).when(density).noiseFastSigned3D(anyDouble(), anyDouble(), anyDouble());
-        baseDensityField.set(carver, NoiseProgram.compileSigned3D(density));
-        Method prepare = IrisCaveCarver3D.class.getDeclaredMethod("prepareVerticalDensityPlane",
-                CaveCarveScratch.class, int.class, int.class, int.class);
-        prepare.setAccessible(true);
+        baseDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(density));
         CaveCarveScratch scratch = new CaveCarveScratch();
         for (int y = 0; y < 64; y++) {
-            prepare.invoke(carver, scratch, -16, 32, y);
+            carver.planes().prepareVerticalDensityPlane(scratch, -16, 32, y);
             for (int x = 0; x < 3; x++) {
                 for (int z = 0; z < 3; z++) {
                     assertEquals((-16 + x * 8) * 0.0001D + y * 0.01D + (32 + z * 8) * 0.0002D,
@@ -174,29 +119,25 @@ public class IrisCaveCarver3DNearParityTest {
         doReturn(1).when(dimension).getCaveDensitySamplingStep();
         IrisCaveCarver3D scalar = new IrisCaveCarver3D(engine,
                 createProfile(false, false).setDetailWeight(0D).setAllowFluid(false));
-        baseDensityField.set(scalar, NoiseProgram.compileSigned3D(density));
+        baseDensityField.set(scalar.densityField(), NoiseProgram.compileSigned3D(density));
         CaveCarveScratch scalarScratch = new CaveCarveScratch();
-        for (int index = 0; index < 256; index++) {
-            scalarScratch.planeColumnIndices[index] = index;
-        }
-        Method classify = IrisCaveCarver3D.class.getDeclaredMethod("classifyDensityPlaneAdaptive",
-                CaveCarveScratch.class, int.class, int.class, int.class, int[].class, double[].class,
-                int.class, boolean[].class, int.class, double.class);
-        classify.setAccessible(true);
         calls.set(0);
         for (int y = 0; y < 64; y++) {
-            classify.invoke(scalar, scalarScratch, -16, 32, y, scalarScratch.planeColumnIndices,
-                    scalarScratch.planeThresholdLimit, 256, scalarScratch.planeCarve, 8, 0.04D);
+            scalarScratch.plane.reset(-16, 32, y);
+            for (int index = 0; index < 256; index++) {
+                scalarScratch.plane.add(index, 0D);
+            }
+            scalar.planes().classify(scalarScratch, new CavePlaneSampling(8, 0.04D));
         }
         assertEquals(576, calls.get());
         assertTrue(interpolatedCalls < calls.get() * 0.3D);
         assertTrue(sampledY.containsAll(List.of(0, 3, 7, 63)));
         CaveCarveScratch neighboring = new CaveCarveScratch();
-        prepare.invoke(carver, neighboring, 0, 32, 63);
+        carver.planes().prepareVerticalDensityPlane(neighboring, 0, 32, 63);
         for (int z = 0; z < 3; z++) {
             assertEquals(scratch.adaptivePlaneDensity[6 + z], neighboring.adaptivePlaneDensity[z], 0D);
         }
-        prepare.invoke(carver, scratch, 48, -32, 9);
+        carver.planes().prepareVerticalDensityPlane(scratch, 48, -32, 9);
         assertEquals(48 * 0.0001D + 0.09D - 32 * 0.0002D, scratch.adaptivePlaneDensity[0], 1.0E-14D);
     }
 
@@ -298,10 +239,10 @@ public class IrisCaveCarver3DNearParityTest {
             IrisCaveCarver3D carver = new IrisCaveCarver3D(engine, profile);
             CNG base = mock(CNG.class, withSettings().stubOnly());
             doReturn(1D).when(base).noiseFastSigned3D(anyDouble(), anyDouble(), anyDouble());
-            baseDensityField.set(carver, NoiseProgram.compileSigned3D(base));
+            baseDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(base));
             CNG module = mock(CNG.class, withSettings().stubOnly());
             doReturn(-1D).when(module).noiseFastSigned3D(anyDouble(), anyDouble(), anyDouble());
-            moduleDensityField.set(((CaveFieldModuleState[]) modulesField.get(carver))[0], NoiseProgram.compileSigned3D(module));
+            moduleDensityField.set(carver.densityField().modules[0], NoiseProgram.compileSigned3D(module));
             WriterCapture capture = createWriterCapture(128);
             carver.carve(capture.writer, -1, 2, fullWeights(), 0D, 0D, null, filledHeights(110));
             assertEquals(512, capture.carvedCells.size());
@@ -370,31 +311,23 @@ public class IrisCaveCarver3DNearParityTest {
                     }
                     return -1D;
                 }).when(density).noiseFastSigned3D(anyDouble(), anyDouble(), anyDouble());
-                baseDensityField.set(carver, NoiseProgram.compileSigned3D(density));
+                baseDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(density));
                 assertThrows(IllegalStateException.class, () -> carver.carve(capture.writer, 0, 0,
                         fullWeights(), 0D, 0D, null, filledHeights(110)));
             } else {
                 carver.carve(capture.writer, 0, 0, fullWeights(), 0D, 0D, null, filledHeights(110));
                 assertFalse(capture.carvedCells.isEmpty());
             }
-            Field scratchField = IrisCaveCarver3D.class.getDeclaredField("scratchCache");
-            scratchField.setAccessible(true);
-            ThreadSlots<?> scratchCache = (ThreadSlots<?>) scratchField.get(carver);
-            CaveCarveScratch scratch = (CaveCarveScratch) scratchCache.get();
-            assertTrue(scratch.sectionMatter.length > 0);
-            for (Matter matter : scratch.sectionMatter) {
-                assertNull(matter);
-            }
-            for (MatterSlice<?> slice : scratch.sectionSlices) {
-                assertNull(slice);
-            }
+            CaveCarveScratch scratch = carverScratch(carver);
+            assertTrue(scratch.columns.sectionCount() > 0);
+            assertFalse(scratch.columns.holdsSectionReferences());
             for (CaveDensityGrid.Column column : scratch.densityColumns) {
                 assertNull(column);
             }
-            for (CaveDensityGrid.Column column : scratch.cellLattice.densityColumns) {
+            for (CaveDensityGrid.Column column : scratch.cells.lattice.densityColumns) {
                 assertNull(column);
             }
-            for (CaveDensityGrid.Column column : scratch.cellLattice.warpColumns) {
+            for (CaveDensityGrid.Column column : scratch.cells.lattice.warpColumns) {
                 assertNull(column);
             }
         }
@@ -449,9 +382,7 @@ public class IrisCaveCarver3DNearParityTest {
         doAnswer(invocation -> {
             throw new AssertionError("Rejected voxel sampled an aquifer");
         }).when(detail).noiseFastSigned3D(anyDouble(), anyDouble(), anyDouble());
-        Field detailField = IrisCaveCarver3D.class.getDeclaredField("detailDensity");
-        detailField.setAccessible(true);
-        detailField.set(carver, NoiseProgram.compileSigned3D(detail));
+        detailDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(detail));
         WriterCapture capture = createWriterCapture(128);
         try (ForkJoinPool pool = new ForkJoinPool(4)) {
             assertEquals(0, pool.submit(() -> carver.carve(capture.writer, 0, 0, fullWeights(),
@@ -516,15 +447,13 @@ public class IrisCaveCarver3DNearParityTest {
 
     @Test
     public void expressionsInDensityFracturesDisableParallelClassification() throws Exception {
-        Method fixedStyles = IrisCaveCarver3D.class.getDeclaredMethod("fixedDensityStyles", IrisCaveProfile.class);
-        fixedStyles.setAccessible(true);
         IrisCaveProfile profile = createProfile(true, true);
-        assertEquals(true, fixedStyles.invoke(null, profile));
+        assertTrue(CaveDensityField.hasFixedStyles(profile));
         profile.getWarpStyle().setFracture(new IrisGeneratorStyle(NoiseStyle.SIMPLEX).setExpression("live-height"));
-        assertEquals(false, fixedStyles.invoke(null, profile));
+        assertFalse(CaveDensityField.hasFixedStyles(profile));
         profile = createProfile(true, true);
         profile.getModules().get(0).getStyle().setExpression("live-height");
-        assertEquals(false, fixedStyles.invoke(null, profile));
+        assertFalse(CaveDensityField.hasFixedStyles(profile));
     }
 
     @Test
@@ -783,31 +712,20 @@ public class IrisCaveCarver3DNearParityTest {
         int adaptiveSampleStep = 8;
         int axisCells = 2;
         int axisSamples = 3;
-        int[] planeColumnIndices = new int[256];
-        double[] planeThresholdLimit = new double[256];
-        boolean[] planeCarve = new boolean[256];
+        CaveDensityPlane plane = scratch.plane;
+        double[] planeThresholdLimit = plane.thresholdLimits;
+        boolean[] planeCarve = plane.carved;
         double[] adaptivePlaneDensity = scratch.adaptivePlaneDensity;
-        for (int index = 0; index < planeColumnIndices.length; index++) {
-            planeColumnIndices[index] = index;
-            planeThresholdLimit[index] = ((index % 17) - 8) * 0.11D;
+        plane.reset(0, 0, 0);
+        for (int index = 0; index < 256; index++) {
+            plane.add(index, ((index % 17) - 8) * 0.11D);
             planeCarve[index] = (index & 1) == 0;
         }
         for (int index = 0; index < axisSamples * axisSamples; index++) {
             adaptivePlaneDensity[index] = ((index * 13) % 19 - 9) * 0.14D;
         }
 
-        deepAdaptivePlaneMethod.invoke(
-                carver,
-                scratch,
-                planeColumnIndices,
-                planeThresholdLimit,
-                planeColumnIndices.length,
-                planeCarve,
-                adaptiveSampleStep,
-                adaptivePlaneDensity,
-                axisCells,
-                axisSamples
-        );
+        carver.planes().classifyInterpolated(scratch, adaptiveSampleStep);
 
         double normalization = Math.abs(profile.getBaseWeight()) + Math.abs(profile.getDetailWeight());
         for (IrisCaveFieldModule module : profile.getModules()) {
@@ -815,7 +733,7 @@ public class IrisCaveCarver3DNearParityTest {
         }
         double inverseNormalization = 1D / normalization;
         double adaptiveThresholdMargin = 0.19D;
-        for (int columnIndex = 0; columnIndex < planeColumnIndices.length; columnIndex++) {
+        for (int columnIndex = 0; columnIndex < plane.count; columnIndex++) {
             int localX = columnIndex >> 4;
             int localZ = columnIndex & 15;
             int cellX = Math.min(localX / adaptiveSampleStep, axisCells - 1);
@@ -865,19 +783,17 @@ public class IrisCaveCarver3DNearParityTest {
         rejectedDensity.put("11:10:10", -1D);
         rejectedDensity.put("9:10:10", -1D);
         CoordinateDensityCNG rejectedNoise = new CoordinateDensityCNG(rejectedDensity);
-        baseDensityField.set(carver, NoiseProgram.compileSigned3D(rejectedNoise));
+        baseDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(rejectedNoise));
 
-        boolean rejected = (boolean) aquiferCupSupportMethod.invoke(
-                carver, new CaveCarveScratch(), 10, 10, 10, 0D);
+        boolean rejected = carver.matter().hasAquiferCupSupport(new CaveCarveScratch(), 10, 10, 10, 0D);
 
         assertFalse(rejected);
         assertEquals(List.of("10:9:10", "10:8:10", "11:10:10", "9:10:10"), rejectedNoise.sampledCoordinates);
 
         CoordinateDensityCNG acceptedNoise = new CoordinateDensityCNG(Map.of());
-        baseDensityField.set(carver, NoiseProgram.compileSigned3D(acceptedNoise));
+        baseDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(acceptedNoise));
 
-        boolean accepted = (boolean) aquiferCupSupportMethod.invoke(
-                carver, new CaveCarveScratch(), 10, 10, 10, 0D);
+        boolean accepted = carver.matter().hasAquiferCupSupport(new CaveCarveScratch(), 10, 10, 10, 0D);
 
         assertTrue(accepted);
         assertEquals(
@@ -1193,7 +1109,7 @@ public class IrisCaveCarver3DNearParityTest {
                 AtomicLong isolatedSamples = new AtomicLong();
                 IrisCaveCarver3D shared = new IrisCaveCarver3D(engine,
                         createProfile(warp, modules).setAdaptiveSampling(true), new CaveDensityGrid(4096));
-                baseDensityField.set(shared, NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) baseDensityField.get(shared), sharedSamples)));
+                baseDensityField.set(shared.densityField(), NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) baseDensityField.get(shared.densityField()), sharedSamples)));
                 for (int chunkX = -1; chunkX <= 1; chunkX++) {
                     for (int chunkZ = -1; chunkZ <= 1; chunkZ++) {
                         WriterCapture sharedCapture = createWriterCapture(96);
@@ -1201,7 +1117,7 @@ public class IrisCaveCarver3DNearParityTest {
                                 null, filledHeights(90));
                         IrisCaveCarver3D isolated = new IrisCaveCarver3D(engine,
                                 createProfile(warp, modules).setAdaptiveSampling(true));
-                        baseDensityField.set(isolated, NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) baseDensityField.get(isolated), isolatedSamples)));
+                        baseDensityField.set(isolated.densityField(), NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) baseDensityField.get(isolated.densityField()), isolatedSamples)));
                         WriterCapture isolatedCapture = createWriterCapture(96);
                         int isolatedCarved = isolated.carve(isolatedCapture.writer, chunkX, chunkZ, fullWeights(), 0D, 0D,
                                 null, filledHeights(90));
@@ -1220,12 +1136,6 @@ public class IrisCaveCarver3DNearParityTest {
 
     @Test
     public void retainedLatticeColumnsPreserveRawSamplesThroughEvictionAndClear() throws Exception {
-        Method latticeDensity = IrisCaveCarver3D.class.getDeclaredMethod("latticeDensity",
-                CaveCarveScratch.class, int.class, int.class, int.class);
-        latticeDensity.setAccessible(true);
-        Method planeDensity = IrisCaveCarver3D.class.getDeclaredMethod("samplePlaneDensity",
-                CaveCarveScratch.class, int.class, int.class, int.class);
-        planeDensity.setAccessible(true);
         Engine engine = createEngine(128, 110);
         for (boolean warp : new boolean[]{false, true}) {
             for (boolean modules : new boolean[]{false, true}) {
@@ -1240,26 +1150,26 @@ public class IrisCaveCarver3DNearParityTest {
                     }
                     for (int x = -16; x <= 0; x += 8) {
                         for (int z = 32; z <= 48; z += 8) {
-                            double expected = (double) planeDensity.invoke(carver, reference, x, y, z);
-                            double actual = (double) latticeDensity.invoke(carver, retained, x, y, z);
+                            double expected = carver.densitySampler().samplePlane(reference, x, y, z);
+                            double actual = carver.latticeCache().planeDensity(retained, x, y, z);
                             assertEquals(Double.doubleToRawLongBits(expected), Double.doubleToRawLongBits(actual));
                         }
                     }
-                    assertEquals(Double.doubleToRawLongBits((double) planeDensity.invoke(carver, reference, -15, y, 33)),
-                            Double.doubleToRawLongBits((double) latticeDensity.invoke(carver, retained, -15, y, 33)));
+                    assertEquals(Double.doubleToRawLongBits(carver.densitySampler().samplePlane(reference, -15, y, 33)),
+                            Double.doubleToRawLongBits(carver.latticeCache().planeDensity(retained, -15, y, 33)));
                 }
                 assertEquals(9, lookups.get());
                 retained.releaseReferences();
-                latticeDensity.invoke(carver, retained, -16, 1, 32);
+                carver.latticeCache().planeDensity(retained, -16, 1, 32);
                 assertEquals(10, lookups.get());
-                double expected = (double) planeDensity.invoke(carver, reference, 16, 1, 32);
-                double actual = (double) latticeDensity.invoke(carver, retained, 16, 1, 32);
+                double expected = carver.densitySampler().samplePlane(reference, 16, 1, 32);
+                double actual = carver.latticeCache().planeDensity(retained, 16, 1, 32);
                 assertEquals(Double.doubleToRawLongBits(expected), Double.doubleToRawLongBits(actual));
                 assertEquals(11, lookups.get());
                 IrisCaveCarver3D reloaded = new IrisCaveCarver3D(engine,
                         createProfile(warp, modules).setBaseWeight(0.73D), grid);
-                expected = (double) planeDensity.invoke(reloaded, new CaveCarveScratch(), 16, 1, 32);
-                actual = (double) latticeDensity.invoke(reloaded, retained, 16, 1, 32);
+                expected = reloaded.densitySampler().samplePlane(new CaveCarveScratch(), 16, 1, 32);
+                actual = reloaded.latticeCache().planeDensity(retained, 16, 1, 32);
                 assertEquals(Double.doubleToRawLongBits(expected), Double.doubleToRawLongBits(actual));
                 assertEquals(12, lookups.get());
             }
@@ -1268,7 +1178,7 @@ public class IrisCaveCarver3DNearParityTest {
 
     @Test
     public void retainedLatticeColumnsMatchOriginalCarvesAndReduceLookups() throws Exception {
-        Field fixedDensity = IrisCaveCarver3D.class.getDeclaredField("parallelDensity");
+        Field fixedDensity = CaveDensityField.class.getDeclaredField("fixedStyles");
         fixedDensity.setAccessible(true);
         Engine engine = createEngine(128, 110);
         for (boolean warp : new boolean[]{false, true}) {
@@ -1277,7 +1187,7 @@ public class IrisCaveCarver3DNearParityTest {
                 AtomicInteger retainedLookups = new AtomicInteger();
                 IrisCaveCarver3D original = new IrisCaveCarver3D(engine,
                         createProfile(warp, modules), countingGrid(4096, originalLookups));
-                fixedDensity.set(original, false);
+                fixedDensity.set(original.densityField(), false);
                 IrisCaveCarver3D retained = new IrisCaveCarver3D(engine,
                         createProfile(warp, modules), countingGrid(4096, retainedLookups));
                 for (int chunkX = -1; chunkX <= 0; chunkX++) {
@@ -1312,12 +1222,9 @@ public class IrisCaveCarver3DNearParityTest {
         IrisCaveCarver3D carver = new IrisCaveCarver3D(engine,
                 createProfile(false, false).setBaseDensityStyle(style).setDetailWeight(0D), grid);
         CaveCarveScratch scratch = new CaveCarveScratch();
-        Method latticeDensity = IrisCaveCarver3D.class.getDeclaredMethod("latticeDensity",
-                CaveCarveScratch.class, int.class, int.class, int.class);
-        latticeDensity.setAccessible(true);
-        double first = (double) latticeDensity.invoke(carver, scratch, -16, 20, 32);
+        double first = carver.latticeCache().planeDensity(scratch, -16, 20, 32);
         grid.clear();
-        double second = (double) latticeDensity.invoke(carver, scratch, -16, 20, 32);
+        double second = carver.latticeCache().planeDensity(scratch, -16, 20, 32);
         assertNotEquals(Double.doubleToRawLongBits(first), Double.doubleToRawLongBits(second));
         assertEquals(2, samples.get());
         assertEquals(2, lookups.get());
@@ -1334,7 +1241,7 @@ public class IrisCaveCarver3DNearParityTest {
         new IrisCaveCarver3D(engine, profile).carve(expected.writer, -1, 2,
                 fullWeights(), 0D, 0D, null, filledHeights(110));
         IrisCaveCarver3D carver = new IrisCaveCarver3D(engine, profile);
-        NoiseProgram original = (NoiseProgram) baseDensityField.get(carver);
+        NoiseProgram original = (NoiseProgram) baseDensityField.get(carver.densityField());
         CNG density = mock(CNG.class, withSettings().stubOnly());
         AtomicBoolean entered = new AtomicBoolean();
         WriterCapture nested = createWriterCapture(128);
@@ -1347,7 +1254,7 @@ public class IrisCaveCarver3DNearParityTest {
             double z = invocation.getArgument(2);
             return original.sampleSigned3D(x, y, z);
         }).when(density).noiseFastSigned3D(anyDouble(), anyDouble(), anyDouble());
-        baseDensityField.set(carver, NoiseProgram.compileSigned3D(density));
+        baseDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(density));
         WriterCapture actual = createWriterCapture(128);
         carver.carve(actual.writer, -1, 2, fullWeights(), 0D, 0D, null, filledHeights(110));
         assertTrue(entered.get());
@@ -1385,27 +1292,32 @@ public class IrisCaveCarver3DNearParityTest {
     }
 
     private void countSkippableSamples(IrisCaveCarver3D carver, AtomicLong samples) throws Exception {
-        detailDensityField.set(carver, NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) detailDensityField.get(carver), samples)));
-        CaveFieldModuleState[] modules = (CaveFieldModuleState[]) modulesField.get(carver);
+        detailDensityField.set(carver.densityField(), NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) detailDensityField.get(carver.densityField()), samples)));
+        CaveFieldModuleState[] modules = carver.densityField().modules;
         for (CaveFieldModuleState module : modules) {
             moduleDensityField.set(module, NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) moduleDensityField.get(module), samples)));
         }
     }
 
+    private static CaveCarveScratch carverScratch(IrisCaveCarver3D carver) throws Exception {
+        return (CaveCarveScratch) ((ThreadSlots<?>) scratchCacheField.get(carver)).get();
+    }
+
     private double sampleDensity(IrisCaveCarver3D carver, int x, int y, int z) throws Exception {
-        return (double) sampleDensityMethod.invoke(carver, x, y, z);
+        return carver.densitySampler().sample(carverScratch(carver), x, y, z);
     }
 
     private int carveNaiveExact(IrisCaveCarver3D carver, MantleWriter writer, int chunkX, int chunkZ, double[] columnWeights, IrisRange worldYRange, int[] precomputedSurfaceHeights) throws Exception {
-        Engine engine = (Engine) engineField.get(carver);
-        IrisData data = (IrisData) dataField.get(carver);
-        IrisCaveProfile profile = (IrisCaveProfile) profileField.get(carver);
-        CNG surfaceBreakDensity = (CNG) surfaceBreakDensityField.get(carver);
-        RNG thresholdRng = (RNG) thresholdRngField.get(carver);
-        MatterCavern carveAir = (MatterCavern) carveAirField.get(carver);
-        MatterCavern carveFluid = (MatterCavern) carveFluidField.get(carver);
-        MatterCavern carveLava = (MatterCavern) carveLavaField.get(carver);
-        MatterCavern carveForcedAir = (MatterCavern) carveForcedAirField.get(carver);
+        Engine engine = carver.engine();
+        IrisData data = engine.getData();
+        IrisCaveProfile profile = carver.profile();
+        CNG surfaceBreakDensity = carver.columnPlanner().surfaceBreakDensity;
+        RNG thresholdRng = carver.columnPlanner().thresholdRng;
+        MatterCavern carveAir = carver.matter().air;
+        MatterCavern carveFluid = carver.matter().fluid;
+        MatterCavern carveLava = carver.matter().lava;
+        MatterCavern carveForcedAir = carver.matter().forcedAir;
+        CaveCarveScratch scratch = carverScratch(carver);
 
         double[] resolvedWeights = columnWeights;
         if (resolvedWeights == null || resolvedWeights.length < 256) {
@@ -1508,7 +1420,7 @@ public class IrisCaveCarver3DNearParityTest {
                             surfaceClosureThreshold
                     );
 
-                    double density = (double) sampleDensityMethod.invoke(carver, x, y, z);
+                    double density = carver.densitySampler().sample(scratch, x, y, z);
                     if (density > localThreshold) {
                         continue;
                     }
@@ -1518,7 +1430,7 @@ public class IrisCaveCarver3DNearParityTest {
                     MatterCavern verticalMatter = matterByY[y - minY];
                     boolean aquifer = verticalMatter == carveAir
                             && y <= fluidMaxY[columnIndex]
-                            && (boolean) aquiferCandidateMethod.invoke(carver, x, y, z, localThreshold);
+                            && carver.matter().isAquiferCandidate(scratch, x, y, z, localThreshold);
                     MatterCavern matter = aquifer ? carveFluid : verticalMatter;
                     cavernSlice.set(localX, y & 15, localZ, matter);
                     carved++;

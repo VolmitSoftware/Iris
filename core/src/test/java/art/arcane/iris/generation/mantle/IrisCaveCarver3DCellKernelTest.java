@@ -91,9 +91,9 @@ public class IrisCaveCarver3DCellKernelTest {
 
     @Test
     public void cellKernelDecidesCellsWithoutColumnEvaluation() throws Exception {
-        IrisCaveCarver3D.CellCounters before = IrisCaveCarver3D.cellCounters();
+        CaveCellCounters before = IrisCaveCarver3D.cellCounters();
         run(Scenario.WARP_MODULES, false);
-        IrisCaveCarver3D.CellCounters after = IrisCaveCarver3D.cellCounters();
+        CaveCellCounters after = IrisCaveCarver3D.cellCounters();
         long decided = after.decided() - before.decided();
         long evaluated = after.evaluated() - before.evaluated();
         assertTrue("decided=" + decided + " evaluated=" + evaluated, decided > 0L && evaluated > 0L);

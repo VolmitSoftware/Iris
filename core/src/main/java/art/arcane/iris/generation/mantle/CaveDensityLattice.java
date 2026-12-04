@@ -22,6 +22,8 @@ import java.util.Arrays;
 
 final class CaveDensityLattice {
     static final int CORNERS = 9;
+    static final int SPACING = 1 << CaveDensityGrid.LATTICE_SHIFT;
+    private static final int CORNERS_PER_AXIS = 3;
 
     final CaveDensityGrid.Column[] densityColumns = new CaveDensityGrid.Column[CORNERS];
     final CaveDensityGrid.Column[] warpColumns = new CaveDensityGrid.Column[CORNERS];
@@ -30,6 +32,22 @@ final class CaveDensityLattice {
     private short[] rowCorners = new short[0];
     private int minimumY;
     private int rows;
+
+    static int cornerOffsetX(int corner) {
+        return corner / CORNERS_PER_AXIS;
+    }
+
+    static int cornerOffsetZ(int corner) {
+        return corner % CORNERS_PER_AXIS;
+    }
+
+    static int cornerX(int x0, int corner) {
+        return x0 + cornerOffsetX(corner) * SPACING;
+    }
+
+    static int cornerZ(int z0, int corner) {
+        return z0 + cornerOffsetZ(corner) * SPACING;
+    }
 
     void reset(int minimumY, int rows) {
         this.minimumY = minimumY;

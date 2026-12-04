@@ -189,53 +189,7 @@ ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/locator/Sub
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/CarveOrphanSweep.java	CarveOrphanSweep#sweep(int[], int, int, int, CarveAccess)	36
 NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/CarveOrphanSweep.java	CarveOrphanSweep#sweep(int[], int, int, int, CarveAccess)	88
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/CaveObjectPlacementTransaction.java	CaveObjectPlacementTransaction#commit()	16
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#IrisCaveCarver3D	601
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carve(MantleWriter, int, int, double[], double, double, IrisRange, int[], long[], int[], IrisRange, CaveFluidSupportPlan)	29
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassAdaptive(MantleChunk<Matter>, int, int, int, int, int, double, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	26
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassExact(MantleChunk<Matter>, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	23
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassLattice(MantleChunk<Matter>, int, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	25
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#resolveLatticeWarp(CaveLatticeBatch, CaveDensityLattice, int, int)	20
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#runDensityTasks(List<Runnable>, ForkJoinPool)	22
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carve	3
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassAdaptive	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassExact	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassFallback	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassLattice	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsNoWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsNoWarpNoModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpModulesSampled	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpOnly	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptiveRow	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDeepAdaptivePlaneFromSamples	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlane	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptive	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveNoWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveNoWarpNoModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneAdaptiveWarpOnly	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneNoWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPlaneWarpOnly	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointNoWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointNoWarpModulesFromExactDensity	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointWarpModules	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyDensityPointWarpModulesFromExactDensity	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyMixedCell	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyPlainMixedCell	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#emitCellPass	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#prepareAdaptivePlaneColumns	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#prepareCellPlan	1
-ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#resolveMatter	1
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#IrisCaveCarver3D	2048
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carve(MantleWriter, int, int, double[], double, double, IrisRange, int[], long[], int[], IrisRange, CaveFluidSupportPlan)	109
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassAdaptive(MantleChunk<Matter>, int, int, int, int, int, double, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	90
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassExact(MantleChunk<Matter>, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	81
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#carvePassLattice(MantleChunk<Matter>, int, int, int, int, int, double, int[], int[], long[], int[], boolean[], double[], double[], double[], MatterCavern[], CaveFluidSupportPlan, double, double, double, boolean)	93
-NcssCount	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#resolveLatticeWarp(CaveLatticeBatch, CaveDensityLattice, int, int)	62
-UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#classifyAdaptivePlaneColumnsWarpModules(CaveCarveScratch, int, int, int, int[], double[], int, boolean[], int, double, double[], int, int, CaveFieldModuleState[], int, double[], double[])	1
-UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#isAquiferCandidate(int, int, int, double)	1
-UnusedPrivateMethod	core/src/main/java/art/arcane/iris/generation/mantle/IrisCaveCarver3D.java	IrisCaveCarver3D#sampleDensityOptimized(int, int, int)	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#forceCarveStructure(MantleWriter, KList<PlacedStructurePiece>, IrisStructureTerrain)	20
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#carveBox	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/mantle/IrisStructureComponent.java	IrisStructureComponent#carveOverboreBox	1

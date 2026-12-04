@@ -16,8 +16,6 @@ import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
@@ -44,18 +42,10 @@ public class IrisCaveCarver3DLatticeTest {
                         module(NoiseStyle.VASCULAR_THIN, 1.28D, 8D, 220D, false)),
                 profile(NoiseStyle.SIMPLEX, 0.5D, 0D, NoiseStyle.FRACTAL_BILLOW_SIMPLEX, 0.656D)
         };
-        Method sampleLatticePoints = IrisCaveCarver3D.class.getDeclaredMethod("sampleLatticePoints",
-                CaveLatticeBatch.class, CaveDensityLattice.class, int.class, int.class, int.class);
-        sampleLatticePoints.setAccessible(true);
-        Method samplePlaneDensity = IrisCaveCarver3D.class.getDeclaredMethod("samplePlaneDensity",
-                CaveCarveScratch.class, int.class, int.class, int.class);
-        samplePlaneDensity.setAccessible(true);
-        Field warpOwnerField = IrisCaveCarver3D.class.getDeclaredField("warpOwner");
-        warpOwnerField.setAccessible(true);
         Random random = new Random(91_337L);
         for (IrisCaveProfile profile : profiles) {
             IrisCaveCarver3D carver = new IrisCaveCarver3D(engine, profile, grid);
-            CaveDensityGrid.Owner warpOwner = (CaveDensityGrid.Owner) warpOwnerField.get(carver);
+            CaveDensityGrid.Owner warpOwner = carver.latticeCache().warpOwner();
             CaveLatticeBatch batch = new CaveLatticeBatch();
             CaveDensityLattice lattice = new CaveDensityLattice();
             CaveCarveScratch reference = new CaveCarveScratch();
@@ -70,13 +60,13 @@ public class IrisCaveCarver3DLatticeTest {
                 }
                 int count = selectRows(random, batch);
                 for (int pass = 0; pass < 2; pass++) {
-                    sampleLatticePoints.invoke(carver, batch, lattice, x0, z0, count);
+                    carver.densitySampler().samplePlaneLattice(batch, lattice, x0, z0, count);
                     for (int corner = 0; corner < CaveDensityLattice.CORNERS; corner++) {
                         int x = x0 + (corner / 3) * 8;
                         int z = z0 + (corner % 3) * 8;
                         for (int index = batch.cornerStart[corner]; index < batch.cornerStart[corner + 1]; index++) {
                             int y = batch.y[index];
-                            double expected = (double) samplePlaneDensity.invoke(carver, reference, x, y, z);
+                            double expected = carver.densitySampler().samplePlane(reference, x, y, z);
                             assertEquals("x=" + x + " y=" + y + " z=" + z + " pass=" + pass,
                                     Double.doubleToRawLongBits(expected), Double.doubleToRawLongBits(batch.density[index]));
                         }
@@ -90,10 +80,6 @@ public class IrisCaveCarver3DLatticeTest {
     public void identicalFieldsShareGridOwnersAcrossProfiles() throws Exception {
         Engine engine = createEngine();
         CaveDensityGrid grid = new CaveDensityGrid(256);
-        Field densityOwnerField = IrisCaveCarver3D.class.getDeclaredField("densityOwner");
-        densityOwnerField.setAccessible(true);
-        Field warpOwnerField = IrisCaveCarver3D.class.getDeclaredField("warpOwner");
-        warpOwnerField.setAccessible(true);
         IrisCaveCarver3D first = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D,
                 NoiseStyle.PERLIN_IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true)), grid);
         IrisCaveCarver3D sameDensity = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D,
@@ -105,14 +91,14 @@ public class IrisCaveCarver3DLatticeTest {
                 NoiseStyle.PERLIN_IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true)), grid);
         IrisCaveCarver3D otherModule = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D,
                 NoiseStyle.PERLIN_IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 91D, true)), grid);
-        assertSame(densityOwnerField.get(first), densityOwnerField.get(sameDensity));
-        assertSame(warpOwnerField.get(first), warpOwnerField.get(sameDensity));
-        assertSame(warpOwnerField.get(first), warpOwnerField.get(sameWarp));
-        assertSame(warpOwnerField.get(first), warpOwnerField.get(otherModule));
-        assertNotSame(densityOwnerField.get(first), densityOwnerField.get(sameWarp));
-        assertNotSame(densityOwnerField.get(first), densityOwnerField.get(otherModule));
-        assertNotSame(densityOwnerField.get(first), densityOwnerField.get(otherWarp));
-        assertNotSame(warpOwnerField.get(first), warpOwnerField.get(otherWarp));
+        assertSame(first.latticeCache().densityOwner(), sameDensity.latticeCache().densityOwner());
+        assertSame(first.latticeCache().warpOwner(), sameDensity.latticeCache().warpOwner());
+        assertSame(first.latticeCache().warpOwner(), sameWarp.latticeCache().warpOwner());
+        assertSame(first.latticeCache().warpOwner(), otherModule.latticeCache().warpOwner());
+        assertNotSame(first.latticeCache().densityOwner(), sameWarp.latticeCache().densityOwner());
+        assertNotSame(first.latticeCache().densityOwner(), otherModule.latticeCache().densityOwner());
+        assertNotSame(first.latticeCache().densityOwner(), otherWarp.latticeCache().densityOwner());
+        assertNotSame(first.latticeCache().warpOwner(), otherWarp.latticeCache().warpOwner());
     }
 
     private static int selectRows(Random random, CaveLatticeBatch batch) {

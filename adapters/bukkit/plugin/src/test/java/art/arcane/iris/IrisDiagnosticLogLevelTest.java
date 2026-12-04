@@ -15,18 +15,18 @@ import static org.junit.Assert.assertNull;
 public class IrisDiagnosticLogLevelTest {
     @Test
     public void coreDiagnosticsKeepTheirSeverity() {
-        assertEquals(Level.WARNING, IrisRuntime.diagnosticLevel(LogLevel.WARN));
-        assertEquals(Level.SEVERE, IrisRuntime.diagnosticLevel(LogLevel.ERROR));
+        assertEquals(Level.WARNING, IrisConsole.diagnosticLevel(LogLevel.WARN));
+        assertEquals(Level.SEVERE, IrisConsole.diagnosticLevel(LogLevel.ERROR));
     }
 
     @Test
     public void informationalAndDebugMessagesStayOnTheInformationalPath() {
-        assertNull(IrisRuntime.diagnosticLevel(LogLevel.INFO));
-        assertNull(IrisRuntime.diagnosticLevel(LogLevel.DEBUG));
+        assertNull(IrisConsole.diagnosticLevel(LogLevel.INFO));
+        assertNull(IrisConsole.diagnosticLevel(LogLevel.DEBUG));
     }
 
     @Test
     public void lifecycleNoticesReachThePluginLoggerAtInfo() {
-        assertEquals(Level.INFO, IrisRuntime.diagnosticLevel(LogLevel.NOTICE));
+        assertEquals(Level.INFO, IrisConsole.diagnosticLevel(LogLevel.NOTICE));
     }
 }

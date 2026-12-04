@@ -160,7 +160,7 @@ public final class StructureImporter {
         Structure structure;
         try {
             structure = Bukkit.getStructureManager().loadStructure(key);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return new Result(false, "Failed to load structure " + key + ": " + e.getMessage(), 0, List.of(), true);
         }
@@ -171,7 +171,7 @@ public final class StructureImporter {
         CapturedStructure captured;
         try {
             captured = captureStructure(structure);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return new Result(false, "Failed to capture structure " + key + ": " + e.getMessage(), 0, List.of(), true);
         }
@@ -217,7 +217,7 @@ public final class StructureImporter {
             writeNote = writeResultNote(writeResult);
         } catch (StructureGraphValidationException e) {
             return new Result(false, "Failed writing import for '" + name + "': " + e.getMessage(), count, losses);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return new Result(false, "Failed writing import for '" + name + "': " + e.getMessage(), count, losses,
                     true);
@@ -388,7 +388,7 @@ public final class StructureImporter {
             if (finalState == null || finalState.isBlank()) {
                 return new FinalStateResult(null, false);
             }
-        } catch (Throwable e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             IrisLogging.reportError(e);
             if (VillageImporter.shouldPrintFullTrace(e)) {
             }
@@ -425,7 +425,7 @@ public final class StructureImporter {
     private static LegacyTileData captureTile(BlockState block) {
         try {
             return LegacyTileData.fromBukkit(block);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return null;
         }
@@ -499,7 +499,7 @@ public final class StructureImporter {
             }
             return new Result(true, "Built structure '" + groupName + "' from " + pieceNames.size()
                     + " template variants" + writeResultNote(writeResult), pieceNames.size(), List.of());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return new Result(false, "Failed writing group structure '" + groupName + "': " + e.getMessage(), 0,
                     List.of(), true);
@@ -588,7 +588,7 @@ public final class StructureImporter {
                     + writeResultNote(writeResult), object.getBlocks().size(), List.of());
         } catch (StructureGraphValidationException e) {
             return new Result(false, "Failed writing capture for '" + name + "': " + e.getMessage(), 0, List.of());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return new Result(false, "Failed writing capture for '" + name + "': " + e.getMessage(), 0, List.of(),
                     true);

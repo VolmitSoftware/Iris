@@ -121,7 +121,7 @@ public final class StructureCaptureImporter {
                     }
                     imported++;
                     feed.success(IrisLanguage.text(BukkitRuntimeMessages.STRUCTURE_CAPTURE_IMPORTER_CAPTURE_OBJECTS_IOB_X_X, MessageArgument.untrusted("key", String.valueOf(key)), MessageArgument.untrusted("name", String.valueOf(name)), MessageArgument.untrusted("w", String.valueOf(object.getW())), MessageArgument.untrusted("h", String.valueOf(object.getH())), MessageArgument.untrusted("d", String.valueOf(object.getD()))));
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     failed++;
                     feed.problem(IrisLanguage.text(BukkitRuntimeMessages.STRUCTURE_CAPTURE_IMPORTER_FAIL_2, MessageArgument.untrusted("key", String.valueOf(key)), MessageArgument.untrusted("error", String.valueOf(e.getMessage()))));
                     IrisLogging.reportError(e);
@@ -216,7 +216,7 @@ public final class StructureCaptureImporter {
                     for (int cz = minCZ; cz <= maxCZ; cz++) {
                         try {
                             world.unloadChunk(cx, cz, false);
-                        } catch (Throwable ignored) {
+                        } catch (RuntimeException ignored) {
                         }
                     }
                 }

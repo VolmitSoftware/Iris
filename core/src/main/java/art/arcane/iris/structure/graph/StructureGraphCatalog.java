@@ -80,7 +80,7 @@ public final class StructureGraphCatalog {
                 if (!result.hasOutput()) {
                     return false;
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
                 return false;
             }

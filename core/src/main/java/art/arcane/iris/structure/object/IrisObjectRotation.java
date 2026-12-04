@@ -441,7 +441,7 @@ public class IrisObjectRotation {
                     wire.setFace(i, faces.getOrDefault(i, RedstoneWire.Connection.NONE));
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.skipPlacement(e, "block rotation", String.valueOf(dd), spinxx, spinyy, spinzz, "none");
         }
 

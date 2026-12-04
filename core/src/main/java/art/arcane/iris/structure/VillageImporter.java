@@ -95,7 +95,7 @@ public final class VillageImporter {
         String writeNote = "";
         try {
             session = NativeAdapters.require(NativeStructureReader.class).open();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             reportFailure(e);
             return failed("Failed to access server registries: " + e, losses, true);
         }
@@ -114,7 +114,7 @@ public final class VillageImporter {
             }
             maxDepth = nativeStructure.maxDepth();
             maxDistanceFromCenter = nativeStructure.maxDistanceFromCenter();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             reportFailure(e);
             return failed("Failed to read jigsaw structure graph: " + e, losses, true);
         }
@@ -123,7 +123,7 @@ public final class VillageImporter {
         String startPoolKey;
         try {
             startPoolKey = nativeStructure.startPoolKey();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             reportFailure(e);
             return failed("Could not resolve the start pool key for " + structureKey + ": " + e, losses, true);
         }
@@ -159,7 +159,7 @@ public final class VillageImporter {
             NativeStructureReader.Pool pool;
             try {
                 pool = session.pool(poolKey);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 reportFailure(e);
                 retryableFailure = true;
                 fatalErrors.add("pool " + poolKey + ": " + e.getMessage());
@@ -176,7 +176,7 @@ public final class VillageImporter {
             String fallbackKey = null;
             try {
                 fallbackKey = pool.fallbackKey();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 reportFailure(e);
                 retryableFailure = true;
                 losses.add(StructureLoss.warning(
@@ -192,7 +192,7 @@ public final class VillageImporter {
             List<NativeStructureReader.Entry> templates;
             try {
                 templates = pool.entries();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 reportFailure(e);
                 retryableFailure = true;
                 fatalErrors.add("templates " + poolKey + ": " + e.getMessage());
@@ -205,7 +205,7 @@ public final class VillageImporter {
                 try {
                     element = pair.element();
                     weight = Math.max(1, pair.weight());
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     reportFailure(e);
                     retryableFailure = true;
                     losses.add(StructureLoss.warning(
@@ -221,7 +221,7 @@ public final class VillageImporter {
                 PoolElementResolution elementResolution;
                 try {
                     elementResolution = resolvePoolElement(element);
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     reportFailure(e);
                     retryableFailure = true;
                     losses.add(StructureLoss.warning(
@@ -266,7 +266,7 @@ public final class VillageImporter {
                     Structure sourceTemplate;
                     try {
                         sourceTemplate = Bukkit.getStructureManager().loadStructure(pieceNbtKey);
-                    } catch (Throwable e) {
+                    } catch (Exception e) {
                         reportFailure(e);
                         retryableFailure = true;
                         fatalErrors.add(templateLocation + ": failed to load structure template: " + failureDetail(e));
@@ -280,7 +280,7 @@ public final class VillageImporter {
                     StructureImporter.CapturedStructure captured;
                     try {
                         captured = StructureImporter.captureStructure(sourceTemplate);
-                    } catch (Throwable e) {
+                    } catch (Exception e) {
                         reportFailure(e);
                         retryableFailure = true;
                         fatalErrors.add(templateLocation + ": failed to capture structure template: " + failureDetail(e));
@@ -394,7 +394,7 @@ public final class VillageImporter {
         } catch (StructureGraphValidationException e) {
             return new Result(false, "Failed writing jigsaw resources for '" + name + "': " + e.getMessage(),
                     emittedPools.size(), emittedPieces.size(), losses, retryableFailure);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             reportFailure(e);
             return new Result(false, "Failed writing jigsaw resources for '" + name + "': " + e,
                     emittedPools.size(), emittedPieces.size(), losses, true);
@@ -518,7 +518,7 @@ public final class VillageImporter {
                     if (rawPoolKey[0] != null && !rawPoolKey[0].isEmpty()) {
                         targets.add(rawPoolKey[0]);
                     }
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     reportFailure(e);
                     retryableFailure = true;
                     losses.add(StructureLoss.warning(
@@ -528,7 +528,7 @@ public final class VillageImporter {
                             .affecting(affectedResource));
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             reportFailure(e);
             retryableFailure = true;
             losses.add(StructureLoss.warning(

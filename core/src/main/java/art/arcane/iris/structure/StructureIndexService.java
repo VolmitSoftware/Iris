@@ -122,7 +122,7 @@ public final class StructureIndexService {
             file.getParentFile().mkdirs();
             String json = new GsonBuilder().setPrettyPrinting().create().toJson(root);
             Files.writeString(file.toPath(), json, StandardCharsets.UTF_8);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
         return file;

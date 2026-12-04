@@ -134,7 +134,7 @@ public final class FeatureImporter {
                         if (row.group().equals("trees") || row.group().equals("fallen_trees")) {
                             try {
                                 TreePlausibilizer.apply(object, TreePlausibilizer.seedOf(row.key() + "#" + written), TreePlausibilizer.DEFAULT_REACH);
-                            } catch (Throwable e) {
+                            } catch (Exception e) {
                                 IrisLogging.reportError(e);
                             }
                         }
@@ -153,7 +153,7 @@ public final class FeatureImporter {
                         skipped++;
                         feed.success(IrisLanguage.text(BukkitRuntimeMessages.FEATURE_IMPORTER_SKIP_FEATURE_PLACED_NOTHING_AFTER_RETRIES, MessageArgument.untrusted("key", String.valueOf(row.key()))));
                     }
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     failed++;
                     feed.problem(IrisLanguage.text(BukkitRuntimeMessages.FEATURE_IMPORTER_FAIL, MessageArgument.untrusted("key", String.valueOf(row.key())), MessageArgument.untrusted("error", String.valueOf(e.getMessage()))));
                     IrisLogging.reportError(e);
@@ -254,7 +254,7 @@ public final class FeatureImporter {
                     for (int cz = chunkMinZ; cz <= chunkMaxZ; cz++) {
                         try {
                             world.unloadChunk(cx, cz, false);
-                        } catch (Throwable ignored) {
+                        } catch (RuntimeException ignored) {
                         }
                     }
                 }
@@ -300,7 +300,7 @@ public final class FeatureImporter {
                 h = 31 * h + b;
             }
             return h;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return object.getW() * 73856093L + object.getH() * 19349663L + object.getD();
         }
     }
@@ -531,7 +531,7 @@ public final class FeatureImporter {
         try {
             return reservation.key().equals(WorldIdentity.key(world))
                     && reservation.folder().equals(world.getWorldFolder().toPath().toAbsolutePath().normalize());
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             return false;
         }
     }

@@ -137,7 +137,7 @@ public final class BulkStructureImporter {
 
                 failed++;
                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_2, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("message", String.valueOf(message))));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 failed++;
                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_3, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("error", String.valueOf(e.getMessage()))));
             }
@@ -175,7 +175,7 @@ public final class BulkStructureImporter {
                     skipped++;
                     feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_SKIP, MessageArgument.untrusted("value", String.valueOf(g[0])), MessageArgument.untrusted("message", String.valueOf(result.message()))));
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 failed++;
                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_4, MessageArgument.untrusted("value", String.valueOf(g[0])), MessageArgument.untrusted("error", String.valueOf(e.getMessage()))));
             }
@@ -190,7 +190,7 @@ public final class BulkStructureImporter {
         List<String> templateKeys;
         try {
             templateKeys = enumerateTemplateKeys();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             sender.sendError(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAILED_ENUMERATE_STRUCTURE_TEMPLATES_VIA_SERVER_RESOURCEMANAGER, MessageArgument.untrusted("e", String.valueOf(e))));
             return enumerationFailureReport();
         }
@@ -235,7 +235,7 @@ public final class BulkStructureImporter {
                     failed++;
                     feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_5, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("message", String.valueOf(result.message()))));
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 failed++;
                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_6, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("error", String.valueOf(e.getMessage()))));
             }
@@ -364,7 +364,7 @@ public final class BulkStructureImporter {
 
                     failed++;
                     feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_8, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("message", String.valueOf(message))));
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     failed++;
                     retryRequired = true;
                     feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_9, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("error", String.valueOf(e.getMessage()))));
@@ -378,7 +378,7 @@ public final class BulkStructureImporter {
             try {
                 templateKeys = enumerateTemplateKeys();
                 enumerationSucceeded = true;
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 templateAttempts++;
                 failed++;
                 retryRequired = true;
@@ -421,7 +421,7 @@ public final class BulkStructureImporter {
                                 retryRequired |= result.retryableFailure();
                                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_10, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("message", String.valueOf(result.message()))));
                             }
-                        } catch (Throwable e) {
+                        } catch (Exception e) {
                             failed++;
                             retryRequired = true;
                             feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_11, MessageArgument.untrusted("keyString", String.valueOf(keyString)), MessageArgument.untrusted("error", String.valueOf(e.getMessage()))));

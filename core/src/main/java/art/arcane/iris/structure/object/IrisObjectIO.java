@@ -99,7 +99,7 @@ public final class IrisObjectIO {
                 palette.add(din.readUTF());
             }
             return palette;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return List.of();
         }
     }
@@ -300,7 +300,7 @@ public final class IrisObjectIO {
                         return viaGate;
                     }
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 // The gate is advisory here; object loading must never fail because of it.
             }
         }

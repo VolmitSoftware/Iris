@@ -1,12 +1,5 @@
 art/arcane/iris/command/DirectorExecutor.java
 art/arcane/iris/command/IrisCommandRegistry.java
-art/arcane/iris/command/context/VectorContextHandler.java
-art/arcane/iris/command/context/WorldContextHandler.java
-art/arcane/iris/command/handlers/BlockVectorHandler.java
-art/arcane/iris/command/handlers/PlayerHandler.java
-art/arcane/iris/command/handlers/VectorHandler.java
-art/arcane/iris/command/handlers/WorldHandler.java
-art/arcane/iris/command/specialhandlers/NullablePlayerHandler.java
 art/arcane/iris/generation/biome/IrisBiome.java
 art/arcane/iris/generation/biome/IrisBiomeCustomParticle.java
 art/arcane/iris/generation/biome/IrisBiomeCustomSpawn.java

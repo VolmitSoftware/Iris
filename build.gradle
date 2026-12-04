@@ -502,14 +502,21 @@ tasks.register('checkAll') {
 // the two plugin descriptors and the slimjar manifests. Nothing in the reference graph points at
 // them, so a shadowJar exclude that drops one is silent until a server hits that path.
 File commandSourceRoot = layout.projectDirectory.dir('core/src/main/java').asFile
-FileTree commandHandlerSources = fileTree(commandSourceRoot) {
-    include('art/arcane/iris/command/handlers/**/*.java')
-    include('art/arcane/iris/command/context/**/*.java')
-    include('art/arcane/iris/command/specialhandlers/**/*.java')
+// Core and the Bukkit plugin module share the command packages and both end up in the one Bukkit jar.
+List<File> commandHandlerSourceRoots = [commandSourceRoot, layout.projectDirectory.dir('adapters/bukkit/plugin/src/main/java').asFile]
+Map<File, FileTree> commandHandlerSourcesByRoot = commandHandlerSourceRoots.collectEntries { File root ->
+    [(root): fileTree(root) {
+        include('art/arcane/iris/command/handlers/**/*.java')
+        include('art/arcane/iris/command/context/**/*.java')
+        include('art/arcane/iris/command/specialhandlers/**/*.java')
+    }]
 }
-List<String> requiredCommandHandlerEntries = commandHandlerSources.files.collect { File source ->
-    commandSourceRoot.toPath().relativize(source.toPath()).toString()
-        .replace(File.separator, '/').replaceAll(/\.java$/, '.class')
+FileCollection commandHandlerSources = files(commandHandlerSourcesByRoot.values())
+List<String> requiredCommandHandlerEntries = commandHandlerSourcesByRoot.collectMany { File root, FileTree sources ->
+    sources.files.collect { File source ->
+        root.toPath().relativize(source.toPath()).toString()
+            .replace(File.separator, '/').replaceAll(/\.java$/, '.class')
+    }
 }.sort()
 FileTree mantleComponentSources = fileTree(commandSourceRoot) {
     include('art/arcane/iris/generation/mantle/**/*.java')

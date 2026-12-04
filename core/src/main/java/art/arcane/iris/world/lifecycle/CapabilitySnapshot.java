@@ -179,8 +179,11 @@ public final class CapabilitySnapshot {
     }
 
     static Method resolveChunkAtAsync() throws NoSuchMethodException {
-        return CapabilityResolution.resolveMethod(World.class, "getChunkAtAsync", method -> Arrays.equals(
-                method.getParameterTypes(), new Class<?>[]{int.class, int.class, boolean.class}));
+        return CapabilityResolution.resolveMethod(World.class, "getChunkAtAsync", CapabilitySnapshot::takesChunkCoordinatesAndGenerateFlag);
+    }
+
+    static boolean takesChunkCoordinatesAndGenerateFlag(Method method) {
+        return Arrays.equals(method.getParameterTypes(), new Class<?>[]{int.class, int.class, boolean.class});
     }
 
     record WorldsProviderLookup(Object provider, Class<?> levelStemClass, Class<?> generatorTypeClass, String resolution) {

@@ -235,11 +235,7 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineComponent	Engine
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineDataStore	EngineDataStore#savePrefetchOnce	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadComplex	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadSilently	1
-AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadStudio	2
-CyclomaticComplexity	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadSilently()	21
-CyclomaticComplexity	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	19
-NcssCount	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadSilently()	67
-NcssCount	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	78
+AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadStudio	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineMode	EngineMode#burst	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineMode	EngineMode#burstAround	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	EngineRuntimeBuilder#buildDetachedGenerationRuntime	1
@@ -248,11 +244,6 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	E
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	EngineRuntimeBuilder#refreshStudioRuntimeServices	2
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	EngineRuntimeBuilder#schedulePackHash	2
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#cleanupFailedConstruction	1
-AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#closeDetachedGenerationRuntime	1
-AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#closeDetachedGenerationRuntimes	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#cleanupFailedConstruction(Throwable)	17
-CyclomaticComplexity	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#close()	28
-NcssCount	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#close()	68
 CyclomaticComplexity	art.arcane.iris.generation.runtime.GenerationCacheWarmer	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	20
 ExcessiveParameterList	art.arcane.iris.generation.runtime.GenerationFailures	GenerationFailures#skipWarning	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationSessionManager	GenerationSessionManager#acquire	1
@@ -267,7 +258,7 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#closeDetachedGenerationRuntime	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#generate	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#warmGenerationCaches	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	391
+CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	313
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineMantle	IrisEngineMantle#IrisEngineMantle	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#startClose	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#updateMetrics	1

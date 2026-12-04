@@ -25,7 +25,24 @@ final class GenerationPublicationLock implements AutoCloseable {
         this.fileLock = fileLock;
     }
 
+    /** Opens the lock file; tests hand in channels that fail where a real filesystem will not. */
+    @FunctionalInterface
+    interface ChannelOpener {
+        FileChannel open(Path lockPath) throws IOException;
+    }
+
+    private static final ChannelOpener LOCK_FILE_OPENER = lockPath -> FileChannel.open(
+            lockPath,
+            StandardOpenOption.CREATE,
+            StandardOpenOption.WRITE,
+            LinkOption.NOFOLLOW_LINKS
+    );
+
     static GenerationPublicationLock acquire(Path directory, String fileName) throws IOException {
+        return acquire(directory, fileName, LOCK_FILE_OPENER);
+    }
+
+    static GenerationPublicationLock acquire(Path directory, String fileName, ChannelOpener opener) throws IOException {
         Path requiredDirectory = Objects.requireNonNull(directory, "directory").toAbsolutePath().normalize();
         Path lockPath = requiredDirectory.resolve(Objects.requireNonNull(fileName, "fileName")).normalize();
         if (!Objects.equals(lockPath.getParent(), requiredDirectory)) {
@@ -35,20 +52,13 @@ final class GenerationPublicationLock implements AutoCloseable {
         ReentrantLock processLock = PROCESS_LOCKS.computeIfAbsent(lockPath, ignored -> new ReentrantLock());
         processLock.lock();
         FileChannel channel = null;
-        FileLock fileLock = null;
         try {
-            channel = FileChannel.open(
-                    lockPath,
-                    StandardOpenOption.CREATE,
-                    StandardOpenOption.WRITE,
-                    LinkOption.NOFOLLOW_LINKS
-            );
+            channel = opener.open(lockPath);
             requireSafeRegularFile(lockPath);
-            fileLock = channel.lock();
-            return new GenerationPublicationLock(processLock, channel, fileLock);
+            return new GenerationPublicationLock(processLock, channel, channel.lock());
         } catch (IOException | RuntimeException error) {
             try {
-                closeAfterFailedAcquire(fileLock, channel, error);
+                closeAfterFailedAcquire(channel, error);
             } finally {
                 processLock.unlock();
             }
@@ -56,14 +66,8 @@ final class GenerationPublicationLock implements AutoCloseable {
         }
     }
 
-    private static void closeAfterFailedAcquire(FileLock fileLock, FileChannel channel, Exception failure) {
-        if (fileLock != null) {
-            try {
-                fileLock.close();
-            } catch (IOException closeFailure) {
-                failure.addSuppressed(closeFailure);
-            }
-        }
+    /** The channel is the only thing open when acquiring fails: taking the file lock is the last step that can throw. */
+    private static void closeAfterFailedAcquire(FileChannel channel, Exception failure) {
         if (channel != null) {
             try {
                 channel.close();
@@ -103,7 +107,7 @@ final class GenerationPublicationLock implements AutoCloseable {
                 BasicFileAttributes.class,
                 LinkOption.NOFOLLOW_LINKS
         );
-        if (!attributes.isDirectory() || attributes.isSymbolicLink()) {
+        if (!attributes.isDirectory()) {
             throw new IOException("Generation publication lock directory is unsafe: " + directory);
         }
     }
@@ -114,7 +118,7 @@ final class GenerationPublicationLock implements AutoCloseable {
                 BasicFileAttributes.class,
                 LinkOption.NOFOLLOW_LINKS
         );
-        if (!attributes.isRegularFile() || attributes.isSymbolicLink()) {
+        if (!attributes.isRegularFile()) {
             throw new IOException("Generation publication lock file is unsafe: " + file);
         }
     }

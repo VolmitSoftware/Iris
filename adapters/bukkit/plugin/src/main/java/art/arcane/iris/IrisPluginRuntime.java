@@ -24,7 +24,7 @@ interface IrisPluginRuntime {
     }
 
     static VolmitSender getSender() {
-        return IrisRuntime.getSender();
+        return IrisConsole.getSender();
     }
 
     static <T> T service(Class<T> type) {
@@ -36,35 +36,35 @@ interface IrisPluginRuntime {
     }
 
     static void msg(String message) {
-        IrisRuntime.msg(message);
+        IrisConsole.msg(message);
     }
 
     static void warn(String format, Object... args) {
-        IrisRuntime.warn(format, args);
+        IrisConsole.warn(format, args);
     }
 
     static void error(String format, Object... args) {
-        IrisRuntime.error(format, args);
+        IrisConsole.error(format, args);
     }
 
     static void debug(String message) {
-        IrisRuntime.debug(message);
+        IrisConsole.debug(message);
     }
 
     static void debug(String category, int line, String message) {
-        IrisRuntime.debug(category, line, message);
+        IrisConsole.debug(category, line, message);
     }
 
     static void verbose(String message) {
-        IrisRuntime.verbose(message);
+        IrisConsole.verbose(message);
     }
 
     static void success(String message) {
-        IrisRuntime.success(message);
+        IrisConsole.success(message);
     }
 
     static void info(String format, Object... args) {
-        IrisRuntime.info(format, args);
+        IrisConsole.info(format, args);
     }
 
     static void later(NastyRunnable task) {
@@ -72,15 +72,15 @@ interface IrisPluginRuntime {
     }
 
     static void reportErrorChunk(int x, int z, Throwable failure, String extra) {
-        IrisRuntime.reportErrorChunk(x, z, failure, extra);
+        IrisErrorReports.chunk(x, z, failure, extra);
     }
 
     static void reportError(Throwable failure) {
-        IrisRuntime.reportError(failure);
+        IrisErrorReports.report(failure);
     }
 
     static void reportError(String context, Throwable failure) {
-        IrisRuntime.reportError(context, failure);
+        IrisErrorReports.report(context, failure);
     }
 
     static void dump() {
@@ -92,7 +92,7 @@ interface IrisPluginRuntime {
     }
 
     static String tag(String subTag) {
-        return IrisRuntime.tag(subTag);
+        return IrisConsole.tag(subTag);
     }
 
     void initialize();

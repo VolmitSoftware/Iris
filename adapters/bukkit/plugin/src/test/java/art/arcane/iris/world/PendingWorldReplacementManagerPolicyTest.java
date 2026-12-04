@@ -34,7 +34,7 @@ public class PendingWorldReplacementManagerPolicyTest {
     @Test
     public void irisManagedSlotsAllowEveryReplacementEnvironment() {
         for (IrisEnvironment environment : IrisEnvironment.values()) {
-            PendingWorldReplacementManager.requireCompatibleEnvironment(SlotKind.IRIS_MANAGED, environment);
+            ReplacementSlotRules.requireCompatibleEnvironment(SlotKind.IRIS_MANAGED, environment);
         }
     }
 
@@ -49,7 +49,7 @@ public class PendingWorldReplacementManagerPolicyTest {
         for (EnvironmentExpectation expectation : expectations) {
             for (IrisEnvironment environment : IrisEnvironment.values()) {
                 if (environment == expectation.environment()) {
-                    PendingWorldReplacementManager.requireCompatibleEnvironment(
+                    ReplacementSlotRules.requireCompatibleEnvironment(
                             expectation.slotKind(),
                             environment
                     );
@@ -57,7 +57,7 @@ public class PendingWorldReplacementManagerPolicyTest {
                 }
                 assertThrows(
                         IllegalArgumentException.class,
-                        () -> PendingWorldReplacementManager.requireCompatibleEnvironment(
+                        () -> ReplacementSlotRules.requireCompatibleEnvironment(
                                 expectation.slotKind(),
                                 environment
                         )
@@ -68,14 +68,14 @@ public class PendingWorldReplacementManagerPolicyTest {
 
     @Test
     public void disabledVanillaSlotsFailWithoutRestrictingOtherSlots() throws Exception {
-        PendingWorldReplacementManager.requireVanillaSlotEnabled(SlotKind.IRIS_MANAGED, false, false);
-        PendingWorldReplacementManager.requireVanillaSlotEnabled(SlotKind.VANILLA_OVERWORLD, false, false);
-        PendingWorldReplacementManager.requireVanillaSlotEnabled(SlotKind.VANILLA_NETHER, true, false);
-        PendingWorldReplacementManager.requireVanillaSlotEnabled(SlotKind.VANILLA_END, false, true);
+        ReplacementSlotRules.requireVanillaSlotEnabled(SlotKind.IRIS_MANAGED, false, false);
+        ReplacementSlotRules.requireVanillaSlotEnabled(SlotKind.VANILLA_OVERWORLD, false, false);
+        ReplacementSlotRules.requireVanillaSlotEnabled(SlotKind.VANILLA_NETHER, true, false);
+        ReplacementSlotRules.requireVanillaSlotEnabled(SlotKind.VANILLA_END, false, true);
 
         IOException netherFailure = assertThrows(
                 IOException.class,
-                () -> PendingWorldReplacementManager.requireVanillaSlotEnabled(
+                () -> ReplacementSlotRules.requireVanillaSlotEnabled(
                         SlotKind.VANILLA_NETHER,
                         false,
                         true
@@ -83,7 +83,7 @@ public class PendingWorldReplacementManagerPolicyTest {
         );
         IOException endFailure = assertThrows(
                 IOException.class,
-                () -> PendingWorldReplacementManager.requireVanillaSlotEnabled(
+                () -> ReplacementSlotRules.requireVanillaSlotEnabled(
                         SlotKind.VANILLA_END,
                         true,
                         false

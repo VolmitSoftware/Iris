@@ -38,11 +38,11 @@ public class PendingWorldReplacementThreadAffinityTest {
         when(dimension.getLoadKey()).thenReturn("underworld");
         when(dimension.getEnvironment()).thenReturn(IrisEnvironment.NETHER);
 
-        PendingWorldReplacementManager.PublishedWorldRuntimeState runtimeState;
+        PublishedWorldRuntimeState runtimeState;
         try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
             toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
             toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
-            runtimeState = PendingWorldReplacementManager.capturePublishedWorldRuntime(world);
+            runtimeState = PublishedWorldRuntimeState.capture(world);
         }
 
         assertEquals(WorldSlotKey.minecraft("the_nether"), runtimeState.worldKey());
@@ -56,13 +56,13 @@ public class PendingWorldReplacementThreadAffinityTest {
     @Test
     public void runtimeValidationRejectsIdentitySeedAndEnvironmentMismatches() throws Exception {
         Transaction transaction = transaction();
-        PendingWorldReplacementManager.PublishedWorldRuntimeState valid = runtimeState(
+        PublishedWorldRuntimeState valid = runtimeState(
                 WorldSlotKey.minecraft("the_nether"),
                 918273645L,
                 World.Environment.NETHER,
                 IrisEnvironment.NETHER
         );
-        PendingWorldReplacementManager.validatePublishedWorldRuntime(
+        PublishedWorldRuntimeState.validate(
                 valid,
                 transaction,
                 SlotKind.VANILLA_NETHER
@@ -70,7 +70,7 @@ public class PendingWorldReplacementThreadAffinityTest {
 
         IOException identityFailure = assertThrows(
                 IOException.class,
-                () -> PendingWorldReplacementManager.validatePublishedWorldRuntime(
+                () -> PublishedWorldRuntimeState.validate(
                         runtimeState(
                                 WorldSlotKey.minecraft("overworld"),
                                 918273645L,
@@ -83,7 +83,7 @@ public class PendingWorldReplacementThreadAffinityTest {
         );
         IOException seedFailure = assertThrows(
                 IOException.class,
-                () -> PendingWorldReplacementManager.validatePublishedWorldRuntime(
+                () -> PublishedWorldRuntimeState.validate(
                         runtimeState(
                                 WorldSlotKey.minecraft("the_nether"),
                                 1L,
@@ -96,7 +96,7 @@ public class PendingWorldReplacementThreadAffinityTest {
         );
         IOException bukkitEnvironmentFailure = assertThrows(
                 IOException.class,
-                () -> PendingWorldReplacementManager.validatePublishedWorldRuntime(
+                () -> PublishedWorldRuntimeState.validate(
                         runtimeState(
                                 WorldSlotKey.minecraft("the_nether"),
                                 918273645L,
@@ -109,7 +109,7 @@ public class PendingWorldReplacementThreadAffinityTest {
         );
         IllegalArgumentException irisEnvironmentFailure = assertThrows(
                 IllegalArgumentException.class,
-                () -> PendingWorldReplacementManager.validatePublishedWorldRuntime(
+                () -> PublishedWorldRuntimeState.validate(
                         runtimeState(
                                 WorldSlotKey.minecraft("the_nether"),
                                 918273645L,
@@ -128,13 +128,13 @@ public class PendingWorldReplacementThreadAffinityTest {
         assertTrue(irisEnvironmentFailure.getMessage().contains("requires a pack environment of NETHER"));
     }
 
-    private static PendingWorldReplacementManager.PublishedWorldRuntimeState runtimeState(
+    private static PublishedWorldRuntimeState runtimeState(
             WorldSlotKey worldKey,
             long seed,
             World.Environment bukkitEnvironment,
             IrisEnvironment irisEnvironment
     ) {
-        return new PendingWorldReplacementManager.PublishedWorldRuntimeState(
+        return new PublishedWorldRuntimeState(
                 worldKey,
                 true,
                 seed,

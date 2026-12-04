@@ -326,8 +326,8 @@ public class BukkitChunkGeneratorSpawnHydrologyTest {
 
     private static final class Fixture {
         private final BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
-        private final BukkitChunkGenerator.GenerationStageGate gate =
-                new BukkitChunkGenerator.GenerationStageGate(2, generator::isClosing);
+        private final GenerationStageGate gate =
+                new GenerationStageGate(2, generator::isClosing);
         private final IrisEngine engine = mock(IrisEngine.class);
         private final IrisComplex complex = mock(IrisComplex.class);
         private final HydrologyRuntime hydrology = enabledHydrology();

@@ -7,20 +7,23 @@ AvoidCatchingThrowable	art.arcane.iris.FailedEnableLock	FailedEnableLock#irisWor
 AvoidCatchingThrowable	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequence#armStartupFailure	1
 AvoidCatchingThrowable	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequence#bootstrap	1
 CyclomaticComplexity	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequence#requireUsableWorldStorage(BukkitStartupPaths)	17
+AvoidCatchingThrowable	art.arcane.iris.IrisConsole	IrisConsole#debug	1
+AvoidCatchingThrowable	art.arcane.iris.IrisConsole	IrisConsole#msg	2
+AvoidCatchingThrowable	art.arcane.iris.IrisErrorReports	IrisErrorReports#report	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#awaitServerShutdownBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#callEvent	1
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#debug	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#drainWorldGenerators	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#enable	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#finishTerminalCleanup	3
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#later	1
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#msg	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#onEnable	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#quiesceRuntimeForServerShutdown	2
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#reportError	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#teardownRuntime	4
-CyclomaticComplexity	art.arcane.iris.IrisRuntime	IrisRuntime#IrisRuntime	261
 NcssCount	art.arcane.iris.IrisRuntime	IrisRuntime#enable()	86
+CyclomaticComplexity	art.arcane.iris.client.IrisPregenHud	IrisPregenHud#render(ClientGraphics)	18
+CyclomaticComplexity	art.arcane.iris.client.IrisTileCodec	IrisTileCodec#decode(byte[])	15
+ExcessiveParameterList	art.arcane.iris.client.IrisVisionScreen	IrisVisionScreen#drawMarkers	1
+UnusedPrivateField	art.arcane.iris.client.IrisVisionScreen	IrisVisionScreen#GRID_COLOR	1
 ExcessiveParameterList	art.arcane.iris.command.CommandDatapack	CommandDatapack#export	1
 CyclomaticComplexity	art.arcane.iris.command.CommandFind	CommandFind#selectStructureLookupRoute(boolean, IrisNativeStructureDecision, boolean, boolean, boolean, boolean, boolean)	18
 CyclomaticComplexity	art.arcane.iris.command.CommandFind	CommandFind#structure(String)	16
@@ -363,6 +366,83 @@ ExcessiveParameterList	art.arcane.iris.generation.validation.GoldenHashScanner	G
 CyclomaticComplexity	art.arcane.iris.integration.ExternalDataSVC	ExternalDataSVC#parseState(Identifier)	17
 EmptyCatchBlock	art.arcane.iris.integration.MultiverseCoreLink	MultiverseCoreLink#describeFailure	1
 CyclomaticComplexity	art.arcane.iris.localization.IrisLanguageGuide	IrisLanguageGuide#replaceHeader(String, String, String)	19
+AvoidCatchingThrowable	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#bindEngine	1
+AvoidCatchingThrowable	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#repointAndBind	1
+AvoidCatchingThrowable	art.arcane.iris.modded.MainWorldService	MainWorldService#reconcileEarly	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedBlockBreakHandler	ModdedBlockBreakHandler#evaluateSafely	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionInjection	ModdedDimensionInjection#complete	2
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionInjection	ModdedDimensionInjection#finish	2
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionInjection	ModdedDimensionInjection.Async#begin	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionInjection	ModdedDimensionInjection.Async#complete	2
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#beginInjection	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#completeInjection	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#create	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#createLevel	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#publishLevel	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#remove	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#removePersistent	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#stagePersistentUpdate	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#levelUnloaded	1
+NcssCount	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind()	66
+ExcessiveParameterList	art.arcane.iris.modded.ModdedEntitySpawner	ModdedEntitySpawner#applyConfig	1
+ExcessiveParameterList	art.arcane.iris.modded.ModdedEntitySpawner	ModdedEntitySpawner#applyPassengers	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#regenerate	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#stagePack	2
+CyclomaticComplexity	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#installPack(PackStageContext, IDataFixer, KList<File>, Map<String, KSet<String>>, KList<String>, StagedTypes)	17
+CyclomaticComplexity	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#retainedPack(Path)	16
+ExcessiveParameterList	art.arcane.iris.modded.ModdedItemTranslator	ModdedItemTranslator#item	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#run	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#waitAndRun	1
+CyclomaticComplexity	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#diffDeep(int, int, ModdedBlockBuffer, int, int)	15
+CyclomaticComplexity	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#run(NativeModdedServer, String)	25
+NcssCount	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#run(NativeModdedServer, String)	97
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedPrimaryWorldRouter	ModdedPrimaryWorldRouter#routePlayer	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedReplacementReconciler	ModdedReplacementReconciler#reconcileEarly	1
+CyclomaticComplexity	art.arcane.iris.modded.ModdedReplacementReconciler	ModdedReplacementReconciler#reconcile(Request)	20
+NcssCount	art.arcane.iris.modded.ModdedReplacementReconciler	ModdedReplacementReconciler#reconcile(Request)	62
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedServiceManager	ModdedServiceManager#enableAll	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedServiceManager	ModdedServiceManager#register	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedServiceManager	ModdedServiceManager#tickService	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldCheck	ModdedWorldCheck#awaitStopAndExit	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldCheck	ModdedWorldCheck#runAndRequestStop	2
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldCheck	ModdedWorldCheck#waitAndRun	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldEngines	ModdedWorldEngines#applyWorldBoundary	1
+AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldEngines	ModdedWorldEngines#evict	1
+CyclomaticComplexity	art.arcane.iris.modded.ModdedWorldManager	ModdedWorldManager#spawnEntry(NativeWorld, IrisEntitySpawn, int, int, int, RNG, SpawnContext)	16
+ExcessiveParameterList	art.arcane.iris.modded.ModdedWorldManager	ModdedWorldManager#collectSpawns	1
+CyclomaticComplexity	art.arcane.iris.modded.WorldCheckStructureAudit	WorldCheckStructureAudit#checkNativeStructure(NativeWorld, IrisModdedChunkGenerator, NativeBlockPoint, StructureCheck)	23
+NcssCount	art.arcane.iris.modded.WorldCheckStructureAudit	WorldCheckStructureAudit#checkNativeStructure(NativeWorld, IrisModdedChunkGenerator, NativeBlockPoint, StructureCheck)	100
+AvoidCatchingThrowable	art.arcane.iris.modded.api.ModdedCustomContentRegistry	ModdedCustomContentRegistry#discover	1
+AvoidCatchingThrowable	art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs	ModdedWorldgenCatalogs#capture	1
+AvoidCatchingThrowable	art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs	ModdedWorldgenCatalogs#complete	1
+CyclomaticComplexity	art.arcane.iris.modded.command.IrisModdedCommands	IrisModdedCommands#parseDownloadRequest(String)	15
+CyclomaticComplexity	art.arcane.iris.modded.command.ModIngestArguments	ModIngestArguments#parse(String)	26
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedDatapackCommands	ModdedDatapackCommands#list(NativeCommandSource)	18
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedDatapackExportArguments	ModdedDatapackExportArguments#parse(String)	16
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedDustRevealer	ModdedDustRevealer#describe(NativeEditPlayer, NativeEditWorld, Engine, NativeBlockPoint)	20
+ExcessiveParameterList	art.arcane.iris.modded.command.ModdedLocateCommands	ModdedLocateCommands#completeLocate	1
+ExcessiveParameterList	art.arcane.iris.modded.command.ModdedLocateCommands	ModdedLocateCommands#teleportToLocateResult	1
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedObjectCommands	ModdedObjectCommands#autoSelect(NativeCommandSource, boolean)	18
+ExcessiveParameterList	art.arcane.iris.modded.command.ModdedObjectCommands	ModdedObjectCommands#capture	1
+AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedPregenJob	ModdedPregenJob#shutdownAndSave	1
+AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedPregenJob	ModdedPregenJob#start	1
+EmptyCatchBlock	art.arcane.iris.modded.command.ModdedPregenMethod	ModdedPregenMethod.PauseWhenEmptyGuard#disarmCrashRestore	1
+AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedRegen	ModdedRegen#regenerate	2
+AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedRegen	ModdedRegen#run	1
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedReplaceArguments	ModdedReplaceArguments#parse(String)	21
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedReplaceTarget	ModdedReplaceTarget#resolve(String, String)	20
+AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#closeTransition	1
+AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#executeStudioOpen	1
+AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#prepareStudioOpen	1
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#compilePackage(File, String)	32
+NcssCount	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#compilePackage(File, String)	111
+ExcessiveParameterList	art.arcane.iris.modded.service.ModdedChunkUpdateService	ModdedChunkUpdateService#update	1
+ExcessiveParameterList	art.arcane.iris.modded.service.ModdedLogFilterService	ModdedLogFilterService#filter	7
+AvoidCatchingThrowable	art.arcane.iris.modded.service.ModdedStudioHotloadService	ModdedStudioHotloadService#applyWorldBoundary	3
+CyclomaticComplexity	art.arcane.iris.modded.service.ModdedStudioHotloadService	ModdedStudioHotloadService#onServerTick(NativeModdedServer)	16
+CyclomaticComplexity	art.arcane.iris.modded.service.ModdedTreeFellerService	ModdedTreeFellerService#prepare(NativeWorld, NativeProtocolPlayer, NativeBlockPoint, NativeBlockState)	18
+CyclomaticComplexity	art.arcane.iris.modded.service.ModdedTreeFellerService	ModdedTreeFellerService#processMember(FellingRun, Position)	21
 CyclomaticComplexity	art.arcane.iris.pack.ContentKeyValidator	ContentKeyValidator#validateBlockStateProperties(PlatformRegistries, Collection<String>)	17
 CyclomaticComplexity	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#DefaultPackBootstrapProvisioner	209
 CyclomaticComplexity	art.arcane.iris.pack.DefaultPackBootstrapProvisioner	DefaultPackBootstrapProvisioner#acquireArchive(Path, Properties, PackSpec, Consumer<String>, ProvisionOptions)	26
@@ -486,26 +566,22 @@ AvoidCatchingThrowable	art.arcane.iris.platform.agent.AttachSignal	AttachSignal#
 CyclomaticComplexity	art.arcane.iris.platform.bootstrap.WebCache	WebCache#transfer(String, String, Path, long, Duration, TransferProgressListener)	23
 UnusedPrivateMethod	art.arcane.iris.platform.bootstrap.WebCache	WebCache#download(String, String, File, long)	1
 CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitBlockState	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
-CyclomaticComplexity	art.arcane.iris.platform.bukkit.nms.BukkitBiomePolicy	BukkitBiomePolicy#BukkitBiomePolicy	261
-CyclomaticComplexity	art.arcane.iris.platform.bukkit.nms.BukkitBiomePolicy	BukkitBiomePolicy#resolveBiomeResolution(int, int, int, State, boolean, DimensionStackLayout, ChunkResolution)	27
 AvoidCatchingThrowable	art.arcane.iris.platform.bukkit.nms.INMSBinding	INMSBinding#createWorldAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#closeAsync	1
-AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#completeExclusiveControlFuture	2
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#completeSpawnLocation	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoise	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoiseChunk	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#getEngine	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#initialize	1
-AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#loadActiveGenerationHistoryTarget	1
-AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#setupEngine	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#updateSpawnLocation	2
-AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#withExclusiveControl	1
-CyclomaticComplexity	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#BukkitChunkGenerator	309
-CyclomaticComplexity	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#startSpawnHydrology(Engine, HydrologyRuntime, Location)	16
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#caveDestination	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#runScheduledMaterializationPasses	1
 CyclomaticComplexity	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#populateInventory(Engine, Inventory, List<ItemStack>, RNG)	16
 ExcessiveParameterList	art.arcane.iris.platform.generation.EngineBukkitOps	EngineBukkitOps#addItems	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GenerationStageGate	GenerationStageGate#runExclusively	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GenerationStageGate	GenerationStageGate#runWhileExclusive	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GeneratorEngines	GeneratorEngines#attachHistory	1
+AvoidCatchingThrowable	art.arcane.iris.platform.generation.GeneratorTargets	GeneratorTargets#loadHistoryTarget	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.PlatformChunkGenerator	PlatformChunkGenerator#hotloadComplexAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.protocol.IrisCursorRequestService	IrisCursorRequestService#drainPending	1
 AvoidCatchingThrowable	art.arcane.iris.probe.CaveFluidProbe	CaveFluidProbe#main	1
@@ -514,10 +590,9 @@ ExcessiveParameterList	art.arcane.iris.probe.CaveFluidProbe	CaveFluidProbe#chunk
 AvoidCatchingThrowable	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#count(Survey, Area)	32
 NcssCount	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#count(Survey, Area)	105
+CyclomaticComplexity	art.arcane.iris.probe.CaveStiltBlocks	CaveStiltBlocks#classify(String)	17
+CyclomaticComplexity	art.arcane.iris.probe.CaveStiltBlocks	CaveStiltBlocks#color(String)	20
 AvoidCatchingThrowable	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#main	1
-CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#CaveStiltProbe	252
-CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#classify(String)	17
-CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#color(String)	20
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#noteLine(String[], String, int, int, int, Map<String, AtomicLong>, int)	28
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanChunk(Engine, GeneratedChunk, List<Run>, Map<Long, ColumnHash[]>, Map<String, Instance>, Map<String, AtomicLong>)	22
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanColumn(Engine, String[], String[], int, int, int, int, int, List<Run>, Map<String, AtomicLong>)	16
@@ -527,6 +602,11 @@ ExcessiveParameterList	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#biome
 ExcessiveParameterList	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#noteInstance	1
 ExcessiveParameterList	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanColumn	1
 AvoidCatchingThrowable	art.arcane.iris.probe.ClassloadProbe	ClassloadProbe#main	1
+AvoidCatchingThrowable	art.arcane.iris.probe.DatapackCostProbe	DatapackCostProbe#main	1
+AvoidCatchingThrowable	art.arcane.iris.probe.DatapackCostProbe	DatapackCostProbe#onLargeStack	1
+AvoidCatchingThrowable	art.arcane.iris.probe.DatapackFidelityProbe	DatapackFidelityProbe#main	1
+CyclomaticComplexity	art.arcane.iris.probe.DatapackFidelityProbe	DatapackFidelityProbe.Configuration#parse(String[])	16
+CyclomaticComplexity	art.arcane.iris.probe.DensityJsonBreakdown	DensityJsonBreakdown#baseCategory(String, String)	18
 AvoidCatchingThrowable	art.arcane.iris.probe.DeserializationProbe	DeserializationProbe#main	1
 AvoidCatchingThrowable	art.arcane.iris.probe.DeserializationProbe	DeserializationProbe#run	1
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationDiff	GenerationDiff#main	1
@@ -539,19 +619,21 @@ AvoidCatchingThrowable	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run
 CyclomaticComplexity	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	15
 NcssCount	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	75
 AvoidCatchingThrowable	art.arcane.iris.probe.GrottoProbe	GrottoProbe#main	1
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#GrottoProbe	277
 CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#blocks(Target, File, int, int, int, int)	20
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#code(NativeBlockState)	31
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#look(Grotto, Volume, int, boolean)	16
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#march(Volume, double, double, double, double, double, double, boolean)	23
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, Volume, int, Stats)	26
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, Volume, int)	34
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#topMap(Grotto, Volume, int, int[])	15
-ExcessiveParameterList	art.arcane.iris.probe.GrottoProbe	GrottoProbe#march	1
+CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, GrottoVolume, int, Stats)	26
+CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, GrottoVolume, int)	34
 NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#blocks(Target, File, int, int, int, int)	78
-NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, Volume, int, Stats)	82
-NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, Volume, int)	78
+NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, GrottoVolume, int, Stats)	82
+NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, GrottoVolume, int)	78
 UnusedPrivateField	art.arcane.iris.probe.GrottoProbe	GrottoProbe#SECTION_SCALE	1
+CyclomaticComplexity	art.arcane.iris.probe.GrottoRenders	GrottoRenders#look(Grotto, GrottoVolume, int, boolean)	16
+CyclomaticComplexity	art.arcane.iris.probe.GrottoRenders	GrottoRenders#march(GrottoVolume, double, double, double, double, double, double, boolean)	23
+CyclomaticComplexity	art.arcane.iris.probe.GrottoRenders	GrottoRenders#topMap(Grotto, GrottoVolume, int, int[])	15
+ExcessiveParameterList	art.arcane.iris.probe.GrottoRenders	GrottoRenders#march	1
+CyclomaticComplexity	art.arcane.iris.probe.GrottoVolume	GrottoVolume#code(NativeBlockState)	31
+CyclomaticComplexity	art.arcane.iris.probe.HeadlessRegionTerrain	HeadlessRegionTerrain.Session#generate(Request, Consumer<String>)	19
+CyclomaticComplexity	art.arcane.iris.probe.HeadlessStructurePlanner	HeadlessStructurePlanner#inject(NativeContext, Policies<P, O>, ProtoChunk)	16
+CyclomaticComplexity	art.arcane.iris.probe.HeadlessStructurePlanner	HeadlessStructurePlanner#references(Policies<P, O>, PlannedChunk<O>, Map<Long, PlannedChunk<O>>)	19
 AvoidCatchingThrowable	art.arcane.iris.probe.HydrologyBlockProbe	HydrologyBlockProbe#main	1
 AvoidCatchingThrowable	art.arcane.iris.probe.HydrologyProbe	HydrologyProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.HydrologyRasterMetrics	HydrologyRasterMetrics#rising(WindowKey, WindowPlan)	18
@@ -560,6 +642,8 @@ CyclomaticComplexity	art.arcane.iris.probe.HydrologyVoxels	HydrologyVoxels.Water
 AvoidCatchingThrowable	art.arcane.iris.probe.MouthProbe	MouthProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.MouthProbe	MouthProbe#dump(Target, File, int, int)	16
 NcssCount	art.arcane.iris.probe.MouthProbe	MouthProbe#dump(Target, File, int, int)	60
+CyclomaticComplexity	art.arcane.iris.probe.NativeRegionTerrainWriter	NativeRegionTerrainWriter#terrain(TerrainInput, LevelChunkSection[])	22
+AvoidCatchingThrowable	art.arcane.iris.probe.OfflineRegionGenerator	OfflineRegionGenerator#main	1
 AvoidCatchingThrowable	art.arcane.iris.probe.ProbeChunkGenerator	ProbeChunkGenerator#generate	2
 AvoidCatchingThrowable	art.arcane.iris.probe.RealPackProbeSupport	RealPackProbeSupport#closeResources	2
 AvoidCatchingThrowable	art.arcane.iris.probe.RealPackProbeSupport	RealPackProbeSupport#deleteWorkRoot	1
@@ -575,15 +659,14 @@ CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.Section
 CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.TerrainTopology#column(int, int, TopologyColumn)	15
 CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.TerrainTopology#inspect()	19
 ExcessiveParameterList	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.SectionRenderer#column	1
+CyclomaticComplexity	art.arcane.iris.probe.TidalArmMeasures	TidalArmMeasures#armStats(Reach, Columns, long[], long[])	36
+ExcessiveParameterList	art.arcane.iris.probe.TidalArmMeasures	TidalArmMeasures#edge	1
+NcssCount	art.arcane.iris.probe.TidalArmMeasures	TidalArmMeasures#armStats(Reach, Columns, long[], long[])	89
 AvoidCatchingThrowable	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#main	1
-CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#TidalReachProbe	233
-CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#armStats(Reach, Columns, long[], long[])	36
 CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#scan(Reach, RasterCache, Map<Long, Slab>, int, Plans)	19
 CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe.Slab#capture(Hunk<NativeBlockState>, int, int)	15
 CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe.Slab#color(NativeBlockState)	22
-ExcessiveParameterList	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#edge	1
 ExcessiveParameterList	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#slice	1
-NcssCount	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#armStats(Reach, Columns, long[], long[])	89
 NcssCount	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#blocks(Target, File, int)	60
 CyclomaticComplexity	art.arcane.iris.probe.TransitionProbe	TransitionProbe#generate(GenerationRequest, Evidence)	19
 CyclomaticComplexity	art.arcane.iris.probe.TransitionProbe	TransitionProbe.Configuration#parse(String[])	19
@@ -866,14 +949,13 @@ AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	Pend
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#scheduleCommittedCleanup	1
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#scheduleLoadedOverworldEntryPreparation	1
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#scheduleRuntimeCapture	1
-AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement	3
+AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement	1
 AvoidCatchingThrowable	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#verifyPublishedWorld	1
-CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#PendingWorldReplacementManager	269
-CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#inspectStartupTransaction(Transaction)	16
 CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#prepareReplacementEntry(UUID, Location, boolean)	15
-CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	25
-NcssCount	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	77
+CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	15
+NcssCount	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	60
 UnusedPrivateMethod	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#findTransaction(NamespacedKey)	1
+CyclomaticComplexity	art.arcane.iris.world.StartupReplacementRecovery	StartupReplacementRecovery#settle(Transaction, Target, Path)	16
 AvoidCatchingThrowable	art.arcane.iris.world.WorldRefusalReporter	WorldRefusalReporter#report	1
 CyclomaticComplexity	art.arcane.iris.world.entity.IrisEntity	IrisEntity#spawn(Engine, Location, RNG)	40
 NcssCount	art.arcane.iris.world.entity.IrisEntity	IrisEntity#spawn(Engine, Location, RNG)	91

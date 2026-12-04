@@ -2,6 +2,7 @@ package art.arcane.iris.platform.bukkit.nms;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.platform.biome.BiomeQueryRules;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.BeforeClass;
@@ -39,8 +40,8 @@ public class CustomBiomeSourceStructureContractTest {
     public void temporaryNaturalBiomeAnswersAreNotMemoized() {
         Engine temporary = engineAnsweringNaturalFallback(true, 12, -8);
         Engine stable = engineAnsweringNaturalFallback(false, 12, -8);
-        assertFalse(BukkitBiomePolicy.isBiomeCacheable(temporary, 12, -8));
-        assertTrue(BukkitBiomePolicy.isBiomeCacheable(stable, 12, -8));
+        assertFalse(BiomeQueryRules.isBiomeCacheable(temporary, 12, -8));
+        assertTrue(BiomeQueryRules.isBiomeCacheable(stable, 12, -8));
     }
 
     private static Engine engineAnsweringNaturalFallback(

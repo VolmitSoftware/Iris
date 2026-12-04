@@ -18,8 +18,6 @@
 
 package art.arcane.iris.platform.generation;
 
-import art.arcane.iris.platform.LiveEngineEnvironment;
-import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -27,8 +25,6 @@ import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.World;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Semaphore;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
@@ -37,29 +33,18 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.studio.object.ObjectStudioActivation;
 import art.arcane.iris.studio.object.ObjectStudioLayout;
-import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
-import art.arcane.iris.studio.jigsaw.JigsawStudioSession;
-import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
-import art.arcane.iris.generation.runtime.WrongEngineBroException;
-import art.arcane.iris.world.history.GenerationActivation;
-import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationAdmission;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
-import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
-import art.arcane.iris.generation.terrain.IrisDimensionContractException;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
 import art.arcane.iris.world.IrisWorld;
@@ -68,9 +53,7 @@ import art.arcane.iris.studio.generation.StudioGenerator;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
-import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.M;
@@ -79,7 +62,6 @@ import art.arcane.iris.generation.chunk.ColumnBiomeHunk;
 import art.arcane.iris.platform.bukkit.BukkitBiome;
 import art.arcane.iris.generation.chunk.ChunkDataOutput;
 import art.arcane.iris.generation.chunk.SectionBuffer;
-import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.io.ReactiveFolder;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
@@ -105,13 +87,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
@@ -119,12 +96,10 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.BooleanSupplier;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -132,8 +107,6 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     private static final int LOAD_LOCKS = Runtime.getRuntime().availableProcessors() * 4;
     private static final long HOTLOAD_LOOP_DELAY_MS = 250L;
     private static final long HOTLOAD_MAINTENANCE_DELAY_MS = 4000L;
-    private static final int PLAYER_ENTRY_MOVE_PADDING = 3;
-    private static final int SPAWN_HYDROLOGY_REACH = 256;
     private final GenerationStageGate loadLock;
     private final IrisWorld world;
     private final File dataLocation;
@@ -332,17 +305,12 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             initialSpawnReady.completeExceptionally(e);
             IrisLogging.reportError(e);
             IrisLogging.error("Failed to initialize Iris generator for " + world.getName());
-            if (e instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            if (e instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException("Failed to initialize Iris for world '" + world.getName() + "'", e);
+            throw GeneratorFailures.unchecked(e, checked ->
+                    new IllegalStateException("Failed to initialize Iris for world '" + world.getName() + "'", checked));
         }
         spawnChunks.complete(INMS.get().getSpawnChunkCount(world));
         BukkitPlatform.volmitPlugin().unregisterListener(this);
-        if (shouldPersistWorldRegistration(studio)) {
+        if (StudioGenerationRules.shouldPersistWorldRegistration(studio)) {
             IrisWorlds.get().put(WorldIdentity.serialize(world), dimensionKey);
         }
         return true;
@@ -366,9 +334,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         if (usesFlatStudioTerrain()) {
             return CompletableFuture.completedFuture(null);
         }
-        IrisComplex complex = engine.getComplex();
-        HydrologyRuntime hydrology = complex == null ? null : complex.getHydrologyRuntime();
-        if (hydrology == null || !hydrology.enabled()) {
+        HydrologyRuntime hydrology = SpawnHydrology.enabledRuntime(engine);
+        if (hydrology == null) {
             return CompletableFuture.completedFuture(null);
         }
         Location spawn = getInitialSpawnLocation(world);
@@ -405,27 +372,13 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             throw failure;
         }
         try (permit) {
-            if (engine != expectedEngine || expectedEngine.isClosing() || expectedEngine.isClosed() || usesFlatStudioTerrain()) {
+            if (engine != expectedEngine || expectedEngine.isClosing() || expectedEngine.isClosed() || usesFlatStudioTerrain()
+                    || !SpawnHydrology.isServedBy(expectedEngine, hydrology)) {
                 return;
             }
-            IrisComplex complex = expectedEngine.getComplex();
-            if (complex == null || complex.getHydrologyRuntime() != hydrology) {
-                return;
-            }
-            int spawnX = spawn.getBlockX();
-            int spawnZ = spawn.getBlockZ();
-            if ((initialEntryPending || studio && expectedEngine.getDimension().getStudioMode() == StudioMode.NORMAL)
-                    && expectedEngine instanceof IrisEngine irisEngine) {
-                irisEngine.startEntryHydrology(spawnX, spawnZ);
-                return;
-            }
-            hydrology.prepareWindowsAround(
-                    (spawnX - SPAWN_HYDROLOGY_REACH) >> 4,
-                    (spawnZ - SPAWN_HYDROLOGY_REACH) >> 4,
-                    (spawnX + SPAWN_HYDROLOGY_REACH - 1) >> 4,
-                    (spawnZ + SPAWN_HYDROLOGY_REACH - 1) >> 4,
-                    1
-            );
+            boolean entryHydrology = initialEntryPending
+                    || studio && expectedEngine.getDimension().getStudioMode() == StudioMode.NORMAL;
+            SpawnHydrology.prepareAround(expectedEngine, hydrology, spawn.getBlockX(), spawn.getBlockZ(), entryHydrology);
         }
     }
 
@@ -484,59 +437,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         if (canonical == null || !initialPlayerEntryPending) {
             return canonical;
         }
-        List<CompletableFuture<Chunk>> requests = new ArrayList<>(4);
-        requests.add(canonical);
-        int minimumX = (initialSpawn.getBlockX() - PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        int maximumX = (initialSpawn.getBlockX() + PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        int minimumZ = (initialSpawn.getBlockZ() - PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        int maximumZ = (initialSpawn.getBlockZ() + PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        for (int x = minimumX; x <= maximumX; x++) {
-            for (int z = minimumZ; z <= maximumZ; z++) {
-                if (x == chunkX && z == chunkZ) {
-                    continue;
-                }
-                try {
-                    CompletableFuture<Chunk> request = runtime.requestChunkAsync(world, x, z, true, true);
-                    if (request == null) {
-                        throw new IllegalStateException("Initial player entry chunk request returned no completion future for world \""
-                                + world.getName() + "\" at " + x + "," + z + ".");
-                    }
-                    requests.add(request.thenApply(chunk -> Objects.requireNonNull(chunk,
-                            "Initial player entry chunk request completed without a chunk.")));
-                } catch (RuntimeException | Error failure) {
-                    requests.add(CompletableFuture.failedFuture(failure));
-                }
-            }
-        }
-        CompletableFuture<Chunk> prepared = new CompletableFuture<>();
-        CompletableFuture.allOf(requests.toArray(CompletableFuture<?>[]::new)).whenComplete((ignored, failure) -> {
-            if (failure == null) {
-                prepared.complete(canonical.getNow(null));
-                return;
-            }
-            Throwable firstFailure = null;
-            IdentityHashMap<Throwable, Boolean> failures = new IdentityHashMap<>();
-            for (CompletableFuture<Chunk> request : requests) {
-                Throwable requestFailure = request.handle((chunk, cause) -> cause).getNow(null);
-                if (requestFailure == null) {
-                    continue;
-                }
-                Throwable distinctCause = requestFailure;
-                while (distinctCause instanceof CompletionException && distinctCause.getCause() != null) {
-                    distinctCause = distinctCause.getCause();
-                }
-                if (failures.put(distinctCause, Boolean.TRUE) != null) {
-                    continue;
-                }
-                if (firstFailure == null) {
-                    firstFailure = request == canonical ? requestFailure : distinctCause;
-                } else {
-                    firstFailure.addSuppressed(distinctCause);
-                }
-            }
-            prepared.completeExceptionally(firstFailure);
-        });
-        return prepared;
+        return EntryChunkRequests.withMoveReach(canonical, initialSpawn.getBlockX(), initialSpawn.getBlockZ(), world.getName(),
+                (x, z) -> runtime.requestChunkAsync(world, x, z, true, true));
     }
 
     private void completeSpawnLocation(World world, Location initialSpawn) {
@@ -602,27 +504,13 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             lastJigsawStudioRequestId = null;
             EngineTarget engineTarget = getTarget();
             String packKey = engineTarget.getDimension().getLoadKey();
-            JigsawStudioActivation.Request request = studio
-                    ? JigsawStudioActivation.getGeneratorRequest(packKey)
-                    : null;
-            JigsawStudioSession session = request == null
-                    ? null
-                    : JigsawStudioActivation.getGeneratorSession(packKey);
-            jigsawStudioActive = request != null
-                    && session != null
-                    && session.sessionId().equals(request.requestId());
+            jigsawStudioActive = studio && StudioGenerationRules.activeJigsawStudio(packKey) != null;
             objectStudioActive = studio && ObjectStudioActivation.isActive(packKey);
             IrisEngine createdEngine = createEngine(engineTarget);
             if (generationHistory != null) {
-                try {
-                    GenerationHistoryRuntimeRouter.attachPrepared(
-                            createdEngine, preparation, IrisBoundarySignatureSampler.INSTANCE);
-                } catch (Throwable failure) {
-                    CleanupFailures.run(failure, createdEngine::close);
-                    throw propagateEngineSetupFailure(failure);
-                }
+                GeneratorEngines.attachHistory(createdEngine, preparation);
             }
-            createdEngine.setNativeStructureVolumeQueriesEnabled(shouldGenerateNativeStructures(
+            createdEngine.setNativeStructureVolumeQueriesEnabled(StudioGenerationRules.shouldGenerateNativeStructures(
                     isAuthoringStudio(),
                     studioEntryBootstrapActive.get(),
                     initializationFailure != null));
@@ -647,18 +535,11 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             }
             Path activePackRoot = generationHistory.activePackRoot();
             IrisData cachedData = cachedTarget.getData();
-            if (!cachedData.isClosed() && cachedData.getDataFolder().toPath().equals(activePackRoot)) {
+            if (GeneratorTargets.servesPackRoot(cachedData, activePackRoot)) {
                 return preparation;
             }
             targetCache.reset();
-            EngineTarget pendingTarget = startupTarget;
-            Engine activeEngine = engine;
-            if (!cachedData.isClosed()
-                    && cachedData.getEngines().isEmpty()
-                    && (pendingTarget == null || pendingTarget.getData() != cachedData)
-                    && (activeEngine == null || activeEngine.getData() != cachedData)) {
-                cachedData.close();
-            }
+            GeneratorTargets.closeIfUnowned(cachedData, startupTarget, engine);
             return preparation;
         } catch (IOException | RuntimeException | Error failure) {
             preparation.close();
@@ -667,86 +548,13 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     }
 
     private EngineTarget loadActiveGenerationHistoryTarget() throws IOException {
-        Path packRoot = generationHistory.activePackRoot();
-        IrisData data = IrisData.openRuntime(packRoot.toFile());
-        try {
-            data.dump();
-            data.clearLists();
-            IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
-            if (dimension == null) {
-                throw new IOException("Active Iris generation pack does not contain dimension '"
-                        + dimensionKey + "': " + packRoot);
-            }
-            return new EngineTarget(world, dimension, data);
-        } catch (Throwable failure) {
-            if (!data.isClosed()) {
-                data.close();
-            }
-            if (failure instanceof IOException ioFailure) {
-                throw ioFailure;
-            }
-            if (failure instanceof RuntimeException runtimeFailure) {
-                throw runtimeFailure;
-            }
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            throw new IOException("Unable to load the active Iris generation pack.", failure);
-        }
+        return GeneratorTargets.loadHistoryTarget(world, generationHistory.activePackRoot(), dimensionKey);
     }
 
     private IrisEngine createEngine(EngineTarget engineTarget) {
-        IrisEngine.InitializationMode mode = selectInitializationMode(studio, jigsawStudioActive, objectStudioActive,
+        IrisEngine.InitializationMode mode = StudioGenerationRules.selectInitializationMode(studio, jigsawStudioActive, objectStudioActive,
                 initialEntryPending);
-        if (generationHistory == null) {
-            return new IrisEngine(engineTarget, LiveEngineEnvironment.create(), mode);
-        }
-        GenerationActivation active = generationHistory.activeActivation();
-        GenerationEpoch epoch = generationHistory.activeEpoch();
-        TransitionGenerationPlan plan;
-        try {
-            plan = active.isInitial() ? null : generationHistory.transitionPlan(active.activationId());
-        } catch (IOException failure) {
-            throw new IllegalStateException("Unable to load the active Iris generation transition.", failure);
-        }
-        engineTarget.getData().bindGenerationRegistryContract(epoch.registryContract());
-        IrisEngine createdEngine = new IrisEngine(
-                engineTarget,
-                LiveEngineEnvironment.create(),
-                mode,
-                generationHistory.paths().activationMantleRoot(active.activationId()),
-                epoch.kernelVersion(),
-                plan);
-        if (studio) {
-            createdEngine.configureStudioGenerationSource(dataLocation.toPath());
-        }
-        return createdEngine;
-    }
-
-    private static RuntimeException propagateEngineSetupFailure(Throwable failure) {
-        if (failure instanceof RuntimeException runtimeFailure) {
-            return runtimeFailure;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        return new IllegalStateException("Unable to attach Iris generation history.", failure);
-    }
-
-    static IrisEngine.InitializationMode selectInitializationMode(boolean studio, boolean jigsawStudioActive,
-                                                                 boolean objectStudioActive, boolean initialEntry) {
-        if (!studio) {
-            return initialEntry ? IrisEngine.InitializationMode.WORLD_CREATION : IrisEngine.InitializationMode.RUNTIME;
-        }
-        return jigsawStudioActive
-                ? IrisEngine.InitializationMode.JIGSAW_STUDIO
-                : objectStudioActive
-                ? IrisEngine.InitializationMode.OBJECT_STUDIO
-                : IrisEngine.InitializationMode.STUDIO;
-    }
-
-    static boolean shouldPersistWorldRegistration(boolean studio) {
-        return !studio;
+        return GeneratorEngines.create(engineTarget, mode, generationHistory, studio ? dataLocation : null);
     }
 
     @NotNull
@@ -766,34 +574,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                     throw new IllegalStateException("Unable to load the active Iris generation pack.", failure);
                 }
             }
-            IrisData data = IrisData.openRuntime(dataLocation);
-            data.dump();
-            data.clearLists();
-            IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
-
-            if (dimension == null) {
-                IrisLogging.error("Oh No! There's no pack in " + data.getDataFolder().getPath() + " or... there's no dimension for the key " + dimensionKey);
-                IrisDimension test = IrisData.loadAnyDimension(dimensionKey, null);
-
-                if (test != null) {
-                    IrisLogging.warn("Looks like " + dimensionKey + " exists in " + test.getLoadFile().getPath() + " ");
-                    test = IrisServices.get(StudioSVC.class).installInto(BukkitPlatform.console(), dimensionKey, dataLocation);
-                    IrisLogging.warn("Attempted to install into " + data.getDataFolder().getPath());
-
-                    if (test != null) {
-                        IrisLogging.msg(LegacyChatColor.IRIS + "Woo! Patched the Engine!");
-                        dimension = test;
-                    } else {
-                        IrisLogging.error("Failed to patch dimension!");
-                        throw new RuntimeException("Missing Dimension: " + dimensionKey);
-                    }
-                } else {
-                    IrisLogging.error("Nope, you don't have an installation containing " + dimensionKey + " try downloading it?");
-                    throw new RuntimeException("Missing Dimension: " + dimensionKey);
-                }
-            }
-
-            return new EngineTarget(world, dimension, data);
+            return GeneratorTargets.loadInstalledTarget(world, dataLocation, dimensionKey);
         });
     }
 
@@ -821,10 +602,10 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             } catch (Throwable failure) {
                 initializationFailure = failure;
                 CleanupFailures.run(failure, engine::close);
-                throw propagateEngineSetupFailure(failure);
+                throw GeneratorFailures.engineSetupFailure(failure);
             }
             setup.set(true);
-            this.hotloader = shouldRunStudioHotload(studio, closing, jigsawStudioActive) ? new Looper() {
+            this.hotloader = StudioGenerationRules.shouldRunStudioHotload(studio, closing, jigsawStudioActive) ? new Looper() {
                 @Override
                 protected long loop() {
                     Engine activeEngine = engine;
@@ -869,13 +650,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         if (failure == null) {
             return;
         }
-        if (failure instanceof RuntimeException runtimeException) {
-            throw runtimeException;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        throw new IllegalStateException("Iris initialization previously failed for world '" + world.name() + "'", failure);
+        throw GeneratorFailures.unchecked(failure, checked ->
+                new IllegalStateException("Iris initialization previously failed for world '" + world.name() + "'", checked));
     }
 
     private void validateAndBindWorld(WorldInfo worldInfo) {
@@ -927,8 +703,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         AtomicBoolean dispatchAccepted = new AtomicBoolean();
         CompletableFuture<Void> operation;
         try {
-            CompletableFuture<Void> preservedDrops = engine != null && engine.getWorldManager() instanceof IrisWorldManager manager
-                    ? manager.flushPendingBlockDropsAsync() : CompletableFuture.completedFuture(null);
+            CompletableFuture<Void> preservedDrops = GeneratorEngines.flushPendingBlockDropsAsync(engine);
             operation = preservedDrops.thenCompose(ignored -> {
                 CompletableFuture<Void> dispatched = withExclusiveControlFuture(() -> {
                     Looper activeHotloader = hotloader;
@@ -1034,7 +809,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     public void endStudioEntryBootstrap() {
         Engine activeEngine = engine;
         if (activeEngine instanceof IrisEngine irisEngine) {
-            irisEngine.setNativeStructureVolumeQueriesEnabled(shouldGenerateNativeStructures(
+            irisEngine.setNativeStructureVolumeQueriesEnabled(StudioGenerationRules.shouldGenerateNativeStructures(
                     isAuthoringStudio(),
                     false,
                     initializationFailure != null));
@@ -1056,12 +831,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
 
     public boolean usesFlatStudioTerrain() {
         Engine activeEngine = engine;
-        return usesFlatStudioTerrain(studio, isAuthoringStudio(),
+        return StudioGenerationRules.usesFlatStudioTerrain(studio, isAuthoringStudio(),
                 activeEngine == null ? null : activeEngine.getDimension().getStudioMode());
-    }
-
-    static boolean usesFlatStudioTerrain(boolean studio, boolean authoringStudio, StudioMode mode) {
-        return studio && (authoringStudio || mode == StudioMode.OBJECT_BUFFET);
     }
 
     public int getAuthoringFloorY() {
@@ -1069,17 +840,12 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     }
 
     public int getAuthoringBaseHeight() {
-        return authoringBaseHeight(engine.getMinHeight(), engine.getMaxHeight());
-    }
-
-    static int authoringBaseHeight(int minimumY, int maximumY) {
-        int floorY = Math.max(minimumY, ObjectStudioLayout.FLOOR_Y);
-        return floorY < maximumY ? floorY + 1 : minimumY;
+        return StudioGenerationRules.authoringBaseHeight(engine.getMinHeight(), engine.getMaxHeight());
     }
 
     @Override
     public void hotload() {
-        if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)) {
+        if (studioUpdatesBlocked()) {
             return;
         }
 
@@ -1116,24 +882,27 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     }
 
     private boolean canHotloadStudio() {
-        return !initialEntryPending && !studioUpdatesPaused
-                && shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive) && getEngine() != null;
+        return !studioUpdatesBlocked() && getEngine() != null;
+    }
+
+    private boolean studioUpdatesBlocked() {
+        return initialEntryPending || studioUpdatesPaused
+                || !StudioGenerationRules.shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive);
     }
 
     private void hotloadFromWatcher() {
-        if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)) {
+        if (studioUpdatesBlocked()) {
             return;
         }
         CompletableFuture<Void> pending = new CompletableFuture<>();
         long queuedAt = System.nanoTime();
         watcherHotload.set(pending);
         try {
-            if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)
-                    || Thread.currentThread().isInterrupted()) {
+            if (studioUpdatesBlocked() || Thread.currentThread().isInterrupted()) {
                 pending.cancel(true);
             } else {
-                Scheduler.a(() -> completeExclusiveControlFuture(loadLock, () -> {
-                    if (!initialEntryPending && !studioUpdatesPaused && shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)) {
+                Scheduler.a(() -> loadLock.completeExclusively(() -> {
+                    if (!studioUpdatesBlocked()) {
                         IrisLogging.debug("Studio update admission: world=%s wait=%dms",
                                 getTarget().getWorld().name(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - queuedAt));
                         hotloadEngine();
@@ -1168,37 +937,17 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         return withExclusiveControlFuture(activeEngine::hotloadComplex, acquisitionTimeout, unit);
     }
 
-    static boolean shouldRunStudioHotload(boolean studio, boolean closing, boolean jigsawStudioActive) {
-        return studio && !closing && !jigsawStudioActive;
-    }
-
     public GenerationStagePermit acquireGenerationStage(String operation) {
         return loadLock.acquireStage(operation);
     }
 
     public void withExclusiveControl(Runnable r) {
-        Scheduler.a(() -> {
-            boolean acquired = false;
-            try {
-                loadLock.acquireExclusive();
-                acquired = true;
-                r.run();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                IrisLogging.reportError(e);
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
-            } finally {
-                if (acquired) {
-                    loadLock.releaseExclusive();
-                }
-            }
-        });
+        Scheduler.a(() -> loadLock.runExclusively(r));
     }
 
     public CompletableFuture<Void> withExclusiveControlFuture(Runnable r) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        Scheduler.a(() -> completeExclusiveControlFuture(loadLock, r, future));
+        Scheduler.a(() -> loadLock.completeExclusively(r, future));
         return future;
     }
 
@@ -1208,125 +957,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             TimeUnit unit
     ) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        Scheduler.a(() -> completeExclusiveControlFuture(
-                loadLock,
-                operation,
-                future,
-                acquisitionTimeout,
-                unit));
+        Scheduler.a(() -> loadLock.completeExclusively(operation, future, acquisitionTimeout, unit));
         return future;
-    }
-
-    static void completeExclusiveControlFuture(
-            GenerationStageGate gate,
-            Runnable operation,
-            CompletableFuture<Void> future
-    ) {
-        GenerationStageGate activeGate = Objects.requireNonNull(gate, "Exclusive control gate");
-        Runnable activeOperation = Objects.requireNonNull(operation, "Exclusive control operation");
-        CompletableFuture<Void> outward = Objects.requireNonNull(future, "Exclusive control future");
-        if (outward.isCancelled()) {
-            return;
-        }
-        ExclusiveControlAcquisition acquisition = new ExclusiveControlAcquisition(Thread.currentThread());
-        outward.whenComplete((ignored, completionFailure) -> {
-            if (outward.isCancelled()) {
-                acquisition.cancel();
-            }
-        });
-        boolean acquired = false;
-        Throwable failure = null;
-        try {
-            try {
-                activeGate.acquireExclusive();
-                acquired = true;
-            } finally {
-                acquisition.stopWaiting();
-            }
-            if (!outward.isCancelled()) {
-                activeOperation.run();
-            }
-        } catch (InterruptedException e) {
-            if (!acquisition.interruptedByCancellation()) {
-                Thread.currentThread().interrupt();
-            }
-            if (!outward.isCancelled()) {
-                failure = e;
-            }
-        } catch (Throwable e) {
-            failure = e;
-        } finally {
-            if (acquired) {
-                activeGate.releaseExclusive();
-            }
-        }
-
-        if (failure == null) {
-            outward.complete(null);
-        } else if (!outward.completeExceptionally(failure)) {
-            IrisLogging.reportError(failure);
-        }
-    }
-
-    static void completeExclusiveControlFuture(
-            GenerationStageGate gate,
-            Runnable operation,
-            CompletableFuture<Void> future,
-            long acquisitionTimeout,
-            TimeUnit unit
-    ) {
-        GenerationStageGate activeGate = Objects.requireNonNull(gate, "Exclusive control gate");
-        Runnable activeOperation = Objects.requireNonNull(operation, "Exclusive control operation");
-        CompletableFuture<Void> outward = Objects.requireNonNull(future, "Exclusive control future");
-        TimeUnit activeUnit = Objects.requireNonNull(unit, "Exclusive control timeout unit");
-        if (outward.isCancelled()) {
-            return;
-        }
-        ExclusiveControlAcquisition acquisition = new ExclusiveControlAcquisition(Thread.currentThread());
-        outward.whenComplete((ignored, completionFailure) -> {
-            if (outward.isCancelled()) {
-                acquisition.cancel();
-            }
-        });
-        boolean acquired = false;
-        Throwable failure = null;
-        try {
-            try {
-                acquired = activeGate.tryAcquireExclusive(acquisitionTimeout, activeUnit);
-            } finally {
-                acquisition.stopWaiting();
-            }
-            if (!acquired) {
-                if (!outward.isCancelled()) {
-                    failure = new TimeoutException("Timed out waiting for exclusive Iris generation control after "
-                            + acquisitionTimeout + " " + activeUnit.name().toLowerCase(Locale.ROOT) + ".");
-                }
-            } else if (!outward.isCancelled()) {
-                activeOperation.run();
-            }
-        } catch (InterruptedException e) {
-            if (!acquisition.interruptedByCancellation()) {
-                Thread.currentThread().interrupt();
-            }
-            if (!outward.isCancelled()) {
-                failure = e;
-            }
-        } catch (Throwable e) {
-            failure = e;
-        } finally {
-            if (acquired) {
-                activeGate.releaseExclusive();
-            }
-        }
-
-        if (outward.isCancelled()) {
-            return;
-        }
-        if (failure == null) {
-            outward.complete(null);
-        } else {
-            outward.completeExceptionally(failure);
-        }
     }
 
     public void touch(World world) {
@@ -1374,22 +1006,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             }
 
             IrisLogging.debug("Generated " + x + " " + z);
-        } catch (IrisDimensionContractException e) {
-            throw e;
-        } catch (GenerationSessionException e) {
-            if (closing || isExpectedTeardown(engine, e)) {
-                throw new IllegalStateException("Iris chunk generation was rejected during an engine transition.", e);
-            }
-
-            IrisLogging.reportError("Iris chunk generation could not acquire its engine runtime at " + x + "," + z + ".", e);
-            reportErrorChunk(x, z, e);
-
-            throw new IllegalStateException("Iris chunk generation could not acquire its engine runtime.", e);
         } catch (Throwable e) {
-            IrisLogging.reportError("Iris failed to generate chunk " + x + "," + z + ".", e);
-            reportErrorChunk(x, z, e);
-
-            throw new IllegalStateException("Iris failed to generate chunk " + x + "," + z + ".", e);
+            throw GeneratorFailures.chunkGenerationFailure(e, x, z, () -> closing || isExpectedTeardown(engine, e));
         }
     }
 
@@ -1411,38 +1029,12 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     }
 
     private boolean isExpectedTeardown(Engine currentEngine, Throwable throwable) {
-        if (throwable instanceof GenerationSessionException generationSessionException && generationSessionException.isExpectedTeardown()) {
-            return true;
-        }
-
-        if (currentEngine != null && currentEngine.isClosing()) {
-            return true;
-        }
-
-        return isMaintenanceActive();
+        return GeneratorFailures.isEngineTeardown(currentEngine, throwable) || isMaintenanceActive();
     }
 
     private boolean isMaintenanceActive() {
         World realWorld = BukkitWorldBinding.world(this.world);
         return realWorld != null && IrisToolbelt.isWorldMaintenanceActive(realWorld);
-    }
-
-    private static void reportErrorChunk(int x, int z, Throwable e) {
-        if (IrisSettings.get().getGeneral().isDebug()) {
-            File f = IrisPlatforms.get().dataFile("debug", "chunk-errors", "chunk." + x + "." + z + ".txt");
-
-            if (!f.exists()) {
-                Scheduler.attempt(() -> {
-                    PrintWriter pw = new PrintWriter(f);
-                    pw.println("Thread: " + Thread.currentThread().getName());
-                    pw.println("First: " + new Date(M.ms()));
-                    e.printStackTrace(pw);
-                    pw.close();
-                });
-            }
-
-            IrisLogging.debug("Chunk " + x + "," + z + " Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
-        }
     }
 
     @Override
@@ -1477,31 +1069,21 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
 
     private synchronized StudioGenerator computeStudioGeneratorForStudio() {
         String packKey = getEngine().getDimension().getLoadKey();
-        JigsawStudioActivation.Request jigsawRequest = studio
-                ? JigsawStudioActivation.getGeneratorRequest(packKey)
-                : null;
-        if (jigsawRequest != null) {
-            JigsawStudioSession session = JigsawStudioActivation.getGeneratorSession(packKey);
-            if (session != null && session.sessionId().equals(jigsawRequest.requestId())) {
-                if (!jigsawRequest.requestId().equals(lastJigsawStudioRequestId)) {
-                    setStudioGenerator(new JigsawStudioGenerator(getEngine(), jigsawRequest, session));
-                    lastJigsawStudioRequestId = jigsawRequest.requestId();
-                    lastMode = null;
-                }
-                return studioGenerator;
+        StudioGenerationRules.ActiveJigsawStudio jigsawStudio = StudioGenerationRules.activeJigsawStudio(packKey);
+        if (jigsawStudio != null) {
+            if (!jigsawStudio.request().requestId().equals(lastJigsawStudioRequestId)) {
+                setStudioGenerator(new JigsawStudioGenerator(getEngine(), jigsawStudio.request(), jigsawStudio.session()));
+                lastJigsawStudioRequestId = jigsawStudio.request().requestId();
+                lastMode = null;
             }
+            return studioGenerator;
         }
         if (lastJigsawStudioRequestId != null) {
             lastJigsawStudioRequestId = null;
             lastMode = null;
         }
-        // Gson nulls unknown enum names, so a pack carrying a removed or typo'd studioMode must not NPE the generator.
-        // Pack-declared studio modes are studio-only: a shipped pack that forgot to reset
-        // studioMode must never replace production terrain with a debug generator.
-        StudioMode desired = studio
-                ? java.util.Optional.ofNullable(getEngine().getDimension().getStudioMode()).orElse(StudioMode.NORMAL)
-                : StudioMode.NORMAL;
-        if (studio && ObjectStudioActivation.isActive(getEngine().getDimension().getLoadKey())) {
+        StudioMode desired = StudioGenerationRules.declaredStudioMode(getEngine().getDimension());
+        if (ObjectStudioActivation.isActive(getEngine().getDimension().getLoadKey())) {
             desired = StudioMode.OBJECT_BUFFET;
         }
         if (!desired.equals(lastMode)) {
@@ -1534,18 +1116,10 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
 
     @Override
     public boolean shouldGenerateStructures() {
-        return shouldGenerateNativeStructures(
+        return StudioGenerationRules.shouldGenerateNativeStructures(
                 isAuthoringStudio(),
                 studioEntryBootstrapActive.get(),
                 initializationFailure != null || startupTarget != null);
-    }
-
-    static boolean shouldGenerateNativeStructures(
-            boolean authoringStudio,
-            boolean studioEntryBootstrapActive,
-            boolean initializationFailed
-    ) {
-        return !authoringStudio && !studioEntryBootstrapActive && !initializationFailed;
     }
 
     @Override
@@ -1567,119 +1141,5 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     @Override
     public BiomeProvider getDefaultBiomeProvider(@NotNull WorldInfo worldInfo) {
         return dummyBiomeProvider;
-    }
-
-    static final class GenerationStageGate {
-        private final int permitCount;
-        private final @Nullable Semaphore permits;
-        private final BooleanSupplier closing;
-
-        GenerationStageGate(int permitCount, BooleanSupplier closing) {
-            if (permitCount <= 0) {
-                throw new IllegalArgumentException("Generation stage permit count must be positive.");
-            }
-            this.permitCount = permitCount;
-            this.permits = new Semaphore(permitCount, true);
-            this.closing = Objects.requireNonNull(closing, "Generation stage close state");
-        }
-
-        GenerationStagePermit acquireStage(String operation) {
-            String activeOperation = Objects.requireNonNull(operation, "Generation stage operation");
-            if (closing.getAsBoolean()) {
-                throw rejected(activeOperation);
-            }
-            try {
-                permits.acquire();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Iris generation stage " + activeOperation
-                        + " was interrupted while waiting for engine access.", e);
-            }
-            if (closing.getAsBoolean()) {
-                permits.release();
-                throw rejected(activeOperation);
-            }
-            return new GenerationStagePermit(permits);
-        }
-
-        void acquireExclusive() throws InterruptedException {
-            permits.acquire(permitCount);
-        }
-
-        boolean tryAcquireExclusive(long timeout, TimeUnit unit) throws InterruptedException {
-            if (timeout <= 0L) {
-                throw new IllegalArgumentException("Exclusive generation control timeout must be positive.");
-            }
-            TimeUnit activeUnit = Objects.requireNonNull(unit, "Exclusive generation control timeout unit");
-            return permits.tryAcquire(permitCount, timeout, activeUnit);
-        }
-
-        void releaseExclusive() {
-            permits.release(permitCount);
-        }
-
-        int queueLength() {
-            return permits.getQueueLength();
-        }
-
-        int availablePermits() {
-            return permits.availablePermits();
-        }
-
-        private IllegalStateException rejected(String operation) {
-            return new IllegalStateException("Iris generation stage " + operation
-                    + " was rejected while the generator is closing.");
-        }
-    }
-
-    private static final class ExclusiveControlAcquisition {
-        private final Thread waiter;
-        private boolean waiting = true;
-        private boolean cancellationInterrupt;
-
-        private ExclusiveControlAcquisition(Thread waiter) {
-            this.waiter = waiter;
-        }
-
-        private synchronized void cancel() {
-            if (waiting && !waiter.isInterrupted()) {
-                cancellationInterrupt = true;
-                waiter.interrupt();
-            }
-        }
-
-        private synchronized void stopWaiting() {
-            waiting = false;
-            if (cancellationInterrupt) {
-                Thread.interrupted();
-            }
-        }
-
-        private synchronized boolean interruptedByCancellation() {
-            return cancellationInterrupt;
-        }
-    }
-
-    public static final class GenerationStagePermit implements NativeGenerationScope {
-        private static final GenerationStagePermit NOOP = new GenerationStagePermit(null);
-
-        private final Semaphore permits;
-        private final AtomicBoolean released;
-
-        private GenerationStagePermit(@Nullable Semaphore permits) {
-            this.permits = permits;
-            this.released = new AtomicBoolean(permits == null);
-        }
-
-        public static GenerationStagePermit noop() {
-            return NOOP;
-        }
-
-        @Override
-        public void close() {
-            if (permits != null && released.compareAndSet(false, true)) {
-                permits.release();
-            }
-        }
     }
 }

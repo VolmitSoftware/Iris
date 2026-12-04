@@ -1,7 +1,6 @@
 package art.arcane.iris.platform.generation;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator.GenerationStageGate;
 import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;

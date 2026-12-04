@@ -52,8 +52,6 @@ import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.integration.MultiverseSVC;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
-import art.arcane.iris.localization.ConsoleGlyphs;
-import art.arcane.iris.localization.ConsoleLayout;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.pack.datapack.DatapackIngestService.StartupValidationOutcome;
@@ -80,7 +78,6 @@ import art.arcane.iris.platform.protocol.IrisProtocolService;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.edit.EditSVC;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
@@ -128,7 +125,6 @@ import art.arcane.volmlib.util.localization.BukkitLanguageSwitcher;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.plugin.ComponentLog;
-import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -157,7 +153,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -167,24 +162,18 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class IrisRuntime implements IrisPluginRuntime {
     private static final long SERVER_SHUTDOWN_BOUNDARY_TIMEOUT_SECONDS = 300L;
-    private static final PrintStream SHUTDOWN_ERRORS = new PrintStream(new FileOutputStream(FileDescriptor.err), true);
+    static final PrintStream SHUTDOWN_ERRORS = new PrintStream(new FileOutputStream(FileDescriptor.err), true);
     private static final long SERVER_STOP_PREGEN_TIMEOUT_MILLIS = 30000L;
 
     static {
         System.setProperty("iris.cache.fast", "true");
     }
 
-    private static VolmitSender sender;
     private static Thread shutdownHook;
-    private static final StackWalker DEBUG_STACK_WALKER = StackWalker.getInstance();
-    private static final Set<String> DEBUG_FORWARDERS = Set.of(
-            Iris.class.getName(), IrisPluginRuntime.class.getName(), IrisRuntime.class.getName());
     static {
         try {
             InstanceState.updateInstanceId();
@@ -242,6 +231,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
         return runtime;
     }
 
+    static boolean isServerStopTeardownDeferred() {
+        IrisRuntime runtime = current();
+        return runtime != null && runtime.serverStopTeardownDeferred.get();
+    }
+
     private static IrisRuntime current() {
         Iris plugin = Iris.instance;
         return plugin == null ? null : (IrisRuntime) plugin.runtime();
@@ -251,30 +245,19 @@ public final class IrisRuntime implements IrisPluginRuntime {
     public void initialize() {
         Iris.instance = plugin;
         BukkitPlatform.hostPlugin(plugin);
-        BukkitPlatform.hostConsoleSender(IrisRuntime::getSender);
+        BukkitPlatform.hostConsoleSender(IrisConsole::getSender);
         BukkitPlatform.hostBridge(new BukkitPlatform.HostBridge(
-                IrisRuntime::bridgeLog,
-                IrisRuntime::msg,
-                IrisRuntime::reportError,
+                IrisConsole::bridgeLog,
+                IrisConsole::msg,
+                IrisErrorReports::report,
                 (event) -> callEvent((Event) event),
                 plugin::getDataFolder,
                 plugin::getDataFile,
                 plugin::getJarFile,
-                () -> irisVersion(VolmitPlugin.versionOf(plugin)),
-                IrisRuntime::minecraftVersion));
+                () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
+                IrisVersions::minecraftVersion));
         SlimJar.load();
         restoreAttachSignal();
-    }
-
-    static VolmitSender getSender() {
-        VolmitSender current = sender;
-        if (current == null) {
-            Iris plugin = Iris.instance;
-            current = new VolmitSender(Bukkit.getConsoleSender());
-            current.setTag(logPrefix());
-            sender = current;
-        }
-        return current;
     }
 
     @SuppressWarnings("unchecked")
@@ -315,118 +298,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 && !Modifier.isAbstract(modifiers);
     }
 
-    static void msg(String string) {
-        try {
-            Iris plugin = Iris.instance;
-            String markup = ConsoleGlyphs.console().fit(ConsoleLayout.onGutter(ChatReport.Tone.INFO, string));
-            if (shadesConsole()) {
-                logShaded(Level.INFO, logPrefix() + markup);
-                return;
-            }
-            ComponentLog.logMarkup(
-                    plugin,
-                    Logger.getLogger("Iris"),
-                    logPrefix(),
-                    Level.INFO,
-                    markup,
-                    null);
-        } catch (Throwable e) {
-            try {
-                Iris plugin = Iris.instance;
-                String plainPrefix = ComponentText.legacy(logPrefix()).plain();
-                Logger.getLogger("Iris").log(Level.INFO, plainPrefix + IrisLogging.clean(string));
-            } catch (Throwable inner) {
-                System.err.println("[Iris] Failed to emit log message: " + inner.getMessage());
-                inner.printStackTrace(System.err);
-            }
-        }
-    }
-
-    /**
-     * A warning raised here is the same kind of thing as one raised in core, so it takes the same route: the
-     * plugin logger at WARNING, where a log scan of logs/latest.log finds it.
-     */
-    static void warn(String format, Object... objs) {
-        diagnostic(Level.WARNING, safeFormat(format, objs));
-    }
-
-    static void error(String format, Object... objs) {
-        diagnostic(Level.SEVERE, safeFormat(format, objs));
-    }
-
-    static void debug(String string) {
-        if (!IrisSettings.get().getGeneral().isDebug()) {
-            return;
-        }
-
-        StackWalker.StackFrame frame;
-        try {
-            frame = DEBUG_STACK_WALKER.walk(stream -> stream.dropWhile(IrisRuntime::isDebugForwarder)
-                    .findFirst().orElse(null));
-        } catch (Throwable unavailable) {
-            frame = null;
-        }
-
-        if (frame == null) {
-            Iris.debug("Origin", -1, string);
-            return;
-        }
-
-        String className = frame.getClassName();
-        String[] cc = className == null ? new String[0] : className.split("\\Q.\\E");
-        int line = frame.getLineNumber();
-
-        if (cc.length > 5) {
-            Iris.debug(cc[3] + "/" + cc[4] + "/" + cc[cc.length - 1], line, string);
-            return;
-        }
-
-        if (cc.length > 4) {
-            Iris.debug(cc[3] + "/" + cc[4], line, string);
-            return;
-        }
-
-        if (cc.length > 0) {
-            Iris.debug(cc[cc.length - 1], line, string);
-            return;
-        }
-
-        Iris.debug("Origin", line, string);
-    }
-
-    private static boolean isDebugForwarder(StackWalker.StackFrame frame) {
-        String method = frame.getMethodName();
-        return DEBUG_FORWARDERS.contains(frame.getClassName()) && (method.equals("debug") || method.equals("verbose"));
-    }
-
-    static void debug(String category, int line, String string) {
-        if (!IrisSettings.get().getGeneral().isDebug()) {
-            return;
-        }
-        if (IrisSettings.get().getGeneral().isUseConsoleCustomColors()) {
-            Iris.msg("<gradient:#095fe0:#a848db>" + category + " <#bf3b76>" + line + "<reset> " + LegacyChatColor.LIGHT_PURPLE + string.replaceAll("\\Q<\\E", "[").replaceAll("\\Q>\\E", "]"));
-        } else {
-            Iris.msg(LegacyChatColor.BLUE + category + ":" + LegacyChatColor.AQUA + line + LegacyChatColor.RESET + LegacyChatColor.LIGHT_PURPLE + " " + string.replaceAll("\\Q<\\E", "[").replaceAll("\\Q>\\E", "]"));
-
-        }
-    }
-
-    static void verbose(String string) {
-        Iris.debug(string);
-    }
-
-    static void success(String string) {
-        Iris.msg(ChatReport.Tone.SUCCESS.marked(ChatReport.Tone.SUCCESS.consolePaint(string)));
-    }
-
-    static void info(String format, Object... args) {
-        Iris.msg(safeFormat(format, args));
-    }
-
-    private static String safeFormat(String format, Object... args) {
-        return IrisLogging.format(format, args);
-    }
-
     static void later(NastyRunnable object) {
         try {
             Scheduler.a(() -> {
@@ -441,100 +312,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
                     + ex.getClass().getSimpleName()
                     + (ex.getMessage() == null ? "" : " - " + ex.getMessage()));
         }
-    }
-
-    static void reportErrorChunk(int x, int z, Throwable e, String extra) {
-        if (IrisSettings.get().getGeneral().isDebug()) {
-            File f = Iris.instance.getDataFile("debug", "chunk-errors", "chunk." + x + "." + z + ".txt");
-
-            if (!f.exists()) {
-                Scheduler.attempt(() -> {
-                    PrintWriter pw = new PrintWriter(f);
-                    pw.println("Thread: " + Thread.currentThread().getName());
-                    pw.println("First: " + new Date(M.ms()));
-                    e.printStackTrace(pw);
-                    pw.close();
-                });
-            }
-
-            Iris.debug("Chunk " + x + "," + z + " Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
-        }
-    }
-
-    static void reportError(Throwable e) {
-        if (e == null) {
-            return;
-        }
-        IrisRuntime runtime = current();
-        if (runtime != null && runtime.serverStopTeardownDeferred.get()) {
-            e.printStackTrace(SHUTDOWN_ERRORS);
-            return;
-        }
-
-        Iris plugin = Iris.instance;
-        boolean debug = false;
-        if (plugin != null) {
-            try {
-                IrisSettings currentSettings = IrisSettings.settings != null ? IrisSettings.settings : IrisSettings.get();
-                debug = currentSettings != null && currentSettings.getGeneral().isDebug();
-            } catch (Throwable unreadable) {
-                debug = false;
-            }
-        }
-
-        if (debug) {
-            String n = e.getClass().getName();
-            StackTraceElement[] trace = e.getStackTrace();
-            if (trace.length > 0) {
-                n += "-" + trace[0].getClassName() + "-" + trace[0].getLineNumber();
-            }
-
-            if (e.getCause() != null) {
-                StackTraceElement[] causeTrace = e.getCause().getStackTrace();
-                n += "-" + (causeTrace.length == 0 ? e.getCause().getClass().getName()
-                        : causeTrace[0].getClassName() + "-" + causeTrace[0].getLineNumber());
-            }
-
-            File f = plugin.getDataFile("debug", "caught-exceptions", n + ".txt");
-
-            if (!f.exists()) {
-                Scheduler.attempt(() -> {
-                    PrintWriter pw = new PrintWriter(f);
-                    pw.println("Thread: " + Thread.currentThread().getName());
-                    pw.println("First: " + new Date(M.ms()));
-                    e.printStackTrace(pw);
-                    pw.close();
-                });
-            }
-
-            Iris.debug("Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
-        }
-
-        e.printStackTrace(System.err);
-    }
-
-    static void reportError(String context, Throwable e) {
-        Throwable error = e == null ? new IllegalStateException("Unknown Iris failure") : e;
-        String message = context == null || context.isBlank() ? "Unhandled Iris failure." : context;
-        IrisRuntime runtime = current();
-        if (runtime != null && runtime.serverStopTeardownDeferred.get()) {
-            SHUTDOWN_ERRORS.println("[Iris] " + message);
-            error.printStackTrace(SHUTDOWN_ERRORS);
-            return;
-        }
-
-        try {
-            if (Iris.instance != null) {
-                Iris.error(message);
-            } else {
-                System.err.println("[Iris] " + message);
-            }
-        } catch (Throwable inner) {
-            System.err.println("[Iris] " + message);
-            inner.printStackTrace(System.err);
-        }
-
-        Iris.reportError(error);
     }
 
     static void dump() {
@@ -568,10 +345,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
         EnginePanic.panic();
     }
 
-    static String tag(String subTag) {
-        return IrisSafeguard.mode().tag(subTag);
-    }
-
     private static void restoreAttachSignal() {
         try {
             if (AttachSignal.restoreJvmHandler()) {
@@ -579,106 +352,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
         } catch (RuntimeException failure) {
             Iris.reportError("Could not restore the JVM SIGQUIT handler; the Iris agent may fail to attach.", failure);
-        }
-    }
-
-    private static void bridgeLog(LogLevel level, String message) {
-        LogLevel target = level == null ? LogLevel.INFO : level;
-        Level diagnostic = diagnosticLevel(target);
-        if (diagnostic != null) {
-            diagnostic(diagnostic, message);
-            return;
-        }
-        if (target == LogLevel.DEBUG) {
-            Iris.debug(message);
-            return;
-        }
-        Iris.info(message);
-    }
-
-    /**
-     * The java.util.logging level a message keeps, or null when it belongs on the console sender path.
-     * <p>
-     * Core states a severity and every other adapter honours it; on Bukkit a coloured line through the
-     * console sender reaches the terminal but not the instance's logs/latest.log, so a WARN-level scan of
-     * that file never saw a single core warning. Diagnostics go to the plugin logger at their own level
-     * instead, and NOTICE carries the handful of lifecycle lines that have to land there too. Player-facing
-     * text still goes through {@code IrisLogging.msg}.
-     */
-    static Level diagnosticLevel(LogLevel level) {
-        return switch (level) {
-            case NOTICE -> Level.INFO;
-            case WARN -> Level.WARNING;
-            case ERROR -> Level.SEVERE;
-            case DEBUG, INFO -> null;
-        };
-    }
-
-    private static void diagnostic(Level level, String rawMessage) {
-        String message = ConsoleGlyphs.console().fit(ConsoleLayout.onGutter(diagnosticTone(level), rawMessage));
-        if (shadesConsole()) {
-            logShaded(level, logPrefix() + LegacyChatColor.escapeTags(message));
-            return;
-        }
-        Iris plugin = Iris.instance;
-        ComponentLog.logLegacy(
-                plugin,
-                Logger.getLogger("Iris"),
-                logPrefix(),
-                level,
-                message,
-                null);
-    }
-
-    private static ChatReport.Tone diagnosticTone(Level level) {
-        if (level == Level.SEVERE) {
-            return ChatReport.Tone.ERROR;
-        }
-        return level == Level.WARNING ? ChatReport.Tone.WARNING : ChatReport.Tone.INFO;
-    }
-
-    private static boolean shadesConsole() {
-        return IrisPlatforms.isBound() && IrisSettings.get().getGeneral().isUseConsoleCustomColors();
-    }
-
-    private static void logShaded(Level level, String prefixedLine) {
-        IrisSettings.IrisSettingsGeneral general = IrisSettings.get().getGeneral();
-        String shaded = LegacyChatColor.aura(prefixedLine, general.getSpinh(), general.getSpins(), general.getSpinb());
-        ComponentLog.logMarkup(Iris.instance, Logger.getLogger("Iris"), "", level, shaded, null);
-    }
-
-    private static String logPrefix() {
-        return ConsoleGlyphs.console().fit(IrisSafeguard.mode().logTag());
-    }
-
-    static int irisVersion(String input) {
-        int hyphenIndex = input.indexOf('-');
-        String release = hyphenIndex < 0 ? input : input.substring(0, hyphenIndex);
-        if (!release.matches("[0-9]+(?:\\.[0-9]+)*")) {
-            return -1;
-        }
-        try {
-            return Integer.parseInt(release.replace(".", ""));
-        } catch (NumberFormatException invalid) {
-            return -1;
-        }
-    }
-
-    static int minecraftVersion() {
-        try {
-            String version = Bukkit.getVersion();
-            Matcher matcher = Pattern.compile("\\(MC: ([\\d.]+)\\)").matcher(version);
-            if (matcher.find()) {
-                version = matcher.group(1).replaceAll("\\.", "");
-                long versionNumber = Long.parseLong(version);
-                if (versionNumber > Integer.MAX_VALUE) {
-                    return -1;
-                }
-                return (int) versionNumber;
-            }
-            return -1;
-        } catch (Exception e) {
-            return -1;
         }
     }
 
@@ -754,7 +427,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         timings.mark("datapacks");
         IrisSafeguard.execute();
         timings.mark("safeguard");
-        getSender().setTag(logPrefix());
+        IrisConsole.getSender().setTag(IrisConsole.logPrefix());
         // A cosmetic banner must never abort the bootstrap.
         Scheduler.attempt(this::splash);
         IrisSafeguard.printReports();
@@ -987,7 +660,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             Iris.debug("Starting up auto Studio!");
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
-                Iris.service(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
+                Iris.service(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
                     Scheduler.s(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
@@ -1244,7 +917,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void releaseStatics() {
         tickets = null;
-        sender = null;
+        IrisConsole.releaseSender();
         Iris.instance = null;
     }
 
@@ -1559,7 +1232,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void printWithoutLogPrefix(String text) {
-        if (shadesConsole()) {
+        if (IrisConsole.shadesConsole()) {
             ComponentLog.logMarkup(plugin, Logger.getLogger("Iris"), "", Level.INFO, LegacyChatColor.mini(LegacyChatColor.escapeTags(text)), null);
             return;
         }

@@ -35,6 +35,7 @@ public class BukkitFreePackageGateTest {
             "art/arcane/iris/localization/",
             "art/arcane/iris/pack/",
             "art/arcane/iris/platform/agent/",
+            "art/arcane/iris/platform/biome/",
             "art/arcane/iris/platform/bootstrap/",
             "art/arcane/iris/platform/protocol/",
             "art/arcane/iris/platform/reflect/",

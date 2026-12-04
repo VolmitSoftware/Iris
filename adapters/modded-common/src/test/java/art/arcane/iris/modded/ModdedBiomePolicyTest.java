@@ -14,6 +14,10 @@ import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.iris.platform.biome.BiomeColumns;
+import art.arcane.iris.platform.biome.BiomeQueryRules;
+import art.arcane.iris.platform.biome.BiomeResolution;
+import art.arcane.iris.platform.biome.BiomeResolver;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourceAccess;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
 import art.arcane.volmlib.nativelib.terrain.NativeModdedBiomePolicy;
@@ -23,8 +27,6 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.io.File;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -48,7 +50,7 @@ import static org.mockito.Mockito.when;
 
 public class ModdedBiomePolicyTest {
     @Test
-    public void authoredBiomeWinsAboveSurfaceGateAndBeforeStackOwnership() throws Exception {
+    public void authoredBiomeWinsAboveSurfaceGateAndBeforeStackOwnership() {
         Engine engine = mock(Engine.class);
         IrisBiome feature = mock(IrisBiome.class);
         IrisDimension host = new IrisDimension().setSubterrainFeatures(new KList<>(
@@ -60,19 +62,12 @@ public class ModdedBiomePolicyTest {
         when(engine.getComplex()).thenReturn(mock(IrisComplex.class));
         when(engine.getMinHeight()).thenReturn(-64);
         when(engine.getSubterrainBiome(12, 224, -20)).thenReturn(feature);
-        assertFalse(ModdedBiomePolicy.isGuaranteedSurfaceBiome(engine, 40));
-        ModdedBiomePolicy<BiomeToken, Object> policy = boundTo(engine);
+        assertFalse(BiomeQueryRules.isGuaranteedSurfaceBiome(engine, 40));
         DimensionStackLayout stack = mock(DimensionStackLayout.class);
-        Method method = ModdedBiomePolicy.class.getDeclaredMethod("resolveBiomeResolution", Engine.class,
-                int.class, int.class, int.class, boolean.class, DimensionStackLayout.class);
-        method.setAccessible(true);
-        Object resolution = method.invoke(policy, engine, 3, 40, -5, true, stack);
-        Field biome = resolution.getClass().getDeclaredField("irisBiome");
-        biome.setAccessible(true);
-        assertSame(feature, biome.get(resolution));
-        Field dimension = resolution.getClass().getDeclaredField("dimension");
-        dimension.setAccessible(true);
-        assertSame(host, dimension.get(resolution));
+        BiomeResolution resolution = new BiomeResolver(engine).resolveVisible(BiomeColumns.of(engine), 3, 40, -5,
+                null, stack);
+        assertSame(feature, resolution.irisBiome());
+        assertSame(host, resolution.dimension());
         verifyNoInteractions(stack);
     }
 

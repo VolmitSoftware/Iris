@@ -6,6 +6,7 @@ import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.generation.GenerationStagePermit;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.NativeTerrainReceipt;
 import art.arcane.iris.world.history.SavedTerrainChunk;
@@ -28,9 +29,9 @@ public class BukkitGenerationPolicy
     }
 
     @Override
-    public BukkitChunkGenerator.GenerationStagePermit acquireStage(String operation) {
+    public GenerationStagePermit acquireStage(String operation) {
         return generator == null
-                ? BukkitChunkGenerator.GenerationStagePermit.noop()
+                ? GenerationStagePermit.noop()
                 : generator.acquireGenerationStage(operation);
     }
 

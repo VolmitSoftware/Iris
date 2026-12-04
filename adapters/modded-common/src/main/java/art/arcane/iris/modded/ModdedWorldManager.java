@@ -19,13 +19,11 @@
 package art.arcane.iris.modded;
 
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeSpawnQueries;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldMaintenance;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityRuntime;
 
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockProperties;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -41,7 +39,6 @@ import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.pack.value.IrisPosition;
-import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.world.entity.EntitySpawnSeed;
@@ -136,7 +133,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
             // recoverLoadedInitialSpawns re-offers the chunks that matter once the job ends.
             return;
         }
-        moddedWorldManager.initialSpawnQueue.offer(pack(chunkX, chunkZ));
+        moddedWorldManager.initialSpawnQueue.offer(ChunkKeys.pack(chunkX, chunkZ));
     }
 
     public void serverTick(NativeWorld level) {
@@ -174,7 +171,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
             int centerZ = player.z() >> 4;
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    candidates.add(pack(centerX + dx, centerZ + dz));
+                    candidates.add(ChunkKeys.pack(centerX + dx, centerZ + dz));
                 }
             }
         });
@@ -183,8 +180,8 @@ public final class ModdedWorldManager implements EngineWorldManager {
         Mantle<Matter> mantle = engine.getMantle().getMantle();
         int recovered = 0;
         for (long key : candidates) {
-            int chunkX = unpackX(key);
-            int chunkZ = unpackZ(key);
+            int chunkX = ChunkKeys.x(key);
+            int chunkZ = ChunkKeys.z(key);
             if (!level.isChunkLoaded(chunkX, chunkZ)) {
                 continue;
             }
@@ -212,8 +209,8 @@ public final class ModdedWorldManager implements EngineWorldManager {
             if (key == null) {
                 return;
             }
-            int chunkX = unpackX(key);
-            int chunkZ = unpackZ(key);
+            int chunkX = ChunkKeys.x(key);
+            int chunkZ = ChunkKeys.z(key);
             boolean retry = false;
             try {
                 if (!level.isChunkLoaded(chunkX, chunkZ)) {
@@ -343,7 +340,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
         while (spawnBuffer-- > 0) {
             long key = ambientChunkSample[RNG.r.nextInt(sampled)];
             try {
-                ambientSpawnChunk(level, unpackX(key), unpackZ(key));
+                ambientSpawnChunk(level, ChunkKeys.x(key), ChunkKeys.z(key));
             } catch (SavedBiomeUnavailableException unavailable) {
                 continue;
             } catch (Exception e) {
@@ -403,7 +400,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
                 return;
             }
 
-            if (resolved.isEmptyAbove() && aboveObstructed(level, worldX, worldY, worldZ)) {
+            if (resolved.isEmptyAbove() && ModdedSpawnPlacement.aboveObstructed(level, worldX, worldY, worldZ)) {
                 obstructed.add(new IrisPosition(worldX, yf, worldZ));
                 return;
             }
@@ -472,7 +469,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
 
         int chunkX = position.getX() >> 4;
         int chunkZ = position.getZ() >> 4;
-        if (!canSpawn(spawner, chunkX, chunkZ, context.initial())) {
+        if (!ModdedSpawnPlacement.canSpawn(spawner, engine, chunkX, chunkZ, context.initial())) {
             return;
         }
         int spawned = spawnEntryAt(level, chosen, position, rng, context);
@@ -534,7 +531,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
             return;
         }
         IrisSpawner spawner = chosen.spawner();
-        if (!canSpawn(spawner, chunkX, chunkZ, initial)) {
+        if (!ModdedSpawnPlacement.canSpawn(spawner, engine, chunkX, chunkZ, initial)) {
             return;
         }
         int spawned = spawnEntry(level, chosen.entry(), chunkX, chunkZ,
@@ -548,7 +545,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
     private void spawnUnderground(NativeWorld level, int chunkX, int chunkZ, boolean initial,
                                   Map<String, Integer> chunkMobs, RNG random) {
         for (IrisSurface surface : List.of(IrisSurface.LAND, IrisSurface.WATER, IrisSurface.LAVA)) {
-            IrisPosition candidate = findUndergroundCandidate(level, chunkX, chunkZ,
+            IrisPosition candidate = ModdedSpawnPlacement.findUndergroundCandidate(level, chunkX, chunkZ,
                     random.nextParallelRNG(surface.ordinal()), surface);
             if (candidate == null) {
                 continue;
@@ -568,7 +565,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
                         null, chunkX, chunkZ, chunkMobs, initial, true);
                 collectSpawns(pool, environment.data().getSpawnerLoader().loadAll(environment.biome().getEntitySpawners()),
                         null, chunkX, chunkZ, chunkMobs, initial, true);
-                pool.removeIf(selection -> !matchesUndergroundSurface(selection.entry(), surface));
+                pool.removeIf(selection -> !ModdedSpawnPlacement.matchesUndergroundSurface(selection.entry(), engine, surface));
                 SpawnCandidate selected = rarityPick(pool, random);
                 if (selected == null) {
                     continue;
@@ -584,37 +581,6 @@ public final class ModdedWorldManager implements EngineWorldManager {
         }
     }
 
-    private boolean matchesUndergroundSurface(IrisEntitySpawn entry, IrisSurface surface) {
-        IrisEntity entity = entry.getRealEntity(engine);
-        return entity != null && entity.getSurface().isFluid() == surface.isFluid()
-                && (!surface.isFluid() || entity.getSurface() == surface);
-    }
-
-    static IrisPosition findUndergroundCandidate(NativeWorld level, int chunkX, int chunkZ, RNG random, IrisSurface surface) {
-        int minimumY = level.minHeight() + 1;
-        for (int attempt = 0; attempt < 8; attempt++) {
-            int x = (chunkX << 4) + random.i(1, 15);
-            int z = (chunkZ << 4) + random.i(1, 15);
-            int maximumY = Math.min(level.maxHeight() - 3, NativeSpawnQueries.surfaceHeight(level, x, z, true) - 1);
-            if (maximumY < minimumY) {
-                continue;
-            }
-            int span = maximumY - minimumY + 1;
-            int startY = LootResolver.inclusive(random, minimumY, maximumY);
-            for (int sample = 0; sample < Math.min(span, 128); sample++) {
-                int y = minimumY + Math.floorMod(startY - minimumY - sample, span);
-                NativeBlockState state = level.getBlock(x, y, z);
-                boolean acceptable = surface.isFluid() ? matchesSurface(surface, state)
-                        : state != null && state.isAir() && NativeSpawnQueries.solid(level.getBlock(x, y - 1, z))
-                        && level.getBlock(x, y + 1, z).isAir();
-                if (acceptable) {
-                    return new IrisPosition(x, y, z);
-                }
-            }
-        }
-        return null;
-    }
-
     private int spawnUndergroundEntry(NativeWorld level, IrisPosition candidate, SpawnCandidate selection,
                                       int capacity, RNG random, boolean initial) {
         IrisEntity entity = selection.entry().getRealEntity(engine);
@@ -628,8 +594,8 @@ public final class ModdedWorldManager implements EngineWorldManager {
                 selection.entry().getMinSpawns(), selection.entry().getMaxSpawns()));
         int spawned = 0;
         for (int ordinal = 0; ordinal < count; ordinal++) {
-            if (!initial && !lightAllowed(selection.spawner(), level, x, y, z)
-                    || !surfaceMatches(entity.getSurface(), level, x, y, z)
+            if (!initial && !ModdedSpawnPlacement.lightAllowed(selection.spawner(), level, x, y, z)
+                    || !ModdedSpawnPlacement.surfaceMatches(entity.getSurface(), level, x, y, z)
                     || !ModdedEntitySpawner.isAreaClearForSpawn(entityRuntime(level), entity, x, y, z)) {
                 continue;
             }
@@ -649,7 +615,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
             if (biomeFilter != null && !spawner.isValid(biomeFilter)) {
                 continue;
             }
-            if (!canSpawn(spawner, chunkX, chunkZ, initial)) {
+            if (!ModdedSpawnPlacement.canSpawn(spawner, engine, chunkX, chunkZ, initial)) {
                 continue;
             }
             KList<IrisEntitySpawn> spawns = initial ? spawner.getInitialSpawns() : spawner.getSpawns();
@@ -726,10 +692,10 @@ public final class ModdedWorldManager implements EngineWorldManager {
                 continue;
             }
             // Rarity is applied exactly once, as pool weighting in rarityPick - never re-rolled per position (Bukkit parity).
-            if (!context.initial() && !lightAllowed(spawner, level, worldX, worldY, worldZ)) {
+            if (!context.initial() && !ModdedSpawnPlacement.lightAllowed(spawner, level, worldX, worldY, worldZ)) {
                 continue;
             }
-            if (!surfaceMatches(irisEntity.getSurface(), level, worldX, worldY, worldZ)) {
+            if (!ModdedSpawnPlacement.surfaceMatches(irisEntity.getSurface(), level, worldX, worldY, worldZ)) {
                 continue;
             }
             if (!ModdedEntitySpawner.isAreaClearForSpawn(entityRuntime(level), irisEntity, worldX, worldY, worldZ)) {
@@ -764,11 +730,11 @@ public final class ModdedWorldManager implements EngineWorldManager {
         for (int i = 0; i < count; i++) {
             RNG entityRng = EntitySpawnSeed.entity(rng.getSeed(), i);
             // Rarity is applied exactly once, as pool weighting in rarityPick - never re-rolled per position (Bukkit parity).
-            if (!context.initial() && !lightAllowed(context.spawner(), level, worldX, worldY, worldZ)) {
+            if (!context.initial() && !ModdedSpawnPlacement.lightAllowed(context.spawner(), level, worldX, worldY, worldZ)) {
                 continue;
             }
             if (irisEntity.getSurface().isFluid()
-                    && (!surfaceMatches(irisEntity.getSurface(), level, worldX, worldY, worldZ)
+                    && (!ModdedSpawnPlacement.surfaceMatches(irisEntity.getSurface(), level, worldX, worldY, worldZ)
                     || !ModdedEntitySpawner.isAreaClearForSpawn(entityRuntime(level), irisEntity, worldX, worldY, worldZ))) {
                 continue;
             }
@@ -784,43 +750,6 @@ public final class ModdedWorldManager implements EngineWorldManager {
             return;
         }
         engine.getMantle().getMantle().remove(position.getX(), position.getY() - engine.getWorld().minHeight(), position.getZ(), MatterMarker.class);
-    }
-
-    private boolean canSpawn(IrisSpawner spawner, int chunkX, int chunkZ, boolean initial) {
-        return !spawner.isCompatExcluded() && (initial || spawner.canSpawn(engine, chunkX, chunkZ));
-    }
-
-    private boolean lightAllowed(IrisSpawner spawner, NativeWorld level, int worldX, int worldY, int worldZ) {
-        IrisRange range = spawner.getAllowedLightLevels();
-        if (range.getMin() > 0 || range.getMax() < 15) {
-            return range.contains(NativeSpawnQueries.light(level, worldX, worldY, worldZ));
-        }
-        return true;
-    }
-
-    private boolean surfaceMatches(IrisSurface surface, NativeWorld level, int worldX, int worldY, int worldZ) {
-        NativeBlockState below = level.getBlock(worldX, worldY - (surface.isFluid() ? 0 : 1), worldZ);
-        return matchesSurface(surface, below);
-    }
-
-    static boolean matchesSurface(IrisSurface surface, NativeBlockState below) {
-        if (NativeSpawnQueries.solid(below)) {
-            return surface == IrisSurface.LAND || surface == IrisSurface.OVERWORLD
-                    || (surface == IrisSurface.ANIMAL && NativeSpawnQueries.animalGround(below));
-        }
-        if (NativeSpawnQueries.lava(below)) {
-            return surface == IrisSurface.LAVA;
-        }
-        if (NativeSpawnQueries.water(below)) {
-            return surface == IrisSurface.WATER || surface == IrisSurface.OVERWORLD;
-        }
-        return false;
-    }
-
-    private boolean aboveObstructed(NativeWorld level, int worldX, int worldY, int worldZ) {
-        return worldY + 2 >= level.maxHeight() - 1
-                || NativeSpawnQueries.solid(level.getBlock(worldX, worldY + 1, worldZ))
-                || NativeSpawnQueries.solid(level.getBlock(worldX, worldY + 2, worldZ));
     }
 
     /**
@@ -862,23 +791,12 @@ public final class ModdedWorldManager implements EngineWorldManager {
         NativeSpawnQueries.forEachReadyChunk(level, chunk -> {
             int index = ambientChunkSampleSeen++;
             int capacity = ambientChunkSample.length;
-            int slot = reservoirSlot(index, capacity, index < capacity ? 0 : RNG.r.nextInt(index + 1));
+            int slot = ReservoirSampling.slot(index, capacity, index < capacity ? 0 : RNG.r.nextInt(index + 1));
             if (slot >= 0) {
                 ambientChunkSample[slot] = chunk;
             }
         });
         return ambientChunkSampleSeen;
-    }
-
-    /**
-     * Algorithm R slot for the item at {@code index}: fill the reservoir first, then keep the item only when
-     * {@code roll} (uniform over 0..index) lands inside the reservoir. Negative means drop the item.
-     */
-    static int reservoirSlot(int index, int capacity, int roll) {
-        if (index < capacity) {
-            return index;
-        }
-        return roll < capacity ? roll : -1;
     }
 
     private boolean isPregenActive() {
@@ -905,18 +823,6 @@ public final class ModdedWorldManager implements EngineWorldManager {
     private static <T extends Rarity> T rarityPick(KList<T> entries, RNG rng) {
         KList<T> weighted = Rarity.expandWeighted(entries);
         return weighted.isEmpty() ? entries.getRandom(rng) : weighted.getRandom(rng);
-    }
-
-    private static long pack(int x, int z) {
-        return (((long) x) & 0xFFFFFFFFL) | ((((long) z) & 0xFFFFFFFFL) << 32);
-    }
-
-    private static int unpackX(long key) {
-        return (int) (key & 0xFFFFFFFFL);
-    }
-
-    private static int unpackZ(long key) {
-        return (int) ((key >> 32) & 0xFFFFFFFFL);
     }
 
     @Override

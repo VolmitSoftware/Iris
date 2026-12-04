@@ -30,6 +30,14 @@ public enum WaterRole {
         };
     }
 
+    /** Whether the role holds water or the shore that hugs it, as opposed to a dry bank or no water at all. */
+    public boolean waterOrShore() {
+        return switch (this) {
+            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SHORE, POND_SHORE, DAM -> true;
+            case NONE, BANK -> false;
+        };
+    }
+
     public boolean flowing() {
         return switch (this) {
             case CHANNEL, CASCADE, WATERFALL -> true;

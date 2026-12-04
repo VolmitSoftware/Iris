@@ -859,13 +859,7 @@ public final class IrisComplex implements DataProvider {
     }
 
     public boolean hasWaterOrShore(int x, int z) {
-        if (!hydrologyRuntime.enabled()) {
-            return false;
-        }
-        return switch (resolveWaterRole(x, z)) {
-            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SHORE, POND_SHORE, DAM -> true;
-            case NONE, BANK -> false;
-        };
+        return hydrologyRuntime.enabled() && resolveWaterRole(x, z).waterOrShore();
     }
 
     public ProceduralStream<IrisBiome> getBiomeStream(InferredType type) {

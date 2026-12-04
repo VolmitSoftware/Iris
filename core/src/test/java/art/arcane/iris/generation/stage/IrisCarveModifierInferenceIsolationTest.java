@@ -20,7 +20,6 @@ import org.junit.ClassRule;
 import org.junit.Test;
 
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
@@ -92,16 +91,14 @@ public class IrisCarveModifierInferenceIsolationTest {
         IrisBiome fallback = new IrisBiome();
         ProceduralStream<IrisBiome> landStream = mock(ProceduralStream.class);
         doReturn(fallback).when(landStream).get(anyDouble(), anyDouble());
-        IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        Field surfaceBiomeResolver = IrisComplex.class.getDeclaredField("surfaceBiomeResolver");
-        surfaceBiomeResolver.setAccessible(true);
-        Constructor<?> resolver = surfaceBiomeResolver.getType().getDeclaredConstructors()[0];
-        resolver.setAccessible(true);
-        surfaceBiomeResolver.set(complex, resolver.newInstance(landStream, null, null, null));
+        Class<?> resolverType = Class.forName("art.arcane.iris.generation.runtime.SurfaceBiomeResolver");
+        Constructor<?> resolverConstructor = resolverType.getDeclaredConstructors()[0];
+        resolverConstructor.setAccessible(true);
+        Object resolver = resolverConstructor.newInstance(landStream, null, null, null);
         IrisRegion region = mock(IrisRegion.class);
         doReturn(0D).when(region).getShoreHeight(anyDouble(), anyDouble());
-        Method fixBiomeType = IrisComplex.class.getDeclaredMethod(
-                "fixBiomeType",
+        Method resolve = resolverType.getDeclaredMethod(
+                "resolve",
                 double.class,
                 IrisBiome.class,
                 IrisRegion.class,
@@ -109,8 +106,8 @@ public class IrisCarveModifierInferenceIsolationTest {
                 double.class,
                 double.class
         );
-        fixBiomeType.setAccessible(true);
-        IrisBiome resolved = (IrisBiome) fixBiomeType.invoke(complex, 10D, biome, region, 0D, 0D, 0D);
+        resolve.setAccessible(true);
+        IrisBiome resolved = (IrisBiome) resolve.invoke(resolver, 10D, biome, region, 0D, 0D, 0D);
         assertSame(biome, resolved);
         assertEquals(InferredType.LAND, biome.getInferredType());
     }

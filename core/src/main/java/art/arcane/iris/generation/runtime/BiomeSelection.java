@@ -25,6 +25,7 @@ final class BiomeSelection {
     private final InferredBiomeStreams inferred;
     private final BiomeChildSelector childSelector;
     private final BiomeFocus focus;
+    private final IrisImageMapRuntime imageMaps;
     private final ProceduralStream<Double> regionStyle;
     private final ProceduralStream<Double> regionIdentity;
     private final ProceduralStream<IrisRegion> regionSource;
@@ -42,6 +43,7 @@ final class BiomeSelection {
         this.inferred = inferred;
         this.childSelector = childSelector;
         this.focus = focus;
+        this.imageMaps = imageMaps;
         regionStyle = picking.regionStyle();
         regionIdentity = regionStyle.fit(Integer.MIN_VALUE, Integer.MAX_VALUE);
         regionSource = focus.regions() != null ? focus.regions()
@@ -60,6 +62,10 @@ final class BiomeSelection {
         baseBiomeSource = focus.pinsBiomes() || !imageMaps.has(IrisImageMapApplication.BIOME)
                 ? proceduralBaseBiomes : imageMapped(imageMaps, proceduralBaseBiomes);
         baseBiomes = focus.pinsBiomes() ? focus.biomes() : new BakedStream<>(bakeCache, BakePlane.BASE_BIOME, baseBiomeSource);
+    }
+
+    BiomeFocus focus() {
+        return focus;
     }
 
     ProceduralStream<Double> regionStyle() {
@@ -124,6 +130,26 @@ final class BiomeSelection {
         }
         InferredType type = baseTypeIn(region, x, z);
         return new IrisComplex.BiomePick(childSelector.implode(picksIn(region, type).get(x, z), x, z), type);
+    }
+
+    /** Whether image maps paint biomes over the noise anywhere. */
+    boolean mapsBiomes() {
+        return imageMaps.has(IrisImageMapApplication.BIOME);
+    }
+
+    /** The biome an image map paints at the spot, or null where none does. */
+    IrisBiome mappedBiomeAt(double x, double z) {
+        return imageMaps.sampleBiome(x, z);
+    }
+
+    /** The child biome the spot settles on after every child hop. */
+    IrisBiome implode(IrisBiome biome, double x, double z) {
+        return childSelector.implode(biome, x, z);
+    }
+
+    /** The child the spot takes one hop down from the parent, or the parent itself. */
+    IrisBiome pickChild(IrisBiome parent, double x, double z) {
+        return childSelector.pickChild(parent, x, z);
     }
 
     /** The biome the noise picks for the spot's base, before child biomes replace it. */

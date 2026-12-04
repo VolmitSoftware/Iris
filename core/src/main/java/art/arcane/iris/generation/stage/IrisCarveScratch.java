@@ -68,7 +68,7 @@ final class IrisCarveScratch {
         customCaveBiomePresent = false;
     }
 
-    /** Drops every biome, block and cavern reference so the thread's scratch pins no pack once a chunk is carved. */
+    /** Drops every biome, block and cavern reference so an idle pooled scratch pins no pack once a chunk is carved. */
     void releaseReferences() {
         reset();
         layers.reset();

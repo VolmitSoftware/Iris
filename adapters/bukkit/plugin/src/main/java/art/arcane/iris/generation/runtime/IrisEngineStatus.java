@@ -5,7 +5,6 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.generation.stream.CachedDoubleStream2D;
 import art.arcane.iris.generation.stream.CachedStream2D;
-import art.arcane.iris.generation.stream.CachedStream3D;
 import art.arcane.volmlib.util.format.Form;
 
 import java.util.List;
@@ -69,7 +68,6 @@ final class IrisEngineStatus {
                 case ResourceLoader<?> ignored -> 0;
                 case CachedStream2D<?> ignored -> 1;
                 case CachedDoubleStream2D ignored -> 1;
-                case CachedStream3D<?> ignored -> 2;
                 default -> 3;
             };
             sizes[type] += cache.getSize();

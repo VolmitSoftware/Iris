@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.terrain;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+
 import java.util.Arrays;
 import java.util.function.IntPredicate;
 
@@ -42,6 +44,10 @@ public final class Terrain3DColumn {
         }
         return new Terrain3DColumn(baseHeight, 0, true,
                 count == 0 ? new int[]{0, -1} : Arrays.copyOf(spans, count));
+    }
+
+    public long retainedBytes() {
+        return HeapBytes.object(Double.BYTES + Integer.BYTES + 1L + HeapBytes.REFERENCE) + HeapBytes.of(boundaries);
     }
 
     public double baseHeight() {

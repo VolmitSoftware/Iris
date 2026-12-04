@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
@@ -10,6 +11,8 @@ import java.util.Collections;
 import java.util.List;
 
 public final class DimensionStackLayout {
+    private static final long LAYER_BYTES = HeapBytes.object(HeapBytes.references(7) + 12L * Integer.BYTES + 1L);
+
     private final List<Layer> layersBottomToTop;
     private final List<Layer> layersTopToBottom;
     private final int stackTerrainTopY;
@@ -228,6 +231,17 @@ public final class DimensionStackLayout {
             highest = Math.max(highest, candidate);
         }
         return highest;
+    }
+
+    /**
+     * Retained bytes of this layout: its fields, both layer lists and the layer records. Biomes, regions, block
+     * states and terrain columns are shared with other caches and not counted.
+     */
+    long weightBytes() {
+        int layers = layersBottomToTop.size();
+        return HeapBytes.object(HeapBytes.references(2) + 4L * Integer.BYTES + 1L)
+                + 2L * (HeapBytes.object(HeapBytes.references(1) + 1L) + HeapBytes.array(layers, HeapBytes.REFERENCE))
+                + layers * LAYER_BYTES;
     }
 
     public List<Layer> layersBottomToTop() {

@@ -63,7 +63,6 @@ public class GenerationSemanticPointReadTest {
             gate.finish();
             assertNull(gate.failure.get());
             assertSameRecord(claim(1, 1), index.get(1, 0));
-            assertTrue(index.cachedRegionCount() <= 64);
             assertEquals(72, index.recordCount());
         } finally {
             drain(reader);

@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
@@ -377,10 +376,8 @@ public class IrisCaveCarver3DNearParityTest {
                 carver.carve(capture.writer, 0, 0, fullWeights(), 0D, 0D, null, filledHeights(110));
                 assertFalse(capture.carvedCells.isEmpty());
             }
-            Field scratchField = IrisCaveCarver3D.class.getDeclaredField("scratchCache");
-            scratchField.setAccessible(true);
-            ThreadSlots<?> scratchCache = (ThreadSlots<?>) scratchField.get(carver);
-            CaveCarveScratch scratch = (CaveCarveScratch) scratchCache.get();
+            CaveCarveScratch scratch = CaveCarveScratch.borrow();
+            scratch.release();
             assertTrue(scratch.sectionMatter.length > 0);
             for (Matter matter : scratch.sectionMatter) {
                 assertNull(matter);
@@ -1192,7 +1189,7 @@ public class IrisCaveCarver3DNearParityTest {
                 AtomicLong sharedSamples = new AtomicLong();
                 AtomicLong isolatedSamples = new AtomicLong();
                 IrisCaveCarver3D shared = new IrisCaveCarver3D(engine,
-                        createProfile(warp, modules).setAdaptiveSampling(true), new CaveDensityGrid(4096));
+                        createProfile(warp, modules).setAdaptiveSampling(true), new CaveDensityGrid(128));
                 baseDensityField.set(shared, NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) baseDensityField.get(shared), sharedSamples)));
                 for (int chunkX = -1; chunkX <= 1; chunkX++) {
                     for (int chunkZ = -1; chunkZ <= 1; chunkZ++) {
@@ -1230,7 +1227,7 @@ public class IrisCaveCarver3DNearParityTest {
         for (boolean warp : new boolean[]{false, true}) {
             for (boolean modules : new boolean[]{false, true}) {
                 AtomicInteger lookups = new AtomicInteger();
-                CaveDensityGrid grid = countingGrid(4, lookups);
+                CaveDensityGrid grid = countingGrid(lookups);
                 IrisCaveCarver3D carver = new IrisCaveCarver3D(engine, createProfile(warp, modules), grid);
                 CaveCarveScratch retained = new CaveCarveScratch();
                 CaveCarveScratch reference = new CaveCarveScratch();
@@ -1276,10 +1273,10 @@ public class IrisCaveCarver3DNearParityTest {
                 AtomicInteger originalLookups = new AtomicInteger();
                 AtomicInteger retainedLookups = new AtomicInteger();
                 IrisCaveCarver3D original = new IrisCaveCarver3D(engine,
-                        createProfile(warp, modules), countingGrid(4096, originalLookups));
+                        createProfile(warp, modules), countingGrid(originalLookups));
                 fixedDensity.set(original, false);
                 IrisCaveCarver3D retained = new IrisCaveCarver3D(engine,
-                        createProfile(warp, modules), countingGrid(4096, retainedLookups));
+                        createProfile(warp, modules), countingGrid(retainedLookups));
                 for (int chunkX = -1; chunkX <= 0; chunkX++) {
                     WriterCapture expected = createWriterCapture(128);
                     WriterCapture actual = createWriterCapture(128);
@@ -1308,7 +1305,7 @@ public class IrisCaveCarver3DNearParityTest {
         doReturn("density_expression").when(style).getExpression();
         doReturn(density).when(style).create(any(RNG.class), any());
         AtomicInteger lookups = new AtomicInteger();
-        CaveDensityGrid grid = countingGrid(4, lookups);
+        CaveDensityGrid grid = countingGrid(lookups);
         IrisCaveCarver3D carver = new IrisCaveCarver3D(engine,
                 createProfile(false, false).setBaseDensityStyle(style).setDetailWeight(0D), grid);
         CaveCarveScratch scratch = new CaveCarveScratch();
@@ -1356,8 +1353,8 @@ public class IrisCaveCarver3DNearParityTest {
         assertEquals(expected.carvedLiquids, actual.carvedLiquids);
     }
 
-    private CaveDensityGrid countingGrid(int capacity, AtomicInteger lookups) {
-        CaveDensityGrid grid = spy(new CaveDensityGrid(capacity));
+    private CaveDensityGrid countingGrid(AtomicInteger lookups) {
+        CaveDensityGrid grid = spy(new CaveDensityGrid(128));
         doAnswer(invocation -> {
             lookups.incrementAndGet();
             return invocation.callRealMethod();

@@ -1,5 +1,6 @@
 package art.arcane.iris.testsupport;
 
+import art.arcane.iris.testsupport.TestBudgets;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
@@ -74,8 +75,8 @@ public final class FakeHydrology implements AutoCloseable {
             return thread;
         });
         HydrologySettings settings = settings(seaLevel);
-        HydrologyPlanCache cache = new HydrologyPlanCache(settings, this::region, this::window, pool, mainThread);
-        this.runtime = new HydrologyRuntime(settings, cache, naturalHeight::applyAsInt, mainThread, System::nanoTime);
+        HydrologyPlanCache cache = new HydrologyPlanCache(settings, this::region, this::window, pool, mainThread, TestBudgets.unbounded());
+        this.runtime = new HydrologyRuntime(settings, cache, naturalHeight::applyAsInt, mainThread, System::nanoTime, TestBudgets.unbounded());
     }
 
     public static HydrologySettings settings(int seaLevel) {

@@ -4,7 +4,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.ModdedGenPool;
-import art.arcane.iris.world.pregen.MantleHeapPressure;
+import art.arcane.iris.world.pregen.PregenConcurrencyController;
 import art.arcane.iris.world.pregen.PregenListener;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime.ChunkLoad;
@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -136,8 +137,7 @@ public class ModdedPregenMethodLifecycleTest {
             call.getArgument(0, Runnable.class).run();
             return null;
         }).when(runtime).execute(any());
-        try (MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::memoryBudgetBytes).thenReturn(512L << 20);
+        try {
             method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false), () -> {
                 long now = clock.get();
                 if (now >= TimeUnit.SECONDS.toNanos(6)) {
@@ -147,6 +147,7 @@ public class ModdedPregenMethodLifecycleTest {
                 }
                 return now;
             });
+            admitEveryChunk(method);
             method.generateChunk(2, 3, listener);
             method.generateChunk(4, 5, listener);
             Future<?> closing = executor.submit(method::close);
@@ -188,9 +189,9 @@ public class ModdedPregenMethodLifecycleTest {
             saveQueued.countDown();
             return null;
         }).when(runtime).execute(any());
-        try (MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::memoryBudgetBytes).thenReturn(256L << 20);
+        try {
             method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false));
+            admitEveryChunk(method);
             method.generateChunk(2, 3, mock(PregenListener.class));
             Future<Boolean> closing = executor.submit(() -> {
                 closingThread.set(Thread.currentThread());
@@ -234,9 +235,9 @@ public class ModdedPregenMethodLifecycleTest {
         when(runtime.isServerThread()).thenAnswer(call -> Thread.currentThread() == serverThread);
         when(runtime.isRunning()).thenReturn(true);
         when(runtime.loadChunk(2, 3)).thenReturn(load);
-        try (MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::memoryBudgetBytes).thenReturn(256L << 20);
+        try {
             method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false));
+            admitEveryChunk(method);
             method.generateChunk(2, 3, listener);
             Future<?> closing = executor.submit(method::close);
             assertThrows(TimeoutException.class, () -> closing.get(100, TimeUnit.MILLISECONDS));
@@ -272,5 +273,12 @@ public class ModdedPregenMethodLifecycleTest {
             assertSame(failure, assertThrows(IllegalStateException.class, method::close));
         }
         assertEquals(60, pause.get());
+    }
+
+    private static void admitEveryChunk(ModdedPregenMethod target) throws ReflectiveOperationException {
+        Field field = ModdedPregenMethod.class.getDeclaredField("concurrency");
+        field.setAccessible(true);
+        field.set(target, new PregenConcurrencyController(64, 64, 1024, 1D, System::currentTimeMillis, () -> {
+        }));
     }
 }

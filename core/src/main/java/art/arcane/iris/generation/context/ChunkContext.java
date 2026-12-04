@@ -17,7 +17,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 
-import java.util.concurrent.CompletableFuture;
 
 public class ChunkContext {
     private boolean naturalTerrain = true;
@@ -139,10 +138,10 @@ public class ChunkContext {
     }
 
     private void prefillAsync(PrefillPlan prefillPlan) {
-        CompletableFuture<Void> surface = CompletableFuture.runAsync(() -> prefillSurface(prefillPlan), MultiBurst.burst);
-        CompletableFuture<Void> palettes = CompletableFuture.runAsync(() -> prefillPalettes(prefillPlan), MultiBurst.burst);
-        surface.join();
+        MultiBurst.Claim surface = MultiBurst.burst.claim(() -> prefillSurface(prefillPlan));
+        MultiBurst.Claim palettes = MultiBurst.burst.claim(() -> prefillPalettes(prefillPlan));
         palettes.join();
+        surface.join();
     }
 
     public void setTerrainBiomeOutput(Hunk<NativeBiome> terrainBiomes) {

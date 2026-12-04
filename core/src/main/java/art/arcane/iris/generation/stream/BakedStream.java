@@ -26,16 +26,17 @@ public final class BakedStream<T> extends BasicStream<T> implements ChunkFillabl
         int blockX = (int) x;
         int blockZ = (int) z;
         int index = ((blockZ & 15) << 4) | (blockX & 15);
-        ChunkPlanes.Plane values = cache.planeIfPresent(plane, blockX >> 4, blockZ >> 4);
-        if (values != null && values.ready(index)) {
+        ChunkPlanes.Plane values = cache.readyPlane(plane, blockX >> 4, blockZ >> 4, index);
+        if (values != null) {
             return (T) values.objectAt(index);
         }
         if (!cache.memoAllowed()) {
             return scalar.get(blockX, blockZ);
         }
         long revision = ProvisionalSampling.revision();
+        long start = System.nanoTime();
         T value = scalar.get(blockX, blockZ);
-        cache.storeObject(plane, blockX, blockZ, value, revision);
+        cache.storeObject(plane, blockX, blockZ, value, revision, System.nanoTime() - start);
         return value;
     }
 

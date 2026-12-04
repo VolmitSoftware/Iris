@@ -18,10 +18,11 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.util.noise.program.NoiseScratch;
 
 final class CaveLatticeBatch {
-    private static final ThreadLocal<CaveLatticeBatch> CURRENT = ThreadLocal.withInitial(CaveLatticeBatch::new);
+    private static final ScratchPool<CaveLatticeBatch> POOL = new ScratchPool<>(CaveLatticeBatch::new);
 
     final NoiseScratch noise = new NoiseScratch();
     final int[] cornerStart = new int[CaveDensityLattice.CORNERS + 1];
@@ -40,23 +41,13 @@ final class CaveLatticeBatch {
     double[] pointY = new double[0];
     double[] pointZ = new double[0];
     int[] pointIndex = new int[0];
-    private CaveLatticeBatch nested;
-    private boolean active;
 
     static CaveLatticeBatch acquire() {
-        CaveLatticeBatch batch = CURRENT.get();
-        while (batch.active) {
-            if (batch.nested == null) {
-                batch.nested = new CaveLatticeBatch();
-            }
-            batch = batch.nested;
-        }
-        batch.active = true;
-        return batch;
+        return POOL.borrow();
     }
 
     void release() {
-        active = false;
+        POOL.release(this);
     }
 
     void ensure(int size) {

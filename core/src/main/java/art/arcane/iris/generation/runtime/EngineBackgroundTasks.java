@@ -62,7 +62,15 @@ final class EngineBackgroundTasks {
     }
 
     boolean scheduleTrackedTask(Runnable task) {
-        return scheduleTrackedTask(task, false);
+        return schedule(task, false) != null;
+    }
+
+    /**
+     * Schedules {@code task} like {@link #scheduleTrackedTask(Runnable)} and returns its handle, or null when admission
+     * is closed. A waiter that cannot rely on a free pool worker runs it through {@link ClaimableTask#runIfQueued()}.
+     */
+    ClaimableTask scheduleClaimableTask(Runnable task) {
+        return schedule(task, false);
     }
 
     void scheduleAdmittedTask(Engine engine, Runnable task) {
@@ -73,10 +81,10 @@ final class EngineBackgroundTasks {
                 || sessions == null || sessions.activeLeases() == 0) {
             throw new IllegalStateException("Iris background continuation requires an active generation lease.");
         }
-        scheduleTrackedTask(task, true);
+        schedule(task, true);
     }
 
-    private boolean scheduleTrackedTask(Runnable task, boolean admitted) {
+    private TrackedBackgroundTask schedule(Runnable task, boolean admitted) {
         synchronized (backgroundTaskLock) {
             // A finished task is not outstanding work, however it finished. Retaining failed
             // entries made the NEXT transition's drain re-report a long-settled failure and
@@ -85,34 +93,23 @@ final class EngineBackgroundTasks {
                 backgroundTasks.removeIf(tracked -> tracked.completion.isDone());
             }
             if (!backgroundTaskAdmission && !admitted) {
-                return false;
+                return null;
             }
-            TrackedBackgroundTask tracked = new TrackedBackgroundTask();
+            TrackedBackgroundTask tracked = new TrackedBackgroundTask(task);
             Future<Void> future = J.a(() -> {
-                // The pool behind J.a cannot stop a callable it already dequeued, so the claim is
-                // decided here: a cancellation that won the claim first means this body never runs.
-                if (!tracked.claim.compareAndSet(TrackedBackgroundTask.QUEUED, TrackedBackgroundTask.RUNNING)) {
-                    return null;
+                Throwable failure = tracked.run();
+                if (failure != null) {
+                    // J.a(Callable) routes through a future nobody reads; the failure is reported in run().
+                    throw propagate(failure);
                 }
-                try {
-                    task.run();
-                    tracked.completion.complete(null);
-                    return null;
-                } catch (Throwable exception) {
-                    tracked.completion.completeExceptionally(exception);
-                    // J.a(Callable) routes through a future nobody reads; report here or the
-                    // failure is invisible.
-                    IrisLogging.reportError(exception);
-                    IrisLogging.error("Iris background task failed.");
-                    throw propagate(exception);
-                }
+                return null;
             });
             if (future == null) {
                 throw new IllegalStateException("Iris background task scheduler returned no task handle.");
             }
             tracked.future = future;
             backgroundTasks.add(tracked);
-            return true;
+            return tracked;
         }
     }
 
@@ -242,14 +239,58 @@ final class EngineBackgroundTasks {
         }
     }
 
-    private static final class TrackedBackgroundTask {
+    interface ClaimableTask {
+        /**
+         * Runs the task on the calling thread unless it already started or was cancelled.
+         */
+        void runIfQueued();
+
+        CompletableFuture<Void> completion();
+    }
+
+    private static final class TrackedBackgroundTask implements ClaimableTask {
         private static final int QUEUED = 0;
         private static final int RUNNING = 1;
         private static final int CANCELLED = 2;
 
+        private final Runnable body;
         private final AtomicInteger claim = new AtomicInteger(QUEUED);
         private final CompletableFuture<Void> completion = new CompletableFuture<>();
         private volatile Future<?> future;
+
+        private TrackedBackgroundTask(Runnable body) {
+            this.body = body;
+        }
+
+        @Override
+        public void runIfQueued() {
+            run();
+        }
+
+        /**
+         * Runs the body unless a cancellation or another runner claimed it first, and returns its failure, if any.
+         */
+        private Throwable run() {
+            // The pool behind J.a cannot stop a callable it already dequeued, so the claim is decided here.
+            if (!claim.compareAndSet(QUEUED, RUNNING)) {
+                return null;
+            }
+            try {
+                body.run();
+                completion.complete(null);
+                return null;
+            } catch (Throwable exception) {
+                completion.completeExceptionally(exception);
+                IrisLogging.reportError(exception);
+                IrisLogging.error("Iris background task failed.");
+                return exception;
+            }
+        }
+
+        @Override
+        public CompletableFuture<Void> completion() {
+            return completion;
+        }
     }
 
     record BackgroundTaskDrain(Throwable failure, boolean complete) {

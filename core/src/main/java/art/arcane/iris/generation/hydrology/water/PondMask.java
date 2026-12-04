@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.hydrology.water;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+
 import java.util.Arrays;
 
 public record PondMask(int originX, int originZ, int step, int width, int depth, long[] bits) {
@@ -11,6 +13,10 @@ public record PondMask(int originX, int originZ, int step, int width, int depth,
         if (bits.length < (cells + 63L) >>> 6) {
             throw new IllegalArgumentException("Pond mask has " + bits.length + " words for " + cells + " cells");
         }
+    }
+
+    public long retainedBytes() {
+        return HeapBytes.object(5L * Integer.BYTES + HeapBytes.REFERENCE) + HeapBytes.of(bits);
     }
 
     public boolean node(int i, int j) {

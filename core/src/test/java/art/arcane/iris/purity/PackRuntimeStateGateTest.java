@@ -45,6 +45,7 @@ public class PackRuntimeStateGateTest {
             "Lart/arcane/iris/generation/runtime/IrisEngine;",
             "Lart/arcane/iris/generation/runtime/IrisComplex;");
     private static final String THREAD_LOCAL = "Ljava/lang/ThreadLocal;";
+    private static final String SCRATCH_POOL = "Lart/arcane/iris/generation/runtime/ScratchPool;";
     private static final List<String> ENGINE_LIFETIME_TYPES = List.of(
             "Lart/arcane/iris/generation/runtime/Engine;",
             "Lart/arcane/iris/generation/runtime/IrisEngine;",
@@ -218,7 +219,7 @@ public class PackRuntimeStateGateTest {
         List<String> unlisted = new ArrayList<>();
         for (Map.Entry<String, ClassFileFacts> type : types.all().entrySet()) {
             for (ClassFileFacts.DeclaredField field : type.getValue().fields()) {
-                if (!isThreadLocal(field) && !(field.isStatic() && holdsEngineLifetimeState(field))) {
+                if (!isScratchHolder(field) && !(field.isStatic() && holdsEngineLifetimeState(field))) {
                     continue;
                 }
                 String key = type.getKey() + "#" + field.name();
@@ -283,8 +284,8 @@ public class PackRuntimeStateGateTest {
         assertTrue("expected more than 100 pack types, found " + types.packTypes().size(), types.packTypes().size() > 100);
     }
 
-    private static boolean isThreadLocal(ClassFileFacts.DeclaredField field) {
-        return field.descriptor().equals(THREAD_LOCAL);
+    private static boolean isScratchHolder(ClassFileFacts.DeclaredField field) {
+        return field.descriptor().equals(THREAD_LOCAL) || field.descriptor().equals(SCRATCH_POOL);
     }
 
     private static boolean holdsEngineLifetimeState(ClassFileFacts.DeclaredField field) {
@@ -329,7 +330,8 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.decoration.DecoratorCore", "SCRATCH_OPTS", Kind.SCRATCH, "placement flags; the mantle reference is cleared when each placement returns"),
             holder("art.arcane.iris.generation.decoration.IrisDepositGenerator", "FOOTPRINT_CELLS", Kind.SCRATCH, "primitive footprint cell buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.CarveOrphanSweep", "SCRATCH", Kind.SCRATCH, "primitive sweep buffers, no engine or pack reference"),
-            holder("art.arcane.iris.generation.mantle.CaveLatticeBatch", "CURRENT", Kind.SCRATCH, "primitive noise and lattice buffers, no engine or pack reference"),
+            holder("art.arcane.iris.generation.mantle.CaveCarveScratch", "POOL", Kind.SCRATCH, "carve buffers lent per carve; section, slice and density column references cleared on release"),
+            holder("art.arcane.iris.generation.mantle.CaveLatticeBatch", "POOL", Kind.SCRATCH, "primitive noise and lattice buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.MantleCarvingComponent", "BLEND_SCRATCH", Kind.SCRATCH, "profile, biome and region slots cleared by release when each chunk returns"),
             holder("art.arcane.iris.generation.noise.IrisNoiseGenerator", "FRACTURE_SAMPLES", Kind.SCRATCH, "fracture node and generator slots cleared when each sample returns"),
             holder("art.arcane.iris.generation.runtime.IrisComplex", "BATCH_SCRATCH", Kind.SCRATCH, "primitive noise batch buffers, no engine or pack reference"),

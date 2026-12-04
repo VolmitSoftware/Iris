@@ -139,11 +139,11 @@ final class EngineFixture implements AutoCloseable {
             IrisPlatforms.bind(platform);
             blocks = mockStatic(B.class);
             imageRuntimes = mockStatic(IrisImageMapRuntime.class);
-            NativeBlockState block = mock(NativeBlockState.class);
+            NativeBlockState block = mock(NativeBlockState.class, withSettings().stubOnly());
             when(block.isFluid()).thenReturn(true);
             blocks.when(() -> B.getState(anyString())).thenReturn(block);
             blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
-            IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
+            IrisImageMapRuntime images = mock(IrisImageMapRuntime.class, withSettings().stubOnly());
             when(images.has(IrisImageMapApplication.BIOME)).thenReturn(false);
             when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble())).thenAnswer(invocation -> invocation.<Double>getArgument(2));
             imageRuntimes.when(() -> IrisImageMapRuntime.compile(any(Engine.class))).thenReturn(images);

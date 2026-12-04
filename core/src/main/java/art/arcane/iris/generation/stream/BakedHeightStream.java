@@ -85,16 +85,17 @@ public final class BakedHeightStream extends BasicStream<Double> implements Chun
 
     private double column(int x, int z, boolean memo) {
         int index = ((z & 15) << 4) | (x & 15);
-        ChunkPlanes.Plane values = cache.planeIfPresent(BakePlane.HEIGHT, x >> 4, z >> 4);
-        if (values != null && values.ready(index)) {
+        ChunkPlanes.Plane values = cache.readyPlane(BakePlane.HEIGHT, x >> 4, z >> 4, index);
+        if (values != null) {
             return values.doubleAt(index);
         }
         if (!memo) {
             return resolved.noise(x, z);
         }
         long revision = ProvisionalSampling.revision();
+        long start = System.nanoTime();
         double value = resolved.noise(x, z);
-        cache.storeDouble(BakePlane.HEIGHT, x, z, value, revision);
+        cache.storeDouble(BakePlane.HEIGHT, x, z, value, revision, System.nanoTime() - start);
         return value;
     }
 }

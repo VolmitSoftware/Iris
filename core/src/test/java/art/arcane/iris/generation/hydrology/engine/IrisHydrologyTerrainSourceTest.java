@@ -289,7 +289,7 @@ public class IrisHydrologyTerrainSourceTest {
         FloorBowl bowl = new FloorBowl(settings, floor);
         int span = 64;
         HydrologySampleBuffer samples = new HydrologySampleBuffer(span * span);
-        new HeightLattice(bowl, 8, false, 1 << 16).fill(0, 0, span, span, samples);
+        new HeightLattice(bowl, 8, false).fill(0, 0, span, span, samples);
         DemGrid grid = new DemGrid(0, 0, 8, span, span);
         System.arraycopy(samples.height(), 0, grid.values(), 0, span * span);
         PondPlanner planner = new PondPlanner(settings);
@@ -304,7 +304,7 @@ public class IrisHydrologyTerrainSourceTest {
         }
         float[] filled = PriorityFlood.fill(grid, seeds, settings.drainage().fillEpsilon());
         List<Basin> basins = BasinExtractor.basins(grid, filled, 0.5f, settings.seaLevel());
-        List<Pond> ponds = planner.ponds(grid, filled, basins, List.of(), new HeightLattice(bowl, 4, false, 1 << 18), cups);
+        List<Pond> ponds = planner.ponds(grid, filled, basins, List.of(), new HeightLattice(bowl, 4, false), cups);
         assertEquals("ponds " + ponds, 1, ponds.size());
         return ponds.getFirst();
     }
@@ -534,14 +534,14 @@ public class IrisHydrologyTerrainSourceTest {
 
     private void assertLatticeFillsMatchScalar(EngineFixture sampled, EngineFixture reference, HydrologySettings settings) {
         IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND);
-        HeightLattice fine = new HeightLattice(source, 4, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(source, 4, false);
         HydrologySampleBuffer rect = new HydrologySampleBuffer(32 * 32);
         fine.fill(-600, 400, 32, 32, rect);
         assertMatchesScalar(reference, "fine rect", rect, nodes(-600, 400, 32, 1, 4), false);
         HydrologySampleBuffer strided = new HydrologySampleBuffer(16 * 16);
         fine.fill(-300, 600, 16, 16, 6, strided);
         assertMatchesScalar(reference, "fine strided", strided, nodes(-300, 600, 16, 6, 4), false);
-        HeightLattice coarse = new HeightLattice(source, 64, true, 1 << 12);
+        HeightLattice coarse = new HeightLattice(source, 64, true);
         HydrologySampleBuffer coarseBase = new HydrologySampleBuffer(16 * 16);
         coarse.fill(-8, -8, 16, 16, coarseBase);
         assertMatchesScalar(reference, "coarse base", coarseBase, nodes(-8, -8, 16, 1, 64), true);

@@ -85,7 +85,7 @@ public final class DeltaCoast {
         if (neighbourZ != NO_NEIGHBOUR) {
             row(surface, receivers, accumulation, channels, neighbourZ);
         }
-        HeightLattice fine = new HeightLattice(new Terrain(ground), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain(ground), FINE, false);
         return new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels, SeaCells.atOrBelow(surface, SEA_LEVEL), ponds,
                 fine, seed);
     }

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.volmlib.util.cache.CacheKey;
 import org.junit.Test;
 
@@ -22,7 +23,7 @@ import static org.junit.Assert.assertTrue;
 public class ObjectSourcePlanCacheTest {
     @Test
     public void untouchedDestinationsReuseTheSourceIndexWithoutRebuilding() {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(1024L * 1024L);
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
         AtomicInteger builds = new AtomicInteger();
         ObjectSourcePlan plan = planTouching(new int[]{0, 0}, new int[]{1, 0});
         for (int x = -7; x <= 7; x++) {
@@ -50,7 +51,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void everyDestinationConsumesARetainedPlanOnceAndRepeatsRebuild() {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(1024L * 1024L);
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
         AtomicInteger builds = new AtomicInteger();
         ObjectSourcePlan plan = planTouching(new int[]{0, 0}, new int[]{1, 0});
         ObjectSourcePlan rebuilt = planTouching(new int[]{0, 0}, new int[]{1, 0});
@@ -87,7 +88,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void sourcesRetireOnceEveryDestinationInReachAskedForThem() {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(1024L * 1024L);
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
         AtomicInteger builds = new AtomicInteger();
         ObjectSourcePlan plan = planTouching(new int[]{0, 0}, new int[]{1, 0});
         int returned = 0;
@@ -119,7 +120,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void emptyPlansAreRetainedAsIndexesAndNeverRebuilt() {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(1024L * 1024L);
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
         AtomicInteger builds = new AtomicInteger();
         for (int sweep = 0; sweep < 3; sweep++) {
             for (int chunk = 0; chunk < 1000; chunk++) {
@@ -137,7 +138,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void unrelatedCoordinatesBuildWhileAnotherPlanIsPending() throws Exception {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(4096L);
+        ObjectSourcePlanCache cache = limited(4096L);
         ObjectSourcePlan first = planTouching(new int[]{32113, 37});
         ObjectSourcePlan second = planTouching(new int[]{32667, 37});
         CountDownLatch firstEntered = new CountDownLatch(1);
@@ -165,7 +166,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void tryAcquireReportsBusySourcesWithoutConsumingThem() throws Exception {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(1024L * 1024L);
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
         ObjectSourcePlan plan = planTouching(new int[]{0, 0}, new int[]{1, 0});
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
@@ -203,7 +204,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void concurrentDestinationsShareOneSourceBuild() throws Exception {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(1024L * 1024L);
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
         int[][] touched = new int[8][];
         for (int index = 0; index < touched.length; index++) {
             touched[index] = new int[]{index - 4, -7};
@@ -242,7 +243,7 @@ public class ObjectSourcePlanCacheTest {
     @Test
     public void oversizedPlansAreServedWithoutRetention() {
         ObjectSourcePlan large = planTouching(new int[]{0, 0}, new int[]{1, 0});
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(large.estimatedRetainedBytes());
+        ObjectSourcePlanCache cache = limited(large.estimatedRetainedBytes());
         AtomicInteger builds = new AtomicInteger();
 
         assertSame(large, cache.acquire(0, 0, 0, 0, 7, () -> {
@@ -261,7 +262,7 @@ public class ObjectSourcePlanCacheTest {
     public void cacheEvictsByRetainedBytesAndCanBeCleared() {
         ObjectSourcePlan first = planTouching(new int[]{0, 0}, new int[]{9, 9});
         ObjectSourcePlan second = planTouching(new int[]{1, 0}, new int[]{9, 9});
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(first.estimatedRetainedBytes() + 256L);
+        ObjectSourcePlanCache cache = limited(first.estimatedRetainedBytes() + 256L);
 
         cache.acquire(0, 0, 0, 0, 7, () -> first);
         cache.acquire(1, 0, 1, 0, 7, () -> second);
@@ -272,13 +273,8 @@ public class ObjectSourcePlanCacheTest {
     }
 
     @Test
-    public void cacheRejectsNonPositiveByteCapacity() {
-        assertThrows(IllegalArgumentException.class, () -> new ObjectSourcePlanCache(0L));
-    }
-
-    @Test
     public void clearingPendingWorkKeepsNewGenerationIsolated() throws Exception {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(4096L);
+        ObjectSourcePlanCache cache = limited(4096L);
         ObjectSourcePlan old = planTouching(new int[]{7, 8});
         ObjectSourcePlan replacement = planTouching(new int[]{7, 8});
         CountDownLatch entered = new CountDownLatch(1);
@@ -303,7 +299,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void waitingForkJoinWorkerAllowsQueuedDependencyToRun() throws Exception {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(4096L);
+        ObjectSourcePlanCache cache = limited(4096L);
         ObjectSourcePlan expected = planTouching(new int[]{7, 8}, new int[]{8, 8});
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch waiting = new CountDownLatch(1);
@@ -333,7 +329,7 @@ public class ObjectSourcePlanCacheTest {
 
     @Test
     public void failedAndMissingBuildsAreRetryableAndRecursionFailsImmediately() {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(4096L);
+        ObjectSourcePlanCache cache = limited(4096L);
         IllegalArgumentException failure = new IllegalArgumentException("Build failed");
         assertSame(failure, assertThrows(IllegalArgumentException.class,
                 () -> cache.acquire(7, 8, 7, 8, 7, () -> { throw failure; })));
@@ -345,10 +341,44 @@ public class ObjectSourcePlanCacheTest {
     }
 
     @Test
-    public void byteBudgetScalesWithHeapAndHasAnUpperBound() {
-        assertEquals(128L * 1024L * 1024L, ObjectSourcePlanCache.retainedByteBudget(4L * 1024L * 1024L * 1024L));
-        assertEquals(32L * 1024L * 1024L, ObjectSourcePlanCache.retainedByteBudget(1024L * 1024L * 1024L));
-        assertEquals(512L * 1024L * 1024L, ObjectSourcePlanCache.retainedByteBudget(Long.MAX_VALUE));
+    public void participantReportsRetainedBytesAndShrinksUnderALowerLimit() {
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
+        for (int source = 0; source < 8; source++) {
+            ObjectSourcePlan plan = planTouching(new int[]{source, 0}, new int[]{9, 9});
+            cache.acquire(source, 0, source, 0, 7, () -> plan);
+        }
+        MemoryBudget.Participant participant = cache.participant();
+        long retained = participant.weightBytes();
+        assertTrue(retained > 0L);
+        assertEquals(8L, cache.estimatedSize());
+        assertEquals(8L, participant.meter().misses());
+
+        participant.limit(retained / 2L);
+
+        assertTrue(participant.weightBytes() <= retained / 2L);
+        assertTrue(cache.estimatedSize() < 8L);
+        assertEquals(retained / 2L, cache.stats().limitBytes());
+    }
+
+    @Test
+    public void retainedLookupsCountAsHits() {
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
+        ObjectSourcePlan plan = planTouching(new int[]{0, 0}, new int[]{1, 0});
+        cache.acquire(0, 0, 0, 0, 7, () -> plan);
+        cache.acquire(0, 0, 1, 0, 7, () -> plan);
+        assertEquals(1L, cache.participant().meter().hits());
+        assertEquals(1L, cache.participant().meter().misses());
+    }
+
+    @Test
+    public void clearingKeepsTheCurrentLimit() {
+        ObjectSourcePlanCache cache = limited(4096L);
+        cache.clear();
+        assertEquals(4096L, cache.stats().limitBytes());
+    }
+
+    static ObjectSourcePlanCache limited(long bytes) {
+        return new ObjectSourcePlanCache(new MemoryBudget(() -> bytes));
     }
 
     private static void await(CountDownLatch latch) {

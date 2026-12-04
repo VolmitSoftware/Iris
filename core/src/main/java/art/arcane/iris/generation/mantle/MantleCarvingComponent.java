@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.volmlib.util.matter.MatterCavern;
@@ -59,8 +60,6 @@ public class MantleCarvingComponent extends IrisMantleComponent {
     private static final double MIN_WEIGHT = 0.08D;
     private static final double THRESHOLD_PENALTY = 0.24D;
     private static final int MAX_POOLED_WEIGHT_BUFFERS = 64;
-    /** Lattice columns kept for neighbouring chunks: about 3 KB each on land, roughly 50 MB when full. */
-    private static final int DENSITY_GRID_COLUMNS = 16_384;
     private static final int KERNEL_WIDTH = (BLEND_RADIUS * 2) + 1;
     private static final int KERNEL_SIZE = KERNEL_WIDTH * KERNEL_WIDTH;
     private static final int[] KERNEL_DX = new int[KERNEL_SIZE];
@@ -72,10 +71,10 @@ public class MantleCarvingComponent extends IrisMantleComponent {
     private static final long[][] NEIGHBOUR_COLUMNS = new long[NEIGHBOURS][4];
     private static final int[] FIELD_NEIGHBOUR = new int[FIELD_SIZE * FIELD_SIZE];
     private static final int[] FIELD_COLUMN = new int[FIELD_SIZE * FIELD_SIZE];
-    private static final ThreadLocal<BlendScratch> BLEND_SCRATCH = ThreadLocal.withInitial(BlendScratch::new);
+    private static final ScratchPool<BlendScratch> BLEND_SCRATCH = new ScratchPool<>(BlendScratch::new);
 
     private final Object profileCarverLock = new Object();
-    private final CaveDensityGrid densityGrid = new CaveDensityGrid(DENSITY_GRID_COLUMNS);
+    private CaveDensityGrid densityGrid;
     private volatile Map<IrisCaveProfile, IrisCaveCarver3D> profileCarvers = new IdentityHashMap<>();
 
     static {
@@ -124,7 +123,9 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         // Carvers rebuild deterministically from the carve seed, so output is unchanged.
         synchronized (profileCarverLock) {
             profileCarvers = new IdentityHashMap<>();
-            densityGrid.clear();
+            if (densityGrid != null) {
+                densityGrid.clear();
+            }
         }
     }
 
@@ -134,28 +135,22 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         if (!complex.allowsMantleChunkWrite(x, z)) {
             return;
         }
-        BlendScratch previous = BLEND_SCRATCH.get();
-        BlendScratch scratch = previous.inUse ? new BlendScratch() : previous;
-        if (scratch != previous) {
-            BLEND_SCRATCH.set(scratch);
-        }
-        scratch.inUse = true;
+        BlendScratch scratch = BLEND_SCRATCH.borrow();
         try {
             generateLayer(writer, x, z, context, scratch);
         } finally {
             scratch.release();
-            if (scratch != previous) {
-                BLEND_SCRATCH.set(previous);
-            }
+            BLEND_SCRATCH.release(scratch);
         }
     }
 
     private void generateLayer(MantleWriter writer, int x, int z, ChunkContext context, BlendScratch blendScratch) {
         IrisComplex complex = context.getComplex();
         IrisDimensionCarvingResolver.State resolverState = IrisDimensionCarvingResolver.threadState(getEngineMantle().getEngine());
-        int[] chunkSurfaceHeights = prepareChunkSurfaceHeights(x, z, context, blendScratch.chunkSurfaceHeights);
+        int[] chunkSurfaceHeights = prepareChunkSurfaceHeights(x, z, context, blendScratch.chunkSurfaceHeights,
+                blendScratch.chunkSurfaceHeightSamples);
         PrecisionStopwatch resolveStopwatch = PrecisionStopwatch.start();
-        List<WeightedProfile> weightedProfiles = resolveWeightedProfiles(x, z, complex, resolverState);
+        List<WeightedProfile> weightedProfiles = resolveWeightedProfiles(x, z, complex, resolverState, blendScratch);
         getEngineMantle().getEngine().getMetrics().getCarveResolve().put(resolveStopwatch.getMilliseconds());
         long[] surfaceFluidBoundaries = blendScratch.surfaceFluidBoundaries;
         SurfaceFluidBoundaryPlan.fill(
@@ -291,8 +286,9 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         }
     }
 
-    private List<WeightedProfile> resolveWeightedProfiles(int chunkX, int chunkZ, IrisComplex complex, IrisDimensionCarvingResolver.State resolverState) {
-        BlendScratch blendScratch = BLEND_SCRATCH.get();
+    private List<WeightedProfile> resolveWeightedProfiles(int chunkX, int chunkZ, IrisComplex complex,
+                                                          IrisDimensionCarvingResolver.State resolverState,
+                                                          BlendScratch blendScratch) {
         IrisCaveProfile[] profileField = blendScratch.profileField;
         Map<IrisCaveProfile, double[]> columnProfileWeights = blendScratch.columnProfileWeights;
         List<IrisCaveProfile> profileOrder = blendScratch.profileOrder;
@@ -639,13 +635,23 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         }
     }
 
+    private CaveDensityGrid densityGrid(Engine engine) {
+        synchronized (profileCarverLock) {
+            if (densityGrid == null) {
+                densityGrid = new CaveDensityGrid(engine.getHeight());
+            }
+            return densityGrid;
+        }
+    }
+
     private IrisCaveCarver3D getCarver(IrisCaveProfile profile) {
         IrisCaveCarver3D carver = profileCarvers.get(profile);
         if (carver != null) {
             return carver;
         }
 
-        IrisCaveCarver3D createdCarver = new IrisCaveCarver3D(getEngineMantle().getEngine(), profile, densityGrid);
+        Engine engine = getEngineMantle().getEngine();
+        IrisCaveCarver3D createdCarver = new IrisCaveCarver3D(engine, profile, densityGrid(engine));
         synchronized (profileCarverLock) {
             IrisCaveCarver3D published = profileCarvers.get(profile);
             if (published != null) {
@@ -672,14 +678,15 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         return 0;
     }
 
-    static int[] prepareChunkSurfaceHeights(int chunkX, int chunkZ, ChunkContext context, int[] scratch) {
+    static int[] prepareChunkSurfaceHeights(int chunkX, int chunkZ, ChunkContext context, int[] scratch,
+                                            double[] heightSamples) {
         int[] surfaceHeights = scratch;
         int baseX = PowerOfTwoCoordinates.chunkToBlock(chunkX);
         int baseZ = PowerOfTwoCoordinates.chunkToBlock(chunkZ);
         ProceduralStream<Double> naturalHeight = context.getComplex().getNaturalHeightStream();
         double[] cachedChunkHeights = null;
         if (naturalHeight instanceof ChunkFillableDoubleStream2D cachedHeightStream) {
-            cachedChunkHeights = BLEND_SCRATCH.get().chunkSurfaceHeightSamples;
+            cachedChunkHeights = heightSamples;
             cachedHeightStream.fillChunkDoubles(baseX, baseZ, cachedChunkHeights);
         }
         for (int localX = 0; localX < CHUNK_SIZE; localX++) {
@@ -767,7 +774,6 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         private final Object[][] neighbourObjects = new Object[NEIGHBOURS][CHUNK_AREA];
         private final long[][] neighbourSubmerged = new long[NEIGHBOURS][4];
         private int nextWeightBuffer;
-        private boolean inUse;
 
         private double[] acquireWeights() {
             if (nextWeightBuffer < weightBuffers.size()) {
@@ -795,7 +801,6 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             columnProfileWeights.clear();
             profileOrder.clear();
             nextWeightBuffer = 0;
-            inUse = false;
         }
     }
 }

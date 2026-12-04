@@ -124,31 +124,24 @@ public class CaveDensityTasksTest {
     }
 
     @Test
-    public void managedDrainCompensatesWithoutRunningUnrelatedWorkOnParent() throws Exception {
+    public void drainWaitsForStartedWorkWithoutAddingAWorker() throws Exception {
         try (ForkJoinPool pool = new ForkJoinPool(2, ForkJoinPool.defaultForkJoinWorkerThreadFactory,
                 null, false, 2, 3, 2, null, 60, TimeUnit.SECONDS)) {
             CountDownLatch started = new CountDownLatch(1);
             CountDownLatch awaiting = new CountDownLatch(1);
             CountDownLatch release = new CountDownLatch(1);
-            AtomicReference<Thread> owner = new AtomicReference<>();
-            Object chunkFlag = new Object();
-            Future<?> parent = pool.submit(() -> {
-                synchronized (chunkFlag) {
-                    owner.set(Thread.currentThread());
-                    IrisCaveCarver3D.runDensityTasks(List.of(() -> {
-                        await(started);
-                        awaiting.countDown();
-                    }, () -> {
-                        started.countDown();
-                        await(release);
-                    }), pool);
-                }
-            });
+            Future<?> parent = pool.submit(() -> IrisCaveCarver3D.runDensityTasks(List.of(() -> {
+                await(started);
+                awaiting.countDown();
+            }, () -> {
+                started.countDown();
+                await(release);
+            }), pool));
             try {
                 assertTrue(awaiting.await(5, TimeUnit.SECONDS));
-                Thread other = pool.submit(Thread::currentThread).get(5, TimeUnit.SECONDS);
-                assertFalse(other == owner.get());
+                Thread.sleep(200L);
                 assertFalse(parent.isDone());
+                assertEquals(2, pool.getPoolSize());
             } finally {
                 release.countDown();
             }

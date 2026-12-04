@@ -1,5 +1,6 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPlanners;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
@@ -47,7 +48,7 @@ final class HydrologyColdRuns {
         });
         HydrologyPlanCache cache = new HydrologyPlanCache(settings, gauge.region(fresh.regions()::plan), gauge.window(fresh.windows()::plan),
                 inputs.planningPool(), () -> false);
-        HydrologyRuntime runtime = new HydrologyRuntime(settings, cache, inputs.naturalHeight(), () -> false, System::nanoTime);
+        HydrologyRuntime runtime = new HydrologyRuntime(settings, cache, inputs.naturalHeight(), () -> false, System::nanoTime, MemoryBudget.get());
         long elapsed;
         try {
             long started = System.nanoTime();

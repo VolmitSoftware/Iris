@@ -9,48 +9,43 @@ import static org.junit.Assert.assertTrue;
 
 public class EngineMaintenanceTest {
     @Test
-    public void normalMaintenanceUsesIdleAgeWithoutAResidentPlateLimit() {
-        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 0.50D, false);
+    public void noHeapPressureKeepsTheConfiguredIdleAge() {
+        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 0D, false);
 
         assertEquals(30_000L, plan.idleDurationMillis());
         assertFalse(plan.multicoreUnload());
-        assertFalse(plan.heapPressure());
     }
 
     @Test
     public void negativeKeepAliveIsClampedToImmediateEligibility() {
-        EngineMaintenance.Plan plan = EngineMaintenance.plan(-1, 0.50D, false);
+        EngineMaintenance.Plan plan = EngineMaintenance.plan(-1, 0D, false);
 
         assertEquals(0L, plan.idleDurationMillis());
         assertFalse(plan.multicoreUnload());
-        assertFalse(plan.heapPressure());
     }
 
     @Test
-    public void risingHeapUsageGraduallyShortensRetention() {
-        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 0.87D, false);
+    public void heapPressureShortensRetentionInProportion() {
+        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 0.5D, false);
 
         assertEquals(15_000L, plan.idleDurationMillis());
-        assertFalse(plan.multicoreUnload());
-        assertFalse(plan.heapPressure());
+        assertTrue(plan.multicoreUnload());
     }
 
     @Test
-    public void heapPressureRequestsImmediateParallelReclamation() {
-        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 0.92D, false);
+    public void fullHeapPressureMakesEveryIdlePlateEligible() {
+        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 1D, false);
 
         assertEquals(0L, plan.idleDurationMillis());
         assertTrue(plan.multicoreUnload());
-        assertTrue(plan.heapPressure());
     }
 
     @Test
     public void forcedMulticoreWriteDoesNotShortenNormalRetention() {
-        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 0.50D, true);
+        EngineMaintenance.Plan plan = EngineMaintenance.plan(30, 0D, true);
 
         assertEquals(30_000L, plan.idleDurationMillis());
         assertTrue(plan.multicoreUnload());
-        assertFalse(plan.heapPressure());
     }
 
     @Test

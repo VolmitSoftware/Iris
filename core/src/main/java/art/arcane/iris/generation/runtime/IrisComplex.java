@@ -36,7 +36,6 @@ import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
@@ -58,6 +57,7 @@ import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -128,8 +128,6 @@ public class IrisComplex implements DataProvider {
     private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
     private static final AtomicLong lastBoundsFailureLog = new AtomicLong(0L);
     private static final int GRID_BOUNDS_CACHE_SIZE = 8192;
-    private static final int STUDIO_NOISE_CACHE_SIZE = 32_768;
-    private static final int TERRAIN_COLUMN_CACHE_SIZE = 524_288;
     /** One million corners: about 20 MB, roughly a 4000 by 4000 block area at the 4-block grid. */
     private static final int SHARED_CORNER_BOUNDS_CAPACITY = 1 << 20;
     /** The slope streams measure the rise across a run of this many blocks, so gradient is slope over run. */
@@ -147,7 +145,7 @@ public class IrisComplex implements DataProvider {
             IrisGenerator::getLoadKey,
             Comparator.nullsFirst(Comparator.naturalOrder())
     );
-    private static final ThreadLocal<TerrainBatchScratch> BATCH_SCRATCH = ThreadLocal.withInitial(TerrainBatchScratch::new);
+    private static final ScratchPool<TerrainBatchScratch> BATCH_SCRATCH = new ScratchPool<>(TerrainBatchScratch::new);
     private static final InferredType[] INFERRED_BIOME_PREPARATION_ORDER = {
             InferredType.LAND,
             InferredType.CAVE,
@@ -201,8 +199,6 @@ public class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     private final transient Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> inferredBiomeStreams;
     private final TransitionGenerationPlan transitionGenerationPlan;
-    @Getter(AccessLevel.NONE)
-    private final transient boolean detached;
     private RNG rng;
     private double fluidHeight;
     private IrisData data;
@@ -302,18 +298,18 @@ public class IrisComplex implements DataProvider {
     private final Object childSelectionPlanLock = new Object();
 
     public IrisComplex(Engine engine) {
-        this(engine, false, null, false);
+        this(engine, false, null);
     }
 
     public IrisComplex(Engine engine, boolean simple) {
-        this(engine, simple, null, false);
+        this(engine, simple, null);
     }
 
-    public IrisComplex(Engine engine, TransitionGenerationPlan transitionGenerationPlan, boolean detached) {
-        this(engine, false, transitionGenerationPlan, detached);
+    public IrisComplex(Engine engine, TransitionGenerationPlan transitionGenerationPlan) {
+        this(engine, false, transitionGenerationPlan);
     }
 
-    IrisComplex(Engine engine, boolean simple, TransitionGenerationPlan transitionGenerationPlan, boolean detached) {
+    IrisComplex(Engine engine, boolean simple, TransitionGenerationPlan transitionGenerationPlan) {
         terrainEngine = engine;
         if (engine.getDimension().allowsSubterrainFeatures()) {
             SubterrainRasterizer.validateMaterials(engine.getDimension().getSubterrainFeatures());
@@ -326,9 +322,7 @@ public class IrisComplex implements DataProvider {
                 bounds -> transitionGenerationPlan == null || transitionGenerationPlan.allowsNewFootprint(
                         bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()));
         biomeBoundsSamplingStep = engine.getDimension().getBiomeBoundsSamplingStep();
-        this.detached = detached;
         this.transitionGenerationPlan = transitionGenerationPlan;
-        int cacheSize = noiseCacheSize(engine, IrisSettings.get().getPerformance().getNoiseCacheSize(), detached);
         IrisBiome emptyBiome = new IrisBiome().setInferredType(InferredType.CAVE);
         UUID focusUUID = UUID.nameUUIDFromBytes("focus".getBytes());
         this.rng = new RNG(engine.getSeedManager().getComplex());
@@ -427,8 +421,8 @@ public class IrisComplex implements DataProvider {
 
             return value;
         });
-        bakeCache = new ChunkBakeCache(new BakeSource(), detached ? ChunkBakeCache.MINIMUM_CAPACITY
-                : ChunkBakeCache.capacityFor(Runtime.getRuntime().maxMemory()));
+        bakeCache = new ChunkBakeCache(new BakeSource());
+        budgeted(bakeCache.participant());
         rockSource = engine.getDimension().getRockPalette().getLayerGenerator(rng.nextParallelRNG(45), packRuntime).stream()
                 .select(engine.getDimension().getRockPalette().getBlockData(data));
         rockStream = new BakedStream<>(bakeCache, BakePlane.ROCK, rockSource);
@@ -499,7 +493,7 @@ public class IrisComplex implements DataProvider {
                         (x, z) -> baseTerrainHeightStream.getDouble(x, z),
                         this::sampleTerrain3DBiome),
                 new Terrain3DRuntime.Options(engine.getSeedManager().getTerrain(), engine.getHeight(),
-                        fluidHeight, packRuntime, terrain3DEnabled, TERRAIN_COLUMN_CACHE_SIZE));
+                        fluidHeight, packRuntime, terrain3DEnabled));
         unblendedNaturalHeightStream = terrain3DEnabled
                 ? ProceduralStream.ofDouble(this::sampleTerrain3DHeight)
                 : baseTerrainHeightStream;
@@ -531,18 +525,18 @@ public class IrisComplex implements DataProvider {
                 .round();
         slopeStream = GenerationStreams.contextInjecting(heightStream, engine, (c, x, z) -> c.getHeight().getDouble(x, z))
                 .slope(3);
-        naturalSlopeStream = GenerationStreams.cache2DDouble(naturalHeightStream.slope(3), "naturalSlopeStream", engine, cacheSize);
+        naturalSlopeStream = budgeted(GenerationStreams.cache2DDouble(naturalHeightStream.slope(3), "naturalSlopeStream", engine));
         // Terrain3D column heights resolve the surface biome, so the shore band reads the pre-terrain3D slope or it recurses.
         shoreSlopeStream = terrain3DEnabled ? baseTerrainHeightStream.slope(3) : naturalSlopeStream;
         trueBiomeSource = focusedBiomes != null ? focusedBiomes
                 : heightStream.convertAware2D((terrainHeight, x, z) -> resolveHydrologySurfaceBiome(terrainHeight, x, z));
         trueBiomeStream = new BakedStream<>(bakeCache, BakePlane.TRUE_BIOME, trueBiomeSource);
-        waterHeadStream = GenerationStreams.cache2DDouble(ProceduralStream.ofDouble(this::resolveWaterHead), "waterHeadStream", engine, cacheSize);
+        waterHeadStream = budgeted(GenerationStreams.cache2DDouble(ProceduralStream.ofDouble(this::resolveWaterHead), "waterHeadStream", engine));
         waterRoleStream = ProceduralStream.of(this::resolveWaterRole, Interpolated.of(role -> 0D, value -> WaterRole.NONE));
-        heightFluidStream = GenerationStreams.cache2DDouble(ProceduralStream.ofDouble((x, z) -> Math.max(
+        heightFluidStream = budgeted(GenerationStreams.cache2DDouble(ProceduralStream.ofDouble((x, z) -> Math.max(
                         heightStream.getDouble(x, z),
                         waterHeadStream.getDouble(x, z)
-                )), "heightFluidStream", engine, cacheSize);
+                )), "heightFluidStream", engine));
         maxHeightStream = ProceduralStream.ofDouble((x, z) -> height);
         //@done
         TerrainTransformer transformer = engine.getDimension().getTerrainTransform() == null ? null
@@ -567,12 +561,11 @@ public class IrisComplex implements DataProvider {
     }
 
     /**
-     * The Studio-wide cache exists for the runtime a player edits against. Detached runtimes serve
-     * historical activations (transition bands, saved-biome queries) and keep the configured size, or
-     * every hotload would add another full set of Studio caches to the resident set.
+     * Registers a cache of this complex under the memory budget; {@link #close()} takes it out again.
      */
-    static int noiseCacheSize(Engine engine, int configuredSize, boolean detached) {
-        return engine.isStudio() && !detached ? Math.max(configuredSize, STUDIO_NOISE_CACHE_SIZE) : configuredSize;
+    private static <P extends MemoryBudget.Participant> P budgeted(P participant) {
+        MemoryBudget.get().register(participant);
+        return participant;
     }
 
     void enablePreparedHydrologyCache(PreparedHydrologyCacheIdentity identity) {
@@ -873,7 +866,7 @@ public class IrisComplex implements DataProvider {
             return;
         }
         SharedBaseHeights memo = sharedBaseHeights();
-        TerrainBatchScratch scratch = BATCH_SCRATCH.get();
+        TerrainBatchScratch scratch = BATCH_SCRATCH.borrow();
         int mark = scratch.mark();
         int indexMark = scratch.indexMark();
         try {
@@ -895,7 +888,9 @@ public class IrisComplex implements DataProvider {
                 }
             }
             if (missing > 0) {
+                long start = System.nanoTime();
                 batchBaseHeights(scratch, batchXs, batchZs, missing, computed);
+                memo.missed(missing, System.nanoTime() - start);
                 for (int index = 0; index < missing; index++) {
                     heights[slots[index]] = computed[index];
                     memo.put((int) batchXs[index], (int) batchZs[index], computed[index]);
@@ -904,6 +899,7 @@ public class IrisComplex implements DataProvider {
         } finally {
             scratch.reset(mark);
             scratch.resetIndices(indexMark);
+            BATCH_SCRATCH.release(scratch);
         }
         if (baseOnly || terrain3D == null && transitionDisplacement == null) {
             return;
@@ -924,7 +920,7 @@ public class IrisComplex implements DataProvider {
             }
             return;
         }
-        TerrainBatchScratch scratch = BATCH_SCRATCH.get();
+        TerrainBatchScratch scratch = BATCH_SCRATCH.borrow();
         int mark = scratch.mark();
         int indexMark = scratch.indexMark();
         try {
@@ -976,6 +972,7 @@ public class IrisComplex implements DataProvider {
         } finally {
             scratch.reset(mark);
             scratch.resetIndices(indexMark);
+            BATCH_SCRATCH.release(scratch);
         }
     }
 
@@ -1050,7 +1047,10 @@ public class IrisComplex implements DataProvider {
         }
         double[] values = new double[256];
         long revision = ProvisionalSampling.revision();
+        long start = System.nanoTime();
         bakeBaseHeights(chunkX, chunkZ, compute, values);
+        bakeCache.missed(Long.bitCount(compute[0]) + Long.bitCount(compute[1]) + Long.bitCount(compute[2])
+                + Long.bitCount(compute[3]), System.nanoTime() - start);
         if (revision != ProvisionalSampling.revision()) {
             return;
         }
@@ -1154,7 +1154,9 @@ public class IrisComplex implements DataProvider {
         if (!Double.isNaN(known)) {
             return known;
         }
+        long start = System.nanoTime();
         double height = imageMapRuntime.sampleTerrainHeight(x, z, proceduralTerrainHeight.sample(x, z));
+        memo.missed(1L, System.nanoTime() - start);
         memo.put((int) x, (int) z, height);
         return height;
     }
@@ -2028,7 +2030,12 @@ public class IrisComplex implements DataProvider {
                 || program.groupSize(group) != generators.length || generators != frozenGenerators[group]) {
             return averageGeneratorHeights(packRuntime, generators, low, high, x, z, heightSeed);
         }
-        return program.average(group, BATCH_SCRATCH.get(), low, high, x, z);
+        TerrainBatchScratch scratch = BATCH_SCRATCH.borrow();
+        try {
+            return program.average(group, scratch, low, high, x, z);
+        } finally {
+            BATCH_SCRATCH.release(scratch);
+        }
     }
 
     private NoiseBounds gridSampleBounds(Engine engine, IrisInterpolator interpolator, int interpolatorIndex, IrisGenerator[] generators, double x, double z) {
@@ -2131,7 +2138,7 @@ public class IrisComplex implements DataProvider {
             synchronized (this) {
                 shared = sharedBaseHeights;
                 if (shared == null) {
-                    shared = new SharedBaseHeights(SharedBaseHeights.capacityFor(Runtime.getRuntime().maxMemory()));
+                    shared = budgeted(new SharedBaseHeights());
                     sharedBaseHeights = shared;
                 }
             }
@@ -2147,7 +2154,10 @@ public class IrisComplex implements DataProvider {
         synchronized (this) {
             shared = sharedBoundsBiomes;
             if (shared == null || shared.source() != source) {
-                shared = new SharedBoundsBiomes(source, SharedBoundsBiomes.capacityFor(Runtime.getRuntime().maxMemory()));
+                if (shared != null) {
+                    MemoryBudget.get().unregister(shared);
+                }
+                shared = budgeted(new SharedBoundsBiomes(source));
                 sharedBoundsBiomes = shared;
             }
             return shared;
@@ -2901,21 +2911,28 @@ public class IrisComplex implements DataProvider {
                 double sampleX = integerCoordinates ? (int) xx : xx;
                 double sampleZ = integerCoordinates ? (int) zz : zz;
                 Object known = sampleCache.get(sampleX, sampleZ);
+                SharedBoundsBiomes missedShared = null;
                 if (known == null && sharedBiomes != null) {
                     known = sharedBiomes.get((int) sampleX, (int) sampleZ);
                     if (known != null) {
                         sampleCache.put(sampleX, sampleZ, known);
+                    } else {
+                        missedShared = sharedBiomes;
                     }
                 }
                 if (known instanceof IrisBiome biome) {
                     return bounds(biome);
                 }
+                long start = System.nanoTime();
                 ChunkBakeCache.enterSparse();
                 try {
                     return regional == null ? bounds(remember(sampleX, sampleZ, complex.baseBiomeStream.get(xx, zz)))
                             : regionalBounds(known, sampleX, sampleZ);
                 } finally {
                     ChunkBakeCache.exitSparse();
+                    if (missedShared != null) {
+                        missedShared.missed(System.nanoTime() - start);
+                    }
                 }
             } catch (Throwable e) {
                 GenerationFailures.rethrowEngineFailure(e);
@@ -3061,6 +3078,14 @@ public class IrisComplex implements DataProvider {
         bakeCache.clear();
         if (transitionDisplacement != null) {
             transitionDisplacement.clear();
+        }
+        MemoryBudget budget = MemoryBudget.get();
+        budget.unregister(bakeCache.participant());
+        for (Object cached : new Object[]{naturalSlopeStream, waterHeadStream, heightFluidStream, sharedBaseHeights,
+                sharedBoundsBiomes}) {
+            if (cached instanceof MemoryBudget.Participant participant) {
+                budget.unregister(participant);
+            }
         }
     }
 }

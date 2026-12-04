@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.engine;
 
+import art.arcane.iris.testsupport.TestBudgets;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
@@ -192,7 +193,7 @@ public class HydrologyFeatureSearchTest {
             return thread;
         });
         pools.add(pool);
-        HydrologyPlanCache cache = new HydrologyPlanCache(settings, planners::region, planners::window, pool, () -> false);
+        HydrologyPlanCache cache = new HydrologyPlanCache(settings, planners::region, planners::window, pool, () -> false, TestBudgets.unbounded());
         caches.add(cache);
         return cache;
     }

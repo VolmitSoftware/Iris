@@ -118,7 +118,7 @@ public class WindowPlannerTest {
             return new ShapedNetwork(List.of(outlet), List.of(pond.withOutletReachId(outlet.id())));
         }).when(shaper).shape(any(), any(), any(), any(), any(), any(), any(), any(), anyLong());
         WindowPlanner planner = new WindowPlanner(settings,
-                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 18), ponds, shaper);
+                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false), ponds, shaper);
 
         WindowComputation settled = planner.compute(ORIGIN, noRegions(ORIGIN));
 
@@ -142,7 +142,7 @@ public class WindowPlannerTest {
                     new float[]{8f, 8f}, new float[]{2f, 2f}, new ReachStyle[]{ReachStyle.RUN, ReachStyle.WATERFALL}, 1000f);
             ReachShaper shaper = mock(ReachShaper.class);
             doAnswer(call -> new ShapedNetwork(List.of(river), List.of())).when(shaper).shape(any(), any(), any(), any(), any(), any(), any(), any(), anyLong());
-            WindowPlanner planner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 18), new PondPlanner(settings), shaper);
+            WindowPlanner planner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false), new PondPlanner(settings), shaper);
             Reach planned = planner.compute(ORIGIN, noRegions(ORIGIN)).allReaches().get(0);
             ShapedNetwork expected = TongueGuard.guard(new ShapedNetwork(List.of(river), List.of()), (x, z) -> 300D - 5D * z, seed, SyntheticTerrain.SEA_LEVEL,
                     settings.deformation().maxFill());
@@ -641,7 +641,7 @@ public class WindowPlannerTest {
             return network;
         }).when(shaper).shape(any(), any(), any(), any(), any(), any(), any(), any(), anyLong());
         return new WindowPlanner(settings,
-                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 21), new PondPlanner(settings), shaper);
+                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false), new PondPlanner(settings), shaper);
     }
 
     @Test
@@ -1294,7 +1294,7 @@ public class WindowPlannerTest {
         doReturn(water).when(ponds).ponds(any(), any(), any(), any(), any(), any());
         ReachShaper shaper = mock(ReachShaper.class);
         doReturn(new ShapedNetwork(reaches, water)).when(shaper).shape(any(), any(), any(), any(), any(), any(), any(), any(), anyLong());
-        return new WindowPlanner(settings, new HeightLattice(SyntheticTerrain.flat(100D), WindowPlanner.FINE_CELL, false, 1 << 18), ponds, shaper);
+        return new WindowPlanner(settings, new HeightLattice(SyntheticTerrain.flat(100D), WindowPlanner.FINE_CELL, false), ponds, shaper);
     }
 
     private static SeaColumns assertSeaConnectedHeads(String name, PlannedScene scene) {
@@ -1333,12 +1333,12 @@ public class WindowPlannerTest {
 
     private static WindowPlanner planner(HydrologySettings settings, SyntheticTerrain terrain) {
         return new WindowPlanner(settings,
-                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 21), new PondPlanner(settings), new ReachShaper(settings));
+                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false), new PondPlanner(settings), new ReachShaper(settings));
     }
 
     private static RegionPlanner regionPlanner(HydrologySettings settings, SyntheticTerrain terrain) {
-        return new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, 1 << 18),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, 1 << 20), new PondPlanner(settings), new ReachShaper(settings));
+        return new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true),
+                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false), new PondPlanner(settings), new ReachShaper(settings));
     }
 
     private static boolean maskTouchesComputeArea(PondMask mask, WindowKey window) {
@@ -1385,7 +1385,7 @@ public class WindowPlannerTest {
             assertArrayEquals("seed " + seed, D8Router.receivers(surface, surface.values(), seed), routes[0]);
             return new ShapedNetwork(List.of(), List.of());
         }).when(shaper).shape(any(), any(), any(), any(), any(), any(), any(), any(), anyLong());
-        new WindowPlanner(settings, new HeightLattice(SyntheticTerrain.pyramid(512D, 512D), WindowPlanner.FINE_CELL, false, 1 << 21), new PondPlanner(settings), shaper)
+        new WindowPlanner(settings, new HeightLattice(SyntheticTerrain.pyramid(512D, 512D), WindowPlanner.FINE_CELL, false), new PondPlanner(settings), shaper)
                 .plan(ORIGIN, noRegions(ORIGIN));
         return routes[0];
     }

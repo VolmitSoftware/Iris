@@ -29,6 +29,7 @@ import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
@@ -192,6 +193,17 @@ public class IrisObject extends IrisRegistrant {
         IrisVector max = new IrisBlockVector(size.getX() - 1, size.getY() - 1, size.getZ() - 1).subtract(center);
         return new AxisAlignedBB(new IrisPosition(min.getBlockX(), min.getBlockY(), min.getBlockZ()),
                 new IrisPosition(max.getBlockX(), max.getBlockY(), max.getBlockZ()));
+    }
+
+    /**
+     * Estimated heap held by this object's block and tile maps, the bulk of a generated or scaled object.
+     */
+    public long retainedBytes() {
+        VectorMap<NativeBlockState> currentBlocks = blocks;
+        VectorMap<TileData> currentStates = states;
+        return HeapBytes.object(13L * HeapBytes.REFERENCE + 3L * Integer.BYTES + 1L)
+                + (currentBlocks == null ? 0L : currentBlocks.retainedBytes())
+                + (currentStates == null ? 0L : currentStates.retainedBytes());
     }
 
     public static IrisBlockVector sampleSize(File file) throws IOException {

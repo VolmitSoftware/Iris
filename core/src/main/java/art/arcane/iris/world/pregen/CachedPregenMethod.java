@@ -211,11 +211,6 @@ public class CachedPregenMethod implements PregeneratorMethod {
     }
 
     @Override
-    public void reclaimMemory() {
-        method.reclaimMemory();
-    }
-
-    @Override
     public int inFlightChunks() {
         return method.inFlightChunks();
     }

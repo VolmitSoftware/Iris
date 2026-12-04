@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.memory.CacheMeter;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.junit.Test;
@@ -281,6 +282,7 @@ public class DimensionStackLayoutTest {
     @Test
     public void queryLayoutsCacheStableColumnsAndBypassTemporaryNaturalFallbacks() {
         Cache<Long, DimensionStackLayout> cache = Caffeine.newBuilder().maximumSize(4).build();
+        CacheMeter meter = new CacheMeter();
         DimensionStackLayout stable = DimensionStackLayout.create(
                 32, 0, List.of(input(10, 10), input(10, 10)), new int[]{0});
         DimensionStackLayout unusedStable = DimensionStackLayout.create(
@@ -288,12 +290,12 @@ public class DimensionStackLayoutTest {
         AtomicInteger stableSamples = new AtomicInteger();
 
         DimensionStackLayout first = DimensionStackContext.resolveLayout(
-                cache, 7L, false, () -> {
+                cache, meter, 7L, false, () -> {
                     stableSamples.incrementAndGet();
                     return stable;
                 });
         DimensionStackLayout second = DimensionStackContext.resolveLayout(
-                cache, 7L, false, () -> {
+                cache, meter, 7L, false, () -> {
                     stableSamples.incrementAndGet();
                     return unusedStable;
                 });
@@ -309,17 +311,20 @@ public class DimensionStackLayoutTest {
         AtomicInteger naturalSamples = new AtomicInteger();
 
         assertSame(naturalFirst, DimensionStackContext.resolveLayout(
-                cache, 7L, true, () -> {
+                cache, meter, 7L, true, () -> {
                     naturalSamples.incrementAndGet();
                     return naturalFirst;
                 }));
         assertSame(naturalSecond, DimensionStackContext.resolveLayout(
-                cache, 7L, true, () -> {
+                cache, meter, 7L, true, () -> {
                     naturalSamples.incrementAndGet();
                     return naturalSecond;
                 }));
         assertEquals(2, naturalSamples.get());
         assertSame(stable, cache.getIfPresent(7L));
+        assertEquals(1L, meter.hits());
+        assertEquals(1L, meter.misses());
+        assertTrue(stable.weightBytes() > 0L);
     }
 
     private static DimensionStackLayout.LayerInput input(int terrainHeight, int fluidHeight) {

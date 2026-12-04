@@ -1,7 +1,12 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.CaffeineParticipant;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Policy;
 import art.arcane.volmlib.util.cache.CacheKey;
 
 import java.util.List;
@@ -16,10 +21,10 @@ import static art.arcane.iris.generation.cache.Cache.key;
 
 final class ObjectSourcePlanCache {
     static final ObjectSourcePlan BUSY = new ObjectSourcePlan(List.of());
-    private static final long MAXIMUM_RETAINED_BYTES = 512L * 1024L * 1024L;
-    private static final int ENTRY_BYTES = 64;
+    private static final long ENTRY_BYTES = HeapBytes.object(HeapBytes.references(4L) + 2L * Integer.BYTES);
 
-    private final long maximumRetainedBytes;
+    private final CacheMeter meter = new CacheMeter();
+    private final CaffeineParticipant participant;
     private final LongAdder lookups = new LongAdder();
     private final LongAdder builds = new LongAdder();
     private final LongAdder waits = new LongAdder();
@@ -28,20 +33,10 @@ final class ObjectSourcePlanCache {
     private final LongAdder retired = new LongAdder();
     private volatile State state;
 
-    ObjectSourcePlanCache() {
-        this(retainedByteBudget(Runtime.getRuntime().maxMemory()));
-    }
-
-    ObjectSourcePlanCache(long maximumRetainedBytes) {
-        if (maximumRetainedBytes <= 0L) {
-            throw new IllegalArgumentException("Maximum retained bytes must be positive");
-        }
-        this.maximumRetainedBytes = maximumRetainedBytes;
-        state = new State(maximumRetainedBytes);
-    }
-
-    static long retainedByteBudget(long maximumHeapBytes) {
-        return Math.max(1L, Math.min(MAXIMUM_RETAINED_BYTES, maximumHeapBytes / 32L));
+    ObjectSourcePlanCache(MemoryBudget budget) {
+        state = new State(Long.MAX_VALUE);
+        participant = new CaffeineParticipant("Object source plans", () -> state.plans, meter);
+        budget.register(participant);
     }
 
     /**
@@ -59,6 +54,8 @@ final class ObjectSourcePlanCache {
         Entry entry = current.plans.getIfPresent(source);
         if (entry == null) {
             entry = load(current, source, sourceChunkRadius, builder);
+        } else {
+            meter.hit();
         }
         boolean lastVisitor = entry.visitors.visit(destinationChunkX - sourceChunkX, destinationChunkZ - sourceChunkZ);
         ObjectSourcePlan plan = claim(current, source, entry, destinationChunkX, destinationChunkZ, builder);
@@ -109,7 +106,7 @@ final class ObjectSourcePlanCache {
         if (claim == null) {
             return null;
         }
-        if (!claim.last() && rebuilt.weight() <= maximumRetainedBytes) {
+        if (!claim.last() && rebuilt.weight() <= current.limit()) {
             current.plans.asMap().replace(source, consumed, rebuilt);
         }
         return claim.plan();
@@ -126,7 +123,7 @@ final class ObjectSourcePlanCache {
             Entry entry = current.plans.getIfPresent(source);
             if (entry == null) {
                 entry = new Entry(build(builder), new Visitors(sourceChunkRadius));
-                if (entry.weight() <= maximumRetainedBytes) {
+                if (entry.weight() <= current.limit()) {
                     current.plans.put(source, entry);
                 }
             }
@@ -143,11 +140,18 @@ final class ObjectSourcePlanCache {
 
     private ObjectSourcePlan build(Supplier<ObjectSourcePlan> builder) {
         builds.increment();
-        return Objects.requireNonNull(builder.get(), "Source plan builder returned no plan");
+        long started = System.nanoTime();
+        ObjectSourcePlan plan = builder.get();
+        meter.miss(System.nanoTime() - started);
+        return Objects.requireNonNull(plan, "Source plan builder returned no plan");
     }
 
     void clear() {
-        state = new State(maximumRetainedBytes);
+        state = new State(state.limit());
+    }
+
+    MemoryBudget.Participant participant() {
+        return participant;
     }
 
     long estimatedSize() {
@@ -159,26 +163,29 @@ final class ObjectSourcePlanCache {
     Stats stats() {
         State current = state;
         current.plans.cleanUp();
-        long retainedBytes = current.plans.policy().eviction()
-                .map(eviction -> eviction.weightedSize().orElse(0L))
-                .orElse(0L);
         return new Stats(lookups.sum(), builds.sum(), waits.sum(), replays.sum(), drained.sum(), retired.sum(),
-                current.plans.estimatedSize(), retainedBytes, maximumRetainedBytes);
+                current.plans.estimatedSize(), participant.weightBytes(), current.limit());
     }
 
     record Stats(long lookups, long builds, long waits, long replays, long drained, long retired, long retained,
-                 long retainedBytes, long budgetBytes) {
+                 long retainedBytes, long limitBytes) {
     }
 
     private static final class State {
         private final Cache<Long, Entry> plans;
+        private final Policy.Eviction<Long, Entry> eviction;
         private final ConcurrentHashMap<Long, Pending> pending = new ConcurrentHashMap<>();
 
-        private State(long maximumRetainedBytes) {
+        private State(long limitBytes) {
             plans = Caffeine.newBuilder()
-                    .maximumWeight(maximumRetainedBytes)
+                    .maximumWeight(limitBytes)
                     .weigher((Long key, Entry entry) -> entry.weight())
                     .build();
+            eviction = plans.policy().eviction().orElseThrow();
+        }
+
+        private long limit() {
+            return eviction.getMaximum();
         }
     }
 
@@ -236,7 +243,7 @@ final class ObjectSourcePlanCache {
 
         private static int weigh(ObjectSourcePlan index, boolean[] claimed, Visitors visitors) {
             return (int) Math.min(Integer.MAX_VALUE,
-                    ENTRY_BYTES + (long) claimed.length + visitors.retainedBytes() + index.estimatedRetainedBytes());
+                    ENTRY_BYTES + HeapBytes.of(claimed) + visitors.retainedBytes() + index.estimatedRetainedBytes());
         }
     }
 
@@ -270,7 +277,7 @@ final class ObjectSourcePlanCache {
         }
 
         private long retainedBytes() {
-            return 32L + 8L * seen.length;
+            return HeapBytes.object(3L * Integer.BYTES + HeapBytes.REFERENCE) + HeapBytes.of(seen);
         }
     }
 

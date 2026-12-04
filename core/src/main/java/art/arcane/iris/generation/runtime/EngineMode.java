@@ -118,7 +118,7 @@ public interface EngineMode extends Staged {
 
     /**
      * Runs {@code parallel} on the burst pool while {@code inline} runs on the calling thread, then
-     * waits for all of them. Matter generation is the inline stage: on the calling thread its
+     * waits for all of them, running the parallel stages here if no worker has picked them up. Matter generation is the inline stage: on the calling thread its
      * mantle window fans out across the pool, and biome and terrain overlap with it instead of
      * following it. Without multicore every stage simply runs here, parallel stages first.
      */
@@ -130,17 +130,23 @@ public interface EngineMode extends Staged {
                 inline.generate(x, z, blocks, biomes, false, ctx);
                 return;
             }
+            if (burst().ownsCurrentThread()) {
+                // A pool worker that queued the parallel stages and then waited on them could wait on work no free
+                // worker is left to run, since the pool does not grow past its parallelism.
+                fanOut.generate(x, z, blocks, biomes, true, ctx);
+                inline.generate(x, z, blocks, biomes, true, ctx);
+                return;
+            }
             IrisEngine generationEngine = getEngine() instanceof IrisEngine irisEngine ? irisEngine : null;
             IrisEngine.GenerationRuntimeBinding generationRuntime = generationEngine == null
                     ? null
                     : generationEngine.captureGenerationRuntimeBinding();
-            java.util.concurrent.CompletableFuture<Void> background = burst().completeValueAsync(() -> {
+            MultiBurst.Claim background = burst().claim(() -> {
                 try (IrisEngine.GenerationRuntimeScope runtimeScope = generationEngine == null
                         ? null
                         : generationEngine.openGenerationRuntimeScope(generationRuntime)) {
                     fanOut.generate(x, z, blocks, biomes, true, ctx);
                 }
-                return null;
             });
             Throwable inlineFailure = null;
             try {

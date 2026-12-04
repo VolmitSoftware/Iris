@@ -124,7 +124,7 @@ public class IrisCaveCarver3DCellKernelTest {
 
     private Result carveArea(Scenario scenario) {
         Engine engine = createEngine(scenario);
-        CaveDensityGrid grid = new CaveDensityGrid(4096);
+        CaveDensityGrid grid = new CaveDensityGrid(WORLD_HEIGHT);
         IrisCaveProfile[] profiles = scenario.profiles();
         IrisCaveCarver3D[] carvers = new IrisCaveCarver3D[profiles.length];
         for (int index = 0; index < profiles.length; index++) {

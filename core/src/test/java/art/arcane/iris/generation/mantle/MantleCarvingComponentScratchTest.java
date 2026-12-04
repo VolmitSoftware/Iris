@@ -2,6 +2,7 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
@@ -26,7 +27,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -151,8 +151,10 @@ public class MantleCarvingComponentScratchTest {
     private Object assertReleased() throws Exception {
         Field scratchField = MantleCarvingComponent.class.getDeclaredField("BLEND_SCRATCH");
         scratchField.setAccessible(true);
-        ThreadLocal<?> scratchCache = (ThreadLocal<?>) scratchField.get(null);
-        Object scratch = scratchCache.get();
+        @SuppressWarnings("unchecked")
+        ScratchPool<Object> pool = (ScratchPool<Object>) scratchField.get(null);
+        Object scratch = pool.borrow();
+        pool.release(scratch);
         for (String name : List.of("profileField", "kernelProfiles", "fieldRegions", "fieldSurfaceBiomes", "fieldCaveBiomes")) {
             for (Object value : (Object[]) field(scratch, name)) {
                 assertNull(value);
@@ -160,7 +162,6 @@ public class MantleCarvingComponentScratchTest {
         }
         assertEquals(0, ((Map<?, ?>) field(scratch, "columnProfileWeights")).size());
         assertEquals(0, ((List<?>) field(scratch, "profileOrder")).size());
-        assertFalse((boolean) field(scratch, "inUse"));
         return scratch;
     }
 

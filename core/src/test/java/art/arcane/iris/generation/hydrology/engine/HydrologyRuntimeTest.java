@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.engine;
 
+import art.arcane.iris.testsupport.TestBudgets;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.HydrologyPlanException;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
@@ -257,10 +258,10 @@ public class HydrologyRuntimeTest {
     public void failedRasterDoesNotAdvancePreviewRevision() throws Exception {
         FakePlanners planners = new FakePlanners(settings(0, false));
         ExecutorService pool = pool(planners, 1);
-        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, () -> false);
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, () -> false, TestBudgets.unbounded());
         HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, (x, z) -> {
             throw new IllegalStateException("terrain sampling failed");
-        }, () -> false, planners.ticker::get);
+        }, () -> false, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
         runtime.prepareWindowsAround(0, 0, 0, 0, 1).get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
         pool.submit(() -> { }).get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -426,14 +427,14 @@ public class HydrologyRuntimeTest {
     public void chunksSharePrefetchAndRetryAfterEvictionOrFailure() {
         FakePlanners planners = new FakePlanners(settings());
         HydrologyPlanCache cache = spy(new HydrologyPlanCache(planners.settings, planners::region, planners::window,
-                pool(planners, 2), () -> false));
+                pool(planners, 2), () -> false, TestBudgets.unbounded()));
         AtomicInteger prefetches = new AtomicInteger();
         doAnswer(invocation -> prefetches.incrementAndGet() == 2
                 ? CompletableFuture.failedFuture(new IllegalStateException("prefetch failed")) : CompletableFuture.completedFuture(null))
                 .when(cache).prepareWindowsAround(anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
         AtomicLong evictions = new AtomicLong();
         doAnswer(invocation -> evictions.get()).when(cache).windowEvictions();
-        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, () -> false, planners.ticker::get);
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, () -> false, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
         runtime.raster(0, 0);
         runtime.raster(1, 0);
@@ -451,14 +452,14 @@ public class HydrologyRuntimeTest {
     public void boundedPregenerationPrefetchesOnlyWindowsItsChunksNeed() {
         FakePlanners planners = new FakePlanners(settings());
         HydrologyPlanCache cache = spy(new HydrologyPlanCache(planners.settings, planners::region, planners::window,
-                pool(planners, 2), () -> false));
+                pool(planners, 2), () -> false, TestBudgets.unbounded()));
         List<int[]> prepared = Collections.synchronizedList(new ArrayList<>());
         doAnswer(invocation -> {
             prepared.add(new int[]{invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2), invocation.getArgument(3),
                     invocation.getArgument(4)});
             return CompletableFuture.completedFuture(null);
         }).when(cache).prepareWindowsAround(anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
-        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, () -> false, planners.ticker::get);
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, () -> false, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
         int chunks = WindowKey.SIZE >> 4;
         HydrologyPregeneration pregeneration = runtime.openPregeneration();
@@ -1190,8 +1191,8 @@ public class HydrologyRuntimeTest {
     }
 
     private HydrologyRuntime runtime(FakePlanners planners, ExecutorService pool, BooleanSupplier mainThread) {
-        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, mainThread);
-        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, mainThread, planners.ticker::get);
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, mainThread, TestBudgets.unbounded());
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, mainThread, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
         return runtime;
     }

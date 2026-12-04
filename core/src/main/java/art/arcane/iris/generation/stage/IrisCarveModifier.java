@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
@@ -80,7 +81,7 @@ import java.util.Map;
 
 public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> {
     private static final byte LIQUID_FLUID = 1;
-    private static final ThreadLocal<IrisCarveScratch> SCRATCH = ThreadLocal.withInitial(IrisCarveScratch::new);
+    private static final ScratchPool<IrisCarveScratch> SCRATCH = new ScratchPool<>(IrisCarveScratch::new);
     private static final int CAVE_BIOME_BLEND_RADIUS = 3;
     private static final int CAVE_BIOME_BLEND_CENTER_WEIGHT = 4;
     private static final int CAVE_BIOME_BLEND_TOTAL_WEIGHT = 8;
@@ -108,7 +109,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         PrecisionStopwatch caveStopwatch = PrecisionStopwatch.start();
         Mantle<Matter> mantle = getEngine().getMantle().getMantle();
         CaveInputs resolverState = CaveInputs.forTerrainChunk(getEngine(), x, z);
-        IrisCarveScratch scratch = SCRATCH.get();
+        IrisCarveScratch scratch = SCRATCH.borrow();
         scratch.reset();
         Long2ObjectOpenHashMap<IrisBiome> caveBiomeCache = scratch.caveBiomeCache;
         CarveWallBuffer walls = scratch.walls;
@@ -233,6 +234,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             getEngine().getMetrics().getCave().put(caveStopwatch.getMilliseconds());
             mantleChunk.release();
             scratch.releaseReferences();
+            SCRATCH.release(scratch);
         }
     }
 

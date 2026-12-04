@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.bake;
 
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import org.junit.Test;
 
@@ -12,39 +14,47 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class ChunkBakeCacheTest {
-    private static final long MEGABYTE = 1L << 20;
-    private static final long GIGABYTE = 1L << 30;
+    private static final long ROOM = 1L << 24;
 
     @Test
-    public void capacityChargesTheGeneratedChunkFootprintAgainstAHeapShare() {
-        assertEquals(5_041, ChunkBakeCache.capacityFor(2L * GIGABYTE));
-        assertEquals(10_082, ChunkBakeCache.capacityFor(4L * GIGABYTE));
-        assertEquals(15_123, ChunkBakeCache.capacityFor(6L * GIGABYTE));
-        for (long heap = 512L * MEGABYTE; heap <= 64L * GIGABYTE; heap += 256L * MEGABYTE) {
-            int capacity = ChunkBakeCache.capacityFor(heap);
-            if (capacity > ChunkBakeCache.MINIMUM_CAPACITY) {
-                assertTrue("heap " + heap, capacity * ChunkBakeCache.BYTES_PER_ENTRY <= heap / ChunkBakeCache.HEAP_SHARE);
-            }
+    public void participantWeighsResidentPlanesAndShrinksUnderALowerLimit() {
+        ChunkBakeCache cache = budgeted(new ConstantSource());
+        MemoryBudget.Participant participant = cache.participant();
+        for (int chunk = 0; chunk < 64; chunk++) {
+            cache.complete(BakePlane.HEIGHT, chunk, -chunk);
+            cache.complete(BakePlane.REGION, chunk, -chunk);
         }
+        long full = participant.weightBytes();
+        assertTrue(full > 64L * (256L * Double.BYTES + 256L * Integer.BYTES));
+
+        participant.limit(full / 8L);
+
+        assertTrue(participant.weightBytes() <= full / 8L);
+        assertTrue(cache.census()[BakePlane.PLANES.length] < 64L);
     }
 
     @Test
-    public void capacityStaysBetweenTheFloorAndTheCeilingAndGrowsWithTheHeap() {
-        assertEquals(ChunkBakeCache.MINIMUM_CAPACITY, ChunkBakeCache.capacityFor(0L));
-        assertEquals(ChunkBakeCache.MINIMUM_CAPACITY, ChunkBakeCache.capacityFor(512L * MEGABYTE));
-        assertEquals(ChunkBakeCache.MAXIMUM_CAPACITY, ChunkBakeCache.capacityFor(64L * GIGABYTE));
-        assertEquals(ChunkBakeCache.MAXIMUM_CAPACITY, ChunkBakeCache.capacityFor(Long.MAX_VALUE));
-        int previous = 0;
-        for (long heap = 0L; heap <= 32L * GIGABYTE; heap += 128L * MEGABYTE) {
-            int capacity = ChunkBakeCache.capacityFor(heap);
-            assertTrue(capacity >= previous);
-            previous = capacity;
-        }
+    public void bakedColumnsCountAsHitsAndFilledColumnsAsTimedMisses() {
+        ChunkBakeCache cache = budgeted(new ConstantSource());
+        long[] strip = columns(0, 0, 16, 1);
+
+        cache.fillColumns(BakePlane.NATURAL_HEIGHT, 0, 0, strip, new double[256]);
+        cache.fillColumns(BakePlane.NATURAL_HEIGHT, 0, 0, strip, new double[256]);
+        cache.complete(BakePlane.NATURAL_HEIGHT, 0, 0);
+        cache.complete(BakePlane.NATURAL_HEIGHT, 0, 0);
+
+        CacheMeter meter = cache.participant().meter();
+        assertEquals(256L, meter.misses());
+        assertEquals(16L + 16L + 256L, meter.hits());
+        assertTrue(meter.rebuildNanos() > 0L);
+        assertNotNull(cache.readyPlane(BakePlane.NATURAL_HEIGHT, 0, 0, 3));
+        assertNull(cache.readyPlane(BakePlane.HEIGHT, 0, 0, 3));
+        assertEquals(16L + 16L + 256L + 1L, meter.hits());
     }
 
     @Test
     public void clearRetiresPlanesThatThreadsStillRemember() {
-        ChunkBakeCache cache = new ChunkBakeCache(new ConstantSource(), 64);
+        ChunkBakeCache cache = budgeted(new ConstantSource());
         double[] before = (double[]) cache.complete(BakePlane.BASE_HEIGHT, 3, -5);
         ChunkPlanes.Plane remembered = cache.planeIfPresent(BakePlane.BASE_HEIGHT, 3, -5);
         assertNotNull(remembered);
@@ -64,7 +74,7 @@ public class ChunkBakeCacheTest {
         ChunkPlanes planes = new ChunkPlanes(1, 1);
         ConstantSource source = new ConstantSource();
         for (BakePlane kind : BakePlane.PLANES) {
-            planes.complete(kind, source);
+            planes.complete(kind, source, new CacheMeter());
             assertNotNull(planes.planeIfPresent(kind));
         }
 
@@ -77,7 +87,8 @@ public class ChunkBakeCacheTest {
 
     @Test
     public void clearLeavesAnEmptyCacheOfTheSameCapacity() {
-        ChunkBakeCache cache = new ChunkBakeCache(new ConstantSource(), 64);
+        ChunkBakeCache cache = budgeted(new ConstantSource());
+        int capacity = cache.capacity();
         for (int chunk = 0; chunk < 8; chunk++) {
             cache.complete(BakePlane.HEIGHT, chunk, -chunk);
         }
@@ -86,12 +97,12 @@ public class ChunkBakeCacheTest {
         cache.clear();
 
         assertEquals(0L, cache.census()[BakePlane.PLANES.length]);
-        assertEquals(64, cache.capacity());
+        assertEquals(capacity, cache.capacity());
     }
 
     @Test
     public void rememberedPlanesAnswerOnlyForTheirOwnChunkAndOnlyUntilClear() {
-        ChunkBakeCache cache = new ChunkBakeCache(new ConstantSource(), 256);
+        ChunkBakeCache cache = budgeted(new ConstantSource());
         int[][] chunks = {{0, 0}, {1, 0}, {0, 1}, {4, 0}, {0, 4}, {-4, -4}, {3, 3}, {7, 7}};
         for (int[] chunk : chunks) {
             cache.complete(BakePlane.BASE_HEIGHT, chunk[0], chunk[1]);
@@ -114,7 +125,7 @@ public class ChunkBakeCacheTest {
     @Test
     public void fillColumnsComputesOnlyTheMissingRequestedColumnsAndPublishesThem() {
         RecordingSource source = new RecordingSource();
-        ChunkBakeCache cache = new ChunkBakeCache(source, 64);
+        ChunkBakeCache cache = budgeted(source);
         long[] strip = columns(13, 0, 3, 16);
         double[] target = new double[256];
 
@@ -157,7 +168,7 @@ public class ChunkBakeCacheTest {
     @Test
     public void fillColumnsReadsCompletedPlanesWithoutRecomputing() {
         RecordingSource source = new RecordingSource();
-        ChunkBakeCache cache = new ChunkBakeCache(source, 64);
+        ChunkBakeCache cache = budgeted(source);
         cache.complete(BakePlane.REGION, -4, 7);
         Object[] target = new Object[256];
 
@@ -172,7 +183,7 @@ public class ChunkBakeCacheTest {
     public void fillColumnsHandsBackProvisionalValuesWithoutPublishingThem() {
         RecordingSource source = new RecordingSource();
         source.provisional = true;
-        ChunkBakeCache cache = new ChunkBakeCache(source, 64);
+        ChunkBakeCache cache = budgeted(source);
         long[] block = columns(4, 4, 2, 2);
         double[] target = new double[256];
 
@@ -187,6 +198,12 @@ public class ChunkBakeCacheTest {
         cache.fillColumns(BakePlane.NATURAL_HEIGHT, 0, 0, block, new double[256]);
         assertEquals(2, source.calls);
         assertTrue(cache.planeIfPresent(BakePlane.NATURAL_HEIGHT, 0, 0).ready(index));
+    }
+
+    private static ChunkBakeCache budgeted(PlaneSource source) {
+        ChunkBakeCache cache = new ChunkBakeCache(source);
+        cache.participant().limit(ROOM);
+        return cache;
     }
 
     private static long[] columns(int x0, int z0, int width, int depth) {

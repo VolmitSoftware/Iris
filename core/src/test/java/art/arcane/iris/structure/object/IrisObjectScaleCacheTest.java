@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
@@ -50,7 +51,7 @@ public class IrisObjectScaleCacheTest {
         IrisObjectScale scale = new IrisObjectScale().setSize(2D);
 
         IrisObject first = scale.get(new RNG(1L), origin);
-        IrisObjectScale.ScaleCache keyCache = new IrisObjectScale.ScaleCache(10L);
+        IrisObjectScale.ScaleCache keyCache = cache(10L);
         IrisObjectScale.CacheKey originalKey = keyCache.key(origin, REQUEST, 0);
         int originalHash = originalKey.hashCode();
 
@@ -109,19 +110,6 @@ public class IrisObjectScaleCacheTest {
     }
 
     @Test
-    public void overweightScaledVariantIsNotRetained() {
-        OverweightScaleObject origin = new OverweightScaleObject();
-        IrisObjectScale scale = new IrisObjectScale().setSize(2D);
-
-        IrisObject result = scale.get(new RNG(1L), origin);
-
-        assertEquals(1_000, result.getW());
-        assertEquals(1, origin.scaleCalls.get());
-        assertEquals(0, IrisObjectScale.cacheEntryCount());
-        assertEquals(0L, IrisObjectScale.cacheEstimatedBytes());
-    }
-
-    @Test
     public void concurrentSameVariantScalesOnlyOnce() throws Exception {
         BlockingScaleObject origin = new BlockingScaleObject();
         IrisObjectScale scale = new IrisObjectScale().setSize(2D);
@@ -158,7 +146,7 @@ public class IrisObjectScaleCacheTest {
 
     @Test
     public void weightedEvictionKeepsStrictBudgetAndUsesRecentAccess() {
-        IrisObjectScale.ScaleCache cache = new IrisObjectScale.ScaleCache(10L);
+        IrisObjectScale.ScaleCache cache = cache(10L);
         IrisObject firstOrigin = new IrisObject(1, 1, 1);
         IrisObject secondOrigin = new IrisObject(1, 1, 1);
         IrisObject thirdOrigin = new IrisObject(1, 1, 1);
@@ -173,7 +161,7 @@ public class IrisObjectScaleCacheTest {
 
         assertEquals(2, cache.size());
         assertEquals(8L, cache.estimatedBytes());
-        assertTrue(cache.estimatedBytes() <= cache.maximumEstimatedBytes());
+        assertTrue(cache.estimatedBytes() <= 10L);
         assertTrue(cache.lookup(firstKey).variant() != null);
         assertNull(cache.lookup(secondKey).variant());
         assertTrue(cache.lookup(thirdKey).variant() != null);
@@ -181,7 +169,7 @@ public class IrisObjectScaleCacheTest {
 
     @Test
     public void overweightEntryIsReturnedWithoutRetention() {
-        IrisObjectScale.ScaleCache cache = new IrisObjectScale.ScaleCache(10L);
+        IrisObjectScale.ScaleCache cache = cache(10L);
         IrisObject origin = new IrisObject(1, 1, 1);
         IrisObjectScale.CacheKey key = key(origin);
         IrisObject variant = new IrisObject(1, 1, 1);
@@ -196,7 +184,7 @@ public class IrisObjectScaleCacheTest {
 
     @Test
     public void invalidationReleasesOnlyTheRequestedRuntime() {
-        IrisObjectScale.ScaleCache cache = new IrisObjectScale.ScaleCache(20L);
+        IrisObjectScale.ScaleCache cache = cache(20L);
         IrisData firstOwner = mock(IrisData.class);
         IrisData secondOwner = mock(IrisData.class);
         IrisObject firstOrigin = new IrisObject(1, 1, 1);
@@ -219,7 +207,7 @@ public class IrisObjectScaleCacheTest {
 
     @Test
     public void invalidationRejectsAnInFlightStaleInsertion() {
-        IrisObjectScale.ScaleCache cache = new IrisObjectScale.ScaleCache(10L);
+        IrisObjectScale.ScaleCache cache = cache(10L);
         IrisData owner = mock(IrisData.class);
         IrisObject origin = new IrisObject(1, 1, 1);
         origin.setLoader(owner);
@@ -236,7 +224,7 @@ public class IrisObjectScaleCacheTest {
 
     @Test
     public void collectedOriginReleasesScaledValueWithOwnerReference() {
-        IrisObjectScale.ScaleCache cache = new IrisObjectScale.ScaleCache(20L);
+        IrisObjectScale.ScaleCache cache = cache(20L);
         IrisData owner = mock(IrisData.class);
         IrisObject origin = new IrisObject(1, 1, 1);
         IrisObject variant = new IrisObject(1, 1, 1);
@@ -250,6 +238,45 @@ public class IrisObjectScaleCacheTest {
 
         assertEquals(0, cache.size());
         assertEquals(0L, cache.estimatedBytes());
+    }
+
+    @Test
+    public void budgetLimitEvictsLeastRecentVariantsAndCapsGrowth() {
+        IrisObjectScale.ScaleCache cache = cache(Long.MAX_VALUE);
+        IrisObject firstOrigin = new IrisObject(1, 1, 1);
+        IrisObject secondOrigin = new IrisObject(1, 1, 1);
+        IrisObjectScale.CacheKey firstKey = key(firstOrigin);
+        IrisObjectScale.CacheKey secondKey = key(secondOrigin);
+        put(cache, firstKey, new IrisObject(1, 1, 1), 6L);
+        put(cache, secondKey, new IrisObject(1, 1, 1), 6L);
+        assertEquals(12L, cache.weightBytes());
+
+        cache.limit(7L);
+
+        assertEquals(6L, cache.weightBytes());
+        assertNull(cache.lookup(firstKey).variant());
+        assertTrue(cache.lookup(secondKey).variant() != null);
+        put(cache, firstKey, new IrisObject(1, 1, 1), 6L);
+        assertTrue(cache.weightBytes() <= 7L);
+    }
+
+    @Test
+    public void scaledVariantWeightComesFromItsBlocks() {
+        IrisObject origin = new IrisObject(4, 4, 4);
+        for (int x = 0; x < 4; x++) {
+            origin.setUnsigned(x, 0, 0, mock(NativeBlockState.class));
+        }
+        new IrisObjectScale().setSize(2D).get(new RNG(1L), origin);
+
+        assertTrue(IrisObjectScale.cacheEstimatedBytes() > new IrisObject(8, 8, 8).retainedBytes());
+    }
+
+    private static IrisObjectScale.ScaleCache cache(long limit) {
+        MemoryBudget budget = new MemoryBudget(() -> 0L);
+        IrisObjectScale.ScaleCache cache = new IrisObjectScale.ScaleCache(() -> budget);
+        budget.register(cache);
+        cache.limit(limit);
+        return cache;
     }
 
     private static IrisObjectScale.CacheKey key(IrisObject origin) {
@@ -284,20 +311,6 @@ public class IrisObjectScaleCacheTest {
                 throw new AssertionError(exception);
             }
             return new IrisObject(4, 4, 4);
-        }
-    }
-
-    private static final class OverweightScaleObject extends IrisObject {
-        private final AtomicInteger scaleCalls = new AtomicInteger();
-
-        private OverweightScaleObject() {
-            super(2, 2, 2);
-        }
-
-        @Override
-        public IrisObject scaled(double scale, IrisObjectPlacementScaleInterpolator interpolation) {
-            scaleCalls.incrementAndGet();
-            return new IrisObject(1_000, 1_000, 1_000);
         }
     }
 

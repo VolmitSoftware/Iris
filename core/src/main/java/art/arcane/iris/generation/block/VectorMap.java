@@ -1,15 +1,16 @@
 package art.arcane.iris.generation.block;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.cache.WeakLruParticipant;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.volmlib.util.collection.KMap;
+import it.unimi.dsi.fastutil.Arrays;
 import lombok.NonNull;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.atomic.AtomicLong;
@@ -17,9 +18,19 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
+    /**
+     * Sorted traversal snapshots keep object placement independent of hash order. They are rebuilt on demand, so the
+     * memory budget may drop any of them.
+     */
+    private static final WeakLruParticipant ORDERED_SNAPSHOTS = new WeakLruParticipant("Object traversal order", MemoryBudget::get);
+    private static final long KEY_BYTES = HeapBytes.object(4L * Integer.BYTES);
+    private static final long HASH_NODE_BYTES = HeapBytes.object(3L * HeapBytes.REFERENCE + Integer.BYTES);
+    private static final long HASH_MAP_BYTES = HeapBytes.object(6L * HeapBytes.REFERENCE + Long.BYTES + 3L * Integer.BYTES);
+    private static final float HASH_LOAD_FACTOR = 0.75F;
+
     private final Map<Key, Map<Key, T>> map = new KMap<>();
     private final AtomicLong modificationRevision = new AtomicLong();
-    private transient volatile OrderedSnapshot<T> orderedSnapshot;
+    private transient volatile OrderedSnapshot orderedSnapshot;
 
     public long modificationRevision() {
         return modificationRevision.get();
@@ -111,35 +122,130 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
         }
     }
 
-    private List<OrderedEntry<T>> orderedEntries() {
+    /**
+     * Estimated heap held by the map structure itself: hash tables, nodes and keys. Values are references only, since
+     * block states are shared, and the ordered snapshot is weighed by its own budget participant.
+     */
+    public long retainedBytes() {
+        long bytes = HASH_MAP_BYTES + hashTableBytes(map.size());
+        for (Map<Key, T> chunk : map.values()) {
+            int entries = chunk.size();
+            bytes += KEY_BYTES + HASH_NODE_BYTES + HASH_MAP_BYTES + hashTableBytes(entries)
+                    + (long) entries * (KEY_BYTES + HASH_NODE_BYTES);
+        }
+        return bytes;
+    }
+
+    private static long hashTableBytes(int entries) {
+        if (entries <= 0) {
+            return 0L;
+        }
+        long needed = (long) Math.ceil(entries / HASH_LOAD_FACTOR);
+        long slots = Long.highestOneBit(needed);
+        if (slots < needed) {
+            slots <<= 1;
+        }
+        return HeapBytes.array(slots, HeapBytes.REFERENCE);
+    }
+
+    private Ordered orderedEntries() {
         long revision = modificationRevision.get();
-        OrderedSnapshot<T> cached = orderedSnapshot;
-        if (cached != null && cached.revision() == revision) {
-            return cached.entries();
+        OrderedSnapshot cached = orderedSnapshot;
+        Ordered ordered = cached == null || cached.revision != revision ? null : cached.ordered;
+        if (ordered != null) {
+            ORDERED_SNAPSHOTS.hit(cached);
+            return ordered;
         }
         synchronized (this) {
             revision = modificationRevision.get();
             cached = orderedSnapshot;
-            if (cached != null && cached.revision() == revision) {
-                return cached.entries();
+            ordered = cached == null || cached.revision != revision ? null : cached.ordered;
+            if (ordered != null) {
+                ORDERED_SNAPSHOTS.hit(cached);
+                return ordered;
             }
-            List<OrderedEntry<T>> entries = new ArrayList<>();
-            map.forEach((chunk, values) -> values.forEach((relative, value) -> entries.add(
-                    new OrderedEntry<>((chunk.x << 10) + relative.x, (chunk.y << 10) + relative.y,
-                            (chunk.z << 10) + relative.z, value))));
-            entries.sort(Comparator.comparingInt((OrderedEntry<T> entry) -> entry.x())
-                    .thenComparingInt(OrderedEntry::y).thenComparingInt(OrderedEntry::z));
-            if (modificationRevision.get() == revision) {
-                orderedSnapshot = new OrderedSnapshot<>(revision, entries);
+            long started = System.nanoTime();
+            ordered = order();
+            if (modificationRevision.get() != revision) {
+                return ordered;
             }
-            return entries;
+            OrderedSnapshot snapshot = new OrderedSnapshot(revision, ordered);
+            ORDERED_SNAPSHOTS.retain(snapshot, () -> orderedSnapshot = snapshot, ordered.bytes(),
+                    System.nanoTime() - started);
+            return ordered;
         }
     }
 
-    private record OrderedEntry<T>(int x, int y, int z, T value) {
+    private Ordered order() {
+        int capacity = 0;
+        for (Map<Key, T> chunk : map.values()) {
+            capacity += chunk.size();
+        }
+        int[] positions = new int[capacity * 3];
+        Object[] values = new Object[capacity];
+        int[] count = new int[1];
+        map.forEach((Key chunk, Map<Key, T> chunkValues) -> chunkValues.forEach((Key relative, T value) -> {
+            int index = count[0];
+            if (index >= values.length) {
+                return;
+            }
+            positions[index * 3] = (chunk.x << 10) + relative.x;
+            positions[index * 3 + 1] = (chunk.y << 10) + relative.y;
+            positions[index * 3 + 2] = (chunk.z << 10) + relative.z;
+            values[index] = value;
+            count[0] = index + 1;
+        }));
+        int size = count[0];
+        Arrays.quickSort(0, size, (int left, int right) -> {
+            int compared = Integer.compare(positions[left * 3], positions[right * 3]);
+            if (compared != 0) {
+                return compared;
+            }
+            compared = Integer.compare(positions[left * 3 + 1], positions[right * 3 + 1]);
+            return compared != 0 ? compared : Integer.compare(positions[left * 3 + 2], positions[right * 3 + 2]);
+        }, (int left, int right) -> {
+            for (int axis = 0; axis < 3; axis++) {
+                int swapped = positions[left * 3 + axis];
+                positions[left * 3 + axis] = positions[right * 3 + axis];
+                positions[right * 3 + axis] = swapped;
+            }
+            Object value = values[left];
+            values[left] = values[right];
+            values[right] = value;
+        });
+        if (size == capacity) {
+            return new Ordered(positions, values, size);
+        }
+        return new Ordered(java.util.Arrays.copyOf(positions, size * 3), java.util.Arrays.copyOf(values, size), size);
     }
 
-    private record OrderedSnapshot<T>(long revision, List<OrderedEntry<T>> entries) {
+    /**
+     * Positions packed as x, y, z triples in traversal order, with the matching values.
+     */
+    private record Ordered(int[] positions, Object[] values, int size) {
+        private long bytes() {
+            return HeapBytes.array(positions.length, Integer.BYTES) + HeapBytes.array(values.length, HeapBytes.REFERENCE)
+                    + HeapBytes.object(2L * HeapBytes.REFERENCE + Integer.BYTES);
+        }
+
+        private IrisBlockVector vector(int index) {
+            return new IrisBlockVector(positions[index * 3], positions[index * 3 + 1], positions[index * 3 + 2]);
+        }
+    }
+
+    private static final class OrderedSnapshot extends WeakLruParticipant.Slot {
+        private final long revision;
+        private volatile Ordered ordered;
+
+        private OrderedSnapshot(long revision, Ordered ordered) {
+            this.revision = revision;
+            this.ordered = ordered;
+        }
+
+        @Override
+        protected void release() {
+            ordered = null;
+        }
     }
 
     private static Key chunk(IrisBlockVector vector) {
@@ -174,21 +280,23 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
     }
 
     public final class Cursor {
-        private final List<OrderedEntry<T>> entries = orderedEntries();
+        private final Ordered entries = orderedEntries();
         private final IrisBlockVector position = new IrisBlockVector(0, 0, 0);
         private int index;
         private T value;
 
+        @SuppressWarnings("unchecked")
         public boolean next() {
             if (index >= entries.size()) {
                 value = null;
                 return false;
             }
-            OrderedEntry<T> entry = entries.get(index++);
-            position.setX(entry.x());
-            position.setY(entry.y());
-            position.setZ(entry.z());
-            value = entry.value();
+            int[] positions = entries.positions();
+            position.setX(positions[index * 3]);
+            position.setY(positions[index * 3 + 1]);
+            position.setZ(positions[index * 3 + 2]);
+            value = (T) entries.values()[index];
+            index++;
             return true;
         }
 
@@ -205,9 +313,9 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
     }
 
     public class EntryIterator implements Iterator<Map.Entry<IrisBlockVector, T>> {
-        private final List<OrderedEntry<T>> entries = orderedEntries();
+        private final Ordered entries = orderedEntries();
         private int index;
-        private OrderedEntry<T> last;
+        private int last = -1;
 
         @Override
         public boolean hasNext() {
@@ -215,29 +323,29 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
         }
 
         @Override
+        @SuppressWarnings("unchecked")
         public Map.Entry<IrisBlockVector, T> next() {
             if (!hasNext()) {
                 throw new NoSuchElementException();
             }
-            OrderedEntry<T> entry = entries.get(index++);
-            last = entry;
-            return Map.entry(new IrisBlockVector(entry.x(), entry.y(), entry.z()), entry.value());
+            last = index++;
+            return Map.entry(entries.vector(last), (T) entries.values()[last]);
         }
 
         @Override
         public void remove() {
-            if (last == null) {
+            if (last < 0) {
                 throw new IllegalStateException("No element to remove");
             }
-            VectorMap.this.remove(new IrisBlockVector(last.x(), last.y(), last.z()));
-            last = null;
+            VectorMap.this.remove(entries.vector(last));
+            last = -1;
         }
     }
 
     public class KeyIterator implements Iterator<IrisBlockVector>, Iterable<IrisBlockVector> {
-        private final List<OrderedEntry<T>> entries = orderedEntries();
+        private final Ordered entries = orderedEntries();
         private int index;
-        private OrderedEntry<T> last;
+        private int last = -1;
 
         @Override
         public boolean hasNext() {
@@ -249,18 +357,17 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
             if (!hasNext()) {
                 throw new NoSuchElementException();
             }
-            OrderedEntry<T> entry = entries.get(index++);
-            last = entry;
-            return new IrisBlockVector(entry.x(), entry.y(), entry.z());
+            last = index++;
+            return entries.vector(last);
         }
 
         @Override
         public void remove() {
-            if (last == null) {
+            if (last < 0) {
                 throw new IllegalStateException("No element to remove");
             }
-            VectorMap.this.remove(new IrisBlockVector(last.x(), last.y(), last.z()));
-            last = null;
+            VectorMap.this.remove(entries.vector(last));
+            last = -1;
         }
 
         @Override
@@ -270,9 +377,9 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
     }
 
     public class ValueIterator implements Iterator<T>, Iterable<T> {
-        private final List<OrderedEntry<T>> entries = orderedEntries();
+        private final Ordered entries = orderedEntries();
         private int index;
-        private OrderedEntry<T> last;
+        private int last = -1;
 
         @Override
         public boolean hasNext() {
@@ -280,21 +387,22 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
         }
 
         @Override
+        @SuppressWarnings("unchecked")
         public T next() {
             if (!hasNext()) {
                 throw new NoSuchElementException();
             }
-            last = entries.get(index++);
-            return last.value();
+            last = index++;
+            return (T) entries.values()[last];
         }
 
         @Override
         public void remove() {
-            if (last == null) {
+            if (last < 0) {
                 throw new IllegalStateException("No element to remove");
             }
-            VectorMap.this.remove(new IrisBlockVector(last.x(), last.y(), last.z()));
-            last = null;
+            VectorMap.this.remove(entries.vector(last));
+            last = -1;
         }
 
         @Override

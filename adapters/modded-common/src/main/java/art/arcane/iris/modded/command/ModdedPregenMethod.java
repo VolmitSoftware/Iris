@@ -22,10 +22,9 @@ import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime.ChunkLoad;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.world.pregen.MantleHeapPressure;
 import art.arcane.iris.world.pregen.PregenHydrology;
 import art.arcane.iris.world.pregen.PregenListener;
-import art.arcane.iris.world.pregen.PregenMantleBackpressure;
+import art.arcane.iris.world.pregen.PregenConcurrencyController;
 import art.arcane.iris.world.pregen.PregeneratorMethod;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.ModdedGenPool;
@@ -45,8 +44,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 
 public final class ModdedPregenMethod implements PregeneratorMethod {
-    private static final int ADAPTIVE_TIMEOUT_STEP = 3;
-    private static final long ADAPTIVE_RECOVERY_INTERVAL = 64L;
     private static final long FINAL_SAVE_TIMEOUT_MILLIS = 10_000L;
     private static final long FINAL_SAVE_POLL_MILLIS = 50L;
     private static final AtomicBoolean SERVER_DEAD_LOGGED = new AtomicBoolean();
@@ -55,13 +52,11 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
     private final Engine engine;
     private final boolean sync;
     private final int maxInFlight;
-    private final int minInFlight;
     private final Semaphore semaphore;
     private final Object permitMonitor = new Object();
     private final AtomicInteger inFlight = new AtomicInteger();
     private final AtomicInteger inFlightPeak = new AtomicInteger();
-    private final AtomicInteger adaptiveLimit;
-    private final AtomicInteger timeoutStreak = new AtomicInteger();
+    private final PregenConcurrencyController concurrency;
     private final AtomicLong completed = new AtomicLong();
     private final AtomicBoolean finalSaveOnServerThread = new AtomicBoolean(false);
     private final AtomicBoolean finalSaveDeferred = new AtomicBoolean(false);
@@ -70,7 +65,6 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
     private final AtomicBoolean stallHintLogged = new AtomicBoolean(false);
     private final AtomicBoolean failureDetailLogged = new AtomicBoolean(false);
     private final int timeoutSeconds;
-    private final PregenMantleBackpressure backpressure;
     private final PauseWhenEmptyGuard pauseGuard;
     private final LongSupplier clock;
     private final AtomicBoolean closing = new AtomicBoolean();
@@ -88,30 +82,16 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         sync = configuration.sync();
         pauseGuard = new PauseWhenEmptyGuard(runtime);
         IrisSettings.IrisSettingsPregen pregen = IrisSettings.get().getPregen();
-        this.maxInFlight = memoryLimitedConcurrency(pregen.getModdedPregenInFlight(), MantleHeapPressure.memoryBudgetBytes());
-        this.minInFlight = Math.min(maxInFlight, Math.max(4, Math.min(16, maxInFlight / 4)));
+        this.maxInFlight = Math.max(1, pregen.getModdedPregenInFlight());
         this.semaphore = new Semaphore(maxInFlight, true);
-        this.adaptiveLimit = new AtomicInteger(sync ? 1 : maxInFlight);
+        this.concurrency = PregenConcurrencyController.forHeap(sync ? 1 : maxInFlight, this::wakeAdmission);
         this.timeoutSeconds = Math.max(120, pregen.getChunkLoadTimeoutSeconds());
-        this.backpressure = new PregenMantleBackpressure(
-                this::getMantle,
-                pregen.getEffectiveResidentTectonicPlates(engine.getHeight()),
-                pregen.getMantleBackpressureWaitMs(),
-                pregen.getMantleBackpressureTimeoutMs(),
-                () -> {
-                },
-                () -> "dim=" + runtime.worldIdentity(),
-                this::admissionCancelled);
-    }
-
-    static int memoryLimitedConcurrency(int configuredLimit, long memoryBudgetBytes) {
-        long memoryLimit = Math.max(1L, memoryBudgetBytes / (256L * 1024L * 1024L));
-        return (int) Math.min(Math.max(1, configuredLimit), memoryLimit);
     }
 
     @Override
     public void init() {
         pauseGuard.suspend();
+        concurrency.start();
         ModdedIrisLog.info("Iris modded pregen init: dim={} mode={} inFlightCap={} timeout={}s workerPool={} chunkSystem={}",
                 runtime.worldIdentity(),
                 sync ? "sync" : "async",
@@ -127,11 +107,12 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
     @Override
     public void close() {
         closing.set(true);
+        concurrency.stop();
         hydrology.close();
         try {
             awaitPendingChunks();
             ModdedIrisLog.info("Iris modded pregen closing: dim={} completed={} pending={} peakInFlight={} finalLimit={}",
-                    runtime.worldIdentity(), completed.get(), inFlight.get(), inFlightPeak.get(), adaptiveLimit.get());
+                    runtime.worldIdentity(), completed.get(), inFlight.get(), inFlightPeak.get(), concurrency.limit());
             try {
                 engine.syncGenerationHistory();
             } catch (RuntimeException e) {
@@ -377,7 +358,6 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
 
     @Override
     public void generateChunk(int x, int z, PregenListener listener) {
-        backpressure.apply();
         if (sync) {
             generateChunkSync(x, z, listener);
             return;
@@ -426,25 +406,18 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         }
         listener.onChunkGenerating(x, z);
         try {
-            while (true) {
-                synchronized (permitMonitor) {
-                    while (inFlight.get() >= adaptiveLimit.get()) {
-                        if (admissionCancelled()) {
-                            return;
-                        }
-                        permitMonitor.wait(500L);
+            synchronized (permitMonitor) {
+                while (!concurrency.admits(inFlight.get())) {
+                    if (admissionCancelled()) {
+                        return;
                     }
+                    permitMonitor.wait(500L);
                 }
-                semaphore.acquire();
-                if (admissionCancelled()) {
-                    semaphore.release();
-                    return;
-                }
-                if (!MantleHeapPressure.overHighWater()) {
-                    break;
-                }
+            }
+            semaphore.acquire();
+            if (admissionCancelled()) {
                 semaphore.release();
-                backpressure.awaitHeapHeadroom();
+                return;
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -459,7 +432,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             try {
                 if (error != null) {
                     if (unwrap(error) instanceof TimeoutException) {
-                        onTimeout();
+                        noteStallHint();
                     }
                     logChunkFailure(x, z, error);
                     listener.onChunkFailed(x, z);
@@ -470,7 +443,6 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
                     listener.onChunkFailed(x, z);
                     return;
                 }
-                onSuccess();
                 markCompleted();
                 listener.onChunkGenerated(x, z);
                 cleanupMantleChunksCoveredBy(x, z, listener);
@@ -511,13 +483,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
 
     private void markCompleted() {
         completed.incrementAndGet();
-    }
-
-    private void onTimeout() {
-        noteStallHint();
-        if (timeoutStreak.incrementAndGet() % ADAPTIVE_TIMEOUT_STEP == 0) {
-            adjustAdaptiveLimit(-1);
-        }
+        concurrency.chunkCompleted();
     }
 
     /**
@@ -530,37 +496,9 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private void onSuccess() {
-        int streak = timeoutStreak.get();
-        if (streak > 0) {
-            timeoutStreak.compareAndSet(streak, Math.max(0, streak - 2));
-            return;
-        }
-        if ((completed.get() & (ADAPTIVE_RECOVERY_INTERVAL - 1L)) == 0L) {
-            adjustAdaptiveLimit(1);
-        }
-    }
-
-    private void adjustAdaptiveLimit(int direction) {
-        while (true) {
-            int current = adaptiveLimit.get();
-            int next;
-            if (direction < 0) {
-                next = Math.max(minInFlight, current - 1);
-            } else {
-                int deficit = maxInFlight - current;
-                int step = deficit > (maxInFlight / 2) ? Math.max(2, maxInFlight / 8) : 1;
-                next = Math.min(maxInFlight, current + step);
-            }
-            if (next == current) {
-                return;
-            }
-            if (adaptiveLimit.compareAndSet(current, next)) {
-                synchronized (permitMonitor) {
-                    permitMonitor.notifyAll();
-                }
-                return;
-            }
+    private void wakeAdmission() {
+        synchronized (permitMonitor) {
+            permitMonitor.notifyAll();
         }
     }
 

@@ -154,7 +154,7 @@ public class ProceduralTerrainHeightSamplerTest {
         IrisBiome biome = new IrisBiome().setTerrain3D(new IrisTerrain3D()
                 .setAmplitude(32).setHorizontalScale(64).setVerticalScale(64)
                 .setMinimumSlope(0).setFluidClearance(0).setFluidFade(1));
-        Terrain3DRuntime.Options options = new Terrain3DRuntime.Options(12, 256, 0, null, true, 4096);
+        Terrain3DRuntime.Options options = new Terrain3DRuntime.Options(12, 256, 0, null, true);
         Terrain3DRuntime.NoiseFactory noise = (style, seed) ->
                 (x, y, z) -> StrictMath.sin(y * StrictMath.PI / 16D);
         Terrain3DRuntime sampled = new Terrain3DRuntime(

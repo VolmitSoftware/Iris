@@ -23,6 +23,7 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.cache.Cache;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
@@ -100,9 +101,13 @@ public class MantleObjectComponent extends IrisMantleComponent {
     private volatile int inputReach;
 
     public MantleObjectComponent(EngineMantle engineMantle) {
+        this(engineMantle, MemoryBudget.get());
+    }
+
+    MantleObjectComponent(EngineMantle engineMantle, MemoryBudget budget) {
         super(engineMantle, ReservedFlag.OBJECT, 2);
         this.collisionRuleLock = new Object();
-        this.sourcePlans = new ObjectSourcePlanCache();
+        this.sourcePlans = new ObjectSourcePlanCache(budget);
         this.collisionRuleState = -1;
     }
 
@@ -212,7 +217,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 + " retired=" + stats.retired()
                 + " retained=" + stats.retained()
                 + " retainedMiB=" + (stats.retainedBytes() >> 20)
-                + " budgetMiB=" + (stats.budgetBytes() >> 20));
+                + " limitMiB=" + (stats.limitBytes() >> 20));
     }
 
     private ObjectSourcePlan buildSourcePlan(

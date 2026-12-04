@@ -77,7 +77,8 @@ public class MatterGeneratorConcurrencyTest {
     @Test
     public void externalWindowsBoundManagedBlockedComponentSubmissions() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture(true);
-        int pooled = 2 * MatterGenerator.COMPONENT_SUBMISSION_LIMIT;
+        int submitted = 2 * MatterGenerator.COMPONENT_SUBMISSION_LIMIT;
+        int pooled = Math.min(submitted, MatterGenerator.DISPATCHER.parallelism());
         int maximum = pooled + 2;
         CountDownLatch admitted = new CountDownLatch(maximum);
         CountDownLatch excess = new CountDownLatch(1);
@@ -109,7 +110,7 @@ public class MatterGeneratorConcurrencyTest {
             assertFalse(excess.await(300L, TimeUnit.MILLISECONDS));
             assertEquals(maximum, started.get());
             assertEquals(pooled, startedOnDispatcher.get());
-            assertEquals(maximum, activeClaims(fixture, 0, 4) + activeClaims(fixture, 32, 4));
+            assertEquals(submitted + 2, activeClaims(fixture, 0, 4) + activeClaims(fixture, 32, 4));
             verify(fixture.mantle.getChunk(-4, -4), never()).release();
         } finally {
             release.countDown();
@@ -159,7 +160,8 @@ public class MatterGeneratorConcurrencyTest {
     public void failedSubmissionDrainsItsWritersBeforeReturning() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture(true);
         CountDownLatch failed = new CountDownLatch(1);
-        CountDownLatch started = new CountDownLatch(MatterGenerator.COMPONENT_SUBMISSION_LIMIT - 1);
+        CountDownLatch started = new CountDownLatch(
+                Math.min(MatterGenerator.COMPONENT_SUBMISSION_LIMIT, MatterGenerator.DISPATCHER.parallelism()) - 1);
         CountDownLatch release = new CountDownLatch(1);
         IllegalStateException failure = new IllegalStateException("Component rejected its input");
         RecordingComponent component = new RecordingComponent(ReservedFlag.OBJECT, 0, 64) {

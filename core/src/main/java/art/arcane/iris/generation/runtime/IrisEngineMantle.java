@@ -23,6 +23,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.mantle.EngineMantle;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.mantle.MantleComponent;
 import art.arcane.iris.generation.mantle.MantlePass;
 import art.arcane.iris.generation.mantle.MantleCarvingComponent;
@@ -87,6 +88,8 @@ public class IrisEngineMantle implements EngineMantle {
     private final AtomicCache<List<MantlePass>> componentsCache = new AtomicCache<>();
     private final AtomicCache<Set<MantleFlag>> disabledFlags = new AtomicCache<>();
     private final MantleObjectComponent object;
+    @Getter(AccessLevel.NONE)
+    private final TectonicPlateParticipant plates;
 
     public IrisEngineMantle(Engine engine) {
         this(engine, legacyStorageDirectory(engine.getTarget()));
@@ -115,6 +118,14 @@ public class IrisEngineMantle implements EngineMantle {
             throw EngineShutdownSequence.propagate(failure);
         }
         object = createdObject;
+        plates = new TectonicPlateParticipant("Tectonic plates (" + engine.getWorld().name() + ")", mantle);
+        MemoryBudget.get().register(plates);
+    }
+
+    @Override
+    public void close() {
+        MemoryBudget.get().unregister(plates);
+        mantle.close();
     }
 
     @Override

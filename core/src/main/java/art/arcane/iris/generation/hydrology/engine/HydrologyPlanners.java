@@ -21,11 +21,11 @@ public record HydrologyPlanners(RegionPlanner regions, WindowPlanner windows, He
     public static HydrologyPlanners create(HydrologySettings settings, HydrologyTerrainSource source) {
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(source, "source");
-        HeightLattice fine = new HeightLattice(source, WindowPlanner.FINE_CELL, false, HydrologyPlanCache.FINE_LATTICE_CELLS);
+        HeightLattice fine = new HeightLattice(source, WindowPlanner.FINE_CELL, false);
         PondPlanner ponds = new PondPlanner(settings);
         ReachShaper shaper = new ReachShaper(settings);
         RegionPlanner regions = new RegionPlanner(settings,
-                new HeightLattice(source, RegionPlanner.CELL, true, HydrologyPlanCache.REGION_LATTICE_CELLS), fine, ponds, shaper);
+                new HeightLattice(source, RegionPlanner.CELL, true), fine, ponds, shaper);
         return new HydrologyPlanners(regions, new WindowPlanner(settings, fine, ponds, shaper), fine);
     }
 }

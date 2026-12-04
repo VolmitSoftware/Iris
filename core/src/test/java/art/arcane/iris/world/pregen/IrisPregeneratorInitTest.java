@@ -1,12 +1,9 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.Position2;
 import org.junit.Test;
-import org.mockito.InOrder;
-import org.mockito.MockedStatic;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -22,12 +19,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 public class IrisPregeneratorInitTest {
     @Test
@@ -225,50 +216,6 @@ public class IrisPregeneratorInitTest {
         } finally {
             System.setOut(previousOut);
             IrisSettings.settings = previousSettings;
-        }
-    }
-
-    @Test
-    public void outerHeapReclaimReleasesServerChunksBeforeMantleAndSurvivesChunkFailure() {
-        IrisSettings previousSettings = IrisSettings.settings;
-        IrisSettings.settings = new IrisSettings();
-        try {
-            for (boolean failReclaim : new boolean[]{false, true}) {
-                assertHeapReclaim(failReclaim);
-            }
-        } finally {
-            IrisSettings.settings = previousSettings;
-        }
-    }
-
-    private static void assertHeapReclaim(boolean failReclaim) {
-        PregeneratorMethod generator = mock(PregeneratorMethod.class);
-        Mantle mantle = mock(Mantle.class);
-        when(generator.getMantle()).thenReturn(mantle);
-        when(generator.getMethod(anyInt(), anyInt())).thenReturn("test");
-        IllegalStateException failure = new IllegalStateException("chunk reclaim failed");
-        if (failReclaim) {
-            doThrow(failure).when(generator).reclaimMemory();
-        }
-        PregenTask task = PregenTask.builder()
-                .center(new Position2(0, 0))
-                .radiusX(1)
-                .radiusZ(1)
-                .build();
-        IrisPregenerator pregenerator = new IrisPregenerator(task, generator, new NoOpPregenListener(), null);
-        try (MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            pressure.when(MantleHeapPressure::overHighWater).thenReturn(true, false);
-            pregenerator.start();
-            InOrder order = inOrder(generator, mantle);
-            order.verify(generator).reclaimMemory();
-            order.verify(generator).getMantle();
-            order.verify(mantle).saveOldestIdleTectonicPlate();
-            pressure.verify(MantleHeapPressure::requestPanicReclaim);
-            if (failReclaim) {
-                logging.verify(() -> IrisLogging.reportError(
-                        "Pregen could not reclaim completed server chunks under memory pressure.", failure));
-            }
         }
     }
 

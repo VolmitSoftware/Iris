@@ -32,13 +32,13 @@ import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.generation.decoration.ProceduralVariants;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
@@ -53,7 +53,7 @@ import lombok.experimental.Accessors;
 @Description("A single procedurally generated fungus (giant mushroom or shelf fungus). Iris bakes a pool of deterministic variants from these settings and scatters them at world-gen time, exactly like an object placement but generated from scratch instead of loaded from an iob file. The fungus is built as a stem column with a cap dome grown on top, mirroring the trunk-and-canopy model used by procedural trees.")
 @Data
 public class IrisFungus implements IrisProceduralPlacement {
-    private final transient AtomicCache<KList<IrisObject>> variantCache = new AtomicCache<>();
+    private final transient ProceduralVariants variantCache = new ProceduralVariants();
 
     @Description("A human readable name used in logs and as the variant load key.")
     private String name = "fungus";
@@ -203,7 +203,7 @@ public class IrisFungus implements IrisProceduralPlacement {
     private int shelfRadius = 3;
 
     public KList<IrisObject> getVariantObjects(IrisData data) {
-        return variantCache.aquire(() -> {
+        return variantCache.get(() -> {
             KList<IrisObject> baked = new KList<>();
             int count = Math.max(1, variants);
             int lo = Math.min(stemHeightMin, stemHeightMax);

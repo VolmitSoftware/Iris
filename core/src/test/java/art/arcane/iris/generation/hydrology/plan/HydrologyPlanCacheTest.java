@@ -1,6 +1,8 @@
 package art.arcane.iris.generation.hydrology.plan;
 
+import art.arcane.iris.testsupport.TestBudgets;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.PondPlanner;
@@ -318,7 +320,7 @@ public class HydrologyPlanCacheTest {
         HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, (window, regions) -> {
             Reach reach = planners.window(window, regions).reaches().get(0);
             return new WindowPlan(window, List.of(reach, reach), List.of());
-        }, pool(1), () -> false);
+        }, pool(1), () -> false, TestBudgets.unbounded());
         caches.add(cache);
         Throwable failure = failureOf(() -> cache.window(key));
         assertTrue("" + failure, failure instanceof IllegalStateException && failure.getMessage().contains(key.toString()));
@@ -529,7 +531,7 @@ public class HydrologyPlanCacheTest {
     @Test
     public void leastRecentlyUsedWindowIsEvicted() throws Exception {
         FakePlanners planners = new FakePlanners(unpersisted());
-        HydrologyPlanCache cache = cache(planners, pool(4), () -> false);
+        HydrologyPlanCache cache = windowBounded(planners, 128);
         WindowKey kept = new WindowKey(0, 0);
         WindowKey stale = new WindowKey(1, 0);
         IndexedWindow keptWindow = cache.window(kept);
@@ -851,7 +853,7 @@ public class HydrologyPlanCacheTest {
     @Test
     public void previewReadsAndRequestsNeverEvictGenerationWindows() throws Exception {
         FakePlanners planners = new FakePlanners(unpersisted());
-        HydrologyPlanCache cache = cache(planners, pool(4), () -> false);
+        HydrologyPlanCache cache = windowBounded(planners, 128);
         List<WindowKey> generation = new ArrayList<>();
         for (int index = 0; index < 128; index++) {
             WindowKey key = new WindowKey(index, 3);
@@ -1031,8 +1033,46 @@ public class HydrologyPlanCacheTest {
         verify(promoted, never()).writeWindow(argThat(plan -> plan.key().equals(first)));
     }
 
+    @Test
+    public void planShelvesReportRetainedBytesAndShrinkUnderALowerLimit() {
+        FakePlanners planners = new FakePlanners(unpersisted());
+        HydrologyPlanCache cache = budgeted(planners);
+        for (int index = 0; index < 16; index++) {
+            cache.window(new WindowKey(index, 0));
+        }
+        MemoryBudget.Participant windows = cache.windowParticipant();
+        MemoryBudget.Participant regions = cache.regionParticipant();
+        long windowBytes = windows.weightBytes();
+        assertTrue(windowBytes > 0L);
+        assertTrue(regions.weightBytes() > 0L);
+        assertEquals(16L, windows.meter().misses());
+        cache.window(new WindowKey(0, 0));
+        assertEquals(1L, windows.meter().hits());
+
+        windows.limit(windowBytes / 4L);
+
+        assertTrue(windows.weightBytes() <= windowBytes / 4L);
+        assertEquals(12L, cache.windowEvictions());
+    }
+
+    private HydrologyPlanCache windowBounded(FakePlanners planners, int windows) {
+        HydrologyPlanCache probe = budgeted(new FakePlanners(unpersisted()));
+        probe.window(new WindowKey(0, 0));
+        long windowBytes = probe.windowParticipant().weightBytes();
+        HydrologyPlanCache cache = budgeted(planners);
+        cache.windowParticipant().limit(windows * windowBytes);
+        return cache;
+    }
+
+    private HydrologyPlanCache budgeted(FakePlanners planners) {
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool(4), () -> false,
+                new MemoryBudget(() -> Long.MAX_VALUE >> 1));
+        caches.add(cache);
+        return cache;
+    }
+
     private HydrologyPlanCache cache(FakePlanners planners, ExecutorService pool, BooleanSupplier mainThread) {
-        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, mainThread);
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, mainThread, TestBudgets.unbounded());
         caches.add(cache);
         return cache;
     }
@@ -1052,14 +1092,14 @@ public class HydrologyPlanCacheTest {
     }
 
     private static RegionPlanner regionPlanner(HydrologySettings settings, SyntheticTerrain terrain) {
-        return new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, HydrologyPlanCache.REGION_LATTICE_CELLS),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, HydrologyPlanCache.FINE_LATTICE_CELLS), new PondPlanner(settings),
+        return new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true),
+                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false), new PondPlanner(settings),
                 new ReachShaper(settings));
     }
 
     private static WindowPlanner windowPlanner(HydrologySettings settings, SyntheticTerrain terrain) {
         return new WindowPlanner(settings,
-                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, HydrologyPlanCache.FINE_LATTICE_CELLS), new PondPlanner(settings),
+                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false), new PondPlanner(settings),
                 new ReachShaper(settings));
     }
 

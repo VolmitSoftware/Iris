@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
@@ -67,7 +66,6 @@ public class IrisCaveCarver3D {
     private static final int MINIMUM_PARALLEL_DENSITY_CELLS = 16_384;
     private static final int MAXIMUM_DENSITY_WORKERS = 4;
     private static final int[] LATTICE_TILE_OFFSETS = {0, 1, 16, 17};
-    private static final int STANDALONE_DENSITY_GRID_COLUMNS = 1024;
     private static final int[] CELL_CORNER_MASKS = {0b000011011, 0b000110110, 0b011011000, 0b110110000};
     private static final long[] CELL_Z_MASKS = {0x00FF00FF00FF00FFL, 0xFF00FF00FF00FF00L};
     private static final LongAdder SOLID_CELLS = new LongAdder();
@@ -111,14 +109,12 @@ public class IrisCaveCarver3D {
     private final int verticalDensityStep;
     private final int worldMinimumY;
     private final int densityMaximumY;
-    private final ThreadSlots<Boolean> carving = new ThreadSlots<>(() -> false);
-    private final ThreadSlots<CaveCarveScratch> scratchCache = new ThreadSlots<>(CaveCarveScratch::new);
     private final CaveDensityGrid densityGrid;
     private final CaveDensityGrid.Owner densityOwner;
     private final CaveDensityGrid.Owner warpOwner;
 
     public IrisCaveCarver3D(Engine engine, IrisCaveProfile profile) {
-        this(engine, profile, new CaveDensityGrid(STANDALONE_DENSITY_GRID_COLUMNS));
+        this(engine, profile, new CaveDensityGrid(engine.getHeight()));
     }
 
     IrisCaveCarver3D(Engine engine, IrisCaveProfile profile, CaveDensityGrid densityGrid) {
@@ -193,12 +189,7 @@ public class IrisCaveCarver3D {
     }
 
     public int carve(MantleWriter writer, int chunkX, int chunkZ) {
-        CaveCarveScratch scratch = scratchCache.get();
-        if (!scratch.fullWeightsInitialized) {
-            Arrays.fill(scratch.fullWeights, 1D);
-            scratch.fullWeightsInitialized = true;
-        }
-        return carve(writer, chunkX, chunkZ, scratch.fullWeights, 0D, 0D, null, null);
+        return carve(writer, chunkX, chunkZ, null, 0D, 0D, null, null);
     }
 
     public int carve(
@@ -270,19 +261,9 @@ public class IrisCaveCarver3D {
             CaveFluidSupportPlan fluidSupportPlan
     ) {
         PrecisionStopwatch applyStopwatch = PrecisionStopwatch.start();
-        boolean nested = carving.get();
-        CaveCarveScratch previousScratch = scratchCache.get();
-        if (nested) {
-            scratchCache.set(new CaveCarveScratch());
-        }
-        carving.set(true);
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
         try {
-            CaveCarveScratch scratch = scratchCache.get();
             if (columnWeights == null || columnWeights.length < 256) {
-                if (!scratch.fullWeightsInitialized) {
-                    Arrays.fill(scratch.fullWeights, 1D);
-                    scratch.fullWeightsInitialized = true;
-                }
                 columnWeights = scratch.fullWeights;
             }
 
@@ -391,6 +372,7 @@ public class IrisCaveCarver3D {
             if (exactSampling) {
                 if (adaptiveSampling) {
                     carved = carvePassAdaptive(
+                            scratch,
                             chunk,
                             x0,
                             z0,
@@ -416,6 +398,7 @@ public class IrisCaveCarver3D {
                     );
                 } else {
                     carved = carvePassExact(
+                            scratch,
                             chunk,
                             x0,
                             z0,
@@ -441,6 +424,7 @@ public class IrisCaveCarver3D {
             } else {
                 int latticeStep = sampleStep;
                 carved = carvePassLattice(
+                        scratch,
                         chunk,
                         x0,
                         z0,
@@ -465,6 +449,7 @@ public class IrisCaveCarver3D {
                 );
                 if (carved == 0 && hasFallbackCandidates(columnMaxY, clampedWeights, minY, resolvedMinWeight)) {
                     carved += carvePassFallback(
+                            scratch,
                             chunk,
                             x0,
                             z0,
@@ -492,11 +477,7 @@ public class IrisCaveCarver3D {
 
             return carved;
         } finally {
-            scratchCache.get().releaseReferences();
-            carving.set(nested);
-            if (nested) {
-                scratchCache.set(previousScratch);
-            }
+            scratch.release();
             engine.getMetrics().getCarveApply().put(applyStopwatch.getMilliseconds());
         }
     }
@@ -553,7 +534,15 @@ public class IrisCaveCarver3D {
     }
 
     private void classifyRows(DensityPass pass, int minimumY, int maximumY, byte[] classified) {
-        CaveCarveScratch scratch = new CaveCarveScratch();
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
+        try {
+            classifyRows(scratch, pass, minimumY, maximumY, classified);
+        } finally {
+            scratch.release();
+        }
+    }
+
+    private void classifyRows(CaveCarveScratch scratch, DensityPass pass, int minimumY, int maximumY, byte[] classified) {
         for (int y = minimumY; y <= maximumY; y++) {
             int count = 0;
             for (int index = 0; index < pass.columnCount(); index++) {
@@ -643,7 +632,16 @@ public class IrisCaveCarver3D {
     }
 
     private void sampleLatticeTiles(LatticePass pass, int firstTile, int lastTile, double[] densities) {
-        CaveCarveScratch scratch = new CaveCarveScratch();
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
+        try {
+            sampleLatticeTiles(scratch, pass, firstTile, lastTile, densities);
+        } finally {
+            scratch.release();
+        }
+    }
+
+    private void sampleLatticeTiles(CaveCarveScratch scratch, LatticePass pass, int firstTile, int lastTile,
+                                    double[] densities) {
         for (int tile = firstTile; tile < lastTile; tile++) {
             int blockX = pass.x() + (tile >> 3) * 2;
             int blockZ = pass.z() + (tile & 7) * 2;
@@ -680,28 +678,15 @@ public class IrisCaveCarver3D {
         }
         boolean interrupted = Thread.interrupted();
         for (DensityTask task : tasks) {
+            // Every task still unfinished here is already running on another worker, so a plain wait cannot starve
+            // the pool and needs no compensating thread.
             boolean complete = false;
-            boolean managed = true;
             while (!complete) {
                 try {
-                    if (managed) {
-                        ForkJoinPool.managedBlock(task);
-                    } else {
-                        task.complete.await();
-                    }
+                    task.complete.await();
                     complete = true;
                 } catch (InterruptedException interruption) {
                     interrupted = true;
-                    managed = false;
-                } catch (RejectedExecutionException unavailable) {
-                    managed = false;
-                } catch (RuntimeException | Error blockingFailure) {
-                    if (failure == null) {
-                        failure = blockingFailure;
-                    } else if (failure != blockingFailure) {
-                        failure.addSuppressed(blockingFailure);
-                    }
-                    managed = false;
                 }
             }
             if (task.failure != null) {
@@ -757,7 +742,7 @@ public class IrisCaveCarver3D {
         }
     }
 
-    private static final class DensityTask implements Runnable, ForkJoinPool.ManagedBlocker {
+    private static final class DensityTask implements Runnable {
         private final Runnable work;
         private final AtomicBoolean claimed = new AtomicBoolean();
         private final CountDownLatch complete = new CountDownLatch(1);
@@ -765,17 +750,6 @@ public class IrisCaveCarver3D {
 
         private DensityTask(Runnable work) {
             this.work = work;
-        }
-
-        @Override
-        public boolean isReleasable() {
-            return complete.getCount() == 0;
-        }
-
-        @Override
-        public boolean block() throws InterruptedException {
-            complete.await();
-            return true;
         }
 
         @Override
@@ -794,6 +768,7 @@ public class IrisCaveCarver3D {
     }
 
     private int carvePassExact(
+            CaveCarveScratch scratch,
             MantleChunk<Matter> chunk,
             int x0,
             int z0,
@@ -816,7 +791,6 @@ public class IrisCaveCarver3D {
             boolean skipExistingCarved
     ) {
         int carved = 0;
-        CaveCarveScratch scratch = scratchCache.get();
         double[] passThreshold = scratch.passThreshold;
         int[] activeColumnIndices = scratch.activeColumnIndices;
         int[] activeColumnTopY = scratch.activeColumnTopY;
@@ -939,6 +913,7 @@ public class IrisCaveCarver3D {
     }
 
     private int carvePassAdaptive(
+            CaveCarveScratch scratch,
             MantleChunk<Matter> chunk,
             int x0,
             int z0,
@@ -963,7 +938,6 @@ public class IrisCaveCarver3D {
             boolean skipExistingCarved
     ) {
         int carved = 0;
-        CaveCarveScratch scratch = scratchCache.get();
         double[] passThreshold = scratch.passThreshold;
         int[] activeColumnIndices = scratch.activeColumnIndices;
         int[] activeColumnTopY = scratch.activeColumnTopY;
@@ -1274,8 +1248,11 @@ public class IrisCaveCarver3D {
             }
         }
         cornerStart[CaveDensityLattice.CORNERS] = count;
+        densityGrid.densityMeter().hits(reads - count);
         if (count > 0) {
+            long started = System.nanoTime();
             sampleLatticePoints(batch, lattice, x0, z0, count);
+            densityGrid.densityMeter().misses(count, System.nanoTime() - started);
             double[] density = batch.density;
             for (int corner = 0; corner < CaveDensityLattice.CORNERS; corner++) {
                 CaveDensityGrid.Column column = lattice.densityColumns[corner];
@@ -1431,8 +1408,11 @@ public class IrisCaveCarver3D {
             }
         }
         snapStart[CaveDensityLattice.CORNERS] = snapCount;
+        densityGrid.warpMeter().hits(snapCount - computed);
         if (pending > 0) {
+            long started = System.nanoTime();
             evaluateLatticeWarpPoints(batch, lattice, pending);
+            densityGrid.warpMeter().misses(computed, System.nanoTime() - started);
         }
         if (GenerationCounter.ENABLED) {
             GenerationCounter.CAVE_WARP_SAMPLES.add(computed);
@@ -1594,7 +1574,16 @@ public class IrisCaveCarver3D {
     }
 
     private void classifyCellRows(DensityPass pass, int minimumY, int maximumY, byte[] classified) {
-        CaveCarveScratch scratch = new CaveCarveScratch();
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
+        try {
+            classifyCellRows(scratch, pass, minimumY, maximumY, classified);
+        } finally {
+            scratch.release();
+        }
+    }
+
+    private void classifyCellRows(CaveCarveScratch scratch, DensityPass pass, int minimumY, int maximumY,
+                                  byte[] classified) {
         CaveCarveScratch plan = pass.sourceScratch();
         fillCellLattice(plan, pass.x(), pass.z(), minimumY, maximumY);
         long[] rowBits = scratch.rowCarveBits;
@@ -1874,6 +1863,7 @@ public class IrisCaveCarver3D {
     }
 
     private int carvePassLattice(
+            CaveCarveScratch scratch,
             MantleChunk<Matter> chunk,
             int x0,
             int z0,
@@ -1897,7 +1887,6 @@ public class IrisCaveCarver3D {
             boolean skipExistingCarved
     ) {
         int carved = 0;
-        CaveCarveScratch scratch = scratchCache.get();
         double[] passThreshold = scratch.passThreshold;
         int[] tileIndices = scratch.tileIndices;
         int[] tileLocalX = scratch.tileLocalX;
@@ -2029,6 +2018,7 @@ public class IrisCaveCarver3D {
     }
 
     private int carvePassFallback(
+            CaveCarveScratch scratch,
             MantleChunk<Matter> chunk,
             int x0,
             int z0,
@@ -2052,7 +2042,6 @@ public class IrisCaveCarver3D {
             boolean skipExistingCarved
     ) {
         int carved = 0;
-        CaveCarveScratch scratch = scratchCache.get();
 
         for (int lx = 0; lx < 16; lx++) {
             int x = x0 + lx;
@@ -2131,7 +2120,12 @@ public class IrisCaveCarver3D {
             return sampleDensityNoWarpNoModules(x, y, z);
         }
 
-        return sampleDensityOptimized(scratchCache.get(), x, y, z);
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
+        try {
+            return sampleDensityOptimized(scratch, x, y, z);
+        } finally {
+            scratch.release();
+        }
     }
 
     private double sampleDensityOptimized(CaveCarveScratch scratch, int x, int y, int z) {
@@ -3302,9 +3296,12 @@ public class IrisCaveCarver3D {
         }
         double cached = column.get(y);
         if (!Double.isNaN(cached)) {
+            densityGrid.densityMeter().hit();
             return cached;
         }
+        long started = System.nanoTime();
         double density = samplePlaneDensity(scratch, x, y, z);
+        densityGrid.densityMeter().miss(System.nanoTime() - started);
         column.set(y, density);
         return density;
     }
@@ -3431,8 +3428,8 @@ public class IrisCaveCarver3D {
             return 0;
         }
 
-        // Pure function of (y, modules). modules is final and the scratch is per carver per thread,
-        // so the band selection and the remaining-contribution prefix sums only change when y does.
+        // Pure function of (y, modules). A scratch serves one carver between borrow and release, and borrowing
+        // clears activeModulesY, so the band selection and prefix sums only change when y does.
         if (scratch.activeModulesY == y) {
             return scratch.activeModuleCount;
         }
@@ -3535,7 +3532,12 @@ public class IrisCaveCarver3D {
     }
 
     private boolean isAquiferCandidate(int x, int y, int z, double localThreshold) {
-        return isAquiferCandidate(scratchCache.get(), x, y, z, localThreshold);
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
+        try {
+            return isAquiferCandidate(scratch, x, y, z, localThreshold);
+        } finally {
+            scratch.release();
+        }
     }
 
     private boolean hasAquiferCupSupport(CaveCarveScratch scratch, int x, int y, int z, double threshold) {

@@ -155,7 +155,7 @@ public class RegionPlannerTest {
     public void enclosedSeaIsNotALake() {
         SyntheticTerrain ring = SyntheticTerrain.boxedFractal(SEED, 2046D, 2046D, 1024D);
         List<LakeCandidate> candidates = planner(settings(), ring).compute(ORIGIN).allLakes();
-        List<Pond> lakes = new PondPlanner(settings()).lakes(candidates, new HeightLattice(ring, RegionPlanner.FINE_CELL, false, 1 << 20));
+        List<Pond> lakes = new PondPlanner(settings()).lakes(candidates, new HeightLattice(ring, RegionPlanner.FINE_CELL, false));
         assertFalse("ring candidates", candidates.isEmpty());
         assertTrue("the ring encloses sea", ring.natural(2353D, 2814D) < SEA_LEVEL);
         for (Pond lake : lakes) {
@@ -369,7 +369,7 @@ public class RegionPlannerTest {
             assertArrayEquals("seed " + seed, D8Router.receivers(surface, surface.values(), seed), routes[0]);
             return List.of();
         }).when(shaper).coarsePaths(any(), any(), any(), any(), any(), anyLong());
-        new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, 1 << 18), new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, 1 << 20),
+        new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true), new HeightLattice(terrain, RegionPlanner.FINE_CELL, false),
                 new PondPlanner(settings), shaper).plan(ORIGIN);
         return routes[0];
     }
@@ -379,7 +379,7 @@ public class RegionPlannerTest {
     }
 
     private static RegionPlanner planner(HydrologySettings settings, SyntheticTerrain terrain) {
-        return new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, 1 << 18), new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, 1 << 20),
+        return new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true), new HeightLattice(terrain, RegionPlanner.FINE_CELL, false),
                 new PondPlanner(settings), new ReachShaper(settings));
     }
 
@@ -450,7 +450,7 @@ public class RegionPlannerTest {
 
     private static List<Pond> measure(HydrologySettings settings, SyntheticTerrain terrain, RegionKey key, List<LakeCandidate> candidates) {
         List<Pond> lakes = new PondPlanner(settings).lakes(RegionPlanner.measuredCandidates(key, candidates),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, 1 << 20));
+                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false));
         List<Pond> owned = new ArrayList<>();
         for (Pond lake : lakes) {
             if (key.equals(RegionKey.containing(lake.floorX(), lake.floorZ()))) {

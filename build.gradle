@@ -99,6 +99,7 @@ nmsBindings.each { String key ->
     project(":adapters:bukkit:nms:${key}") {
         apply plugin: JavaPlugin
         apply plugin: PaperweightUser
+        apply from: rootProject.file('gradle/nms-shared-tests.gradle')
         if (localVolmLibBuild != null) {
             tasks.named('paperweightUserdevSetup').configure {
                 dependsOn(localVolmLibBuild.task(":native:${key}:paperweightUserdevSetup"))

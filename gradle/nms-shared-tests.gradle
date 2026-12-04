@@ -1,0 +1,40 @@
+import groovy.json.JsonSlurper
+
+// Binding tests that differ only in version-specific imports and API spellings live once under
+// adapters/bukkit/nms/shared, written against the newest binding. An older binding compiles a rewritten
+// copy, driven by the global and per-file rules in its src/test/source-replacements.json.
+File sharedTestSources = rootProject.file('adapters/bukkit/nms/shared/src/test/java')
+File testReplacements = file('src/test/source-replacements.json')
+
+if (!testReplacements.isFile()) {
+    sourceSets.test.java.srcDir(sharedTestSources)
+    return
+}
+
+TaskProvider<Sync> prepareSharedTests = tasks.register('prepareSharedTests', Sync) {
+    inputs.file(testReplacements)
+    from(sharedTestSources)
+    into(layout.buildDirectory.dir('generated/sources/shared-test/java'))
+    doLast {
+        Map<String, Object> replacements = (Map<String, Object>) new JsonSlurper().parse(testReplacements)
+        List<Map<String, String>> globalRules = (List<Map<String, String>>) (replacements.get('global') ?: [])
+        Map<String, List<Map<String, String>>> fileRules = (Map<String, List<Map<String, String>>>) (replacements.get('files') ?: [:])
+        fileRules.keySet().each { String path ->
+            if (!new File(destinationDir, path).isFile()) {
+                throw new GradleException("${testReplacements} rewrites ${path}, which is not a shared test source")
+            }
+        }
+        project.fileTree(destinationDir).matching { include('**/*.java') }.each { File source ->
+            String path = destinationDir.toPath().relativize(source.toPath()).toString().replace(File.separator, '/')
+            String content = source.getText('UTF-8')
+            String rewritten = content
+            for (Map<String, String> rule : globalRules + (fileRules.get(path) ?: [])) {
+                rewritten = rewritten.replaceAll(rule.pattern, rule.replacement)
+            }
+            if (content != rewritten) {
+                source.setText(rewritten, 'UTF-8')
+            }
+        }
+    }
+}
+sourceSets.test.java.srcDir(prepareSharedTests)

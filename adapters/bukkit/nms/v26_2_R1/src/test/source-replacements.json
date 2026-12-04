@@ -1,0 +1,34 @@
+{
+  "global": [
+    {
+      "pattern": "art\\.arcane\\.volmlib\\.nativelib\\.v26_3_R1\\.terrain\\.(NativeBiomeSourceImpl|NativeChunkGenerator|NativeStructurePoiUpdates|NativeStructureSetFilter|NativeStructureWorldgenAccess|NativeTerrainAccessImpl|NativeTerrainPipeline);",
+      "replacement": "art.arcane.volmlib.nativelib.v26_2_R1.terrain.$1;"
+    },
+    {
+      "pattern": "art\\.arcane\\.volmlib\\.nativelib\\.v26_3_R1\\.terrain\\.",
+      "replacement": "art.arcane.volmlib.nativelib.minecraft26_2.terrain."
+    },
+    {
+      "pattern": "import net\\.minecraft\\.world\\.level\\.levelgen\\.structure\\.placement\\.AbstractSpreadingStructurePlacement;\\n",
+      "replacement": ""
+    },
+    {
+      "pattern": "AbstractSpreadingStructurePlacement\\.(ExclusionZone|FrequencyReductionMethod)",
+      "replacement": "StructurePlacement.$1"
+    }
+  ],
+  "files": {
+    "art/arcane/iris/nativegen/NativeGenerationWriteGuardTest.java": [
+      {
+        "pattern": "ChunkStatus\\.TERRAIN",
+        "replacement": "ChunkStatus.NOISE"
+      }
+    ],
+    "art/arcane/iris/nativegen/NativeStructurePostProcessorSurfaceTerrainTest.java": [
+      {
+        "pattern": "setPersistedStatus\\(ChunkStatus\\.TERRAIN\\)",
+        "replacement": "setPersistedStatus(ChunkStatus.CARVERS)"
+      }
+    ]
+  }
+}

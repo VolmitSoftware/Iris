@@ -264,7 +264,7 @@ public final class PregenMantleBackpressure {
 
         try {
             return cancelled.getAsBoolean();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             PregenDiagnostics.probeFailed("pregen cancellation state", e);
             return false;
         }
@@ -273,7 +273,7 @@ public final class PregenMantleBackpressure {
     private Mantle<Matter> resolveMantle() {
         try {
             return mantleSupplier.get();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             PregenDiagnostics.probeFailed("mantle handle for backpressure", e);
             return null;
         }

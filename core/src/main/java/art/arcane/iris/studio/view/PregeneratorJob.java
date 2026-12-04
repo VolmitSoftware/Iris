@@ -40,6 +40,7 @@ import art.arcane.volmlib.util.format.MemoryMonitor;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.matter.Matter;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.awt.Color;
 import java.awt.EventQueue;
@@ -173,8 +174,11 @@ public final class PregeneratorJob implements PregenListener, PregenRenderSource
             pregenerator.start();
         } catch (Throwable failure) {
             this.failure = failure.toString();
-            IrisLogging.reportError("Pregen startup failed.", failure);
-            onClose();
+            try {
+                TaskBoundary.report("Pregen startup failed.", failure);
+            } finally {
+                onClose();
+            }
         }
     }
 
@@ -408,7 +412,7 @@ public final class PregeneratorJob implements PregenListener, PregenRenderSource
             if (activeRenderer != null) {
                 activeRenderer.close();
             }
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             IrisLogging.reportError(error);
             IrisLogging.error("Error closing pregen gui");
         }
@@ -425,7 +429,7 @@ public final class PregeneratorJob implements PregenListener, PregenRenderSource
                 if (closed) {
                     opened.close();
                 }
-            } catch (Throwable error) {
+            } catch (Exception | LinkageError error) {
                 IrisLogging.reportError(error);
                 IrisLogging.error("Error opening pregen gui");
             }
@@ -470,11 +474,8 @@ public final class PregeneratorJob implements PregenListener, PregenRenderSource
 
         PregenProgress progress = snapshot();
         for (PregenApiPhase phase : phases) {
-            try {
-                sink.pregen(phase, progress);
-            } catch (Throwable error) {
-                IrisLogging.reportError("Iris pregeneration API dispatch failed for phase " + phase + ".", error);
-            }
+            TaskBoundary.run("Iris pregeneration API dispatch failed for phase " + phase + ".",
+                    () -> sink.pregen(phase, progress));
         }
     }
 

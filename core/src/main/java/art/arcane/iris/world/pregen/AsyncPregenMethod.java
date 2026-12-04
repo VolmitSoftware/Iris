@@ -212,7 +212,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     private int resolveWorkerPoolThreads() {
         try {
             return workerPool().threadCount();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             PregenDiagnostics.probeFailed("native worker pool size", e);
         }
 
@@ -294,7 +294,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             };
             return new PregenChunkRetention(tickets, radius, retentionCapacity(MantleHeapPressure.memoryBudgetBytes()),
                     minRegionX, minRegionZ, maxRegionX, maxRegionZ);
-        } catch (Throwable e) {
+        } catch (RuntimeException | LinkageError e) {
             PregenDiagnostics.probeFailed("pregen chunk retention for world " + world.getName(), e);
             return null;
         }
@@ -486,7 +486,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
 
         try {
             IrisLogging.warn("Async pregen state at the failed chunk " + x + "," + z + ". " + metricsSnapshot());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             PregenDiagnostics.probeFailed("pregen metrics snapshot", e);
         }
 
@@ -828,7 +828,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                 metricsEngine = resolvedEngine;
             }
             return resolvedEngine;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             PregenDiagnostics.probeFailed("engine access for world " + world.getName(), e);
             return null;
         }

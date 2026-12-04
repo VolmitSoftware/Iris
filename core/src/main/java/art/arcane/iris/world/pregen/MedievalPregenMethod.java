@@ -107,7 +107,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
             if (cached != null) {
                 cachedEngine = cached;
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             PregenDiagnostics.probeFailed("engine access for world " + world.getName(), e);
         }
         return cached;
@@ -135,7 +135,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
                 break;
             } catch (TimeoutException e) {
                 IrisLogging.warn("Medieval pregen chunk did not finish in " + CHUNK_WAIT_TIMEOUT_SECONDS + "s, abandoning it.");
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         }
@@ -174,7 +174,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
             Thread.currentThread().interrupt();
         } catch (TimeoutException e) {
             IrisLogging.warn("Medieval pregen chunk unload did not finish in " + UNLOAD_TIMEOUT_SECONDS + "s, continuing.");
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }
@@ -305,7 +305,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
                     aggregate.completeExceptionally(e);
                 }
             });
-        } catch (Throwable rejected) {
+        } catch (RuntimeException rejected) {
             if (prefetchDisabled.compareAndSet(false, true)) {
                 IrisLogging.warn("Mantle prefetch pool rejected work; disabling prefetch.");
             }

@@ -10,12 +10,17 @@ import art.arcane.volmlib.nativelib.terrain.NativeWorldRuntime;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.plugin.RegisteredServiceProvider;
+import org.bukkit.plugin.ServicesManager;
 
 import java.lang.reflect.Method;
-import java.util.Collection;
+import java.util.Arrays;
 import java.util.Locale;
 
 public final class CapabilitySnapshot {
+    private static final String WORLDS_PROVIDER_CLASS = "net.thenextlvl.worlds.api.WorldsProvider";
+    private static final String LEVEL_STEM_CLASS = "net.thenextlvl.worlds.api.generator.LevelStem";
+    private static final String GENERATOR_TYPE_CLASS = "net.thenextlvl.worlds.api.generator.GeneratorType";
+
     private final ServerFamily serverFamily;
     private final boolean regionizedRuntime;
     private final Object worldsProvider;
@@ -50,40 +55,23 @@ public final class CapabilitySnapshot {
         boolean regionizedRuntime = FoliaScheduler.isRegionizedRuntime(server);
         ServerFamily serverFamily = detectServerFamily(server, regionizedRuntime);
 
-        Object worldsProvider = null;
-        Class<?> worldsLevelStemClass = null;
-        Class<?> worldsGeneratorTypeClass = null;
-        String worldsProviderResolution = "inactive";
+        WorldsProviderLookup worlds;
         try {
-            Object[] worldsProviderData = resolveWorldsProvider();
-            worldsProvider = worldsProviderData[0];
-            worldsLevelStemClass = (Class<?>) worldsProviderData[1];
-            worldsGeneratorTypeClass = (Class<?>) worldsProviderData[2];
-            worldsProviderResolution = (String) worldsProviderData[3];
+            worlds = resolveWorldsProvider(Bukkit.getServicesManager(), CapabilitySnapshot.class.getClassLoader());
         } catch (Throwable e) {
-            worldsProviderResolution = e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage());
+            worlds = WorldsProviderLookup.inactive(e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 
         NativeWorldRuntime nativeRuntime = NativeAdapters.find(NativeWorldRuntime.class).orElse(null);
-
-        Method chunkAtAsyncMethod = CapabilityProbe.attempt(
-                "world#getChunkAtAsync",
-                () -> CapabilityResolution.resolveMethod(World.class, "getChunkAtAsync", method -> {
-                    Class<?>[] params = method.getParameterTypes();
-                    return params.length == 3
-                            && int.class.equals(params[0])
-                            && int.class.equals(params[1])
-                            && boolean.class.equals(params[2]);
-                }),
-                null);
+        Method chunkAtAsyncMethod = CapabilityProbe.attempt("world#getChunkAtAsync", CapabilitySnapshot::resolveChunkAtAsync, null);
 
         return new CapabilitySnapshot(
                 serverFamily,
                 regionizedRuntime,
-                worldsProvider,
-                worldsLevelStemClass,
-                worldsGeneratorTypeClass,
-                worldsProviderResolution,
+                worlds.provider(),
+                worlds.levelStemClass(),
+                worlds.generatorTypeClass(),
+                worlds.resolution(),
                 nativeRuntime,
                 chunkAtAsyncMethod
         );
@@ -144,58 +132,40 @@ public final class CapabilitySnapshot {
     }
 
     private static ServerFamily detectServerFamily(Server server, boolean regionizedRuntime) {
-        String bukkitName = server == null ? "" : server.getName();
-        String bukkitVersion = server == null ? "" : server.getVersion();
-        String serverClassName = server == null ? "" : server.getClass().getName();
-        boolean canvasRuntime = hasCanvasRuntime();
+        boolean foliaScheduler = regionizedRuntime || J.isFolia();
+        if (server == null) {
+            return detectServerFamily("", "", "", hasCanvasRuntime(), foliaScheduler);
+        }
+        return detectServerFamily(server.getName(), server.getVersion(), server.getClass().getName(), hasCanvasRuntime(), foliaScheduler);
+    }
 
-        if (containsIgnoreCase(bukkitName, "folia")
-                || containsIgnoreCase(bukkitVersion, "folia")
-                || containsIgnoreCase(serverClassName, "folia")) {
+    /** Branding wins over runtime hints, checked from the most specific fork down; the scheduler only decides when nothing is branded. */
+    static ServerFamily detectServerFamily(String name, String version, String className, boolean canvasRuntime, boolean foliaScheduler) {
+        if (mentions(name, version, className, "folia")) {
             return ServerFamily.FOLIA;
         }
-
-        if (canvasRuntime
-                || containsIgnoreCase(bukkitName, "canvas")
-                || containsIgnoreCase(bukkitVersion, "canvas")
-                || containsIgnoreCase(serverClassName, "canvas")) {
+        if (canvasRuntime || mentions(name, version, className, "canvas")) {
             return ServerFamily.CANVAS;
         }
-
-        if (containsIgnoreCase(bukkitName, "purpur")
-                || containsIgnoreCase(bukkitVersion, "purpur")
-                || containsIgnoreCase(serverClassName, "purpur")) {
+        if (mentions(name, version, className, "purpur")) {
             return ServerFamily.PURPUR;
         }
-
-        if (containsIgnoreCase(bukkitName, "paper")
-                || containsIgnoreCase(bukkitVersion, "paper")
-                || containsIgnoreCase(serverClassName, "paper")
-                || containsIgnoreCase(bukkitName, "pufferfish")
-                || containsIgnoreCase(bukkitVersion, "pufferfish")
-                || containsIgnoreCase(serverClassName, "pufferfish")) {
+        if (mentions(name, version, className, "paper") || mentions(name, version, className, "pufferfish")) {
             return ServerFamily.PAPER;
         }
-
-        if (containsIgnoreCase(bukkitName, "spigot")
-                || containsIgnoreCase(bukkitVersion, "spigot")
-                || containsIgnoreCase(serverClassName, "spigot")) {
+        if (mentions(name, version, className, "spigot")) {
             return ServerFamily.SPIGOT;
         }
-
-        if (containsIgnoreCase(bukkitName, "craftbukkit")
-                || containsIgnoreCase(bukkitVersion, "craftbukkit")
-                || containsIgnoreCase(serverClassName, "craftbukkit")
-                || containsIgnoreCase(bukkitName, "bukkit")
-                || containsIgnoreCase(bukkitVersion, "bukkit")) {
+        if (mentions(name, version, className, "craftbukkit") || mentions(name, version, "", "bukkit")) {
             return ServerFamily.BUKKIT;
         }
+        return foliaScheduler ? ServerFamily.FOLIA : ServerFamily.UNKNOWN;
+    }
 
-        if (regionizedRuntime || J.isFolia()) {
-            return ServerFamily.FOLIA;
-        }
-
-        return ServerFamily.UNKNOWN;
+    private static boolean mentions(String name, String version, String className, String lowerCaseMarker) {
+        return containsIgnoreCase(name, lowerCaseMarker)
+                || containsIgnoreCase(version, lowerCaseMarker)
+                || containsIgnoreCase(className, lowerCaseMarker);
     }
 
     private static boolean hasCanvasRuntime() {
@@ -203,55 +173,58 @@ public final class CapabilitySnapshot {
                 .map(diagnostics -> diagnostics.isCanvas(CapabilitySnapshot.class.getClassLoader())).orElse(false);
     }
 
-    private static boolean containsIgnoreCase(String value, String needle) {
-        if (value == null || needle == null || needle.isEmpty()) {
-            return false;
-        }
-        return value.toLowerCase(Locale.ROOT).contains(needle.toLowerCase(Locale.ROOT));
+    private static boolean containsIgnoreCase(String value, String lowerCaseMarker) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(lowerCaseMarker);
     }
 
-    private static Object[] resolveWorldsProvider() throws Throwable {
-        Object[] direct = CapabilityProbe.attempt("net.thenextlvl.worlds.api.WorldsProvider",
-                CapabilitySnapshot::loadWorldsProvider, null);
+    static Method resolveChunkAtAsync() throws NoSuchMethodException {
+        return CapabilityResolution.resolveMethod(World.class, "getChunkAtAsync", method -> Arrays.equals(
+                method.getParameterTypes(), new Class<?>[]{int.class, int.class, boolean.class}));
+    }
+
+    record WorldsProviderLookup(Object provider, Class<?> levelStemClass, Class<?> generatorTypeClass, String resolution) {
+        static WorldsProviderLookup inactive(String resolution) {
+            return new WorldsProviderLookup(null, null, null, resolution);
+        }
+    }
+
+    /**
+     * Asks the services manager directly first. When Iris cannot see the Worlds API classes, scans the registered
+     * services for the provider and loads the API classes through the provider's own class loader instead.
+     */
+    static WorldsProviderLookup resolveWorldsProvider(ServicesManager services, ClassLoader pluginLoader) throws ClassNotFoundException {
+        WorldsProviderLookup direct = CapabilityProbe.attempt(WORLDS_PROVIDER_CLASS,
+                () -> loadWorldsProvider(services, pluginLoader), null);
         if (direct != null) {
             return direct;
         }
 
-        Collection<Class<?>> knownServices = Bukkit.getServicesManager().getKnownServices();
-        for (Class<?> serviceClass : knownServices) {
-            if (!"net.thenextlvl.worlds.api.WorldsProvider".equals(serviceClass.getName())) {
+        for (Class<?> serviceClass : services.getKnownServices()) {
+            if (!WORLDS_PROVIDER_CLASS.equals(serviceClass.getName())) {
                 continue;
             }
-
-            RegisteredServiceProvider<?> registration = Bukkit.getServicesManager().getRegistration(serviceClass);
+            RegisteredServiceProvider<?> registration = services.getRegistration(serviceClass);
             if (registration == null) {
                 continue;
             }
 
             Object provider = registration.getProvider();
             ClassLoader loader = serviceClass.getClassLoader();
-            if (loader == null && provider != null) {
-                loader = provider.getClass().getClassLoader();
-            }
-            if (loader == null) {
-                continue;
-            }
-
-            Class<?> levelStemClass = Class.forName("net.thenextlvl.worlds.api.generator.LevelStem", false, loader);
-            Class<?> generatorTypeClass = Class.forName("net.thenextlvl.worlds.api.generator.GeneratorType", false, loader);
-            return new Object[]{provider, levelStemClass, generatorTypeClass, "active(service-scan=" + provider.getClass().getName() + ")"};
+            return new WorldsProviderLookup(provider,
+                    Class.forName(LEVEL_STEM_CLASS, false, loader),
+                    Class.forName(GENERATOR_TYPE_CLASS, false, loader),
+                    "active(service-scan=" + provider.getClass().getName() + ")");
         }
 
-        return new Object[]{null, null, null, "inactive(service scan found nothing)"};
+        return WorldsProviderLookup.inactive("inactive(service scan found nothing)");
     }
 
-    private static Object[] loadWorldsProvider() throws ClassNotFoundException {
-        Class<?> worldsProviderClass = Class.forName("net.thenextlvl.worlds.api.WorldsProvider");
-        Class<?> levelStemClass = Class.forName("net.thenextlvl.worlds.api.generator.LevelStem");
-        Class<?> generatorTypeClass = Class.forName("net.thenextlvl.worlds.api.generator.GeneratorType");
-        Object provider = Bukkit.getServicesManager().load(worldsProviderClass);
+    private static WorldsProviderLookup loadWorldsProvider(ServicesManager services, ClassLoader pluginLoader) throws ClassNotFoundException {
+        Class<?> worldsProviderClass = Class.forName(WORLDS_PROVIDER_CLASS, true, pluginLoader);
+        Class<?> levelStemClass = Class.forName(LEVEL_STEM_CLASS, true, pluginLoader);
+        Class<?> generatorTypeClass = Class.forName(GENERATOR_TYPE_CLASS, true, pluginLoader);
+        Object provider = services.load(worldsProviderClass);
         String resolution = provider == null ? "inactive(service not registered)" : "active(service=" + provider.getClass().getName() + ")";
-        return new Object[]{provider, levelStemClass, generatorTypeClass, resolution};
+        return new WorldsProviderLookup(provider, levelStemClass, generatorTypeClass, resolution);
     }
-
 }

@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.decoration;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
@@ -79,7 +79,7 @@ public final class HydrologyVegetation {
         }
         IrisDecorator decorator = pick(bucket, floorRng, column, IrisDecorationPart.SEA_FLOOR);
         NativeBlockState support = column.target.get(column.ground);
-        if (decorator == null || !B.isSolid(support) || !column.accepts(decorator, support)) {
+        if (decorator == null || !BlockStates.isSolid(support) || !column.accepts(decorator, support)) {
             return;
         }
         column.place(decorator, floorRng, column.ground + 1, room, Slot.FLOOR, null);
@@ -156,7 +156,7 @@ public final class HydrologyVegetation {
     }
 
     static boolean holdsWater(NativeBlockState state) {
-        return B.isFluid(state) || B.isWaterLogged(state) || IrisSurfaceDecorator.isAquaticPlacement(state);
+        return BlockStates.isFluid(state) || BlockStates.isWaterLogged(state) || IrisSurfaceDecorator.isAquaticPlacement(state);
     }
 
     static boolean plannedWater(Water water, int x, int z, int y) {
@@ -287,7 +287,7 @@ public final class HydrologyVegetation {
                 NativeBlockState placed = IrisProceduralBlocks.normalizeWaterlogging(block, existing, true);
                 return isWaterSource(existing) && IrisSurfaceDecorator.isAquaticPlacement(placed) ? placed : null;
             }
-            if (!B.isAir(existing) || holdsWater(block)) {
+            if (!BlockStates.isAir(existing) || holdsWater(block)) {
                 return null;
             }
             if (slot == Slot.SURFACE) {

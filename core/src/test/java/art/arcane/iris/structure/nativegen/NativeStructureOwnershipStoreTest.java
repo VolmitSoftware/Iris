@@ -10,7 +10,7 @@ import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.structure.placement.IrisStructureTerrain;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
@@ -52,8 +52,8 @@ public class NativeStructureOwnershipStoreTest {
     @BeforeClass
     public static void initializeMantleBlockState() throws Exception {
         NativeBlockState air = mock(NativeBlockState.class);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState("AIR")).thenReturn(air);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
     }

@@ -1,7 +1,7 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import org.junit.Test;
@@ -40,7 +40,7 @@ public class IrisObjectTransformsNearestBlockIndexTest {
                 for (int z = -10; z <= 10; z++) {
                     IrisBlockVector query = new IrisBlockVector(x, y, z);
                     NativeBlockState direct = blocks.get(query);
-                    NativeBlockState actual = B.isAir(direct) ? index.nearest(x, y, z, direct) : direct;
+                    NativeBlockState actual = BlockStates.isAir(direct) ? index.nearest(x, y, z, direct) : direct;
                     assertSame("Mismatch at " + x + "," + y + "," + z,
                             nearestByLinearIteration(blocks, candidates, query), actual);
                 }
@@ -65,14 +65,14 @@ public class IrisObjectTransformsNearestBlockIndexTest {
             IrisBlockVector query
     ) {
         NativeBlockState result = blocks.get(query);
-        if (!B.isAir(result)) {
+        if (!BlockStates.isAir(result)) {
             return result;
         }
 
         double nearestDistance = Double.MAX_VALUE;
         for (Map.Entry<IrisBlockVector, NativeBlockState> entry : candidates) {
             NativeBlockState state = entry.getValue();
-            if (B.isAir(state)) {
+            if (BlockStates.isAir(state)) {
                 continue;
             }
 

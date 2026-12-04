@@ -50,7 +50,7 @@ import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
@@ -904,7 +904,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
             if (chunk.get(nx, ny, nz, MatterCavern.class) == null && !protectedHydrology(chunk, nx, ny, nz)) {
                 NativeBlockState remapped = variants ? resolveDepositVariant(
                         chunkX, chunkZ, nx, ny, nz, block, dimension, context, carvingState()) : null;
-                data.set(nx, ny, nz, remapped != null ? remapped : B.toDeepSlateOre(current, block));
+                data.set(nx, ny, nz, remapped != null ? remapped : BlockStates.toDeepSlateOre(current, block));
             }
         }
     }

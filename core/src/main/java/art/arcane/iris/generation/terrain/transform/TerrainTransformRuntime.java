@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.terrain.transform;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.mantle.CaveTerrainSnapshot;
@@ -48,7 +48,7 @@ public final class TerrainTransformRuntime implements AutoCloseable {
         if (height <= 0) {
             throw new IllegalArgumentException("Terrain height must be positive");
         }
-        air = Objects.requireNonNull(B.getState("AIR"), "air block state");
+        air = Objects.requireNonNull(BlockStates.getState("AIR"), "air block state");
         originals = newCache();
         transformed = newCache();
         transformedColumns = columnTransformer == null ? null : Caffeine.newBuilder().maximumWeight(CACHE_BYTES)

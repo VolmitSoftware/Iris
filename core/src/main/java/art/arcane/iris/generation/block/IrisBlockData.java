@@ -201,7 +201,7 @@ public class IrisBlockData extends IrisRegistrant {
             }
 
             IrisLogging.warnOnce("block-missing:" + ss, "Block " + ss + " does not exist on this server and has no backup; generating air");
-            return B.getAirState();
+            return BlockStates.getAirState();
         });
     }
 
@@ -241,7 +241,7 @@ public class IrisBlockData extends IrisRegistrant {
         ContentGate gate = data.getContentGate();
 
         if (gate == null || !gate.ready()) {
-            return B.getStateOrNull(state, false);
+            return BlockStates.getStateOrNull(state, false);
         }
 
         ContentGate.BlockResolution resolution = gate.resolveBlock(state);

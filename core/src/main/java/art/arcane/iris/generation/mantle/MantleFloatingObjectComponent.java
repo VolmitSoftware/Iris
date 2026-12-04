@@ -37,7 +37,7 @@ import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.collection.KList;
@@ -515,7 +515,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             return false;
         }
         NativeBlockState existingState = placer.get(x, y, z);
-        boolean wouldReplace = B.isSolid(existingState) && B.isVineBlock(state);
+        boolean wouldReplace = BlockStates.isSolid(existingState) && BlockStates.isVineBlock(state);
         String material = IrisProceduralBlocks.materialKey(state);
         boolean placesBlock = !material.equals("minecraft:air") && !material.equals("minecraft:cave_air") && !wouldReplace;
         return state.isCustom() || placesBlock;

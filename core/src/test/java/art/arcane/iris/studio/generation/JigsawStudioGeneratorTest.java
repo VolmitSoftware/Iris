@@ -26,7 +26,7 @@ import art.arcane.iris.structure.jigsaw.JigsawJoint;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.block.data.BlockData;
@@ -121,8 +121,8 @@ public class JigsawStudioGeneratorTest {
 
         NativeBlockState marker = mock(NativeBlockState.class);
         fixture.generator().getSession().setConnectorsVisible(workcell.stableId(), true);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState("minecraft:jigsaw[orientation=north_up]")).thenReturn(marker);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState("minecraft:jigsaw[orientation=north_up]")).thenReturn(marker);
             assertSame(marker, stateAt(fixture.generator(), worldX, worldY, worldZ));
         }
     }
@@ -194,7 +194,7 @@ public class JigsawStudioGeneratorTest {
         int centerX = dimensions.width() / 2;
         int centerZ = dimensions.depth() / 2;
 
-        try (MockedStatic<B> ignored = mockStatic(B.class)) {
+        try (MockedStatic<BlockStates> ignored = mockStatic(BlockStates.class)) {
             assertSame(fixture.palette().horizontalSocket(), stateAt(
                     fixture.generator(), corner.bounds().originX() + centerX, floorY, corner.bounds().originZ()));
             assertSame(fixture.palette().horizontalSocket(), stateAt(
@@ -274,7 +274,7 @@ public class JigsawStudioGeneratorTest {
         int originZ = workcell.bounds().originZ();
         int floorY = workcell.bounds().originY() - 1;
 
-        try (MockedStatic<B> ignored = mockStatic(B.class)) {
+        try (MockedStatic<BlockStates> ignored = mockStatic(BlockStates.class)) {
             assertSame(fixture.palette().upAndDownSocket(), stateAt(fixture.generator(), originX + 2, floorY, originZ + 2));
             assertSame(fixture.palette().downSocket(), stateAt(fixture.generator(), originX, floorY, originZ + 4));
             assertSame(fixture.palette().horizontalSocket(), stateAt(fixture.generator(), originX + 2, floorY, originZ));

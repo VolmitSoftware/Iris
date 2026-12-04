@@ -1,7 +1,7 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -107,7 +107,7 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
                     if (surface == IrisPaintSurfaceProjection.MISSING) {
                         continue;
                     }
-                    if (!B.isVineBlock(source)) {
+                    if (!BlockStates.isVineBlock(source)) {
                         yy = (int) Math.round(i.getY()) + Math.floorDiv(self.h, 2) + surface + randomY;
                     }
                 }

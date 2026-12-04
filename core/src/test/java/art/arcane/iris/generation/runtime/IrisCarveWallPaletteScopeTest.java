@@ -11,7 +11,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.context.IrisContext;
@@ -79,9 +79,9 @@ public class IrisCarveWallPaletteScopeTest {
         NativeBlockState air = block("minecraft:cave_air", false);
         NativeBlockState stone = block("minecraft:stone", true);
         NativeBlockState wall = block("minecraft:calcite", true);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState(anyString())).thenReturn(air);
-            blocks.when(() -> B.isSolid(any())).thenAnswer(call ->
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(air);
+            blocks.when(() -> BlockStates.isSolid(any())).thenAnswer(call ->
                     call.<NativeBlockState>getArgument(0).isSolid());
             Fixture fixture = new Fixture(air, wall);
             GenerationRuntime selected = mode == Mode.DETACHED ? fixture.detached : fixture.active;

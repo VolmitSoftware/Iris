@@ -30,7 +30,7 @@ import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.generation.context.ChunkContext;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.math.RNG;
@@ -218,7 +218,7 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         NativeBlockState slab = slope.isValid(getComplex().getSlopeStream().get(column.x, column.z))
                 ? biome.getSlab().get(rng, column.x, column.surfaceY, column.z, getComplex().getPackRuntime())
                 : null;
-        if (slab == null || B.isAir(slab)) {
+        if (slab == null || BlockStates.isAir(slab)) {
             return;
         }
         if (IrisProceduralBlocks.materialKey(slab).equals("minecraft:snow") && column.surfaceY + 1 <= column.fluidHeight) {
@@ -258,14 +258,14 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
 
     private static void settleFoliage(PostColumn column) {
         NativeBlockState plant = column.block(column.surfaceY + 1);
-        if (B.isVineBlock(plant)) {
+        if (BlockStates.isVineBlock(plant)) {
             attachVine(column, plant);
         }
-        if (!B.isFoliage(plant) && !IrisProceduralBlocks.materialKey(plant).equals("minecraft:dead_bush")) {
+        if (!BlockStates.isFoliage(plant) && !IrisProceduralBlocks.materialKey(plant).equals("minecraft:dead_bush")) {
             return;
         }
         NativeBlockState onto = column.block(column.surfaceY);
-        if (!B.canPlaceOnto(plant, onto) && !B.isDecorant(plant)) {
+        if (!BlockStates.canPlaceOnto(plant, onto) && !BlockStates.isDecorant(plant)) {
             column.set(column.surfaceY + 1, AIR.get());
         }
     }
@@ -279,7 +279,7 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
             }
             int[] offset = IrisProceduralBlocks.faceOffset(face);
             NativeBlockState support = column.block(column.x + offset[0], vineY + offset[1], column.z + offset[2]);
-            attached = attached.withProperty(face, String.valueOf(!B.isAir(support) && !B.isVineBlock(support)));
+            attached = attached.withProperty(face, String.valueOf(!BlockStates.isAir(support) && !BlockStates.isVineBlock(support)));
         }
         if (!attached.equals(vine)) {
             column.set(vineY, attached);
@@ -298,12 +298,12 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
 
     public boolean isSolid(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
         NativeBlockState state = getPostBlock(x, y, z, originX, originZ, currentData);
-        return B.isSolid(state) && !B.isVineBlock(state);
+        return BlockStates.isSolid(state) && !BlockStates.isVineBlock(state);
     }
 
     public boolean isSolidNonSlab(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
         NativeBlockState state = getPostBlock(x, y, z, originX, originZ, currentData);
-        return B.isSolid(state) && !IrisProceduralBlocks.materialKey(state).endsWith("_slab");
+        return BlockStates.isSolid(state) && !IrisProceduralBlocks.materialKey(state).endsWith("_slab");
     }
 
     public boolean isAirOrWater(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
@@ -420,7 +420,7 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         }
 
         private int solidAt(int y) {
-            return B.isSolid(block(y)) ? 1 : 0;
+            return BlockStates.isSolid(block(y)) ? 1 : 0;
         }
 
         private int countNeighboursAt(int height) {

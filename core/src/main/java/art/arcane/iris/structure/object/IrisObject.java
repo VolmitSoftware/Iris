@@ -36,7 +36,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.generation.geometry.AxisAlignedBB;
@@ -101,12 +101,12 @@ public class IrisObject extends IrisRegistrant {
 
             Bound resolved = new Bound(
                     platform,
-                    B.getState("CAVE_AIR"),
-                    B.getState("STONE"),
-                    B.getState("VOID_AIR"),
-                    B.getState("COBWEB"),
-                    B.getState("minecraft:dirt"),
-                    new NativeBlockState[]{B.getState("minecraft:snow[layers=1]"), B.getState("minecraft:snow[layers=2]"), B.getState("minecraft:snow[layers=3]"), B.getState("minecraft:snow[layers=4]"), B.getState("minecraft:snow[layers=5]"), B.getState("minecraft:snow[layers=6]"), B.getState("minecraft:snow[layers=7]"), B.getState("minecraft:snow[layers=8]")});
+                    BlockStates.getState("CAVE_AIR"),
+                    BlockStates.getState("STONE"),
+                    BlockStates.getState("VOID_AIR"),
+                    BlockStates.getState("COBWEB"),
+                    BlockStates.getState("minecraft:dirt"),
+                    new NativeBlockState[]{BlockStates.getState("minecraft:snow[layers=1]"), BlockStates.getState("minecraft:snow[layers=2]"), BlockStates.getState("minecraft:snow[layers=3]"), BlockStates.getState("minecraft:snow[layers=4]"), BlockStates.getState("minecraft:snow[layers=5]"), BlockStates.getState("minecraft:snow[layers=6]"), BlockStates.getState("minecraft:snow[layers=7]"), BlockStates.getState("minecraft:snow[layers=8]")});
             bound = resolved;
             return resolved;
         }

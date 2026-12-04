@@ -32,7 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.junit.Test;
 import org.junit.BeforeClass;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Constructor;
@@ -58,8 +58,8 @@ public class ModdedSavedBiomeConsumersTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         NativeBlockState air = mock(NativeBlockState.class);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState("AIR")).thenReturn(air);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
     }

@@ -8,7 +8,7 @@ import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.math.RNG;
 
@@ -426,7 +426,7 @@ public final class PlacementModuleStilt implements PlacementModule {
 
             for (int j = lowest + y; j > lowerBound; j--) {
                 NativeBlockState fluidState = placer.get(xx, j, zz);
-                if (B.isFluid(fluidState)) {
+                if (BlockStates.isFluid(fluidState)) {
                     break;
                 }
                 if (eroding) {
@@ -442,7 +442,7 @@ public final class PlacementModuleStilt implements PlacementModule {
                     }
                 }
 
-                if (B.isVineBlock(d)) {
+                if (BlockStates.isVineBlock(d)) {
                     d = ObjectBlockPass.attachVineFaces(placer, d, xx, j, zz);
                 }
                 placer.set(xx, j, zz, ObjectBlockPass.normalizePlacedWaterlogging(d, placer, xx, j, zz, waterlogCandidate));

@@ -10,7 +10,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import org.jetbrains.annotations.Nullable;
@@ -269,7 +269,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
 
     @Override
     public boolean isSolid(int x, int y, int z) {
-        return B.isSolid(get(x, y, z));
+        return BlockStates.isSolid(get(x, y, z));
     }
 
     @Override

@@ -4,7 +4,7 @@ import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.noise.SimplexNoise;
 
 /** Collects written object bounds, then bends terrain to meet them. Installed for vacuum modes. */
@@ -72,7 +72,7 @@ final class PlacementModuleVacuum implements PlacementModule {
                 targetY = Math.max(worldMin + 1, Math.min(worldMax, targetY));
                 if (targetY > origY) {
                     NativeBlockState fill = complex != null ? complex.getRockStream().get(cx, cz) : null;
-                    if (B.isAir(fill)) {
+                    if (BlockStates.isAir(fill)) {
                         fill = IrisObject.States.stone();
                     }
                     for (int yy = origY + 1; yy <= targetY; yy++) {

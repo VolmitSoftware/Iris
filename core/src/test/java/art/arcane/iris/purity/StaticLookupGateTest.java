@@ -39,7 +39,7 @@ public class StaticLookupGateTest {
             // The kernel set is chosen once per process, when the class loads.
             Map.entry("art/arcane/iris/generation/simd/SimdSupport", EnumSet.of(Lookup.SETTINGS)),
             // Static block-state facades used from pack types; they cache per bound platform and follow rebinds.
-            Map.entry("art/arcane/iris/generation/block/B", EnumSet.of(Lookup.PLATFORM)),
+            Map.entry("art/arcane/iris/generation/block/BlockStates", EnumSet.of(Lookup.PLATFORM)),
             Map.entry("art/arcane/iris/generation/block/BoundBlockState", EnumSet.of(Lookup.PLATFORM)),
             // Bukkit-only edges: loot tables, block tags and chunk data exist only through the server.
             Map.entry("art/arcane/iris/generation/block/LegacyTileData", EnumSet.of(Lookup.BUKKIT)),

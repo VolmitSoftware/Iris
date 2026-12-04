@@ -22,7 +22,7 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -66,7 +66,7 @@ public final class IrisCeilingDecorator extends IrisEngineDecorator {
         if (!decorator.isStacking()) {
             if (caveSkipFluid) {
                 NativeBlockState state = column.get(height);
-                if (B.isFluid(state)) {
+                if (BlockStates.isFluid(state)) {
                     return;
                 }
             }

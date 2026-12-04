@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -113,8 +113,8 @@ public class IrisDepositModifierPoolGuardTest {
                 }
             }
 
-            try (MockedStatic<B> blocks = mockStatic(B.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
-                blocks.when(() -> B.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+            try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
+                blocks.when(() -> BlockStates.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
                 new IrisDepositModifier(engine).generateDeposits(output, 0, 0, false, context);
             }
 

@@ -30,7 +30,7 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
@@ -267,7 +267,7 @@ final class CaveObjectPlacementTransaction implements IObjectPlacer {
     @Override
     public boolean isSolid(int x, int y, int z) {
         NativeBlockState buffered = bufferedBlocks.isEmpty() ? null : bufferedBlocks.get(bufferKey(x, y, z));
-        return buffered == null ? delegate.isSolid(x, y, z) : B.isSolid(buffered);
+        return buffered == null ? delegate.isSolid(x, y, z) : BlockStates.isSolid(buffered);
     }
 
     @Override

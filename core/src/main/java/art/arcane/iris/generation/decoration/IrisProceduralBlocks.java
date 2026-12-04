@@ -24,7 +24,7 @@ import art.arcane.iris.structure.object.IrisObject;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.math.Vector3i;
 import art.arcane.volmlib.util.math.RNG;
@@ -63,7 +63,7 @@ public final class IrisProceduralBlocks {
             return palette.get(paletteRng, x, y, z, PackRuntime.forPack(data));
         }
         if (block != null && !block.isEmpty()) {
-            return B.getStateOrNull(block, false);
+            return BlockStates.getStateOrNull(block, false);
         }
         return null;
     }

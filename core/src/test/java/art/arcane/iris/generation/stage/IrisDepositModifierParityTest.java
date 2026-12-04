@@ -20,7 +20,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.ChunkedDataCache;
@@ -318,10 +318,10 @@ public class IrisDepositModifierParityTest {
         }
         MultiBurst burst = new MultiBurst("Deposit parity", () -> 4);
         when(engine.burst()).thenReturn(burst);
-        try (MockedStatic<B> blocks = mockStatic(B.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
-            blocks.when(() -> B.getStateOrNull(anyString(), anyBoolean()))
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
+            blocks.when(() -> BlockStates.getStateOrNull(anyString(), anyBoolean()))
                     .thenAnswer(invocation -> state(invocation.getArgument(0)));
-            blocks.when(() -> B.toDeepSlateOre(any(), any())).thenAnswer(invocation -> {
+            blocks.when(() -> BlockStates.toDeepSlateOre(any(), any())).thenAnswer(invocation -> {
                 NativeBlockState host = invocation.getArgument(0);
                 NativeBlockState ore = invocation.getArgument(1);
                 return host.isDeepSlate() && ore.isOre()

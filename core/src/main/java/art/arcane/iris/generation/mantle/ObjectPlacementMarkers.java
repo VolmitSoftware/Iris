@@ -18,7 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
@@ -76,7 +76,7 @@ final class ObjectPlacementMarkers {
     ) {
         return (block, data) -> {
             markBlock(target, marker, treePlacement, block, data);
-            if (placement.isDolphinTarget() && placement.isUnderwater() && B.isStorageChest(data)) {
+            if (placement.isDolphinTarget() && placement.isUnderwater() && BlockStates.isStorageChest(data)) {
                 target.setData(block.getX(), block.getY(), block.getZ(), MatterStructurePOI.BURIED_TREASURE);
             }
         };

@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.value.IrisDirection;
@@ -115,8 +115,8 @@ public class JigsawStudioServiceConnectorCaptureTest extends JigsawStudioService
                     areas.getFirst(),
                     List.of(),
                     List.of(connector));
-            try (MockedStatic<B> blocks = mockStatic(B.class)) {
-                blocks.when(() -> B.getStateOrNull(
+            try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+                blocks.when(() -> BlockStates.getStateOrNull(
                         displayedState.key(), false)).thenReturn(displayedState);
                 JigsawStudioCapture.Capture capture = JigsawStudioCapture.aggregateSnapshots(
                         bounds,
@@ -354,8 +354,8 @@ public class JigsawStudioServiceConnectorCaptureTest extends JigsawStudioService
                     List.of(),
                     List.of(displayedSecond, displayedFirst));
 
-            try (MockedStatic<B> blocks = mockStatic(B.class)) {
-                blocks.when(() -> B.getStateOrNull(displayedState.key(), false)).thenReturn(displayedState);
+            try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+                blocks.when(() -> BlockStates.getStateOrNull(displayedState.key(), false)).thenReturn(displayedState);
                 JigsawStudioCapture.Capture capture = JigsawStudioCapture.aggregateSnapshots(
                         bounds,
                         areas,

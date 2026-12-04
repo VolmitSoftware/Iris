@@ -2,7 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.bake.GeneratorEvaluations;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.stream.ChunkFillableDoubleStream2D;
@@ -177,14 +177,14 @@ public class IrisComplexBakeParityTest {
     }
 
     private static final class Statics implements AutoCloseable {
-        private final MockedStatic<B> blocks = mockStatic(B.class);
+        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
         private final MockedStatic<IrisImageMapRuntime> imageRuntimes = mockStatic(IrisImageMapRuntime.class);
 
         private Statics() {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> B.getState(anyString())).thenReturn(block);
-            blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
+            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
             IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
             when(images.has(IrisImageMapApplication.BIOME)).thenReturn(false);
             when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble()))

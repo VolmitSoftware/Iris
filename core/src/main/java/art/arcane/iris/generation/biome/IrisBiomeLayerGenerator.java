@@ -29,7 +29,7 @@ import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -352,7 +352,7 @@ final class IrisBiomeLayerGenerator {
         KList<IrisBiomePaletteLayer> layers = biome.getLayers();
 
         if (layers.isEmpty()) {
-            return B.getState("AIR");
+            return BlockStates.getState("AIR");
         }
 
         return layers.get(0).get(rng, x, 0, z, runtime);

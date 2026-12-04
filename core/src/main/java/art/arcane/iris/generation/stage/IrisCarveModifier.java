@@ -57,7 +57,7 @@ import art.arcane.iris.generation.chunk.ColumnExtent;
 import art.arcane.iris.generation.chunk.ColumnReadHunk;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.collection.KList;
@@ -92,8 +92,8 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
     private static final MatterCavern BASIC_CAVERN = new MatterCavern(true, "", (byte) 0);
     private final RNG rng;
     private final long caveBlendSeed;
-    private final NativeBlockState AIR = B.getState("CAVE_AIR");
-    private final NativeBlockState LAVA = B.getState("LAVA");
+    private final NativeBlockState AIR = BlockStates.getState("CAVE_AIR");
+    private final NativeBlockState LAVA = BlockStates.getState("LAVA");
     private final IrisDecorantActuator decorant;
 
     public IrisCarveModifier(Engine engine) {
@@ -299,7 +299,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 return;
             }
             NativeBlockState planned = materials.state(worldX, worldY, worldZ, cell);
-            if (cell.solid() || cell.room().reservedPassage() || cell.fluid() && (existing == null || B.isAir(existing) || B.isFluid(existing))) {
+            if (cell.solid() || cell.room().reservedPassage() || cell.fluid() && (existing == null || BlockStates.isAir(existing) || BlockStates.isFluid(existing))) {
                 output.setRaw(x, y, z, planned);
             } else {
                 output.setRaw(x, y, z, IrisProceduralBlocks.normalizeWaterlogging(existing, cell.kind() == SubterrainCell.Kind.WATER ? planned : null, true));
@@ -356,7 +356,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
     }
 
     static boolean shouldPreserveExistingFluid(MatterCavern cavern, NativeBlockState current) {
-        return B.isFluid(current) && !hasExplicitCarveIntent(cavern);
+        return BlockStates.isFluid(current) && !hasExplicitCarveIntent(cavern);
     }
 
     static boolean usesDefaultLava(int caveLavaHeight, int y) {
@@ -368,7 +368,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
     }
 
     static boolean isUnsupportedSurfaceOre(NativeBlockState surface, NativeBlockState below) {
-        return B.isOre(surface) && !B.isSolid(below);
+        return BlockStates.isOre(surface) && !BlockStates.isSolid(below);
     }
 
     static NativeBlockState resolveExplicitCarveState(MatterCavern cavern, NativeBlockState fluid,
@@ -394,10 +394,10 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
     }
 
     static NativeBlockState sealGuardState(NativeBlockState current, NativeBlockState rock) {
-        if (B.isFluid(current) || B.isWaterLogged(current)) {
+        if (BlockStates.isFluid(current) || BlockStates.isWaterLogged(current)) {
             return normalizeWaterlogging(current, null);
         }
-        if (rock != null && (B.isAir(current) || !current.isSolid() || IrisProceduralBlocks.isGravityAffected(current))) {
+        if (rock != null && (BlockStates.isAir(current) || !current.isSolid() || IrisProceduralBlocks.isGravityAffected(current))) {
             return rock;
         }
         return normalizeWaterlogging(current, null);
@@ -424,7 +424,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
     }
 
     static NativeBlockState normalizeWaterlogging(NativeBlockState state, NativeBlockState resultingFluid) {
-        if (state == null || B.isFluid(state) || !IrisProceduralBlocks.hasProperty(state, "waterlogged")) {
+        if (state == null || BlockStates.isFluid(state) || !IrisProceduralBlocks.hasProperty(state, "waterlogged")) {
             return state;
         }
         String target = resultingFluid != null && resultingFluid.isWater() ? "true" : "false";
@@ -635,7 +635,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
             int worldX = localX + chunkBlockX;
             int worldZ = localZ + chunkBlockZ;
             if (hydrology != null || inputs.cells.cell(worldX, yy, worldZ).owned()
-                    || yy >= surfaceHeights[PowerOfTwoCoordinates.packLocal16(localX, localZ)] || !B.isSolid(output.getRaw(localX, yy, localZ))) {
+                    || yy >= surfaceHeights[PowerOfTwoCoordinates.packLocal16(localX, localZ)] || !BlockStates.isSolid(output.getRaw(localX, yy, localZ))) {
                 return;
             }
             String customBiome = cavern.getCustomBiome();
@@ -898,13 +898,13 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 NativeBlockState existing = output.getRaw(localX, floorY, localZ);
                 NativeBlockState layer = resolveSubmergedCaveFloorLayer(
                         output, localX, floorY, localZ, floorLayers.get(i), floorHydrology);
-                if (!B.isSolid(existing)
+                if (!BlockStates.isSolid(existing)
                         || !canReplaceHydrologyGuard(hydrology, layer)
                         || !canReplaceCaveFloorLayer(output, localX, floorY, localZ, layer)) {
                     continue;
                 }
-                if (B.isOre(existing)) {
-                    output.setRaw(localX, floorY, localZ, B.toDeepSlateOre(existing, layer));
+                if (BlockStates.isOre(existing)) {
+                    output.setRaw(localX, floorY, localZ, BlockStates.toDeepSlateOre(existing, layer));
                     continue;
                 }
                 output.setRaw(localX, floorY, localZ, layer);
@@ -924,15 +924,15 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                     continue;
                 }
                 NativeBlockState existing = output.getRaw(localX, ceilingY, localZ);
-                if (!B.isSolid(existing)) {
+                if (!BlockStates.isSolid(existing)) {
                     continue;
                 }
                 NativeBlockState layer = ceilingLayers.get(i);
                 if (!canReplaceHydrologyGuard(hydrology, layer)) {
                     continue;
                 }
-                if (B.isOre(existing)) {
-                    output.setRaw(localX, ceilingY, localZ, B.toDeepSlateOre(existing, layer));
+                if (BlockStates.isOre(existing)) {
+                    output.setRaw(localX, ceilingY, localZ, BlockStates.toDeepSlateOre(existing, layer));
                     continue;
                 }
                 output.setRaw(localX, ceilingY, localZ, layer);
@@ -960,11 +960,11 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                              CaveLayerMemo layers) {
         int maxY = output.getHeight();
 
-        if (zone.ceiling + 1 < maxY && B.isDecorant(output.getRaw(localX, zone.ceiling + 1, localZ))) {
+        if (zone.ceiling + 1 < maxY && BlockStates.isDecorant(output.getRaw(localX, zone.ceiling + 1, localZ))) {
             output.setRaw(localX, zone.ceiling + 1, localZ, AIR);
         }
 
-        if (B.isDecorant(output.getRaw(localX, zone.ceiling, localZ))) {
+        if (BlockStates.isDecorant(output.getRaw(localX, zone.ceiling, localZ))) {
             output.setRaw(localX, zone.ceiling, localZ, AIR);
         }
 
@@ -990,13 +990,13 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 NativeBlockState block = resolveSubmergedCaveFloorLayer(
                         output, localX, y, localZ, floorBlocks.get(i), floorHydrology);
                 NativeBlockState existing = output.getRaw(localX, y, localZ);
-                if (!B.isSolid(existing)
+                if (!BlockStates.isSolid(existing)
                         || !canReplaceHydrologyGuard(hydrology, block)
                         || !canReplaceCaveFloorLayer(output, localX, y, localZ, block)) {
                     continue;
                 }
-                if (B.isOre(existing)) {
-                    output.setRaw(localX, y, localZ, B.toDeepSlateOre(existing, block));
+                if (BlockStates.isOre(existing)) {
+                    output.setRaw(localX, y, localZ, BlockStates.toDeepSlateOre(existing, block));
                     continue;
                 }
                 output.setRaw(localX, y, localZ, block);
@@ -1016,11 +1016,11 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 }
                 NativeBlockState block = ceilingBlocks.get(i);
                 NativeBlockState existing = output.getRaw(localX, ceilingY, localZ);
-                if (!B.isSolid(existing) || !canReplaceHydrologyGuard(hydrology, block)) {
+                if (!BlockStates.isSolid(existing) || !canReplaceHydrologyGuard(hydrology, block)) {
                     continue;
                 }
-                if (B.isOre(existing)) {
-                    output.setRaw(localX, ceilingY, localZ, B.toDeepSlateOre(existing, block));
+                if (BlockStates.isOre(existing)) {
+                    output.setRaw(localX, ceilingY, localZ, BlockStates.toDeepSlateOre(existing, block));
                     continue;
                 }
                 output.setRaw(localX, ceilingY, localZ, block);
@@ -1165,7 +1165,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 ? new IrisDecorator[0]
                 : ceilingBiome.getDecoratorBucket(IrisDecorationPart.CEILING);
         int ceilingSpace = zone.airThickness() - (reservedPassage ? 3 : 0);
-        if (ceilingSpace > 0 && ceilingDecorators.length > 0 && zone.getCeiling() + 1 < maxY && B.isSolid(output.getRaw(localX, zone.getCeiling() + 1, localZ))) {
+        if (ceilingSpace > 0 && ceilingDecorators.length > 0 && zone.getCeiling() + 1 < maxY && BlockStates.isSolid(output.getRaw(localX, zone.getCeiling() + 1, localZ))) {
             decorant.getCeilingDecorator().decorate(column, ceilingBiome, InferredType.CAVE, zone.getCeiling(), ceilingSpace);
         }
 
@@ -1263,14 +1263,14 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
             return true;
         }
         return layer != null
-                && B.isSolid(layer)
-                && !B.isFluid(layer)
+                && BlockStates.isSolid(layer)
+                && !BlockStates.isFluid(layer)
                 && !isGravityAffected(layer);
     }
 
 
     static boolean canReplaceCaveFloorLayer(Hunk<NativeBlockState> output, int x, int y, int z, NativeBlockState layer) {
-        return !isGravityAffected(layer) || y > 0 && B.isSolid(output.getRaw(x, y - 1, z));
+        return !isGravityAffected(layer) || y > 0 && BlockStates.isSolid(output.getRaw(x, y - 1, z));
     }
 
     static NativeBlockState resolveSubmergedCaveFloorLayer(
@@ -1287,8 +1287,8 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
         int minimumY = Math.max(0, y - SUBMERGED_FLOOR_SUBSTRATE_DEPTH);
         for (int substrateY = y - 1; substrateY >= minimumY; substrateY--) {
             NativeBlockState substrate = output.getRaw(x, substrateY, z);
-            if (B.isSolid(substrate)
-                    && !B.isFluid(substrate)
+            if (BlockStates.isSolid(substrate)
+                    && !BlockStates.isFluid(substrate)
                     && !isVegetatedHydrologyBed(substrate)
                     && !isGravityAffected(substrate)) {
                 return substrate;
@@ -1310,10 +1310,10 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
             return false;
         }
         NativeBlockState support = output.getRaw(x, floorY - 1, z);
-        if (!B.isSolid(support)) {
+        if (!BlockStates.isSolid(support)) {
             return false;
         }
-        return !isGravityAffected(support) || floorY > 1 && B.isSolid(output.getRaw(x, floorY - 2, z));
+        return !isGravityAffected(support) || floorY > 1 && BlockStates.isSolid(output.getRaw(x, floorY - 2, z));
     }
 
     static boolean isGravityAffected(NativeBlockState state) {
@@ -1532,7 +1532,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
         private boolean test(NativeBlockState candidate) {
             if (candidate != state) {
                 state = candidate;
-                solid = B.isSolid(candidate);
+                solid = BlockStates.isSolid(candidate);
             }
             return solid;
         }

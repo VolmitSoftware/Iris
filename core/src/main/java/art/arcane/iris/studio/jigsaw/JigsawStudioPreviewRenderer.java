@@ -6,7 +6,7 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.world.task.J;
 import org.bukkit.Bukkit;
@@ -225,7 +225,7 @@ public final class JigsawStudioPreviewRenderer {
                     connector.getPosition().getY() - object.getCenter().getBlockY(),
                     connector.getPosition().getZ() - object.getCenter().getBlockZ());
             IrisBlockVector rotated = rotation.rotate(signed);
-            NativeBlockState source = B.getStateOrNull(connector.getFinalState(), false);
+            NativeBlockState source = BlockStates.getStateOrNull(connector.getFinalState(), false);
             NativeBlockState state = source == null ? null : rotation.rotate(source, 0, 0, 0);
             putState(
                     blocks,

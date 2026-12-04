@@ -43,7 +43,7 @@ public final class BoundBlockState {
         }
 
         IrisPlatform resolvedPlatform = IrisPlatforms.get();
-        Bound resolved = new Bound(resolvedPlatform, B.getState(key));
+        Bound resolved = new Bound(resolvedPlatform, BlockStates.getState(key));
         bound = resolved;
         return resolved.state();
     }

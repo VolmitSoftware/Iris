@@ -18,7 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
@@ -44,7 +44,7 @@ final class ChunkBlockUpdateListener implements ColumnExtentListeningHunk.Listen
         if (state == null || state == quiet) {
             return;
         }
-        if (B.isUpdatable(state) || state.isCustom()) {
+        if (BlockStates.isUpdatable(state) || state.isCustom()) {
             updater.catchBlockUpdates(originX + x, y, originZ + z, state);
             return;
         }
@@ -56,7 +56,7 @@ final class ChunkBlockUpdateListener implements ColumnExtentListeningHunk.Listen
         if (state == null || state == quiet) {
             return;
         }
-        if (B.isUpdatable(state) || state.isCustom()) {
+        if (BlockStates.isUpdatable(state) || state.isCustom()) {
             for (int y = yToInclusive; y >= yFromInclusive; y--) {
                 updater.catchBlockUpdates(originX + x, y, originZ + z, state);
             }

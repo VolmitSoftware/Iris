@@ -26,7 +26,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.collection.KList;
 import org.jetbrains.annotations.Nullable;
 
@@ -213,7 +213,7 @@ final class FloatingObjectPlacementTransaction implements IObjectPlacer {
     @Override
     public boolean isSolid(int x, int y, int z) {
         NativeBlockState state = bufferedBlocks.get(new PositionKey(x, y, z));
-        return state == null ? delegate.isSolid(x, y, z) : B.isSolid(state);
+        return state == null ? delegate.isSolid(x, y, z) : BlockStates.isSolid(state);
     }
 
     @Override

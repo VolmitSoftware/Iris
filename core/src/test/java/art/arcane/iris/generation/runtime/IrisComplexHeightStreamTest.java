@@ -2,7 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkedDoubleDataCache;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
@@ -517,7 +517,7 @@ public class IrisComplexHeightStreamTest {
         private final Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final AtomicBoolean mainThread = new AtomicBoolean();
-        private final MockedStatic<B> blocks = mockStatic(B.class);
+        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
         private final MockedStatic<IrisImageMapRuntime> imageRuntimes = mockStatic(IrisImageMapRuntime.class);
         private final IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
         private final IrisData data;
@@ -526,8 +526,8 @@ public class IrisComplexHeightStreamTest {
         private Fixture(Path pack) {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> B.getState(anyString())).thenReturn(block);
-            blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
+            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
             imageRuntimes.when(() -> IrisImageMapRuntime.compile(engine)).thenReturn(images);
             when(images.has(IrisImageMapApplication.BIOME)).thenReturn(true);
             when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble()))

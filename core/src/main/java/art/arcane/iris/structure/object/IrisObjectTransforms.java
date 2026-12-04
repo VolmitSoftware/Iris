@@ -22,7 +22,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.decoration.tree.TreeBlockCanvas;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
 import art.arcane.iris.generation.block.VectorMap;
@@ -297,7 +297,7 @@ final class IrisObjectTransforms {
                         if (Interpolation3D.getTrilinear(x, y, z, rad, (xx, yy, zz) -> {
                             NativeBlockState data = v.get(new IrisBlockVector((int) xx, (int) yy, (int) zz));
 
-                            if (B.isAir(data)) {
+                            if (BlockStates.isAir(data)) {
                                 return 0;
                             }
 
@@ -334,7 +334,7 @@ final class IrisObjectTransforms {
                         if (Interpolation3D.getTricubic(x, y, z, rad, (xx, yy, zz) -> {
                             NativeBlockState data = v.get(new IrisBlockVector((int) xx, (int) yy, (int) zz));
 
-                            if (B.isAir(data)) {
+                            if (BlockStates.isAir(data)) {
                                 return 0;
                             }
 
@@ -375,7 +375,7 @@ final class IrisObjectTransforms {
                         if (Interpolation3D.getTrihermite(x, y, z, rad, (xx, yy, zz) -> {
                             NativeBlockState data = v.get(new IrisBlockVector((int) xx, (int) yy, (int) zz));
 
-                            if (B.isAir(data)) {
+                            if (BlockStates.isAir(data)) {
                                 return 0;
                             }
 
@@ -402,7 +402,7 @@ final class IrisObjectTransforms {
                                                        int x, int y, int z) {
         IrisBlockVector vv = new IrisBlockVector(x, y, z);
         NativeBlockState direct = blocks.get(vv);
-        if (!B.isAir(direct)) {
+        if (!BlockStates.isAir(direct)) {
             return direct;
         }
         return nearestBlocks.nearest(x, y, z, direct);
@@ -434,7 +434,7 @@ final class IrisObjectTransforms {
             int rank = 0;
             while (cursor.next()) {
                 NativeBlockState state = cursor.value();
-                if (!B.isAir(state)) {
+                if (!BlockStates.isAir(state)) {
                     IrisBlockVector position = cursor.key();
                     points.add(new NearestBlock(position.getBlockX(), position.getBlockY(), position.getBlockZ(),
                             rank, state));

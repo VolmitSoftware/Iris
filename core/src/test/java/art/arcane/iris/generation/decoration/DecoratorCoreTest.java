@@ -8,7 +8,7 @@ import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
@@ -726,9 +726,9 @@ public class DecoratorCoreTest {
         when(fixture.decorator.pickBlockData(any(RNG.class), eq(fixture.runtime), anyDouble(), anyDouble())).thenReturn(tip);
         when(fixture.decorator.pickBlockDataTop(any(RNG.class), eq(fixture.runtime), anyDouble(), anyDouble())).thenReturn(tip);
         fixture.output.set(0, 3, 0, obstruction);
-        try (MockedStatic<B> blocks = mockStatic(B.class, CALLS_REAL_METHODS)) {
-            blocks.when(() -> B.getState("minecraft:weeping_vines_plant")).thenReturn(plant);
-            blocks.when(() -> B.getState("minecraft:weeping_vines")).thenReturn(tip);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, CALLS_REAL_METHODS)) {
+            blocks.when(() -> BlockStates.getState("minecraft:weeping_vines_plant")).thenReturn(plant);
+            blocks.when(() -> BlockStates.getState("minecraft:weeping_vines")).thenReturn(tip);
             fixture.place();
         }
 

@@ -3,7 +3,7 @@ package art.arcane.iris.pack.loading;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.spi.IrisServices;
@@ -162,11 +162,11 @@ public class IrisDataAuthoringCacheTest {
             Path resource = root.resolve(folder + "/sample.json");
             Files.writeString(resource, "{}");
             source = IrisData.openRuntime(root.toFile());
-            try (MockedStatic<B> blocks = mockStatic(B.class)) {
+            try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
                 NativeBlockState state = mock(NativeBlockState.class);
                 when(state.placementBaseState()).thenReturn(state);
                 when(state.materialKey()).thenReturn("minecraft:stone");
-                blocks.when(() -> B.getStateOrNull("minecraft:stone", false)).thenReturn(state);
+                blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(state);
                 source.setContentGate(mock(ContentGate.class));
                 assertTrue(source.hasBlockDropRules("minecraft:stone"));
                 source.prepareBlockDropRules();
@@ -200,8 +200,8 @@ public class IrisDataAuthoringCacheTest {
         when(custom.placementBaseState()).thenReturn(carrier);
         when(carrier.materialKey()).thenReturn("minecraft:note_block");
 
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getStateOrNull("rocks:ruby_ore", false)).thenReturn(custom);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getStateOrNull("rocks:ruby_ore", false)).thenReturn(custom);
 
             source.prepareBlockDropRules();
 

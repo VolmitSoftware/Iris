@@ -19,7 +19,7 @@ import art.arcane.iris.generation.decoration.IrisDecorationPart;
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.chunk.SectionBuffer;
 import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.iris.spi.IrisPlatform;
@@ -58,12 +58,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 public class IrisNaturalCaveScanTest {
-    private MockedStatic<B> blocks;
+    private MockedStatic<BlockStates> blocks;
 
     @Before
     public void prepareBlocks() {
-        blocks = mockStatic(B.class, CALLS_REAL_METHODS);
-        blocks.when(() -> B.getState(anyString())).thenReturn(null);
+        blocks = mockStatic(BlockStates.class, CALLS_REAL_METHODS);
+        blocks.when(() -> BlockStates.getState(anyString())).thenReturn(null);
     }
 
     @After

@@ -51,7 +51,7 @@ import art.arcane.iris.structure.placement.IrisStructureTerrain;
 import art.arcane.volmlib.util.structure.StructureTerrainMode;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.noise.CNG;
@@ -445,7 +445,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
     }
 
     static boolean isOccupiedStructureState(NativeBlockState state) {
-        return !B.isAir(state);
+        return !BlockStates.isAir(state);
     }
 
     private void collectIntersectingObjectTreeMarker(MantleWriter writer, int x, int y, int z,

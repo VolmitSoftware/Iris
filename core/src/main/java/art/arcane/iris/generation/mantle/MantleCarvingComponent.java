@@ -31,7 +31,7 @@ import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.generation.stream.BakedDoubleStream;
@@ -625,7 +625,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             }
             for (int fieldIndex = 0; fieldIndex < target.length; fieldIndex++) {
                 target[fieldIndex] = Math.round(surfaceHeights[fieldIndex]) < roundedFluidHeight
-                        && B.isFluid((NativeBlockState) neighbourObjects[FIELD_NEIGHBOUR[fieldIndex]][FIELD_COLUMN[fieldIndex]]);
+                        && BlockStates.isFluid((NativeBlockState) neighbourObjects[FIELD_NEIGHBOUR[fieldIndex]][FIELD_COLUMN[fieldIndex]]);
             }
             return;
         }
@@ -633,7 +633,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             int worldX = startX + fieldX;
             for (int fieldZ = 0; fieldZ < FIELD_SIZE; fieldZ++) {
                 int fieldIndex = (fieldX * FIELD_SIZE) + fieldZ;
-                target[fieldIndex] = B.isFluid(stream.get(worldX, startZ + fieldZ))
+                target[fieldIndex] = BlockStates.isFluid(stream.get(worldX, startZ + fieldZ))
                         && Math.round(surfaceHeights[fieldIndex]) < roundedFluidHeight;
             }
         }

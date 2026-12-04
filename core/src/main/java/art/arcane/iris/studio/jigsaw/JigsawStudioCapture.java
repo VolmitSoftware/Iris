@@ -11,7 +11,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -401,7 +401,7 @@ final class JigsawStudioCapture {
                     connector.setPosition(new IrisPosition(position.x(), position.y(), position.z()));
                     connector.setDirection(inverseRotation.rotate(connector.getDirection()));
                     connector.setTop(inverseRotation.rotate(connector.getTop()));
-                    NativeBlockState finalState = B.getStateOrNull(connector.getFinalState(), false);
+                    NativeBlockState finalState = BlockStates.getStateOrNull(connector.getFinalState(), false);
                     if (finalState == null) {
                         throw new IOException("Captured connector final state cannot be parsed at "
                                 + capturedConnector.x() + "," + capturedConnector.y() + ","

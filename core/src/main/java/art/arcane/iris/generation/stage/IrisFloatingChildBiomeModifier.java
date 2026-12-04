@@ -40,7 +40,7 @@ import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.spi.PlatformSource;
@@ -112,7 +112,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
             }
 
             if (dimension != null && dimension.isExplodeBiomePalettes()) {
-                NativeBlockState barrier = B.getState("minecraft:barrier");
+                NativeBlockState barrier = BlockStates.getState("minecraft:barrier");
                 for (int j = 0; j < dimension.getExplodeBiomePaletteSize(); j++) {
                     generated.add(barrier);
 
@@ -190,7 +190,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
             topBlocks = parent.generateLayers(dimension, worldX, worldZ, layerRng, topPaletteDepth, surfaceY, runtime, complex);
         }
         KList<NativeBlockState> bottomBlocks = generateBottomPaletteLayers(entry, dimension, worldX, worldZ, layerRng, paletteDepth, runtime, complex);
-        return new PaletteContext(topBlocks, bottomBlocks, B.getState("minecraft:stone"), surfaceY, physicalDepth);
+        return new PaletteContext(topBlocks, bottomBlocks, BlockStates.getState("minecraft:stone"), surfaceY, physicalDepth);
     }
 
     private static boolean usesPhysicalDepth(IrisBiome biome, IrisFloatingChildBiomes entry) {
@@ -282,9 +282,9 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                 IrisFloatingChildBiomes entry = sample.entry;
                 Integer localFluidHeight = entry.getLocalFluidHeight();
                 if (localFluidHeight != null && localFluidHeight > 0) {
-                    NativeBlockState fluid = B.getStateOrNull(entry.getFluidBlock());
+                    NativeBlockState fluid = BlockStates.getStateOrNull(entry.getFluidBlock());
                     if (fluid == null) {
-                        fluid = B.getState("minecraft:water");
+                        fluid = BlockStates.getState("minecraft:water");
                     }
                     int fluidCap = Math.min(sample.thickness - 1, localFluidHeight);
                     for (int k = 1; k <= fluidCap; k++) {
@@ -397,7 +397,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                     }
                     if (fluidTopY > 0 && fluidTopY + 1 < chunkHeight
                             && !featureOwns(worldX, fluidTopY, worldZ) && !featureOwns(worldX, fluidTopY + 1, worldZ)
-                            && B.isAir(output.get(localX, fluidTopY + 1, localZ))) {
+                            && BlockStates.isAir(output.get(localX, fluidTopY + 1, localZ))) {
                         try {
                             seaSurfaceDecorator.decorate(column, target, fluidTopY, chunkHeight);
                         } catch (Exception e) {

@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.stage;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.chunk.SectionBuffer;
 import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
@@ -149,7 +149,7 @@ public class IrisPerfectionModifierColumnTest {
                     int top = 0;
                     for (int y = output.getHeight() - 1; y >= 0; y--) {
                         NativeBlockState block = output.get(x, y, z);
-                        if (block != null && !B.isAir(block) && !B.isFluid(block)) {
+                        if (block != null && !BlockStates.isAir(block) && !BlockStates.isFluid(block)) {
                             top = y;
                             break;
                         }
@@ -161,7 +161,7 @@ public class IrisPerfectionModifierColumnTest {
                         if (IrisSpeleothems.isSpike(block)) {
                             block = IrisPerfectionModifier.normalizeSpike(block, output, x, z, y, air, water);
                         }
-                        boolean now = block != null && !(B.isAir(block) || B.isFluid(block));
+                        boolean now = block != null && !(BlockStates.isAir(block) || BlockStates.isFluid(block));
                         if (now != inside) {
                             inside = now;
                             if (inside) {
@@ -176,13 +176,13 @@ public class IrisPerfectionModifierColumnTest {
                         }
                         boolean remove = false;
                         boolean removeBelow = false;
-                        if (B.isDecorant(tip)) {
+                        if (BlockStates.isDecorant(tip)) {
                             NativeBlockState below = output.get(x, y - 1, z);
-                            if (below == null || !B.canPlaceOnto(tip, below)) {
+                            if (below == null || !BlockStates.canPlaceOnto(tip, below)) {
                                 remove = true;
                             } else if (IrisProceduralBlocks.hasProperty(below, "half")) {
                                 NativeBlockState support = output.get(x, y - 2, z);
-                                if (support == null || !B.canPlaceOnto(below, support)) {
+                                if (support == null || !BlockStates.canPlaceOnto(below, support)) {
                                     remove = true;
                                     removeBelow = true;
                                 }

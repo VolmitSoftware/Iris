@@ -4,7 +4,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.junit.BeforeClass;
 import org.mockito.MockedStatic;
@@ -35,8 +35,8 @@ abstract class GenerationHistoryRuntimeRouterSupport extends GenerationHistorySu
     @BeforeClass
     public static void initializeMantleBlockState() throws Exception {
         NativeBlockState air = mock(NativeBlockState.class);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState("AIR")).thenReturn(air);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
     }

@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
@@ -49,8 +49,8 @@ public class EngineBiomeColumnTest {
     @BeforeClass
     public static void initializeMantleBlockState() throws Exception {
         NativeBlockState air = mock(NativeBlockState.class, withSettings().stubOnly());
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState("AIR")).thenReturn(air);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
             chunkAdapter = IrisEngineMantle.createRuntimeDataAdapter(null, IrisPlatforms.live());
         }

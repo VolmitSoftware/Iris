@@ -45,7 +45,7 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.block.DataProvider;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.function.Function2;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -303,7 +303,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
             return;
         }
 
-        if (B.isUpdatable(data)) {
+        if (BlockStates.isUpdatable(data)) {
             getMantle().updateBlock(x, y, z);
         }
         if (data.isCustom()) {

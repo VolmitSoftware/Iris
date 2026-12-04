@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -274,7 +274,7 @@ public class IrisComplexTerrainTransformTest {
         private final AtomicBoolean mainThread = new AtomicBoolean();
         private final AtomicBoolean ready = new AtomicBoolean();
         private final AtomicInteger materializations = new AtomicInteger();
-        private final MockedStatic<B> blocks = mockStatic(B.class);
+        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
         private final MockedStatic<TerrainTransformRegistry> registries = mockStatic(TerrainTransformRegistry.class);
         private final MockedConstruction<TerrainTransformRuntime> runtimes;
         private final IrisData data;
@@ -291,8 +291,8 @@ public class IrisComplexTerrainTransformTest {
             });
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> B.getState(anyString())).thenReturn(block);
-            blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
+            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
             data = IrisData.openRuntime(pack.toFile());
             IrisDimension dimension = data.getDimensionLoader().load("main");
             if (transformed) {

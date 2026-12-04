@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.decoration.formation;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -29,8 +29,8 @@ public class ContextualFormationTest {
                 .setRoughness(0).setLean(0);
         NativeBlockState rock = mock(NativeBlockState.class);
         when(rock.key()).thenReturn("minecraft:stone");
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getStateOrNull("minecraft:stone", false)).thenReturn(rock);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(rock);
             IrisData data = mock(IrisData.class);
             IrisObject shortRoom = formation.getVariantObject(data, new RNG(143L), room(12));
             IrisObject tallRoom = formation.getVariantObject(data, new RNG(143L), room(40));

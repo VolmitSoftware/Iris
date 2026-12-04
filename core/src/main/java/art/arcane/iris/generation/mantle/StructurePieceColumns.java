@@ -3,7 +3,7 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
@@ -40,7 +40,7 @@ final class StructurePieceColumns {
             }
             VectorMap<NativeBlockState>.Cursor cursor = object.getBlocks().cursor();
             while (cursor.next()) {
-                if (B.isAir(cursor.value())) {
+                if (BlockStates.isAir(cursor.value())) {
                     continue;
                 }
                 IrisBlockVector rotated = rotation.rotate(cursor.key());

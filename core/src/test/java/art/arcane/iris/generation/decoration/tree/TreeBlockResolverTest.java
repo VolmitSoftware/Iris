@@ -3,7 +3,7 @@ package art.arcane.iris.generation.decoration.tree;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import org.junit.Test;
@@ -32,9 +32,9 @@ public class TreeBlockResolverTest {
         List<NativeBlockState> large = new ArrayList<>();
         TreeBlockCanvas.Cell cell = new TreeBlockCanvas.Cell(
                 TreeBlockCanvas.Role.SECONDARY_LEAF, TreeBlockCanvas.Axis.NONE, false, -1, null);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getStateOrNull("minecraft:cherry_leaves", false)).thenReturn(blossom);
-            blocks.when(() -> B.getStateOrNull("minecraft:shroomlight", false)).thenReturn(light);
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getStateOrNull("minecraft:cherry_leaves", false)).thenReturn(blossom);
+            blocks.when(() -> BlockStates.getStateOrNull("minecraft:shroomlight", false)).thenReturn(light);
             for (int weight : new int[]{1, Integer.MAX_VALUE}) {
                 tree.setWeightedSecondaryLeaves(new KList<>(
                         new IrisTreeSecondaryLeaf("minecraft:cherry_leaves", weight),

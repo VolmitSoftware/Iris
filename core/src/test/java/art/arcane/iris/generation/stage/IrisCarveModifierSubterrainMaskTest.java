@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.testsupport.MockPackData;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
@@ -66,8 +66,8 @@ public class IrisCarveModifierSubterrainMaskTest {
         HydrologyRuntime hydrology = mock(HydrologyRuntime.class);
         when(hydrology.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
         IrisCarveModifier modifier = modifier(planner, hydrology);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState(anyString())).thenReturn(mock(NativeBlockState.class));
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(mock(NativeBlockState.class));
             List<Integer> open = reopened(modifier, planner, blockX, blockZ);
             assertTrue("open subterrain cells " + open.size(), open.size() > 20);
             int threshold = open.stream().mapToInt(Integer::intValue).sorted().toArray()[open.size() / 2];
@@ -116,8 +116,8 @@ public class IrisCarveModifierSubterrainMaskTest {
         when(hydrology.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
         Map<Long, HydrologyCaveCell> passage = new HashMap<>();
         IrisCarveModifier modifier = modifier(planner, hydrology, passage);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState(anyString())).thenReturn(mock(NativeBlockState.class));
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(mock(NativeBlockState.class));
             Set<Long> room = written(modifier, blockX, blockZ);
             int[] levels = room.stream().mapToInt(SubterrainMaskKeys::y).sorted().distinct().toArray();
             assertTrue("room levels " + levels.length, levels.length > 6);

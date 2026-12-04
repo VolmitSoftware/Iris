@@ -21,7 +21,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 
 public interface EngineDecorator extends EngineComponent {
@@ -35,6 +35,6 @@ public interface EngineDecorator extends EngineComponent {
             return false;
         }
 
-        return B.canPlaceOnto(decorant, atop);
+        return BlockStates.canPlaceOnto(decorant, atop);
     }
 }

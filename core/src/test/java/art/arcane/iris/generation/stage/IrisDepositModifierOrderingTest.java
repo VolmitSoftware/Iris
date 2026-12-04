@@ -14,7 +14,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
@@ -379,8 +379,8 @@ public class IrisDepositModifierOrderingTest {
         }
 
         private void generate() {
-            try (MockedStatic<B> blocks = mockStatic(B.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
-                blocks.when(() -> B.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+            try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
+                blocks.when(() -> BlockStates.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
                 new IrisDepositModifier(engine).generateDeposits(output, 0, 0, parallel, context);
             }
             verify(chunk).release();

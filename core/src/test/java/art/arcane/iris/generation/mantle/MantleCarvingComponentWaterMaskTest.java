@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
@@ -132,8 +132,8 @@ public class MantleCarvingComponentWaterMaskTest {
         int chunkX = plan.centerX() >> 4;
         int chunkZ = plan.centerZ() >> 4;
         when(complex.getSubterrainPlanner()).thenReturn(planner);
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
-            blocks.when(() -> B.getState(anyString())).thenReturn(mock(NativeBlockState.class));
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(mock(NativeBlockState.class));
             List<Integer> open = openedHeights(chunkX, chunkZ);
             assertTrue("open subterrain cells " + open.size(), open.size() > 20);
             int threshold = open.stream().mapToInt(Integer::intValue).sorted().toArray()[open.size() / 2];

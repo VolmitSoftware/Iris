@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.decoration;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
@@ -74,7 +74,7 @@ public final class IrisSpeleothems {
             return false;
         }
         NativeBlockState existing = data.get(x, y, z);
-        if (!B.isAir(existing) && !(allowWater && existing != null && existing.isWater())) {
+        if (!BlockStates.isAir(existing) && !(allowWater && existing != null && existing.isWater())) {
             return false;
         }
         return isSupported(spike, data, x, z, y, upward);
@@ -85,7 +85,7 @@ public final class IrisSpeleothems {
     }
 
     static boolean isSturdy(NativeBlockState surface, boolean upward) {
-        if (surface == null || B.isAir(surface) || B.isFluid(surface)) {
+        if (surface == null || BlockStates.isAir(surface) || BlockStates.isFluid(surface)) {
             return false;
         }
         DecoratorPlatformHooks.SurfaceSturdiness sturdiness = DecoratorPlatformHooks.surfaceSturdiness();

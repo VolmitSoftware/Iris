@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.terrain.transform;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.runtime.Engine;
@@ -252,11 +252,11 @@ public class TerrainTransformRuntimeTest {
         private final NativeBlockState water = mock(NativeBlockState.class);
         private final NativeBiome biome = mock(NativeBiome.class);
         private final AtomicInteger generations = new AtomicInteger();
-        private final MockedStatic<B> states = mockStatic(B.class);
+        private final MockedStatic<BlockStates> states = mockStatic(BlockStates.class);
         private final HydrologyRuntime hydrology = FakeHydrology.disabled();
 
         private Fixture() {
-            states.when(() -> B.getState("AIR")).thenReturn(air);
+            states.when(() -> BlockStates.getState("AIR")).thenReturn(air);
             when(air.isAir()).thenReturn(true);
             when(water.isFluid()).thenReturn(true);
             when(engine.getComplex()).thenReturn(complex);

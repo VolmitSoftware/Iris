@@ -6,7 +6,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.util.collection.KList;
 
-public class B {
+public class BlockStates {
     private static volatile BoundRegistries bound;
 
     private record BoundRegistries(IrisPlatform platform, PlatformRegistries registries) {

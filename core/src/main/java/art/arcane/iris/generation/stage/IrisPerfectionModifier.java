@@ -27,7 +27,7 @@ import art.arcane.iris.generation.runtime.EngineAssignedModifier;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.generation.context.ChunkContext;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
@@ -164,15 +164,15 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         for (int index = 0; index < surfaces.size(); index++) {
             int y = surfaces.getInt(index);
             NativeBlockState tip = output.get(x, y, z);
-            if (!B.isDecorant(tip)) {
+            if (!BlockStates.isDecorant(tip)) {
                 continue;
             }
             NativeBlockState below = output.get(x, y - 1, z);
-            boolean remove = below == null || !B.canPlaceOnto(tip, below);
+            boolean remove = below == null || !BlockStates.canPlaceOnto(tip, below);
             boolean removeBelow = false;
             if (!remove && IrisProceduralBlocks.hasProperty(below, "half")) {
                 NativeBlockState support = output.get(x, y - 2, z);
-                if (support == null || !B.canPlaceOnto(below, support)) {
+                if (support == null || !BlockStates.canPlaceOnto(below, support)) {
                     remove = true;
                     removeBelow = true;
                 }

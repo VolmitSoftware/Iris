@@ -19,7 +19,7 @@
 package art.arcane.iris.pack.ingest;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -147,9 +147,9 @@ public class IngestOreHostOrderTest {
         MultiBurst burst = new MultiBurst("Ingested deposit order", () -> 2);
         when(engine.burst()).thenReturn(burst);
         int count = 0;
-        try (MockedStatic<B> blocks = mockStatic(B.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
-            blocks.when(() -> B.getStateOrNull(anyString(), anyBoolean())).thenAnswer(invocation -> state(invocation.getArgument(0)));
-            blocks.when(() -> B.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
+            blocks.when(() -> BlockStates.getStateOrNull(anyString(), anyBoolean())).thenAnswer(invocation -> state(invocation.getArgument(0)));
+            blocks.when(() -> BlockStates.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
             IrisDepositModifier modifier = new IrisDepositModifier(engine);
             for (int chunkX = 0; chunkX < CHUNKS; chunkX++) {
                 Hunk<NativeBlockState> terrain = islandChunk();

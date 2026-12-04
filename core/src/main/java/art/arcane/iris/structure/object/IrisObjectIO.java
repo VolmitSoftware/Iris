@@ -26,7 +26,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.jobs.Job;
@@ -281,7 +281,7 @@ public final class IrisObjectIO {
      * keys take exactly one registry lookup, as before.
      */
     private static NativeBlockState resolvePaletteState(IrisObject self, String key) {
-        NativeBlockState direct = B.getStateOrNull(key, false);
+        NativeBlockState direct = BlockStates.getStateOrNull(key, false);
 
         if (direct != null) {
             return direct;
@@ -305,7 +305,7 @@ public final class IrisObjectIO {
             }
         }
 
-        return B.getState(key);
+        return BlockStates.getState(key);
     }
 
     private static boolean isExcludedObjectBlock(NativeBlockState data) {

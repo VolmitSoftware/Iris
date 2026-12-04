@@ -33,7 +33,7 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -45,7 +45,7 @@ import lombok.Getter;
 import java.util.function.Predicate;
 
 public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockState> {
-    private static final Predicate<NativeBlockState> PREDICATE_SOLID = (s) -> s != null && !B.isAirOrFluid(s);
+    private static final Predicate<NativeBlockState> PREDICATE_SOLID = (s) -> s != null && !BlockStates.isAirOrFluid(s);
     private final RNG rng;
     @Getter
     private final IrisSurfaceDecorator surfaceDecorator;

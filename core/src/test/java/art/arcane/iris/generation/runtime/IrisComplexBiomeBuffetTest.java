@@ -10,7 +10,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import org.junit.ClassRule;
 import org.junit.Before;
 import org.junit.After;
@@ -66,11 +66,11 @@ public class IrisComplexBiomeBuffetTest {
         IrisPlatforms.bind(platform);
         Path pack = fixture();
         IrisData data = IrisData.openRuntime(pack.toFile());
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> B.getState(anyString())).thenReturn(block);
-            blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
+            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
             IrisDimension dimension = data.getDimensionLoader().load("main");
             Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
             doReturn(data).when(engine).getData();
@@ -159,10 +159,10 @@ public class IrisComplexBiomeBuffetTest {
         Files.writeString(pack.resolve("generators/unrelated.json"),
                 "{\"composite\":[{\"enabled\":false,\"offsetY\":1}]}");
         IrisData data = IrisData.openRuntime(pack.toFile());
-        try (MockedStatic<B> blocks = mockStatic(B.class)) {
+        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
             IrisDimension dimension = data.getDimensionLoader().load("main");
             Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
             doReturn(data).when(engine).getData();

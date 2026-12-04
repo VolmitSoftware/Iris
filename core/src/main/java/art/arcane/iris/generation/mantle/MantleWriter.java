@@ -52,7 +52,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 
 import java.util.LinkedHashMap;
 import java.util.function.BooleanSupplier;
@@ -891,7 +891,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     @Override
     public boolean isSolid(int x, int y, int z) {
-        return B.isSolid(get(x, y, z));
+        return BlockStates.isSolid(get(x, y, z));
     }
 
     @Override

@@ -6,7 +6,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.matter.MatterMarker;
@@ -91,7 +91,7 @@ final class ObjectBlockPass {
                 if (surface == IrisPaintSurfaceProjection.MISSING) {
                     continue;
                 }
-                if (!B.isVineBlock(rotated)) {
+                if (!BlockStates.isVineBlock(rotated)) {
                     yy = bake.offsetY(index) + Math.floorDiv(context.self.h, 2) + surface + state.yrand;
                 }
             }
@@ -113,7 +113,7 @@ final class ObjectBlockPass {
                             : facts.dry();
                 }
 
-                if (!is(ObjectPlaceMode.STRUCTURE_PIECE) && B.isVineBlock(data)) {
+                if (!is(ObjectPlaceMode.STRUCTURE_PIECE) && BlockStates.isVineBlock(data)) {
                     data = attachVineFaces(state.placer, data, xx, yy, zz);
                 }
 
@@ -163,12 +163,12 @@ final class ObjectBlockPass {
     }
 
     private static boolean readsExistingBlock(NativeBlockState data) {
-        return B.isVineBlock(data) || B.isLeaves(data);
+        return BlockStates.isVineBlock(data) || BlockStates.isLeaves(data);
     }
 
     /** Vines never replace solid blocks, and leaves never cut a log: the trunk above the cut would float. */
     static boolean keepsExisting(NativeBlockState data, NativeBlockState existing) {
-        return B.isVineBlock(data) ? B.isSolid(existing) : B.isLeaves(data) && B.isLog(existing);
+        return BlockStates.isVineBlock(data) ? BlockStates.isSolid(existing) : BlockStates.isLeaves(data) && BlockStates.isLog(existing);
     }
 
     private EditResult applyEdits(double[] exact, int index, NativeBlockState data, TileData tile) {
@@ -221,7 +221,7 @@ final class ObjectBlockPass {
             }
             int[] mod = IrisProceduralBlocks.faceOffset(face);
             NativeBlockState facing = placer.get(x + mod[0], y + mod[1], z + mod[2]);
-            if (B.isSolid(facing) && !B.isVineBlock(facing)) {
+            if (BlockStates.isSolid(facing) && !BlockStates.isVineBlock(facing)) {
                 result = result.withProperty(face, "true");
             }
         }

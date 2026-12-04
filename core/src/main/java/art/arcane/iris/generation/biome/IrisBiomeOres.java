@@ -25,7 +25,7 @@ import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.math.RNG;
@@ -141,7 +141,7 @@ final class IrisBiomeOres {
     private static KSet<String> resolveSurfaceOreReplaceableBlocks(IrisBiome biome) {
         KSet<String> resolved = new KSet<>();
         for (String key : biome.getSurfaceOreReplaceableBlocks()) {
-            NativeBlockState state = B.getStateOrNull(key, false);
+            NativeBlockState state = BlockStates.getStateOrNull(key, false);
             if (state != null) {
                 resolved.add(IrisProceduralBlocks.materialKey(state));
             }

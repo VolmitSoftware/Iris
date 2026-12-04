@@ -26,7 +26,7 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.block.BlockFace;
@@ -136,7 +136,7 @@ final class DecoratorCore {
             return;
         }
         if (decorator.getForceBlock() != null) {
-            if (opts.caveSkipFluid && B.isFluid(surface)) {
+            if (opts.caveSkipFluid && BlockStates.isFluid(surface)) {
                 return;
             }
             column.set(height, fixFacesForHunk(
@@ -158,7 +158,7 @@ final class DecoratorCore {
         }
 
         int targetY = height + 1;
-        if (targetY < column.height() && B.isAir(column.get(targetY))) {
+        if (targetY < column.height() && BlockStates.isAir(column.get(targetY))) {
             column.set(targetY, fixFacesForHunk(block, column, targetY, opts.mantle));
         }
     }
@@ -424,7 +424,7 @@ final class DecoratorCore {
     }
 
     private static boolean isBlockedStackTarget(NativeBlockState existing, PlaceOpts opts) {
-        return !canReplaceStackTarget(existing, opts.underwater) || opts.caveSkipFluid && B.isFluid(existing);
+        return !canReplaceStackTarget(existing, opts.underwater) || opts.caveSkipFluid && BlockStates.isFluid(existing);
     }
 
     private static boolean isStackTop(IrisDecorator decorator, int index, int stack, double singleBlockThreshold) {
@@ -449,12 +449,12 @@ final class DecoratorCore {
     }
 
     private static boolean hasFloatingSurface(DecorationColumn column, int height) {
-        return column.containsY(height) && B.isSolid(column.get(height));
+        return column.containsY(height) && BlockStates.isSolid(column.get(height));
     }
 
     static NativeBlockState fixFacesForHunk(NativeBlockState state, DecorationColumn column, int y, EngineMantle mantle) {
         state = IrisProceduralBlocks.normalizeWaterlogging(state, column.get(y), true);
-        if (!B.isVineBlock(state)) {
+        if (!BlockStates.isVineBlock(state)) {
             return state;
         }
         DecoratorPlatformHooks.FaceFixer fixer = DecoratorPlatformHooks.faceFixer();
@@ -543,7 +543,7 @@ final class DecoratorCore {
     }
 
     static boolean canGoOn(NativeBlockState decorator, NativeBlockState surface) {
-        if (!B.canPlaceOnto(decorator, surface)) {
+        if (!BlockStates.canPlaceOnto(decorator, surface)) {
             return false;
         }
         return IrisSugarCane.isSugarCane(decorator) || IrisSpeleothems.isSturdy(surface, true);
@@ -551,12 +551,12 @@ final class DecoratorCore {
 
     static boolean isValidShorelineSupport(IrisDecorator decorator, NativeBlockState decorant, NativeBlockState surface) {
         return surface != null
-                && B.isSolid(surface)
+                && BlockStates.isSolid(surface)
                 && (decorator.isForcePlace() || canGoOn(decorant, surface));
     }
 
     static boolean canReplaceStackTarget(NativeBlockState state, boolean allowFluid) {
-        return B.isAir(state) || allowFluid && B.isFluid(state);
+        return BlockStates.isAir(state) || allowFluid && BlockStates.isFluid(state);
     }
 
     private static boolean canPlaceTwoBlockPlant(DecorationColumn column, int lowerY, int upperY, boolean caveSkipFluid) {
@@ -566,8 +566,8 @@ final class DecoratorCore {
 
         NativeBlockState lower = column.get(lowerY);
         NativeBlockState upper = column.get(upperY);
-        return B.isAir(lower) && B.isAir(upper)
-                && (!caveSkipFluid || !B.isFluid(lower) && !B.isFluid(upper));
+        return BlockStates.isAir(lower) && BlockStates.isAir(upper)
+                && (!caveSkipFluid || !BlockStates.isFluid(lower) && !BlockStates.isFluid(upper));
     }
 
     static int computeStack(IrisDecorator decorator, RNG rng, double realX, double realZ,
@@ -625,10 +625,10 @@ final class DecoratorCore {
             return state;
         }
         return switch (key) {
-            case WEEPING_VINES -> weepingVines == null ? weepingVines = B.getState(key) : weepingVines;
-            case WEEPING_VINES_PLANT -> weepingVinesPlant == null ? weepingVinesPlant = B.getState(key) : weepingVinesPlant;
-            case TWISTING_VINES -> twistingVines == null ? twistingVines = B.getState(key) : twistingVines;
-            case TWISTING_VINES_PLANT -> twistingVinesPlant == null ? twistingVinesPlant = B.getState(key) : twistingVinesPlant;
+            case WEEPING_VINES -> weepingVines == null ? weepingVines = BlockStates.getState(key) : weepingVines;
+            case WEEPING_VINES_PLANT -> weepingVinesPlant == null ? weepingVinesPlant = BlockStates.getState(key) : weepingVinesPlant;
+            case TWISTING_VINES -> twistingVines == null ? twistingVines = BlockStates.getState(key) : twistingVines;
+            case TWISTING_VINES_PLANT -> twistingVinesPlant == null ? twistingVinesPlant = BlockStates.getState(key) : twistingVinesPlant;
             default -> state;
         };
     }

@@ -39,7 +39,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.StructureIndexService;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import java.util.function.Consumer;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -1414,7 +1414,7 @@ public class IrisEngine implements Engine {
     }
 
     private static void paintDebugCrossSection(Hunk<NativeBlockState> blocks) {
-        NativeBlockState crossSection = B.getState("CRYING_OBSIDIAN");
+        NativeBlockState crossSection = BlockStates.getState("CRYING_OBSIDIAN");
         for (int i = 0; i < 16; i++) {
             for (int j = 0; j < 16; j++) {
                 blocks.set(i, 0, j, crossSection);

@@ -6,7 +6,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
 import art.arcane.iris.generation.decoration.IrisDecorationPart;
 import art.arcane.iris.generation.decoration.IrisDecorator;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.mantle.EngineMantle;
@@ -120,7 +120,7 @@ public class SubterrainSurfaceMaterialsTest {
                 assertSame(expected, output.getRaw(x, y, z));
                 if (!fixture.cell(position).room().reservedSolid()) {
                     for (String existingKey : List.of("minecraft:cave_air", "minecraft:water", "minecraft:lava")) {
-                        NativeBlockState opening = B.getState(existingKey);
+                        NativeBlockState opening = BlockStates.getState(existingKey);
                         output.setRaw(x, y, z, opening);
                         modifier.preserveSubterrain((position.x() >> 4) << 4, (position.z() >> 4) << 4, output);
                         assertSame(opening, output.getRaw(x, y, z));
@@ -245,7 +245,7 @@ public class SubterrainSurfaceMaterialsTest {
         private final SubterrainPlan plan;
         private final List<SubterrainPlan> plans;
         private final SubterrainSurfaceMaterials materials;
-        private final MockedStatic<B> blocks = mockStatic(B.class);
+        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
 
         @SuppressWarnings("unchecked")
         private Fixture(IrisSubterrainFamily family) {
@@ -274,7 +274,7 @@ public class SubterrainSurfaceMaterialsTest {
             when(water.key()).thenReturn("minecraft:water");
             NativeBlockState lava = mock(NativeBlockState.class);
             when(lava.key()).thenReturn("minecraft:lava");
-            blocks.when(() -> B.getState(anyString())).thenAnswer(invocation -> switch ((String) invocation.getArgument(0)) {
+            blocks.when(() -> BlockStates.getState(anyString())).thenAnswer(invocation -> switch ((String) invocation.getArgument(0)) {
                 case "minecraft:water" -> water;
                 case "minecraft:lava" -> lava;
                 case "minecraft:cave_air" -> air;
@@ -331,8 +331,8 @@ public class SubterrainSurfaceMaterialsTest {
         private IrisBiomePaletteLayer palette(String first, String second) {
             NativeBlockState firstState = solid(first);
             NativeBlockState secondState = solid(second);
-            blocks.when(() -> B.getStateOrNull(first, false)).thenReturn(firstState);
-            blocks.when(() -> B.getStateOrNull(second, false)).thenReturn(secondState);
+            blocks.when(() -> BlockStates.getStateOrNull(first, false)).thenReturn(firstState);
+            blocks.when(() -> BlockStates.getStateOrNull(second, false)).thenReturn(secondState);
             return new IrisBiomePaletteLayer().setZoom(1)
                     .setPalette(new KList<>(new IrisBlockData(first), new IrisBlockData(second)));
         }

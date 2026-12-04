@@ -24,7 +24,7 @@ import art.arcane.iris.structure.jigsaw.JigsawJoint;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.math.Vector3i;
@@ -73,18 +73,18 @@ public final class JigsawStudioGenerator extends EnginedStudioGenerator {
                 engine,
                 request,
                 session,
-                B.getState("minecraft:smooth_stone"),
-                B.getState("minecraft:polished_deepslate"),
-                B.getState("minecraft:white_concrete"),
+                BlockStates.getState("minecraft:smooth_stone"),
+                BlockStates.getState("minecraft:polished_deepslate"),
+                BlockStates.getState("minecraft:white_concrete"),
                 new FloorPalette(
-                        B.getState("minecraft:light_gray_wool"),
-                        B.getState("minecraft:red_wool"),
-                        B.getState("minecraft:sea_lantern"),
-                        B.getState("minecraft:verdant_froglight"),
-                        B.getState("minecraft:ochre_froglight"),
-                        B.getState("minecraft:pearlescent_froglight")),
-                B.getState("minecraft:red_stained_glass"),
-                B.getState("minecraft:chest[facing=south,type=single,waterlogged=false]"),
+                        BlockStates.getState("minecraft:light_gray_wool"),
+                        BlockStates.getState("minecraft:red_wool"),
+                        BlockStates.getState("minecraft:sea_lantern"),
+                        BlockStates.getState("minecraft:verdant_froglight"),
+                        BlockStates.getState("minecraft:ochre_froglight"),
+                        BlockStates.getState("minecraft:pearlescent_froglight")),
+                BlockStates.getState("minecraft:red_stained_glass"),
+                BlockStates.getState("minecraft:chest[facing=south,type=single,waterlogged=false]"),
                 JigsawStudioGenerator::rotatedFinalState
         );
     }
@@ -576,7 +576,7 @@ public final class JigsawStudioGenerator extends EnginedStudioGenerator {
             IrisObjectRotation rotation,
             int quarterTurns
     ) {
-        NativeBlockState state = B.getStateOrNull(finalState, false);
+        NativeBlockState state = BlockStates.getStateOrNull(finalState, false);
         if (state == null) {
             return null;
         }
@@ -618,7 +618,7 @@ public final class JigsawStudioGenerator extends EnginedStudioGenerator {
         for (RenderedConnector connector : renderedBay.connectors()) {
             NativeBlockState state = jigsawStates.computeIfAbsent(
                     connector.orientation(),
-                    key -> B.getState("minecraft:jigsaw[orientation=" + key + "]"));
+                    key -> BlockStates.getState("minecraft:jigsaw[orientation=" + key + "]"));
             setWorldBlock(
                     terrainChunk,
                     bounds.originX() + connector.x(),
@@ -646,7 +646,7 @@ public final class JigsawStudioGenerator extends EnginedStudioGenerator {
             if (occupied.contains(new RenderedPosition(connector.x(), connector.y(), connector.z()))) {
                 continue;
             }
-            NativeBlockState finalState = B.getStateOrNull(connector.connector().getFinalState(), false);
+            NativeBlockState finalState = BlockStates.getStateOrNull(connector.connector().getFinalState(), false);
             setWorldBlock(
                     terrainChunk,
                     bounds.originX() + connector.x(),

@@ -88,7 +88,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class ModdedEngineBootstrap {
     private static final String[] CORE_SELF_TEST_CLASSES = {
         "art.arcane.iris.generation.runtime.IrisEngine",
-        "art.arcane.iris.generation.block.B",
+        "art.arcane.iris.generation.block.BlockStates",
         "art.arcane.iris.pack.loading.IrisData"
     };
     private static final Object LOCK = new Object();

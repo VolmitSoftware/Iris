@@ -7,7 +7,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -197,7 +197,7 @@ public final class IrisImageMapRuntime {
             }
         } else if (application == IrisImageMapApplication.SURFACE_BLOCK) {
             for (String target : targets) {
-                NativeBlockState block = B.getStateOrNull(target, false);
+                NativeBlockState block = BlockStates.getStateOrNull(target, false);
                 if (block == null) {
                     throw validation("Image-map '" + key + "' references unknown surface block target '" + target + "'");
                 }

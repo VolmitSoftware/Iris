@@ -23,7 +23,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.math.RNG;
 
 public final class TreeBlockResolver {
@@ -89,10 +89,10 @@ public final class TreeBlockResolver {
         }
         if (tree.getWeightedSecondaryLeaves() != null && !tree.getWeightedSecondaryLeaves().isEmpty()) {
             String picked = pickWeighted(tree, new RNG(tree.getSeed() ^ positionHash(pos)));
-            return picked == null ? null : B.getStateOrNull(picked, false);
+            return picked == null ? null : BlockStates.getStateOrNull(picked, false);
         }
         if (tree.getSecondaryLeaves() != null && !tree.getSecondaryLeaves().isEmpty()) {
-            return B.getStateOrNull(tree.getSecondaryLeaves(), false);
+            return BlockStates.getStateOrNull(tree.getSecondaryLeaves(), false);
         }
         return null;
     }
@@ -121,7 +121,7 @@ public final class TreeBlockResolver {
             return palette.get(paletteRng, pos.x(), pos.y(), pos.z(), PackRuntime.forPack(data));
         }
         if (block != null && !block.isEmpty()) {
-            return B.getStateOrNull(block, false);
+            return BlockStates.getStateOrNull(block, false);
         }
         return null;
     }
@@ -139,7 +139,7 @@ public final class TreeBlockResolver {
         if (woodKey == null) {
             return state;
         }
-        NativeBlockState wood = B.getStateOrNull(woodKey, false);
+        NativeBlockState wood = BlockStates.getStateOrNull(woodKey, false);
         if (wood == null) {
             return state;
         }

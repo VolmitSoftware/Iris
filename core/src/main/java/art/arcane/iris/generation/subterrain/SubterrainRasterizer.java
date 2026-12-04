@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.subterrain;
 
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.matter.MatterCavern;
@@ -17,7 +17,7 @@ public final class SubterrainRasterizer {
             if (feature == null || !feature.isEnabled()) {
                 continue;
             }
-            NativeBlockState state = B.getStateOrNull(feature.getSolid(), false);
+            NativeBlockState state = BlockStates.getStateOrNull(feature.getSolid(), false);
             if (!isRetainedSolid(state)) {
                 throw new IllegalArgumentException("Subterrain feature " + feature.getId()
                         + " requires a full, opaque, dry vanilla solid block without gravity: " + feature.getSolid());
@@ -70,7 +70,7 @@ public final class SubterrainRasterizer {
     }
 
     public static NativeBlockState state(SubterrainCell cell) {
-        return IrisProceduralBlocks.normalizeWaterlogging(B.getState(cell.material()), null, false);
+        return IrisProceduralBlocks.normalizeWaterlogging(BlockStates.getState(cell.material()), null, false);
     }
 
     public static boolean protectsPlacement(SubterrainCell cell) {

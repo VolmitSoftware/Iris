@@ -59,11 +59,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class AsyncPregenMethod implements PregeneratorMethod {
-    // THREAD_COUNT records the pool's original size while boosted; BOOST_HOLDERS counts live
-    // jobs holding the boost. Pairing them per instance stops a dying job (whose close can
-    // land minutes after its replacement started) from shrinking the pool under the live job.
-    private static final AtomicInteger THREAD_COUNT = new AtomicInteger();
-    private static final AtomicInteger BOOST_HOLDERS = new AtomicInteger();
     private static final int ADAPTIVE_SLOW_REQUEST_STEP = 3;
     private static final int ADAPTIVE_RECOVERY_INTERVAL = 8;
     private static final long CLOSE_DRAIN_WARNING_SECONDS = 20L;
@@ -72,7 +67,6 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     private static final long MANTLE_CLEANUP_DRAIN_SECONDS = 60L;
     private static final long CHUNK_FLUSH_DRAIN_SECONDS = 30L;
     private static final long ADMISSION_WAIT_BOUND_MS = 500L;
-    private static final long RETAINED_CHUNK_BYTES = 1024L * 1024L;
     private final World world;
     private final IrisRuntimeSchedulerMode runtimeSchedulerMode;
     private final IrisPaperLikeBackendMode paperLikeBackendMode;
@@ -142,8 +136,8 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         int detectedCpuThreads = Math.max(1, Runtime.getRuntime().availableProcessors());
         this.pregenWorkerThreads = workerThreadTarget(!foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
         int workerThreadsForCap = foliaRuntime
-                ? resolveFoliaConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads)
-                : resolvePaperLikeConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads);
+                ? PregenConcurrency.resolveFoliaConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads)
+                : PregenConcurrency.resolvePaperLikeConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads);
         if (foliaRuntime) {
             this.paperLikeBackendMode = IrisPaperLikeBackendMode.AUTO;
             this.backendMode = "folia-region";
@@ -159,10 +153,10 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             }
         }
         int configuredThreads = foliaRuntime
-                ? computeFoliaRecommendedCap(workerThreadsForCap)
-                : computePaperLikeRecommendedCap(workerThreadsForCap);
-        configuredThreads = heapLimitedConcurrency(configuredThreads, MantleHeapPressure.memoryBudgetBytes());
-        this.threads = selectConcurrencyCap(configuredThreads, strictSerial);
+                ? PregenConcurrency.computeFoliaRecommendedCap(workerThreadsForCap)
+                : PregenConcurrency.computePaperLikeRecommendedCap(workerThreadsForCap);
+        configuredThreads = PregenConcurrency.heapLimitedConcurrency(configuredThreads, MantleHeapPressure.memoryBudgetBytes());
+        this.threads = PregenConcurrency.selectConcurrencyCap(configuredThreads, strictSerial);
         this.workerPoolThreads = detectedWorkerPoolThreads;
         this.runtimeCpuThreads = detectedCpuThreads;
         this.effectiveWorkerThreads = workerThreadsForCap;
@@ -181,7 +175,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         this.regionPending = new ConcurrentHashMap<>();
         this.regionChunks = new ConcurrentHashMap<>();
         this.pendingEvictions = new ConcurrentLinkedQueue<>();
-        this.adaptiveInFlightLimit = new AtomicInteger(computeInitialInFlightLimit(
+        this.adaptiveInFlightLimit = new AtomicInteger(PregenConcurrency.computeInitialInFlightLimit(
                 this.threads,
                 this.effectiveWorkerThreads));
         this.adaptiveMinInFlightLimit = Math.max(4, Math.min(16, Math.max(1, this.threads / 4)));
@@ -211,7 +205,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
 
     private int resolveWorkerPoolThreads() {
         try {
-            return workerPool().threadCount();
+            return PregenWorkerBoost.workerPool().threadCount();
         } catch (Exception e) {
             PregenDiagnostics.probeFailed("native worker pool size", e);
         }
@@ -292,16 +286,12 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                     binding.releaseChunk(world, chunkX, chunkZ);
                 }
             };
-            return new PregenChunkRetention(tickets, radius, retentionCapacity(MantleHeapPressure.memoryBudgetBytes()),
+            return new PregenChunkRetention(tickets, radius, PregenConcurrency.retentionCapacity(MantleHeapPressure.memoryBudgetBytes()),
                     minRegionX, minRegionZ, maxRegionX, maxRegionZ);
         } catch (RuntimeException | LinkageError e) {
             PregenDiagnostics.probeFailed("pregen chunk retention for world " + world.getName(), e);
             return null;
         }
-    }
-
-    static int retentionCapacity(long maximumHeapBytes) {
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, maximumHeapBytes) / RETAINED_CHUNK_BYTES);
     }
 
     private void retainAround(int x, int z) {
@@ -595,7 +585,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                 return;
             }
 
-            int next = nextAdaptiveInFlightLimit(current, threads);
+            int next = PregenConcurrency.nextAdaptiveInFlightLimit(current, threads);
             if (adaptiveInFlightLimit.compareAndSet(current, next)) {
                 logAdaptiveLimit("increase", next);
                 admission.wake();
@@ -616,40 +606,6 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         }
     }
 
-    static int computePaperLikeRecommendedCap(int workerThreads) {
-        int normalizedWorkers = Math.max(1, workerThreads);
-        int recommendedCap = normalizedWorkers * 8;
-        if (recommendedCap < 16) {
-            return 16;
-        }
-
-        // A request spends most of its life queued behind Paper's status pipeline, so a large
-        // worker pool needs well over a hundred requests in flight before its workers stay busy.
-        if (recommendedCap > 256) {
-            return 256;
-        }
-
-        return recommendedCap;
-    }
-
-    static int selectConcurrencyCap(int recommendedCap, boolean strictSerial) {
-        return strictSerial ? 1 : Math.max(1, recommendedCap);
-    }
-
-    static int heapLimitedConcurrency(int recommendedCap, long maximumHeapBytes) {
-        long heapCap = Math.max(1L, maximumHeapBytes / (256L * 1024L * 1024L));
-        return (int) Math.min(Math.max(1, recommendedCap), heapCap);
-    }
-
-    static int computeInitialInFlightLimit(int concurrencyCap, int workerThreads) {
-        long initial = Math.max(1L, workerThreads) * 8L;
-        return (int) Math.min(Math.max(1, concurrencyCap), initial);
-    }
-
-    static int nextAdaptiveInFlightLimit(int current, int concurrencyCap) {
-        return Math.min(Math.max(1, concurrencyCap), Math.max(1, current) + 1);
-    }
-
     /** The chunk worker count a pregeneration on this server raises the pool to, known before any run starts. */
     public static int plannedWorkerThreads() {
         boolean foliaRuntime = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen()) == IrisRuntimeSchedulerMode.FOLIA;
@@ -657,25 +613,8 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     private static int workerThreadTarget(boolean expanded) {
-        return pregenWorkerThreadTarget(Math.max(1, Runtime.getRuntime().availableProcessors()),
+        return PregenConcurrency.pregenWorkerThreadTarget(Math.max(1, Runtime.getRuntime().availableProcessors()),
                 MantleHeapPressure.memoryBudgetBytes(), expanded);
-    }
-
-    static int pregenWorkerThreadTarget(int availableProcessors, long maximumHeapBytes, boolean expanded) {
-        int baseline = Math.max(2, availableProcessors);
-        if (!expanded || maximumHeapBytes < (16L << 30)) {
-            return baseline;
-        }
-        return Math.max(baseline, (int) Math.min(32L, (long) baseline * 2L));
-    }
-
-    static int resolvePaperLikeConcurrencyWorkerThreads(int detectedWorkerPoolThreads, int detectedCpuThreads, int configuredWorldGenThreads) {
-        int provisionedWorkerThreads = Math.max(1, configuredWorldGenThreads);
-        if (detectedWorkerPoolThreads > 0) {
-            return Math.max(detectedWorkerPoolThreads, provisionedWorkerThreads);
-        }
-
-        return Math.max(provisionedWorkerThreads, detectedCpuThreads);
     }
 
     static <T> CompletableFuture<T> observeSlowRequest(CompletableFuture<T> future, Executor executor, Runnable onSlowRequest) {
@@ -685,24 +624,6 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             }
         });
         return future;
-    }
-
-    static int computeFoliaRecommendedCap(int workerThreads) {
-        int normalizedWorkers = Math.max(1, workerThreads);
-        int recommendedCap = normalizedWorkers * 8;
-        if (recommendedCap < 64) {
-            return 64;
-        }
-
-        if (recommendedCap > 192) {
-            return 192;
-        }
-
-        return recommendedCap;
-    }
-
-    static int resolveFoliaConcurrencyWorkerThreads(int detectedWorkerPoolThreads, int detectedCpuThreads, int configuredWorldGenThreads) {
-        return Math.max(detectedCpuThreads, Math.max(configuredWorldGenThreads, Math.max(1, detectedWorkerPoolThreads)));
     }
 
     private String metricsSnapshot() {
@@ -863,7 +784,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                 + ", slowWarning=" + slowRequestWarningSeconds + "s");
         synchronized (this) {
             if (!closing.get() && workerPoolThreads > 0 && holdsWorkerBoost.compareAndSet(false, true)) {
-                acquireWorkerThreadBoost(pregenWorkerThreads);
+                PregenWorkerBoost.acquire(pregenWorkerThreads);
             }
         }
     }
@@ -909,7 +830,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             try {
                 synchronized (this) {
                     if (holdsWorkerBoost.compareAndSet(true, false)) {
-                        releaseWorkerThreadBoost();
+                        PregenWorkerBoost.release();
                     }
                 }
             } finally {
@@ -1124,58 +1045,6 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         }
 
         return null;
-    }
-
-    public static synchronized void acquireWorkerThreadBoost(int targetThreads) {
-        if (targetThreads < 1) {
-            throw new IllegalArgumentException("Worker thread target must be positive");
-        }
-        BOOST_HOLDERS.incrementAndGet();
-        increaseWorkerThreads(targetThreads);
-    }
-
-    public static synchronized void releaseWorkerThreadBoost() {
-        if (BOOST_HOLDERS.get() == 0 || BOOST_HOLDERS.decrementAndGet() > 0) {
-            return;
-        }
-        resetWorkerThreads();
-    }
-
-    private static void increaseWorkerThreads(int targetThreads) {
-        try {
-            NativeWorkerPool pool = workerPool();
-            int threads = pool.threadCount();
-            if (threads >= targetThreads) {
-                return;
-            }
-            if (THREAD_COUNT.get() == 0) {
-                THREAD_COUNT.set(threads);
-            }
-            pool.adjustThreadCount(targetThreads);
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-            IrisLogging.warn("Failed to increase worker threads, if you are on paper or a fork of it please increase it manually to " + targetThreads);
-            IrisLogging.warn("For more information see https://docs.papermc.io/paper/reference/global-configuration#chunk_system_worker_threads");
-        }
-    }
-
-    private static void resetWorkerThreads() {
-        int original = THREAD_COUNT.get();
-        if (original == 0) {
-            return;
-        }
-        try {
-            workerPool().adjustThreadCount(original);
-            THREAD_COUNT.set(0);
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-            IrisLogging.error("Failed to reset worker threads");
-        }
-    }
-
-    private static NativeWorkerPool workerPool() {
-        return Objects.requireNonNull(WorldLifecycleService.get().capabilities().nativeRuntime(),
-                "Native world runtime is unavailable").workers();
     }
 
     private interface ChunkRequestExecutor {

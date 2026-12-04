@@ -37,19 +37,19 @@ public class AsyncPregenWorkerBoostTest {
     @Test
     public void nestedTargetsEscalateAndRestoreOnlyAfterLastRelease() throws Exception {
         try (Fixture fixture = new Fixture(4)) {
-            AsyncPregenMethod.acquireWorkerThreadBoost(16);
-            AsyncPregenMethod.acquireWorkerThreadBoost(32);
-            AsyncPregenMethod.acquireWorkerThreadBoost(16);
+            PregenWorkerBoost.acquire(16);
+            PregenWorkerBoost.acquire(32);
+            PregenWorkerBoost.acquire(16);
             assertEquals(32, fixture.threads.get());
-            AsyncPregenMethod.releaseWorkerThreadBoost();
-            AsyncPregenMethod.releaseWorkerThreadBoost();
+            PregenWorkerBoost.release();
+            PregenWorkerBoost.release();
             assertEquals(32, fixture.threads.get());
-            AsyncPregenMethod.releaseWorkerThreadBoost();
+            PregenWorkerBoost.release();
             assertEquals(4, fixture.threads.get());
-            AsyncPregenMethod.releaseWorkerThreadBoost();
+            PregenWorkerBoost.release();
             assertEquals(List.of(16, 32, 4), fixture.adjustments);
-            AsyncPregenMethod.acquireWorkerThreadBoost(32);
-            AsyncPregenMethod.releaseWorkerThreadBoost();
+            PregenWorkerBoost.acquire(32);
+            PregenWorkerBoost.release();
             assertEquals(List.of(16, 32, 4, 32, 4), fixture.adjustments);
         }
     }
@@ -57,20 +57,20 @@ public class AsyncPregenWorkerBoostTest {
     @Test
     public void explicitHigherNativeCountIsNeverReduced() throws Exception {
         try (Fixture fixture = new Fixture(48)) {
-            AsyncPregenMethod.acquireWorkerThreadBoost(32);
-            AsyncPregenMethod.acquireWorkerThreadBoost(16);
-            AsyncPregenMethod.releaseWorkerThreadBoost();
-            AsyncPregenMethod.releaseWorkerThreadBoost();
+            PregenWorkerBoost.acquire(32);
+            PregenWorkerBoost.acquire(16);
+            PregenWorkerBoost.release();
+            PregenWorkerBoost.release();
             assertEquals(48, fixture.threads.get());
             assertTrue(fixture.adjustments.isEmpty());
-            assertThrows(IllegalArgumentException.class, () -> AsyncPregenMethod.acquireWorkerThreadBoost(0));
+            assertThrows(IllegalArgumentException.class, () -> PregenWorkerBoost.acquire(0));
         }
     }
 
     @Test
     public void reacquisitionWaitsForPreviousRestorationAndKeepsItsOwnHold() throws Exception {
         try (Fixture fixture = new Fixture(4); ExecutorService executor = Executors.newFixedThreadPool(2)) {
-            AsyncPregenMethod.acquireWorkerThreadBoost(16);
+            PregenWorkerBoost.acquire(16);
             CountDownLatch restoring = new CountDownLatch(1);
             CountDownLatch finishRestore = new CountDownLatch(1);
             CountDownLatch acquiring = new CountDownLatch(1);
@@ -85,12 +85,12 @@ public class AsyncPregenWorkerBoostTest {
                 fixture.threads.set(count);
                 return null;
             }).when(fixture.pool).adjustThreadCount(anyInt());
-            Future<?> released = executor.submit(() -> fixture.withBinding(AsyncPregenMethod::releaseWorkerThreadBoost));
+            Future<?> released = executor.submit(() -> fixture.withBinding(PregenWorkerBoost::release));
             try {
                 assertTrue(restoring.await(5L, TimeUnit.SECONDS));
                 Future<?> acquired = executor.submit(() -> fixture.withBinding(() -> {
                     acquiring.countDown();
-                    AsyncPregenMethod.acquireWorkerThreadBoost(32);
+                    PregenWorkerBoost.acquire(32);
                 }));
                 assertTrue(acquiring.await(5L, TimeUnit.SECONDS));
                 assertFalse(acquired.isDone());
@@ -98,7 +98,7 @@ public class AsyncPregenWorkerBoostTest {
                 released.get(5L, TimeUnit.SECONDS);
                 acquired.get(5L, TimeUnit.SECONDS);
                 assertEquals(32, fixture.threads.get());
-                AsyncPregenMethod.releaseWorkerThreadBoost();
+                PregenWorkerBoost.release();
                 assertEquals(4, fixture.threads.get());
             } finally {
                 finishRestore.countDown();
@@ -109,7 +109,7 @@ public class AsyncPregenWorkerBoostTest {
     @Test
     public void closeRestoresWorkersWhenDrainFailsAndPreservesCancellationInterrupt() throws Exception {
         try (Fixture fixture = new Fixture(4)) {
-            AsyncPregenMethod.acquireWorkerThreadBoost(32);
+            PregenWorkerBoost.acquire(32);
             AsyncPregenMethod method = mock(AsyncPregenMethod.class, CALLS_REAL_METHODS);
             PregenAdmissionGate admission = mock(PregenAdmissionGate.class);
             IllegalStateException failure = new IllegalStateException("drain failed");
@@ -172,7 +172,7 @@ public class AsyncPregenWorkerBoostTest {
         @Override
         public void close() {
             for (int index = 0; index < 4; index++) {
-                AsyncPregenMethod.releaseWorkerThreadBoost();
+                PregenWorkerBoost.release();
             }
             lifecycle.close();
         }

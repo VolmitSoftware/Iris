@@ -961,12 +961,10 @@ CyclomaticComplexity	art.arcane.iris.world.loot.IrisLoot	IrisLoot#applyPropertie
 ExcessiveParameterList	art.arcane.iris.world.loot.IrisLoot	IrisLoot#get	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#cleanupMantleChunksCoveredBy	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#flushAllRemainingChunks	1
-AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#increaseWorkerThreads	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#onChunkCompleted	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#onChunkFailedToLoad	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#onRegionSubmitted	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#requestChunkAsync	3
-AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#resetWorkerThreads	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#retainAround	2
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#settleChunk	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#syncGenerationHistory	1
@@ -974,7 +972,7 @@ AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPrege
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod.FoliaRegionExecutor#generate	2
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod.ServiceExecutor#generate	2
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod.TicketExecutor#generate	1
-CyclomaticComplexity	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#AsyncPregenMethod	232
+CyclomaticComplexity	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#AsyncPregenMethod	200
 ExcessiveParameterList	art.arcane.iris.world.pregen.CachedPregenMethod	CachedPregenMethod#onTick	1
 UnusedPrivateField	art.arcane.iris.world.pregen.HybridPregenMethod	HybridPregenMethod#world	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#reclaimHeapPressure	2

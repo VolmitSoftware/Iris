@@ -85,6 +85,7 @@ import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.volmlib.util.scheduling.Looper;
+import art.arcane.iris.spi.CleanupFailures;
 import io.papermc.lib.PaperLib;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -583,7 +584,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             if (PaperLib.isPaper()) {
                 return CompletableFuture.failedFuture(new IllegalStateException("Paper World#getChunkAtAsync returned a non-future result."));
             }
-        } catch (Throwable e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             if (PaperLib.isPaper()) {
                 return CompletableFuture.failedFuture(new IllegalStateException("Paper World#getChunkAtAsync is unavailable.", e));
             }
@@ -616,13 +617,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                     GenerationHistoryRuntimeRouter.attachPrepared(
                             createdEngine, preparation, IrisBoundarySignatureSampler.INSTANCE);
                 } catch (Throwable failure) {
-                    try {
-                        createdEngine.close();
-                    } catch (Throwable closeFailure) {
-                        if (failure != closeFailure) {
-                            failure.addSuppressed(closeFailure);
-                        }
-                    }
+                    CleanupFailures.run(failure, createdEngine::close);
                     throw propagateEngineSetupFailure(failure);
                 }
             }
@@ -823,13 +818,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                 computeStudioGenerator();
             } catch (Throwable failure) {
                 initializationFailure = failure;
-                try {
-                    engine.close();
-                } catch (Throwable closeFailure) {
-                    if (failure != closeFailure) {
-                        failure.addSuppressed(closeFailure);
-                    }
-                }
+                CleanupFailures.run(failure, engine::close);
                 throw propagateEngineSetupFailure(failure);
             }
             setup.set(true);
@@ -920,7 +909,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         // the close.
         try {
             BukkitPlatform.volmitPlugin().unregisterListener(this);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
         CompletableFuture<Void> future = new CompletableFuture<>();
         while (!closeFuture.compareAndSet(null, future)) {

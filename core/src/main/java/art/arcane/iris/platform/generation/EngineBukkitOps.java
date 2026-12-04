@@ -846,7 +846,7 @@ public final class EngineBukkitOps {
                     }
                 });
             });
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError(error);
             ComponentMessenger.sendSection(player, "Could not teleport to " + message + ".");
         }
@@ -869,7 +869,7 @@ public final class EngineBukkitOps {
                     return false;
                 });
             }
-        } catch (Throwable throwable) {
+        } catch (Exception throwable) {
             IrisLogging.reportError(throwable);
         }
     }
@@ -881,7 +881,7 @@ public final class EngineBukkitOps {
             return true;
         } catch (NoSuchMethodException ignored) {
             return false;
-        } catch (Throwable throwable) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError throwable) {
             IrisLogging.reportError(throwable);
             return false;
         }

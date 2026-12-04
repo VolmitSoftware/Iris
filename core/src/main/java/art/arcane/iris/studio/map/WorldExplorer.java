@@ -72,8 +72,8 @@ final class WorldExplorer {
     private final Supplier<Engine> engineSource;
     private final OrbitViewport viewport = new OrbitViewport("Iris World Terrain Viewer", null);
     private final int workerCount = Math.min(MOST_WORKERS, Math.max(1, Runtime.getRuntime().availableProcessors() / 2));
-    private final ThreadPoolExecutor renderWorkers = NoiseExplorerGUI.createWorkers("Iris World Terrain Worker", workerCount);
-    private final ThreadPoolExecutor samplers = NoiseExplorerGUI.createWorkers("Iris World Terrain Sampler", workerCount);
+    private final ThreadPoolExecutor renderWorkers = ExplorerWorkers.workers("Iris World Terrain Worker", workerCount);
+    private final ThreadPoolExecutor samplers = ExplorerWorkers.workers("Iris World Terrain Sampler", workerCount);
     // Counting what is in view takes a while, so the pointer is looked up on a thread of its own.
     private final ExecutorService lookups = singleThread("Iris World Lookup");
     private final ExecutorService counter = singleThread("Iris World Census");

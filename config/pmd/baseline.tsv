@@ -801,9 +801,6 @@ CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapStudioPreviewPanel	Image
 CyclomaticComplexity	art.arcane.iris.studio.map.MapCanvas	MapCanvas#MapCanvas	261
 AvoidCatchingThrowable	art.arcane.iris.studio.map.NoiseExplorerGUI	NoiseExplorerGUI#loadCatalog	1
 AvoidCatchingThrowable	art.arcane.iris.studio.map.NoiseExplorerGUI	NoiseExplorerGUI#loadSelectedSource	1
-CyclomaticComplexity	art.arcane.iris.studio.map.NoiseExplorerGUI	NoiseExplorerGUI#NoiseExplorerGUI	327
-CyclomaticComplexity	art.arcane.iris.studio.map.NoiseExplorerGUI	NoiseExplorerGUI#categorize(NoiseStyle)	19
-CyclomaticComplexity	art.arcane.iris.studio.map.NoiseExplorerGUI	NoiseExplorerGUI#categoryLabel(NoiseCategory)	19
 AvoidCatchingThrowable	art.arcane.iris.studio.map.NoiseRenderCoordinator	NoiseRenderCoordinator#renderBand	1
 ExcessiveParameterList	art.arcane.iris.studio.map.NoiseTerrainRenderer	NoiseTerrainRenderer#fillQuad	1
 UnusedPrivateField	art.arcane.iris.studio.map.ObjectBrowser	ObjectBrowser#onObjectChosen	1

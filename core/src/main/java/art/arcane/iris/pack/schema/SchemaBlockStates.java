@@ -18,7 +18,7 @@
 
 package art.arcane.iris.pack.schema;
 
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockProperty;
 import art.arcane.volmlib.nativelib.terrain.NativeNumericRange;
 import art.arcane.volmlib.util.json.JSONArray;
@@ -41,7 +41,7 @@ final class SchemaBlockStates {
         JSONArray any = new JSONArray();
         prop.put("anyOf", any);
 
-        for (BlockStateGroup group : reconstructBlockStateGroups()) {
+        for (BlockStateGroup group : reconstructBlockStateGroups(builder.platform.get().registries())) {
             List<String> blocks = group.blocks();
             if (blocks.isEmpty()) {
                 continue;
@@ -113,11 +113,11 @@ final class SchemaBlockStates {
         return json;
     }
 
-    private static List<BlockStateGroup> reconstructBlockStateGroups() {
+    private static List<BlockStateGroup> reconstructBlockStateGroups(PlatformRegistries registries) {
         List<BlockStateGroup> groups = new ArrayList<>();
         List<NativeBlockProperty> currentProperties = null;
         List<String> currentBlocks = null;
-        for (Map.Entry<String, List<NativeBlockProperty>> entry : IrisPlatforms.get().registries().blockStateProperties().entrySet()) {
+        for (Map.Entry<String, List<NativeBlockProperty>> entry : registries.blockStateProperties().entrySet()) {
             List<NativeBlockProperty> value = entry.getValue();
             if (currentProperties != null && value == currentProperties) {
                 currentBlocks.add(entry.getKey());

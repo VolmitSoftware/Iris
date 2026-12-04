@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 
 import art.arcane.iris.pack.loading.IrisData;
@@ -46,7 +47,7 @@ public class IrisDimensionStackSchemaTest {
 
     @Test
     public void schemaCarriesStackOrderAndNumericBounds() {
-        JSONObject schema = new SchemaBuilder(IrisDimensionStack.class, schemaData()).construct();
+        JSONObject schema = new SchemaBuilder(IrisDimensionStack.class, schemaData(), IrisPlatforms.live()).construct();
         JSONObject properties = schema.getJSONObject("properties");
         JSONObject dimensions = properties.getJSONObject("dimensions");
         JSONObject spacer = properties.getJSONObject("spacer");

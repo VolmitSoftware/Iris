@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 
 import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
@@ -18,7 +19,7 @@ public class NativeStructureSuppressionSchemaTest {
         assertNotNull(NativeStructureSuppression.class.getField("NONE").getAnnotation(Description.class));
         assertNotNull(NativeStructureSuppression.class.getField("REPLACE_SOURCE").getAnnotation(Description.class));
 
-        JSONObject schema = new SchemaBuilder(SuppressionModel.class, null).construct();
+        JSONObject schema = new SchemaBuilder(SuppressionModel.class, null, IrisPlatforms.live()).construct();
         JSONObject suppression = schema.getJSONObject("properties").getJSONObject("suppression");
         String definitionKey = suppression.getString("$ref").substring("#/definitions/".length());
         JSONArray values = schema.getJSONObject("definitions")

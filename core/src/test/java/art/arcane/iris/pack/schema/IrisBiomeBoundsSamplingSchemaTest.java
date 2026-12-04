@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.schema;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -28,7 +29,7 @@ public class IrisBiomeBoundsSamplingSchemaTest {
 
     @Test
     public void schemaListsOnlySupportedIntegerSteps() throws Exception {
-        SchemaBuilder builder = new SchemaBuilder(IrisDimension.class, null);
+        SchemaBuilder builder = new SchemaBuilder(IrisDimension.class, null, IrisPlatforms.live());
         for (String name : new String[]{"biomeBoundsSamplingStep", "terrainSamplingStep", "caveDensitySamplingStep"}) {
             int minimum = name.equals("biomeBoundsSamplingStep") ? 4 : 1;
             Field field = IrisDimension.class.getDeclaredField(name);

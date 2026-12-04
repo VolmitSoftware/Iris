@@ -4,7 +4,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.ListFunction;
 import art.arcane.iris.generation.mantle.ComponentFlag;
 import art.arcane.iris.generation.mantle.MantleComponent;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.io.JarScanner;
@@ -24,10 +24,10 @@ public class ComponentFlagFunction implements ListFunction<KList<String>> {
     }
 
     @Override
-    public KList<String> apply(IrisData data) {
+    public KList<String> apply(IrisData data, PlatformSource platform) {
         var engine = data.getEngine();
         if (engine != null) return engine.getMantle().getComponentFlags().toStringList();
-        JarScanner scanner = new JarScanner(IrisPlatforms.get().pluginJar(), "art.arcane.iris.generation.mantle");
+        JarScanner scanner = new JarScanner(platform.get().pluginJar(), "art.arcane.iris.generation.mantle");
         Scheduler.attempt(scanner::scan);
         return scanner.getClasses()
                 .stream()

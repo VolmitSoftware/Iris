@@ -31,6 +31,7 @@ public class StaticLookupGateTest {
     private static final List<String> CLEANED_PACKAGES = List.of(
             "art/arcane/iris/generation/",
             "art/arcane/iris/pack/loading/",
+            "art/arcane/iris/pack/schema/",
             "art/arcane/iris/pack/validation/");
 
     private static final Map<String, Set<Lookup>> EXCEPTIONS = Map.ofEntries(

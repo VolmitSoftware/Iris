@@ -127,7 +127,7 @@ public class SchemaBuilderIdentityTest {
         StringBuilder canonical = new StringBuilder();
         for (Class<?> root : SCHEMA_ROOTS) {
             canonical.append(root.getSimpleName()).append('\n');
-            canonical.append(canonicalize(new SchemaBuilder(root, schemaData()).construct()));
+            canonical.append(canonicalize(new SchemaBuilder(root, schemaData(), IrisPlatforms.live()).construct()));
             canonical.append('\n');
         }
         assertEquals(EXPECTED_SCHEMA_DIGEST, digest(canonical.toString()));
@@ -162,7 +162,7 @@ public class SchemaBuilderIdentityTest {
 
     @Test
     public void dimensionSchemaExposesNestedSubterrainFeatureConfiguration() {
-        JSONObject schema = new SchemaBuilder(IrisDimension.class, schemaData()).construct();
+        JSONObject schema = new SchemaBuilder(IrisDimension.class, schemaData(), IrisPlatforms.live()).construct();
         JSONObject features = schema.getJSONObject("properties").getJSONObject("subterrainFeatures");
         assertEquals("array", features.getString("type"));
         assertEquals(1, features.getInt("minItems"));

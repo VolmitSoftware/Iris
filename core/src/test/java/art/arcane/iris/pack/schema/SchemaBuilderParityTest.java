@@ -130,7 +130,7 @@ public class SchemaBuilderParityTest {
     public void stiltExclusionsExposeRegisteredMaterialKeys() {
         IrisData data = structureSchemaData();
         when(data.getBlockLoader().getPossibleKeys()).thenReturn(new String[] {"minecraft:barrel", "minecraft:calcite"});
-        JSONObject schema = new SchemaBuilder(IrisStiltSettings.class, data).construct();
+        JSONObject schema = new SchemaBuilder(IrisStiltSettings.class, data, IrisPlatforms.live()).construct();
         JSONObject exclude = rootProperties(schema).getJSONObject("exclude");
 
         assertEquals("array", exclude.getString("type"));
@@ -139,7 +139,7 @@ public class SchemaBuilderParityTest {
 
     @Test
     public void registryDependentEnumsMatchLegacyTransforms() {
-        JSONObject definitions = new SchemaBuilder(RegistryModel.class, (IrisData) null).construct().getJSONObject("definitions");
+        JSONObject definitions = new SchemaBuilder(RegistryModel.class, (IrisData) null, IrisPlatforms.live()).construct().getJSONObject("definitions");
         assertEquals(EXPECTED_POTIONS, enumValues(definitions, "enum-potion-effect-type"));
         assertEquals(EXPECTED_ENCHANTS, enumValues(definitions, "enum-enchantment"));
         assertEquals(EXPECTED_ITEMS, enumValues(definitions, "enum-item-type"));
@@ -150,7 +150,7 @@ public class SchemaBuilderParityTest {
 
     @Test
     public void registryIndependentPathsAreByteIdentical() {
-        JSONObject schema = new SchemaBuilder(IndependentModel.class, (IrisData) null).construct();
+        JSONObject schema = new SchemaBuilder(IndependentModel.class, (IrisData) null, IrisPlatforms.live()).construct();
         JSONObject count = schema.getJSONObject("properties").getJSONObject("count");
         assertEquals("integer", count.getString("type"));
         assertEquals(2, count.getInt("minimum"));
@@ -165,7 +165,7 @@ public class SchemaBuilderParityTest {
 
     @Test
     public void structurePlacementSchemaIncludesFoundationSettingsAndOmitsUnsupportedTransforms() {
-        JSONObject schema = new SchemaBuilder(IrisStructurePlacement.class, structureSchemaData()).construct();
+        JSONObject schema = new SchemaBuilder(IrisStructurePlacement.class, structureSchemaData(), IrisPlatforms.live()).construct();
         JSONObject properties = schema.getJSONObject("properties");
         JSONObject stilt = properties.getJSONObject("stilt");
         JSONObject stiltDefinition = schema.getJSONObject("definitions")
@@ -230,7 +230,7 @@ public class SchemaBuilderParityTest {
     @Test
     public void nativeAdjustmentSchemaExposesPlacementOverrides() {
         JSONObject schema = new SchemaBuilder(
-                IrisVanillaStructureAdjustment.class, structureSchemaData()).construct();
+                IrisVanillaStructureAdjustment.class, structureSchemaData(), IrisPlatforms.live()).construct();
         JSONObject definitions = schema.getJSONObject("definitions");
         JSONObject properties = schema.getJSONObject("properties");
         JSONObject band = definitions.getJSONObject(
@@ -262,7 +262,7 @@ public class SchemaBuilderParityTest {
     @Test
     public void objectPlacementSchemaExposesSurfaceSupportSettings() {
         JSONObject properties = rootProperties(
-                new SchemaBuilder(IrisObjectPlacement.class, structureSchemaData()).construct());
+                new SchemaBuilder(IrisObjectPlacement.class, structureSchemaData(), IrisPlatforms.live()).construct());
         JSONObject buffer = properties.getJSONObject("surfaceSupportBuffer");
         JSONObject depth = properties.getJSONObject("surfaceSupportDepth");
 
@@ -279,7 +279,7 @@ public class SchemaBuilderParityTest {
     @Test
     public void dimensionSchemaExposesSurfaceSupportDefaults() {
         JSONObject properties = rootProperties(
-                new SchemaBuilder(IrisDimension.class, structureSchemaData()).construct());
+                new SchemaBuilder(IrisDimension.class, structureSchemaData(), IrisPlatforms.live()).construct());
         JSONObject buffer = properties.getJSONObject("objectSurfaceSupportBuffer");
 
         assertEquals("integer", buffer.getString("type"));
@@ -291,7 +291,7 @@ public class SchemaBuilderParityTest {
     @Test
     public void dimensionSchemaListsBlockFallbacksAsPlainObjectProperty() {
         JSONObject properties = rootProperties(
-                new SchemaBuilder(IrisDimension.class, structureSchemaData()).construct());
+                new SchemaBuilder(IrisDimension.class, structureSchemaData(), IrisPlatforms.live()).construct());
         JSONObject fallbacks = properties.getJSONObject("blockFallbacks");
 
         assertEquals("object", fallbacks.getString("type"));
@@ -301,7 +301,7 @@ public class SchemaBuilderParityTest {
 
     @Test
     public void jigsawStructureSchemaExposesBranchFailurePolicy() {
-        JSONObject schema = new SchemaBuilder(IrisStructure.class, structureSchemaData()).construct();
+        JSONObject schema = new SchemaBuilder(IrisStructure.class, structureSchemaData(), IrisPlatforms.live()).construct();
         JSONObject policy = rootProperties(schema).getJSONObject("branchFailurePolicy");
         String policyDefinition = definitionKey(policy);
 
@@ -312,7 +312,7 @@ public class SchemaBuilderParityTest {
 
     @Test
     public void structurePolicyArraysUseLiveRegistryKeys() {
-        JSONObject schema = new SchemaBuilder(StructureArrayModel.class, (IrisData) null).construct();
+        JSONObject schema = new SchemaBuilder(StructureArrayModel.class, (IrisData) null, IrisPlatforms.live()).construct();
         JSONObject disabled = schema.getJSONObject("properties").getJSONObject("disabled");
 
         assertEquals("#/definitions/enum-vanilla-structure",
@@ -323,7 +323,7 @@ public class SchemaBuilderParityTest {
 
     @Test
     public void lootTableFunctionUsesPlatformRegistryKeys() {
-        JSONObject schema = new SchemaBuilder(LootTableModel.class, (IrisData) null).construct();
+        JSONObject schema = new SchemaBuilder(LootTableModel.class, (IrisData) null, IrisPlatforms.live()).construct();
         JSONObject lootTable = schema.getJSONObject("properties").getJSONObject("lootTable");
 
         assertEquals("#/definitions/loot-table-key", lootTable.getString("$ref"));

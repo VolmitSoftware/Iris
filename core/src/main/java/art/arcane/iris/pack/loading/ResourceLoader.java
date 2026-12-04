@@ -185,7 +185,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         File a = new File(getManager().getDataFolder(), ".iris/schema/" + getFolderName() + "-schema.json");
         if (immediate) {
             try {
-                IO.writeAll(a, new SchemaBuilder(objectClass, manager).construct().toString(4));
+                IO.writeAll(a, new SchemaBuilder(objectClass, manager, manager.getEnvironment().platform()).construct().toString(4));
             } catch (IOException e) {
                 throw new IllegalStateException("Could not write schema " + a.getAbsolutePath(), e);
             }
@@ -197,7 +197,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             try {
                 schemaBuildExecutor(manager.getEnvironment()).execute(() -> {
                     try {
-                        IO.writeAll(a, new SchemaBuilder(objectClass, manager).construct().toString(4));
+                        IO.writeAll(a, new SchemaBuilder(objectClass, manager, manager.getEnvironment().platform()).construct().toString(4));
                     } catch (Exception e) {
                         IrisLogging.reportError(e);
                     } finally {

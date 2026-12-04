@@ -30,6 +30,7 @@ import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.terrain.DimensionFocus;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -994,22 +995,12 @@ public class IrisEngine implements Engine {
 
     @Override
     public IrisBiome getFocus() {
-        if (getDimension().getFocus() == null || getDimension().getFocus().trim().isEmpty()) {
-            return null;
-        }
-
-        IrisBiome focus = getData().getBiomeLoader().load(getDimension().getFocus());
-        return focus == null || focus.isCompatExcluded() ? null : focus;
+        return DimensionFocus.biome(getDimension(), getData());
     }
 
     @Override
     public IrisRegion getFocusRegion() {
-        if (getDimension().getFocusRegion() == null || getDimension().getFocusRegion().trim().isEmpty()) {
-            return null;
-        }
-
-        IrisRegion focus = getData().getRegionLoader().load(getDimension().getFocusRegion());
-        return focus == null || focus.isCompatExcluded() ? null : focus;
+        return DimensionFocus.region(getDimension(), getData());
     }
 
     @Override

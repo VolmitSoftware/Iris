@@ -687,21 +687,6 @@ CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleVacuum	Plac
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModuleVacuum	PlacementModuleVacuum#vacuumTerrain	1
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementPalette	PlacementPalette#PlacementPalette	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.LootResolver	LootResolver#resolveEnvironmentSources	1
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#StructureAssembler	315
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#assemble(RNG)	33
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#attachFromPool(Deque<PieceExpansion>, KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, IrisJigsawPool, OpenConnector, String, boolean, boolean, boolean, RNG)	31
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#attachOne(Deque<PieceExpansion>, KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, IrisJigsawPool, OpenConnector, int, String, boolean, RNG)	20
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#capReservationsRemainViable(KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, OpenConnector, PlacedStructurePiece, IrisJigsawConnector, List<ConnectorClosure>, String, String)	16
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#eligibleEntries(IrisJigsawPool, String, int, Map<String, Integer>, boolean, boolean)	21
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#requiredClosures(KList<PlacedStructurePiece>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, OpenConnector, PlacedStructurePiece, IrisJigsawConnector, boolean)	16
-CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#reserveTerminalCap(OpenConnector, List<PlacedStructurePiece>, Map<String, Integer>, String)	21
-ExcessiveParameterList	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#attach	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#attachFromPool	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#attachOne	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#capReservationsRemainViable	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#enqueuePieceExpansion	1
-NcssCount	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#assemble(RNG)	67
-NcssCount	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#attachFromPool(Deque<PieceExpansion>, KList<PlacedStructurePiece>, Map<String, Integer>, Map<PlacedStructurePiece, Set<IrisJigsawConnector>>, Map<PlacedStructurePiece, Map<IrisJigsawConnector, OpenConnector>>, IrisJigsawPool, OpenConnector, String, boolean, boolean, boolean, RNG)	63
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#addCenterAnchor	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#anchorsInColumn	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#centerAnchorsInColumn	1

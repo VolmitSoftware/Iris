@@ -328,7 +328,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(1D).when(region).getShoreHeightMin();
         doReturn(5D).when(region).getShoreHeightMax();
 
-        IrisBiome resolved = new SurfaceBiomeResolver(constant(base), constant(base), IrisComplex.NO_BIOMES, constantSlope(0D))
+        IrisBiome resolved = new SurfaceBiomeResolver(constant(base), constant(base), InferredBiomeStreams.NO_BIOMES, constantSlope(0D))
                 .resolve(63D, base, region, 12D, 18D, 63D);
 
         assertSame(base, resolved);
@@ -345,7 +345,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(1D).when(region).getShoreHeightMin();
         doReturn(5D).when(region).getShoreHeightMax();
 
-        IrisBiome resolved = new SurfaceBiomeResolver(constant(base), IrisComplex.NO_BIOMES, IrisComplex.NO_BIOMES, constantSlope(0D))
+        IrisBiome resolved = new SurfaceBiomeResolver(constant(base), InferredBiomeStreams.NO_BIOMES, InferredBiomeStreams.NO_BIOMES, constantSlope(0D))
                 .resolve(50D, base, region, 12D, 18D, 63D);
 
         assertSame(base, resolved);
@@ -356,17 +356,17 @@ public class IrisComplexSurfaceBiomeTest {
         IrisRegion sealess = mock(IrisRegion.class);
         IrisRegion coastal = mock(IrisRegion.class);
         IrisBiome sea = mock(IrisBiome.class);
-        java.util.Map<IrisRegion, java.util.Map<InferredType, ProceduralStream<IrisBiome>>> streams =
-                IrisComplex.compileInferredBiomeStreams(List.of(sealess, coastal),
+        InferredBiomeStreams streams =
+                InferredBiomeStreams.compile(List.of(sealess, coastal),
                         (IrisRegion region, InferredType type) -> region == sealess && type == InferredType.SEA
-                                ? IrisComplex.NO_BIOMES : constant(sea));
+                                ? InferredBiomeStreams.NO_BIOMES : constant(sea));
 
-        assertEquals(InferredType.LAND, IrisComplex.baseType(streams, sealess, InferredType.SEA));
-        assertEquals(InferredType.LAND, IrisComplex.baseType(streams, sealess, InferredType.LAND));
-        assertEquals(InferredType.SEA, IrisComplex.baseType(streams, coastal, InferredType.SEA));
-        assertTrue(IrisComplex.lacks(streams, InferredType.SEA));
-        assertFalse(IrisComplex.lacks(IrisComplex.compileInferredBiomeStreams(List.of(coastal),
-                (IrisRegion region, InferredType type) -> constant(sea)), InferredType.SEA));
+        assertEquals(InferredType.LAND, streams.baseType(sealess, InferredType.SEA));
+        assertEquals(InferredType.LAND, streams.baseType(sealess, InferredType.LAND));
+        assertEquals(InferredType.SEA, streams.baseType(coastal, InferredType.SEA));
+        assertTrue(streams.lacks(InferredType.SEA));
+        assertFalse(InferredBiomeStreams.compile(List.of(coastal),
+                (IrisRegion region, InferredType type) -> constant(sea)).lacks(InferredType.SEA));
     }
 
     @Test
@@ -378,15 +378,15 @@ public class IrisComplexSurfaceBiomeTest {
         unlisted.setLoadKey("bare");
 
         IllegalStateException excluded = assertThrows(IllegalStateException.class,
-                () -> IrisComplex.requireLandBiomes(listed, new KList<>()));
+                () -> BiomePicking.requireLandBiomes(listed, new KList<>()));
         IllegalStateException empty = assertThrows(IllegalStateException.class,
-                () -> IrisComplex.requireLandBiomes(unlisted, new KList<>()));
+                () -> BiomePicking.requireLandBiomes(unlisted, new KList<>()));
         KList<IrisBiome> land = new KList<>(new IrisBiome());
 
         assertTrue(excluded.getMessage(), excluded.getMessage().contains("Region 'void'"));
         assertTrue(excluded.getMessage(), excluded.getMessage().contains("Minecraft version"));
         assertTrue(empty.getMessage(), empty.getMessage().contains("Region 'bare'"));
-        assertSame(land, IrisComplex.requireLandBiomes(unlisted, land));
+        assertSame(land, BiomePicking.requireLandBiomes(unlisted, land));
     }
 
     @Test

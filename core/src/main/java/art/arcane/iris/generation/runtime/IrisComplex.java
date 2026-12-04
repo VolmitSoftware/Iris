@@ -26,14 +26,12 @@ import art.arcane.iris.generation.stream.BakedDoubleStream;
 import art.arcane.iris.generation.stream.BakedHeightStream;
 import art.arcane.iris.generation.stream.BakedStream;
 import art.arcane.iris.generation.stream.GenerationStreams;
-import art.arcane.iris.generation.stream.RarityStream;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.TransitionDisplacementField;
@@ -52,7 +50,6 @@ import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
 import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.terrain.ContinentGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -61,7 +58,6 @@ import art.arcane.iris.generation.terrain.transform.TerrainTransformRuntime;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformer;
 import art.arcane.iris.generation.noise.IrisInterpolator;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.generation.terrain.RegionSelection;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.generation.terrain.Terrain3DRuntime;
 import art.arcane.iris.spi.IrisLogging;
@@ -81,35 +77,20 @@ import lombok.ToString;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "water", "biomeLineages"})
-@ToString(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "water", "biomeLineages"})
+@EqualsAndHashCode(exclude = {"data", "focus", "picking", "selection", "boundsGrid", "baseHeight", "bakeCache", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "water", "biomeLineages"})
+@ToString(exclude = {"data", "focus", "picking", "selection", "boundsGrid", "baseHeight", "bakeCache", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "water", "biomeLineages"})
 public final class IrisComplex implements DataProvider {
     private static final int STUDIO_NOISE_CACHE_SIZE = 32_768;
     private static final int TERRAIN_COLUMN_CACHE_SIZE = 524_288;
-    private static final InferredType[] INFERRED_BIOME_PREPARATION_ORDER = {
-            InferredType.LAND,
-            InferredType.CAVE,
-            InferredType.SEA,
-            InferredType.SHORE
-    };
-    /**
-     * The biome stream of a sea or shore list a region leaves empty. It answers null everywhere, which tells the
-     * surface resolution to keep the column's own biome instead of converting it.
-     */
-    static final ProceduralStream<IrisBiome> NO_BIOMES = ProceduralStream.of((x, z) -> null,
-            Interpolated.of(value -> 0D, value -> null));
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private final transient EffectiveWaterField water;
@@ -122,13 +103,14 @@ public final class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     private final transient ChunkBakeCache bakeCache;
     @Getter(AccessLevel.NONE)
-    private final transient Map<InferredType, ProceduralStream<IrisBiome>> inferredByType;
+    @Setter(AccessLevel.NONE)
+    private final transient BiomeFocus focus;
     @Getter(AccessLevel.NONE)
-    private final transient ProceduralStream<IrisRegion> regionSource;
+    @Setter(AccessLevel.NONE)
+    private final transient BiomePicking picking;
     @Getter(AccessLevel.NONE)
-    private final transient ProceduralStream<IrisBiome> baseBiomeSource;
-    @Getter(AccessLevel.NONE)
-    private final transient ProceduralStream<IrisBiome> caveSource;
+    @Setter(AccessLevel.NONE)
+    private final transient BiomeSelection selection;
     @Getter(AccessLevel.NONE)
     private final transient ProceduralStream<NativeBlockState> rockSource;
     @Getter(AccessLevel.NONE)
@@ -139,8 +121,6 @@ public final class IrisComplex implements DataProvider {
     private final transient ProceduralStream<IrisBiome> naturalTrueBiomeSource;
     @Getter(AccessLevel.NONE)
     private final transient ProceduralStream<IrisBiome> trueBiomeSource;
-    @Getter(AccessLevel.NONE)
-    private final transient Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> inferredBiomeStreams;
     private final TransitionGenerationPlan transitionGenerationPlan;
     @Getter(AccessLevel.NONE)
     private final transient boolean detached;
@@ -149,17 +129,6 @@ public final class IrisComplex implements DataProvider {
     private IrisData data;
     private final transient PackRuntime packRuntime;
     private Map<IrisInterpolator, Set<IrisGenerator>> generators;
-    private ProceduralStream<IrisRegion> regionStream;
-    private ProceduralStream<Double> regionStyleStream;
-    private ProceduralStream<Double> regionIdentityStream;
-    private ProceduralStream<InferredType> bridgeStream;
-    @Getter(AccessLevel.NONE)
-    private ProceduralStream<InferredType> baseTypeStream;
-    private ProceduralStream<IrisBiome> landBiomeStream;
-    private ProceduralStream<IrisBiome> caveBiomeStream;
-    private ProceduralStream<IrisBiome> seaBiomeStream;
-    private ProceduralStream<IrisBiome> shoreBiomeStream;
-    private ProceduralStream<IrisBiome> baseBiomeStream;
     private ProceduralStream<IrisBiome> naturalTrueBiomeStream;
     private ProceduralStream<IrisBiome> trueBiomeStream;
     private ProceduralStream<Double> naturalHeightStream;
@@ -189,11 +158,6 @@ public final class IrisComplex implements DataProvider {
     private final transient HydrologyFluids fluids;
     @Getter(AccessLevel.NONE)
     private final transient HydrologyVegetationSource waterVegetation;
-    private final BiomeBuffetLayout biomeBuffet;
-    private IrisBiome focusBiome;
-    private IrisRegion focusRegion;
-    @Getter(AccessLevel.NONE)
-    private final transient ProceduralStream<IrisRegion> contextRegionStream;
     private Set<IrisBiome> generatorBiomes;
     @Setter(AccessLevel.NONE)
     private final transient HydrologyRuntime hydrologyRuntime;
@@ -235,89 +199,62 @@ public final class IrisComplex implements DataProvider {
                 engine.getDimension().allowsSubterrainFeatures() ? engine.getDimension().getSubterrainFeatures() : List.of(),
                 engine.getSeedManager().getBodies(),
                 engine.getDimension().getMinHeight(), engine.getDimension().getMaxHeight(),
-                (x, z) -> regionStream.get(x, z).getLoadKey()),
+                (x, z) -> getRegionStream().get(x, z).getLoadKey()),
                 bounds -> transitionGenerationPlan == null || transitionGenerationPlan.allowsNewFootprint(
                         bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()));
         this.detached = detached;
         this.transitionGenerationPlan = transitionGenerationPlan;
         int cacheSize = noiseCacheSize(engine, engine.getEnvironment().currentSettings().getPerformance().getNoiseCacheSize(), detached);
-        IrisBiome emptyBiome = new IrisBiome().setInferredType(InferredType.CAVE);
         this.rng = new RNG(engine.getSeedManager().getComplex());
         this.data = engine.getData();
         this.packRuntime = PackRuntime.of(engine, data);
+        picking = new BiomePicking(engine::getDimension, data, rng, packRuntime);
         childSelector = new BiomeChildSelector(packRuntime, IrisBiome.childStyleSeed(rng, 123), this);
         imageMapRuntime = IrisImageMapRuntime.compile(engine);
         double height = engine.getMaxHeight();
         fluidHeight = engine.getDimension().getFluidHeight();
         generators = new HashMap<>();
         generatorBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
-        // A registrant the version-content gate excluded never enters a pool, focus included.
-        biomeBuffet = engine.isStudio() && engine.getEnvironment().laysOutStudioBiomeBuffet()
-                && engine.getDimension().getStudioMode().biomeSizeChunks() > 0
-                ? new BiomeBuffetLayout(engine.getDimension(), engine) : null;
-        boolean buffetActive = biomeBuffet != null && !biomeBuffet.cells().isEmpty();
-        focusBiome = buffetActive ? null : compatUsable(engine.getFocus());
-        focusRegion = buffetActive ? null : compatUsable(engine.getFocusRegion());
-        Map<InferredType, ProceduralStream<IrisBiome>> inferredStreams = new EnumMap<>(InferredType.class);
-        inferredByType = inferredStreams;
+        focus = BiomeFocus.of(engine);
         KList<IrisRegion> preparedRegions = new KList<>();
 
-        if (focusBiome != null) {
-            focusBiome = focusBiome.withInferredType(InferredType.LAND);
-            focusRegion = engine.getDimension().resolveFocusRegion(focusBiome, engine);
-        }
-
-        ProceduralStream<IrisBiome> focusedBiomes = buffetActive
-                ? ProceduralStream.of((x, z) -> biomeBuffet.terrain(x, z).biome(),
-                        Interpolated.of(value -> 0D, value -> biomeBuffet.cells().getFirst().biome()))
-                : focusBiome == null ? null : ProceduralStream.of((x, z) -> focusBiome,
-                        Interpolated.of(value -> 0D, value -> focusBiome));
-        ProceduralStream<IrisRegion> focusedRegions = buffetActive
-                ? ProceduralStream.of((x, z) -> biomeBuffet.terrain(x, z).region(),
-                        Interpolated.of(value -> 0D, value -> biomeBuffet.cells().getFirst().region()))
-                : focusRegion == null ? null : ProceduralStream.of((x, z) -> focusRegion,
-                        Interpolated.of(value -> 0D, value -> focusRegion));
-
         //@builder
-        if (buffetActive) {
-            for (BiomeBuffetLayout.Cell cell : biomeBuffet.cells()) {
-                prepareInferredBiomes(cell.region(), preparedRegions);
+        if (focus.buffetActive()) {
+            for (BiomeBuffetLayout.Cell cell : focus.buffet().cells()) {
+                prepareRegion(cell.region(), preparedRegions);
                 cell.region().getNaturalBiomes(this).forEach(this::registerGenerators);
                 registerGenerators(cell.biome());
             }
-        } else if (focusRegion != null) {
-            prepareInferredBiomes(focusRegion, preparedRegions);
-            focusRegion.getNaturalBiomes(this).forEach(this::registerGenerators);
+        } else if (focus.region() != null) {
+            prepareRegion(focus.region(), preparedRegions);
+            focus.region().getNaturalBiomes(this).forEach(this::registerGenerators);
         } else {
             engine.getDimension().getRegions().forEach(regionKey -> {
                 IrisRegion region = data.getRegionLoader().load(regionKey);
                 if (region == null || region.isCompatExcluded()) {
                     return;
                 }
-                prepareInferredBiomes(region, preparedRegions);
+                prepareRegion(region, preparedRegions);
                 region.getNaturalBiomes(this).forEach(this::registerGenerators);
             });
             for (IrisRegion region : imageMapRuntime.getMappedRegions()) {
-                prepareInferredBiomes(region, preparedRegions);
+                prepareRegion(region, preparedRegions);
                 region.getNaturalBiomes(this).forEach(this::registerGenerators);
             }
             imageMapRuntime.getMappedBiomes().forEach(this::registerGenerators);
         }
         boolean naturalBiomesFixed = hasFixedNaturalBiomeNoise(engine.getDimension(), generatorBiomes);
-        inferredBiomeStreams = compileInferredBiomeStreams(
-                preparedRegions,
-                (region, inferredType) -> compileInferredBiomeStream(engine, region, inferredType, emptyBiome)
-        );
-        GeneratorGroup[] generatorGroups = focusBiome == null && !buffetActive
+        InferredBiomeStreams inferredBiomes = picking.compileAll(preparedRegions);
+        GeneratorGroup[] generatorGroups = focus.biome() == null && !focus.buffetActive()
                 ? GeneratorGroup.contributing(GeneratorGroup.freeze(generators), baseCapableBiomes(preparedRegions))
                 : GeneratorGroup.freeze(generators);
-        TerrainGenerators terrainGenerators = TerrainGenerators.freeze(generatorGroups, generatorBiomes, focusBiome);
-        RegionBounds regionBounds = focusedBiomes == null && !imageMapRuntime.has(IrisImageMapApplication.BIOME)
+        TerrainGenerators terrainGenerators = TerrainGenerators.freeze(generatorGroups, generatorBiomes, focus.biome());
+        RegionBounds regionBounds = !focus.pinsBiomes() && !imageMapRuntime.has(IrisImageMapApplication.BIOME)
                 ? RegionBounds.compile(preparedRegions, terrainGenerators.groupCount(), new BoundsReach(), terrainGenerators::groupBounds)
                 : null;
         Map<IrisBiome, GeneratorGroup[]> buffetGroups = compileBuffetGeneratorGroups();
         boundsGrid = new NoiseBoundsGrid(terrainGenerators, new TerrainBiomeReads(), regionBounds,
-                engine.getDimension().getBiomeBoundsSamplingStep(), buffetActive);
+                engine.getDimension().getBiomeBoundsSamplingStep(), focus.buffetActive());
         baseHeight = new BaseTerrainHeight(engine, packRuntime, rng, imageMapRuntime, boundsGrid, buffetGroups, naturalBiomesFixed);
         bakeCache = new ChunkBakeCache(new BakeSource(), detached ? ChunkBakeCache.MINIMUM_CAPACITY
                 : ChunkBakeCache.capacityFor(Runtime.getRuntime().maxMemory()));
@@ -327,53 +264,7 @@ public final class IrisComplex implements DataProvider {
         fluidSource = engine.getDimension().getFluidPalette().getLayerGenerator(rng.nextParallelRNG(78), packRuntime).stream()
                 .select(engine.getDimension().getFluidPalette().getBlockData(data));
         fluidStream = new BakedStream<>(bakeCache, BakePlane.FLUID, fluidSource);
-        regionStyleStream = engine.getDimension().getRegionStyle().create(rng.nextParallelRNG(883), packRuntime).stream()
-                .zoom(engine.getDimension().getRegionZoom());
-        regionIdentityStream = regionStyleStream.fit(Integer.MIN_VALUE, Integer.MAX_VALUE);
-        regionSource = focusedRegions != null ? focusedRegions
-                : RegionSelection.select(new RegionSelection.Options(
-                        engine.getDimension(), data, regionStyleStream, imageMapRuntime, null));
-        regionStream = focusedRegions != null ? focusedRegions : new BakedStream<>(bakeCache, BakePlane.REGION, regionSource);
-        contextRegionStream = GenerationStreams.contextInjecting(regionStream, engine, (c, x, z) -> c.getRegion().get(x, z));
-        caveSource = contextRegionStream
-                .convert((r) -> createInferredBiomeStream(r, InferredType.CAVE))
-                .convertAware2D(ProceduralStream::get);
-        caveBiomeStream = new BakedStream<>(bakeCache, BakePlane.CAVE_BIOME, caveSource);
-        inferredStreams.put(InferredType.CAVE, caveBiomeStream);
-        landBiomeStream = contextRegionStream
-                .convert((r) -> createInferredBiomeStream(r, InferredType.LAND))
-                .convertAware2D(ProceduralStream::get);
-        inferredStreams.put(InferredType.LAND, landBiomeStream);
-        seaBiomeStream = contextRegionStream
-                .convert((r) -> createInferredBiomeStream(r, InferredType.SEA))
-                .convertAware2D(ProceduralStream::get);
-        inferredStreams.put(InferredType.SEA, seaBiomeStream);
-        shoreBiomeStream = contextRegionStream
-                .convert((r) -> createInferredBiomeStream(r, InferredType.SHORE))
-                .convertAware2D(ProceduralStream::get);
-        inferredStreams.put(InferredType.SHORE, shoreBiomeStream);
-        bridgeStream = focusedBiomes != null ? focusedBiomes.convert(IrisBiome::getInferredType) :
-                ContinentGenerator.create(engine.getDimension(), rng, packRuntime).stream()
-                        .convert((v) -> v >= engine.getDimension().getLandChance() ? InferredType.SEA : InferredType.LAND);
-        // A region without sea biomes picks its continental sea from its land biomes.
-        baseTypeStream = focusedBiomes != null || !lacks(inferredBiomeStreams, InferredType.SEA) ? bridgeStream
-                : ProceduralStream.of(
-                        (x, z) -> baseType(inferredBiomeStreams, contextRegionStream.get(x, z), bridgeStream.get(x, z)),
-                        (x, y, z) -> baseType(inferredBiomeStreams, contextRegionStream.get(x, z), bridgeStream.get(x, y, z)),
-                        Interpolated.of(value -> 0D, value -> null));
-        ProceduralStream<IrisBiome> proceduralBaseBiomeStream = focusedBiomes != null ? focusedBiomes
-                : ProceduralStream.of(this::proceduralBaseBiome,
-                        (x, y, z) -> childSelector.implode(inferredByType.get(baseTypeStream.get(x, y, z)).get(x, z), x, z),
-                        Interpolated.of(value -> 0D, value -> null));
-        baseBiomeSource = focusedBiomes != null || !imageMapRuntime.has(IrisImageMapApplication.BIOME)
-                ? proceduralBaseBiomeStream : ProceduralStream.of((x, z) -> {
-                    IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
-                    return mapped == null ? proceduralBaseBiomeStream.get(x, z) : mapped;
-                }, (x, y, z) -> {
-                    IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
-                    return mapped == null ? proceduralBaseBiomeStream.get(x, y, z) : mapped;
-                }, proceduralBaseBiomeStream);
-        baseBiomeStream = focusedBiomes != null ? focusedBiomes : new BakedStream<>(bakeCache, BakePlane.BASE_BIOME, baseBiomeSource);
+        selection = new BiomeSelection(engine, picking, inferredBiomes, focus, bakeCache, childSelector, imageMapRuntime);
         baseTerrainHeightStream = new BakedDoubleStream(bakeCache, BakePlane.BASE_HEIGHT,
                 ProceduralStream.ofDouble(baseHeight::unblendedNaturalHeight));
         boolean terrain3DEnabled = validateTerrain3D(generatorBiomes);
@@ -394,12 +285,12 @@ public final class IrisComplex implements DataProvider {
                 : ProceduralStream.ofDouble((x, z) -> transitionDisplacement.height(
                 blockCoordinate(x), blockCoordinate(z), unblendedNaturalHeightStream.getDouble(x, z)));
         naturalHeightStream = new BakedDoubleStream(bakeCache, BakePlane.NATURAL_HEIGHT, naturalHeightSource);
-        naturalTrueBiomeSource = focusedBiomes != null ? focusedBiomes
+        naturalTrueBiomeSource = focus.pinsBiomes() ? focus.biomes()
                 : ProceduralStream.of(this::sampleNaturalTrueBiome, this::sampleNaturalTrueBiome,
                 Interpolated.of(value -> 0D, value -> null));
         naturalTrueBiomeStream = new BakedStream<>(bakeCache, BakePlane.NATURAL_TRUE_BIOME, naturalTrueBiomeSource);
         shoreBiomes = new HydrologyShoreBiomes(engine.getDimension(), data, engine.getSeedManager().getBodies());
-        biomeLineages = BiomeLineages.compile(focusedBiomes == null ? baseCapableBiomes(preparedRegions) : List.of(), this);
+        biomeLineages = BiomeLineages.compile(!focus.pinsBiomes() ? baseCapableBiomes(preparedRegions) : List.of(), this);
         hydrologyRuntime = HydrologyRuntime.create(engine, this);
         water = new EffectiveWaterField(hydrologyRuntime, transitionGenerationPlan, transitionDisplacement, new NaturalWaterGround());
         fluids = HydrologyFluids.compile(hydrologyRuntime, rng, data, packRuntime);
@@ -417,8 +308,9 @@ public final class IrisComplex implements DataProvider {
         naturalSlopeStream = GenerationStreams.cache2DDouble(naturalHeightStream.slope(3), "naturalSlopeStream", engine, cacheSize);
         // Terrain3D column heights resolve the surface biome, so the shore band reads the pre-terrain3D slope or it recurses.
         shoreSlopeStream = terrain3DEnabled ? baseTerrainHeightStream.slope(3) : naturalSlopeStream;
-        surfaceBiomeResolver = new SurfaceBiomeResolver(landBiomeStream, seaBiomeStream, shoreBiomeStream, shoreSlopeStream);
-        trueBiomeSource = focusedBiomes != null ? focusedBiomes
+        surfaceBiomeResolver = new SurfaceBiomeResolver(selection.picks(InferredType.LAND), selection.picks(InferredType.SEA),
+                selection.picks(InferredType.SHORE), shoreSlopeStream);
+        trueBiomeSource = focus.pinsBiomes() ? focus.biomes()
                 : heightStream.convertAware2D((terrainHeight, x, z) -> resolveHydrologySurfaceBiome(terrainHeight, x, z));
         trueBiomeStream = new BakedStream<>(bakeCache, BakePlane.TRUE_BIOME, trueBiomeSource);
         waterHeadStream = GenerationStreams.cache2DDouble(ProceduralStream.ofDouble(this::resolveWaterHead), "waterHeadStream", engine, cacheSize);
@@ -470,20 +362,15 @@ public final class IrisComplex implements DataProvider {
         return terrain3D.height(blockCoordinate(x), blockCoordinate(z));
     }
 
-    private IrisBiome focusedBiomeAt(double x, double z) {
-        BiomeBuffetLayout.Cell cell = biomeBuffet == null ? null : biomeBuffet.terrain(x, z);
-        return cell == null ? focusBiome : cell.biome();
-    }
-
     private IrisBiome sampleTerrain3DBiome(int x, int z) {
-        IrisBiome focused = focusedBiomeAt(x, z);
+        IrisBiome focused = focus.biomeAt(x, z);
         if (focused != null) {
             return focused;
         }
         IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
         return mapped == null
-                ? fixBiomeType(baseTerrainHeightStream.getDouble(x, z), baseBiomeStream.get(x, z),
-                        regionStream.get(x, z), (double) x, (double) z, fluidHeight)
+                ? fixBiomeType(baseTerrainHeightStream.getDouble(x, z), selection.baseBiomes().get(x, z),
+                        selection.regions().get(x, z), (double) x, (double) z, fluidHeight)
                 : mapped;
     }
 
@@ -617,16 +504,12 @@ public final class IrisComplex implements DataProvider {
         }
     }
 
-    private IrisBiome proceduralBaseBiome(double x, double z) {
-        return childSelector.implode(inferredByType.get(baseTypeStream.get(x, z)).get(x, z), x, z);
-    }
-
     private final class BakeSource implements PlaneSource {
         @Override
         public void fill(BakePlane plane, int chunkX, int chunkZ, long[] missing, Object values) {
             switch (plane) {
-                case REGION -> objectPlane(regionSource, chunkX, chunkZ, missing, (Object[]) values);
-                case BASE_BIOME -> objectPlane(baseBiomeSource, chunkX, chunkZ, missing, (Object[]) values);
+                case REGION -> objectPlane(selection.regionSource(), chunkX, chunkZ, missing, (Object[]) values);
+                case BASE_BIOME -> objectPlane(selection.baseBiomeSource(), chunkX, chunkZ, missing, (Object[]) values);
                 case BASE_HEIGHT -> baseHeight.bakeChunk(chunkX, chunkZ, missing, (double[]) values);
                 case NATURAL_HEIGHT -> naturalPlane(chunkX, chunkZ, missing, (double[]) values);
                 case NATURAL_TRUE_BIOME -> objectPlane(naturalTrueBiomeSource, chunkX, chunkZ, missing, (Object[]) values);
@@ -634,7 +517,7 @@ public final class IrisComplex implements DataProvider {
                 case TRUE_BIOME -> objectPlane(trueBiomeSource, chunkX, chunkZ, missing, (Object[]) values);
                 case ROCK -> objectPlane(rockSource, chunkX, chunkZ, missing, (Object[]) values);
                 case FLUID -> objectPlane(fluidSource, chunkX, chunkZ, missing, (Object[]) values);
-                case CAVE_BIOME -> objectPlane(caveSource, chunkX, chunkZ, missing, (Object[]) values);
+                case CAVE_BIOME -> objectPlane(selection.caveSource(), chunkX, chunkZ, missing, (Object[]) values);
             }
         }
 
@@ -688,98 +571,9 @@ public final class IrisComplex implements DataProvider {
         return Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
     }
 
-    private ProceduralStream<IrisBiome> createInferredBiomeStream(
-            IrisRegion region,
-            InferredType inferredType
-    ) {
-        return preparedInferredBiomeStream(inferredBiomeStreams, region, inferredType);
-    }
-
-    private ProceduralStream<IrisBiome> compileInferredBiomeStream(
-            Engine engine,
-            IrisRegion region,
-            InferredType inferredType,
-            IrisBiome emptyBiome
-    ) {
-        ProceduralStream<Double> noise = biomePickNoiseStream(engine.getDimension(), region, inferredType);
-        KList<IrisBiome> biomes = loadInferredBiomes(biomeKeys(region, inferredType), inferredType);
-        return switch (inferredType) {
-            case CAVE -> new RarityStream<>(noise, biomes).onNull(emptyBiome);
-            case LAND -> new RarityStream<>(noise, requireLandBiomes(region, biomes));
-            case SEA, SHORE -> biomes.isEmpty() ? NO_BIOMES : new RarityStream<>(noise, biomes);
-        };
-    }
-
-    /**
-     * Every region needs a land biome: the surface falls back to land wherever it leaves sea or shore, and a region
-     * without sea biomes picks its continental sea from land too.
-     */
-    static KList<IrisBiome> requireLandBiomes(IrisRegion region, KList<IrisBiome> landBiomes) {
-        if (!landBiomes.isEmpty()) {
-            return landBiomes;
-        }
-        String regionKey = region.getLoadKey() == null || region.getLoadKey().isBlank() ? "<unkeyed>" : region.getLoadKey();
-        throw new IllegalStateException(region.getLandBiomes().isEmpty()
-                ? "Region '" + regionKey + "' has no landBiomes; every region needs at least one land biome."
-                : "Region '" + regionKey + "' has no landBiomes this Minecraft version can generate; every listed land biome is excluded.");
-    }
-
-    /** Whether any prepared region left the given biome list empty. */
-    static boolean lacks(Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> streams, InferredType inferredType) {
-        for (Map<InferredType, ProceduralStream<IrisBiome>> regionStreams : streams.values()) {
-            if (regionStreams.get(inferredType) == NO_BIOMES) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** The biome list a spot's base biome comes from: the continent's choice, or land where the region has no sea. */
-    static InferredType baseType(
-            Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> streams,
-            IrisRegion region,
-            InferredType continent
-    ) {
-        return continent == InferredType.SEA && preparedInferredBiomeStream(streams, region, InferredType.SEA) == NO_BIOMES
-                ? InferredType.LAND
-                : continent;
-    }
-
     /** The biome list the given region picks this spot's base biome from. */
     public InferredType baseTypeIn(IrisRegion region, double x, double z) {
-        return baseTypeStream == bridgeStream ? bridgeStream.get(x, z) : baseType(inferredBiomeStreams, region, bridgeStream.get(x, z));
-    }
-
-    private ProceduralStream<Double> biomePickNoiseStream(IrisDimension dimension, IrisRegion region, InferredType inferredType) {
-        return switch (inferredType) {
-            case CAVE -> dimension.getCaveBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.CAVE.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(region.getCaveBiomeZoom());
-            case LAND -> dimension.getLandBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.LAND.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(dimension.getLandZoom())
-                    .zoom(region.getLandBiomeZoom());
-            case SEA -> dimension.getSeaBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.SEA.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(dimension.getSeaZoom())
-                    .zoom(region.getSeaBiomeZoom());
-            case SHORE -> dimension.getShoreBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.SHORE.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(region.getShoreBiomeZoom());
-        };
-    }
-
-    private static KList<String> biomeKeys(IrisRegion region, InferredType inferredType) {
-        return switch (inferredType) {
-            case CAVE -> region.getCaveBiomes();
-            case LAND -> region.getLandBiomes();
-            case SEA -> region.getSeaBiomes();
-            case SHORE -> region.getShoreBiomes();
-        };
+        return selection.baseTypeIn(region, x, z);
     }
 
     /**
@@ -787,7 +581,7 @@ public final class IrisComplex implements DataProvider {
      * studio biome buffet bypass it.
      */
     public ProceduralStream<Double> biomePickNoiseStream(IrisRegion region, InferredType inferredType) {
-        return biomePickNoiseStream(terrainEngine.getDimension(), region, inferredType);
+        return picking.pickNoise(region, inferredType);
     }
 
     public double biomePickNoise(IrisRegion region, InferredType inferredType, double x, double z) {
@@ -798,27 +592,21 @@ public final class IrisComplex implements DataProvider {
      * The region's biomes of this type in the order their rarities split the picking noise.
      */
     public KList<IrisBiome> noisePickedBiomes(IrisRegion region, InferredType inferredType) {
-        return loadInferredBiomes(biomeKeys(region, inferredType), inferredType);
+        return picking.load(region, inferredType);
     }
 
     /**
      * The biome the noise picks from the region's biomes of this type, before child biomes or the coast replace it.
      */
     public IrisBiome biomePickedByNoise(IrisRegion region, InferredType inferredType, double x, double z) {
-        return createInferredBiomeStream(region, inferredType).get(x, z);
+        return selection.picksIn(region, inferredType).get(x, z);
     }
 
     /**
      * The dimension's regions in the order their rarities split the region noise.
      */
     public KList<IrisRegion> noisePickedRegions() {
-        KList<IrisRegion> regions = new KList<>();
-        for (IrisRegion region : data.getRegionLoader().loadAll(terrainEngine.getDimension().getRegions())) {
-            if (!region.isCompatExcluded()) {
-                regions.add(region);
-            }
-        }
-        return regions;
+        return picking.regions();
     }
 
     /**
@@ -826,11 +614,7 @@ public final class IrisComplex implements DataProvider {
      * and the list it was picked from.
      */
     public BiomePick basePickIn(IrisRegion region, double x, double z) {
-        if (focusBiome != null) {
-            return new BiomePick(focusBiome, focusBiome.getInferredType());
-        }
-        InferredType type = baseTypeIn(region, x, z);
-        return new BiomePick(childSelector.implode(createInferredBiomeStream(region, type).get(x, z), x, z), type);
+        return selection.basePickIn(region, x, z);
     }
 
     /**
@@ -839,13 +623,13 @@ public final class IrisComplex implements DataProvider {
      */
     public BiomePick surfacePickAsIfIn(IrisRegion region, double x, double z) {
         BiomePick base = basePickIn(region, x, z);
-        if (focusBiome != null) {
+        if (focus.biome() != null) {
             return base;
         }
         SurfaceBiomeResolver regionSurface = new SurfaceBiomeResolver(
-                createInferredBiomeStream(region, InferredType.LAND),
-                createInferredBiomeStream(region, InferredType.SEA),
-                createInferredBiomeStream(region, InferredType.SHORE),
+                selection.picksIn(region, InferredType.LAND),
+                selection.picksIn(region, InferredType.SEA),
+                selection.picksIn(region, InferredType.SHORE),
                 shoreSlopeStream);
         IrisBiome surface = regionSurface.resolve(heightStream.getDouble(x, z), base.biome(), region, x, z, fluidHeight);
         return surface == base.biome() ? base : new BiomePick(childSelector.implode(surface, x, z), surface.getInferredType());
@@ -935,11 +719,11 @@ public final class IrisComplex implements DataProvider {
             return HydrologyVegetation.Decorators.EMPTY;
         }
         HydrologyTier tier = water.settledRasterAt(x, z).tier(x & 15, z & 15);
-        return waterVegetation.decorators(tier, baseBiomeLineage(x, z), regionStream.get(x, z));
+        return waterVegetation.decorators(tier, baseBiomeLineage(x, z), selection.regions().get(x, z));
     }
 
     public List<IrisBiome> baseBiomeLineage(int x, int z) {
-        IrisBiome biome = baseBiomeStream.get(x, z);
+        IrisBiome biome = selection.baseBiomes().get(x, z);
         if (!biomeLineages.inherits(biome)
                 || imageMapRuntime.has(IrisImageMapApplication.BIOME) && imageMapRuntime.sampleBiome(x, z) != null) {
             return biomeLineages.root(biome);
@@ -974,7 +758,7 @@ public final class IrisComplex implements DataProvider {
     private IrisBiome sampleNaturalTrueBiome(double x, double z) {
         IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
         return mapped == null
-                ? fixBiomeType(naturalHeightStream.getDouble(x, z), baseBiomeStream.get(x, z), regionStream.get(x, z), x, z,
+                ? fixBiomeType(naturalHeightStream.getDouble(x, z), selection.baseBiomes().get(x, z), selection.regions().get(x, z), x, z,
                 transitionFluidHeight(x, z, fluidHeight))
                 : mapped;
     }
@@ -982,7 +766,7 @@ public final class IrisComplex implements DataProvider {
     private IrisBiome sampleNaturalTrueBiome(double x, double y, double z) {
         IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
         return mapped == null
-                ? fixBiomeType(naturalHeightStream.getDouble(x, y, z), baseBiomeStream.get(x, z), regionStream.get(x, z), x, z,
+                ? fixBiomeType(naturalHeightStream.getDouble(x, y, z), selection.baseBiomes().get(x, z), selection.regions().get(x, z), x, z,
                 transitionFluidHeight(x, z, fluidHeight))
                 : mapped;
     }
@@ -1155,7 +939,7 @@ public final class IrisComplex implements DataProvider {
             return mapped;
         }
         double terrainHeight = naturalHeightStream.getDouble(x, z);
-        return fixBiomeType(terrainHeight, baseBiomeStream.get(x, z), regionStream.get(x, z), (double) x, (double) z,
+        return fixBiomeType(terrainHeight, selection.baseBiomes().get(x, z), selection.regions().get(x, z), (double) x, (double) z,
                 transitionFluidHeight(x, z, fluidHeight));
     }
 
@@ -1170,20 +954,55 @@ public final class IrisComplex implements DataProvider {
     }
 
     public ProceduralStream<IrisBiome> getBiomeStream(InferredType type) {
-        switch (type) {
-            case CAVE:
-                return caveBiomeStream;
-            case LAND:
-                return landBiomeStream;
-            case SEA:
-                return seaBiomeStream;
-            case SHORE:
-                return shoreBiomeStream;
-            default:
-                break;
-        }
+        return selection.picks(type);
+    }
 
-        return null;
+    public ProceduralStream<IrisRegion> getRegionStream() {
+        return selection.regions();
+    }
+
+    public ProceduralStream<Double> getRegionStyleStream() {
+        return selection.regionStyle();
+    }
+
+    public ProceduralStream<Double> getRegionIdentityStream() {
+        return selection.regionIdentity();
+    }
+
+    public ProceduralStream<InferredType> getBridgeStream() {
+        return selection.continents();
+    }
+
+    public ProceduralStream<IrisBiome> getCaveBiomeStream() {
+        return selection.picks(InferredType.CAVE);
+    }
+
+    public ProceduralStream<IrisBiome> getLandBiomeStream() {
+        return selection.picks(InferredType.LAND);
+    }
+
+    public ProceduralStream<IrisBiome> getSeaBiomeStream() {
+        return selection.picks(InferredType.SEA);
+    }
+
+    public ProceduralStream<IrisBiome> getShoreBiomeStream() {
+        return selection.picks(InferredType.SHORE);
+    }
+
+    public ProceduralStream<IrisBiome> getBaseBiomeStream() {
+        return selection.baseBiomes();
+    }
+
+    public BiomeBuffetLayout getBiomeBuffet() {
+        return focus.buffet();
+    }
+
+    public IrisBiome getFocusBiome() {
+        return focus.biome();
+    }
+
+    public IrisRegion getFocusRegion() {
+        return focus.region();
     }
 
     public ProceduralStream<Double> getOverlayStream() {
@@ -1207,14 +1026,14 @@ public final class IrisComplex implements DataProvider {
         if (mapped != null) {
             return mapped;
         }
-        IrisBiome base = baseBiomeStream.get(x, z);
+        IrisBiome base = selection.baseBiomes().get(x, z);
         if (base.getInferredType() == InferredType.LAND && inlandWater(x, z)) {
             return base;
         }
         return fixBiomeType(
                 terrainHeight,
                 base,
-                regionStream.get(x, z),
+                selection.regions().get(x, z),
                 x,
                 z,
                 transitionFluidHeight(x, z, fluidHeight)
@@ -1247,7 +1066,7 @@ public final class IrisComplex implements DataProvider {
         if (!shoreBands) {
             return null;
         }
-        IrisBiome shore = shoreBiomes.select(baseBiomeLineage(blockX, blockZ), regionStream.get(x, z), blockX, blockZ, distance);
+        IrisBiome shore = shoreBiomes.select(baseBiomeLineage(blockX, blockZ), selection.regions().get(x, z), blockX, blockZ, distance);
         return shore == null ? null : childSelector.implode(shore, x, z);
     }
 
@@ -1256,74 +1075,17 @@ public final class IrisComplex implements DataProvider {
         return resolved == biome ? biome : childSelector.implode(resolved, x, z);
     }
 
-    private void prepareInferredBiomes(IrisRegion region, KList<IrisRegion> preparedRegions) {
-        loadInferredBiomes(region.getLandBiomes(), InferredType.LAND);
-        loadInferredBiomes(region.getCaveBiomes(), InferredType.CAVE);
-        loadInferredBiomes(region.getSeaBiomes(), InferredType.SEA);
-        loadInferredBiomes(region.getShoreBiomes(), InferredType.SHORE);
+    private void prepareRegion(IrisRegion region, KList<IrisRegion> preparedRegions) {
+        picking.preload(region);
         preparedRegions.add(region);
     }
 
-    static Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> compileInferredBiomeStreams(
-            Iterable<IrisRegion> regions,
-            BiFunction<IrisRegion, InferredType, ProceduralStream<IrisBiome>> compiler
-    ) {
-        IdentityHashMap<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> compiled = new IdentityHashMap<>();
-        for (IrisRegion region : regions) {
-            if (compiled.containsKey(region)) {
-                continue;
-            }
-            EnumMap<InferredType, ProceduralStream<IrisBiome>> regionStreams = new EnumMap<>(InferredType.class);
-            for (InferredType inferredType : INFERRED_BIOME_PREPARATION_ORDER) {
-                regionStreams.put(inferredType, Objects.requireNonNull(compiler.apply(region, inferredType)));
-            }
-            compiled.put(region, Collections.unmodifiableMap(regionStreams));
-        }
-        return Collections.unmodifiableMap(compiled);
-    }
-
-    static ProceduralStream<IrisBiome> preparedInferredBiomeStream(
-            Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> streams,
-            IrisRegion region,
-            InferredType inferredType
-    ) {
-        Map<InferredType, ProceduralStream<IrisBiome>> regionStreams = streams.get(region);
-        if (regionStreams == null) {
-            String regionKey = region == null || region.getLoadKey() == null || region.getLoadKey().isBlank()
-                    ? "<unkeyed>"
-                    : region.getLoadKey();
-            throw new IllegalStateException("Inferred-biome streams were not prepared for region '"
-                    + regionKey + "'.");
-        }
-        ProceduralStream<IrisBiome> stream = regionStreams.get(inferredType);
-        if (stream == null) {
-            throw new IllegalStateException("Inferred-biome stream was not prepared for type " + inferredType + ".");
-        }
-        return stream;
-    }
-
-    private KList<IrisBiome> loadInferredBiomes(KList<String> keys, InferredType type) {
-        KList<IrisBiome> inferred = new KList<>();
-        for (IrisBiome biome : data.getBiomeLoader().loadAll(keys)) {
-            // Excluded biomes cannot generate on this Minecraft version, so they leave the selection pool.
-            if (biome.isCompatExcluded()) {
-                continue;
-            }
-            inferred.add(biome.withInferredType(type));
-        }
-        return inferred;
-    }
-
-    private static <T extends IrisRegistrant> T compatUsable(T registrant) {
-        return registrant == null || registrant.isCompatExcluded() ? null : registrant;
-    }
-
     private Map<IrisBiome, GeneratorGroup[]> compileBuffetGeneratorGroups() {
-        if (biomeBuffet == null || biomeBuffet.cells().isEmpty()) {
+        if (!focus.buffetActive()) {
             return Map.of();
         }
         Map<IrisBiome, GeneratorGroup[]> cells = new IdentityHashMap<>();
-        for (BiomeBuffetLayout.Cell cell : biomeBuffet.cells()) {
+        for (BiomeBuffetLayout.Cell cell : focus.buffet().cells()) {
             Map<IrisInterpolator, Set<IrisGenerator>> groups = new HashMap<>();
             KList<IrisBiome> biomes = new KList<>(cell.region().getNaturalBiomes(this));
             biomes.add(cell.biome());
@@ -1351,8 +1113,8 @@ public final class IrisComplex implements DataProvider {
         Set<IrisBiome> reached = Collections.newSetFromMap(new IdentityHashMap<>());
         ArrayDeque<IrisBiome> pending = new ArrayDeque<>();
         for (IrisRegion region : regions) {
-            pending.addAll(loadInferredBiomes(region.getLandBiomes(), InferredType.LAND));
-            pending.addAll(loadInferredBiomes(region.getSeaBiomes(), InferredType.SEA));
+            pending.addAll(picking.load(region, InferredType.LAND));
+            pending.addAll(picking.load(region, InferredType.SEA));
         }
         pending.addAll(imageMapRuntime.getMappedBiomes());
         while (!pending.isEmpty()) {
@@ -1371,7 +1133,7 @@ public final class IrisComplex implements DataProvider {
 
     private List<IrisBiome> childLineage(IrisBiome biome, int x, int z) {
         IrisBiome[] rootFirst = new IrisBiome[IrisBiome.CHILD_HOPS + 1];
-        IrisBiome current = inferredByType.get(baseTypeStream.get(x, z)).get(x, z);
+        IrisBiome current = selection.pickedBaseBiome(x, z);
         rootFirst[0] = current;
         int size = 1;
         for (int hop = 0; hop < IrisBiome.CHILD_HOPS && !current.getChildren().isEmpty(); hop++) {
@@ -1421,12 +1183,12 @@ public final class IrisComplex implements DataProvider {
     private final class TerrainBiomeReads implements TerrainBiomes {
         @Override
         public ProceduralStream<IrisBiome> baseBiomes() {
-            return baseBiomeStream;
+            return selection.baseBiomes();
         }
 
         @Override
         public IrisRegion region(double x, double z) {
-            return contextRegionStream.get(x, z);
+            return selection.contextRegionAt(x, z);
         }
 
         @Override
@@ -1436,7 +1198,7 @@ public final class IrisComplex implements DataProvider {
 
         @Override
         public IrisBiome pickedBiome(IrisRegion region, InferredType type, double x, double z) {
-            return createInferredBiomeStream(region, type).get(x, z);
+            return selection.picksIn(region, type).get(x, z);
         }
 
         @Override
@@ -1446,7 +1208,7 @@ public final class IrisComplex implements DataProvider {
 
         @Override
         public IrisBiome focusedBiome(double x, double z) {
-            return focusedBiomeAt(x, z);
+            return focus.biomeAt(x, z);
         }
     }
 
@@ -1470,7 +1232,7 @@ public final class IrisComplex implements DataProvider {
     private final class BoundsReach implements RegionBounds.Reach {
         @Override
         public List<IrisBiome> picks(IrisRegion region, InferredType type) {
-            return loadInferredBiomes(biomeKeys(region, type), type);
+            return picking.load(region, type);
         }
 
         @Override

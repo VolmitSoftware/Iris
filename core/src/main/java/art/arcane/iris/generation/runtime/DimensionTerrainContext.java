@@ -237,20 +237,17 @@ public final class DimensionTerrainContext implements DataProvider {
                 ? GenerationStreams.cache2D(proceduralRegionStream
                         .convertAware2D((region, x, z) -> mappedRegion(imageMapRuntime, region, x, z)), cachePrefix + "ImageMappedRegionStream", engine, cacheSize)
                 : proceduralRegionStream;
-        Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> preparedBiomeStreams =
-                compileInferredBiomeStreams(dimension, dimensionRuntime, rng, preparedRegions);
+        InferredBiomeStreams preparedBiomeStreams =
+                new InferredBiomeStreams(compileInferredBiomeStreams(dimension, dimensionRuntime, rng, preparedRegions));
 
         ProceduralStream<IrisBiome> landBiomeStream = regionStream
-                .convert(region -> IrisComplex.preparedInferredBiomeStream(
-                        preparedBiomeStreams, region, InferredType.LAND))
+                .convert(region -> preparedBiomeStreams.stream(region, InferredType.LAND))
                 .convertAware2D(ProceduralStream::get);
         ProceduralStream<IrisBiome> seaBiomeStream = regionStream
-                .convert(region -> IrisComplex.preparedInferredBiomeStream(
-                        preparedBiomeStreams, region, InferredType.SEA))
+                .convert(region -> preparedBiomeStreams.stream(region, InferredType.SEA))
                 .convertAware2D(ProceduralStream::get);
         ProceduralStream<IrisBiome> shoreBiomeStream = regionStream
-                .convert(region -> IrisComplex.preparedInferredBiomeStream(
-                        preparedBiomeStreams, region, InferredType.SHORE))
+                .convert(region -> preparedBiomeStreams.stream(region, InferredType.SHORE))
                 .convertAware2D(ProceduralStream::get);
 
         Map<InferredType, ProceduralStream<IrisBiome>> inferredStreams = new HashMap<>();
@@ -268,12 +265,12 @@ public final class DimensionTerrainContext implements DataProvider {
                         Interpolated.of(value -> 0D, value -> focusBiome.getInferredType())
                 );
 
-        boolean sealessRegions = IrisComplex.lacks(preparedBiomeStreams, InferredType.SEA);
+        boolean sealessRegions = preparedBiomeStreams.lacks(InferredType.SEA);
         ProceduralStream<IrisBiome> proceduralBaseBiomeStream = focusBiome == null
                 ? bridgeStream
                         .convertAware2D((continent, x, z) -> {
                             InferredType type = sealessRegions
-                                    ? IrisComplex.baseType(preparedBiomeStreams, regionStream.get(x, z), continent)
+                                    ? preparedBiomeStreams.baseType(regionStream.get(x, z), continent)
                                     : continent;
                             ProceduralStream<IrisBiome> stream = inferredStreams.get(type);
                             return stream != null
@@ -529,7 +526,7 @@ public final class DimensionTerrainContext implements DataProvider {
             InferredType type
     ) {
         if ((type == InferredType.SEA || type == InferredType.SHORE) && loadInferredBiomes(runtime.data(), biomeKeys(region, type), type).isEmpty()) {
-            return IrisComplex.NO_BIOMES;
+            return InferredBiomeStreams.NO_BIOMES;
         }
         return switch (type) {
             case LAND -> dimension.getLandBiomeStyle()
@@ -537,7 +534,7 @@ public final class DimensionTerrainContext implements DataProvider {
                     .zoom(dimension.getBiomeZoom())
                     .zoom(dimension.getLandZoom())
                     .zoom(region.getLandBiomeZoom())
-                    .selectRarity(IrisComplex.requireLandBiomes(region,
+                    .selectRarity(BiomePicking.requireLandBiomes(region,
                             loadInferredBiomes(runtime.data(), region.getLandBiomes(), InferredType.LAND)));
             case SEA -> dimension.getSeaBiomeStyle()
                     .create(rng.nextParallelRNG(InferredType.SEA.ordinal()), runtime).stream()

@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -33,8 +32,8 @@ public class IrisComplexInferredBiomeStreamCacheTest {
         IdentityHashMap<IrisRegion, EnumMap<InferredType, IrisBiome>> expected = new IdentityHashMap<>();
         List<InferredType> compilationOrder = new ArrayList<>();
 
-        Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> streams =
-                IrisComplex.compileInferredBiomeStreams(
+        InferredBiomeStreams streams =
+                InferredBiomeStreams.compile(
                         List.of(first, first, second),
                         (region, inferredType) -> {
                             compilations.incrementAndGet();
@@ -57,22 +56,21 @@ public class IrisComplexInferredBiomeStreamCacheTest {
                 InferredType.SEA,
                 InferredType.SHORE
         ), compilationOrder);
-        assertEquals(2, streams.size());
-        assertNotSame(streams.get(first), streams.get(second));
+        assertEquals(2, streams.byRegion().size());
+        assertNotSame(streams.byRegion().get(first), streams.byRegion().get(second));
         for (InferredType inferredType : InferredType.values()) {
-            ProceduralStream<IrisBiome> firstStream = IrisComplex.preparedInferredBiomeStream(
-                    streams, first, inferredType);
-            assertSame(firstStream, IrisComplex.preparedInferredBiomeStream(streams, first, inferredType));
+            ProceduralStream<IrisBiome> firstStream = streams.stream(first, inferredType);
+            assertSame(firstStream, streams.stream(first, inferredType));
             assertSame(expected.get(first).get(inferredType), firstStream.get(13D, 17D));
             assertSame(
                     expected.get(second).get(inferredType),
-                    IrisComplex.preparedInferredBiomeStream(streams, second, inferredType).get(13D, 17D)
+                    streams.stream(second, inferredType).get(13D, 17D)
             );
         }
-        assertThrows(UnsupportedOperationException.class, streams::clear);
+        assertThrows(UnsupportedOperationException.class, streams.byRegion()::clear);
         assertThrows(
                 UnsupportedOperationException.class,
-                () -> streams.get(first).put(InferredType.LAND, constant(new IrisBiome()))
+                () -> streams.byRegion().get(first).put(InferredType.LAND, constant(new IrisBiome()))
         );
     }
 
@@ -81,15 +79,15 @@ public class IrisComplexInferredBiomeStreamCacheTest {
         IrisRegion prepared = new IrisRegion();
         IrisRegion unprepared = new IrisRegion();
         unprepared.setLoadKey("missing");
-        Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> streams =
-                IrisComplex.compileInferredBiomeStreams(
+        InferredBiomeStreams streams =
+                InferredBiomeStreams.compile(
                         List.of(prepared),
                         (region, inferredType) -> constant(new IrisBiome().setInferredType(inferredType))
                 );
 
         IllegalStateException error = assertThrows(
                 IllegalStateException.class,
-                () -> IrisComplex.preparedInferredBiomeStream(streams, unprepared, InferredType.LAND)
+                () -> streams.stream(unprepared, InferredType.LAND)
         );
 
         assertTrue(error.getMessage().contains("missing"));
@@ -99,8 +97,8 @@ public class IrisComplexInferredBiomeStreamCacheTest {
     public void immutableCacheSupportsConcurrentReads() throws Exception {
         IrisRegion region = new IrisRegion();
         IrisBiome biome = new IrisBiome().setInferredType(InferredType.LAND);
-        Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> streams =
-                IrisComplex.compileInferredBiomeStreams(
+        InferredBiomeStreams streams =
+                InferredBiomeStreams.compile(
                         List.of(region),
                         (preparedRegion, inferredType) -> constant(
                                 inferredType == InferredType.LAND
@@ -115,8 +113,7 @@ public class IrisComplexInferredBiomeStreamCacheTest {
                 reads.add(executor.submit(() -> {
                     IrisBiome sampled = null;
                     for (int read = 0; read < 1_000; read++) {
-                        sampled = IrisComplex.preparedInferredBiomeStream(
-                                streams, region, InferredType.LAND).get(read, -read);
+                        sampled = streams.stream(region, InferredType.LAND).get(read, -read);
                     }
                     return sampled;
                 }));

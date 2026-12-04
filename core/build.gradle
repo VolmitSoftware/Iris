@@ -45,6 +45,9 @@ def lib = 'art.arcane.iris.util'
 
 Map<String, String> languageSourceManifest = (Map<String, String>) rootProject.ext.languageSourceManifest
 List<File> languageSourceFiles = (List<File>) rootProject.ext.languageSourceFiles
+// PIT maps mutants to source lines, so a mutation run compiles with line numbers; every other build stays without.
+boolean mutationTestRequested = gradle.startParameter.taskNames.any { it == 'mutationTest' || it.endsWith(':mutationTest') }
+
 def languageSourceManifestTask = tasks.register('generateLanguageSourceManifest', WriteProperties) {
     destinationFile.set(layout.buildDirectory.file('generated/language-source/iris-language-source.properties'))
     properties(languageSourceManifest)
@@ -328,7 +331,7 @@ tasks.named('compileJava', JavaCompile).configure {
     options.compilerArgs.add('-parameters')
     options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
     options.encoding = 'UTF-8'
-    options.debugOptions.debugLevel = 'none'
+    options.debugOptions.debugLevel = mutationTestRequested ? 'source,lines' : 'none'
     // lombok.config decides how equals/hashCode/toString are generated (fields, never getters), so editing it
     // changes this module's bytecode. Gradle does not know that on its own and would serve a stale up-to-date
     // build until something else in the module changed.
@@ -634,3 +637,51 @@ tasks.named('check').configure {
 }
 
 apply from: rootProject.file('gradle/generation-build-revision.gradle')
+
+configurations {
+    mutationTestRunner
+}
+
+dependencies {
+    mutationTestRunner(libs.pitest.commandLine)
+}
+
+/**
+ * PIT mutation testing on the classes -PmutationTargets names (comma-separated globs), with the tests whose names
+ * match -PmutationTests (the targets by default). It runs the tests on the test task's classpath and JVM arguments.
+ */
+tasks.register('mutationTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs PIT mutation testing on the classes named by -PmutationTargets.'
+    dependsOn('testClasses', languageSourceManifestTask)
+    def testTask = tasks.named('test', Test)
+    def targets = providers.gradleProperty('mutationTargets')
+    def tests = providers.gradleProperty('mutationTests').orElse(targets)
+    def mutators = providers.gradleProperty('mutationMutators').orElse('DEFAULTS')
+    def threads = providers.gradleProperty('mutationThreads').orElse(String.valueOf(Runtime.runtime.availableProcessors()))
+    def reportDirectory = layout.buildDirectory.dir('reports/pitest')
+    mainClass = 'org.pitest.mutationtest.commandline.MutationCoverageReport'
+    classpath = configurations.mutationTestRunner + files({ testTask.get().classpath })
+    maxHeapSize = '4g'
+    outputs.dir(reportDirectory)
+    outputs.upToDateWhen { false }
+    doFirst {
+        if (!targets.isPresent()) {
+            throw new GradleException('Name the classes to mutate with -PmutationTargets=<glob>[,<glob>...]')
+        }
+        List<String> minionJvmArguments = ['-Xmx2g', '-XX:+ExitOnOutOfMemoryError', '--add-modules', 'jdk.incubator.vector',
+                '-Diris.generation.counters=true']
+        args(
+                '--reportDir', reportDirectory.get().asFile.absolutePath,
+                '--targetClasses', targets.get(),
+                '--targetTests', tests.get(),
+                '--sourceDirs', file('src/main/java').absolutePath,
+                '--mutableCodePaths', sourceSets.main.output.classesDirs.asPath.replace(File.pathSeparator, ','),
+                '--mutators', mutators.get(),
+                '--threads', threads.get(),
+                '--jvmArgs', minionJvmArguments.join(','),
+                '--outputFormats', 'XML,HTML',
+                '--timestampedReports', 'false'
+        )
+    }
+}

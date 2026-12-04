@@ -73,7 +73,6 @@ art/arcane/iris/platform/bukkit/plugin/VolmitPlugin.java
 art/arcane/iris/platform/bukkit/plugin/VolmitSender.java
 art/arcane/iris/platform/generation/BukkitChunkGenerator.java
 art/arcane/iris/platform/generation/DummyBiomeProvider.java
-art/arcane/iris/platform/generation/DummyChunkGenerator.java
 art/arcane/iris/platform/generation/EngineBukkitOps.java
 art/arcane/iris/platform/reflect/KeyedType.java
 art/arcane/iris/platform/registry/Attributes.java
@@ -87,11 +86,9 @@ art/arcane/iris/structure/FeatureImporter.java
 art/arcane/iris/structure/StructureCaptureImporter.java
 art/arcane/iris/structure/StructureImporter.java
 art/arcane/iris/structure/VillageImporter.java
-art/arcane/iris/structure/object/IPostBlockAccess.java
 art/arcane/iris/structure/object/IrisObject.java
 art/arcane/iris/structure/object/IrisObjectPlacement.java
 art/arcane/iris/structure/object/IrisObjectRotation.java
-art/arcane/iris/structure/object/WorldObjectPlacer.java
 art/arcane/iris/studio/PackDownloadProgressReporter.java
 art/arcane/iris/studio/StudioSVC.java
 art/arcane/iris/studio/edit/BlockSignal.java

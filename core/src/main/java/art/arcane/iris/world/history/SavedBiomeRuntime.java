@@ -16,6 +16,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.CleanupFailures;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -294,19 +295,13 @@ public final class SavedBiomeRuntime implements AutoCloseable {
             consumption.writeLock().lock();
             try {
                 for (Definitions source : definitions.values()) {
-                    try {
+                    failure = CleanupFailures.run(failure, () -> {
                         try {
                             source.data().unregisterEngine(engine);
                         } finally {
                             source.data().close();
                         }
-                    } catch (Throwable closeFailure) {
-                        if (failure == null) {
-                            failure = closeFailure;
-                        } else {
-                            failure.addSuppressed(closeFailure);
-                        }
-                    }
+                    });
                 }
                 definitions.clear();
                 subterrainPlanners.clear();

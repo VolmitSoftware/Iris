@@ -410,7 +410,7 @@ public final class GenerationSemanticCapture {
                 if (resolved == null || !IrisStructureLocator.allowsResolvedFootprint(engine, resolved)) {
                     continue;
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 GenerationFailures.skipPlacement(e, "structure", String.valueOf(placement.getStructures()), chunkX << 4, -1, chunkZ << 4, "none");
                 continue;
             }

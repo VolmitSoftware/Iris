@@ -14,6 +14,7 @@ import art.arcane.iris.generation.runtime.GenerationClosedException;
 import art.arcane.iris.generation.runtime.GenerationTransitionGate;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.world.storage.matter.IrisMatterContext;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.mantle.MantleRegionFiles;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
@@ -216,13 +217,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             router.promotePendingAndReconcileCurrentKernel(transitionWidthBlocks);
             return router;
         } catch (Throwable failure) {
-            try {
-                router.close();
-            } catch (Throwable closeFailure) {
-                if (failure != closeFailure) {
-                    failure.addSuppressed(closeFailure);
-                }
-            }
+            CleanupFailures.run(failure, router::close);
             throw propagate(failure, "Unable to promote the pending generation activation.");
         }
     }
@@ -515,35 +510,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             stateLock.unlock();
         }
 
-        Throwable failure = null;
-        try {
-            engine.detachGenerationHistoryRuntimeRouter(this);
-        } catch (Throwable detachFailure) {
-            failure = detachFailure;
-        }
-        try {
-            history.sync();
-        } catch (Throwable syncFailure) {
-            failure = appendFailure(failure, syncFailure);
-        }
-        try {
-            biomes.close();
-        } catch (Throwable biomeFailure) {
-            failure = appendFailure(failure, biomeFailure);
-        }
-        objectContinuations.clear();
-        try {
-            retireBindings(retired);
-        } catch (Throwable retirementFailure) {
-            failure = appendFailure(failure, retirementFailure);
-        }
-        for (SavedMantleEntry entry : saved) {
-            try {
-                closeSavedMantle(entry);
-            } catch (Throwable closeFailure) {
-                failure = appendFailure(failure, closeFailure);
-            }
-        }
+        Throwable failure = releaseClosedResources(retired, saved);
 
         stateLock.lock();
         try {
@@ -556,6 +523,18 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             stateLock.unlock();
         }
         rethrowCloseFailure(failure);
+    }
+
+    private Throwable releaseClosedResources(List<RuntimeRetirement> retired, List<SavedMantleEntry> saved) {
+        Throwable failure = CleanupFailures.run(null, () -> engine.detachGenerationHistoryRuntimeRouter(this));
+        failure = CleanupFailures.run(failure, history::sync);
+        failure = CleanupFailures.run(failure, biomes::close);
+        objectContinuations.clear();
+        failure = CleanupFailures.run(failure, () -> retireBindings(retired));
+        for (SavedMantleEntry entry : saved) {
+            failure = CleanupFailures.run(failure, () -> closeSavedMantle(entry));
+        }
+        return failure;
     }
 
     private TerrainBoundarySignatureStore.SignatureSampler captureBoundarySignatures(
@@ -681,12 +660,11 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         } catch (Throwable loadFailure) {
             failure = loadFailure;
             if (data != null) {
-                try {
-                    data.unregisterEngine(engine);
-                    data.close();
-                } catch (Throwable closeFailure) {
-                    failure = appendFailure(failure, closeFailure);
-                }
+                IrisData openedData = data;
+                failure = CleanupFailures.run(failure, () -> {
+                    openedData.unregisterEngine(engine);
+                    openedData.close();
+                });
             }
         }
         stateLock.lock();
@@ -839,11 +817,8 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             failure = loadFailure;
         }
         if (failure != null && loaded != null) {
-            try {
-                engine.closeDetachedGenerationRuntime(loaded);
-            } catch (Throwable closeFailure) {
-                failure = appendFailure(failure, closeFailure);
-            }
+            IrisEngine.GenerationRuntimeBinding rejected = loaded;
+            failure = CleanupFailures.run(failure, () -> engine.closeDetachedGenerationRuntime(rejected));
         }
 
         stateLock.lock();
@@ -965,7 +940,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 engine.closeDetachedGenerationRuntime(retirement.binding);
             } catch (Throwable closeFailure) {
                 retirementFailure = closeFailure;
-                failure = appendFailure(failure, closeFailure);
+                failure = CleanupFailures.append(failure, closeFailure);
             } finally {
                 stateLock.lock();
                 try {
@@ -1137,19 +1112,6 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         return new IOException(message, failure);
     }
 
-    private static Throwable appendFailure(Throwable existing, Throwable added) {
-        if (added == null) {
-            return existing;
-        }
-        if (existing == null) {
-            return added;
-        }
-        if (existing != added) {
-            existing.addSuppressed(added);
-        }
-        return existing;
-    }
-
     private static void rethrowCloseFailure(Throwable failure) {
         if (failure == null) {
             return;
@@ -1227,27 +1189,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 throw new IllegalStateException("Saved chunk mantle still has active scopes.");
             }
             closed = true;
-            Throwable failure = null;
-            try {
-                resources.access().release().run();
-            } catch (Throwable closeFailure) {
-                failure = closeFailure;
-            }
-            try {
-                resources.stage().close();
-            } catch (Throwable closeFailure) {
-                failure = appendFailure(failure, closeFailure);
-            }
-            try {
-                router.leaveRouteOperation();
-            } catch (Throwable closeFailure) {
-                failure = appendFailure(failure, closeFailure);
-            }
-            try {
-                resources.participation().close();
-            } catch (Throwable closeFailure) {
-                failure = appendFailure(failure, closeFailure);
-            }
+            Throwable failure = CleanupFailures.run(null, () -> resources.access().release().run());
+            failure = CleanupFailures.run(failure, () -> resources.stage().close());
+            failure = CleanupFailures.run(failure, router::leaveRouteOperation);
+            failure = CleanupFailures.run(failure, () -> resources.participation().close());
             if (failure != null) {
                 throw new IllegalStateException("Failed to close saved chunk mantle.", failure);
             }
@@ -1549,21 +1494,9 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 return new RuntimeScope(this, opened, Thread.currentThread(), previousRoute, scopedParticipation);
             } catch (Throwable failure) {
                 scopedParticipation.close();
-                try {
-                    router.restoreScopedRoute(this, previousRoute);
-                } catch (Throwable closeFailure) {
-                    appendFailure(failure, closeFailure);
-                }
-                try {
-                    router.leaveRuntimeScope();
-                } catch (Throwable closeFailure) {
-                    appendFailure(failure, closeFailure);
-                }
-                try {
-                    releaseRuntimeScope();
-                } catch (Throwable closeFailure) {
-                    appendFailure(failure, closeFailure);
-                }
+                CleanupFailures.run(failure, () -> router.restoreScopedRoute(this, previousRoute));
+                CleanupFailures.run(failure, router::leaveRuntimeScope);
+                CleanupFailures.run(failure, this::releaseRuntimeScope);
                 throw failure;
             }
         }
@@ -1577,30 +1510,9 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 throw new IllegalStateException("Generation-history runtime route still has active scopes.");
             }
             closed = true;
-            Throwable failure = null;
-            try {
-                stage.close();
-            } catch (Throwable closeFailure) {
-                failure = closeFailure;
-            }
-            try {
-                lease.close();
-            } catch (Throwable closeFailure) {
-                if (failure == null) {
-                    failure = closeFailure;
-                } else if (failure != closeFailure) {
-                    failure.addSuppressed(closeFailure);
-                }
-            }
-            try {
-                router.leaveRouteOperation();
-            } catch (Throwable closeFailure) {
-                if (failure == null) {
-                    failure = closeFailure;
-                } else if (failure != closeFailure) {
-                    failure.addSuppressed(closeFailure);
-                }
-            }
+            Throwable failure = CleanupFailures.run(null, stage::close);
+            failure = CleanupFailures.run(failure, lease::close);
+            failure = CleanupFailures.run(failure, router::leaveRouteOperation);
             participation.close();
             if (failure instanceof RuntimeException runtimeFailure) {
                 throw runtimeFailure;
@@ -1651,31 +1563,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                     throw new IllegalStateException("Generation-history runtime scope closed from a different thread.");
                 }
                 closed = true;
-                Throwable failure = null;
-                try {
-                    runtimeScope.close();
-                } catch (Throwable closeFailure) {
-                    failure = closeFailure;
-                }
-                try {
-                    route.router.restoreScopedRoute(route, previousRoute);
-                } catch (Throwable closeFailure) {
-                    if (failure == null) {
-                        failure = closeFailure;
-                    } else if (failure != closeFailure) {
-                        failure.addSuppressed(closeFailure);
-                    }
-                }
-                try {
-                    route.router.leaveRuntimeScope();
-                } catch (Throwable closeFailure) {
-                    failure = appendFailure(failure, closeFailure);
-                }
-                try {
-                    route.releaseRuntimeScope();
-                } catch (Throwable closeFailure) {
-                    failure = appendFailure(failure, closeFailure);
-                }
+                Throwable failure = CleanupFailures.run(null, runtimeScope::close);
+                failure = CleanupFailures.run(failure, () -> route.router.restoreScopedRoute(route, previousRoute));
+                failure = CleanupFailures.run(failure, route.router::leaveRuntimeScope);
+                failure = CleanupFailures.run(failure, route::releaseRuntimeScope);
                 participation.close();
                 if (failure instanceof RuntimeException runtimeFailure) {
                     throw runtimeFailure;
@@ -1738,19 +1629,9 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             if (Thread.currentThread() != owner) {
                 throw new IllegalStateException("Generation-history stage closed from a different thread.");
             }
-            Throwable failure = null;
-            try {
-                runtimeScope.close();
-            } catch (Throwable closeFailure) {
-                failure = closeFailure;
-            }
-            try {
-                route.close();
-            } catch (Throwable closeFailure) {
-                failure = appendFailure(failure, closeFailure);
-            } finally {
-                closed = true;
-            }
+            Throwable failure = CleanupFailures.run(null, runtimeScope::close);
+            failure = CleanupFailures.run(failure, route::close);
+            closed = true;
             if (failure instanceof RuntimeException runtimeFailure) {
                 throw runtimeFailure;
             }

@@ -4,6 +4,7 @@ import art.arcane.volmlib.util.nbt.mca.MCAFileSupport;
 import art.arcane.volmlib.util.nbt.mca.MCAUtilSupport;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
@@ -216,17 +217,17 @@ public final class WorldChunkInventory {
 
     private static BitSet scanAllocationTable(Path file) throws IOException {
         try (RandomAccessFile input = new RandomAccessFile(file.toFile(), "r")) {
-            long length = input.length();
-            if (length == 0L) {
+            if (input.length() == 0L) {
                 return new BitSet(REGION_SIDE * REGION_SIDE);
             }
-            if (length < HEADER_BYTES) {
-                throw new IOException("Truncated world region file: " + file);
-            }
             byte[] header = new byte[SECTOR_BYTES];
-            input.readFully(header);
+            try {
+                input.readFully(header);
+            } catch (EOFException shortHeader) {
+                throw new IOException("Truncated world region file: " + file, shortHeader);
+            }
             ByteBuffer locations = ByteBuffer.wrap(header);
-            length = input.length();
+            long length = input.length();
             if (length < HEADER_BYTES) {
                 throw new IOException("Truncated world region file: " + file);
             }
@@ -263,16 +264,21 @@ public final class WorldChunkInventory {
             long fileLength
     ) throws IOException {
         long chunkStart = (long) sectorOffset * SECTOR_BYTES;
-        if (chunkStart + Integer.BYTES >= fileLength) {
-            throw new IOException("Truncated chunk payload in world region file: " + file);
-        }
         input.seek(chunkStart);
-        int payloadLength = input.readInt();
-        long storedLength = Integer.BYTES + (long) payloadLength;
-        if (payloadLength < 1 || storedLength > (long) sectorCount * SECTOR_BYTES
-                || chunkStart + storedLength > fileLength) {
-            throw new IOException("Truncated chunk payload in world region file: " + file);
+        int payloadLength;
+        try {
+            payloadLength = input.readInt();
+        } catch (EOFException shortPrefix) {
+            throw truncatedPayload(file, shortPrefix);
         }
+        // The chunk ends past its last allocated sector here, so staying inside the file also keeps it inside its sectors.
+        if (payloadLength < 1 || chunkStart + Integer.BYTES + payloadLength > fileLength) {
+            throw truncatedPayload(file, null);
+        }
+    }
+
+    private static IOException truncatedPayload(Path file, EOFException cause) {
+        return new IOException("Truncated chunk payload in world region file: " + file, cause);
     }
 
     private static void validateAllocation(
@@ -287,7 +293,7 @@ public final class WorldChunkInventory {
             throw new IOException("Invalid chunk allocation in world region file: " + file);
         }
         int overlap = claimedSectors.nextSetBit(sectorOffset);
-        if (overlap >= 0 && overlap < allocationEnd) {
+        if (overlap != -1 && overlap < allocationEnd) {
             throw new IOException("Overlapping chunk allocations in world region file: " + file);
         }
         claimedSectors.set(sectorOffset, Math.toIntExact(allocationEnd));

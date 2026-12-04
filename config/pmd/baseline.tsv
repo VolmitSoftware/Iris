@@ -257,7 +257,7 @@ CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#
 NcssCount	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	115
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#generate	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	229
+CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	210
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineMantle	IrisEngineMantle#IrisEngineMantle	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#startClose	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#updateMetrics	1

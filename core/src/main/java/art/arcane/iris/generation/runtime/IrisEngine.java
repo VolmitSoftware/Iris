@@ -37,25 +37,19 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.StructureIndexService;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.generation.block.BlockStates;
 import java.util.function.Consumer;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
-import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.noise.FractalBillowSimplexNoise;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
 import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
-import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
-import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 
 import lombok.Getter;
 
@@ -68,15 +62,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 public class IrisEngine implements Engine {
-    private static final long MAINTENANCE_REFUSAL_WARNING_MILLIS = 5000L;
     private static final long OBJECT_CLEANUP_INTERVAL_MILLIS = 10000L;
-    private static final int PREFETCH_SAVE_CHUNK_COUNT = 661;
-    private static final AtomicLong lastMaintenanceRefusalWarning = new AtomicLong();
 
     private final InitializationMode initializationMode;
     private final boolean studio;
@@ -108,6 +98,7 @@ public class IrisEngine implements Engine {
     final DetachedRuntimes detachedRuntimes;
     private final EngineDiagnostics diagnostics;
     private final GenerationCacheWarm cacheWarm;
+    private final ChunkGeneration chunkGeneration;
     private volatile Path studioSource;
     private volatile int parallelism;
     private volatile boolean failing;
@@ -196,6 +187,8 @@ public class IrisEngine implements Engine {
                 hotloader);
         this.diagnostics = new EngineDiagnostics(this.environment.platform(), requiredMode, requiredTarget.getWorld());
         this.cacheWarm = new GenerationCacheWarm(backgroundTasks, diagnostics, () -> GenerationCacheWarmer.warm(this));
+        this.chunkGeneration = new ChunkGeneration(runtimeView, stats, engineDataStore, backgroundTasks, this,
+                () -> platformHooks.isPregeneratorActive(this));
         getEngineData();
         verifySeed(requiredTarget);
         this.seedManager = EngineRuntimeBuilder.selectRuntimeKernel(initialKernelVersion)
@@ -344,14 +337,7 @@ public class IrisEngine implements Engine {
              GenerationSessionLease lease = acquireGenerationLease("matter_generate");
              IrisContext.Scope ignored = IrisContext.open(this, lease.sessionId(), context)) {
             IrisComplex activeComplex = getComplex();
-            if (context == null || context.getComplex() != activeComplex) {
-                throw new IllegalStateException("Matter generation context does not belong to the active Iris runtime.");
-            }
-            if (context.getGenerationSessionId() != 0L
-                    && context.getGenerationSessionId() != lease.sessionId()) {
-                throw new IllegalStateException("Matter generation context belongs to Iris session "
-                        + context.getGenerationSessionId() + " instead of " + lease.sessionId() + ".");
-            }
+            ChunkGeneration.requireMatterContextOf(context, activeComplex, lease.sessionId());
             activeComplex.prepareGenerationWater(x, z);
             getMantle().generateMatter(x, z, multicore, context);
         } catch (GenerationSessionException | IOException e) {
@@ -845,10 +831,6 @@ public class IrisEngine implements Engine {
         runtimeSelection.selectDefault(binding);
     }
 
-    private boolean isPregeneratorActiveForThisWorld() {
-        return platformHooks.isPregeneratorActive(this);
-    }
-
     @Override
     public SeedManager getSeedManager() {
         SeedManager selected = runtimeView.seedManager();
@@ -983,26 +965,13 @@ public class IrisEngine implements Engine {
     public void generate(int x, int z, Hunk<NativeBlockState> vblocks, Hunk<NativeBiome> vbiomes, boolean multicore) throws WrongEngineBroException {
         awaitGenerationCacheWarm();
         if (platformHooks.shouldRefuseGeneration(this)) {
-            refuseMaintenanceGeneration(x >> 4, z >> 4);
+            throw ChunkGeneration.maintenanceRefusal(getWorld().name(), x >> 4, z >> 4);
         }
         try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
                      openGenerationHistoryCoordinateScope(x, z);
              GenerationSessionLease lease = acquireGenerationLease("chunk_generate");
              IrisContext.Scope generationScope = IrisContext.open(this, lease.sessionId(), null)) {
-            getEngineData().getStatistics().generatedChunk();
-            PrecisionStopwatch p = PrecisionStopwatch.start();
-            Hunk<NativeBlockState> blocks = new ColumnExtentListeningHunk<>(vblocks, new ChunkBlockUpdateListener(this, x, z));
-
-            if (isDebugCrossSectionChunk(x, z)) {
-                paintDebugCrossSection(blocks);
-            } else {
-                getMode().generate(x, z, blocks, vbiomes, multicore, lease.sessionId());
-            }
-            markMantleChunkGenerated(x >> 4, z >> 4);
-            int generatedChunks = stats.recordGeneratedChunk(p.getMilliseconds());
-            if (generatedChunks == PREFETCH_SAVE_CHUNK_COUNT && !isPregeneratorActiveForThisWorld()) {
-                backgroundTasks.scheduleTrackedTask(engineDataStore::savePrefetchOnce);
-            }
+            chunkGeneration.generate(x, z, vblocks, vbiomes, multicore, lease.sessionId());
         } catch (GenerationSessionException e) {
             throw e;
         } catch (Throwable e) {
@@ -1012,47 +981,6 @@ public class IrisEngine implements Engine {
             }
             throw new WrongEngineBroException("Failed to generate chunk at " + x + ", " + z + ".", e);
         }
-    }
-
-    private boolean isDebugCrossSectionChunk(int x, int z) {
-        return getDimension().isDebugChunkCrossSections()
-                && ((x >> 4) % getDimension().getDebugCrossSectionsMod() == 0
-                || (z >> 4) % getDimension().getDebugCrossSectionsMod() == 0);
-    }
-
-    private static void paintDebugCrossSection(Hunk<NativeBlockState> blocks) {
-        NativeBlockState crossSection = BlockStates.getState("CRYING_OBSIDIAN");
-        for (int i = 0; i < 16; i++) {
-            for (int j = 0; j < 16; j++) {
-                blocks.set(i, 0, j, crossSection);
-            }
-        }
-    }
-
-    private void markMantleChunkGenerated(int chunkX, int chunkZ) {
-        MantleChunk<Matter> chunk = getMantle().getMantle().useChunk(chunkX, chunkZ);
-        try {
-            synchronized (chunk) {
-                Matter section = chunk.get(0);
-                if (section != null) {
-                    section.deleteSlice(ObjectContinuationBundle.class);
-                }
-                chunk.flag(MantleFlag.REAL, true);
-            }
-        } finally {
-            chunk.release();
-        }
-    }
-
-    private void refuseMaintenanceGeneration(int chunkX, int chunkZ) throws GenerationSessionException {
-        long now = System.currentTimeMillis();
-        long last = lastMaintenanceRefusalWarning.get();
-        if (now - last >= MAINTENANCE_REFUSAL_WARNING_MILLIS && lastMaintenanceRefusalWarning.compareAndSet(last, now)) {
-            IrisLogging.warn("Iris refused chunk " + chunkX + "," + chunkZ + " in " + getWorld().name()
-                    + ": world maintenance forbids mantle generation, the chunk stays ungenerated");
-        }
-        throw new GenerationSessionException("Iris refused chunk " + chunkX + "," + chunkZ + " in "
-                + getWorld().name() + " during world maintenance.", true);
     }
 
     @Override

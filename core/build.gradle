@@ -343,6 +343,13 @@ tasks.named('compileJava', JavaCompile).configure {
 tasks.named('test', Test).configure {
     jvmArgs('--add-modules', 'jdk.incubator.vector')
     dependsOn(languageSourceManifestTask)
+    // The source policy tests (SwallowedFailurePolicyTest) read these production sources from disk. None of them
+    // is on this module's test classpath, so without declaring them an edit there would leave the test up to date.
+    inputs.files(['probe', 'adapters/bukkit/plugin', 'adapters/client-common', 'adapters/modded-common',
+                  'adapters/fabric', 'adapters/forge', 'adapters/neoforge']
+            .collect { String module -> rootProject.fileTree("${module}/src/main/java") })
+        .withPropertyName('policyScannedSources')
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     classpath = (files(layout.buildDirectory.dir('generated/language-source')) + files('src/main/resources')
             + sourceSets.main.output + classpath) - files(tasks.named('shadowJar'))
 }

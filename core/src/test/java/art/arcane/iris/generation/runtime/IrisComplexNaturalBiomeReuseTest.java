@@ -16,18 +16,18 @@ public class IrisComplexNaturalBiomeReuseTest {
     public void allActiveSelectionExpressionsAndFracturesDisableReuse() {
         IrisDimension dimension = new IrisDimension();
         IrisBiome leaf = new IrisBiome();
-        assertTrue(IrisComplex.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
+        assertTrue(PreparedRegions.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
         for (IrisGeneratorStyle style : List.of(dimension.getRegionStyle(), dimension.getContinentalStyle(),
                 dimension.getLandBiomeStyle(), dimension.getSeaBiomeStyle())) {
             style.setFracture(new IrisGeneratorStyle().setExpression("context"));
-            assertFalse(IrisComplex.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
+            assertFalse(PreparedRegions.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
             style.setFracture(null);
         }
         leaf.setChildStyle(new IrisGeneratorStyle().setExpression("context"));
-        assertTrue(IrisComplex.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
+        assertTrue(PreparedRegions.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
         leaf.setChildren(new KList<>("child"));
-        assertFalse(IrisComplex.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
+        assertFalse(PreparedRegions.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
         leaf.setChildStyle(new IrisGeneratorStyle().setFracture(new IrisGeneratorStyle().setExpression("context")));
-        assertFalse(IrisComplex.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
+        assertFalse(PreparedRegions.hasFixedNaturalBiomeNoise(dimension, List.of(leaf)));
     }
 }

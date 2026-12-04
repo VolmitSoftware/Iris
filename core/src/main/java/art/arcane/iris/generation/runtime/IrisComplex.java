@@ -47,9 +47,9 @@ import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformRegistry;
@@ -75,8 +75,6 @@ import lombok.ToString;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +89,9 @@ import static art.arcane.iris.generation.runtime.BlockCoordinates.block;
 public final class IrisComplex implements DataProvider {
     private static final int STUDIO_NOISE_CACHE_SIZE = 32_768;
     private static final int TERRAIN_COLUMN_CACHE_SIZE = 524_288;
+    private static final int CHILD_STYLE_SEED = 123;
+    private static final int ROCK_PALETTE_SEED = 45;
+    private static final int FLUID_PALETTE_SEED = 78;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private final transient EffectiveWaterField water;
@@ -184,16 +185,7 @@ public final class IrisComplex implements DataProvider {
 
     IrisComplex(Engine engine, boolean simple, TransitionGenerationPlan transitionGenerationPlan, boolean detached) {
         terrainEngine = engine;
-        if (engine.getDimension().allowsSubterrainFeatures()) {
-            SubterrainRasterizer.validateMaterials(engine.getDimension().getSubterrainFeatures());
-        }
-        subterrainPlanner = new SubterrainPlanner(new SubterrainPlanner.Options(
-                engine.getDimension().allowsSubterrainFeatures() ? engine.getDimension().getSubterrainFeatures() : List.of(),
-                engine.getSeedManager().getBodies(),
-                engine.getDimension().getMinHeight(), engine.getDimension().getMaxHeight(),
-                (x, z) -> getRegionStream().get(x, z).getLoadKey()),
-                bounds -> transitionGenerationPlan == null || transitionGenerationPlan.allowsNewFootprint(
-                        bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()));
+        subterrainPlanner = planSubterrainFeatures(engine, transitionGenerationPlan);
         this.detached = detached;
         this.transitionGenerationPlan = transitionGenerationPlan;
         int cacheSize = noiseCacheSize(engine, engine.getEnvironment().currentSettings().getPerformance().getNoiseCacheSize(), detached);
@@ -201,97 +193,109 @@ public final class IrisComplex implements DataProvider {
         this.data = engine.getData();
         this.packRuntime = PackRuntime.of(engine, data);
         picking = new BiomePicking(engine::getDimension, data, rng, packRuntime);
-        childSelector = new BiomeChildSelector(packRuntime, IrisBiome.childStyleSeed(rng, 123), this);
+        childSelector = new BiomeChildSelector(packRuntime, IrisBiome.childStyleSeed(rng, CHILD_STYLE_SEED), this);
         imageMapRuntime = IrisImageMapRuntime.compile(engine);
-        double height = engine.getMaxHeight();
         fluidHeight = engine.getDimension().getFluidHeight();
-        generators = new HashMap<>();
-        generatorBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
         focus = BiomeFocus.of(engine);
-        KList<IrisRegion> preparedRegions = new KList<>();
+        PreparedRegions prepared = PreparedRegions.prepare(engine.getDimension(), focus, picking, imageMapRuntime);
+        generators = prepared.generators();
+        generatorBiomes = prepared.generatorBiomes();
 
-        //@builder
-        if (focus.buffetActive()) {
-            for (BiomeBuffetLayout.Cell cell : focus.buffet().cells()) {
-                prepareRegion(cell.region(), preparedRegions);
-                cell.region().getNaturalBiomes(this).forEach(this::registerGenerators);
-                registerGenerators(cell.biome());
-            }
-        } else if (focus.region() != null) {
-            prepareRegion(focus.region(), preparedRegions);
-            focus.region().getNaturalBiomes(this).forEach(this::registerGenerators);
-        } else {
-            engine.getDimension().getRegions().forEach(regionKey -> {
-                IrisRegion region = data.getRegionLoader().load(regionKey);
-                if (region == null || region.isCompatExcluded()) {
-                    return;
-                }
-                prepareRegion(region, preparedRegions);
-                region.getNaturalBiomes(this).forEach(this::registerGenerators);
-            });
-            for (IrisRegion region : imageMapRuntime.getMappedRegions()) {
-                prepareRegion(region, preparedRegions);
-                region.getNaturalBiomes(this).forEach(this::registerGenerators);
-            }
-            imageMapRuntime.getMappedBiomes().forEach(this::registerGenerators);
-        }
-        boolean naturalBiomesFixed = hasFixedNaturalBiomeNoise(engine.getDimension(), generatorBiomes);
-        InferredBiomeStreams inferredBiomes = picking.compileAll(preparedRegions);
-        GeneratorGroup[] generatorGroups = focus.biome() == null && !focus.buffetActive()
-                ? GeneratorGroup.contributing(GeneratorGroup.freeze(generators), baseCapableBiomes(preparedRegions))
-                : GeneratorGroup.freeze(generators);
-        TerrainGenerators terrainGenerators = TerrainGenerators.freeze(generatorGroups, generatorBiomes, focus.biome());
-        RegionBounds regionBounds = !focus.pinsBiomes() && !imageMapRuntime.has(IrisImageMapApplication.BIOME)
-                ? RegionBounds.compile(preparedRegions, terrainGenerators.groupCount(), new BoundsReach(), terrainGenerators::groupBounds)
-                : null;
-        Map<IrisBiome, GeneratorGroup[]> buffetGroups = compileBuffetGeneratorGroups();
+        boolean naturalBiomesFixed = PreparedRegions.hasFixedNaturalBiomeNoise(engine.getDimension(), generatorBiomes);
+        InferredBiomeStreams inferredBiomes = picking.compileAll(prepared.regions());
+        TerrainGenerators terrainGenerators = prepared.terrainGenerators();
+        RegionBounds regionBounds = regionBoundsFor(prepared, terrainGenerators);
+        Map<IrisBiome, GeneratorGroup[]> buffetGroups = prepared.buffetGeneratorGroups();
         boundsGrid = new NoiseBoundsGrid(terrainGenerators, new TerrainBiomeReads(), regionBounds,
                 engine.getDimension().getBiomeBoundsSamplingStep(), focus.buffetActive());
         baseHeight = new BaseTerrainHeight(engine, packRuntime, rng, imageMapRuntime, boundsGrid, buffetGroups, naturalBiomesFixed);
         bakeCache = new ChunkBakeCache(new BakeSource(), detached ? ChunkBakeCache.MINIMUM_CAPACITY
                 : ChunkBakeCache.capacityFor(Runtime.getRuntime().maxMemory()));
-        rockSource = engine.getDimension().getRockPalette().getLayerGenerator(rng.nextParallelRNG(45), packRuntime).stream()
-                .select(engine.getDimension().getRockPalette().getBlockData(data));
+        rockSource = paletteStream(engine.getDimension().getRockPalette(), ROCK_PALETTE_SEED);
         rockStream = new BakedStream<>(bakeCache, BakePlane.ROCK, rockSource);
-        fluidSource = engine.getDimension().getFluidPalette().getLayerGenerator(rng.nextParallelRNG(78), packRuntime).stream()
-                .select(engine.getDimension().getFluidPalette().getBlockData(data));
+        fluidSource = paletteStream(engine.getDimension().getFluidPalette(), FLUID_PALETTE_SEED);
         fluidStream = new BakedStream<>(bakeCache, BakePlane.FLUID, fluidSource);
         selection = new BiomeSelection(engine, picking, inferredBiomes, focus, bakeCache, childSelector, imageMapRuntime);
+
         baseTerrainHeightStream = new BakedDoubleStream(bakeCache, BakePlane.BASE_HEIGHT,
                 ProceduralStream.ofDouble(baseHeight::unblendedNaturalHeight));
-        boolean terrain3DEnabled = validateTerrain3D(generatorBiomes);
-        terrain3D = !terrain3DEnabled ? null : new Terrain3DRuntime(
-                new Terrain3DRuntime.Sources(
-                        (x, z) -> baseTerrainHeightStream.getDouble(x, z),
-                        this::sampleTerrain3DBiome),
-                new Terrain3DRuntime.Options(engine.getSeedManager().getTerrain(), engine.getHeight(),
-                        fluidHeight, packRuntime, terrain3DEnabled, TERRAIN_COLUMN_CACHE_SIZE));
+        boolean terrain3DEnabled = prepared.enablesTerrain3D();
+        terrain3D = terrain3DEnabled ? compileTerrain3D(engine) : null;
         unblendedNaturalHeightStream = terrain3DEnabled
                 ? ProceduralStream.ofDouble(this::sampleTerrain3DHeight)
                 : baseTerrainHeightStream;
         transitionDisplacement = transitionGenerationPlan == null ? null : new TransitionDisplacementField(
                 transitionGenerationPlan, new TransitionDisplacementField.Sources(
                 (x, z) -> unblendedNaturalHeightStream.getDouble(x, z), engine.getHeight()));
-        naturalHeightSource = transitionDisplacement == null
-                ? unblendedNaturalHeightStream
-                : ProceduralStream.ofDouble((x, z) -> transitionDisplacement.height(
-                block(x), block(z), unblendedNaturalHeightStream.getDouble(x, z)));
+        naturalHeightSource = transitionDisplacement == null ? unblendedNaturalHeightStream : displacedNaturalHeights();
         naturalHeightStream = new BakedDoubleStream(bakeCache, BakePlane.NATURAL_HEIGHT, naturalHeightSource);
         naturalTrueBiomeSource = focus.pinsBiomes() ? focus.biomes()
                 : ProceduralStream.of(this::sampleNaturalTrueBiome, this::sampleNaturalTrueBiome,
                 Interpolated.of(value -> 0D, value -> null));
         naturalTrueBiomeStream = new BakedStream<>(bakeCache, BakePlane.NATURAL_TRUE_BIOME, naturalTrueBiomeSource);
+
         HydrologyShoreBiomes shoreBiomes = new HydrologyShoreBiomes(engine.getDimension(), data, engine.getSeedManager().getBodies());
-        BiomeLineages biomeLineages = BiomeLineages.compile(!focus.pinsBiomes() ? baseCapableBiomes(preparedRegions) : List.of(), this);
+        BiomeLineages biomeLineages = BiomeLineages.compile(!focus.pinsBiomes() ? prepared.baseCapableBiomes() : List.of(), this);
         hydrologyRuntime = HydrologyRuntime.create(engine, this);
         water = new EffectiveWaterField(hydrologyRuntime, transitionGenerationPlan, transitionDisplacement, new NaturalWaterGround());
         waterFluids = new WaterFluids(HydrologyFluids.compile(hydrologyRuntime, rng, data, packRuntime), fluidStream,
                 transitionDisplacement, key -> engine.getEnvironment().platform().get().registries().blockOrNull(key), water);
-        KList<IrisRegion> policyRegions = hydrologyRuntime.enabled() ? engine.getDimension().getAllRegions(engine) : new KList<>();
-        KList<IrisBiome> policyBiomes = hydrologyRuntime.enabled() ? engine.getDimension().getReachableBiomes(engine) : new KList<>();
-        waterVegetation = hydrologyRuntime.enabled() ? HydrologyVegetationSource.create(engine.getDimension(), hydrologyRuntime.settings(), data,
-                policyRegions, policyBiomes) : HydrologyVegetationSource.NONE;
-        boolean shoreBands = hydrologyRuntime.enabled() && HydrologyShoreBiomes.banded(engine.getDimension(), policyRegions, policyBiomes);
+        HydrologyPolicies policies = HydrologyPolicies.of(engine, hydrologyRuntime);
+        waterVegetation = policies.vegetation(engine.getDimension(), hydrologyRuntime, data);
+        boolean shoreBands = policies.bandShores(engine.getDimension());
+
+        compileHeightStreams(engine, cacheSize, terrain3DEnabled);
+        surfaceBiomes = new SurfaceBiomes(selection, new SurfaceBiomeResolver(selection.picks(InferredType.LAND),
+                selection.picks(InferredType.SEA), selection.picks(InferredType.SHORE), shoreSlopeStream),
+                water, shoreBiomes, shoreBands, biomeLineages, new SurfaceTerrain());
+        trueBiomeSource = focus.pinsBiomes() ? focus.biomes()
+                : heightStream.convertAware2D((terrainHeight, x, z) -> surfaceBiomes.withHydrology(terrainHeight, x, z));
+        trueBiomeStream = new BakedStream<>(bakeCache, BakePlane.TRUE_BIOME, trueBiomeSource);
+        compileWaterStreams(engine, cacheSize);
+        transformStreams = compileTerrainTransform(engine);
+    }
+
+    private SubterrainPlanner planSubterrainFeatures(Engine engine, TransitionGenerationPlan transitionGenerationPlan) {
+        IrisDimension dimension = engine.getDimension();
+        if (dimension.allowsSubterrainFeatures()) {
+            SubterrainRasterizer.validateMaterials(dimension.getSubterrainFeatures());
+        }
+        return new SubterrainPlanner(new SubterrainPlanner.Options(
+                dimension.allowsSubterrainFeatures() ? dimension.getSubterrainFeatures() : List.of(),
+                engine.getSeedManager().getBodies(),
+                dimension.getMinHeight(), dimension.getMaxHeight(),
+                (x, z) -> getRegionStream().get(x, z).getLoadKey()),
+                bounds -> transitionGenerationPlan == null || transitionGenerationPlan.allowsNewFootprint(
+                        bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()));
+    }
+
+    private RegionBounds regionBoundsFor(PreparedRegions prepared, TerrainGenerators terrainGenerators) {
+        if (focus.pinsBiomes() || imageMapRuntime.has(IrisImageMapApplication.BIOME)) {
+            return null;
+        }
+        return RegionBounds.compile(prepared.regions(), terrainGenerators.groupCount(), new BoundsReach(), terrainGenerators::groupBounds);
+    }
+
+    private ProceduralStream<NativeBlockState> paletteStream(IrisMaterialPalette palette, int seed) {
+        return palette.getLayerGenerator(rng.nextParallelRNG(seed), packRuntime).stream()
+                .select(palette.getBlockData(data));
+    }
+
+    private Terrain3DRuntime compileTerrain3D(Engine engine) {
+        return new Terrain3DRuntime(
+                new Terrain3DRuntime.Sources(
+                        (x, z) -> baseTerrainHeightStream.getDouble(x, z),
+                        this::sampleTerrain3DBiome),
+                new Terrain3DRuntime.Options(engine.getSeedManager().getTerrain(), engine.getHeight(),
+                        fluidHeight, packRuntime, true, TERRAIN_COLUMN_CACHE_SIZE));
+    }
+
+    private ProceduralStream<Double> displacedNaturalHeights() {
+        return ProceduralStream.ofDouble((x, z) -> transitionDisplacement.height(
+                block(x), block(z), unblendedNaturalHeightStream.getDouble(x, z)));
+    }
+
+    private void compileHeightStreams(Engine engine, int cacheSize, boolean terrain3DEnabled) {
         heightStream = new BakedHeightStream(bakeCache, () -> terrainEngine.getPlatformHooks().isMainThread(),
                 this::resolveHydrologyTerrainHeight, this::resolveHydrologyTerrainHeight);
         roundedHeighteightStream = GenerationStreams.contextInjecting(heightStream, engine, (c, x, z) -> c.getHeight().getDouble(x, z))
@@ -301,21 +305,17 @@ public final class IrisComplex implements DataProvider {
         naturalSlopeStream = GenerationStreams.cache2DDouble(naturalHeightStream.slope(3), "naturalSlopeStream", engine, cacheSize);
         // Terrain3D column heights resolve the surface biome, so the shore band reads the pre-terrain3D slope or it recurses.
         shoreSlopeStream = terrain3DEnabled ? baseTerrainHeightStream.slope(3) : naturalSlopeStream;
-        surfaceBiomes = new SurfaceBiomes(selection, new SurfaceBiomeResolver(selection.picks(InferredType.LAND),
-                selection.picks(InferredType.SEA), selection.picks(InferredType.SHORE), shoreSlopeStream),
-                water, shoreBiomes, shoreBands, biomeLineages, new SurfaceTerrain());
-        trueBiomeSource = focus.pinsBiomes() ? focus.biomes()
-                : heightStream.convertAware2D((terrainHeight, x, z) -> surfaceBiomes.withHydrology(terrainHeight, x, z));
-        trueBiomeStream = new BakedStream<>(bakeCache, BakePlane.TRUE_BIOME, trueBiomeSource);
+    }
+
+    private void compileWaterStreams(Engine engine, int cacheSize) {
         waterHeadStream = GenerationStreams.cache2DDouble(ProceduralStream.ofDouble(this::resolveWaterHead), "waterHeadStream", engine, cacheSize);
         waterRoleStream = ProceduralStream.of(this::resolveWaterRole, Interpolated.of(role -> 0D, value -> WaterRole.NONE));
         heightFluidStream = GenerationStreams.cache2DDouble(ProceduralStream.ofDouble((x, z) -> Math.max(
                         heightStream.getDouble(x, z),
                         waterHeadStream.getDouble(x, z)
                 )), "heightFluidStream", engine, cacheSize);
-        maxHeightStream = ProceduralStream.ofDouble((x, z) -> height);
-        //@done
-        transformStreams = compileTerrainTransform(engine);
+        double maxHeight = engine.getMaxHeight();
+        maxHeightStream = ProceduralStream.ofDouble((x, z) -> maxHeight);
     }
 
     private TerrainTransformStreams compileTerrainTransform(Engine engine) {
@@ -930,87 +930,6 @@ public final class IrisComplex implements DataProvider {
 
     public double sampleProceduralTerrainHeight(double worldX, double worldZ) {
         return baseHeight.procedural(worldX, worldZ);
-    }
-
-    private void prepareRegion(IrisRegion region, KList<IrisRegion> preparedRegions) {
-        picking.preload(region);
-        preparedRegions.add(region);
-    }
-
-    private Map<IrisBiome, GeneratorGroup[]> compileBuffetGeneratorGroups() {
-        if (!focus.buffetActive()) {
-            return Map.of();
-        }
-        Map<IrisBiome, GeneratorGroup[]> cells = new IdentityHashMap<>();
-        for (BiomeBuffetLayout.Cell cell : focus.buffet().cells()) {
-            Map<IrisInterpolator, Set<IrisGenerator>> groups = new HashMap<>();
-            KList<IrisBiome> biomes = new KList<>(cell.region().getNaturalBiomes(this));
-            biomes.add(cell.biome());
-            for (IrisBiome biome : biomes) {
-                for (IrisBiomeGeneratorLink link : biome.getGenerators()) {
-                    IrisGenerator generator = link.getCachedGenerator(this);
-                    groups.computeIfAbsent(generator.getInterpolator(), ignored -> new HashSet<>()).add(generator);
-                }
-            }
-            cells.put(cell.biome(), GeneratorGroup.freeze(groups));
-        }
-        return cells;
-    }
-
-    private void registerGenerators(IrisBiome biome) {
-        generatorBiomes.add(biome);
-        biome.getGenerators().forEach(c -> registerGenerator(c.getCachedGenerator(this)));
-    }
-
-    private void registerGenerator(IrisGenerator cachedGenerator) {
-        generators.computeIfAbsent(cachedGenerator.getInterpolator(), (k) -> new HashSet<>()).add(cachedGenerator);
-    }
-
-    private Collection<IrisBiome> baseCapableBiomes(KList<IrisRegion> regions) {
-        Set<IrisBiome> reached = Collections.newSetFromMap(new IdentityHashMap<>());
-        ArrayDeque<IrisBiome> pending = new ArrayDeque<>();
-        for (IrisRegion region : regions) {
-            pending.addAll(picking.load(region, InferredType.LAND));
-            pending.addAll(picking.load(region, InferredType.SEA));
-        }
-        pending.addAll(imageMapRuntime.getMappedBiomes());
-        while (!pending.isEmpty()) {
-            IrisBiome biome = pending.poll();
-            if (!reached.add(biome)) {
-                continue;
-            }
-            for (IrisBiome child : biome.getRealChildren(this)) {
-                if (child != null) {
-                    pending.add(child);
-                }
-            }
-        }
-        return reached;
-    }
-
-    /** Validates every biome's 3D terrain and answers whether any of them turns it on. */
-    private static boolean validateTerrain3D(Iterable<IrisBiome> biomes) {
-        boolean enabled = false;
-        for (IrisBiome biome : biomes) {
-            if (biome.getTerrain3D() != null) {
-                biome.getTerrain3D().validate();
-                enabled |= biome.getTerrain3D().isEnabled();
-            }
-        }
-        return enabled;
-    }
-
-    static boolean hasFixedNaturalBiomeNoise(IrisDimension dimension, Iterable<IrisBiome> biomes) {
-        if (!BiomeChildSelector.hasFixedNoise(dimension.getRegionStyle()) || !BiomeChildSelector.hasFixedNoise(dimension.getContinentalStyle())
-                || !BiomeChildSelector.hasFixedNoise(dimension.getLandBiomeStyle()) || !BiomeChildSelector.hasFixedNoise(dimension.getSeaBiomeStyle())) {
-            return false;
-        }
-        for (IrisBiome biome : biomes) {
-            if (!biome.getChildren().isEmpty() && !BiomeChildSelector.hasFixedNoise(biome.getChildStyle())) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private final class TerrainBiomeReads implements TerrainBiomes {

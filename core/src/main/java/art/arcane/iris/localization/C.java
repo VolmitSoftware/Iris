@@ -364,8 +364,7 @@ public enum C {
     }
 
     public static float spin(float c, int shift) {
-        float g = ((((int) Math.floor(c * 360)) + shift) % 360) / 360F;
-        return g < 0 ? 1f - g : g;
+        return Math.floorMod((int) Math.floor(c * 360) + shift, 360) / 360F;
     }
 
     public static float spinc(float c, int shift) {
@@ -687,7 +686,7 @@ public enum C {
 
     @Override
     public String toString() {
-        return intCode == -1 ? token : toString;
+        return toString;
     }
 
     /**

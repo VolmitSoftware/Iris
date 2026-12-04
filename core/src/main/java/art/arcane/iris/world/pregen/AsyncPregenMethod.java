@@ -19,10 +19,8 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.lifecycle.WorldLifecycleService;
-import art.arcane.volmlib.nativelib.terrain.NativeWorkerPool;
+import art.arcane.iris.spi.TaskBoundary;
 import java.util.Map;
-import java.util.Objects;
 import art.arcane.iris.world.IrisPaperLikeBackendMode;
 import art.arcane.iris.world.IrisRuntimeSchedulerMode;
 import art.arcane.iris.configuration.IrisSettings;
@@ -40,8 +38,6 @@ import io.papermc.lib.PaperLib;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +45,7 @@ import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -67,6 +64,11 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     private static final long MANTLE_CLEANUP_DRAIN_SECONDS = 60L;
     private static final long CHUNK_FLUSH_DRAIN_SECONDS = 30L;
     private static final long ADMISSION_WAIT_BOUND_MS = 500L;
+    private static final long FLUSH_POLL_MILLIS = 100L;
+    private static final boolean URGENT_REQUESTS = false;
+    private static final String TRACK_COMPLETED_CONTEXT = "Async pregen could not track a completed chunk.";
+    private static final String RELEASE_REGION_CONTEXT = "Async pregen could not release a region slot.";
+    private static final String SETTLE_CONTEXT = "Async pregen could not settle a chunk request.";
     private final World world;
     private final IrisRuntimeSchedulerMode runtimeSchedulerMode;
     private final IrisPaperLikeBackendMode paperLikeBackendMode;
@@ -77,9 +79,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     private final int effectiveWorkerThreads;
     private final int pregenWorkerThreads;
     private final int recommendedRuntimeConcurrencyCap;
-    private final Method directChunkAtAsyncUrgentMethod;
-    private final Method directChunkAtAsyncMethod;
-    private final String chunkAccessMode;
+    private final PaperChunkRequests chunkRequests;
     private final ChunkRequestExecutor executor;
     private final Executor slowRequestExecutor;
     private final PregenChunkFlush chunkIoFlush;
@@ -89,7 +89,6 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     private final int threads;
     private final int slowRequestWarningSeconds;
     private final int slowRequestWarnIntervalMs;
-    private final boolean urgent;
     private final ConcurrentHashMap<Long, AtomicInteger> regionPending;
     private final ConcurrentHashMap<Long, Queue<Chunk>> regionChunks;
     private final Queue<CompletableFuture<Void>> pendingEvictions;
@@ -128,10 +127,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         IrisSettings.IrisSettingsPregen pregen = IrisSettings.get().getPregen();
         this.runtimeSchedulerMode = IrisRuntimeSchedulerMode.resolve(pregen);
         this.foliaRuntime = runtimeSchedulerMode == IrisRuntimeSchedulerMode.FOLIA;
-        ChunkAsyncMethodSelection chunkAsyncMethodSelection = resolveChunkAsyncMethodSelection(world);
-        this.directChunkAtAsyncUrgentMethod = chunkAsyncMethodSelection.urgentMethod();
-        this.directChunkAtAsyncMethod = chunkAsyncMethodSelection.standardMethod();
-        this.chunkAccessMode = chunkAsyncMethodSelection.mode();
+        this.chunkRequests = PaperChunkRequests.resolve(world, URGENT_REQUESTS);
         int detectedWorkerPoolThreads = resolveWorkerPoolThreads();
         int detectedCpuThreads = Math.max(1, Runtime.getRuntime().availableProcessors());
         this.pregenWorkerThreads = workerThreadTarget(!foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
@@ -171,7 +167,6 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         this.chunkIoFlush = new PregenChunkFlush(chunkFlush.executor(), () -> INMS.get().flushChunkIO(world));
         this.mantleCleanup = new PregenSerialWorker("Iris Pregen Mantle Cleanup", world.getName());
         this.slowRequestWarnIntervalMs = pregen.getTimeoutWarnIntervalMs();
-        this.urgent = false;
         this.regionPending = new ConcurrentHashMap<>();
         this.regionChunks = new ConcurrentHashMap<>();
         this.pendingEvictions = new ConcurrentLinkedQueue<>();
@@ -222,35 +217,33 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             return;
         }
 
-        try {
-            long rk = rkey(x >> 5, z >> 5);
-            regionChunks.compute(rk, (key, existing) -> {
-                Queue<Chunk> chunks = existing == null ? new ConcurrentLinkedQueue<>() : existing;
-                chunks.add(chunk);
-                return chunks;
-            });
-            AtomicInteger pending = regionPending.get(rk);
-            if (pending != null && pending.decrementAndGet() == 0) {
-                onRegionDrained(rk);
-            } else if (MantleHeapPressure.overHighWater()) {
-                releaseRetention();
-                evictRegion(rk);
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
+        TaskBoundary.run(TRACK_COMPLETED_CONTEXT, () -> trackCompletedChunk(x, z, chunk));
+    }
+
+    private void trackCompletedChunk(int x, int z, Chunk chunk) {
+        long rk = rkey(x >> 5, z >> 5);
+        regionChunks.compute(rk, (key, existing) -> {
+            Queue<Chunk> chunks = existing == null ? new ConcurrentLinkedQueue<>() : existing;
+            chunks.add(chunk);
+            return chunks;
+        });
+        AtomicInteger pending = regionPending.get(rk);
+        if (pending != null && pending.decrementAndGet() == 0) {
+            onRegionDrained(rk);
+        } else if (MantleHeapPressure.overHighWater()) {
+            releaseRetention();
+            evictRegion(rk);
         }
     }
 
     private void onChunkFailedToLoad(int x, int z) {
-        try {
+        TaskBoundary.run(RELEASE_REGION_CONTEXT, () -> {
             long rk = rkey(x >> 5, z >> 5);
             AtomicInteger pending = regionPending.get(rk);
             if (pending != null && pending.decrementAndGet() == 0) {
                 onRegionDrained(rk);
             }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
+        });
 
         long now = M.ms();
         long last = lastFailedReleaseLogAt.get();
@@ -299,18 +292,13 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         if (active == null) {
             return;
         }
-        try {
-            active.retainAround(x, z);
-        } catch (Throwable e) {
-            retention = null;
-            IrisLogging.reportError("Async pregen chunk retention failed at " + x + "," + z + " in world " + world.getName()
-                    + "; neighbouring regions reload their borders from disk from now on.", e);
-            try {
-                active.releaseAll();
-            } catch (Throwable releaseFailure) {
-                IrisLogging.reportError(releaseFailure);
-            }
+        if (TaskBoundary.run("Async pregen chunk retention failed at " + x + "," + z + " in world " + world.getName()
+                + "; neighbouring regions reload their borders from disk from now on.", () -> active.retainAround(x, z))) {
+            return;
         }
+        retention = null;
+        TaskBoundary.run("Async pregen could not release its retained chunks in world " + world.getName() + ".",
+                active::releaseAll);
     }
 
     private void releaseRetention() {
@@ -329,15 +317,13 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
 
     @Override
     public void onRegionSubmitted(int regionX, int regionZ) {
-        try {
+        TaskBoundary.run(RELEASE_REGION_CONTEXT, () -> {
             long rk = rkey(regionX, regionZ);
             AtomicInteger pending = regionPending.get(rk);
             if (pending == null || pending.decrementAndGet() == 0) {
                 onRegionDrained(rk);
             }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
+        });
     }
 
     private void onRegionDrained(long rk) {
@@ -407,20 +393,15 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     private void unloadChunkSafely(int cx, int cz) {
-        try {
-            world.removePluginChunkTicket(cx, cz, BukkitPlatform.plugin());
-        } catch (Throwable e) {
-            IrisLogging.reportError("Async pregen could not release the plugin chunk ticket at " + cx + "," + cz
-                    + " in world " + world.getName() + "; the chunk stays pinned in memory.", e);
-        }
-
-        try {
-            if (!INMS.get().saveAndUnloadChunk(world, cx, cz)) {
-                world.unloadChunk(cx, cz, true);
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
+        TaskBoundary.run("Async pregen could not release the plugin chunk ticket at " + cx + "," + cz
+                + " in world " + world.getName() + "; the chunk stays pinned in memory.",
+                () -> world.removePluginChunkTicket(cx, cz, BukkitPlatform.plugin()));
+        TaskBoundary.run("Async pregen could not save and unload chunk " + cx + "," + cz + " in world " + world.getName() + ".",
+                () -> {
+                    if (!INMS.get().saveAndUnloadChunk(world, cx, cz)) {
+                        world.unloadChunk(cx, cz, true);
+                    }
+                });
     }
 
     private void flushAllRemainingChunks() {
@@ -443,6 +424,11 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                         ? CompletableFuture.completedFuture(null)
                         : flushChunkIOAsync());
 
+        String context = "Async pregen chunk flush failed for world " + world.getName() + ".";
+        TaskBoundary.run(context, () -> awaitFlush(flush, keys.size(), context));
+    }
+
+    private void awaitFlush(CompletableFuture<Void> flush, int queuedRegions, String context) {
         long started = System.nanoTime();
         long timeoutNanos = TimeUnit.SECONDS.toNanos(FLUSH_TIMEOUT_SECONDS);
         try {
@@ -452,7 +438,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                     throw new TimeoutException();
                 }
                 try {
-                    flush.get(Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(100L)), TimeUnit.NANOSECONDS);
+                    flush.get(Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(FLUSH_POLL_MILLIS)), TimeUnit.NANOSECONDS);
                     return;
                 } catch (TimeoutException e) {
                     if (System.nanoTime() - started >= timeoutNanos) {
@@ -465,9 +451,9 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             IrisLogging.warn("Interrupted while flushing pregen chunks for " + world.getName() + ".");
         } catch (TimeoutException e) {
             IrisLogging.warn("Pregen chunk flush for " + world.getName() + " did not finish in " + FLUSH_TIMEOUT_SECONDS
-                    + "s, continuing shutdown. " + keys.size() + " region(s) queued.");
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
+                    + "s, continuing shutdown. " + queuedRegions + " region(s) queued.");
+        } catch (ExecutionException e) {
+            TaskBoundary.report(context, e.getCause() == null ? e : e.getCause());
         }
     }
 
@@ -492,32 +478,31 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     private void settleChunk(int x, int z, PregenListener listener, Chunk chunk, Throwable throwable, boolean reportFailure) {
-        boolean success = false;
+        boolean generated = throwable == null && chunk != null;
+        boolean delivered = false;
         try {
-            if (throwable != null) {
-                if (reportFailure) {
-                    onChunkFutureFailure(x, z, throwable);
-                }
-                onChunkFailedToLoad(x, z);
-                listener.onChunkFailed(x, z);
-            } else if (chunk == null) {
-                onChunkFailedToLoad(x, z);
-                listener.onChunkFailed(x, z);
-            } else {
-                listener.onChunkGenerated(x, z);
-                // Paper-like chunk futures complete on the server thread; the covered-neighbour scan
-                // (and any plate it has to load back) belongs on the cleanup thread, not in the tick.
-                if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z, listener))) {
-                    cleanupMantleChunksCoveredBy(x, z, listener);
-                }
-                onChunkCompleted(x, z, chunk);
-                success = true;
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
+            delivered = TaskBoundary.run(SETTLE_CONTEXT, () -> deliverOutcome(x, z, listener, chunk, throwable, reportFailure));
         } finally {
-            markFinished(success);
+            markFinished(generated && delivered);
         }
+    }
+
+    private void deliverOutcome(int x, int z, PregenListener listener, Chunk chunk, Throwable throwable, boolean reportFailure) {
+        if (chunk == null || throwable != null) {
+            if (throwable != null && reportFailure) {
+                onChunkFutureFailure(x, z, throwable);
+            }
+            onChunkFailedToLoad(x, z);
+            listener.onChunkFailed(x, z);
+            return;
+        }
+        listener.onChunkGenerated(x, z);
+        // Paper-like chunk futures complete on the server thread; the covered-neighbour scan
+        // (and any plate it has to load back) belongs on the cleanup thread, not in the tick.
+        if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z, listener))) {
+            cleanupMantleChunksCoveredBy(x, z, listener);
+        }
+        onChunkCompleted(x, z, chunk);
     }
 
     private void onSlowRequest(int x, int z) {
@@ -723,14 +708,12 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
 
     private void cleanupMantleChunksCoveredBy(int x, int z, PregenListener listener) {
         Engine engine = resolveMetricsEngine();
-        if (engine != null) {
-            try {
-                engine.getMantle().cleanupChunksCoveredBy(x, z, true, listener::onChunkCleaned);
-            } catch (Throwable e) {
-                IrisLogging.reportError("Async pregen mantle cleanup failed at chunk " + x + "," + z
-                        + " in world " + world.getName() + "; tectonic plates for that chunk stay resident.", e);
-            }
+        if (engine == null) {
+            return;
         }
+        TaskBoundary.run("Async pregen mantle cleanup failed at chunk " + x + "," + z + " in world " + world.getName()
+                        + "; tectonic plates for that chunk stay resident.",
+                () -> engine.getMantle().cleanupChunksCoveredBy(x, z, true, listener::onChunkCleaned));
     }
 
     private Engine resolveMetricsEngine() {
@@ -773,14 +756,14 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         IrisLogging.info("Async pregen init: world=" + world.getName()
                 + ", mode=" + runtimeSchedulerMode.name().toLowerCase(Locale.ROOT)
                 + ", backend=" + backendMode
-                + ", chunkAccess=" + chunkAccessMode
+                + ", chunkAccess=" + chunkRequests.mode()
                 + ", threads=" + threads
                 + ", adaptiveLimit=" + adaptiveInFlightLimit.get()
                 + ", workerPoolThreads=" + workerPoolThreads
                 + ", cpuThreads=" + runtimeCpuThreads
                 + ", effectiveWorkerThreads=" + effectiveWorkerThreads
                 + ", recommendedCap=" + recommendedRuntimeConcurrencyCap
-                + ", urgent=" + urgent
+                + ", urgent=" + URGENT_REQUESTS
                 + ", slowWarning=" + slowRequestWarningSeconds + "s");
         synchronized (this) {
             if (!closing.get() && workerPoolThreads > 0 && holdsWorkerBoost.compareAndSet(false, true)) {
@@ -846,12 +829,8 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         if (engine == null) {
             return;
         }
-        try {
-            engine.syncGenerationHistory();
-        } catch (Throwable e) {
-            IrisLogging.reportError("Async pregen could not force generation history to stable storage for world "
-                    + world.getName() + ".", e);
-        }
+        TaskBoundary.run("Async pregen could not force generation history to stable storage for world "
+                + world.getName() + ".", engine::syncGenerationHistory);
     }
 
     private boolean isCancelled() {
@@ -939,98 +918,26 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         MantleHeapPressure.requestPanicReclaim();
     }
 
+    /** The one boundary for starting a request: whatever fails becomes a failed future, so the request still settles. */
     private CompletableFuture<Chunk> requestChunkAsync(int x, int z) {
-        Throwable failure = null;
-
-        if (directChunkAtAsyncUrgentMethod != null) {
-            try {
-                return invokeChunkFuture(directChunkAtAsyncUrgentMethod, x, z, true, urgent);
-            } catch (Throwable e) {
-                failure = e;
-            }
-        }
-
-        if (directChunkAtAsyncMethod != null) {
-            try {
-                return invokeChunkFuture(directChunkAtAsyncMethod, x, z, true, urgent);
-            } catch (Throwable e) {
-                if (failure == null) {
-                    failure = e;
-                }
-            }
-        }
-
         try {
-            CompletableFuture<Chunk> future = PaperLib.getChunkAtAsync(world, x, z, true, urgent);
-            if (future != null) {
-                return future;
-            }
-        } catch (Throwable e) {
-            if (failure == null) {
-                failure = e;
-            }
+            return chunkRequests.request(x, z);
+        } catch (Throwable failure) {
+            return CompletableFuture.failedFuture(chunkRequests.requestFailure(x, z, failure));
         }
-
-        if (failure == null) {
-            failure = new IllegalStateException("Chunk async access returned no future.");
-        }
-
-        return CompletableFuture.failedFuture(new IllegalStateException("Failed to request async chunk " + x + "," + z + " in world " + world.getName(), failure));
     }
 
     private CompletableFuture<Chunk> requestMonitoredChunkAsync(int x, int z) {
         return observeSlowRequest(requestChunkAsync(x, z), slowRequestExecutor, () -> onSlowRequest(x, z));
     }
 
-    @SuppressWarnings("unchecked")
-    private CompletableFuture<Chunk> invokeChunkFuture(Method method, int x, int z, boolean generate, boolean urgentRequest) throws Throwable {
-        Object result;
+    private void requestAndComplete(int x, int z, PregenListener listener) {
         try {
-            if (method.getParameterCount() == 4) {
-                result = method.invoke(world, x, z, generate, urgentRequest);
-            } else {
-                result = method.invoke(world, x, z, generate);
-            }
-        } catch (InvocationTargetException e) {
-            throw e.getCause() == null ? e : e.getCause();
+            requestMonitoredChunkAsync(x, z)
+                    .whenComplete((chunk, throwable) -> completeChunk(x, z, listener, chunk, throwable));
+        } catch (RuntimeException e) {
+            completeChunk(x, z, listener, null, e);
         }
-
-        if (result instanceof CompletableFuture<?>) {
-            return (CompletableFuture<Chunk>) result;
-        }
-
-        throw new IllegalStateException("Chunk async method returned a non-future result.");
-    }
-
-    private static ChunkAsyncMethodSelection resolveChunkAsyncMethodSelection(World world) {
-        if (world == null) {
-            return new ChunkAsyncMethodSelection(null, null, "paperlib");
-        }
-
-        Class<?> worldClass = world.getClass();
-        Method urgentMethod = resolveChunkAsyncMethod(worldClass, int.class, int.class, boolean.class, boolean.class);
-        Method standardMethod = resolveChunkAsyncMethod(worldClass, int.class, int.class, boolean.class);
-        if (urgentMethod != null) {
-            return new ChunkAsyncMethodSelection(urgentMethod, standardMethod, "world#getChunkAtAsync(int,int,boolean,boolean)");
-        }
-        if (standardMethod != null) {
-            return new ChunkAsyncMethodSelection(null, standardMethod, "world#getChunkAtAsync(int,int,boolean)");
-        }
-        return new ChunkAsyncMethodSelection(null, null, "paperlib");
-    }
-
-    private static Method resolveChunkAsyncMethod(Class<?> worldClass, Class<?>... parameterTypes) {
-        try {
-            return worldClass.getMethod("getChunkAtAsync", parameterTypes);
-        } catch (NoSuchMethodException ignored) {
-        }
-
-        try {
-            return World.class.getMethod("getChunkAtAsync", parameterTypes);
-        } catch (NoSuchMethodException ignored) {
-        }
-
-        return null;
     }
 
     @Override
@@ -1059,19 +966,12 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                 requestMonitoredChunkAsync(x, z)
                         .whenComplete((chunk, throwable) -> completeChunk(x, z, listener, chunk, throwable));
                 return;
-            } catch (Throwable e) {
+            } catch (RuntimeException e) {
                 PregenDiagnostics.probeFailed("folia direct chunk request at " + x + "," + z
                         + ", falling back to a region task", e);
             }
 
-            Runnable regionTask = () -> {
-                try {
-                    requestMonitoredChunkAsync(x, z)
-                            .whenComplete((chunk, throwable) -> completeChunk(x, z, listener, chunk, throwable));
-                } catch (Throwable e) {
-                    completeChunk(x, z, listener, null, e);
-                }
-            };
+            Runnable regionTask = () -> requestAndComplete(x, z, listener);
 
             if (!Scheduler.runRegion(world, x, z, regionTask)) {
                 completeChunk(x, z, listener, null,
@@ -1085,18 +985,20 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
 
         public void generate(int x, int z, PregenListener listener) {
             try {
-                service.submit(() -> {
-                    try {
-                        Chunk i = requestMonitoredChunkAsync(x, z).get();
-                        completeChunk(x, z, listener, i, null);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        completeChunk(x, z, listener, null, e);
-                    } catch (Throwable e) {
-                        completeChunk(x, z, listener, null, e);
-                    }
-                });
-            } catch (Throwable e) {
+                service.submit(() -> awaitAndComplete(x, z, listener));
+            } catch (RuntimeException e) {
+                completeChunk(x, z, listener, null, e);
+            }
+        }
+
+        private void awaitAndComplete(int x, int z, PregenListener listener) {
+            try {
+                Chunk chunk = requestMonitoredChunkAsync(x, z).get();
+                completeChunk(x, z, listener, chunk, null);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                completeChunk(x, z, listener, null, e);
+            } catch (ExecutionException | RuntimeException e) {
                 completeChunk(x, z, listener, null, e);
             }
         }
@@ -1110,18 +1012,11 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     private class TicketExecutor implements ChunkRequestExecutor {
         @Override
         public void generate(int x, int z, PregenListener listener) {
-            try {
-                requestMonitoredChunkAsync(x, z)
-                        .whenComplete((chunk, throwable) -> completeChunk(x, z, listener, chunk, throwable));
-            } catch (Throwable e) {
-                completeChunk(x, z, listener, null, e);
-            }
+            requestAndComplete(x, z, listener);
         }
     }
 
     private record GenerationFailure(int chunkX, int chunkZ, Throwable cause) {
     }
 
-    private record ChunkAsyncMethodSelection(Method urgentMethod, Method standardMethod, String mode) {
-    }
 }

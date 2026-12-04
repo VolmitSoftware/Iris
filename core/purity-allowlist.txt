@@ -19,9 +19,7 @@ art/arcane/iris/generation/decoration/tree/IrisTree.java
 art/arcane/iris/generation/geometry/AxisAlignedBB.java
 art/arcane/iris/generation/runtime/BukkitEngineWorldManager.java
 art/arcane/iris/generation/runtime/EngineAssignedWorldManager.java
-art/arcane/iris/generation/runtime/EnginePlayer.java
 art/arcane/iris/generation/runtime/GlobalCacheSVC.java
-art/arcane/iris/generation/runtime/IrisEngineEffects.java
 art/arcane/iris/generation/runtime/IrisWorldManager.java
 art/arcane/iris/generation/runtime/MarkerSpawnScanner.java
 art/arcane/iris/generation/runtime/WorldBlockDropRouter.java
@@ -33,7 +31,6 @@ art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataSVC.java
 art/arcane/iris/integration/MultiverseCoreLink.java
 art/arcane/iris/localization/C.java
-art/arcane/iris/pack/IrisConverter.java
 art/arcane/iris/pack/IrisPackBenchmarking.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java
 art/arcane/iris/pack/datapack/ServerConfigurator.java
@@ -55,8 +52,6 @@ art/arcane/iris/platform/bukkit/BukkitRegistries.java
 art/arcane/iris/platform/bukkit/BukkitScheduler.java
 art/arcane/iris/platform/bukkit/BukkitWorld.java
 art/arcane/iris/platform/bukkit/BukkitWorldBinding.java
-art/arcane/iris/platform/bukkit/chunk/ChunkTickets.java
-art/arcane/iris/platform/bukkit/chunk/TicketHolder.java
 art/arcane/iris/platform/bukkit/nms/BukkitBinding.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGenerationPolicy.java
@@ -75,7 +70,6 @@ art/arcane/iris/platform/generation/BukkitChunkGenerator.java
 art/arcane/iris/platform/generation/DummyBiomeProvider.java
 art/arcane/iris/platform/generation/EngineBukkitOps.java
 art/arcane/iris/platform/reflect/KeyedType.java
-art/arcane/iris/platform/registry/Attributes.java
 art/arcane/iris/platform/registry/KeyedRegistry.java
 art/arcane/iris/platform/registry/Materials.java
 art/arcane/iris/platform/registry/Particles.java
@@ -130,13 +124,11 @@ art/arcane/iris/studio/jigsaw/JigsawStudioVariantProperties.java
 art/arcane/iris/studio/jigsaw/JigsawStudioVisualization.java
 art/arcane/iris/studio/jigsaw/JigsawStudioWorkcellEditor.java
 art/arcane/iris/studio/jigsaw/JigsawStudioWorkcellMenu.java
-art/arcane/iris/studio/object/ObjectSVC.java
 art/arcane/iris/studio/object/ObjectStudioSaveService.java
 art/arcane/iris/studio/object/StudioOpenCoordinator.java
 art/arcane/iris/studio/workspace/IrisProject.java
 art/arcane/iris/studio/workspace/StudioOpenProgressReporter.java
 art/arcane/iris/world/IrisCreator.java
-art/arcane/iris/world/IrisReflectiveAPI.java
 art/arcane/iris/world/IrisRuntimeSchedulerMode.java
 art/arcane/iris/world/IrisToolbelt.java
 art/arcane/iris/world/IrisWorldCreator.java
@@ -187,6 +179,5 @@ art/arcane/iris/world/safeguard/Tasks.java
 art/arcane/iris/world/storage/matter/EntityMatter.java
 art/arcane/iris/world/storage/matter/IrisMatterSupport.java
 art/arcane/iris/world/storage/matter/TileMatter.java
-art/arcane/iris/world/storage/matter/WorldMatter.java
 art/arcane/iris/world/task/J.java
 art/arcane/iris/world/tree/TreeSVC.java

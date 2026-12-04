@@ -56,7 +56,7 @@ public class EnginePlayer {
             return;
         }
 
-        try (BiomeEnvironment.Scope ignored = engine.openBiomeEnvironmentScope(environment)) {
+        try (BiomeEnvironment.Scope _ = engine.openBiomeEnvironmentScope(environment)) {
             applyEffects();
         }
     }

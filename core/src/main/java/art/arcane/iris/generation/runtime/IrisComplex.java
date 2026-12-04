@@ -252,7 +252,7 @@ public final class IrisComplex implements DataProvider {
         generators = new HashMap<>();
         generatorBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
         // A registrant the version-content gate excluded never enters a pool, focus included.
-        biomeBuffet = engine.isStudio() && "bukkit".equals(engine.getEnvironment().platform().get().platformName())
+        biomeBuffet = engine.isStudio() && engine.getEnvironment().laysOutStudioBiomeBuffet()
                 && engine.getDimension().getStudioMode().biomeSizeChunks() > 0
                 ? new BiomeBuffetLayout(engine.getDimension(), engine) : null;
         boolean buffetActive = biomeBuffet != null && !biomeBuffet.cells().isEmpty();

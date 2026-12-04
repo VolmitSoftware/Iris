@@ -43,7 +43,7 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
             if (dependencies.isBlank()) {
                 return null;
             }
-            int buffetSize = studio && "bukkit".equals(platform.platformName())
+            int buffetSize = studio && EngineEnvironment.laysOutStudioBiomeBuffet(platform)
                     ? target.getDimension().getStudioMode().biomeSizeChunks() : 0;
             return fromInputs(content, dependencies, context, kernel, transition == null ? null : transition.specification(),
                     target.getWorld().minHeight(), target.getWorld().maxHeight(), buffetSize);

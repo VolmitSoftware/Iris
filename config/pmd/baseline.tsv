@@ -252,7 +252,6 @@ CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/Dimen
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	28
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#implode	1
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/DimensionTerrainContext.java	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	133
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/Engine.java	Engine#getBiomeOrMantleColumn(int, int, int, IrisBiome[], IrisRegion[])	17
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/EngineDecorator.java	EngineDecorator#decorate	2
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadSilently()	21
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/EngineHotloader.java	EngineHotloader#hotloadStudio(GenerationHistoryRuntimeRouter)	19

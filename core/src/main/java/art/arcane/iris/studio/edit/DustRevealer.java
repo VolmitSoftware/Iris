@@ -25,6 +25,7 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.EngineObjectPlacements;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -63,7 +64,7 @@ public class DustRevealer {
      * scheduler task + one burst task per matched block, all mutating one unsynchronized
      * ArrayList and sleep-spinning MultiBurst workers — unbounded fan-out on large objects.
      */
-    private static void reveal(Engine engine, World world, BlockPosition origin, String key) {
+    private static void reveal(EngineObjectPlacements placements, World world, BlockPosition origin, String key) {
         KList<BlockPosition> hits = new KList<>();
         Set<BlockPosition> visited = new HashSet<>();
         ArrayDeque<BlockPosition> frontier = new ArrayDeque<>();
@@ -87,7 +88,7 @@ public class DustRevealer {
                             if (next.getY() < minY || next.getY() >= maxY || !visited.add(next)) {
                                 continue;
                             }
-                            if (key.equals(engine.getObjectPlacementKey(next.getX(), next.getY() - minY, next.getZ()))) {
+                            if (key.equals(placements.getObjectPlacementKey(next.getX(), next.getY() - minY, next.getZ()))) {
                                 hits.add(next);
                                 frontier.add(next);
                                 if (hits.size() >= MAX_HITS) {
@@ -303,11 +304,11 @@ public class DustRevealer {
         sendCopyButton(sender, payload.toString());
     }
 
-    private static String findColumnObject(Engine engine, int x, int relativeY, int z, int minHeight) {
+    private static String findColumnObject(EngineObjectPlacements placements, int x, int relativeY, int z, int minHeight) {
         for (int dy = 1; dy <= 64; dy++) {
             if (relativeY + dy >= 0) {
                 try {
-                    String up = engine.getObjectPlacementKey(x, relativeY + dy, z);
+                    String up = placements.getObjectPlacementKey(x, relativeY + dy, z);
                     if (up != null) {
                         return IrisLanguage.text(
                                 RuntimeUiMessages.DUST_COLUMN_ABOVE,
@@ -320,7 +321,7 @@ public class DustRevealer {
             }
             if (relativeY - dy >= 0) {
                 try {
-                    String down = engine.getObjectPlacementKey(x, relativeY - dy, z);
+                    String down = placements.getObjectPlacementKey(x, relativeY - dy, z);
                     if (down != null) {
                         return IrisLanguage.text(
                                 RuntimeUiMessages.DUST_COLUMN_BELOW,

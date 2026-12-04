@@ -798,7 +798,6 @@ ExcessiveParameterList	art.arcane.iris.studio.map.EntityBlockShapes	EntityBlockS
 CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapExplorer	ImageMapExplorer#readDefinition()	16
 CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapStudioModel	ImageMapStudioModel#warnings(IrisImageMap, int, int, IrisWorldBoundary)	19
 CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapStudioPreviewPanel	ImageMapStudioPreviewPanel.WorldCanvas#renderSnapshot(int, int)	17
-CyclomaticComplexity	art.arcane.iris.studio.map.MapCanvas	MapCanvas#MapCanvas	261
 AvoidCatchingThrowable	art.arcane.iris.studio.map.NoiseExplorerGUI	NoiseExplorerGUI#loadCatalog	1
 AvoidCatchingThrowable	art.arcane.iris.studio.map.NoiseExplorerGUI	NoiseExplorerGUI#loadSelectedSource	1
 AvoidCatchingThrowable	art.arcane.iris.studio.map.NoiseRenderCoordinator	NoiseRenderCoordinator#renderBand	1

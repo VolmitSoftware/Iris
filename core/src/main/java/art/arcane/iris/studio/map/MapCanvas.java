@@ -31,14 +31,11 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.volmlib.util.format.Form;
 
-import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import java.awt.Color;
 import java.awt.EventQueue;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
@@ -50,13 +47,8 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -66,16 +58,7 @@ import java.util.function.Consumer;
  */
 final class MapCanvas extends JPanel {
     private static final long serialVersionUID = 2094606939770332040L;
-    private static final Color MOB_COLOR = StudioTheme.ERROR;
-    private static final Color GRID_MINOR = new Color(255, 255, 255, 18);
-    private static final Color GRID_MAJOR = new Color(255, 255, 255, 38);
-    private static final Color TILE_EMPTY_A = new ThemeColor(0xF0F1F3, 0x232427);
-    private static final Color TILE_EMPTY_B = new ThemeColor(0xEBECEF, 0x26272B);
-    private static final int CARD_PADDING = 12;
-    private static final int RIVER_KEY_SWATCH = 12;
-    private static final int RIVER_KEY_SWATCH_GAP = 8;
     private static final int EMPTY_ICON_SIZE = 40;
-    private static final int NOTIFICATION_MILLIS = 2_500;
     private static final double DEFAULT_BLOCKS_PER_PIXEL = 4D;
     private static final double WHEEL_ZOOM_EXPONENT = 0.08D;
     private static final double KEYBOARD_ZOOM_FACTOR = 1.189207115002721D;
@@ -92,15 +75,14 @@ final class MapCanvas extends JPanel {
     private final Timer notificationTimer;
     private final Timer provisionalTimer;
     private final Timer legendTimer;
-    private final Map<String, Long> notifications = new LinkedHashMap<>();
+    private final MapNotifications notifications = new MapNotifications();
+    private final MapTileLayer tileLayer = new MapTileLayer();
 
     private Engine engine;
     private MapTileRenderer renderer;
     private GuiOverlay overlay;
     private boolean waterOverlay = true;
     private VisionRenderController.Frame renderFrame;
-    private BufferedImage tileLayer;
-    private boolean tileLayerStale = true;
     private MapStyle style = MapStyle.PLAIN;
     private TileType currentType = TileType.BIOME;
     private String previewRegionKey;
@@ -382,7 +364,7 @@ final class MapCanvas extends JPanel {
         if (needsHeights() != heightsWereNeeded) {
             requestRender();
         } else {
-            tileLayerStale = true;
+            tileLayer.invalidate();
             repaint();
         }
         scheduleLegendUpdate();
@@ -578,43 +560,14 @@ final class MapCanvas extends JPanel {
         int blockX = floorWorldCoordinate(screenToWorldX(point.x));
         int blockZ = floorWorldCoordinate(screenToWorldZ(point.y));
         JPopupMenu menu = new JPopupMenu();
-        addHighlightItems(menu, tilePixelAt(point));
-        menu.add(menuItem("Show palettes here", () -> showPalettesAt(point)));
-        menu.add(menuItem("Teleport here", () -> teleportTo(point)));
-        menu.add(menuItem(currentType == TileType.REGION ? "Open region file" : "Open biome file", () -> openInEditor(point)));
+        MapHighlightMenu.addHighlightItems(menu, tilePixelAt(point), style.highlight(), this::toggleHighlight,
+                this::clearHighlight);
+        menu.add(MapHighlightMenu.menuItem("Show palettes here", () -> showPalettesAt(point)));
+        menu.add(MapHighlightMenu.menuItem("Teleport here", () -> teleportTo(point)));
+        menu.add(MapHighlightMenu.menuItem(currentType == TileType.REGION ? "Open region file" : "Open biome file", () -> openInEditor(point)));
         menu.addSeparator();
-        menu.add(menuItem("Copy coordinates (" + blockX + ", " + blockZ + ")", () -> copyCoordinates(blockX, blockZ)));
+        menu.add(MapHighlightMenu.menuItem("Copy coordinates (" + blockX + ", " + blockZ + ")", () -> copyCoordinates(blockX, blockZ)));
         menu.show(this, point.x, point.y);
-    }
-
-    private void addHighlightItems(JPopupMenu menu, VisionRenderController.TilePixel pixel) {
-        MapLabels.Label subject = pixel == null ? null : pixel.subject();
-        MapLabels.Label region = pixel == null ? null : pixel.region();
-        if (subject != null) {
-            menu.add(menuItem(highlightText(subject), () -> toggleHighlight(subject)));
-        }
-        if (region != null && subject != null && subject.kind() != MapLabels.Kind.REGION) {
-            menu.add(menuItem(highlightText(region), () -> toggleHighlight(region)));
-        }
-        if (style.highlight() != null) {
-            menu.add(menuItem("Clear highlight", this::clearHighlight));
-        }
-        if (menu.getComponentCount() > 0) {
-            menu.addSeparator();
-        }
-    }
-
-    private String highlightText(MapLabels.Label label) {
-        MapStyle.Highlight current = style.highlight();
-        boolean highlighted = current != null && current.kind() == label.kind() && current.key().equals(label.key());
-        String kind = label.kind() == MapLabels.Kind.REGION ? "region " : "";
-        return (highlighted ? "Stop highlighting " : "Highlight ") + kind + label.name();
-    }
-
-    private static JMenuItem menuItem(String text, Runnable action) {
-        JMenuItem item = new JMenuItem(text);
-        item.addActionListener(event -> action.run());
-        return item;
     }
 
     private void copyCoordinates(int blockX, int blockZ) {
@@ -653,19 +606,20 @@ final class MapCanvas extends JPanel {
                 return;
             }
             renderTiles(canvas);
+            MapProjection projection = projection();
             if (grid) {
-                renderGrid(canvas);
+                MapCanvasPainter.drawGrid(canvas, projection);
             }
             canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            renderMarkers(canvas);
+            MapCanvasPainter.drawMarkers(canvas, projection, players, entities, entitiesVisible, detailedHover ? cursor : null);
             renderLegend(canvas);
             if (help) {
-                renderHelp(canvas);
+                MapCanvasPainter.drawHelp(canvas, coveredLeftWidth);
             } else if (debug) {
                 renderDebug(canvas);
             }
             renderHover(canvas);
-            renderNotifications(canvas);
+            MapCanvasPainter.drawNotifications(canvas, getWidth(), getHeight(), coveredLeftWidth, notifications.messages());
         } catch (Exception error) {
             IrisLogging.debug("Vision paint failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
         } finally {
@@ -686,232 +640,31 @@ final class MapCanvas extends JPanel {
         empty.paint(canvas, this, coveredLeftWidth + (getWidth() - coveredLeftWidth) / 2, getHeight() / 2);
     }
 
-    // The display server gets one finished picture per paint: handing it every tile separately made the map lag.
     private void renderTiles(Graphics2D canvas) {
-        canvas.drawImage(currentTileLayer(), 0, 0, null);
+        canvas.drawImage(tileLayer.current(projection(), controller, renderFrame, style), 0, 0, null);
     }
 
-    // The theme changed: the cached layer holds the old theme's background.
+    // The theme changed: the cached layer holds the old theme's background. JPanel's constructor calls this before
+    // the layer exists, and a new layer starts stale anyway.
     @Override
     public void updateUI() {
         super.updateUI();
-        tileLayerStale = true;
-    }
-
-    private BufferedImage currentTileLayer() {
-        int width = Math.max(1, getWidth());
-        int height = Math.max(1, getHeight());
-        if (tileLayer == null || tileLayer.getWidth() != width || tileLayer.getHeight() != height) {
-            tileLayer = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-            tileLayer.setAccelerationPriority(0F);
-            tileLayerStale = true;
-        }
-        if (tileLayerStale) {
-            Graphics2D layer = tileLayer.createGraphics();
-            try {
-                composeTiles(layer);
-            } finally {
-                layer.dispose();
-            }
-            tileLayerStale = false;
-        }
-        return tileLayer;
-    }
-
-    private void composeTiles(Graphics2D canvas) {
-        VisionRenderController.Frame frame = renderFrame;
-        canvas.setColor(StudioTheme.EDITOR_BACKGROUND);
-        canvas.fillRect(0, 0, getWidth(), getHeight());
-        if (frame == null) {
-            return;
-        }
-        canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        double frameTileSpan = VisionRenderController.TILE_PIXELS * frame.renderBlocksPerPixel();
-        for (VisionRenderController.VisibleTile tile : frame.tiles()) {
-            double worldX = tile.tileX() * frameTileSpan;
-            double worldZ = tile.tileZ() * frameTileSpan;
-            int screenX = (int) Math.round(worldToScreenX(worldX));
-            int screenY = (int) Math.round(worldToScreenZ(worldZ));
-            int tileWidth = Math.max(1, (int) Math.round(worldToScreenX(worldX + frameTileSpan)) - screenX);
-            int tileHeight = Math.max(1, (int) Math.round(worldToScreenZ(worldZ + frameTileSpan)) - screenY);
-            if (tile.tile() != null) {
-                canvas.drawImage(tile.tile().image(style), screenX, screenY, tileWidth, tileHeight, null);
-                if (!tile.provisional()) {
-                    continue;
-                }
-            } else {
-                canvas.setColor(((tile.tileX() ^ tile.tileZ()) & 1L) == 0L ? TILE_EMPTY_A : TILE_EMPTY_B);
-                canvas.fillRect(screenX, screenY, tileWidth, tileHeight);
-            }
-            drawFallback(canvas, controller.fallback(frame, tile), screenX, screenY, tileWidth, tileHeight);
+        if (tileLayer != null) {
+            tileLayer.invalidate();
         }
     }
 
-    private void drawFallback(Graphics2D canvas, VisionRenderController.Fallback fallback, int screenX, int screenY,
-                                     int tileWidth, int tileHeight) {
-        if (fallback == null) {
-            return;
-        }
-        for (VisionRenderController.FallbackPiece piece : fallback.pieces()) {
-            int left = screenX + (int) Math.round(piece.offsetX() * tileWidth);
-            int top = screenY + (int) Math.round(piece.offsetZ() * tileHeight);
-            int right = screenX + (int) Math.round((piece.offsetX() + piece.size()) * tileWidth);
-            int bottom = screenY + (int) Math.round((piece.offsetZ() + piece.size()) * tileHeight);
-            canvas.drawImage(piece.tile().image(style), left, top, right, bottom,
-                    piece.sourceX(), piece.sourceZ(), piece.sourceX() + piece.sourceSize(), piece.sourceZ() + piece.sourceSize(), null);
-        }
-    }
-
-    private void renderGrid(Graphics2D canvas) {
-        double chunkPixels = 16D / blocksPerPixel;
-        if (chunkPixels >= 8D) {
-            canvas.setColor(GRID_MINOR);
-            drawWorldGrid(canvas, 16D, chunkPixels);
-        }
-        canvas.setColor(GRID_MAJOR);
-        double regionPixels = 512D / blocksPerPixel;
-        if (regionPixels >= 8D) {
-            drawWorldGrid(canvas, 512D, regionPixels);
-        }
-    }
-
-    private void drawWorldGrid(Graphics2D canvas, double blockSpacing, double pixelSpacing) {
-        double firstX = Math.floor(screenToWorldX(0D) / blockSpacing) * blockSpacing;
-        double firstZ = Math.floor(screenToWorldZ(0D) / blockSpacing) * blockSpacing;
-        for (double screen = worldToScreenX(firstX); screen <= getWidth(); screen += pixelSpacing) {
-            int screenX = (int) Math.round(screen);
-            canvas.drawLine(screenX, 0, screenX, getHeight());
-        }
-        for (double screen = worldToScreenZ(firstZ); screen <= getHeight(); screen += pixelSpacing) {
-            int screenY = (int) Math.round(screen);
-            canvas.drawLine(0, screenY, getWidth(), screenY);
-        }
-    }
-
-    private void renderMarkers(Graphics2D canvas) {
-        if (entitiesVisible) {
-            canvas.setColor(MOB_COLOR);
-            for (GuiMarker marker : entities) {
-                int screenX = (int) Math.round(worldToScreenX(marker.worldX()));
-                int screenY = (int) Math.round(worldToScreenZ(marker.worldZ()));
-                fillDot(canvas, screenX, screenY, 3);
-            }
-        }
-
-        for (GuiMarker marker : players) {
-            int screenX = (int) Math.round(worldToScreenX(marker.worldX()));
-            int screenY = (int) Math.round(worldToScreenZ(marker.worldZ()));
-            PlayerMarker.paint(canvas, screenX, screenY, marker);
-        }
-        if (entitiesVisible && detailedHover) {
-            renderNearestEntity(canvas);
-        }
-    }
-
-    private static void fillDot(Graphics2D canvas, int centerX, int centerY, int logicalRadius) {
-        int radius = StudioTheme.scale(logicalRadius);
-        canvas.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
-    }
-
-    private void renderNearestEntity(Graphics2D canvas) {
-        Point point = cursor;
-        if (point == null || entities.isEmpty()) {
-            return;
-        }
-        double worldX = screenToWorldX(point.x);
-        double worldZ = screenToWorldZ(point.y);
-        GuiMarker nearest = null;
-        double nearestDistance = Double.MAX_VALUE;
-        for (GuiMarker marker : entities) {
-            double deltaX = marker.worldX() - worldX;
-            double deltaZ = marker.worldZ() - worldZ;
-            double distance = deltaX * deltaX + deltaZ * deltaZ;
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearest = marker;
-            }
-        }
-        if (nearest == null) {
-            return;
-        }
-        ArrayList<String> lines = new ArrayList<>();
-        lines.add(nearest.label());
-        lines.add("Position " + ((int) nearest.worldX()) + ", " + ((int) nearest.worldY()) + ", " + ((int) nearest.worldZ()));
-        if (nearest.maxHealth() > 0D) {
-            lines.add("Health " + Form.f(nearest.health(), 1) + " / " + Form.f(nearest.maxHealth(), 1));
-        }
-        int padding = StudioTheme.scale(CARD_PADDING);
-        drawCard(canvas, getWidth() - padding, padding, 1D, 0D, lines);
+    private MapProjection projection() {
+        return new MapProjection(centerX, centerZ, blocksPerPixel, getWidth(), getHeight());
     }
 
     private void renderLegend(Graphics2D canvas) {
         switch (currentType) {
-            case HEIGHT -> renderHeightKey(canvas);
-            case RIVER -> renderRiverKey(canvas);
+            case HEIGHT -> MapCanvasPainter.drawHeightKey(canvas, getWidth(), getHeight(), currentHeightRange());
+            case RIVER -> MapCanvasPainter.drawRiverKey(canvas, getWidth(), getHeight());
             default -> {
             }
         }
-    }
-
-    private void renderRiverKey(Graphics2D canvas) {
-        canvas.setFont(StudioTheme.smallFont());
-        FontMetrics metrics = canvas.getFontMetrics();
-        int padding = StudioTheme.scale(CARD_PADDING);
-        int swatch = StudioTheme.scale(RIVER_KEY_SWATCH);
-        int swatchGap = StudioTheme.scale(RIVER_KEY_SWATCH_GAP);
-        int rowHeight = Math.max(swatch, metrics.getHeight());
-        List<RiverKey.Row> rows = RiverKey.rows();
-        int widestLabel = rows.stream().mapToInt(row -> metrics.stringWidth(row.label())).max().orElse(0);
-        int width = padding * 2 + swatch + swatchGap + widestLabel;
-        int height = padding * 2 + rowHeight * rows.size();
-        int x = getWidth() - width - padding;
-        int y = getHeight() - height - padding;
-        StudioOverlay.drawCard(canvas, x, y, width, height);
-        for (int index = 0; index < rows.size(); index++) {
-            RiverKey.Row row = rows.get(index);
-            int rowY = y + padding + index * rowHeight;
-            canvas.setColor(new Color(row.color()));
-            canvas.fillRect(x + padding, rowY + (rowHeight - swatch) / 2, swatch, swatch);
-            canvas.setColor(StudioTheme.SECONDARY_TEXT);
-            canvas.drawString(row.label(), x + padding + swatch + swatchGap,
-                    rowY + (rowHeight - metrics.getHeight()) / 2 + metrics.getAscent());
-        }
-    }
-
-    private void renderHeightKey(Graphics2D canvas) {
-        MapStyle.HeightRange range = currentHeightRange();
-        canvas.setFont(StudioTheme.smallFont());
-        int padding = StudioTheme.scale(CARD_PADDING);
-        int gradientHeight = StudioTheme.scale(14);
-        int labelGap = StudioTheme.scale(4);
-        int width = StudioTheme.scale(244);
-        int height = padding * 2 + gradientHeight + labelGap + canvas.getFontMetrics().getHeight();
-        int x = getWidth() - width - padding;
-        int y = getHeight() - height - padding;
-        StudioOverlay.drawCard(canvas, x, y, width, height);
-        int gradientX = x + padding;
-        int gradientY = y + padding;
-        int gradientWidth = width - padding * 2;
-        double span = Math.max(1D, range.highest() - range.lowest());
-        for (int pixel = 0; pixel < gradientWidth; pixel++) {
-            double sampleHeight = range.lowest() + span * pixel / Math.max(1D, gradientWidth - 1D);
-            canvas.setColor(new Color(MapTileRenderer.heightColor(sampleHeight, range)));
-            canvas.drawLine(gradientX + pixel, gradientY, gradientX + pixel, gradientY + gradientHeight);
-        }
-        canvas.setColor(StudioTheme.SECONDARY_TEXT);
-        int labelBaseline = gradientY + gradientHeight + labelGap + canvas.getFontMetrics().getAscent();
-        String minimum = Integer.toString((int) Math.round(range.lowest()));
-        String sea = "sea " + Math.round(range.seaLevel());
-        String maximum = Integer.toString((int) Math.round(range.highest()));
-        int minimumRight = gradientX + canvas.getFontMetrics().stringWidth(minimum);
-        int maximumX = gradientX + gradientWidth - canvas.getFontMetrics().stringWidth(maximum);
-        int seaWidth = canvas.getFontMetrics().stringWidth(sea);
-        int seaX = gradientX + (int) Math.round(gradientWidth * (range.seaLevel() - range.lowest()) / span) - seaWidth / 2;
-        canvas.drawString(minimum, gradientX, labelBaseline);
-        if (seaX > minimumRight + labelGap && seaX + seaWidth < maximumX - labelGap) {
-            canvas.drawString(sea, seaX, labelBaseline);
-        }
-        canvas.drawString(maximum, maximumX, labelBaseline);
     }
 
     private void renderHover(Graphics2D canvas) {
@@ -927,116 +680,16 @@ final class MapCanvas extends JPanel {
         card.paint(canvas, screenX, screenY, getWidth(), getHeight());
     }
 
-    private void renderHelp(Graphics2D canvas) {
-        List<String> keys = List.of("Drag", "Wheel / + -", "\\", "Double-click", "Right-click", "Ctrl+Click", "Alt+Click",
-                "Shift", "H", "Esc", "S", "B", "R", "F", "G", "E", "M", "1 to 0, P", "/");
-        List<String> descriptions = List.of(
-                "Move the map",
-                "Zoom in and out",
-                "Reset zoom",
-                "Show the palettes of that spot",
-                "More actions for that spot",
-                "Teleport there",
-                "Open the biome file",
-                "More details while hovering",
-                "Highlight what is under the cursor",
-                "Clear the highlight",
-                "Terrain shading",
-                "Region borders",
-                "Redraw the map",
-                "Follow your player",
-                "Chunk and region grid",
-                "Show entities",
-                "Next view",
-                "Pick a view",
-                "Hide this help"
-        );
-        canvas.setFont(StudioTheme.boldFont());
-        int keyWidth = 0;
-        for (String key : keys) {
-            keyWidth = Math.max(keyWidth, canvas.getFontMetrics().stringWidth(key));
-        }
-        canvas.setFont(StudioTheme.font());
-        int descriptionWidth = 0;
-        for (String description : descriptions) {
-            descriptionWidth = Math.max(descriptionWidth, canvas.getFontMetrics().stringWidth(description));
-        }
-        int padding = StudioTheme.scale(CARD_PADDING);
-        int columnGap = StudioTheme.scale(18);
-        int lineHeight = canvas.getFontMetrics().getHeight() + StudioTheme.scale(4);
-        int width = keyWidth + columnGap + descriptionWidth + padding * 2;
-        int height = keys.size() * lineHeight + padding * 2;
-        int left = coveredLeftWidth + padding;
-        StudioOverlay.drawCard(canvas, left, padding, width, height);
-        for (int index = 0; index < keys.size(); index++) {
-            int y = padding * 2 + canvas.getFontMetrics().getAscent() + index * lineHeight;
-            canvas.setFont(StudioTheme.boldFont());
-            canvas.setColor(StudioTheme.LINK);
-            canvas.drawString(keys.get(index), left + padding, y);
-            canvas.setFont(StudioTheme.font());
-            canvas.setColor(StudioTheme.SECONDARY_TEXT);
-            canvas.drawString(descriptions.get(index), left + padding + keyWidth + columnGap, y);
-        }
-    }
-
     private void renderDebug(Graphics2D canvas) {
-        VisionRenderController.Progress progress = controller.progress(renderFrame);
-        VisionRenderController.Frame frame = renderFrame;
-        ArrayList<String> lines = new ArrayList<>();
-        lines.add("Tiles " + progress.ready() + " / " + progress.total() + " drawn");
-        lines.add("Render threads busy " + progress.activeWorkers());
-        lines.add("Tile scale " + (frame == null ? "-" : Form.f(frame.renderBlocksPerPixel(), 0)) + " blocks/px");
-        lines.add(paintCadenceFps + " paints per second");
-        int padding = StudioTheme.scale(CARD_PADDING);
-        drawCard(canvas, coveredLeftWidth + padding, getHeight() - padding, 0D, 1D, lines);
-    }
-
-    private void renderNotifications(Graphics2D canvas) {
-        if (notifications.isEmpty()) {
-            return;
-        }
-        String text = String.join("  ·  ", notifications.keySet());
-        canvas.setFont(StudioTheme.font());
-        int textWidth = canvas.getFontMetrics().stringWidth(text);
-        int padding = StudioTheme.scale(CARD_PADDING);
-        int width = textWidth + padding * 2;
-        int height = canvas.getFontMetrics().getHeight() + padding;
-        int x = coveredLeftWidth + (getWidth() - coveredLeftWidth - width) / 2;
-        int y = getHeight() - height - StudioTheme.scale(16);
-        StudioOverlay.drawCard(canvas, x, y, width, height);
-        canvas.setColor(StudioTheme.TEXT);
-        canvas.drawString(text, x + padding, y + padding / 2 + canvas.getFontMetrics().getAscent());
-    }
-
-    private void drawCard(Graphics2D canvas, int anchorX, int anchorY, double pushX, double pushY, List<String> lines) {
-        canvas.setFont(StudioTheme.font());
-        int lineHeight = canvas.getFontMetrics().getHeight();
-        int width = 0;
-        for (int index = 0; index < lines.size(); index++) {
-            canvas.setFont(index == 0 ? StudioTheme.boldFont() : StudioTheme.font());
-            width = Math.max(width, canvas.getFontMetrics().stringWidth(lines.get(index)));
-        }
-        int padding = StudioTheme.scale(CARD_PADDING);
-        width += padding * 2;
-        int height = lines.size() * lineHeight + padding * 2;
-        int x = (int) Math.round(anchorX - width * pushX);
-        int y = (int) Math.round(anchorY - height * pushY);
-        x = Math.max(padding, Math.min(getWidth() - width - padding, x));
-        y = Math.max(padding, Math.min(getHeight() - height - padding, y));
-        StudioOverlay.drawCard(canvas, x, y, width, height);
-        for (int index = 0; index < lines.size(); index++) {
-            boolean title = index == 0;
-            canvas.setFont(title ? StudioTheme.boldFont() : StudioTheme.font());
-            canvas.setColor(title ? StudioTheme.TEXT : StudioTheme.SECONDARY_TEXT);
-            canvas.drawString(lines.get(index), x + padding, y + padding + canvas.getFontMetrics().getAscent() + index * lineHeight);
-        }
+        List<String> lines = MapCanvasPainter.debugLines(controller.progress(renderFrame), renderFrame, paintCadenceFps);
+        MapCanvasPainter.drawDebug(canvas, getWidth(), getHeight(), coveredLeftWidth, lines);
     }
 
     private void onTilesChanged() {
         if (closed || !active) {
             return;
         }
-        tileLayerStale = true;
+        tileLayer.invalidate();
         repaint();
         refreshStatus();
         scheduleLegendUpdate();
@@ -1079,7 +732,7 @@ final class MapCanvas extends JPanel {
     }
 
     private void requestRender() {
-        tileLayerStale = true;
+        tileLayer.invalidate();
         if (closed || !active || getWidth() < 1 || getHeight() < 1 || !ensureEngine()) {
             repaint();
             return;
@@ -1238,21 +891,12 @@ final class MapCanvas extends JPanel {
     }
 
     private void notifyUser(String message) {
-        notifications.put(message, System.currentTimeMillis() + NOTIFICATION_MILLIS);
+        notifications.post(message, System.currentTimeMillis());
         repaint();
     }
 
     private void expireNotifications() {
-        long now = System.currentTimeMillis();
-        boolean changed = false;
-        Iterator<Map.Entry<String, Long>> iterator = notifications.entrySet().iterator();
-        while (iterator.hasNext()) {
-            if (iterator.next().getValue() <= now) {
-                iterator.remove();
-                changed = true;
-            }
-        }
-        if (changed) {
+        if (notifications.expire(System.currentTimeMillis())) {
             repaint();
         }
     }

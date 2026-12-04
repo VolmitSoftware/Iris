@@ -8,32 +8,22 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.EOFException;
-import java.io.File;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.util.zip.CRC32;
 import java.util.Set;
 
 final class RegionGenerationOwnership {
-    static final int CHUNKS_PER_SIDE = 32;
-    static final int CHUNK_COUNT = CHUNKS_PER_SIDE * CHUNKS_PER_SIDE;
+    static final int CHUNKS_PER_SIDE = RegionChunkGrid.CHUNKS_PER_SIDE;
+    static final int CHUNK_COUNT = RegionChunkGrid.CHUNK_COUNT;
     static final String FILE_SUFFIX = ".irow";
 
     private static final int MAGIC = 0x49524F57;
     private static final int FORMAT_VERSION = 1;
     private static final int FIXED_BODY_BYTES = 32;
-    private static final int CHECKSUM_BYTES = Integer.BYTES;
     private static final int MAX_FILE_BYTES = 16_384;
-    private static final int MINIMUM_REGION_COORDINATE = Math.floorDiv(Integer.MIN_VALUE, CHUNKS_PER_SIDE);
-    private static final int MAXIMUM_REGION_COORDINATE = Math.floorDiv(Integer.MAX_VALUE, CHUNKS_PER_SIDE);
 
     private final int regionX;
     private final int regionZ;
@@ -49,38 +39,16 @@ final class RegionGenerationOwnership {
 
     static Metadata readMetadata(Path file) throws IOException {
         byte[] encoded = readEncoded(file);
-        validateChecksum(file, encoded);
-        int bodyLength = encoded.length - CHECKSUM_BYTES;
-        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(encoded, 0, bodyLength))) {
-            int magic = input.readInt();
-            if (magic != MAGIC) {
-                throw invalid(file, "invalid magic");
-            }
-            int version = input.readUnsignedShort();
-            if (version != FORMAT_VERSION) {
-                throw invalid(file, "unsupported format version " + version);
-            }
-            int flags = input.readUnsignedShort();
-            if (flags != 0) {
-                throw invalid(file, "unsupported format flags " + flags);
-            }
-            int regionX = input.readInt();
-            int regionZ = input.readInt();
-            validateRegionCoordinate(file, regionX);
-            validateRegionCoordinate(file, regionZ);
-            int assignmentCount = input.readInt();
-            int paletteSize = input.readInt();
-            int bitsPerEntry = input.readInt();
-            int wordCount = input.readInt();
-            validateHeader(file, assignmentCount, paletteSize, bitsPerEntry, wordCount);
+        try (DataInputStream input = body(encoded)) {
+            Header header = readHeader(file, input);
             long expectedLength = FIXED_BODY_BYTES
-                    + (long) paletteSize * Long.BYTES
-                    + (long) wordCount * Long.BYTES
-                    + CHECKSUM_BYTES;
+                    + (long) header.paletteSize() * Long.BYTES
+                    + (long) header.wordCount() * Long.BYTES
+                    + ChecksummedFiles.CHECKSUM_BYTES;
             if (encoded.length != expectedLength) {
                 throw invalid(file, "length does not match the ownership header");
             }
-            return new Metadata(regionX, regionZ, assignmentCount);
+            return new Metadata(header.regionX(), header.regionZ(), header.assignmentCount());
         } catch (EOFException error) {
             throw invalid(file, "truncated data", error);
         }
@@ -88,42 +56,18 @@ final class RegionGenerationOwnership {
 
     static RegionGenerationOwnership read(Path file) throws IOException {
         byte[] encoded = readEncoded(file);
-        validateChecksum(file, encoded);
-        int bodyLength = encoded.length - CHECKSUM_BYTES;
-        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(encoded, 0, bodyLength))) {
-            int magic = input.readInt();
-            if (magic != MAGIC) {
-                throw invalid(file, "invalid magic");
-            }
-            int version = input.readUnsignedShort();
-            if (version != FORMAT_VERSION) {
-                throw invalid(file, "unsupported format version " + version);
-            }
-            int flags = input.readUnsignedShort();
-            if (flags != 0) {
-                throw invalid(file, "unsupported format flags " + flags);
-            }
-
-            int regionX = input.readInt();
-            int regionZ = input.readInt();
-            validateRegionCoordinate(file, regionX);
-            validateRegionCoordinate(file, regionZ);
-            int assignmentCount = input.readInt();
-            int paletteSize = input.readInt();
-            int bitsPerEntry = input.readInt();
-            int wordCount = input.readInt();
-            validateHeader(file, assignmentCount, paletteSize, bitsPerEntry, wordCount);
-
-            long[] palette = readPalette(file, input, paletteSize);
-            long[] packed = readPacked(input, wordCount);
+        try (DataInputStream input = body(encoded)) {
+            Header header = readHeader(file, input);
+            long[] palette = readPalette(file, input, header.paletteSize());
+            long[] packed = readPacked(input, header.wordCount());
             if (input.available() != 0) {
                 throw invalid(file, "unexpected trailing data");
             }
-            validateUnusedBits(file, packed, bitsPerEntry);
+            validateUnusedBits(file, packed, header.bitsPerEntry());
 
-            RegionGenerationOwnership ownership = new RegionGenerationOwnership(regionX, regionZ);
-            int decodedAssignments = ownership.decode(file, palette, packed, bitsPerEntry);
-            if (decodedAssignments != assignmentCount) {
+            RegionGenerationOwnership ownership = new RegionGenerationOwnership(header.regionX(), header.regionZ());
+            int decodedAssignments = ownership.decode(file, palette, packed, header.bitsPerEntry());
+            if (decodedAssignments != header.assignmentCount()) {
                 throw invalid(file, "assignment count mismatch");
             }
             ownership.assignmentCount = decodedAssignments;
@@ -148,7 +92,7 @@ final class RegionGenerationOwnership {
     }
 
     boolean hasAssignment(int chunkX, int chunkZ) {
-        return activations[chunkIndex(chunkX, chunkZ)] != 0L;
+        return activations[RegionChunkGrid.chunkIndex(chunkX, chunkZ)] != 0L;
     }
 
     boolean anyMatchingInBounds(int minimumX, int minimumZ, int maximumX, int maximumZ,
@@ -161,7 +105,7 @@ final class RegionGenerationOwnership {
         int maximumLocalZ = Math.min(maximumZ, baseZ + 31) & 31;
         for (int z = minimumLocalZ; z <= maximumLocalZ; z++) {
             for (int x = minimumLocalX; x <= maximumLocalX; x++) {
-                long activation = activations[chunkIndex(x, z)];
+                long activation = activations[RegionChunkGrid.chunkIndex(x, z)];
                 if (activation != 0L && predicate.test(baseX + x, baseZ + z, activation)) {
                     return true;
                 }
@@ -171,7 +115,7 @@ final class RegionGenerationOwnership {
     }
 
     long explicitActivation(int chunkX, int chunkZ) {
-        long activation = activations[chunkIndex(chunkX, chunkZ)];
+        long activation = activations[RegionChunkGrid.chunkIndex(chunkX, chunkZ)];
         if (activation == 0L) {
             throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " has no explicit generation activation");
         }
@@ -180,13 +124,13 @@ final class RegionGenerationOwnership {
 
     long resolve(int chunkX, int chunkZ, long currentActivation) {
         requireActivation(currentActivation);
-        long activation = activations[chunkIndex(chunkX, chunkZ)];
+        long activation = activations[RegionChunkGrid.chunkIndex(chunkX, chunkZ)];
         return activation == 0L ? currentActivation : activation;
     }
 
     synchronized boolean assign(int chunkX, int chunkZ, long activation) {
         requireActivation(activation);
-        int index = chunkIndex(chunkX, chunkZ);
+        int index = RegionChunkGrid.chunkIndex(chunkX, chunkZ);
         long existing = activations[index];
         if (existing == activation) {
             return false;
@@ -207,7 +151,7 @@ final class RegionGenerationOwnership {
         int removed = 0;
         for (int localZ = 0; localZ < CHUNKS_PER_SIDE; localZ++) {
             for (int localX = 0; localX < CHUNKS_PER_SIDE; localX++) {
-                int index = chunkIndex(localX, localZ);
+                int index = RegionChunkGrid.chunkIndex(localX, localZ);
                 if (activations[index] == 0L || !activationIds.contains(activations[index])) {
                     continue;
                 }
@@ -229,27 +173,9 @@ final class RegionGenerationOwnership {
             return false;
         }
         ensureDirectory(directory);
-        Path target = directory.resolve(fileName(regionX, regionZ));
-        Path temporary = Files.createTempFile(directory, "." + target.getFileName() + "-", ".tmp");
-        try {
-            byte[] encoded = encode();
-            writeForced(temporary, encoded);
-            try {
-                Files.move(
-                        temporary,
-                        target,
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING
-                );
-            } catch (AtomicMoveNotSupportedException error) {
-                throw new IOException("Generation ownership requires atomic shard publication", error);
-            }
-            forceDirectory(directory);
-            dirty = false;
-            return true;
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        AtomicFilePublisher.OWNERSHIP.publish(directory.resolve(fileName(regionX, regionZ)), encode(), "shard");
+        dirty = false;
+        return true;
     }
 
     int fillPackedChunkKeys(long[] target, int offset) {
@@ -258,7 +184,7 @@ final class RegionGenerationOwnership {
         int cursor = offset;
         for (int localZ = 0; localZ < CHUNKS_PER_SIDE; localZ++) {
             for (int localX = 0; localX < CHUNKS_PER_SIDE; localX++) {
-                int index = chunkIndex(localX, localZ);
+                int index = RegionChunkGrid.chunkIndex(localX, localZ);
                 if (activations[index] != 0L) {
                     target[cursor++] = ChunkGenerationOwnership.packChunk(baseX + localX, baseZ + localZ);
                 }
@@ -272,7 +198,7 @@ final class RegionGenerationOwnership {
         int baseZ = regionZ << 5;
         for (int localZ = 0; localZ < CHUNKS_PER_SIDE; localZ++) {
             for (int localX = 0; localX < CHUNKS_PER_SIDE; localX++) {
-                long activation = activations[chunkIndex(localX, localZ)];
+                long activation = activations[RegionChunkGrid.chunkIndex(localX, localZ)];
                 if (activation != 0L) {
                     consumer.accept(baseX + localX, baseZ + localZ, activation);
                 }
@@ -322,15 +248,7 @@ final class RegionGenerationOwnership {
             }
         }
 
-        byte[] body = bodyBytes.toByteArray();
-        CRC32 checksum = new CRC32();
-        checksum.update(body);
-        ByteArrayOutputStream encodedBytes = new ByteArrayOutputStream(body.length + CHECKSUM_BYTES);
-        encodedBytes.write(body);
-        try (DataOutputStream output = new DataOutputStream(encodedBytes)) {
-            output.writeInt((int) checksum.getValue());
-        }
-        return encodedBytes.toByteArray();
+        return ChecksummedFiles.withChecksum(bodyBytes.toByteArray());
     }
 
     private int decode(Path file, long[] palette, long[] packed, int bitsPerEntry) throws IOException {
@@ -356,29 +274,41 @@ final class RegionGenerationOwnership {
         return decodedAssignments;
     }
 
+    /** Reads the whole file and rejects it unless its checksum matches. */
     private static byte[] readEncoded(Path file) throws IOException {
-        long size = Files.size(file);
-        if (size < FIXED_BODY_BYTES + CHECKSUM_BYTES) {
-            throw invalid(file, "truncated data");
-        }
-        if (size > MAX_FILE_BYTES) {
-            throw invalid(file, "file is too large");
-        }
-        byte[] encoded = Files.readAllBytes(file);
-        if (encoded.length > MAX_FILE_BYTES) {
-            throw invalid(file, "file is too large");
-        }
+        byte[] encoded = ChecksummedFiles.readBounded(file, FIXED_BODY_BYTES + ChecksummedFiles.CHECKSUM_BYTES,
+                MAX_FILE_BYTES, RegionGenerationOwnership::invalid);
+        ChecksummedFiles.requireChecksum(file, encoded, RegionGenerationOwnership::invalid);
         return encoded;
     }
 
-    private static void validateChecksum(Path file, byte[] encoded) throws IOException {
-        int bodyLength = encoded.length - CHECKSUM_BYTES;
-        int expected = ByteBuffer.wrap(encoded, bodyLength, CHECKSUM_BYTES).getInt();
-        CRC32 checksum = new CRC32();
-        checksum.update(encoded, 0, bodyLength);
-        if ((int) checksum.getValue() != expected) {
-            throw invalid(file, "checksum mismatch");
+    private static DataInputStream body(byte[] encoded) {
+        return new DataInputStream(new ByteArrayInputStream(encoded, 0, ChecksummedFiles.bodyLength(encoded)));
+    }
+
+    private static Header readHeader(Path file, DataInputStream input) throws IOException {
+        int magic = input.readInt();
+        if (magic != MAGIC) {
+            throw invalid(file, "invalid magic");
         }
+        int version = input.readUnsignedShort();
+        if (version != FORMAT_VERSION) {
+            throw invalid(file, "unsupported format version " + version);
+        }
+        int flags = input.readUnsignedShort();
+        if (flags != 0) {
+            throw invalid(file, "unsupported format flags " + flags);
+        }
+        int regionX = input.readInt();
+        int regionZ = input.readInt();
+        validateRegionCoordinate(file, regionX);
+        validateRegionCoordinate(file, regionZ);
+        int assignmentCount = input.readInt();
+        int paletteSize = input.readInt();
+        int bitsPerEntry = input.readInt();
+        int wordCount = input.readInt();
+        validateHeader(file, assignmentCount, paletteSize, bitsPerEntry, wordCount);
+        return new Header(regionX, regionZ, assignmentCount, paletteSize, bitsPerEntry, wordCount);
     }
 
     private static void validateHeader(
@@ -446,7 +376,7 @@ final class RegionGenerationOwnership {
     }
 
     private static void validateRegionCoordinate(Path file, int regionCoordinate) throws IOException {
-        if (regionCoordinate < MINIMUM_REGION_COORDINATE || regionCoordinate > MAXIMUM_REGION_COORDINATE) {
+        if (!RegionChunkGrid.isRegionCoordinate(regionCoordinate)) {
             throw invalid(file, "region coordinate is outside the chunk coordinate range");
         }
     }
@@ -500,27 +430,9 @@ final class RegionGenerationOwnership {
         return (CHUNK_COUNT * bitsPerEntry + Long.SIZE - 1) / Long.SIZE;
     }
 
-    private static int chunkIndex(int chunkX, int chunkZ) {
-        return (chunkX & 31) + ((chunkZ & 31) << 5);
-    }
-
     private static void requireActivation(long activation) {
         if (activation <= 0L) {
             throw new IllegalArgumentException("Generation activation IDs must be positive: " + activation);
-        }
-    }
-
-    private static void writeForced(Path file, byte[] encoded) throws IOException {
-        try (FileChannel channel = FileChannel.open(
-                file,
-                StandardOpenOption.WRITE,
-                StandardOpenOption.TRUNCATE_EXISTING
-        )) {
-            ByteBuffer buffer = ByteBuffer.wrap(encoded);
-            while (buffer.hasRemaining()) {
-                channel.write(buffer);
-            }
-            channel.force(true);
         }
     }
 
@@ -548,17 +460,6 @@ final class RegionGenerationOwnership {
         }
     }
 
-    private static void forceDirectory(Path directory) throws IOException {
-        if (File.separatorChar == '\\') {
-            return;
-        }
-        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
-            channel.force(true);
-        } catch (UnsupportedOperationException error) {
-            throw new IOException("Generation ownership directory cannot be durability-synced", error);
-        }
-    }
-
     private static IOException invalid(Path file, String reason) {
         return new IOException("Invalid generation ownership file " + file + ": " + reason);
     }
@@ -568,6 +469,16 @@ final class RegionGenerationOwnership {
     }
 
     record Metadata(int regionX, int regionZ, int assignmentCount) {
+    }
+
+    private record Header(
+            int regionX,
+            int regionZ,
+            int assignmentCount,
+            int paletteSize,
+            int bitsPerEntry,
+            int wordCount
+    ) {
     }
 
     @FunctionalInterface

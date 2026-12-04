@@ -679,25 +679,6 @@ CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/Generation
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationRegistryContractFactory.java	GenerationRegistryContractFactory#addBiomeDefinitions	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationRegistryContractFactory.java	GenerationRegistryContractFactory#putGeneratedDefinition	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticCapture.java	GenerationSemanticCapture#captureWater(Engine, int, int, Builder)	16
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#GenerationSemanticIndex	320
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#findNearestChunk(Query, Predicate<ChunkGenerationSemantics>)	16
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#findNearestRiver(RiverQuery, Predicate<ChunkGenerationSemantics>)	16
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#findNearestStructure(Query, Predicate<ChunkGenerationSemantics>)	17
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#loadShards()	26
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#persistClaimBatch(long, List<Claim>)	15
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.Catalog#read(Path)	18
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#RegionShard	223
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#decode(Path, byte[])	38
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#encode()	18
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#readMetadata(Path, String)	18
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#readSummary(Path, String)	20
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionSummary#decode(Path, byte[], boolean)	25
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.SemanticJournal#append(Path, int, int, List<ChunkGenerationSemantics>, boolean, DeferredDurability, boolean)	24
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.SemanticJournal#replay(Path, int, int)	23
-NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex#GenerationSemanticIndex	1798
-NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#decode(Path, byte[])	72
-NcssCount	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionShard#encode()	73
-UnusedPrivateMethod	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticIndex.java	GenerationSemanticIndex.RegionSummary#riverTypes()	1
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/world/history/GenerationSemanticQueries.java	GenerationSemanticQueries#nearestSubterrain	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/NativeTerrainReceipt.java	NativeTerrainReceipt#decode(byte[], String)	18
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/world/history/NativeTerrainReceipt.java	NativeTerrainReceipt#restore(byte[], String, int, int, int, int)	15

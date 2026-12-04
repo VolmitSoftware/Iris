@@ -375,10 +375,6 @@ CyclomaticComplexity	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedC
 CyclomaticComplexity	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#bindEngine(NativeWorld)	16
 UnusedPrivateMethod	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#openHistoryRuntimeScope(RuntimeRoute)	1
 AvoidCatchingThrowable	art.arcane.iris.modded.MainWorldService	MainWorldService#reconcileEarly	1
-CyclomaticComplexity	art.arcane.iris.modded.ModdedBiomePolicy	ModdedBiomePolicy#ModdedBiomePolicy	281
-CyclomaticComplexity	art.arcane.iris.modded.ModdedBiomePolicy	ModdedBiomePolicy#resolveBiomeResolution(Engine, int, int, int, boolean, DimensionStackLayout)	18
-ExcessiveParameterList	art.arcane.iris.modded.ModdedBiomePolicy	ModdedBiomePolicy#createBiomeResolution	1
-UnusedPrivateMethod	art.arcane.iris.modded.ModdedBiomePolicy	ModdedBiomePolicy#resolveBiomeResolution(Engine, int, int, int)	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedBlockBreakHandler	ModdedBlockBreakHandler#evaluateSafely	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionInjection	ModdedDimensionInjection#complete	2
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionInjection	ModdedDimensionInjection#finish	2

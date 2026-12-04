@@ -5,7 +5,6 @@ import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.generation.terrain.InferredType;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import net.minecraft.SharedConstants;
@@ -28,49 +27,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 public class IrisModdedStructureParityTest {
     @BeforeClass
     public static void bootstrapMinecraftRegistries() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-    }
-
-    private static Engine surfaceEngine(int minHeight) {
-        Engine engine = mock(Engine.class);
-        when(engine.getMinHeight()).thenReturn(minHeight);
-        return engine;
-    }
-
-    @Test
-    public void surfaceBiomeFastPathBeginsAboveTheCaveSwitch() {
-        assertFalse(ModdedBiomePolicy.isGuaranteedSurfaceBiome(surfaceEngine(-256), -2));
-        assertTrue(ModdedBiomePolicy.isGuaranteedSurfaceBiome(surfaceEngine(-256), -1));
-        assertFalse(ModdedBiomePolicy.isGuaranteedSurfaceBiome(surfaceEngine(0), 10));
-        assertTrue(ModdedBiomePolicy.isGuaranteedSurfaceBiome(surfaceEngine(0), 11));
-    }
-
-    @Test
-    public void visibleCaveBiomeBeginsEightBlocksBelowTheSurface() {
-        assertFalse(ModdedBiomePolicy.isUnderground(93, 100));
-        assertTrue(ModdedBiomePolicy.isUnderground(92, 100));
-        assertTrue(ModdedBiomePolicy.isUnderground(-20, 100));
-    }
-
-    @Test
-    public void monumentBiomeCubeUsesSurfaceBiomesAtShiftedSeaLevel() {
-        assertTrue(ModdedBiomePolicy.isMonumentSurfaceBiomeQuery(50, 29, -256, 306));
-        assertFalse(ModdedBiomePolicy.isMonumentSurfaceBiomeQuery(51, 29, -256, 306));
-        assertFalse(ModdedBiomePolicy.isMonumentSurfaceBiomeQuery(50, 28, -256, 306));
-    }
-
-    @Test
-    public void strongholdRingSearchSamplesOneQuartColumnPerChunk() {
-        assertEquals(4, ModdedBiomePolicy.horizontalBiomeSearchQuartStep(0, 112));
-        assertEquals(1, ModdedBiomePolicy.horizontalBiomeSearchQuartStep(1, 112));
-        assertEquals(1, ModdedBiomePolicy.horizontalBiomeSearchQuartStep(0, 111));
     }
 
     @Test
@@ -127,15 +89,6 @@ public class IrisModdedStructureParityTest {
     }
 
     @Test
-    public void temporaryNaturalBiomeAnswersAreNotMemoized() {
-        Engine engine = mock(Engine.class);
-        when(engine.answersFromNaturalTerrain(12, -8)).thenReturn(true);
-        assertFalse(ModdedBiomePolicy.isBiomeCacheable(engine, 12, -8));
-        when(engine.answersFromNaturalTerrain(12, -8)).thenReturn(false);
-        assertTrue(ModdedBiomePolicy.isBiomeCacheable(engine, 12, -8));
-    }
-
-    @Test
     public void configuredBiomeKeysContainOnlyPackDerivativesAndCustomBiomes() {
         IrisBiome ocean = new IrisBiome()
                 .setDerivative("minecraft:desert")
@@ -168,16 +121,16 @@ public class IrisModdedStructureParityTest {
     public void structureStateRejectsBiomesOutsideThePackContract() {
         Set<String> generated = Set.of("minecraft:deep_ocean", "minecraft:dark_forest");
 
-        assertTrue(ModdedBiomePolicy.isGeneratedBiomeKey("minecraft:deep_ocean", generated));
-        assertTrue(ModdedBiomePolicy.isGeneratedBiomeKey("MINECRAFT:DARK_FOREST", generated));
-        assertFalse(ModdedBiomePolicy.isGeneratedBiomeKey("minecraft:desert", generated));
-        assertFalse(ModdedBiomePolicy.isGeneratedBiomeKey(null, generated));
+        assertTrue(ModdedBiomeKeySets.isGeneratedBiomeKey("minecraft:deep_ocean", generated));
+        assertTrue(ModdedBiomeKeySets.isGeneratedBiomeKey("MINECRAFT:DARK_FOREST", generated));
+        assertFalse(ModdedBiomeKeySets.isGeneratedBiomeKey("minecraft:desert", generated));
+        assertFalse(ModdedBiomeKeySets.isGeneratedBiomeKey(null, generated));
     }
 
     @Test
     public void structureBiomeContractRejectsAnEmptyConfiguredSet() {
         IllegalStateException error = assertThrows(IllegalStateException.class,
-                () -> ModdedBiomePolicy.requireConfiguredStructureBiomeKeys(Set.of()));
+                () -> ModdedBiomeKeySets.requireConfiguredStructureBiomeKeys(Set.of()));
 
         assertEquals("Iris has no configured structure biomes", error.getMessage());
     }
@@ -186,7 +139,7 @@ public class IrisModdedStructureParityTest {
     public void structureBiomeContractPreservesConfiguredKeysDuringBootstrap() {
         Set<String> configured = Set.of("minecraft:deep_ocean", "minecraft:dark_forest");
 
-        assertSame(configured, ModdedBiomePolicy.requireConfiguredStructureBiomeKeys(configured));
+        assertSame(configured, ModdedBiomeKeySets.requireConfiguredStructureBiomeKeys(configured));
     }
 
     @Test

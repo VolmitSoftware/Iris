@@ -810,8 +810,8 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         IrisData replacementData = Objects.requireNonNull(replacement.getLoader(),
                 "Replacement Iris dimension has no pack loader");
         requireStructureBiomeUniverseCompatible(
-                ModdedBiomePolicy.collectStructureBiomeKeys(active, activeData),
-                ModdedBiomePolicy.collectStructureBiomeKeys(replacement, replacementData));
+                ModdedBiomeKeySets.collectStructureBiomeKeys(active, activeData),
+                ModdedBiomeKeySets.collectStructureBiomeKeys(replacement, replacementData));
     }
 
     static void requireStructureBiomeUniverseCompatible(Set<String> active, Set<String> replacement) {

@@ -14,6 +14,7 @@ import java.io.DataOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Random;
 import java.util.zip.DeflaterOutputStream;
@@ -276,6 +277,147 @@ public final class WorldChunkInventoryTest {
         WorldChunkInventory inventory = WorldChunkInventory.scanRegionDirectory(missing);
 
         assertTrue(inventory.isEmpty());
+    }
+
+    @Test
+    public void forEachVisitsRegionsInPackedKeyOrder() throws Exception {
+        long[] packed = new long[64];
+        for (int index = 0; index < packed.length; index++) {
+            packed[index] = ChunkGenerationOwnership.packChunk((31 - index) * 32, (index % 7 - 3) * 32);
+        }
+        List<Long> visitedRegions = new ArrayList<>();
+
+        WorldChunkInventory.ofPackedChunks(packed).forEach((chunkX, chunkZ) ->
+                visitedRegions.add(ChunkGenerationOwnership.packChunk(chunkX >> 5, chunkZ >> 5)));
+
+        List<Long> sorted = new ArrayList<>(visitedRegions);
+        sorted.sort(null);
+        assertEquals(packed.length, visitedRegions.size());
+        assertEquals(sorted, visitedRegions);
+    }
+
+    @Test
+    public void filterRegionsRefusesChunksTheRegionNeverAllocated() {
+        WorldChunkInventory inventory = WorldChunkInventory.ofPackedChunks(ChunkGenerationOwnership.packChunk(1, 1));
+
+        IOException error = assertThrows(IOException.class, () -> inventory.filterRegions((regionX, regionZ, allocated) -> {
+            BitSet widened = (BitSet) allocated.clone();
+            widened.set(0);
+            return widened;
+        }));
+
+        assertTrue(error.getMessage().contains("unallocated chunks"));
+    }
+
+    @Test
+    public void inventoryWithChunksIsNotEmpty() {
+        assertFalse(WorldChunkInventory.ofPackedChunks(ChunkGenerationOwnership.packChunk(0, 0)).isEmpty());
+    }
+
+    @Test
+    public void worldWithoutRegionsHasNothingDurablyAllocated() throws Exception {
+        Path world = temporaryFolder.newFolder("world-no-regions").toPath();
+
+        assertFalse(WorldChunkInventory.isDurablyAllocated(world, 0, 0));
+        Files.createDirectory(world.resolve("region"));
+        assertFalse(WorldChunkInventory.isDurablyAllocated(world, 0, 0));
+    }
+
+    @Test
+    public void durableAllocationCheckRefusesNonRegularRegionPaths() throws Exception {
+        Path fileWorld = temporaryFolder.newFolder("world-region-file").toPath();
+        Files.createFile(fileWorld.resolve("region"));
+        Path directoryWorld = temporaryFolder.newFolder("world-region-entry-directory").toPath();
+        Files.createDirectories(directoryWorld.resolve("region").resolve("r.0.0.mca"));
+
+        IOException regionFile = assertThrows(IOException.class, () -> WorldChunkInventory.isDurablyAllocated(fileWorld, 0, 0));
+        IOException regionEntry = assertThrows(IOException.class, () -> WorldChunkInventory.isDurablyAllocated(directoryWorld, 0, 0));
+
+        assertTrue(regionFile.getMessage().contains("not a directory"));
+        assertTrue(regionEntry.getMessage().contains("not a regular file"));
+    }
+
+    @Test
+    public void scanRefusesARegionPathThatIsAFile() throws Exception {
+        Path notADirectory = temporaryFolder.newFile("region").toPath();
+
+        assertScanFails(notADirectory, "not a directory");
+    }
+
+    @Test
+    public void scanRefusesARegionEntryThatIsADirectory() throws Exception {
+        Path regionDirectory = temporaryFolder.newFolder("region-entry-directory").toPath();
+        Files.createDirectory(regionDirectory.resolve("r.0.0.mca"));
+
+        assertScanFails(regionDirectory, "not a regular file");
+    }
+
+    @Test
+    public void scanRefusesNoncanonicalRegionNames() throws Exception {
+        for (String name : new String[]{"r.01.0.mca", "r.-0.0.mca", "r.0.+1.mca"}) {
+            Path regionDirectory = temporaryFolder.newFolder().toPath();
+            Files.createFile(regionDirectory.resolve(name));
+
+            assertScanFails(regionDirectory, name.equals("r.0.+1.mca") ? "Invalid world region filename" : "Noncanonical");
+        }
+    }
+
+    @Test
+    public void scanAcceptsRegionsUpToTheChunkCoordinateLimit() throws Exception {
+        Path regionDirectory = temporaryFolder.newFolder("region-limits").toPath();
+        Files.createFile(regionDirectory.resolve("r.67108863.-67108864.mca"));
+        Files.createFile(regionDirectory.resolve("r.-67108864.67108863.mca"));
+
+        assertTrue(WorldChunkInventory.scanRegionDirectory(regionDirectory).isEmpty());
+    }
+
+    @Test
+    public void scanRefusesRegionsPastTheChunkCoordinateLimit() throws Exception {
+        for (String name : new String[]{"r.67108864.0.mca", "r.0.67108864.mca", "r.-67108865.0.mca", "r.0.-67108865.mca"}) {
+            Path regionDirectory = temporaryFolder.newFolder().toPath();
+            Files.createFile(regionDirectory.resolve(name));
+
+            assertScanFails(regionDirectory, "outside the chunk coordinate range");
+        }
+        Path overflowing = temporaryFolder.newFolder().toPath();
+        Files.createFile(overflowing.resolve("r.9999999999.0.mca"));
+        assertScanFails(overflowing, "outside the supported range");
+    }
+
+    @Test
+    public void regionShorterThanOneSectorFailsClosed() throws Exception {
+        Path regionDirectory = temporaryFolder.newFolder("region-tiny").toPath();
+        Files.write(regionDirectory.resolve("r.0.0.mca"), new byte[100]);
+
+        assertScanFails(regionDirectory, "Truncated world region file");
+    }
+
+    @Test
+    public void lengthPrefixCutShortFailsClosed() throws Exception {
+        Path regionDirectory = temporaryFolder.newFolder("region-short-prefix").toPath();
+        try (RandomAccessFile output = new RandomAccessFile(regionDirectory.resolve("r.0.0.mca").toFile(), "rw")) {
+            output.setLength(SECTOR_BYTES * 2L + 2);
+            writeLocation(output, 7, 11, 2, 1);
+        }
+
+        assertScanFails(regionDirectory, "Truncated chunk payload");
+    }
+
+    @Test
+    public void adjacentAllocationsInEitherOrderDoNotOverlap() throws Exception {
+        Path regionDirectory = temporaryFolder.newFolder("region-adjacent").toPath();
+        try (RandomAccessFile output = new RandomAccessFile(regionDirectory.resolve("r.0.0.mca").toFile(), "rw")) {
+            output.setLength(SECTOR_BYTES * 4L);
+            writeLocation(output, 0, 0, 3, 1);
+            writeLocation(output, 1, 0, 2, 1);
+        }
+
+        assertEquals(2, WorldChunkInventory.scanRegionDirectory(regionDirectory).size());
+    }
+
+    private static void assertScanFails(Path regionDirectory, String messageFragment) {
+        IOException error = assertThrows(IOException.class, () -> WorldChunkInventory.scanRegionDirectory(regionDirectory));
+        assertTrue(error.getMessage(), error.getMessage() != null && error.getMessage().contains(messageFragment));
     }
 
     private static void writeRegion(Path file, int[][] chunks) throws IOException {

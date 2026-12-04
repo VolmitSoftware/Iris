@@ -195,7 +195,7 @@ public final class WorldRuntimeControlService {
             }
             backend.syncTime(world);
             return true;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Failed to lock the clock of world \"" + world.getName()
                     + "\" to noon; the world keeps its own time.", e);
             return false;
@@ -209,7 +209,7 @@ public final class WorldRuntimeControlService {
         try {
             Class.forName("org.bukkit.event.world.TimeSkipEvent$SkipReason");
             return true;
-        } catch (Throwable e) {
+        } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }
     }
@@ -225,7 +225,7 @@ public final class WorldRuntimeControlService {
                 return TIME_SKIP_CANCELLED;
             }
             return event.getSkipAmount();
-        } catch (Throwable e) {
+        } catch (RuntimeException | LinkageError e) {
             return skipAmount;
         }
     }
@@ -262,7 +262,7 @@ public final class WorldRuntimeControlService {
 
             engine.getMantle().getComponents();
             engine.getMantle().getRealRadius();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Failed to prepare generator state for world \"" + world.getName() + "\".", e);
         }
     }
@@ -783,7 +783,7 @@ public final class WorldRuntimeControlService {
             Runnable restoration = () -> {
                 try {
                     player.setGameMode(previousMode);
-                } catch (Throwable failure) {
+                } catch (Exception failure) {
                     IrisLogging.reportError("Failed to restore a player's game mode after an unsuccessful teleport.", failure);
                 }
             };

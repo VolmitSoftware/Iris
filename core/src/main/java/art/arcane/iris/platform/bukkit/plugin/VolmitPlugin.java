@@ -80,7 +80,7 @@ public abstract class VolmitPlugin extends JavaPlugin implements Listener {
     private void outputInfo() {
         try {
             outputPluginInfo();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
 
         }

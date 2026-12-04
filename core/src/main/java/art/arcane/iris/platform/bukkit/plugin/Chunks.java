@@ -42,7 +42,7 @@ public class Chunks {
     public static boolean hasPlayersNearby(Location at) {
         try {
             return !at.getWorld().getNearbyEntities(at, 32, 32, 32, (i) -> i instanceof Player).isEmpty();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
             return false;
         }
     }

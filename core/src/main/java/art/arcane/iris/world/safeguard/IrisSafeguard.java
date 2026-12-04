@@ -3,6 +3,7 @@ package art.arcane.iris.world.safeguard;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.ChatReport;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,7 +39,7 @@ public final class IrisSafeguard {
             try {
                 result = task.run();
             } catch (Throwable e) {
-                IrisLogging.reportError("Iris startup check \"" + task.getId() + "\" failed to run.", e);
+                TaskBoundary.report("Iris startup check \"" + task.getId() + "\" failed to run.", e);
                 Diagnostic diagnostic = new Diagnostic(Diagnostic.Logger.ERROR,
                         "Error while running task " + task.getId(), e);
                 result = task.failureMode() == Mode.UNSTABLE

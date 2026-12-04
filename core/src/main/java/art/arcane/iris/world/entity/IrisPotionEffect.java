@@ -73,7 +73,7 @@ public class IrisPotionEffect {
                 if (resolved != null) {
                     return resolved;
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
 

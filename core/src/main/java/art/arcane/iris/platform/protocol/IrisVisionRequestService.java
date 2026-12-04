@@ -24,6 +24,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisMessage;
 import art.arcane.iris.spi.protocol.IrisProtocol;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -212,11 +213,7 @@ public final class IrisVisionRequestService implements VisionTileRequestHandler 
                 if (request == null) {
                     return;
                 }
-                try {
-                    process(request);
-                } catch (Throwable failure) {
-                    IrisLogging.reportError(failure);
-                }
+                TaskBoundary.run("Iris vision request failed.", () -> process(request));
             }
         } finally {
             activeDrains.decrementAndGet();

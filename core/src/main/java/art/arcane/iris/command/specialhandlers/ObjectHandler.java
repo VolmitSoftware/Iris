@@ -60,7 +60,7 @@ public class ObjectHandler implements DirectorParameterHandler<String> {
         }
         try {
             return options.stream().filter((i) -> toString(i).equalsIgnoreCase(in)).collect(Collectors.toList()).get(0);
-        } catch (Throwable e) {
+        } catch (RuntimeException e) {
             throw new DirectorParsingException("Unable to filter which Object \"" + in + "\"");
         }
     }

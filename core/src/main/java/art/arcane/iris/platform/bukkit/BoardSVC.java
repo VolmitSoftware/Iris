@@ -112,7 +112,7 @@ public class BoardSVC implements IrisService, BoardProvider {
             if (team != null) {
                 team.unregister();
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }
@@ -484,7 +484,7 @@ public class BoardSVC implements IrisService, BoardProvider {
         private void removeNow() {
             try {
                 board.remove();
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError("Failed to remove the Studio scoreboard for " + player.getName() + ".", e);
             }
         }

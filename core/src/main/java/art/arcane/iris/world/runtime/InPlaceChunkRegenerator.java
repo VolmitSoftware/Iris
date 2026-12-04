@@ -41,6 +41,7 @@ import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
+import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
@@ -132,8 +133,8 @@ public final class InPlaceChunkRegenerator {
             regenerate(targets);
             logSkippedChunks();
         } catch (Throwable e) {
-            IrisLogging.reportError(e);
             error = true;
+            TaskBoundary.report("In-place chunk regeneration failed in world \"" + world.getName() + "\".", e);
         } finally {
             ACTIVE_BY_WORLD.remove(world.getName(), this);
             reporter.finish(error, stopRequested.get());
@@ -248,7 +249,7 @@ public final class InPlaceChunkRegenerator {
         }
         try {
             return runOnThreadOwning(chunk, () -> settle.accept(applied(chunk, buffer)));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return false;
         }
@@ -283,7 +284,7 @@ public final class InPlaceChunkRegenerator {
         try {
             applyToLiveChunk(chunk, buffer);
             return true;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return false;
         }

@@ -78,7 +78,7 @@ public class RegistryUtil {
                     try {
                         Keyed value = (Keyed) field.get(null);
                         return new Pair<>(value.getKey(), value);
-                    } catch (Throwable e) {
+                    } catch (ReflectiveOperationException | RuntimeException e) {
                         return null;
                     }
                 })
@@ -93,7 +93,7 @@ public class RegistryUtil {
                 .map(field -> {
                     try {
                         return new Pair<>(NamespacedKey.minecraft(field.getName().toLowerCase()), field.get(null));
-                    } catch (Throwable e) {
+                    } catch (ReflectiveOperationException | RuntimeException e) {
                         return null;
                     }
                 })
@@ -110,7 +110,7 @@ public class RegistryUtil {
             RegistryLookup bukkit;
             try {
                 bukkit = Bukkit::getRegistry;
-            } catch (Throwable ignored) {
+            } catch (LinkageError ignored) {
                 bukkit = null;
             }
             return new DefaultRegistryLookup(bukkit);
@@ -136,7 +136,7 @@ public class RegistryUtil {
                         Type type = ((ParameterizedType) field.getGenericType()).getActualTypeArguments()[0];
                         try {
                             return new Pair<>(type, field.get(null));
-                        } catch (Throwable e) {
+                        } catch (ReflectiveOperationException | RuntimeException e) {
                             return null;
                         }
                     })
@@ -150,7 +150,7 @@ public class RegistryUtil {
             if (bukkit == null) return (Registry<T>) registries.get(type);
             try {
                 return bukkit.find(type);
-            } catch (Throwable e) {
+            } catch (RuntimeException | LinkageError e) {
                 return (Registry<T>) registries.get(type);
             }
         }

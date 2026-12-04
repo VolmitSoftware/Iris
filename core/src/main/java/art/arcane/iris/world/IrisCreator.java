@@ -55,6 +55,7 @@ import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
+import art.arcane.iris.spi.TaskBoundary;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.bukkit.Bukkit;
@@ -511,7 +512,7 @@ public class IrisCreator {
         CompletableFuture<Boolean> teleportFuture;
         try {
             teleportFuture = teleportSenderToCreatedWorld(player, world, WorldRuntimeControlService.get());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             reportSenderTeleportFailure(player, world, e);
             return;
         }
@@ -571,11 +572,8 @@ public class IrisCreator {
         }
 
         double clamped = Math.max(0D, Math.min(1D, progress));
-        try {
-            consumer.accept(clamped, stage);
-        } catch (Throwable e) {
-            IrisLogging.reportError("Studio progress consumer failed for world \"" + name() + "\".", e);
-        }
+        TaskBoundary.run("Studio progress consumer failed for world \"" + name() + "\".",
+                () -> consumer.accept(clamped, stage));
     }
 
     private void reportCreationProgress(
@@ -595,11 +593,8 @@ public class IrisCreator {
         }
 
         long duration = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAtNanos);
-        try {
-            consumer.accept(phase, duration);
-        } catch (Throwable e) {
-            IrisLogging.reportError("Studio timing consumer failed for world \"" + name() + "\".", e);
-        }
+        TaskBoundary.run("Studio timing consumer failed for world \"" + name() + "\".",
+                () -> consumer.accept(phase, duration));
     }
 
     private DatapackInstallResult prepareDatapacks(IrisDimension resolvedDimension) {

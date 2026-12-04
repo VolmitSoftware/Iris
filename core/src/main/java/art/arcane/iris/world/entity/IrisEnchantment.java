@@ -79,7 +79,7 @@ public class IrisEnchantment {
                 }
                 meta.addEnchant(enchant, getLevel(rng), true);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
 
         }

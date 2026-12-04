@@ -27,6 +27,7 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.matter.Matter;
+import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
@@ -72,8 +73,8 @@ public final class ChunkClearer {
             reporter.setStage(IrisLanguage.text(RuntimeProgressMessages.CHUNK_STAGE_CLEARING));
             clear(targets);
         } catch (Throwable e) {
-            IrisLogging.reportError(e);
             error = true;
+            TaskBoundary.report("Chunk clearing failed.", e);
         } finally {
             reporter.finish(error);
         }
@@ -94,7 +95,7 @@ public final class ChunkClearer {
                 try {
                     clearChunk(chunkX, chunkZ, mantle);
                     ok = true;
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     IrisLogging.reportError(e);
                 } finally {
                     reporter.countApplied(ok);

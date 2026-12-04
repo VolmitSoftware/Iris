@@ -252,7 +252,7 @@ public class IrisEffect {
                 if (resolved != null) {
                     return resolved;
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
 

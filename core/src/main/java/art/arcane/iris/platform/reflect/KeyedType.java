@@ -78,7 +78,7 @@ public class KeyedType {
                 return namespacedKey;
             }
             return null;
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
             return null;
         }
     }

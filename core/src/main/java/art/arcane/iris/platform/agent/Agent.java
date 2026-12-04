@@ -69,7 +69,7 @@ public class Agent {
         try {
             IrisLogging.info("Installing Java agent… The JVM warnings below are expected.");
             ByteBuddyAgent.attach(AGENT_JAR, ByteBuddyAgent.ProcessProvider.ForCurrentVm.INSTANCE);
-        } catch (Throwable e) {
+        } catch (RuntimeException | LinkageError e) {
             IrisLogging.error("Couldn't install the Java agent. " + e.getMessage());
             IrisLogging.reportError(e);
         }
@@ -96,7 +96,7 @@ public class Agent {
 
             Files.copy(in, AGENT_JAR.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.error("Failed to prepare Java agent jar: " + e.getMessage());
             IrisLogging.reportError(e);
             return false;

@@ -288,7 +288,7 @@ public class IrisEntitySpawn implements Rarity {
             }
 
             return e;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             IrisLogging.error("      Failed to retrieve real entity @ " + at + " (entity: " + getEntity() + ")");
             return null;

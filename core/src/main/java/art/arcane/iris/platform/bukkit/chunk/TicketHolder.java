@@ -52,7 +52,7 @@ public class TicketHolder {
             int z = Cache.keyZ(key);
             try {
                 world.removePluginChunkTicket(x, z, BukkitPlatform.plugin());
-            } catch (Throwable ignored) {
+            } catch (RuntimeException ignored) {
             }
         });
         tickets.clear();

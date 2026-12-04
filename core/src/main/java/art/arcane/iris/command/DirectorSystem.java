@@ -47,7 +47,7 @@ public final class DirectorSystem {
         for (Class<?> i : js.getClasses()) {
             try {
                 v.add(i.getDeclaredConstructor().newInstance());
-            } catch (Throwable ex) {
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                 IrisLogging.warn("Skipped class initialization for %s: %s%s",
                         i.getName(),
                         ex.getClass().getSimpleName(),

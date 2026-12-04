@@ -513,7 +513,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
                 if (!J.runAt(at, () -> ae.set(doSpawn(at)))) {
                     return null;
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 return null;
             }
             PrecisionStopwatch p = PrecisionStopwatch.start();

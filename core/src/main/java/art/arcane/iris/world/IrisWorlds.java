@@ -93,7 +93,7 @@ public class IrisWorlds {
                 String json = IO.readAll(file);
                 KMap<String, String> worlds = GSON.fromJson(json, TYPE);
                 return new IrisWorlds(levelRoot, Objects.requireNonNullElseGet(worlds, KMap::new));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.error("Failed to read worlds.json for level root " + levelRoot
                         + "; rebuilding it from bukkit.yml.");
                 IrisLogging.reportError(e);

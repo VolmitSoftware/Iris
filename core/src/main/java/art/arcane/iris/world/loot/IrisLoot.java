@@ -180,7 +180,7 @@ public class IrisLoot {
                 return new ItemStack(Material.AIR);
             is.setItemMeta(applyProperties(is, rng, debug, null));
             return BukkitPlatform.applyCustomNbt(is, customNbt);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return new ItemStack(Material.AIR);
         }
@@ -198,7 +198,7 @@ public class IrisLoot {
                 return null;
             is.setItemMeta(applyProperties(is, rng, debug, table));
             return BukkitPlatform.applyCustomNbt(is, customNbt);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
 

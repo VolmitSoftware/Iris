@@ -539,7 +539,7 @@ public class IrisToolbelt {
         if (evacuation.isDone()) {
             try {
                 return Boolean.TRUE.equals(evacuation.getNow(false));
-            } catch (Throwable failure) {
+            } catch (Exception failure) {
                 if (!isServerStopping()) {
                     IrisLogging.reportError(failure);
                 }
@@ -571,7 +571,7 @@ public class IrisToolbelt {
                 }
                 return false;
             });
-        } catch (Throwable throwable) {
+        } catch (Exception throwable) {
             if (!isServerStopping()) {
                 IrisLogging.reportError(throwable);
             }

@@ -66,7 +66,7 @@ public class NMSBinding1X implements INMSBinding {
             World.class.getDeclaredMethod("getMaxHeight");
             World.class.getDeclaredMethod("getMinHeight");
             return true;
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError ignored) {
             return false;
         }
     }

@@ -117,7 +117,7 @@ public class IrisSettings {
                 IrisLogging.reportError("Could not rewrite " + s.getAbsolutePath()
                         + "; settings changes made in game will not survive a restart.", e);
             }
-        } catch (Throwable ee) {
+        } catch (Exception ee) {
             // IrisLogging.reportError(ee); causes a self-reference & stackoverflow
             IrisLogging.error("Configuration Error in iris.json! " + ee.getClass().getSimpleName() + ": " + ee.getMessage());
         }

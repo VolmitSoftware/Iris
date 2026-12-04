@@ -36,7 +36,7 @@ public class INMS {
         Throwable failure = null;
         try {
             bound = bind();
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             failure = t;
         }
         binding = bound;

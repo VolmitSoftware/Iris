@@ -231,14 +231,14 @@ public class VolmitSender implements CommandSender {
     public void sendAction(String action) {
         try {
             deliverAction(createNoPrefixComponent(action));
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 
     public void sendActionNoProcessing(String action) {
         try {
             deliverAction(createNoPrefixComponentNoProcessing(action));
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 

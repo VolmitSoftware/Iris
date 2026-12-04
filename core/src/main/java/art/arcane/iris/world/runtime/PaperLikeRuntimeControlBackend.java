@@ -35,7 +35,7 @@ final class PaperLikeRuntimeControlBackend implements WorldRuntimeControlBackend
         }
         try {
             return clock.readDayTime(world);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             IrisLogging.reportError("Failed to read the runtime day time of world \"" + world.getName()
                     + "\" through " + clock.description() + ".", failure);
             return OptionalLong.empty();
@@ -52,7 +52,7 @@ final class PaperLikeRuntimeControlBackend implements WorldRuntimeControlBackend
         }
         try {
             clock.syncTime(world);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             IrisLogging.reportError("Failed to push the runtime day time of world \""
                     + (world == null ? "unknown" : world.getName()) + "\" to its players.", failure);
         }

@@ -95,7 +95,7 @@ public final class IrisMatterSupport {
             object.read(folder);
             from(object).write(folder);
             IrisLogging.debug("Converted " + folder.getPath() + " Saved " + (oldSize - folder.length()));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Failed to convert " + folder.getPath() + ".", e);
         }
 

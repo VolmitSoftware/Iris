@@ -622,19 +622,18 @@ AvoidCatchingThrowable	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run
 CyclomaticComplexity	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	15
 NcssCount	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	75
 AvoidCatchingThrowable	art.arcane.iris.probe.GrottoProbe	GrottoProbe#main	1
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#GrottoProbe	277
 CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#blocks(Target, File, int, int, int, int)	20
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#code(NativeBlockState)	31
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#look(Grotto, Volume, int, boolean)	16
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#march(Volume, double, double, double, double, double, double, boolean)	23
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, Volume, int, Stats)	26
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, Volume, int)	34
-CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#topMap(Grotto, Volume, int, int[])	15
-ExcessiveParameterList	art.arcane.iris.probe.GrottoProbe	GrottoProbe#march	1
+CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, GrottoVolume, int, Stats)	26
+CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, GrottoVolume, int)	34
 NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#blocks(Target, File, int, int, int, int)	78
-NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, Volume, int, Stats)	82
-NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, Volume, int)	78
+NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, GrottoVolume, int, Stats)	82
+NcssCount	art.arcane.iris.probe.GrottoProbe	GrottoProbe#stats(Engine, Grotto, GrottoVolume, int)	78
 UnusedPrivateField	art.arcane.iris.probe.GrottoProbe	GrottoProbe#SECTION_SCALE	1
+CyclomaticComplexity	art.arcane.iris.probe.GrottoRenders	GrottoRenders#look(Grotto, GrottoVolume, int, boolean)	16
+CyclomaticComplexity	art.arcane.iris.probe.GrottoRenders	GrottoRenders#march(GrottoVolume, double, double, double, double, double, double, boolean)	23
+CyclomaticComplexity	art.arcane.iris.probe.GrottoRenders	GrottoRenders#topMap(Grotto, GrottoVolume, int, int[])	15
+ExcessiveParameterList	art.arcane.iris.probe.GrottoRenders	GrottoRenders#march	1
+CyclomaticComplexity	art.arcane.iris.probe.GrottoVolume	GrottoVolume#code(NativeBlockState)	31
 CyclomaticComplexity	art.arcane.iris.probe.HeadlessRegionTerrain	HeadlessRegionTerrain.Session#generate(Request, Consumer<String>)	19
 CyclomaticComplexity	art.arcane.iris.probe.HeadlessStructurePlanner	HeadlessStructurePlanner#inject(NativeContext, Policies<P, O>, ProtoChunk)	16
 CyclomaticComplexity	art.arcane.iris.probe.HeadlessStructurePlanner	HeadlessStructurePlanner#references(Policies<P, O>, PlannedChunk<O>, Map<Long, PlannedChunk<O>>)	19

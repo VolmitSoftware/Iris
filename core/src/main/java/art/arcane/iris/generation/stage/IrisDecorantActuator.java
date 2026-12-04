@@ -94,9 +94,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
             int height,
             int fluidHeight
     ) {
-        return height < fluidHeight
-                && height + 1 < output.getHeight()
-                && IrisSurfaceDecorator.hasConnectedWater(output, x, height + 1, z);
+        return height < fluidHeight && IrisSurfaceDecorator.hasConnectedWater(output, x, height + 1, z);
     }
 
     static boolean hasConnectedWaterColumn(
@@ -279,9 +277,6 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
 
     static TerrainLedge resolveTerrainLedge(Terrain3DColumn natural, int span,
                                             ChunkContext.TransitionTerrainColumn transition) {
-        if (transition == null) {
-            return new TerrainLedge(natural.floor(span), natural.ceiling(span + 1));
-        }
         Terrain3DColumn blended = transition.solids();
         int blendedFloor = blended.floor(span);
         int blendedCeiling = blended.ceiling(span + 1);

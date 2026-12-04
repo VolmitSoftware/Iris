@@ -453,7 +453,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.biome.BiomePoo
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.biome.CarvingZones	CarvingZones#plan(IrisDimension, IrisData, int)	17
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.cave.WallShellCalibrator	WallShellCalibrator#sample(CaveInterior, SplittableRandom)	15
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.noise.DefaultCellularStyleLowering	DefaultCellularStyleLowering#lower(IrisGeneratorStyle, long, NoiseRegistry, ExportCapabilities)	16
-CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.noise.DefaultCellularStyleLowering	DefaultCellularStyleLowering#shape(NoiseStyle)	92
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.object.BlockStateRotation	BlockStateRotation#mapCompound(String)	17
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.object.PlacementCompiler	PlacementCompiler#modifiers(PlacementInput, List<TemplateChoice>, double, int, double, boolean, boolean)	23
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.object.PlacementCompiler	PlacementCompiler#support(List<TemplateChoice>, IrisObjectPlacement)	18

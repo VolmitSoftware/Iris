@@ -313,10 +313,6 @@ CyclomaticComplexity	art.arcane.iris.generation.stage.IrisTransitionGeometryActu
 CyclomaticComplexity	art.arcane.iris.generation.subterrain.SubterrainPlan	SubterrainPlan#anchor()	18
 CyclomaticComplexity	art.arcane.iris.generation.subterrain.SubterrainPlan	SubterrainPlan#tube(int, int, int)	15
 CyclomaticComplexity	art.arcane.iris.generation.subterrain.SubterrainPlanner	SubterrainPlanner.Definition#from(IrisSubterrainFeature)	49
-CyclomaticComplexity	art.arcane.iris.generation.terrain.IrisDimension	IrisDimension#IrisDimension	270
-CyclomaticComplexity	art.arcane.iris.generation.terrain.IrisDimension	IrisDimension#getAllRegions(DataProvider)	18
-CyclomaticComplexity	art.arcane.iris.generation.terrain.IrisDimension	IrisDimension#getReachableBiomes(DataProvider)	26
-CyclomaticComplexity	art.arcane.iris.generation.terrain.IrisDimension	IrisDimension#isCanonicalRegistryValue(String, boolean)	19
 CyclomaticComplexity	art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver	IrisDimensionCarvingResolver#resolveBoundFromRoot(Engine, IrisDimensionCarvingEntry, int, int, int, IrisData, State)	17
 CyclomaticComplexity	art.arcane.iris.generation.terrain.IrisDimensionType	IrisDimensionType#IrisDimensionType(Dimension, IrisDimensionTypeOptions, int, int, int)	15
 CyclomaticComplexity	art.arcane.iris.generation.terrain.IrisDimensionTypeOptions	IrisDimensionTypeOptions#IrisDimensionTypeOptions(TriState, TriState, TriState, TriState, TriState, TriState, TriState, TriState, double, float, Long, Integer, int)	18

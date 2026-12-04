@@ -19,6 +19,7 @@ import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
+import art.arcane.iris.generation.terrain.DimensionDatapackInstaller;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
@@ -441,7 +442,7 @@ public final class IrisDatapackCompiler {
         }
 
         resetOutputRoots(datapackRoots);
-        IrisDimension.clearGeneratedBiomeTags(datapackRoots);
+        DimensionDatapackInstaller.clearGeneratedBiomeTags(datapackRoots);
 
         DimensionHeight height = new DimensionHeight(fixer);
         Map<String, KSet<String>> biomes = new LinkedHashMap<>();
@@ -496,7 +497,7 @@ public final class IrisDatapackCompiler {
             }
         }
 
-        IrisDimension.writeShared(datapackRoots, height, adjustVanillaHeight);
+        DimensionDatapackInstaller.writeShared(datapackRoots, height, adjustVanillaHeight);
         createDimensionTypeFolders(datapackRoots);
         installRetainedRegistrySources(packRoots, datapackRoots, fixer, histories);
         installLevelStemBindings(normalizedBindings, dimensions, datapackRoots);

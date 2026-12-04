@@ -19,11 +19,8 @@
 package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
-import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.biome.IrisSurfaceLayerFallback;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.decoration.IrisDepositGenerator;
@@ -34,8 +31,6 @@ import art.arcane.iris.generation.decoration.tree.IrisTreeSettings;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFeature;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
-import art.arcane.iris.generation.image.IrisImageMap;
-import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapBinding;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisShapedGeneratorStyle;
@@ -56,20 +51,16 @@ import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.iris.world.loot.IrisLootReference;
 
-import art.arcane.iris.pack.datapack.IrisDatapackCompiler.DimensionHeight;
 import art.arcane.iris.pack.validation.CompatFinding;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.pack.datapack.IDataFixer.Dimension;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -83,9 +74,6 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.iris.generation.block.DataProvider;
-import art.arcane.volmlib.util.io.IO;
-import art.arcane.volmlib.util.json.JSONArray;
-import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.math.RNG;
@@ -102,26 +90,14 @@ import lombok.experimental.Accessors;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Accessors(chain = true)
 @NoArgsConstructor
@@ -130,8 +106,6 @@ import java.util.regex.Pattern;
 @EqualsAndHashCode(callSuper = false, doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class IrisDimension extends IrisRegistrant {
-    private static final Pattern RESOURCE_KEY_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
-
     private final transient AtomicCache<IrisStaticObjectLayer> staticObjectLayer = new AtomicCache<>();
     private final transient AtomicCache<Double> sinr = new AtomicCache<>();
     private final transient AtomicCache<Double> cosr = new AtomicCache<>();
@@ -595,52 +569,7 @@ public class IrisDimension extends IrisRegistrant {
     }
 
     public KList<IrisRegion> getAllRegions(DataProvider g) {
-        KMap<String, IrisRegion> regions = new KMap<>();
-
-        if (g == null) {
-            return regions.v();
-        }
-        IrisData data = g.getData();
-        if (data == null || data.getRegionLoader() == null) {
-            return regions.v();
-        }
-
-        for (int index = 0; index < getRegions().size(); index++) {
-            String key = getRegions().get(index);
-            IrisRegion region = data.getRegionLoader().load(key);
-            if (region == null) {
-                continue;
-            }
-            if (region.isCompatExcluded()) {
-                CompatPools.drop(data, region, "dimension", getLoadKey(),
-                        "regions[" + index + "] " + key, null);
-                continue;
-            }
-            regions.put(key, region);
-        }
-        for (IrisImageMapBinding binding : getImageMaps()) {
-            if (binding == null || binding.getApplication() != IrisImageMapApplication.REGION) {
-                continue;
-            }
-            IrisImageMap map = data.getImageMapLoader().load(binding.getMap());
-            if (map == null || map.getColors() == null) {
-                continue;
-            }
-            for (String target : imageMapTargets(map)) {
-                String key = localImageMapTarget(target);
-                IrisRegion region = data.getRegionLoader().load(key);
-                if (region != null && !region.isCompatExcluded()) {
-                    regions.put(key, region);
-                }
-            }
-        }
-        if (hasFocusRegion()) {
-            IrisRegion focus = data.getRegionLoader().load(getFocusRegion());
-            if (focus != null && !focus.isCompatExcluded()) {
-                regions.put(getFocusRegion(), focus);
-            }
-        }
-        return regions.v();
+        return DimensionReachability.allRegions(this, g);
     }
 
     public KList<IrisRegion> getAllAnyRegions() {
@@ -654,176 +583,19 @@ public class IrisDimension extends IrisRegistrant {
     }
 
     public KList<IrisBiome> getAllBiomes(DataProvider g) {
-        if (g == null) {
-            return new KList<>();
-        }
-        IrisData data = g.getData();
-        if (data == null || data.getBiomeLoader() == null) {
-            return new KList<>();
-        }
-        return data.getBiomeLoader().loadAll(data.getBiomeLoader().getPossibleKeys());
+        return DimensionReachability.allBiomes(g);
     }
 
     public KList<IrisBiome> getReachableBiomes(DataProvider g) {
-        KMap<String, IrisBiome> biomes = new KMap<>();
-        if (g == null) {
-            return biomes.v();
-        }
-
-        IrisData data = g.getData();
-        if (data == null || data.getRegionLoader() == null || data.getBiomeLoader() == null) {
-            return biomes.v();
-        }
-
-        Deque<String> pending = new ArrayDeque<>();
-        addReachableBiomeKey(pending, getFocus());
-        KList<IrisRegion> regions = getAllRegions(g);
-        for (IrisRegion region : regions) {
-            if (region == null) {
-                continue;
-            }
-            addReachableBiomeKeys(pending, region.getNaturalBiomeIds());
-        }
-        addReachableBiomeKeys(pending, ShoreBiomeLineages.placed(this, regions, g));
-        addReachableBiomeKeys(pending, getImageMapBiomeKeys(g));
-
-        KList<IrisDimensionCarvingEntry> carvingEntries = getCarving();
-        if (carvingEntries != null) {
-            for (IrisDimensionCarvingEntry entry : carvingEntries) {
-                if (entry != null && entry.isEnabled()) {
-                    addReachableBiomeKey(pending, entry.getBiome());
-                }
-            }
-        }
-
-        if (getSubterrainFeatures() != null) {
-            for (IrisSubterrainFeature feature : getSubterrainFeatures()) {
-                if (feature != null && feature.isEnabled()) {
-                    addReachableBiomeKey(pending, feature.getBiome());
-                }
-            }
-        }
-
-        Set<String> visited = new HashSet<>();
-        Map<String, IrisDimensionCarvingEntry> carvingEntryIndex = getCarvingEntryIndex();
-        while (!pending.isEmpty()) {
-            String biomeKey = pending.removeFirst();
-            if (!visited.add(biomeKey)) {
-                continue;
-            }
-
-            IrisBiome biome = data.getBiomeLoader().load(biomeKey);
-            if (biome == null) {
-                continue;
-            }
-            if (biome.isCompatExcluded()) {
-                continue;
-            }
-
-            String loadKey = biome.getLoadKey();
-            if (loadKey == null || loadKey.isBlank() || biomes.containsKey(loadKey)) {
-                continue;
-            }
-
-            visited.add(loadKey);
-            biomes.put(loadKey, biome);
-            addReachableBiomeKeys(pending, biome.getChildren());
-            addReachableBiomeKey(pending, biome.getCarvingBiome());
-
-            KList<IrisFloatingChildBiomes> floatingChildren = biome.getFloatingChildBiomes();
-            if (floatingChildren == null) {
-                continue;
-            }
-            for (IrisFloatingChildBiomes floatingChild : floatingChildren) {
-                if (floatingChild != null) {
-                    addReachableBiomeKey(pending, floatingChild.getBiome());
-                    String carvingReference = floatingChild.getCarving();
-                    IrisDimensionCarvingEntry carvingEntry = carvingEntryIndex.get(carvingReference);
-                    addReachableBiomeKey(pending,
-                            carvingEntry == null ? carvingReference : carvingEntry.getBiome());
-                }
-            }
-        }
-
-        return biomes.v();
+        return DimensionReachability.reachableBiomes(this, g);
     }
 
     public KList<IrisBiome> getReachableCaveBiomes(DataProvider g) {
-        IrisData data = g == null ? null : g.getData();
-        if (data == null || data.getBiomeLoader() == null) {
-            return new KList<>();
-        }
-        Map<String, IrisBiome> biomes = new LinkedHashMap<>();
-        for (IrisRegion region : getAllRegions(g)) {
-            for (IrisBiome biome : region.getRealCaveBiomes(g)) {
-                biomes.putIfAbsent(biome.getLoadKey(), biome);
-            }
-        }
-        KList<IrisDimensionCarvingEntry> carvingEntries = getCarving();
-        if (carvingEntries != null) {
-            for (IrisDimensionCarvingEntry entry : carvingEntries) {
-                IrisBiome biome = entry == null || !entry.isEnabled() ? null : entry.getRealBiome(data);
-                if (biome != null) {
-                    biomes.putIfAbsent(biome.getLoadKey(), biome);
-                }
-            }
-        }
-        return new KList<>(biomes.values());
+        return DimensionReachability.reachableCaveBiomes(this, g);
     }
 
     public Set<String> getImageMapBiomeKeys(DataProvider g) {
-        Set<String> keys = new LinkedHashSet<>();
-        IrisData data = g == null ? null : g.getData();
-        if (data == null) {
-            return keys;
-        }
-        for (IrisImageMapBinding binding : getImageMaps()) {
-            if (binding == null || binding.getApplication() != IrisImageMapApplication.BIOME) {
-                continue;
-            }
-            IrisImageMap map = data.getImageMapLoader().load(binding.getMap());
-            if (map == null) {
-                continue;
-            }
-            for (String target : imageMapTargets(map)) {
-                keys.add(localImageMapTarget(target));
-            }
-        }
-        return keys;
-    }
-
-    private Set<String> imageMapTargets(IrisImageMap map) {
-        Set<String> targets = new LinkedHashSet<>();
-        if (map.getColors() != null) {
-            for (String target : map.getColors().values()) {
-                if (target != null && !target.isBlank()) {
-                    targets.add(target);
-                }
-            }
-        }
-        if (map.getFallbackTarget() != null && !map.getFallbackTarget().isBlank()) {
-            targets.add(map.getFallbackTarget());
-        }
-        return targets;
-    }
-
-    private String localImageMapTarget(String target) {
-        return target.startsWith("iris:") ? target.substring("iris:".length()) : target;
-    }
-
-    private void addReachableBiomeKeys(Deque<String> pending, Iterable<String> biomeKeys) {
-        if (biomeKeys == null) {
-            return;
-        }
-        for (String biomeKey : biomeKeys) {
-            addReachableBiomeKey(pending, biomeKey);
-        }
-    }
-
-    private void addReachableBiomeKey(Deque<String> pending, String biomeKey) {
-        if (biomeKey != null && !biomeKey.isBlank()) {
-            pending.addLast(biomeKey);
-        }
+        return DimensionReachability.imageMapBiomeKeys(this, g);
     }
 
     public KList<IrisBiome> getAllAnyBiomes() {
@@ -868,226 +640,7 @@ public class IrisDimension extends IrisRegistrant {
             KSet<String> biomes,
             IrisCustomBiomeAliasResolver aliasResolver
     ) throws IOException {
-        // Tag membership is accumulated in memory and flushed once per tag at the end of the walk. Writing a
-        // tag file per (biome, tag) pair made staging quadratic: every write re-read, re-parsed and re-emitted
-        // a file that grows with every biome added to that tag.
-        KMap<String, KSet<String>> tagMembership = new KMap<>();
-        IrisData packData = Objects.requireNonNull(data.getData(), "Iris biome datapack data");
-
-        for (IrisBiome irisBiome : getAllBiomes(data)) {
-            if (!irisBiome.isCustom()) {
-                continue;
-            }
-
-            // Tag membership is inherited from the biome's vanilla derivative so that #minecraft:is_overworld
-            // style selectors (vanilla's own, and every mod that writes them) hit Iris custom biomes. The
-            // features and carvers arrays in the emitted biome JSON stay empty: native feature passthrough
-            // comes from the chunk generator's generation-settings getter, not from the datapack.
-            String derivativeKey = irisBiome.getVanillaDerivativeKey();
-
-            ContentGate contentGate = packData.getContentGate();
-
-            for (IrisBiomeCustom customBiome : irisBiome.getCustomDerivitives()) {
-                String json = customBiome.generateJson(fixer, contentGate);
-                String currentPhysicalKey = GenerationRegistryContractFactory.customBiomeResourceKey(
-                        getLoadKey(),
-                        customBiome,
-                        contentGate
-                );
-                String physicalKey = aliasResolver.physicalResourceKey(
-                        this,
-                        irisBiome,
-                        customBiome,
-                        currentPhysicalKey
-                );
-                String logicalKey = getLoadKey().toLowerCase(Locale.ROOT)
-                        + ":" + customBiome.getId().toLowerCase(Locale.ROOT);
-
-                synchronized (biomes) {
-                    biomes.add(physicalKey);
-                }
-
-                LinkedHashSet<String> resourceKeys = new LinkedHashSet<>();
-                resourceKeys.add(physicalKey);
-                Collection<String> aliases = aliasResolver.aliases(this, irisBiome, customBiome, physicalKey);
-                if (aliases == null) {
-                    throw new IOException("Custom biome alias resolver returned null for '" + logicalKey + "'.");
-                }
-                if (!aliases.isEmpty()
-                        && physicalKey.equals(packData.customBiomeResourceKey(this, customBiome.getId()))) {
-                    resourceKeys.addAll(aliases);
-                }
-                for (String resourceKey : resourceKeys) {
-                    String normalizedKey = normalizeResourceKey(resourceKey);
-                    if (normalizedKey == null) {
-                        throw new IOException("Invalid custom biome resource key '" + resourceKey + "'.");
-                    }
-                    String emittedJson = aliasResolver.generatedSource(
-                            GenerationRegistryContractFactory.BIOME_REGISTRY,
-                            normalizedKey,
-                            json,
-                            fixer
-                    );
-                    for (File datapackRoot : datapackRoots) {
-                        writeCustomBiomeDefinition(datapackRoot.toPath(), normalizedKey, emittedJson);
-                    }
-                    collectBiomeTags(
-                            tagMembership,
-                            normalizedKey,
-                            customBiome.getEffectiveTags(derivativeKey)
-                    );
-                }
-            }
-        }
-
-        for (File datapackRoot : datapackRoots) {
-            installBiomeTags(datapackRoot, tagMembership);
-        }
-    }
-
-    private static void writeCustomBiomeDefinition(
-            Path datapackRoot,
-            String resourceKey,
-            String json
-    ) throws IOException {
-        int separator = resourceKey.indexOf(':');
-        String namespace = resourceKey.substring(0, separator);
-        String path = resourceKey.substring(separator + 1);
-        Path biomeRoot = datapackRoot.resolve("data")
-                .resolve(namespace)
-                .resolve("worldgen")
-                .resolve("biome")
-                .toAbsolutePath()
-                .normalize();
-        Path output = biomeRoot.resolve(path + ".json").normalize();
-        if (!output.startsWith(biomeRoot)) {
-            throw new IOException("Unsafe custom biome resource key '" + resourceKey + "'.");
-        }
-        if (Files.isRegularFile(output)) {
-            String existing = Files.readString(output, StandardCharsets.UTF_8);
-            String existingFingerprint = GenerationRegistryContractFactory
-                    .fingerprintCustomBiomeDefinition(existing);
-            String candidateFingerprint = GenerationRegistryContractFactory
-                    .fingerprintCustomBiomeDefinition(json);
-            if (!existingFingerprint.equals(candidateFingerprint)) {
-                throw new IOException("Conflicting custom biome output for '" + resourceKey + "'.");
-            }
-            return;
-        }
-        IrisLogging.debug("    Installing Data Pack Biome: " + output);
-        writeAtomic(output, json);
-    }
-
-    public static void clearGeneratedBiomeTags(KList<File> datapackRoots) {
-        for (File datapackRoot : datapackRoots) {
-            File dataFolder = new File(datapackRoot, "data");
-            File[] namespaces = dataFolder.listFiles(File::isDirectory);
-            if (namespaces == null) {
-                continue;
-            }
-            for (File namespace : namespaces) {
-                IO.delete(new File(namespace, "tags/worldgen/biome"));
-            }
-        }
-    }
-
-    /**
-     * Accumulates one biome's tag membership into the tag-to-biomes map. Normalization and rejection happen
-     * here so a malformed author tag is reported once, against the biome that declared it.
-     */
-    static void collectBiomeTags(KMap<String, KSet<String>> tagMembership, String biomeKey, KList<String> tags) {
-        if (tags == null || tags.isEmpty()) {
-            return;
-        }
-        for (String rawTag : tags) {
-            String tag = normalizeResourceKey(rawTag);
-            if (tag == null) {
-                IrisLogging.error("Invalid custom biome tag '" + rawTag + "' for " + biomeKey);
-                continue;
-            }
-            tagMembership.computeIfAbsent(tag, ignored -> new KSet<>()).add(biomeKey);
-        }
-    }
-
-    /**
-     * Writes every accumulated tag exactly once into one datapack root, merging with whatever a previous
-     * dimension or pack already wrote to the same file.
-     */
-    static void installBiomeTags(File datapackRoot, KMap<String, KSet<String>> tagMembership) throws IOException {
-        if (tagMembership == null || tagMembership.isEmpty()) {
-            return;
-        }
-        for (Map.Entry<String, KSet<String>> entry : tagMembership.entrySet()) {
-            String tag = entry.getKey();
-            int separator = tag.indexOf(':');
-            String namespace = tag.substring(0, separator);
-            String path = tag.substring(separator + 1);
-            Path tagRoot = new File(datapackRoot, "data/" + namespace + "/tags/worldgen/biome").toPath()
-                    .toAbsolutePath().normalize();
-            Path output = tagRoot.resolve(path + ".json").normalize();
-            if (!output.startsWith(tagRoot)) {
-                IrisLogging.error("Unsafe custom biome tag '" + tag + "' for " + entry.getValue());
-                continue;
-            }
-            writeBiomeTag(output, entry.getValue());
-        }
-    }
-
-    private static String normalizeResourceKey(String key) {
-        if (key == null || key.isBlank()) {
-            return null;
-        }
-        String normalized = key.trim().toLowerCase(Locale.ROOT);
-        if (normalized.indexOf(':') < 0) {
-            normalized = "minecraft:" + normalized;
-        }
-        return RESOURCE_KEY_PATTERN.matcher(normalized).matches() ? normalized : null;
-    }
-
-    static void writeBiomeTag(Path output, Set<String> biomeKeys) throws IOException {
-        if (biomeKeys == null || biomeKeys.isEmpty()) {
-            return;
-        }
-        synchronized (IrisDimension.class) {
-            Set<String> values = new TreeSet<>();
-            if (Files.isRegularFile(output)) {
-                JSONObject existing = new JSONObject(Files.readString(output, StandardCharsets.UTF_8));
-                JSONArray existingValues = existing.optJSONArray("values");
-                if (existingValues != null) {
-                    for (int index = 0; index < existingValues.length(); index++) {
-                        String value = existingValues.optString(index, null);
-                        if (value != null && !value.isBlank()) {
-                            values.add(value);
-                        }
-                    }
-                }
-            }
-            values.addAll(biomeKeys);
-
-            JSONArray outputValues = new JSONArray();
-            for (String value : values) {
-                outputValues.put(value);
-            }
-            JSONObject tag = new JSONObject();
-            tag.put("replace", false);
-            tag.put("values", outputValues);
-            writeAtomic(output, tag.toString(4));
-        }
-    }
-
-    private static void writeAtomic(Path output, String content) throws IOException {
-        Files.createDirectories(output.getParent());
-        Path temporary = Files.createTempFile(output.getParent(), output.getFileName().toString(), ".tmp");
-        try {
-            Files.writeString(temporary, content, StandardCharsets.UTF_8);
-            try {
-                Files.move(temporary, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        DimensionDatapackInstaller.installBiomes(this, fixer, data, datapackRoots, biomes, aliasResolver);
     }
 
     public Dimension getBaseDimension() {
@@ -1122,88 +675,15 @@ public class IrisDimension extends IrisRegistrant {
     }
 
     public String getCustomBiomeKeyPrefix() {
-        return customBiomeKeyPrefix(getLoadKey());
+        return DimensionRegistryKeys.customBiomeKeyPrefix(getLoadKey());
     }
 
     public static String customBiomeKey(String dimensionLoadKey, String customBiomeId) {
-        return customBiomeKeyPrefix(dimensionLoadKey) + sanitizeRegistryPath(customBiomeId, "biome");
-    }
-
-    private static String customBiomeKeyPrefix(String dimensionLoadKey) {
-        String dimensionPath = sanitizeRegistryPath(dimensionLoadKey, "dimension");
-        int separator = dimensionPath.indexOf('/');
-        if (separator < 0) {
-            return sanitizeRegistryNamespace(dimensionPath) + ":";
-        }
-        String namespace = sanitizeRegistryNamespace(dimensionPath.substring(0, separator));
-        return namespace + ":" + dimensionPath.substring(separator + 1) + "/";
+        return DimensionRegistryKeys.customBiomeKey(dimensionLoadKey, customBiomeId);
     }
 
     public static String sanitizeDimensionTypeKeyValue(String value) {
-        if (value == null || value.isBlank()) {
-            return "dimension";
-        }
-
-        String sanitized = value.trim().toLowerCase(Locale.ROOT).replace("\\", "/");
-        sanitized = sanitized.replaceAll("[^a-z0-9_\\-./]", "_");
-        sanitized = sanitized.replaceAll("/+", "/");
-        sanitized = sanitized.replaceAll("^/+", "");
-        sanitized = sanitized.replaceAll("/+$", "");
-        if (sanitized.contains("..")) {
-            sanitized = sanitized.replace("..", "_");
-        }
-
-        sanitized = sanitized.replace("/", "_");
-        return sanitized.isBlank() ? "dimension" : sanitized;
-    }
-
-    private static String sanitizeRegistryNamespace(String value) {
-        if (isCanonicalRegistryValue(value, false)) {
-            return value;
-        }
-        String sanitized = value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_.-]", "_");
-        return sanitized.isBlank() ? "dimension" : sanitized;
-    }
-
-    private static String sanitizeRegistryPath(String value, String fallback) {
-        if (isCanonicalRegistryValue(value, true)) {
-            return value;
-        }
-        if (value == null || value.isBlank()) {
-            return fallback;
-        }
-        String sanitized = value.trim().toLowerCase(Locale.ROOT).replace("\\", "/");
-        sanitized = sanitized.replaceAll("[^a-z0-9/._-]", "_");
-        sanitized = sanitized.replaceAll("/+", "/");
-        sanitized = sanitized.replaceAll("^/+", "");
-        sanitized = sanitized.replaceAll("/+$", "");
-        while (sanitized.contains("..")) {
-            sanitized = sanitized.replace("..", "_");
-        }
-        return sanitized.isBlank() ? fallback : sanitized;
-    }
-
-    private static boolean isCanonicalRegistryValue(String value, boolean path) {
-        if (value == null || value.isEmpty()) {
-            return false;
-        }
-        char previous = 0;
-        for (int i = 0; i < value.length(); i++) {
-            char current = value.charAt(i);
-            if (current == '/') {
-                if (!path || i == 0 || i == value.length() - 1 || previous == '/') {
-                    return false;
-                }
-            } else if (!((current >= 'a' && current <= 'z') || (current >= '0' && current <= '9')
-                    || current == '_' || current == '-' || current == '.')) {
-                return false;
-            }
-            if (path && current == '.' && previous == '.') {
-                return false;
-            }
-            previous = current;
-        }
-        return true;
+        return DimensionRegistryKeys.dimensionTypeKey(value);
     }
 
     public IrisDimensionType getDimensionType() {
@@ -1215,36 +695,7 @@ public class IrisDimension extends IrisRegistrant {
     }
 
     public boolean hasUndergroundSpawners(DataProvider provider) {
-        return undergroundSpawnTables.aquire(() -> {
-            IrisData data = provider.getData();
-            if (hasCaveSpawners(data, entitySpawners)) {
-                return true;
-            }
-            for (IrisRegion region : getAllRegions(provider)) {
-                if (region != null && hasCaveSpawners(data, region.getEntitySpawners())) {
-                    return true;
-                }
-            }
-            for (IrisBiome biome : getReachableBiomes(provider)) {
-                if (biome != null && hasCaveSpawners(data, biome.getEntitySpawners())) {
-                    return true;
-                }
-            }
-            return false;
-        });
-    }
-
-    private static boolean hasCaveSpawners(IrisData data, KList<String> keys) {
-        if (keys == null || keys.isEmpty() || data.getSpawnerLoader() == null) {
-            return false;
-        }
-        KList<IrisSpawner> spawners = data.getSpawnerLoader().loadAll(keys);
-        for (IrisSpawner spawner : spawners) {
-            if (spawner != null && !spawner.isCompatExcluded() && spawner.getGroup() == IrisSpawnGroup.CAVE) {
-                return true;
-            }
-        }
-        return false;
+        return undergroundSpawnTables.aquire(() -> DimensionReachability.hasUndergroundSpawners(this, provider));
     }
 
     public boolean allowsSubterrainFeatures() {
@@ -1269,22 +720,7 @@ public class IrisDimension extends IrisRegistrant {
             KList<File> datapackRoots,
             IrisCustomBiomeAliasResolver sourceResolver
     ) throws IOException {
-        IrisDimensionType type = getDimensionType();
-        String dimensionTypeKey = getDimensionTypeKey();
-        String resourceKey = "iris:" + dimensionTypeKey;
-        String json = Objects.requireNonNull(sourceResolver, "sourceResolver").generatedSource(
-                GenerationRegistryContractFactory.DIMENSION_TYPE_REGISTRY,
-                resourceKey,
-                type.toJson(fixer),
-                fixer
-        );
-
-        IrisLogging.debug("    Installing Data Pack Dimension Type: \"" + resourceKey + '"');
-        for (File datapackRoot : datapackRoots) {
-            File output = new File(datapackRoot, "data/iris/dimension_type/" + dimensionTypeKey + ".json");
-            output.getParentFile().mkdirs();
-            IO.writeAll(output, json);
-        }
+        DimensionDatapackInstaller.installDimensionType(this, fixer, datapackRoots, sourceResolver);
     }
 
     /** The declared region pool with unloadable and gate-excluded regions removed; drops are reported once. */
@@ -1328,55 +764,5 @@ public class IrisDimension extends IrisRegistrant {
     @Override
     public String getTypeName() {
         return "Dimension";
-    }
-
-    public static void writeShared(
-            KList<File> datapackRoots,
-            DimensionHeight height,
-            boolean adjustVanillaHeight
-    ) throws IOException {
-        IrisLogging.debug("    Installing Data Pack Vanilla Dimension Types");
-        String[] jsonStrings = height.jsonStrings();
-        for (File datapackRoot : datapackRoots) {
-            write(datapackRoot, "overworld", jsonStrings[0], adjustVanillaHeight);
-            write(datapackRoot, "the_nether", jsonStrings[1], adjustVanillaHeight);
-            write(datapackRoot, "the_end", jsonStrings[2], adjustVanillaHeight);
-        }
-
-        // Ranged formats spanning every supported runtime (26.1.2 = 101, 26.2 = 107). The bootstrap
-        // provisioner stages this datapack before the server (and INMS) exists, so the runtime
-        // version cannot be resolved there; a range keeps the emitted bytes identical on both
-        // install paths and both Paper versions parse ranged min_format/max_format.
-        int minFormat = DataVersion.minSupportedPackFormat();
-        int maxFormat = DataVersion.getLatest().getPackFormat();
-        String raw = """
-                        {
-                            "pack": {
-                                "description": "Iris Data Pack. This pack contains all installed Iris Packs' resources.",
-                                "pack_format": %d,
-                                "supported_formats": [%d, %d],
-                                "min_format": %d,
-                                "max_format": %d
-                            }
-                        }
-                        """.formatted(maxFormat, minFormat, maxFormat, minFormat, maxFormat);
-
-        for (File datapackRoot : datapackRoots) {
-            File mcm = new File(datapackRoot, "pack.mcmeta");
-            IO.writeAll(mcm, raw);
-            IrisLogging.debug("    Installing Data Pack MCMeta: " + mcm.getPath());
-        }
-    }
-
-    private static void write(File datapackRoot, String type, String json, boolean adjustVanillaHeight) throws IOException {
-        if (json == null) {
-            return;
-        }
-        File dimTypeVanilla = new File(datapackRoot, "data/minecraft/dimension_type/" + type + ".json");
-
-        if (adjustVanillaHeight || dimTypeVanilla.exists()) {
-            dimTypeVanilla.getParentFile().mkdirs();
-            IO.writeAll(dimTypeVanilla, json);
-        }
     }
 }

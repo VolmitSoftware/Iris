@@ -74,6 +74,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -878,7 +879,7 @@ public class HydrologyRuntimeTest {
 
     @Test
     public void createStaysDisabledWithoutHydrology() throws Exception {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         IrisComplex complex = mock(IrisComplex.class);
         IrisDimension dimension = new IrisDimension();
         when(engine.getDimension()).thenReturn(dimension);
@@ -909,7 +910,7 @@ public class HydrologyRuntimeTest {
         when(data.getBiomeLoader()).thenReturn(biomes);
         when(regions.load("tropical")).thenReturn(tropical);
         when(biomes.load("volcanoes")).thenReturn(volcanoes);
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         when(engine.getDimension()).thenReturn(dimension);
         when(engine.getData()).thenReturn(data);
         when(engine.getSeedManager()).thenReturn(new SeedManager(1337L));
@@ -964,7 +965,7 @@ public class HydrologyRuntimeTest {
 
     @Test
     public void zeroDensitySkipsRuntimePlanningAfterValidatingSettings() throws Exception {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         IrisComplex complex = mock(IrisComplex.class);
         IrisDimension dimension = new IrisDimension();
         dimension.setHydrology(new IrisHydrology().setEnabled(true).setDensity(0D));
@@ -1082,7 +1083,7 @@ public class HydrologyRuntimeTest {
     }
 
     private static Engine engine(EngineFixture fixture, Path worldFolder) {
-        Engine engine = mock(Engine.class, withSettings().stubOnly());
+        Engine engine = withLiveEnvironment(mock(Engine.class, withSettings().stubOnly()));
         IrisWorld world = IrisWorld.builder().name("hydrology-world").worldFolder(worldFolder.toFile()).minHeight(-64).maxHeight(320).build();
         when(engine.getDimension()).thenReturn(fixture.dimension);
         when(engine.getSeedManager()).thenReturn(new SeedManager(EngineFixture.SEED));

@@ -43,13 +43,13 @@ import art.arcane.iris.generation.terrain.IrisSlopeClip;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.util.stream.ProceduralStream;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
@@ -63,6 +63,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
     private static final Runnable NOOP_DECORATION_MISS = () -> {
     };
     private final RNG rng;
+    private final PlatformSource platform;
     private final EngineDecorator seaSurfaceDecorator;
 
     private static KList<NativeBlockState> generateBottomPaletteLayers(IrisFloatingChildBiomes entry, IrisDimension dimension, double wx, double wz, RNG random, int paletteDepth, PackRuntime runtime, IrisComplex complex) {
@@ -222,6 +223,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
 
     public IrisFloatingChildBiomeModifier(Engine engine) {
         super(engine, "FloatingChildBiomes");
+        platform = engine.getEnvironment().platform();
         rng = new RNG(engine.getSeedManager().getTerrain() ^ 0x7EB0A73F1DCE514DL);
         seaSurfaceDecorator = new IrisSeaSurfaceDecorator(engine);
     }
@@ -456,7 +458,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                 if (transition != null) {
                     Optional<String> historical = transition.historicalPhysicalBiomeKeyAt(wx, y + getEngine().getMinHeight(), wz);
                     if (historical.isPresent()) {
-                        selected = IrisPlatforms.get().registries().biome(historical.get());
+                        selected = platform.get().registries().biome(historical.get());
                     }
                 }
                 context.setNaturalBiome(wx & 15, y, wz & 15, selected);
@@ -478,10 +480,10 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                     getEngine().getDimension(),
                     custom
             );
-            return IrisPlatforms.get().registries().biome(resourceKey);
+            return platform.get().registries().biome(resourceKey);
         }
 
-        return IrisPlatforms.get().registries().biome(target.getSkyBiomeKey(rng, getEngine(), wx, 0, wz));
+        return platform.get().registries().biome(target.getSkyBiomeKey(rng, getEngine(), wx, 0, wz));
     }
 
     private record FloatingBiome(NativeBiome physical, FloatingBiomeOverlay.Identity identity) {

@@ -2,6 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import org.junit.Test;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 public class IrisEngineModeLifecycleTest {
     @Test
     public void failedContentStageRemainsRetryable() {
-        IrisEngineMode mode = new IrisEngineMode(mock(Engine.class)) {
+        IrisEngineMode mode = new IrisEngineMode(withLiveEnvironment(mock(Engine.class))) {
         };
         EngineStage content = mock(EngineStage.class);
         EngineStage terrain = mock(EngineStage.class);
@@ -36,7 +37,7 @@ public class IrisEngineModeLifecycleTest {
 
     @Test
     public void failedTerrainStageDoesNotRepeatReleasedContent() {
-        IrisEngineMode mode = new IrisEngineMode(mock(Engine.class)) {
+        IrisEngineMode mode = new IrisEngineMode(withLiveEnvironment(mock(Engine.class))) {
         };
         EngineStage content = mock(EngineStage.class);
         EngineStage terrain = mock(EngineStage.class);

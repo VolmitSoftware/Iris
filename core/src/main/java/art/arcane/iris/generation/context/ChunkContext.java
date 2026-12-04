@@ -2,7 +2,6 @@ package art.arcane.iris.generation.context;
 
 import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
@@ -90,7 +89,7 @@ public final class ChunkContext {
             PrefillPlan resolvedPlan = prefillPlan == null ? PrefillPlan.NO_CAVE : prefillPlan;
             boolean capturePrefillMetric = metrics != null;
             long totalStartNanos = capturePrefillMetric ? System.nanoTime() : 0L;
-            if (shouldPrefillAsync(resolvedPlan, complex.isPlatformMainThread())) {
+            if (shouldPrefillAsync(resolvedPlan, isOnBoundPlatformMainThread())) {
                 prefillAsync(resolvedPlan);
             } else {
                 prefillSurface(resolvedPlan);
@@ -102,9 +101,12 @@ public final class ChunkContext {
         }
     }
 
-    static boolean shouldPrefillAsync(PrefillPlan prefillPlan, boolean platformMainThread) {
-        if (!platformMainThread || prefillPlan == PrefillPlan.NATURAL_TERRAIN || prefillPlan == PrefillPlan.NONE
-                || !IrisPlatforms.isBound()) {
+    private boolean isOnBoundPlatformMainThread() {
+        return complex.isPlatformMainThread() && complex.getTerrainEngine().getEnvironment().platform().isBound();
+    }
+
+    static boolean shouldPrefillAsync(PrefillPlan prefillPlan, boolean onBoundPlatformMainThread) {
+        if (!onBoundPlatformMainThread || prefillPlan == PrefillPlan.NATURAL_TERRAIN || prefillPlan == PrefillPlan.NONE) {
             return false;
         }
 

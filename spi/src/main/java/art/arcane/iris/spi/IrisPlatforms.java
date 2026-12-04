@@ -82,4 +82,12 @@ public final class IrisPlatforms {
     public static IrisPlatform getOrNull() {
         return platform;
     }
+
+    /**
+     * A source that reads this binding on every use, so whoever holds it follows binds and unbinds the way a
+     * direct {@link #get()} would.
+     */
+    public static PlatformSource live() {
+        return IrisPlatforms::getOrNull;
+    }
 }

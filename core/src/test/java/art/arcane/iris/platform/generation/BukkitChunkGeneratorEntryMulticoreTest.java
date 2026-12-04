@@ -24,6 +24,7 @@ import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -97,7 +98,7 @@ public class BukkitChunkGeneratorEntryMulticoreTest {
 
     private static final class Fixture implements AutoCloseable {
         private final BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
-        private final Engine engine = mock(Engine.class);
+        private final Engine engine = withLiveEnvironment(mock(Engine.class));
         private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final IrisSettings settings = new IrisSettings();
         private final WorldInfo world = mock(WorldInfo.class);

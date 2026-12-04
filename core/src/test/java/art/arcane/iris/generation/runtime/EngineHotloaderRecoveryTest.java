@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.Optional;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -84,7 +85,7 @@ public class EngineHotloaderRecoveryTest {
     }
 
     private static final class RecoveryFixture {
-        private final IrisEngine engine = mock(IrisEngine.class);
+        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         private final EngineRuntime previousRuntime = mock(EngineRuntime.class);
         private final GenerationSessionManager sessions = new GenerationSessionManager(true);
         private final EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);

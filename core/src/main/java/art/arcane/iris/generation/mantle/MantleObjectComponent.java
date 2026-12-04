@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -294,13 +293,13 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     private boolean isRegenTraceThread() {
         return Thread.currentThread().getName().startsWith(REGEN_THREAD_PREFIX)
-                && IrisSettings.get().getGeneral().isDebug();
+                && isDebugLogging();
     }
 
     private void logCaveObjectDiagnostics(ObjectOrigin origin, int surfaceY, IrisBiome surfaceBiome, IrisBiome caveBiome, IrisRegion region) {
         int x = origin.chunkX();
         int z = origin.chunkZ();
-        if (!IrisSettings.get().getGeneral().isDebug() || (x & DIAGNOSTIC_CHUNK_MASK) != 0 || (z & DIAGNOSTIC_CHUNK_MASK) != 0) {
+        if (!isDebugLogging() || (x & DIAGNOSTIC_CHUNK_MASK) != 0 || (z & DIAGNOSTIC_CHUNK_MASK) != 0) {
             return;
         }
         int maxY = Math.min(getEngineMantle().getEngine().getHeight() - 1, surfaceY - DIAGNOSTIC_SURFACE_CLEARANCE_BLOCKS);

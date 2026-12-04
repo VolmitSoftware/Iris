@@ -27,6 +27,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.InOrder;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -60,7 +61,7 @@ public class IrisStructureComponentCarveWaterTest {
         previousSettings = IrisSettings.settings;
         IrisSettings.settings = new IrisSettings();
         EngineMantle engineMantle = mock(EngineMantle.class);
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         IrisComplex complex = mock(IrisComplex.class);
         ProceduralStream<WaterRole> roles = mock(ProceduralStream.class);
         ProceduralStream<Integer> heights = mock(ProceduralStream.class);

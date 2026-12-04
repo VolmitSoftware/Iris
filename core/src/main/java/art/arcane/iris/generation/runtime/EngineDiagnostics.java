@@ -4,7 +4,7 @@ import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.IrisPlatform;
 
 import java.io.File;
 import java.util.Locale;
@@ -29,7 +29,8 @@ final class EngineDiagnostics {
             // Runtime data comes from an immutable snapshot; the dimension key identifies the pack.
             String pack = engine.getDimension().getLoadKey();
             String world = engine.getTarget().getWorld().name();
-            String version = IrisPlatforms.isBound() ? IrisPlatforms.get().minecraftVersion() : null;
+            IrisPlatform platform = engine.getEnvironment().platform().getOrNull();
+            String version = platform == null ? null : platform.minecraftVersion();
             PackValidationResult published = PackValidationRegistry.get(folder.toPath());
             if (published == null) {
                 published = PackValidationRegistry.get(folder.getName());

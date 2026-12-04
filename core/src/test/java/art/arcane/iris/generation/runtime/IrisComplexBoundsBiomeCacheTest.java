@@ -25,6 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -45,7 +46,7 @@ public class IrisComplexBoundsBiomeCacheTest {
         try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
             services.when(() -> IrisServices.get(PreservationRegistry.class))
                     .thenReturn(mock(PreservationRegistry.class));
-            CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", mock(Engine.class), source, 16));
+            CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", withLiveEnvironment(mock(Engine.class)), source, 16));
             Fixture fixture = new Fixture(stream);
             IrisInterpolator interpolator = new IrisInterpolator()
                     .setFunction(InterpolationMethod.STARCAST_12).setHorizontalScale(1.25D);
@@ -82,7 +83,7 @@ public class IrisComplexBoundsBiomeCacheTest {
         try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
             services.when(() -> IrisServices.get(PreservationRegistry.class))
                     .thenReturn(mock(PreservationRegistry.class));
-            CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", mock(Engine.class), source, 16));
+            CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", withLiveEnvironment(mock(Engine.class)), source, 16));
             Fixture fixture = new Fixture(stream);
             IrisInterpolator interpolator = new IrisInterpolator()
                     .setFunction(InterpolationMethod.STARCAST_12).setHorizontalScale(1.25D);
@@ -114,13 +115,13 @@ public class IrisComplexBoundsBiomeCacheTest {
         try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
             services.when(() -> IrisServices.get(PreservationRegistry.class))
                     .thenReturn(mock(PreservationRegistry.class));
-            Fixture fixture = new Fixture(new CachedStream2D<>("bounds", mock(Engine.class), constant(first), 16));
+            Fixture fixture = new Fixture(new CachedStream2D<>("bounds", withLiveEnvironment(mock(Engine.class)), constant(first), 16));
             IrisInterpolator interpolator = new IrisInterpolator();
             fixture.setBounds(interpolator, first, -10D, 20D);
             fixture.setBounds(interpolator, second, 50D, 80D);
 
             assertBits(new NoiseBounds(-10D, 20D), fixture.sample(interpolator, 0, 0));
-            fixture.setBaseBiomes(new CachedStream2D<>("bounds", mock(Engine.class), constant(second), 16));
+            fixture.setBaseBiomes(new CachedStream2D<>("bounds", withLiveEnvironment(mock(Engine.class)), constant(second), 16));
             assertBits(new NoiseBounds(50D, 80D), fixture.sampleOnOtherThread(interpolator, 0, 0));
         }
     }

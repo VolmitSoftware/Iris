@@ -47,6 +47,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -101,7 +102,7 @@ public class HintedLocatorTest {
     @Before
     @SuppressWarnings("unchecked")
     public void setup() throws Exception {
-        engine = mock(Engine.class);
+        engine = withLiveEnvironment(mock(Engine.class));
         dimension = mock(IrisDimension.class);
         complex = mock(IrisComplex.class);
         data = mock(IrisData.class);
@@ -523,7 +524,7 @@ public class HintedLocatorTest {
 
     @Test
     public void impossibleTargetWithNoHistoricalFallbackReturnsWithoutScanning() throws Exception {
-        IrisEngine routedEngine = mock(IrisEngine.class);
+        IrisEngine routedEngine = withLiveEnvironment(mock(IrisEngine.class));
         GenerationHistory history = mock(GenerationHistory.class);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         when(routedEngine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
@@ -645,7 +646,7 @@ public class HintedLocatorTest {
 
     @Test
     public void semanticRecordsAndOwnershipSelectTheOnlyTruthfulLocatorSource() throws Exception {
-        IrisEngine routedEngine = mock(IrisEngine.class);
+        IrisEngine routedEngine = withLiveEnvironment(mock(IrisEngine.class));
         IrisComplex routedComplex = mock(IrisComplex.class);
         GenerationHistory history = mock(GenerationHistory.class);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
@@ -705,7 +706,7 @@ public class HintedLocatorTest {
 
     @Test
     public void historicalFallbackBypassesCurrentPackCoarseHints() throws Exception {
-        IrisEngine routedEngine = mock(IrisEngine.class);
+        IrisEngine routedEngine = withLiveEnvironment(mock(IrisEngine.class));
         IrisComplex routedComplex = mock(IrisComplex.class);
         GenerationHistory history = mock(GenerationHistory.class);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);

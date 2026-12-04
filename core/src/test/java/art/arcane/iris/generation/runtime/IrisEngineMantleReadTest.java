@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.mantle.runtime.MantleDataAdapter;
 import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.Matter;
@@ -17,7 +18,7 @@ import static org.mockito.Mockito.mock;
 public class IrisEngineMantleReadTest {
     @Test
     public void missingReadsAndRemovalsLeaveSectionEmpty() {
-        MantleDataAdapter<Matter> adapter = IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class));
+        MantleDataAdapter<Matter> adapter = IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class), IrisPlatforms.live());
         Matter section = new IrisMatter(16, 16, 16);
 
         for (int y = 0; y < 16; y++) {
@@ -30,7 +31,7 @@ public class IrisEngineMantleReadTest {
 
     @Test
     public void existingSlicesKeepValuesAndCoordinateRemoval() {
-        MantleDataAdapter<Matter> adapter = IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class));
+        MantleDataAdapter<Matter> adapter = IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class), IrisPlatforms.live());
         Matter section = new IrisMatter(16, 16, 16);
         BiomeInjectMatter slice = new BiomeInjectMatter(16, 16, 16);
         MatterBiomeInject value = BiomeInjectMatter.get("minecraft:plains");

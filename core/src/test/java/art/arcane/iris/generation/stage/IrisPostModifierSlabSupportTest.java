@@ -17,6 +17,7 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -75,7 +76,7 @@ public class IrisPostModifierSlabSupportTest {
         IrisComplex complex = mock(IrisComplex.class);
         doReturn(zeroStream).when(complex).getWaterHeadStream();
         doReturn(zeroStream).when(complex).getSlopeStream();
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         doReturn(complex).when(engine).getComplex();
         doReturn(mock(IrisData.class)).when(engine).getData();
 

@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -321,7 +320,7 @@ final class WorldChunkMaintenance {
 
         Chunk chunk = world.getChunkAt(chunkX, chunkZ);
 
-        if (IrisSettings.get().getWorld().isPostLoadBlockUpdates()) {
+        if (manager.getEngine().getEnvironment().currentSettings().getWorld().isPostLoadBlockUpdates()) {
             GenerationHistoryRuntimeRouter router = manager.getEngine() instanceof IrisEngine engine
                     ? engine.getGenerationHistoryRuntimeRouter().orElse(null) : null;
             if (router != null && !completedMaterializations.contains(Cache.key(chunkX, chunkZ))) {

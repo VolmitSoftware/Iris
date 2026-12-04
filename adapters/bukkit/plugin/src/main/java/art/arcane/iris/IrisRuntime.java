@@ -715,7 +715,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // engine/world services next, commands last.
         List<IrisService> orderedServices = List.of(
                 new PreservationSVC(),
-                new GlobalCacheSVC(),
+                new GlobalCacheSVC(IrisSettings::get),
                 new LogFilterSVC(),
                 new ExternalDataSVC(),
                 new EditSVC(),

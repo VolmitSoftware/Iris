@@ -37,7 +37,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.structure.StructureIndexService;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.block.B;
@@ -60,6 +59,8 @@ import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.iris.spi.CleanupFailures;
+
+import lombok.Getter;
 
 import java.awt.Color;
 import java.io.IOException;
@@ -86,6 +87,8 @@ public class IrisEngine implements Engine {
     private final boolean studio;
     private final SeedManager seedManager;
     private final GenerationSessionManager generationSessions;
+    @Getter
+    private final EngineEnvironment environment;
     private final EnginePlatformHooks platformHooks;
     private final CompletableFuture<Void> generationCacheWarm = new CompletableFuture<>();
     private final AtomicBoolean cleaning = new AtomicBoolean(false);
@@ -107,9 +110,10 @@ public class IrisEngine implements Engine {
     private volatile int parallelism;
     private volatile boolean failing;
 
-    public IrisEngine(EngineTarget target, InitializationMode initializationMode) {
+    public IrisEngine(EngineTarget target, EngineEnvironment environment, InitializationMode initializationMode) {
         this(
                 target,
+                environment,
                 initializationMode,
                 IrisEngineMantle.legacyStorageDirectory(target),
                 GenerationKernelRegistry.standard().current(),
@@ -118,11 +122,13 @@ public class IrisEngine implements Engine {
 
     public IrisEngine(
             EngineTarget target,
+            EngineEnvironment environment,
             InitializationMode initializationMode,
             Path mantleStorageDirectory
     ) {
         this(
                 target,
+                environment,
                 initializationMode,
                 mantleStorageDirectory,
                 GenerationKernelRegistry.standard().current(),
@@ -131,12 +137,14 @@ public class IrisEngine implements Engine {
 
     public IrisEngine(
             EngineTarget target,
+            EngineEnvironment environment,
             InitializationMode initializationMode,
             Path mantleStorageDirectory,
             TransitionGenerationPlan transitionPlan
     ) {
         this(
                 target,
+                environment,
                 initializationMode,
                 mantleStorageDirectory,
                 GenerationKernelRegistry.standard().current(),
@@ -147,6 +155,7 @@ public class IrisEngine implements Engine {
     @SuppressWarnings("this-escape")
     public IrisEngine(
             EngineTarget target,
+            EngineEnvironment environment,
             InitializationMode initializationMode,
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
@@ -154,13 +163,14 @@ public class IrisEngine implements Engine {
     ) {
         GenerationFailures.bindNativeFailures();
         EngineTarget requiredTarget = Objects.requireNonNull(target, "engine target");
+        this.environment = Objects.requireNonNull(environment, "engine environment");
         InitializationMode requiredMode = Objects.requireNonNull(initializationMode, "initialization mode");
         this.initializationMode = requiredMode;
         this.studio = requiredMode.studio();
         this.runtimes = new EngineRuntimeRegistry(requiredTarget);
         Path initialMantleStorageDirectory = IrisEngineMantle.normalizeStorageDirectory(mantleStorageDirectory);
         GenerationKernelRegistry.Version initialKernelVersion = Objects.requireNonNull(kernelVersion, "generation kernel version");
-        this.platformHooks = IrisServices.get(EnginePlatformHooks.class);
+        this.platformHooks = this.environment.services().platformHooks();
         this.generationSessions = new GenerationSessionManager(studio);
         this.lifecycle = new EngineLifecycle(generationSessions, backgroundTasks);
         this.nativeStructures = new EngineNativeStructures(!studio);
@@ -188,7 +198,7 @@ public class IrisEngine implements Engine {
         long startedAtMillis = M.ms();
         long phaseStartedAt = System.nanoTime();
         PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
-                getTarget(), EngineRuntimeBuilder.selectRuntimeKernel(initialRuntime.kernelVersion()),
+                getTarget(), environment.platform(), EngineRuntimeBuilder.selectRuntimeKernel(initialRuntime.kernelVersion()),
                 initialRuntime.transitionPlan(), studio);
         getData().loadPrefetch(this);
         IrisLogging.debug("[IrisEngine timing] loadPrefetch=" + (M.ms() - startedAtMillis) + "ms");

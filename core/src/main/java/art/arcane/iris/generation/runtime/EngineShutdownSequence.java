@@ -30,7 +30,6 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.world.history.GenerationAdmission;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.Collections;
@@ -605,7 +604,7 @@ final class EngineShutdownSequence {
             return failure;
         }
         Throwable preservationFailure = CleanupFailures.run(null, () -> {
-            PreservationRegistry registry = IrisServices.getOrNull(PreservationRegistry.class);
+            PreservationRegistry registry = engine.getEnvironment().services().preservationOrNull();
             if (registry != null) {
                 registry.dereference();
             }

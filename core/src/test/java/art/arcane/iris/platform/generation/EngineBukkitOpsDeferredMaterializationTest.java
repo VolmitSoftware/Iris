@@ -6,6 +6,7 @@ import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.spi.IrisPlatform;
@@ -364,7 +365,7 @@ public class EngineBukkitOpsDeferredMaterializationTest {
         IrisPlatforms.bind(platform);
         try {
             MantleChunk<Matter> chunk = new MantleChunk<>(4, 2, -1,
-                    IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class)), MantleHooks.NONE);
+                    IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class), PlatformSource.of(platform)), MantleHooks.NONE);
             for (int section = 0; section < 3; section++) {
                 chunk.getOrCreate(section).slice(MatterUpdate.class).set(3, 5, 7, UpdateMatter.ON);
             }

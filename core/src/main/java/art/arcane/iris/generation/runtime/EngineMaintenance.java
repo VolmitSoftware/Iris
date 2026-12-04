@@ -32,7 +32,7 @@ public final class EngineMaintenance {
     public static boolean shouldRun(Engine engine) {
         if (!shouldRunStudioMaintenance(
                 engine.isStudio(),
-                IrisSettings.get().getPerformance().isTrimMantleInStudio(),
+                engine.getEnvironment().currentSettings().getPerformance().isTrimMantleInStudio(),
                 engine.isStudio() && MantleHeapPressure.overHighWater())) {
             return false;
         }
@@ -52,12 +52,12 @@ public final class EngineMaintenance {
         return !studio || trimMantleInStudio || heapPressure;
     }
 
-    public static int workerParallelism() {
-        return IrisSettings.get().getPerformance().getEngineSVC().getParallelism();
+    public static int workerParallelism(IrisSettings settings) {
+        return settings.getPerformance().getEngineSVC().getParallelism();
     }
 
     public static Outcome run(Engine engine) {
-        IrisSettings.IrisSettingsPerformance settings = IrisSettings.get().getPerformance();
+        IrisSettings.IrisSettingsPerformance settings = engine.getEnvironment().currentSettings().getPerformance();
         double heapUsage = MantleHeapPressure.usedFraction();
         Plan plan = plan(settings.getMantleKeepAlive(), heapUsage, settings.getEngineSVC().isForceMulticoreWrite());
 

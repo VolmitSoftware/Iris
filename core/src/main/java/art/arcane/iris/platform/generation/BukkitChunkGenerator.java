@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
 
 import org.bukkit.Bukkit;
@@ -698,7 +699,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         IrisEngine.InitializationMode mode = selectInitializationMode(studio, jigsawStudioActive, objectStudioActive,
                 initialEntryPending);
         if (generationHistory == null) {
-            return new IrisEngine(engineTarget, mode);
+            return new IrisEngine(engineTarget, LiveEngineEnvironment.create(), mode);
         }
         GenerationActivation active = generationHistory.activeActivation();
         GenerationEpoch epoch = generationHistory.activeEpoch();
@@ -711,6 +712,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         engineTarget.getData().bindGenerationRegistryContract(epoch.registryContract());
         IrisEngine createdEngine = new IrisEngine(
                 engineTarget,
+                LiveEngineEnvironment.create(),
                 mode,
                 generationHistory.paths().activationMantleRoot(active.activationId()),
                 epoch.kernelVersion(),

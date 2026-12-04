@@ -58,4 +58,8 @@ public abstract class IrisMantleComponent implements MantleComponent {
             return radius = r;
         }
     }
+
+    protected boolean isDebugLogging() {
+        return engineMantle.getEngine().getEnvironment().currentSettings().getGeneral().isDebug();
+    }
 }

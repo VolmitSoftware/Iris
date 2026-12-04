@@ -32,7 +32,6 @@ import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
@@ -66,7 +65,6 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.RegionSelection;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.generation.terrain.Terrain3DRuntime;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -167,7 +165,6 @@ public final class IrisComplex implements DataProvider {
     private ProceduralStream<IrisBiome> trueBiomeStream;
     private ProceduralStream<Double> naturalHeightStream;
     private ProceduralStream<Double> baseTerrainHeightStream;
-    @Getter(AccessLevel.NONE)
     private final transient Engine terrainEngine;
     @Setter(AccessLevel.NONE)
     private final transient TerrainTransformRuntime terrainTransform;
@@ -254,7 +251,7 @@ public final class IrisComplex implements DataProvider {
                         bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()));
         this.detached = detached;
         this.transitionGenerationPlan = transitionGenerationPlan;
-        int cacheSize = noiseCacheSize(engine, IrisSettings.get().getPerformance().getNoiseCacheSize(), detached);
+        int cacheSize = noiseCacheSize(engine, engine.getEnvironment().currentSettings().getPerformance().getNoiseCacheSize(), detached);
         IrisBiome emptyBiome = new IrisBiome().setInferredType(InferredType.CAVE);
         this.rng = new RNG(engine.getSeedManager().getComplex());
         this.data = engine.getData();
@@ -266,7 +263,7 @@ public final class IrisComplex implements DataProvider {
         generators = new HashMap<>();
         generatorBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
         // A registrant the version-content gate excluded never enters a pool, focus included.
-        biomeBuffet = engine.isStudio() && "bukkit".equals(IrisPlatforms.get().platformName())
+        biomeBuffet = engine.isStudio() && "bukkit".equals(engine.getEnvironment().platform().get().platformName())
                 && engine.getDimension().getStudioMode().biomeSizeChunks() > 0
                 ? new BiomeBuffetLayout(engine.getDimension(), engine) : null;
         boolean buffetActive = biomeBuffet != null && !biomeBuffet.cells().isEmpty();
@@ -924,7 +921,7 @@ public final class IrisComplex implements DataProvider {
         if (historical == null || historical.isEmpty()) {
             return null;
         }
-        NativeBlockState fluid = IrisPlatforms.get().registries().blockOrNull(historical);
+        NativeBlockState fluid = terrainEngine.getEnvironment().platform().get().registries().blockOrNull(historical);
         if (fluid == null || !fluid.isFluid()) {
             throw new IllegalStateException("Historical surface fluid is unavailable: " + historical);
         }

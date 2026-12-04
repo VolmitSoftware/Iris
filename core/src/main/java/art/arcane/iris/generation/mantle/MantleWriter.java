@@ -24,7 +24,6 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.pack.loading.IrisData;
@@ -120,7 +119,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                 foliaMaintenance,
                 multicore,
                 Runtime.getRuntime().availableProcessors());
-        if (foliaMaintenance && IrisSettings.get().getGeneral().isDebug()) {
+        if (foliaMaintenance && engineMantle.getEngine().getEnvironment().currentSettings().getGeneral().isDebug()) {
             IrisLogging.info("MantleWriter using sequential chunk prefetch for maintenance regen at " + x + "," + z + ".");
         }
         // try-with-resources never calls close() when the initializer throws, so a failed

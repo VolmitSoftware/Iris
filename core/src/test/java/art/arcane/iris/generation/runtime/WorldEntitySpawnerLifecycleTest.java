@@ -33,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -248,7 +249,7 @@ public class WorldEntitySpawnerLifecycleTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final Engine engine = mock(Engine.class);
+        private final Engine engine = withLiveEnvironment(mock(Engine.class));
         private final World world = mock(World.class);
         private final IrisWorld irisWorld = mock(IrisWorld.class);
         private final GenerationSessionManager sessions = new GenerationSessionManager();

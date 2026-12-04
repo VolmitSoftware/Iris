@@ -1,7 +1,9 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.testsupport.TestEngineEnvironment;
 import art.arcane.iris.world.history.TransitionDisplacementField;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
@@ -58,6 +60,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -584,6 +587,7 @@ public class IrisComplexTransitionTest {
         private static final int OLD_GROUND = 140;
 
         private final IrisPlatform previous;
+        private final IrisPlatform platform;
         private final NativeBlockState stone = block("minecraft:stone", false, false);
         private final NativeBlockState water = block("minecraft:water[level=0]", false, true);
         private final NativeBlockState air = block("minecraft:air", true, false);
@@ -630,7 +634,7 @@ public class IrisComplexTransitionTest {
             when(registries.block("AIR")).thenReturn(air);
             when(registries.block("BEDROCK")).thenReturn(stone);
             when(registries.blockOrNull(anyString())).thenAnswer(invocation -> blocks.get(invocation.<String>getArgument(0)));
-            IrisPlatform platform = mock(IrisPlatform.class);
+            platform = mock(IrisPlatform.class);
             when(platform.registries()).thenReturn(registries);
             previous = IrisPlatforms.isBound() ? IrisPlatforms.get() : null;
             IrisPlatforms.unbind();
@@ -671,7 +675,7 @@ public class IrisComplexTransitionTest {
         }
 
         private Hunk<NativeBlockState> paint(int chunkX) {
-            Engine engine = mock(Engine.class);
+            Engine engine = withLiveEnvironment(mock(Engine.class));
             IrisData data = MockPackData.create();
             IrisBiome biome = mock(IrisBiome.class);
             IrisRegion region = new IrisRegion();
@@ -768,7 +772,9 @@ public class IrisComplexTransitionTest {
             when(context.getComplex()).thenReturn(complex);
             when(context.getRoundedHeight(anyInt(), anyInt())).thenAnswer(invocation ->
                     grounds[invocation.<Integer>getArgument(1) << 4 | invocation.<Integer>getArgument(0)]);
-            new IrisTransitionGeometryActuator(mock(Engine.class)).generate(chunkX << 4, 0, blocks,
+            Engine engine = mock(Engine.class);
+            when(engine.getEnvironment()).thenReturn(TestEngineEnvironment.of(platform));
+            new IrisTransitionGeometryActuator(engine).generate(chunkX << 4, 0, blocks,
                     Hunk.<NativeBiome>newArrayHunk(16, HEIGHT, 16), false, context);
             return blocks;
         }
@@ -783,7 +789,8 @@ public class IrisComplexTransitionTest {
             when(biome.key()).thenReturn("minecraft:frozen_ocean");
             Hunk<NativeBiome> biomes = Hunk.newArrayHunk(16, HEIGHT, 16);
             biomes.fill(biome);
-            return IrisTransitionGeometryActuator.capture(chunkX << 4, 0, blocks, biomes, 0, context, true);
+            return IrisTransitionGeometryActuator.captureBoundary(chunkX << 4, 0, blocks, biomes, 0, context,
+                    PlatformSource.of(platform));
         }
 
         private BoundaryColumnGeometry geometry(Hunk<NativeBlockState> blocks, int lx, int lz) {

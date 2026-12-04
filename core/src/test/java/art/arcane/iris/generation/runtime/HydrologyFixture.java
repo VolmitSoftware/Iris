@@ -7,6 +7,7 @@ import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.TransitionDisplacementField;
@@ -82,6 +83,7 @@ final class HydrologyFixture implements AutoCloseable {
         doReturn(320).when(engine).getMaxHeight();
         when(hooks.isMainThread()).thenAnswer(ignored -> mainThread.get());
         doReturn(hooks).when(engine).getPlatformHooks();
+        doReturn(LiveEngineEnvironment.create()).when(engine).getEnvironment();
         doReturn(new SeedManager(FakeHydrology.SEED)).when(engine).getSeedManager();
         doReturn(worldFolder == null ? null
                 : IrisWorld.builder().name("hydrology-world").worldFolder(worldFolder).minHeight(-64).maxHeight(320).build()).when(engine).getWorld();

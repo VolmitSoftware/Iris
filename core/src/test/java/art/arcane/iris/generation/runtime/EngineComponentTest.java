@@ -18,31 +18,28 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.math.RollingSequence;
-import org.junit.After;
 import org.junit.ClassRule;
 import org.junit.Test;
 
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertSame;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class EngineComponentTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    @After
-    public void removeCleanup() {
-        IrisServices.remove(EngineComponentCleanup.class);
-    }
-
     @Test
     public void closeDelegatesToRegisteredPlatformCleanup() {
         AtomicReference<EngineComponent> released = new AtomicReference<>();
-        IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) released::set);
-        EngineComponent component = new TestComponent();
+        EngineServices services = mock(EngineServices.class);
+        when(services.componentCleanupOrNull()).thenReturn(released::set);
+        EngineComponent component = new TestComponent(engineWith(services));
 
         component.close();
 
@@ -51,13 +48,19 @@ public class EngineComponentTest {
 
     @Test
     public void closeWithoutPlatformCleanupIsSafe() {
-        new TestComponent().close();
+        new TestComponent(engineWith(mock(EngineServices.class))).close();
     }
 
-    private static final class TestComponent implements EngineComponent {
+    private static Engine engineWith(EngineServices services) {
+        Engine engine = mock(Engine.class);
+        when(engine.getEnvironment()).thenReturn(new EngineEnvironment(IrisSettings::new, () -> null, services));
+        return engine;
+    }
+
+    private record TestComponent(Engine engine) implements EngineComponent {
         @Override
         public Engine getEngine() {
-            return null;
+            return engine;
         }
 
         @Override

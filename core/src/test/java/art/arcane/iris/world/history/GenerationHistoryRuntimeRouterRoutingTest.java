@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -55,7 +56,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         writeRegion(region, new int[][]{{0, 0}, {1, 0}});
         stage(history, packC);
         promoteWithSignatures(history);
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding active = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(active);
@@ -84,7 +85,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         Path world = temporaryFolder.newFolder("router-saved-chunk-world").toPath();
         GenerationHistory history = createThreeActivationHistory(world, "router-saved-chunk");
         int recordedChunks = history.explicitChunkCount();
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding active = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(active);
@@ -159,7 +160,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         history.stageCurrentKernel(256);
         promoteWithSignatures(history);
         assertEquals(oldVersion, history.resolveEpoch(0, 0).kernelVersion());
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding active = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(active);
@@ -187,7 +188,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
     public void savedChunkScopeRejectsReentrantCloseAndCutoverAfterThreadHandoff() throws Exception {
         Path world = temporaryFolder.newFolder("router-saved-scope-world").toPath();
         GenerationHistory history = createHistory(world, createPack("router-saved-scope-pack", "alpha"));
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         when(engine.isStudio()).thenReturn(true);
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding active = runtimes.binding(history, history.activeActivation());
@@ -221,7 +222,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
             AtomicDirectoryPublisher.deleteTree(archivedPack);
         }
         assertFalse(Files.exists(history.paths().packRoot(history.manifest().activation(1L).orElseThrow().epochId())));
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding current = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(current);
@@ -243,7 +244,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
     public void routeLeaseSurvivesNestedScopesUntilRouteCloses() throws Exception {
         Path world = temporaryFolder.newFolder("router-nested-lease-world").toPath();
         GenerationHistory history = createThreeActivationHistory(world, "router-nested-lease");
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding active = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(active);
@@ -274,7 +275,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         Path world = temporaryFolder.newFolder("router-scope-close-failure-world").toPath();
         Path pack = createPack("router-scope-close-failure-pack", "alpha");
         GenerationHistory history = createHistory(world, pack);
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding active = runtimes.binding(history, history.activeActivation());
         IrisEngine.GenerationRuntimeScope runtimeScope = mock(IrisEngine.GenerationRuntimeScope.class);
@@ -303,7 +304,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         Path world = temporaryFolder.newFolder("router-coordinate-world").toPath();
         Path pack = createPack("router-coordinate-pack", "alpha");
         GenerationHistory history = createHistory(world, pack);
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding first = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(first);
@@ -337,7 +338,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         Path world = temporaryFolder.newFolder("router-claim-world").toPath();
         Path pack = createPack("router-claim-pack", "alpha");
         GenerationHistory history = createHistory(world, pack);
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         IrisComplex complex = mock(IrisComplex.class);
         IrisBiome biome = new IrisBiome();
         biome.setLoadKey("alpha");
@@ -397,7 +398,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         Path world = temporaryFolder.newFolder("router-borrow-world").toPath();
         Path pack = createPack("router-borrow-pack", "alpha");
         GenerationHistory history = createHistory(world, pack);
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding first = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(first);
@@ -441,7 +442,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         Path world = temporaryFolder.newFolder("router-read-world").toPath();
         Path pack = createPack("router-read-pack", "alpha");
         GenerationHistory history = createHistory(world, pack);
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         FakeRuntimeFactory runtimes = new FakeRuntimeFactory();
         IrisEngine.GenerationRuntimeBinding first = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(first);

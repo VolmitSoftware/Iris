@@ -55,7 +55,7 @@ final class CaveObjectPlacer {
         int density = objectPlacement.getDensity(origin.rng(), origin.minBlockX(), origin.minBlockZ(),
                 PackRuntime.of(engineMantle.getEngine(), engineMantle.getData()));
         CaveAnchorSettings anchorSettings = CaveAnchorSettings.resolve(objectPlacement, target.caveProfile());
-        CaveRejectLog.PlacerRun rejects = new CaveRejectLog.PlacerRun(scope, origin.chunkX(), origin.chunkZ(), objectPlacement, density, anchorSettings);
+        CaveRejectLog.PlacerRun rejects = new CaveRejectLog.PlacerRun(engineMantle.getEngine().getEnvironment().settings(), scope, origin.chunkX(), origin.chunkZ(), objectPlacement, density, anchorSettings);
         Run run = new Run(origin, objectPlacement, target, rejects);
         ObjectPlacementCounts counts = new ObjectPlacementCounts();
         for (int densityIndex = 0; densityIndex < density; densityIndex++) {

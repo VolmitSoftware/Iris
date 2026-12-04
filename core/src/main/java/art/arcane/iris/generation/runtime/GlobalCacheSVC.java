@@ -24,6 +24,7 @@ import java.io.File;
 import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class GlobalCacheSVC implements IrisService {
     private static final long TRIMMER_JOIN_MS = 2_000;
@@ -31,7 +32,12 @@ public class GlobalCacheSVC implements IrisService {
     private final KMap<String, PregenCache> globalCache = new KMap<>();
     private transient boolean lastState;
     private static volatile boolean disabled = true;
+    private final Supplier<IrisSettings> settings;
     private Looper trimmer;
+
+    public GlobalCacheSVC(Supplier<IrisSettings> settings) {
+        this.settings = settings;
+    }
 
     @Override
     public void onEnable() {
@@ -49,7 +55,7 @@ public class GlobalCacheSVC implements IrisService {
             }
         };
         trimmer.start();
-        lastState = !IrisSettings.get().getWorld().isGlobalPregenCache();
+        lastState = !settings.get().getWorld().isGlobalPregenCache();
         if (lastState) return;
         Bukkit.getWorlds().forEach(this::createCache);
     }
@@ -111,7 +117,7 @@ public class GlobalCacheSVC implements IrisService {
     }
 
     private boolean isDisabled() {
-        boolean conf = IrisSettings.get().getWorld().isGlobalPregenCache();
+        boolean conf = settings.get().getWorld().isGlobalPregenCache();
         if (lastState != conf)
             return lastState;
 

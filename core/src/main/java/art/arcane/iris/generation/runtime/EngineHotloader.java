@@ -31,7 +31,6 @@ import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationManifest;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.spi.CleanupFailures;
 
@@ -100,7 +99,7 @@ final class EngineHotloader {
                         previousGeneration.runtimeKernel(),
                         previousGeneration.transitionPlan());
                 PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
-                        assembly.target, assembly.runtimeKernel, assembly.transitionPlan, engine.isStudio());
+                        assembly.target, engine.getEnvironment().platform(), assembly.runtimeKernel, assembly.transitionPlan, engine.isStudio());
                 engine.threadState.setAssembly(assembly);
                 EngineRuntime next;
                 try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessions().currentSessionId(), null)) {
@@ -108,7 +107,7 @@ final class EngineHotloader {
                     assembly.dimensionStackContext = assembly.runtimeKernel.createDimensionStackContext(engine);
                     assembly.upperContext = assembly.runtimeKernel.createUpperContext(engine);
                     BiomeMaxes biomeMaxes = engine.runtimeBuilder.computeBiomeMaxes();
-                    EngineRuntimeBuilder.enablePreparedCache(assembly, cacheIdentity, engine.isStudio());
+                    EngineRuntimeBuilder.enablePreparedCache(assembly, cacheIdentity, engine);
                     GenerationRuntime nextGeneration = previousGeneration.withComplex(
                             assembly.cacheId,
                             assembly.complex,
@@ -270,7 +269,7 @@ final class EngineHotloader {
                         throw new IllegalStateException("Studio engine changed while its generation cutover was draining.");
                     }
                     engine.prepareRuntimeHotload();
-                    IrisSettings settings = IrisSettings.get();
+                    IrisSettings settings = engine.getEnvironment().currentSettings();
                     int transitionWidth = settings.getStudio().isBlendChanges()
                             ? settings.getGenerator().getGenerationTransitionWidthBlocks() : 0;
                     history.stageUpdate(update.source(), update.fingerprint(), update.dimensionContract(),
@@ -358,7 +357,7 @@ final class EngineHotloader {
      */
     private void broadcastStudioHotload(boolean failed, String message) {
         try {
-            IrisProtocolServer protocolServer = IrisServices.getOrNull(IrisProtocolServer.class);
+            IrisProtocolServer protocolServer = engine.getEnvironment().services().protocolServerOrNull();
             if (protocolServer == null) {
                 return;
             }

@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -98,7 +99,7 @@ public class EngineRuntimeBuilderStudioServiceTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final IrisEngine engine = mock(IrisEngine.class);
+        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         private final GenerationSessionManager sessions = new GenerationSessionManager(true);
         private final EngineRuntimeRegistry runtimes = new EngineRuntimeRegistry(null);
         private final List<TestWorldManager> registered = new CopyOnWriteArrayList<>();

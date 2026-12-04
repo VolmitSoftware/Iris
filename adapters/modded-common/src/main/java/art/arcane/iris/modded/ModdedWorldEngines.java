@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeDimensionRuntime;
@@ -366,6 +367,7 @@ public final class ModdedWorldEngines {
             data.bindGenerationRegistryContract(epoch.registryContract());
             IrisEngine engine = new IrisEngine(
                     new EngineTarget(world, dimension, data),
+                    LiveEngineEnvironment.create(),
                     IrisEngine.InitializationMode.RUNTIME,
                     history.paths().activationMantleRoot(activation.activationId()),
                     epoch.kernelVersion(),
@@ -401,6 +403,7 @@ public final class ModdedWorldEngines {
             IrisWorld world = buildWorld(level, seed, dimension, worldFolder);
             engine = new IrisEngine(
                     new EngineTarget(world, dimension, data),
+                    LiveEngineEnvironment.create(),
                     IrisEngine.InitializationMode.STUDIO
             );
             runtimeOwnsData = true;

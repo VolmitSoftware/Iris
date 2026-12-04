@@ -22,6 +22,7 @@ import org.junit.rules.TemporaryFolder;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -132,7 +133,7 @@ public class EngineModeGenerationWaterTest {
     }
 
     private static IrisEngine matterEngine(IrisComplex complex, EngineMantle mantle) throws Exception {
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         doNothing().when(engine).awaitGenerationCacheWarm();
         doReturn(mock(GenerationHistoryRuntimeRouter.CoordinateScope.class)).when(engine).openGenerationHistoryCoordinateScope(anyInt(), anyInt());
         doReturn(mock(GenerationSessionLease.class)).when(engine).acquireGenerationLease(anyString());

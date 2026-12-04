@@ -14,6 +14,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.spi.PlatformScheduler;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.storage.matter.CustomBlockOwnershipMatter;
@@ -46,6 +47,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
@@ -91,7 +93,7 @@ public class CustomBlockOwnershipTest {
         IrisPlatforms.unbind();
         IrisPlatforms.bind(platform);
         chunk = new MantleChunk<>(24, 1, -1,
-                IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class)), MantleHooks.NONE);
+                IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class), PlatformSource.of(platform)), MantleHooks.NONE);
         Mantle<Matter> mantle = mock(Mantle.class);
         when(mantle.useChunk(1, -1)).thenAnswer(invocation -> chunk.use());
         EngineMantle engineMantle = mock(EngineMantle.class);
@@ -101,7 +103,7 @@ public class CustomBlockOwnershipTest {
         IrisWorld irisWorld = mock(IrisWorld.class);
         when(irisWorld.platformWorld()).thenReturn(world);
         when(irisWorld.minHeight()).thenReturn(MIN_HEIGHT);
-        engine = mock(Engine.class);
+        engine = withLiveEnvironment(mock(Engine.class));
         when(engine.getWorld()).thenReturn(irisWorld);
         when(engine.getMantle()).thenReturn(engineMantle);
         when(engine.getMinHeight()).thenReturn(MIN_HEIGHT);

@@ -4,8 +4,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockChangeSet;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
@@ -182,8 +181,9 @@ public final class DeferredPlacementRecords {
 
     private static void scheduleRemoval(Engine engine, MantleChunk<Matter> chunk, int minHeight) {
         NativeWorld world = engine.getWorld().platformWorld();
-        if (world != null && IrisPlatforms.isBound()) {
-            IrisPlatforms.get().scheduler().region(world, chunk.getX(), chunk.getZ(),
+        IrisPlatform platform = engine.getEnvironment().platform().getOrNull();
+        if (world != null && platform != null) {
+            platform.scheduler().region(world, chunk.getX(), chunk.getZ(),
                     () -> removeScheduled(new ScheduledRemoval(engine, world, chunk, minHeight)));
         }
     }
@@ -209,7 +209,7 @@ public final class DeferredPlacementRecords {
     }
 
     private static void removeInvalidated(Engine engine, MantleChunk<Matter> chunk, int minHeight) {
-        EnginePlatformHooks hooks = IrisServices.getOrNull(EnginePlatformHooks.class);
+        EnginePlatformHooks hooks = engine.getEnvironment().services().platformHooksOrNull();
         if (hooks == null) {
             return;
         }

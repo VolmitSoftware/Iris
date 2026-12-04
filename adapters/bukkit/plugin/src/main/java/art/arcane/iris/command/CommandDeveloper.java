@@ -199,7 +199,7 @@ public class CommandDeveloper implements DirectorExecutor {
         try (IrisMatterContext.Scope _ = IrisMatterContext.open(activeEngine.getData())) {
             if (plate) {
                 try (CountingDataInputStream in = CountingDataInputStream.wrap(new BufferedInputStream(new FileInputStream(base)))) {
-                    TectonicPlate.read(1088, in, true, IrisEngineMantle.createRuntimeDataAdapter(activeEngine.getData()), IrisEngineMantle.createRuntimeHooks());
+                    TectonicPlate.read(1088, in, true, IrisEngineMantle.createRuntimeDataAdapter(activeEngine.getData(), activeEngine.getEnvironment().platform()), IrisEngineMantle.createRuntimeHooks());
                 } catch (Exception e) {
                     Iris.reportError("Failed to inspect the Iris tectonic plate.", e);
                 }
@@ -328,7 +328,7 @@ public class CommandDeveloper implements DirectorExecutor {
                 + " radius=" + radius
                 + " chunks=" + chunks);
 
-        new GoldenHashScanner(world, access.getEngine(), sender(), centerX, centerZ, radius, resetMantle, threads, deep).start();
+        new GoldenHashScanner(world, Bukkit.getBukkitVersion(), access.getEngine(), sender(), centerX, centerZ, radius, resetMantle, threads, deep).start();
     }
 
 }

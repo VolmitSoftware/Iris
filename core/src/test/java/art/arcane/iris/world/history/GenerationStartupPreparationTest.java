@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -198,7 +199,7 @@ public final class GenerationStartupPreparationTest extends GenerationHistoryRun
     }
 
     private static IrisEngine preparedEngine(GenerationHistory history, FakeRuntimeFactory runtimes) throws Exception {
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         IrisEngine.GenerationRuntimeBinding binding = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(binding);
         return engine;

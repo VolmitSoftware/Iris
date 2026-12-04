@@ -21,7 +21,6 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.util.math.RollingSequence;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 
@@ -38,7 +37,7 @@ public interface EngineComponent {
 
     default void close() {
         try {
-            EngineComponentCleanup cleanup = IrisServices.getOrNull(EngineComponentCleanup.class);
+            EngineComponentCleanup cleanup = getEngine().getEnvironment().services().componentCleanupOrNull();
             if (cleanup != null) {
                 cleanup.release(this);
             }

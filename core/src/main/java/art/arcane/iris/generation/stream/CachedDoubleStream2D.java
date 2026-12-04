@@ -1,7 +1,5 @@
 package art.arcane.iris.generation.stream;
 
-import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.MeteredCache;
 import art.arcane.volmlib.util.stream.BasicStream;
@@ -18,7 +16,7 @@ public final class CachedDoubleStream2D extends BasicStream<Double> implements P
         this.stream = stream;
         this.engine = engine;
         this.cache = new WorldCache2DDouble((x, z) -> ProvisionalSampling.memoizableDouble(stream, x, z), size);
-        IrisServices.get(PreservationRegistry.class).registerCache(this);
+        engine.getEnvironment().services().preservation().registerCache(this);
     }
 
     @Override

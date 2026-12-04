@@ -45,6 +45,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -894,7 +895,7 @@ public class EngineShutdownDrainTest {
     }
 
     private static final class ShutdownFixture {
-        private final IrisEngine engine = mock(IrisEngine.class);
+        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         private final EngineTarget target = target();
         private final EngineMantle mantle = mock(EngineMantle.class);
         private final GenerationRuntime generation = generation(target, mantle);

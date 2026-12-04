@@ -27,6 +27,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
@@ -71,7 +72,7 @@ public class IrisComplexBiomeBuffetTest {
             blocks.when(() -> B.getState(anyString())).thenReturn(block);
             blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
             IrisDimension dimension = data.getDimensionLoader().load("main");
-            Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+            Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
             doReturn(data).when(engine).getData();
             doReturn(dimension).when(engine).getDimension();
             doReturn(data.getBiomeLoader().load("alpha")).when(engine).getFocus();
@@ -163,7 +164,7 @@ public class IrisComplexBiomeBuffetTest {
             when(block.isFluid()).thenReturn(true);
             blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
             IrisDimension dimension = data.getDimensionLoader().load("main");
-            Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+            Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
             doReturn(data).when(engine).getData();
             doReturn(dimension).when(engine).getDimension();
             doReturn(data.getBiomeLoader().load("alpha")).when(engine).getFocus();

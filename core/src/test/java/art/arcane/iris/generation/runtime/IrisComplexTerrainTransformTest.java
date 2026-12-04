@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -269,7 +270,7 @@ public class IrisComplexTerrainTransformTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        private final Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         private final AtomicBoolean mainThread = new AtomicBoolean();
         private final AtomicBoolean ready = new AtomicBoolean();
         private final AtomicInteger materializations = new AtomicInteger();

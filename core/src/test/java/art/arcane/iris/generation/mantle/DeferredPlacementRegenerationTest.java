@@ -4,6 +4,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
@@ -27,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -56,7 +58,7 @@ public class DeferredPlacementRegenerationTest {
         PreObjectMatterTest.setUpBukkit();
         IrisMatterSupport.ensureRegistered();
         chunk = spy(new MantleChunk<>(24, 1, -1,
-                IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class)), MantleHooks.NONE));
+                IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class), IrisPlatforms.live()), MantleHooks.NONE));
         mantle = mock(Mantle.class);
         when(mantle.useChunk(1, -1)).thenAnswer(invocation -> chunk.use());
         chunk.getOrCreate(POSITION.y() >> 4).slice(CustomBlockOwnership.class)
@@ -128,7 +130,7 @@ public class DeferredPlacementRegenerationTest {
             }
             return invocation.callRealMethod();
         }).when(chunk).get(0);
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         when(engine.getWorld()).thenReturn(mock(IrisWorld.class));
         CustomBlockOwnership.Entry concurrent = new CustomBlockOwnership.Entry(ID, "concurrent", false);
         ExecutorService executor = Executors.newFixedThreadPool(2);

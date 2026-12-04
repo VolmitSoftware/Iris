@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -244,7 +245,7 @@ public class WorldChunkMaintenanceRoutingTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final IrisEngine engine = mock(IrisEngine.class);
+        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         private final IrisWorldManager manager = mock(IrisWorldManager.class);
         private final GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         private final SavedChunkMantle saved = mock(SavedChunkMantle.class);

@@ -82,6 +82,8 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
 
     EnginePlatformHooks getPlatformHooks();
 
+    EngineEnvironment getEnvironment();
+
     /**
      * Whether chunk generation may fan its stages and mantle components out across the burst pool.
      * Live worlds generate inline so players keep their cores; a pregeneration owns the machine and
@@ -93,7 +95,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
 
     default boolean shouldGenerateMulticore() {
         return generateMulticore(
-                IrisSettings.get().getPerformance().getEngineSVC().isForceMulticoreWrite(),
+                getEnvironment().currentSettings().getPerformance().getEngineSVC().isForceMulticoreWrite(),
                 getPlatformHooks().isPregeneratorActive(this)
         );
     }
@@ -374,7 +376,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
         if (getPlatformHooks().shouldSkipMantleCleanup(this)) {
             return;
         }
-        if (IrisSettings.get().getPerformance().isTrimMantleInStudio() || !isStudio()) {
+        if (getEnvironment().currentSettings().getPerformance().isTrimMantleInStudio() || !isStudio()) {
             getMantle().cleanupChunksCoveredBy(
                     x,
                     z,

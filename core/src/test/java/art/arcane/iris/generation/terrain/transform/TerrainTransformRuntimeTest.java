@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
@@ -243,7 +244,7 @@ public class TerrainTransformRuntimeTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final Engine engine = mock(Engine.class);
+        private final Engine engine = withLiveEnvironment(mock(Engine.class));
         private final IrisComplex complex = mock(IrisComplex.class);
         private final EngineMode mode = mock(EngineMode.class);
         private final NativeBlockState air = mock(NativeBlockState.class);

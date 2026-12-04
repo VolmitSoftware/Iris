@@ -23,6 +23,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
@@ -138,7 +139,7 @@ public final class ModdedParityProbe {
                 .maxHeight(dimension.getMaxHeight())
                 .build();
         EngineTarget target = new EngineTarget(world, dimension, data);
-        Engine engine = new IrisEngine(target, IrisEngine.InitializationMode.RUNTIME);
+        Engine engine = new IrisEngine(target, LiveEngineEnvironment.create(), IrisEngine.InitializationMode.RUNTIME);
 
         settle();
         int minY = dimension.getMinHeight();

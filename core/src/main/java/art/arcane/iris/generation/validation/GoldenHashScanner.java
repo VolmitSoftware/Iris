@@ -26,12 +26,10 @@ import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.chunk.ChunkDataHunkView;
 import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import org.bukkit.Bukkit;
 import org.bukkit.World;
 
 public final class GoldenHashScanner {
@@ -41,7 +39,7 @@ public final class GoldenHashScanner {
     private final ChunkJobReporter reporter;
     private final GoldenHashEngine hashEngine;
 
-    public GoldenHashScanner(World world, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius, boolean resetMantle, int threads, boolean deep) {
+    public GoldenHashScanner(World world, String serverVersion, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius, boolean resetMantle, int threads, boolean deep) {
         this.world = world;
         this.engine = engine;
         this.sender = sender;
@@ -49,7 +47,7 @@ public final class GoldenHashScanner {
         GoldenHashEngine.Request request = new GoldenHashEngine.Request(
                 world.getName(),
                 world.getSeed(),
-                Bukkit.getBukkitVersion(),
+                serverVersion,
                 world.getMinHeight(),
                 world.getMaxHeight(),
                 centerChunkX,
@@ -60,7 +58,7 @@ public final class GoldenHashScanner {
                 resetMantle,
                 deep,
                 GoldenHashEngine.FALLBACK_BIOME_KEY);
-        this.hashEngine = new GoldenHashEngine(engine, request, IrisPlatforms.get().dataFolder("golden"), this::snapshot, feedback(), progress());
+        this.hashEngine = new GoldenHashEngine(engine, request, engine.getEnvironment().platform().get().dataFolder("golden"), this::snapshot, feedback(), progress());
     }
 
     public static boolean isScanActive() {

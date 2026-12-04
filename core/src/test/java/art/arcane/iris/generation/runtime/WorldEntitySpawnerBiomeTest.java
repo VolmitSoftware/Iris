@@ -23,6 +23,7 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Field;
 import java.util.List;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -36,7 +37,7 @@ import static org.mockito.Mockito.when;
 public class WorldEntitySpawnerBiomeTest {
     @Test
     public void loadingSurfaceDefinitionsDoNotConsumeInitialSpawnFlag() throws Exception {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         IrisWorldManager manager = manager(engine);
         WorldChunkMaintenance maintenance = manager.chunkMaintenance;
         World world = mock(World.class);
@@ -63,7 +64,7 @@ public class WorldEntitySpawnerBiomeTest {
 
     @Test
     public void preparedInitialMarkersKeepDefinitionsAfterSavedQueryEviction() throws Exception {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         IrisWorldManager manager = manager(engine);
         World world = mock(World.class);
         Chunk chunk = mock(Chunk.class);

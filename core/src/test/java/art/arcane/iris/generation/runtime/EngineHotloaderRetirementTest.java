@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -31,7 +32,7 @@ import static org.mockito.Mockito.when;
 public class EngineHotloaderRetirementTest {
     @Test
     public void studioPromotionDrainsHydrologyWorkersOutsideLifecycleLock() throws Exception {
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
         when(background.drainBackgroundTasks(anyString())).thenReturn(
                 new EngineBackgroundTasks.BackgroundTaskDrain(null, true));

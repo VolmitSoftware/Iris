@@ -11,6 +11,7 @@ import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
@@ -54,6 +55,7 @@ final class EngineFixture implements AutoCloseable {
         doReturn(320).when(engine).getMaxHeight();
         when(hooks.isMainThread()).thenReturn(false);
         doReturn(hooks).when(engine).getPlatformHooks();
+        doReturn(LiveEngineEnvironment.create()).when(engine).getEnvironment();
         doReturn(new SeedManager(SEED)).when(engine).getSeedManager();
         doReturn(IrisWorld.builder().name("fixture-world").minHeight(-64).maxHeight(320).build()).when(engine).getWorld();
         complex = new IrisComplex(engine);

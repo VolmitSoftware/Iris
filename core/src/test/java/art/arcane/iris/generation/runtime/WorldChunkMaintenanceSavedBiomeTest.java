@@ -12,6 +12,7 @@ import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -50,7 +51,7 @@ public class WorldChunkMaintenanceSavedBiomeTest {
 
     @SuppressWarnings("unchecked")
     private void verifyFailure(RuntimeException failure, boolean loading) throws Exception {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         IrisWorldManager manager = mock(IrisWorldManager.class);
         Mantle<Matter> mantle = mock(Mantle.class);
         WorldEntitySpawner spawner = mock(WorldEntitySpawner.class);

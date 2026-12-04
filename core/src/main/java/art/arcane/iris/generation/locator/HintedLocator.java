@@ -172,7 +172,7 @@ public final class HintedLocator<T> implements Locator<T> {
         }
         Locator<?> verifier = plan.getExactOverride() != null ? plan.getExactOverride() : exact;
         int stride = Math.max(1, plan.getStrideChunks());
-        int batchTarget = Math.max(1, IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism()) * 32);
+        int batchTarget = Math.max(1, IrisSettings.getThreadCount(engine.getEnvironment().currentSettings().getConcurrency().getParallelism()) * 32);
         int maxRing = Math.max(0, (maximumRadius + stride - 1) / stride + 1);
         PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         AtomicInteger covered = new AtomicInteger();

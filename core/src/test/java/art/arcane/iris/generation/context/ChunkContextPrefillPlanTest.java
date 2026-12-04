@@ -5,14 +5,12 @@ import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.bukkit.block.data.BlockData;
 import org.junit.ClassRule;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,7 +27,8 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 public class ChunkContextPrefillPlanTest {
     @ClassRule
@@ -97,22 +96,15 @@ public class ChunkContextPrefillPlanTest {
 
     @Test
     public void generationWorkersPrefillInlineWithoutConsultingSharedExecutor() {
-        try (MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class)) {
-            platforms.when(IrisPlatforms::isBound).thenReturn(true);
-            assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NO_CAVE, false));
-            assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.ALL, false));
-            platforms.verifyNoInteractions();
-        }
+        assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NO_CAVE, false));
+        assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.ALL, false));
     }
 
     @Test
     public void platformMainThreadKeepsBlockingPrefillOffTheTickThread() {
-        try (MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class)) {
-            platforms.when(IrisPlatforms::isBound).thenReturn(true);
-            assertTrue(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NO_CAVE, true));
-            assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NONE, true));
-            assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NATURAL_TERRAIN, true));
-        }
+        assertTrue(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NO_CAVE, true));
+        assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NONE, true));
+        assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NATURAL_TERRAIN, true));
     }
 
     @Test
@@ -124,11 +116,8 @@ public class ChunkContextPrefillPlanTest {
         AtomicInteger fluidCalls = new AtomicInteger();
         AtomicInteger regionCalls = new AtomicInteger();
         AtomicInteger heightsSeenByFirstBiome = new AtomicInteger(-1);
-        try (MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class)) {
-            platforms.when(IrisPlatforms::isBound).thenReturn(true);
-            createContext(ChunkContext.PrefillPlan.NO_CAVE, caveCalls, heightCalls, biomeCalls, rockCalls,
-                    fluidCalls, regionCalls, FakeHydrology.disabled(), () -> heightsSeenByFirstBiome.compareAndSet(-1, heightCalls.get()));
-        }
+        createContext(ChunkContext.PrefillPlan.NO_CAVE, caveCalls, heightCalls, biomeCalls, rockCalls,
+                fluidCalls, regionCalls, FakeHydrology.disabled(), () -> heightsSeenByFirstBiome.compareAndSet(-1, heightCalls.get()));
 
         assertEquals(256, heightsSeenByFirstBiome.get());
         assertEquals(256, biomeCalls.get());
@@ -142,27 +131,24 @@ public class ChunkContextPrefillPlanTest {
         AtomicInteger rockCalls = new AtomicInteger();
         AtomicInteger fluidCalls = new AtomicInteger();
         AtomicInteger regionCalls = new AtomicInteger();
-        try (MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class)) {
-            platforms.when(IrisPlatforms::isBound).thenReturn(true);
-            assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NATURAL_TERRAIN, true));
-            ChunkContext context = createContext(ChunkContext.PrefillPlan.NATURAL_TERRAIN,
-                    caveCalls, heightCalls, biomeCalls, rockCalls, fluidCalls, regionCalls);
+        assertFalse(ChunkContext.shouldPrefillAsync(ChunkContext.PrefillPlan.NATURAL_TERRAIN, true));
+        ChunkContext context = createContext(ChunkContext.PrefillPlan.NATURAL_TERRAIN,
+                caveCalls, heightCalls, biomeCalls, rockCalls, fluidCalls, regionCalls);
 
-            assertEquals(256, heightCalls.get());
-            assertEquals(256, biomeCalls.get());
-            assertEquals(256, rockCalls.get());
-            assertEquals(256, fluidCalls.get());
-            assertEquals(256, regionCalls.get());
-            assertEquals(0, caveCalls.get());
-            assertEquals(34051D, context.getHeight().getDouble(2, 3), 0D);
-            assertEquals(34051, context.getRoundedHeight(2, 3));
-            context.getBiome().get(2, 3);
-            context.getRegion().get(2, 3);
-            assertEquals(256, heightCalls.get());
-            assertEquals(256, biomeCalls.get());
-            assertEquals(256, regionCalls.get());
-            platforms.verifyNoInteractions();
-        }
+        assertEquals(256, heightCalls.get());
+        assertEquals(256, biomeCalls.get());
+        assertEquals(256, rockCalls.get());
+        assertEquals(256, fluidCalls.get());
+        assertEquals(256, regionCalls.get());
+        assertEquals(0, caveCalls.get());
+        assertEquals(34051D, context.getHeight().getDouble(2, 3), 0D);
+        assertEquals(34051, context.getRoundedHeight(2, 3));
+        context.getBiome().get(2, 3);
+        context.getRegion().get(2, 3);
+        assertEquals(256, heightCalls.get());
+        assertEquals(256, biomeCalls.get());
+        assertEquals(256, regionCalls.get());
+        verify(context.getComplex(), never()).getTerrainEngine();
     }
 
     @Test(timeout = 120_000L)

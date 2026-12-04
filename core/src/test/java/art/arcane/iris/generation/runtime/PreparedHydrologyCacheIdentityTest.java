@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
@@ -13,7 +14,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.studio.StudioMode;
 import static org.junit.Assert.assertNotNull;
 import java.nio.file.Files;
@@ -48,10 +48,10 @@ public class PreparedHydrologyCacheIdentityTest {
         GenerationKernelRegistry.RuntimeKernel kernel = kernel("implementation");
         try (MockedStatic<PackValidationCache> validation = mockStatic(PackValidationCache.class)) {
             validation.when(PackValidationCache::contextFingerprint).thenReturn("platform");
-            PreparedHydrologyCacheIdentity prepared = PreparedHydrologyCacheIdentity.capture(target(studio), kernel, null, true);
-            assertEquals(prepared, PreparedHydrologyCacheIdentity.capture(target(production), kernel, null, false));
+            PreparedHydrologyCacheIdentity prepared = PreparedHydrologyCacheIdentity.capture(target(studio), platform(), kernel, null, true);
+            assertEquals(prepared, PreparedHydrologyCacheIdentity.capture(target(production), platform(), kernel, null, false));
             Files.writeString(production.resolve("terrain.json"), "{\"height\":81}");
-            assertNotEquals(prepared, PreparedHydrologyCacheIdentity.capture(target(production), kernel, null, false));
+            assertNotEquals(prepared, PreparedHydrologyCacheIdentity.capture(target(production), platform(), kernel, null, false));
         }
     }
 
@@ -61,18 +61,18 @@ public class PreparedHydrologyCacheIdentityTest {
         Files.writeString(pack.resolve("terrain.json"), "{}");
         EngineTarget target = target(pack);
         GenerationKernelRegistry.RuntimeKernel kernel = kernel("implementation");
-        when(IrisPlatforms.get().platformName()).thenReturn("bukkit");
+        when(PLATFORM.platform().platformName()).thenReturn("bukkit");
         try (MockedStatic<PackValidationCache> validation = mockStatic(PackValidationCache.class)) {
             validation.when(PackValidationCache::contextFingerprint).thenReturn("platform");
-            PreparedHydrologyCacheIdentity normal = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+            PreparedHydrologyCacheIdentity normal = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
             assertNotNull(normal);
-            assertEquals(normal, PreparedHydrologyCacheIdentity.capture(target, kernel, null, true));
+            assertEquals(normal, PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, true));
             when(target.getDimension().getStudioMode()).thenReturn(StudioMode.BIOME_BUFFET_3x3);
-            PreparedHydrologyCacheIdentity buffet = PreparedHydrologyCacheIdentity.capture(target, kernel, null, true);
+            PreparedHydrologyCacheIdentity buffet = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, true);
             assertNotEquals(normal, buffet);
-            assertEquals(normal, PreparedHydrologyCacheIdentity.capture(target, kernel, null, false));
+            assertEquals(normal, PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false));
             when(target.getDimension().getStudioMode()).thenReturn(StudioMode.BIOME_BUFFET_9x9);
-            assertNotEquals(buffet, PreparedHydrologyCacheIdentity.capture(target, kernel, null, true));
+            assertNotEquals(buffet, PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, true));
         }
     }
 
@@ -85,23 +85,23 @@ public class PreparedHydrologyCacheIdentityTest {
         Files.writeString(content, "{\"height\":80}");
         EngineTarget target = target(targetPack);
         when(target.getData().hasGenerationRegistryContract()).thenReturn(false);
-        when(IrisPlatforms.get().packsFolderNoCreate()).thenReturn(packs.toFile());
+        when(PLATFORM.platform().packsFolderNoCreate()).thenReturn(packs.toFile());
         GenerationKernelRegistry.RuntimeKernel kernel = kernel("implementation");
         try (MockedStatic<PackValidationCache> validation = mockStatic(PackValidationCache.class)) {
             validation.when(PackValidationCache::contextFingerprint).thenReturn("platform");
-            PreparedHydrologyCacheIdentity initial = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+            PreparedHydrologyCacheIdentity initial = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
             assertNotNull(initial);
             Files.writeString(content, "{\"height\":81}");
-            PreparedHydrologyCacheIdentity changed = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+            PreparedHydrologyCacheIdentity changed = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
             assertNotNull(changed);
             assertNotEquals(initial, changed);
             Files.move(dependency, packs.resolve("renamed"));
-            PreparedHydrologyCacheIdentity renamed = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+            PreparedHydrologyCacheIdentity renamed = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
             assertNotNull(renamed);
             assertNotEquals(changed, renamed);
             Path hidden = Files.createDirectory(packs.resolve(".hidden"));
             Files.writeString(hidden.resolve("terrain.json"), "{\"height\":90}");
-            assertEquals(renamed, PreparedHydrologyCacheIdentity.capture(target, kernel, null, false));
+            assertEquals(renamed, PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false));
         }
     }
 
@@ -118,12 +118,16 @@ public class PreparedHydrologyCacheIdentityTest {
         GenerationKernelRegistry.RuntimeKernel kernel = kernel("implementation");
         try (MockedStatic<PackValidationCache> validation = mockStatic(PackValidationCache.class)) {
             validation.when(PackValidationCache::contextFingerprint).thenReturn("platform");
-            when(IrisPlatforms.get().packsFolderNoCreate()).thenReturn(first.toFile());
-            PreparedHydrologyCacheIdentity direct = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+            when(PLATFORM.platform().packsFolderNoCreate()).thenReturn(first.toFile());
+            PreparedHydrologyCacheIdentity direct = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
             assertNotNull(direct);
-            when(IrisPlatforms.get().packsFolderNoCreate()).thenReturn(second.toFile());
-            assertEquals(direct, PreparedHydrologyCacheIdentity.capture(target, kernel, null, false));
+            when(PLATFORM.platform().packsFolderNoCreate()).thenReturn(second.toFile());
+            assertEquals(direct, PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false));
         }
+    }
+
+    private static PlatformSource platform() {
+        return PlatformSource.of(PLATFORM.platform());
     }
 
     private static EngineTarget target(Path path) {
@@ -154,7 +158,7 @@ public class PreparedHydrologyCacheIdentityTest {
         try (MockedStatic<PackValidationCache> validation = mockStatic(PackValidationCache.class)) {
             validation.when(PackValidationCache::contextFingerprint).thenReturn("platform");
 
-            PreparedHydrologyCacheIdentity captured = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+            PreparedHydrologyCacheIdentity captured = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
 
             assertEquals(PreparedHydrologyCacheIdentity.fromInputs(
                     "verified-epoch", "closed", "platform", kernel, null, -64, 320, 0), captured);
@@ -279,16 +283,16 @@ public class PreparedHydrologyCacheIdentityTest {
         withComplexEnvironment(() -> {
             try (MockedStatic<PackValidationCache> validation = mockStatic(PackValidationCache.class)) {
                 validation.when(PackValidationCache::contextFingerprint).thenReturn("platform");
-                PreparedHydrologyCacheIdentity captured = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+                PreparedHydrologyCacheIdentity captured = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
                 Files.writeString(content.resolve("terrain.json"), "{\"height\":81}");
                 try (HydrologyFixture changed = new HydrologyFixture(pack, world.toFile())) {
-                    captured.enableIfUnchanged(target, kernel, null, changed.complex, false);
+                    captured.enableIfUnchanged(target, platform(), kernel, null, changed.complex, false);
                     changed.complex.openHydrologyPlanStore();
                     assertFalse(Files.exists(root));
                 }
-                PreparedHydrologyCacheIdentity settled = PreparedHydrologyCacheIdentity.capture(target, kernel, null, false);
+                PreparedHydrologyCacheIdentity settled = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);
                 try (HydrologyFixture unchanged = new HydrologyFixture(pack, world.toFile())) {
-                    settled.enableIfUnchanged(target, kernel, null, unchanged.complex, false);
+                    settled.enableIfUnchanged(target, platform(), kernel, null, unchanged.complex, false);
                     unchanged.complex.openHydrologyPlanStore();
                     assertEquals(1, scopes(root).size());
                 }

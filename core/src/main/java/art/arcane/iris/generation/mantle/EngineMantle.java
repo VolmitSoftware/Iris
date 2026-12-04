@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.DimensionStackContext;
@@ -199,7 +198,7 @@ public interface EngineMantle extends MatterGenerator {
     }
 
     default void trim(int limit) {
-        getMantle().trim(TimeUnit.SECONDS.toMillis(IrisSettings.get().getPerformance().getMantleKeepAlive()), limit);
+        getMantle().trim(TimeUnit.SECONDS.toMillis(getEngine().getEnvironment().currentSettings().getPerformance().getMantleKeepAlive()), limit);
     }
     default int unloadTectonicPlate(int tectonicLimit){
         return getMantle().unloadTectonicPlate(tectonicLimit);

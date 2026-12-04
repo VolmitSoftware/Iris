@@ -29,6 +29,7 @@ import org.mockito.stubbing.Answer;
 
 import java.util.Arrays;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -166,7 +167,7 @@ public class MantleObjectComponentWaterPlacementTest {
         private final IrisBiome biome = new IrisBiome();
         private final IrisComplex complex = mock(IrisComplex.class);
         private final IrisObject object = mock(IrisObject.class);
-        private final Engine engine = mock(Engine.class);
+        private final Engine engine = withLiveEnvironment(mock(Engine.class));
         private final IrisDimension dimension = mock(IrisDimension.class);
         private final ObjectPassPlacer placer = mock(ObjectPassPlacer.class);
         private final ChunkContext context = mock(ChunkContext.class);

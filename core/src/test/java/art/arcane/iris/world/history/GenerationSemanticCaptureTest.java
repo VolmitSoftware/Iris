@@ -59,6 +59,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -146,7 +147,7 @@ public final class GenerationSemanticCaptureTest {
 
     @Test
     public void scopedFallbackMatchesScalarDepthAndStackBiomesWithOneSamplePerColumn() {
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         Fixture fixture = new Fixture(engine);
         IrisComplex complex = engine.getComplex();
         EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
@@ -181,7 +182,7 @@ public final class GenerationSemanticCaptureTest {
             when(layout.surfaceLayer()).thenReturn(layer);
             return layout;
         });
-        Engine scalar = mock(Engine.class, CALLS_REAL_METHODS);
+        Engine scalar = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         doReturn(complex).when(scalar).getComplex();
         doReturn(dimension).when(scalar).getDimension();
         doReturn(stack).when(scalar).getDimensionStackContext();
@@ -222,7 +223,7 @@ public final class GenerationSemanticCaptureTest {
 
     @Test
     public void scopedFallbackRetainsCapturedRuntimeWhenAmbientInputsChange() {
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         Fixture fixture = new Fixture(engine);
         IrisComplex capturedComplex = engine.getComplex();
         EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
@@ -447,7 +448,7 @@ public final class GenerationSemanticCaptureTest {
     @Test
     @SuppressWarnings("unchecked")
     public void unsealedPoiQueryUsesMantleWithWorldHorizontalCoordinates() throws ReflectiveOperationException {
-        IrisEngine engine = mock(IrisEngine.class);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         GenerationHistory history = mock(GenerationHistory.class);
         when(router.history()).thenReturn(history);
@@ -659,7 +660,7 @@ public final class GenerationSemanticCaptureTest {
         private final Mantle<Matter> mantle = mock(Mantle.class);
 
         private Fixture() {
-            this(mock(Engine.class));
+            this(withLiveEnvironment(mock(Engine.class)));
         }
 
         private Fixture(Engine engine) {

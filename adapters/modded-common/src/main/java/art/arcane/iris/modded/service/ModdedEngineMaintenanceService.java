@@ -68,7 +68,7 @@ public final class ModdedEngineMaintenanceService implements ModdedTickableServi
                 : Thread.ofPlatform().priority(settings.getPriority()))
                 .name("Iris EngineSVC-", 0)
                 .factory();
-        service = Executors.newFixedThreadPool(EngineMaintenance.workerParallelism(), factory);
+        service = Executors.newFixedThreadPool(EngineMaintenance.workerParallelism(IrisSettings.get()), factory);
         lastMaintenanceAt = 0L;
         inFlight.clear();
         lastSavedAt.clear();

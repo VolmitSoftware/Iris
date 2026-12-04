@@ -25,7 +25,6 @@ import art.arcane.volmlib.util.structure.StructureCarveEnvelope;
 
 import art.arcane.volmlib.nativelib.terrain.structure.StructureWaterRules;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -118,7 +117,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
             return;
         }
 
-        boolean trace = IrisSettings.get().getGeneral().isDebug();
+        boolean trace = isDebugLogging();
         if (trace) {
             IrisLogging.debug("[StructTrace] ORIGIN chunk=" + cx + "," + cz + " structures=" + placement.getStructures()
                     + " anchor=" + placement.resolvedAnchor() + " band=" + placement.getMinHeight() + ".." + placement.getMaxHeight());
@@ -323,7 +322,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
             roll = CNG.signature(noiseRng.nextParallelRNG(0x2A17));
         }
 
-        if (IrisSettings.get().getGeneral().isDebug()) {
+        if (isDebugLogging()) {
             IrisLogging.info("Overbore carving structure cavern: shape=" + shape + " pieces=" + pieces.size()
                     + " footprint=" + footprint.width() + "x" + footprint.depth()
                     + " margin=" + margin + " head=" + head + " floorCut=" + floorCut + " work=" + work);

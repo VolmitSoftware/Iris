@@ -18,10 +18,10 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.world.lifecycle.VanishedWorldStorage;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.io.IO;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -83,9 +83,10 @@ final class EngineDataStore {
 
             if (loaded == null) {
                 loaded = new IrisEngineData();
-                loaded.getStatistics().setVersion(IrisPlatforms.get().irisVersionNumber());
-                loaded.getStatistics().setMCVersion(IrisPlatforms.get().minecraftVersionNumber());
-                loaded.getStatistics().setUpgradedVersion(IrisPlatforms.get().irisVersionNumber());
+                IrisPlatform platform = engine.getEnvironment().platform().get();
+                loaded.getStatistics().setVersion(platform.irisVersionNumber());
+                loaded.getStatistics().setMCVersion(platform.minecraftVersionNumber());
+                loaded.getStatistics().setUpgradedVersion(platform.irisVersionNumber());
                 if (loaded.getStatistics().getVersion() == -1 || loaded.getStatistics().getMCVersion() == -1) {
                     IrisLogging.error("Failed to setup Engine Data!");
                 }

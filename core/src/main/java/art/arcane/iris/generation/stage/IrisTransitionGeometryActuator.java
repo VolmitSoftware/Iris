@@ -6,12 +6,12 @@ import art.arcane.iris.generation.runtime.EngineAssignedComponent;
 import art.arcane.iris.generation.runtime.EngineStage;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.history.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.BoundaryGeometryInfluence;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.TransitionGeometryBlender;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
@@ -27,8 +27,11 @@ import java.util.Map;
 import java.util.OptionalInt;
 
 public final class IrisTransitionGeometryActuator extends EngineAssignedComponent implements EngineStage {
+    private final PlatformSource platform;
+
     public IrisTransitionGeometryActuator(Engine engine) {
         super(engine, "Terrain Transition");
+        this.platform = engine.getEnvironment().platform();
     }
 
     @Override
@@ -43,22 +46,20 @@ public final class IrisTransitionGeometryActuator extends EngineAssignedComponen
         if (plan == null || !plan.hasTransitionAtChunk(x >> 4, z >> 4)) {
             return;
         }
-        GeometrySource source = new GeometrySource(x, z, blocks, biomes, getEngine().getMinHeight(), context);
+        GeometrySource source = new GeometrySource(x, z, blocks, biomes, getEngine().getMinHeight(), context, platform);
         blendGeometry(x, z, blocks, context, source, plan);
     }
 
-    public static SavedTerrainChunk capture(int x, int z, Hunk<NativeBlockState> blocks,
-                                             Hunk<NativeBiome> biomes, int minimumY,
-                                             ChunkContext context, boolean boundaryOnly) throws IOException {
-        GeometrySource source = new GeometrySource(x, z, blocks, biomes, minimumY, context);
-        return boundaryOnly
-                ? SavedTerrainChunk.captureBoundary(x >> 4, z >> 4, minimumY, blocks.getHeight(), "minecraft:noise", source)
-                : SavedTerrainChunk.capture(x >> 4, z >> 4, minimumY, blocks.getHeight(), "minecraft:noise", source);
+    public static SavedTerrainChunk captureBoundary(int x, int z, Hunk<NativeBlockState> blocks,
+                                                    Hunk<NativeBiome> biomes, int minimumY,
+                                                    ChunkContext context, PlatformSource platform) throws IOException {
+        GeometrySource source = new GeometrySource(x, z, blocks, biomes, minimumY, context, platform);
+        return SavedTerrainChunk.captureBoundary(x >> 4, z >> 4, minimumY, blocks.getHeight(), "minecraft:noise", source);
     }
 
     private void blendGeometry(int x, int z, Hunk<NativeBlockState> blocks, ChunkContext context,
                                GeometrySource source, TransitionGenerationPlan plan) {
-        PlatformRegistries registries = IrisPlatforms.get().registries();
+        PlatformRegistries registries = platform.get().registries();
         Map<String, NativeBlockState> resolved = new HashMap<>();
         IrisComplex complex = context.getComplex();
         for (int localX = 0; localX < blocks.getWidth(); localX++) {
@@ -137,6 +138,7 @@ public final class IrisTransitionGeometryActuator extends EngineAssignedComponen
         private final Hunk<NativeBiome> biomes;
         private final int minimumY;
         private final ChunkContext context;
+        private final PlatformSource platform;
         private final Map<NativeBlockState, BoundaryColumnGeometry.Voxel> voxels = new IdentityHashMap<>();
         private NativeBlockState air;
         private NativeBlockState[] column = new NativeBlockState[0];
@@ -144,13 +146,14 @@ public final class IrisTransitionGeometryActuator extends EngineAssignedComponen
         private BoundaryColumnGeometry.Voxel lastVoxel;
 
         private GeometrySource(int originX, int originZ, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes,
-                               int minimumY, ChunkContext context) {
+                               int minimumY, ChunkContext context, PlatformSource platform) {
             this.originX = originX;
             this.originZ = originZ;
             this.blocks = blocks;
             this.biomes = biomes;
             this.minimumY = minimumY;
             this.context = context;
+            this.platform = platform;
         }
 
         @Override
@@ -190,7 +193,7 @@ public final class IrisTransitionGeometryActuator extends EngineAssignedComponen
                 return state;
             }
             if (air == null) {
-                air = IrisPlatforms.get().registries().air();
+                air = platform.get().registries().air();
             }
             return air;
         }

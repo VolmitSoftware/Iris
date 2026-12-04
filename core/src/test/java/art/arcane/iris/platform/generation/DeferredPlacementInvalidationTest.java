@@ -14,6 +14,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.PlatformRegistries;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.structure.nativegen.ImportedFeaturePolicy;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.IrisWorld;
@@ -250,7 +251,7 @@ public class DeferredPlacementInvalidationTest {
         IrisPlatforms.unbind();
         IrisPlatforms.bind(platform);
         try {
-            test.run(IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class)));
+            test.run(IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class), PlatformSource.of(platform)));
         } finally {
             IrisPlatforms.unbind();
             if (previous != null) {

@@ -17,6 +17,7 @@ import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
 import art.arcane.iris.generation.runtime.MeteredCache;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -333,9 +334,9 @@ public final class RealPackProbeSupport {
                 IrisEngine.InitializationMode mode = studio
                         ? IrisEngine.InitializationMode.STUDIO : IrisEngine.InitializationMode.RUNTIME;
                 if (history == null) {
-                    engine = new IrisEngine(target, mode);
+                    engine = new IrisEngine(target, LiveEngineEnvironment.create(), mode);
                 } else {
-                    IrisEngine created = new IrisEngine(target, mode,
+                    IrisEngine created = new IrisEngine(target, LiveEngineEnvironment.create(), mode,
                             history.paths().activationMantleRoot(history.activeActivation().activationId()),
                             history.activeEpoch().kernelVersion(), null);
                     engine = created;

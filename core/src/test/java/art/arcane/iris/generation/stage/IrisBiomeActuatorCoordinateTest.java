@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -54,7 +55,7 @@ public class IrisBiomeActuatorCoordinateTest {
 
     @Test
     public void historicalStackChunkDoesNotClearPersistentMetadata() {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         ChunkContext context = mock(ChunkContext.class);
         IrisComplex complex = mock(IrisComplex.class);
         when(context.hasDimensionStack()).thenReturn(true);
@@ -68,7 +69,7 @@ public class IrisBiomeActuatorCoordinateTest {
 
     @Test
     public void unstackedChunkNeverTouchesTheMantle() {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         ChunkContext context = mock(ChunkContext.class);
         when(context.hasDimensionStack()).thenReturn(false);
 
@@ -228,7 +229,7 @@ public class IrisBiomeActuatorCoordinateTest {
         when(engineMantle.getMantle()).thenReturn(mantle);
         SeedManager seedManager = mock(SeedManager.class);
         when(seedManager.getBiome()).thenReturn(1337L);
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         when(engine.getCacheID()).thenReturn(1);
         when(engine.getSeedManager()).thenReturn(seedManager);
         when(engine.getMantle()).thenReturn(engineMantle);

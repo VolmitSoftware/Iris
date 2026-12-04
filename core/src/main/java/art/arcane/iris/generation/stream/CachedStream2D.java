@@ -18,8 +18,6 @@
 
 package art.arcane.iris.generation.stream;
 
-import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.MeteredCache;
 import art.arcane.volmlib.util.cache.ChunkCache2D;
@@ -37,7 +35,7 @@ public final class CachedStream2D<T> extends BasicStream<T> implements Procedura
         this.engine = engine;
         cache = WorldCache2D.<T>ofInts((x, z) -> ProvisionalSampling.memoizable(stream, x, z), size,
                 () -> new ChunkCache2D<>("iris"));
-        IrisServices.get(PreservationRegistry.class).registerCache(this);
+        engine.getEnvironment().services().preservation().registerCache(this);
     }
 
     @Override

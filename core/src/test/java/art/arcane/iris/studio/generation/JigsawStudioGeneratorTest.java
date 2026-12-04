@@ -46,6 +46,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -529,7 +530,7 @@ public class JigsawStudioGeneratorTest {
             JigsawStudioCellDimensions dimensions,
             JigsawStudioVariantCatalog catalog
     ) {
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         UUID requestId = UUID.randomUUID();
         JigsawStudioLayout layout = JigsawStudioLayout.create(mode, dimensions, catalog);
         JigsawStudioActivation.Request request = new JigsawStudioActivation.Request(

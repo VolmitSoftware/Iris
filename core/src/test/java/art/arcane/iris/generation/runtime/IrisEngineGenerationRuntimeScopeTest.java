@@ -52,6 +52,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -456,7 +457,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         );
         GenerationKernelRegistry.RuntimeKernel kernelOne = kernels.select(versionOne);
         GenerationKernelRegistry.RuntimeKernel kernelTwo = kernels.select(versionTwo);
-        IrisEngine factoryContext = mock(IrisEngine.class);
+        IrisEngine factoryContext = withLiveEnvironment(mock(IrisEngine.class));
         RuntimeFixture first = runtime(
                 1, 1D, 1D, 1D, kernelOne, kernelOne.createComplex(factoryContext, null, false));
         RuntimeFixture second = runtime(
@@ -975,7 +976,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
             EngineEffects effects,
             EngineWorldManager worldManager
     ) throws Exception {
-        IrisEngine engine = mock(IrisEngine.class, CALLS_REAL_METHODS);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class, CALLS_REAL_METHODS));
         EngineLifecycle lifecycle = new EngineLifecycle(mock(GenerationSessionManager.class), mock(EngineBackgroundTasks.class));
         lifecycle.resume();
         setField(engine, "lifecycle", lifecycle);

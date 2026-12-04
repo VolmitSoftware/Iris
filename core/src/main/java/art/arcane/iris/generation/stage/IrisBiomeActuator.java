@@ -23,11 +23,11 @@ import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineAssignedActuator;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.ChunkedDataCache;
@@ -42,11 +42,13 @@ import java.util.Objects;
 
 public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
     private final RNG rng;
+    private final PlatformSource platform;
     private final KMap<String, NativeBiome> resolvedBiomes = new KMap<>();
     private final KMap<String, NativeBiome> resolvedPhysicalBiomes = new KMap<>();
 
     public IrisBiomeActuator(Engine engine) {
         super(engine, "Biome");
+        platform = engine.getEnvironment().platform();
         rng = new RNG(engine.getSeedManager().getBiome());
     }
 
@@ -232,7 +234,7 @@ public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
             return cached;
         }
 
-        NativeBiome biome = IrisPlatforms.get().registries().biome(key);
+        NativeBiome biome = platform.get().registries().biome(key);
         if (key != null && biome != null) {
             resolvedBiomes.put(key, biome);
         }
@@ -244,7 +246,7 @@ public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
         if (cached != null) {
             return cached;
         }
-        NativeBiome biome = IrisPlatforms.get().registries().biome(key);
+        NativeBiome biome = platform.get().registries().biome(key);
         if (biome != null) {
             resolvedPhysicalBiomes.put(key, biome);
         }

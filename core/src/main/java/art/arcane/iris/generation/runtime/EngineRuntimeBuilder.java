@@ -29,7 +29,6 @@ import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.math.M;
@@ -75,7 +74,8 @@ final class EngineRuntimeBuilder {
                 active.kernelVersion(),
                 active.transitionPlan(),
                 active.mantle(),
-                PreparedHydrologyCacheIdentity.capture(runtimeTarget, selectRuntimeKernel(active.kernelVersion()),
+                PreparedHydrologyCacheIdentity.capture(runtimeTarget, engine.getEnvironment().platform(),
+                        selectRuntimeKernel(active.kernelVersion()),
                         active.transitionPlan(), engine.isStudio()));
     }
 
@@ -115,7 +115,7 @@ final class EngineRuntimeBuilder {
             assembly.upperContext = assembly.runtimeKernel.createUpperContext(engine);
             IrisLogging.debug("[IrisEngine timing] buildUpperContext=" + (M.ms() - started) + "ms");
             started = M.ms();
-            assembly.effects = IrisServices.get(EngineEffectsProvider.class).create(engine);
+            assembly.effects = engine.getEnvironment().services().effectsProvider().create(engine);
             if (assembly.effects == null) {
                 throw new IllegalStateException("Engine effects provider returned null");
             }
@@ -134,13 +134,13 @@ final class EngineRuntimeBuilder {
             );
             IrisLogging.debug("[IrisEngine timing] setupMode=" + (M.ms() - started) + "ms");
             started = M.ms();
-            assembly.worldManager = IrisServices.get(EngineWorldManagerProvider.class).create(engine);
+            assembly.worldManager = engine.getEnvironment().services().worldManagerProvider().create(engine);
             if (assembly.worldManager == null) {
                 throw new IllegalStateException("Engine world manager provider returned null");
             }
             IrisLogging.debug("[IrisEngine timing] IrisWorldManager=" + (M.ms() - started) + "ms");
             BiomeMaxes biomeMaxes = computeBiomeMaxes();
-            enablePreparedCache(assembly, cacheIdentity, engine.isStudio());
+            enablePreparedCache(assembly, cacheIdentity, engine);
             return assembly.freezeRuntime(biomeMaxes);
         } catch (Throwable e) {
             Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
@@ -175,7 +175,7 @@ final class EngineRuntimeBuilder {
                 selectRuntimeKernel(kernelVersion),
                 transitionPlan);
         PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
-                runtimeTarget, assembly.runtimeKernel, transitionPlan, engine.isStudio());
+                runtimeTarget, engine.getEnvironment().platform(), assembly.runtimeKernel, transitionPlan, engine.isStudio());
         engine.threadState.setAssembly(assembly);
         try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessions().currentSessionId(), null)) {
             IrisLogging.debug("Setup Detached Generation Runtime " + assembly.cacheId);
@@ -194,7 +194,7 @@ final class EngineRuntimeBuilder {
                     assembly.dimensionStackContext
             );
             BiomeMaxes biomeMaxes = computeBiomeMaxes();
-            enablePreparedCache(assembly, cacheIdentity, engine.isStudio());
+            enablePreparedCache(assembly, cacheIdentity, engine);
             return assembly.freezeGeneration(biomeMaxes);
         } catch (Throwable e) {
             Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
@@ -207,9 +207,10 @@ final class EngineRuntimeBuilder {
         }
     }
 
-    static void enablePreparedCache(RuntimeAssembly assembly, PreparedHydrologyCacheIdentity identity, boolean studio) {
+    static void enablePreparedCache(RuntimeAssembly assembly, PreparedHydrologyCacheIdentity identity, Engine engine) {
         if (identity != null) {
-            identity.enableIfUnchanged(assembly.target, assembly.runtimeKernel, assembly.transitionPlan, assembly.complex, studio);
+            identity.enableIfUnchanged(assembly.target, engine.getEnvironment().platform(), assembly.runtimeKernel,
+                    assembly.transitionPlan, assembly.complex, engine.isStudio());
         }
     }
 
@@ -265,9 +266,9 @@ final class EngineRuntimeBuilder {
         EngineEffects effects = null;
         EngineWorldManager worldManager = null;
         try {
-            effects = Objects.requireNonNull(IrisServices.get(EngineEffectsProvider.class).create(engine),
+            effects = Objects.requireNonNull(engine.getEnvironment().services().effectsProvider().create(engine),
                     "Studio engine effects");
-            worldManager = Objects.requireNonNull(IrisServices.get(EngineWorldManagerProvider.class).create(engine),
+            worldManager = Objects.requireNonNull(engine.getEnvironment().services().worldManagerProvider().create(engine),
                     "Studio world manager");
         } catch (Throwable failure) {
             if (effects != null) {

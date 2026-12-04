@@ -18,8 +18,8 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.spi.IrisLogging;
@@ -126,6 +126,10 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         looper.setName("Iris World Manager " + getTarget().getWorld().name());
     }
 
+    private IrisSettings currentSettings() {
+        return getEngine().getEnvironment().currentSettings();
+    }
+
     static ScheduledThreadPoolExecutor createCleanupExecutor(String worldName) {
         ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, runnable -> {
             Thread thread = new Thread(runnable, "Iris Mantle Cleanup " + worldName);
@@ -166,15 +170,15 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
                 getEngine().getEngineData().cleanup(getEngine());
             }
 
-            if (!IrisSettings.get().getWorld().isMarkerEntitySpawningSystem()
-                    && !IrisSettings.get().getWorld().isAmbientEntitySpawningSystem()) {
+            if (!currentSettings().getWorld().isMarkerEntitySpawningSystem()
+                    && !currentSettings().getWorld().isAmbientEntitySpawningSystem()) {
                 return 3000L;
             }
 
             entitySpawner.onAsyncTick();
         }
 
-        return IrisSettings.get().getWorld().getAsyncTickIntervalMS();
+        return currentSettings().getWorld().getAsyncTickIntervalMS();
     }
 
     @Override
@@ -229,7 +233,7 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
 
         int cX = e.getX(), cZ = e.getZ();
         Long key = Cache.key(cX, cZ);
-        long delay = Math.max(IrisSettings.get().getPerformance().mantleCleanupDelay * 50L, 0);
+        long delay = Math.max(currentSettings().getPerformance().mantleCleanupDelay * 50L, 0);
         final Future<?>[] self = new Future<?>[1];
         Runnable forget = () -> cleanup.remove(key, self[0]);
         Runnable task = managedTask("bukkit_world_manager_chunk_cleanup", () -> {

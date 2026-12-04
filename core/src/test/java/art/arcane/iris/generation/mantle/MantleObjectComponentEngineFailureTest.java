@@ -26,6 +26,7 @@ import org.mockito.invocation.InvocationOnMock;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
@@ -87,7 +88,7 @@ public class MantleObjectComponentEngineFailureTest {
             when(dimension.getAllRegions(any())).thenReturn(new KList<>());
             when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
             SeedManager seeds = mock(SeedManager.class);
-            Engine engine = mock(Engine.class);
+            Engine engine = withLiveEnvironment(mock(Engine.class));
             when(engine.getDimension()).thenReturn(dimension);
             when(engine.getSeedManager()).thenReturn(seeds);
             EngineMantle engineMantle = mock(EngineMantle.class);

@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.SplittableRandom;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -199,7 +200,7 @@ public class IrisComplexBakeParityTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        private final Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final IrisData data;
         private final IrisComplex complex;

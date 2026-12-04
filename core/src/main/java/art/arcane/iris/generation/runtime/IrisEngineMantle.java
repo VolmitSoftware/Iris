@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.volmlib.util.cache.AtomicCache;
@@ -32,7 +31,7 @@ import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
 import art.arcane.iris.generation.mantle.IrisStructureComponent;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.world.storage.matter.IrisMatterContext;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
@@ -290,10 +289,11 @@ public final class IrisEngineMantle implements EngineMantle {
         IrisMatterSupport.ensureRegistered();
         File dataFolder = storageDirectory.toFile();
         int worldHeight = engine.getTarget().getHeight();
-        MantleDataAdapter<Matter> adapter = createDataAdapter(dataSupplier);
+        EngineEnvironment environment = engine.getEnvironment();
+        MantleDataAdapter<Matter> adapter = createDataAdapter(dataSupplier, environment.platform());
         MantleHooks hooks = createHooks(EnginePanic.scoped("world " + engine.getWorld().name()));
         art.arcane.volmlib.util.mantle.Mantle.RegionIO<TectonicPlate<Matter>> regionIO =
-                createRegionIO(dataFolder, worldHeight, adapter, hooks);
+                createRegionIO(dataFolder, worldHeight, adapter, hooks, environment);
         return new Mantle<>(
                 dataFolder,
                 worldHeight,
@@ -306,15 +306,15 @@ public final class IrisEngineMantle implements EngineMantle {
         );
     }
 
-    public static MantleDataAdapter<Matter> createRuntimeDataAdapter(IrisData data) {
-        return createDataAdapter(() -> data);
+    public static MantleDataAdapter<Matter> createRuntimeDataAdapter(IrisData data, PlatformSource platform) {
+        return createDataAdapter(() -> data, platform);
     }
 
     public static MantleHooks createRuntimeHooks() {
         return createHooks(EnginePanic.scoped("runtime mantle"));
     }
 
-    private static MantleDataAdapter<Matter> createDataAdapter(Supplier<IrisData> dataSupplier) {
+    private static MantleDataAdapter<Matter> createDataAdapter(Supplier<IrisData> dataSupplier, PlatformSource platform) {
         return new MantleDataAdapter<>() {
             @Override
             public Matter createSection() {
@@ -349,7 +349,7 @@ public final class IrisEngineMantle implements EngineMantle {
                 if (value instanceof NativeBlockState) {
                     return NativeBlockState.class;
                 }
-                return IrisPlatforms.get().classifyMantleValue(value);
+                return platform.get().classifyMantleValue(value);
             }
 
             @Override
@@ -467,7 +467,8 @@ public final class IrisEngineMantle implements EngineMantle {
     private static art.arcane.volmlib.util.mantle.Mantle.RegionIO<TectonicPlate<Matter>> createRegionIO(File root,
                                                                                                           int worldHeight,
                                                                                                           MantleDataAdapter<Matter> adapter,
-                                                                                                          MantleHooks hooks) {
+                                                                                                          MantleHooks hooks,
+                                                                                                          EngineEnvironment environment) {
         IOWorker<TectonicPlate<Matter>> worker = new IOWorker<>(
                 root,
                 new Lz4IOWorkerCodecSupport(),
@@ -497,9 +498,9 @@ public final class IrisEngineMantle implements EngineMantle {
                     // successfully parsed plate with the dump failure, and the caller would
                     // overwrite 1024 good chunks with a fresh empty plate.
                     boolean errored = TectonicPlate.hasError();
-                    if (errored && IrisSettings.get().getGeneral().isDumpMantleOnError()) {
+                    if (errored && environment.currentSettings().getGeneral().isDumpMantleOnError()) {
                         try {
-                            File dump = IrisPlatforms.get().dataFile("dump", name + ".bin");
+                            File dump = environment.platform().get().dataFile("dump", name + ".bin");
                             worker.dumpDecoded(name, dump.toPath());
                         } catch (Exception dumpFailure) {
                             IrisLogging.warn("Failed to dump mantle region " + name + " for diagnostics");

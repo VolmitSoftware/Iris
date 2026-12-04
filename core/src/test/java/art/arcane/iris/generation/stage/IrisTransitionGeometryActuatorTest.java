@@ -3,6 +3,8 @@ package art.arcane.iris.generation.stage;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
+import art.arcane.iris.spi.PlatformSource;
+import art.arcane.iris.testsupport.TestEngineEnvironment;
 import art.arcane.iris.world.history.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.BoundaryGeometryInfluence;
 import art.arcane.iris.world.history.NativeTerrainReceipt;
@@ -10,7 +12,6 @@ import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.iris.world.history.TerrainBoundarySignature;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
@@ -18,7 +19,6 @@ import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
-import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -39,32 +39,27 @@ public class IrisTransitionGeometryActuatorTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private IrisPlatform previous;
+    private IrisPlatform platform;
     private PlatformRegistries registries;
     private NativeBlockState stone;
     private NativeBlockState air;
 
     @Before
-    public void bind() {
-        previous = IrisPlatforms.isBound() ? IrisPlatforms.get() : null;
-        IrisPlatforms.unbind();
+    public void setUp() {
         registries = mock(PlatformRegistries.class);
         stone = state("minecraft:stone", false);
         air = state("minecraft:air", true);
         when(registries.air()).thenReturn(air);
         when(registries.blockOrNull("minecraft:stone")).thenReturn(stone);
         when(registries.blockOrNull("minecraft:air")).thenReturn(air);
-        IrisPlatform platform = mock(IrisPlatform.class);
+        platform = mock(IrisPlatform.class);
         when(platform.registries()).thenReturn(registries);
-        IrisPlatforms.bind(platform);
     }
 
-    @After
-    public void restore() {
-        IrisPlatforms.unbind();
-        if (previous != null) {
-            IrisPlatforms.bind(previous);
-        }
+    private Engine engine() {
+        Engine engine = mock(Engine.class);
+        when(engine.getEnvironment()).thenReturn(TestEngineEnvironment.of(platform));
+        return engine;
     }
 
     @Test
@@ -87,7 +82,7 @@ public class IrisTransitionGeometryActuatorTest {
         when(context.getComplex()).thenReturn(complex);
         when(context.getRoundedHeight(anyInt(), anyInt())).thenReturn(3);
 
-        SavedTerrainChunk captured = IrisTransitionGeometryActuator.capture(0, 0, blocks, biomes, 0, context, true);
+        SavedTerrainChunk captured = IrisTransitionGeometryActuator.captureBoundary(0, 0, blocks, biomes, 0, context, PlatformSource.of(platform));
         byte[] encoded = NativeTerrainReceipt.encode(captured, 7, "epoch");
         SavedTerrainChunk restored = NativeTerrainReceipt.decode(encoded, "minecraft:noise").terrain();
         BoundaryColumnGeometry.Voxel voxel = restored.column(0, 0).geometry().voxelAt(3);
@@ -102,7 +97,7 @@ public class IrisTransitionGeometryActuatorTest {
     public void appliesCaveAndIslandGeometryThenUpdatesDecorationHeight() {
         Hunk<NativeBlockState> blocks = filled();
         ChunkContext context = context("minecraft:stone");
-        Engine engine = mock(Engine.class);
+        Engine engine = engine();
 
         new IrisTransitionGeometryActuator(engine).generate(16, 0, blocks,
                 Hunk.newArrayHunk(16, 16, 16), false, context);
@@ -119,7 +114,7 @@ public class IrisTransitionGeometryActuatorTest {
 
     @Test
     public void usesNativeMaterialWhenHistoricalPaletteIsUnavailable() {
-        Engine engine = mock(Engine.class);
+        Engine engine = engine();
         ChunkContext context = context("removed:stone");
         Hunk<NativeBlockState> blocks = filled();
         Hunk<NativeBiome> biomes = Hunk.newArrayHunk(16, 16, 16);
@@ -142,7 +137,7 @@ public class IrisTransitionGeometryActuatorTest {
             blocks.setRaw(0, y, 0, water);
         }
 
-        new IrisTransitionGeometryActuator(mock(Engine.class)).generate(16, 0, blocks,
+        new IrisTransitionGeometryActuator(engine()).generate(16, 0, blocks,
                 Hunk.newArrayHunk(16, 16, 16), false, context);
 
         assertSame(water, blocks.getRaw(0, 4, 0));
@@ -172,7 +167,7 @@ public class IrisTransitionGeometryActuatorTest {
         when(context.getComplex()).thenReturn(complex);
         when(context.getRoundedHeight(anyInt(), anyInt())).thenReturn(3);
 
-        SavedTerrainChunk captured = IrisTransitionGeometryActuator.capture(0, 0, blocks, biomes(), 0, context, true);
+        SavedTerrainChunk captured = IrisTransitionGeometryActuator.captureBoundary(0, 0, blocks, biomes(), 0, context, PlatformSource.of(platform));
         SavedTerrainChunk restored = NativeTerrainReceipt.decode(NativeTerrainReceipt.encode(captured, 7, "epoch"),
                 "minecraft:noise").terrain();
 
@@ -204,7 +199,7 @@ public class IrisTransitionGeometryActuatorTest {
                 }
             }
 
-            new IrisTransitionGeometryActuator(mock(Engine.class)).generate(16, 0, blocks,
+            new IrisTransitionGeometryActuator(engine()).generate(16, 0, blocks,
                     Hunk.newArrayHunk(16, 16, 16), false, context);
 
             assertSame(stone, blocks.getRaw(0, 2, 0));

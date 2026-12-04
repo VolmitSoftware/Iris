@@ -51,6 +51,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -119,7 +120,7 @@ public class ObjectPlacementGoldenTest {
         when(complex.getRockStream()).thenReturn(rock);
         when(complex.getWaterRoleStream()).thenReturn(roles);
         IrisDimension dimension = mock(IrisDimension.class, withSettings().stubOnly());
-        engine = mock(Engine.class, withSettings().stubOnly());
+        engine = withLiveEnvironment(mock(Engine.class, withSettings().stubOnly()));
         when(engine.getHeight()).thenReturn(256);
         when(engine.getMinHeight()).thenReturn(0);
         when(engine.getComplex()).thenReturn(complex);

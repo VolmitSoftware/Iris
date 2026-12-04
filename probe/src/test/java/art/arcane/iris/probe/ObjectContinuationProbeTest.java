@@ -7,6 +7,7 @@ import art.arcane.iris.generation.runtime.GenerationClosedException;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.testsupport.IrisRuntimeState;
@@ -183,7 +184,7 @@ public final class ObjectContinuationProbeTest {
                 IrisDimension dimension = data.getDimensionLoader().load("transition");
                 assertNotNull(dimension);
                 NativePlacementFailures.register(null);
-                IrisEngine engine = new IrisEngine(new EngineTarget(world, dimension, data),
+                IrisEngine engine = new IrisEngine(new EngineTarget(world, dimension, data), LiveEngineEnvironment.create(),
                         IrisEngine.InitializationMode.RUNTIME,
                         reopened.paths().activationMantleRoot(reopened.activeActivation().activationId()),
                         reopened.activeEpoch().kernelVersion(), reopened.transitionPlan(reopened.activeActivation().activationId()));

@@ -41,6 +41,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -420,9 +421,9 @@ public final class GenerationProbe {
                     : IrisEngine.InitializationMode.RUNTIME;
             GenerationHistoryRuntimeRouter router = null;
             if (history == null) {
-                engine = new IrisEngine(target, mode);
+                engine = new IrisEngine(target, LiveEngineEnvironment.create(), mode);
             } else {
-                IrisEngine historyEngine = new IrisEngine(target, mode,
+                IrisEngine historyEngine = new IrisEngine(target, LiveEngineEnvironment.create(), mode,
                         history.paths().activationMantleRoot(history.activeActivation().activationId()),
                         history.activeEpoch().kernelVersion(), null);
                 engine = historyEngine;

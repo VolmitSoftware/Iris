@@ -9,6 +9,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.value.IrisRange;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -51,7 +52,7 @@ public class EngineBiomeColumnTest {
         try (MockedStatic<B> blocks = mockStatic(B.class)) {
             blocks.when(() -> B.getState("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
-            chunkAdapter = IrisEngineMantle.createRuntimeDataAdapter(null);
+            chunkAdapter = IrisEngineMantle.createRuntimeDataAdapter(null, IrisPlatforms.live());
         }
     }
 

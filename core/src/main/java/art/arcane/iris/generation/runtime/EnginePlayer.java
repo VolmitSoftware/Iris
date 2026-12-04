@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.entity.IrisEffect;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -53,7 +52,7 @@ public class EnginePlayer {
     }
 
     private void tickOnEntity() {
-        if (sample() || !IrisSettings.get().getWorld().isEffectSystem()) {
+        if (sample() || !engine.getEnvironment().currentSettings().getWorld().isEffectSystem()) {
             return;
         }
 

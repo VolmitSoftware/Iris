@@ -52,6 +52,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -513,7 +514,7 @@ public class IrisComplexHeightStreamTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        private final Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final AtomicBoolean mainThread = new AtomicBoolean();
         private final MockedStatic<B> blocks = mockStatic(B.class);

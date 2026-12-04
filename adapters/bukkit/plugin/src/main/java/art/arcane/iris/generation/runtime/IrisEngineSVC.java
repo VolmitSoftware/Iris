@@ -78,7 +78,7 @@ public final class IrisEngineSVC implements IrisService {
                 .name("Iris EngineSVC-", 0)
                 .factory();
         ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(
-                EngineMaintenance.workerParallelism(), threadFactory);
+                EngineMaintenance.workerParallelism(IrisSettings.get()), threadFactory);
         executor.setRemoveOnCancelPolicy(true);
         executor.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
         executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);

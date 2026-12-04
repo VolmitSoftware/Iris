@@ -281,8 +281,8 @@ public interface EngineMode extends Staged {
             });
         }
         try {
-            SavedTerrainChunk terrain = IrisTransitionGeometryActuator.capture(
-                    x, z, blocks, biomes, getEngine().getMinHeight(), context, true);
+            SavedTerrainChunk terrain = IrisTransitionGeometryActuator.captureBoundary(
+                    x, z, blocks, biomes, getEngine().getMinHeight(), context, getEngine().getEnvironment().platform());
             router.recordNaturalTerrain(terrain);
             router.recordFloatingBiomes(x >> 4, z >> 4, floating);
         } catch (IOException failure) {

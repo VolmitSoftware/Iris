@@ -13,6 +13,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -84,7 +85,7 @@ public class ProvisionalSamplingTest {
                 }
                 return x + z;
             });
-            CachedDoubleStream2D cached = new CachedDoubleStream2D("provisional", mock(Engine.class), source, 4);
+            CachedDoubleStream2D cached = new CachedDoubleStream2D("provisional", withLiveEnvironment(mock(Engine.class)), source, 4);
 
             assertEquals(-1D, cached.getDouble(3, 4), 0D);
             assertEquals(-1D, cached.get(3D, 4D), 0D);
@@ -110,8 +111,8 @@ public class ProvisionalSamplingTest {
                 }
                 return 1D;
             });
-            CachedDoubleStream2D base = new CachedDoubleStream2D("base", mock(Engine.class), source, 4);
-            CachedStream2D<String> derived = new CachedStream2D<>("derived", mock(Engine.class),
+            CachedDoubleStream2D base = new CachedDoubleStream2D("base", withLiveEnvironment(mock(Engine.class)), source, 4);
+            CachedStream2D<String> derived = new CachedStream2D<>("derived", withLiveEnvironment(mock(Engine.class)),
                     base.convert((Double value) -> value < 0D ? "natural" : "planned"), 4);
 
             Object[] row = new Object[256];

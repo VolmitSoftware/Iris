@@ -85,6 +85,10 @@ final class WorldEntitySpawner {
         this.manager = manager;
     }
 
+    private IrisSettings currentSettings() {
+        return manager.getEngine().getEnvironment().currentSettings();
+    }
+
     boolean onAsyncTick() {
         if (manager.getEngine().isClosing() || manager.getEngine().isClosed()) {
             return false;
@@ -147,7 +151,7 @@ final class WorldEntitySpawner {
         }
 
         double epx = manager.getEntitySaturation();
-        if (epx > IrisSettings.get().getWorld().getTargetSpawnEntitiesPerChunk()) {
+        if (epx > currentSettings().getWorld().getTargetSpawnEntitiesPerChunk()) {
             IrisLogging.debug("Can't spawn. The entity per chunk ratio is at " + Form.pc(epx, 2) + " > 100% (total entities " + manager.entityCount + ")");
             J.sleep(5000);
             return false;
@@ -318,7 +322,7 @@ final class WorldEntitySpawner {
             spawnInitially(c);
             return;
         }
-        if (IrisSettings.get().getWorld().isMarkerEntitySpawningSystem()) {
+        if (currentSettings().getWorld().isMarkerEntitySpawningSystem()) {
             manager.markerScanner.scanMarkerSpawners(c, false, markers -> {
                 for (PreparedMarkerSpawn marker : markers) {
                     spawnPreparedMarker(marker, false);
@@ -326,7 +330,7 @@ final class WorldEntitySpawner {
             });
         }
 
-        if (!IrisSettings.get().getWorld().isAmbientEntitySpawningSystem()) {
+        if (!currentSettings().getWorld().isAmbientEntitySpawningSystem()) {
             return;
         }
 
@@ -347,16 +351,16 @@ final class WorldEntitySpawner {
                 || !Boolean.TRUE.equals(chunk.getWorld().getGameRuleValue(GameRules.SPAWN_MOBS))) {
             return;
         }
-        if (IrisSettings.get().getWorld().isMarkerEntitySpawningSystem()) {
+        if (currentSettings().getWorld().isMarkerEntitySpawningSystem()) {
             manager.markerScanner.scanMarkerSpawners(chunk, true, markers -> prepareInitialSpawn(chunk, markers));
-        } else if (IrisSettings.get().getWorld().isAmbientEntitySpawningSystem()) {
+        } else if (currentSettings().getWorld().isAmbientEntitySpawningSystem()) {
             prepareInitialSpawn(chunk, List.of());
         }
     }
 
     void prepareInitialSpawn(Chunk chunk, List<PreparedMarkerSpawn> markers) {
         Optional<BiomeEnvironment> environment = Optional.empty();
-        if (IrisSettings.get().getWorld().isAmbientEntitySpawningSystem()) {
+        if (currentSettings().getWorld().isAmbientEntitySpawningSystem()) {
             try {
                 environment = Optional.of(manager.getEngine().getSurfaceBiomeEnvironment(
                         (chunk.getX() << 4) + 8, (chunk.getZ() << 4) + 8));
@@ -538,7 +542,7 @@ final class WorldEntitySpawner {
             return true;
         }
 
-        return IrisSettings.get().getStudio().isEntitySpawning();
+        return currentSettings().getStudio().isEntitySpawning();
     }
 
     record SpawnSelection(IrisEntitySpawn entry, IrisSpawner spawner) implements Rarity {

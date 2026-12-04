@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 
 /**
  * Debug log of cave placements that placed nothing, throttled per scope, reason, placement and object so a
@@ -47,6 +48,7 @@ final class CaveRejectLog {
 
     /** One cave placer's run in one chunk; every reject it reports shares these. */
     record PlacerRun(
+            Supplier<IrisSettings> settings,
             String scope,
             int chunkX,
             int chunkZ,
@@ -55,7 +57,7 @@ final class CaveRejectLog {
             CaveAnchorSettings anchorSettings
     ) {
         void reject(Reason reason, IrisObject object, int densityIndex, Integer anchorY, Throwable error) {
-            if (!IrisSettings.get().getGeneral().isDebug()) {
+            if (!settings.get().getGeneral().isDebug()) {
                 return;
             }
             log(this, reason, object, densityIndex, anchorY, error);

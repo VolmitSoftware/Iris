@@ -3,7 +3,8 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
@@ -18,11 +19,13 @@ import java.util.HexFormat;
 public record PreparedHydrologyCacheIdentity(String fingerprint) {
     static PreparedHydrologyCacheIdentity capture(
             EngineTarget target,
+            PlatformSource platformSource,
             GenerationKernelRegistry.RuntimeKernel kernel,
             TransitionGenerationPlan transition,
             boolean studio
     ) {
-        if (!IrisPlatforms.isBound()) {
+        IrisPlatform platform = platformSource.getOrNull();
+        if (platform == null) {
             return null;
         }
         try {
@@ -36,11 +39,11 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
                     : GenerationPackFingerprint.compute(
                             target.getData().getDataFolder().toPath(), GenerationPackFingerprint.CURRENT_VERSION);
             String dependencies = immutable ? "closed"
-                    : dependencyFingerprint(IrisPlatforms.get().packsFolderNoCreate());
+                    : dependencyFingerprint(platform.packsFolderNoCreate());
             if (dependencies.isBlank()) {
                 return null;
             }
-            int buffetSize = studio && "bukkit".equals(IrisPlatforms.get().platformName())
+            int buffetSize = studio && "bukkit".equals(platform.platformName())
                     ? target.getDimension().getStudioMode().biomeSizeChunks() : 0;
             return fromInputs(content, dependencies, context, kernel, transition == null ? null : transition.specification(),
                     target.getWorld().minHeight(), target.getWorld().maxHeight(), buffetSize);
@@ -98,9 +101,9 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
         }
     }
 
-    void enableIfUnchanged(EngineTarget target, GenerationKernelRegistry.RuntimeKernel kernel,
+    void enableIfUnchanged(EngineTarget target, PlatformSource platform, GenerationKernelRegistry.RuntimeKernel kernel,
                            TransitionGenerationPlan transition, IrisComplex complex, boolean studio) {
-        if (!equals(capture(target, kernel, transition, studio))) {
+        if (!equals(capture(target, platform, kernel, transition, studio))) {
             IrisLogging.warn("Generation inputs changed during compilation; prepared hydrology caching is disabled.");
             return;
         }

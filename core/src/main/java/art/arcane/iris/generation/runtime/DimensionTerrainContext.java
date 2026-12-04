@@ -163,7 +163,7 @@ public final class DimensionTerrainContext implements DataProvider {
         long seedOffset = dimension.getLoadKey().hashCode();
         RNG rng = new RNG(engine.getSeedManager().getComplex() ^ seedOffset);
         double fluidHeight = dimension.getFluidHeight();
-        int cacheSize = IrisSettings.get().getPerformance().getNoiseCacheSize();
+        int cacheSize = engine.getEnvironment().currentSettings().getPerformance().getNoiseCacheSize();
         DataProvider dataProvider = () -> dimensionData;
         IrisBiome configuredFocusBiome = loadFocusBiome(dimension, dimensionData);
         IrisBiome focusBiome = configuredFocusBiome == null

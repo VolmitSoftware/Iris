@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -180,7 +181,7 @@ public final class EngineModeTerrainGenerationTest {
     }
 
     private static final class Fixture {
-        private final IrisEngine engine = mock(IrisEngine.class);
+        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
         private final IrisComplex complex = mock(IrisComplex.class);
         private final EngineMode mode = mock(EngineMode.class);
         private final GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);

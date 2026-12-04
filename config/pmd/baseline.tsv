@@ -391,7 +391,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchi
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#requireLocalDatapackPath(URI)	15
 NcssCount	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#download(String, File, String, String)	61
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackCoordinatorResolution	DatapackCoordinatorResolution#coordinatorCommitDecision(Manifest, CoordinatorJournal)	16
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackCoordinatorResolution	DatapackCoordinatorResolution#validateCoordinatorDirectory(CoordinatorDirectory, CoordinatorOperation, Set<Path>, Set<Path>, Set<Path>)	36
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	20
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	25
 ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle	1

@@ -13,6 +13,7 @@ import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
+import art.arcane.iris.spi.CleanupFailures;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayList;
@@ -533,15 +534,7 @@ public interface MatterGenerator {
 
         Throwable failure = null;
         for (MatterComponentTask task : tasks) {
-            try {
-                awaitComponentTask(task);
-            } catch (Throwable throwable) {
-                if (failure == null) {
-                    failure = throwable;
-                } else if (failure != throwable) {
-                    failure.addSuppressed(throwable);
-                }
-            }
+            failure = CleanupFailures.run(failure, () -> awaitComponentTask(task));
         }
         tasks.clear();
 
@@ -562,7 +555,7 @@ public interface MatterGenerator {
 
         try {
             awaitComponentTasks(tasks);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 

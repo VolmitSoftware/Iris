@@ -52,7 +52,7 @@ public final class IrisSeaFloorDecorator extends IrisEngineDecorator {
 
         try {
             place(decorator, x, z, realX, realZ, data, biome, height, max, limit, runtime);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }

@@ -114,7 +114,7 @@ public class IrisBlockData extends IrisRegistrant {
 
         try {
             return Integer.parseInt(string);
-        } catch (Throwable ignored) {
+        } catch (NumberFormatException ignored) {
             // Checks
         }
 
@@ -124,7 +124,7 @@ public class IrisBlockData extends IrisRegistrant {
                 return (int) value;
             }
             return value;
-        } catch (Throwable ignored) {
+        } catch (NumberFormatException ignored) {
             // Checks
         }
 

@@ -236,7 +236,7 @@ public class IrisBiomeCustom {
         String v = (c.startsWith("#") ? c : "#" + c).trim();
         try {
             return Color.decode(v).getRGB() & 0x00FFFFFF;
-        } catch (Throwable e) {
+        } catch (RuntimeException e) {
             IrisLogging.reportError(e);
             IrisLogging.error("Error Parsing '''color''', (" + c + ")");
         }

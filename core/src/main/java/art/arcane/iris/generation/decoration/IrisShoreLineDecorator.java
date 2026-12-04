@@ -93,7 +93,7 @@ public final class IrisShoreLineDecorator extends IrisEngineDecorator {
 
         try {
             placePicked(decorator, x, z, realX, realZ, data, biome, height, max, runtime);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }

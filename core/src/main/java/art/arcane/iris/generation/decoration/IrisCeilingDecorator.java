@@ -57,7 +57,7 @@ public final class IrisCeilingDecorator extends IrisEngineDecorator {
 
         try {
             place(decorator, x, z, realX, realZ, data, height, max, caveSkipFluid, runtime);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }

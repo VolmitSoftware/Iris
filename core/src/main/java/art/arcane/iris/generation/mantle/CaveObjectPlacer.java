@@ -107,7 +107,7 @@ final class CaveObjectPlacer {
                 run.rejects().reject(rejectReason(contained), object, densityIndex, anchor.y(), null);
             }
             traceResult(run, object, contained, anchor, densityIndex);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.skipPlacement(e, "cave object", object.getLoadKey(), origin.minBlockX(), anchor.y(), origin.minBlockZ(), run.rejects().scope());
             counts.failed();
             run.rejects().reject(CaveRejectLog.Reason.EXCEPTION, object, densityIndex, anchor.y(), e);

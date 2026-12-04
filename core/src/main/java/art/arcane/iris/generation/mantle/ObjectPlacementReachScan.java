@@ -136,7 +136,7 @@ final class ObjectPlacementReachScan {
                     }
                     reach = reach.union(objectReach);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 GenerationFailures.rethrowEngineFailure(e);
                 IrisLogging.reportError(e);
             }

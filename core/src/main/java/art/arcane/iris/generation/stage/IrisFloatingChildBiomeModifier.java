@@ -103,7 +103,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
 
                 try {
                     generated.add(layer.get(random.nextParallelRNG(i + j), (wx + j) / layer.blocksPerSample(), j, (wz - j) / layer.blocksPerSample(), runtime));
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     GenerationFailures.skipPlacement(e, "surface layer", "block", (int) wx, -1, (int) wz, "floating");
                 }
             }
@@ -364,7 +364,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                         try {
                             RNG colRng = rng.nextParallelRNG((int) FloatingIslandSample.columnSeed(baseSeed, wx, wz));
                             FloatingDecorator.decorateColumn(getEngine(), target, IrisDecorationPart.NONE, xf, zf, wx, wz, topY, max, output, colRng, NOOP_DECORATION_MISS);
-                        } catch (Throwable e) {
+                        } catch (Exception e) {
                             GenerationFailures.skipPlacement(e, "floating decoration", "column", wx, topY, wz, target.getLoadKey());
                         }
                     }
@@ -398,7 +398,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                             && B.isAir(output.get(xf, fluidTopY + 1, zf))) {
                         try {
                             seaSurfaceDecorator.decorate(xf, zf, wx, wx + 1, wx - 1, wz, wz + 1, wz - 1, output, target, fluidTopY, chunkHeight);
-                        } catch (Throwable e) {
+                        } catch (Exception e) {
                             GenerationFailures.skipPlacement(e, "floating decoration", "sea surface", wx, fluidTopY, wz, target.getLoadKey());
                         }
                     }
@@ -462,7 +462,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                 context.setNaturalBiome(wx & 15, y, wz & 15, selected);
                 context.floatingBiomes(chunkHeight).record(wx & 15, y, wz & 15, matter.identity());
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.skipPlacement(e, "floating sky biome", "column", wx, sample.topY(), wz, parent.getLoadKey());
         }
     }

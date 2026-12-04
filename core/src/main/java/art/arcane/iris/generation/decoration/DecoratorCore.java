@@ -65,7 +65,7 @@ final class DecoratorCore {
             }
             String first = palette[0] == null ? "null" : palette[0].key();
             return palette.length == 1 ? first : first + " +" + (palette.length - 1);
-        } catch (Throwable unreadable) {
+        } catch (Exception unreadable) {
             GenerationFailures.rethrowEngineFailure(unreadable);
             return "unreadable palette";
         }
@@ -113,7 +113,7 @@ final class DecoratorCore {
                         picked = d;
                     }
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 skip(e, d, runtime.data(), (int) realX, -1, (int) realZ, biome);
             }
         }
@@ -179,7 +179,7 @@ final class DecoratorCore {
                         data, x, z, realX, lowerY, realZ, mantle);
                 data.set(x, lowerY, z, lower);
                 data.set(x, upperY, z, IrisProceduralBlocks.normalizeWaterlogging(upper, data.get(x, upperY, z), true));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 skip(e, decorator, runtime.data(), realX, lowerY, realZ, null);
             }
             return;
@@ -386,7 +386,7 @@ final class DecoratorCore {
                 NativeBlockState lower = bd.withProperty("half", "lower");
                 data.set(xf, lowerY, zf, IrisProceduralBlocks.normalizeWaterlogging(lower, data.get(xf, lowerY, zf), true));
                 data.set(xf, upperY, zf, IrisProceduralBlocks.normalizeWaterlogging(upper, data.get(xf, upperY, zf), true));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 skip(e, decorator, runtime.data(), realX, lowerY, realZ, null);
             }
             return;

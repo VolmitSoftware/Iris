@@ -1200,7 +1200,7 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 if (normalized != current) {
                     output.setRaw(localX, y, localZ, normalized);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 GenerationFailures.skipPlacement(e, "waterlogging", current == null ? "null" : current.key(), worldX, y, worldZ, "none");
             }
         }

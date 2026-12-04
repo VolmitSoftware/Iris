@@ -621,14 +621,14 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                         } else {
                             maxObjectExtent = Math.max(maxObjectExtent, MINIMUM_PLACEMENT_RADIUS);
                         }
-                    } catch (Throwable e) {
+                    } catch (Exception e) {
                         GenerationFailures.rethrowEngineFailure(e);
                         IrisLogging.reportError(e);
                         maxObjectExtent = Math.max(maxObjectExtent, MINIMUM_PLACEMENT_RADIUS);
                     }
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.rethrowEngineFailure(e);
             IrisLogging.reportError(e);
             maxObjectExtent = Math.max(maxObjectExtent, MINIMUM_PLACEMENT_RADIUS);
@@ -676,7 +676,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                             IrisLogging.warn("Floating object " + objectKey + " has a large placement reach (" + reach + " blocks) and may increase memory usage!");
                         }
                         radius = Math.max(radius, reach);
-                    } catch (Throwable e) {
+                    } catch (Exception e) {
                         GenerationFailures.rethrowEngineFailure(e);
                         IrisLogging.reportError(e);
                     }

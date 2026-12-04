@@ -163,7 +163,7 @@ public class TileData implements Cloneable {
             if (resolved == null)
                 throw new IOException("Not a modern tile record");
             return new TileData(materialKey(resolved), readProperties(in.readUTF()));
-        } catch (Throwable e) {
+        } catch (Exception | LinkageError e) {
             in.reset();
             return new LegacyTileData(in);
         } finally {
@@ -243,7 +243,7 @@ public class TileData implements Cloneable {
             //noinspection unchecked
             toBukkit(block);
             return true;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
 
@@ -255,7 +255,7 @@ public class TileData implements Cloneable {
             //noinspection unchecked
             fromBukkit(block);
             return true;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
 
         }

@@ -204,7 +204,7 @@ final class ProceduralObjectPlacer {
             } else {
                 placeOnSurface(pass, variant, x, z, id, continuation);
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.skipPlacement(e, "procedural object", pass.procedural().getName(),
                     origin.minBlockX(), -1, origin.minBlockZ(), pass.source().scope());
         } finally {

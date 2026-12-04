@@ -812,7 +812,7 @@ public final class HydrologyPlanCache {
             }
             try {
                 dropped.run();
-            } catch (Throwable cleanup) {
+            } catch (Exception cleanup) {
                 IrisLogging.reportError("A dropped speculative hydrology task could not release its work.", cleanup);
             }
         }

@@ -224,7 +224,7 @@ public class LegacyTileData extends TileData {
                 if (resolved == null && in.markSupported()) {
                     in.reset();
                 }
-            } catch (Throwable ignored) {
+            } catch (IOException | RuntimeException unreadable) {
                 if (in.markSupported()) {
                     in.reset();
                 }
@@ -305,7 +305,7 @@ public class LegacyTileData extends TileData {
                 }
                 patterns.addAll(keyedPatterns);
                 parsedKeyed = true;
-            } catch (Throwable ignored) {
+            } catch (IOException | RuntimeException unreadable) {
                 if (in.markSupported()) {
                     in.reset();
                 }

@@ -92,7 +92,7 @@ final class UpperObjectPlacer {
             }
             try {
                 placeObjects(new Run(origin, placement, upper, forcePlace, scope));
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 GenerationFailures.skipPlacement(e, "upper object", placement.getPlace().toString(", "),
                         origin.minBlockX(), -1, origin.minBlockZ(), ownerKey);
             }

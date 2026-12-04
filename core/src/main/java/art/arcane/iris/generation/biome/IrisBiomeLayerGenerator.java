@@ -235,7 +235,7 @@ final class IrisBiomeLayerGenerator {
             try {
                 data.add(layer.get(random, layerIndex + offset,
                         (wx + offset) / blocksPerSample, offset, (wz - offset) / blocksPerSample, biomeRuntime.surfaceLayer(layerIndex)));
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 GenerationFailures.skipPlacement(error, "surface layer", "block", (int) wx, height - depth, (int) wz, biome.getLoadKey());
             }
         }
@@ -342,7 +342,7 @@ final class IrisBiomeLayerGenerator {
             try {
                 blocks.add(layer.get(random, layerIndex + offset,
                         (x + offset) / blocksPerSample, offset, (z - offset) / blocksPerSample, layerRuntime));
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 GenerationFailures.skipPlacement(error, "surface layer", "block", (int) x, -1, (int) z, "none");
             }
         }

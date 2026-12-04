@@ -20,6 +20,7 @@ package art.arcane.iris.generation.validation;
 
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.TaskBoundary;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -47,8 +48,8 @@ public final class ChunkSpiralScan {
                     ok = true;
                 } catch (Throwable e) {
                     failures.incrementAndGet();
-                    IrisLogging.reportError(e);
                     listener.chunkFailed(chunkX, chunkZ, e);
+                    TaskBoundary.report("Chunk scan failed at " + chunkX + "," + chunkZ + ".", e);
                 } finally {
                     listener.chunkDone(chunkX, chunkZ, ok);
                     inFlight.release();

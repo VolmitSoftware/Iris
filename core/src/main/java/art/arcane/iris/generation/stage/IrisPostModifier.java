@@ -65,7 +65,7 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
             for (int j = 0; j < depth; j++) {
                 try {
                     post(column.moveTo(i, j, i + x, j + z));
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     GenerationFailures.skipPlacement(e, "post", "column", i + x, -1, j + z, "none");
                 }
             }

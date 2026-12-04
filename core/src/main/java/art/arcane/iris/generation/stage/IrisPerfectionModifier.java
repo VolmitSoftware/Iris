@@ -112,7 +112,7 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
             for (int z = 0; z < 16; z++) {
                 try {
                     perfectColumn(output, x, z, surfaces, states, air, water, column);
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     GenerationFailures.skipPlacement(e, "perfection", "column", originX + x, -1, originZ + z, "none");
                 }
             }

@@ -83,7 +83,7 @@ public final class IrisSurfaceDecorator extends IrisEngineDecorator {
 
         try {
             place(decorator, x, z, realX, realZ, data, height, max, underwater, fluidHeight, caveSkipFluid, runtime);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             DecoratorCore.skip(e, decorator, getData(), realX, height, realZ, biome);
         }
     }

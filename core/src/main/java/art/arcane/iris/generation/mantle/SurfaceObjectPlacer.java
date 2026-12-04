@@ -97,7 +97,7 @@ final class SurfaceObjectPlacer {
                 counts.rejected();
             }
             traceResult(run, object, result, x, z, densityIndex);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.skipPlacement(e, "object", object.getLoadKey(), origin.minBlockX(), -1, origin.minBlockZ(), run.scope());
             counts.failed();
         } finally {

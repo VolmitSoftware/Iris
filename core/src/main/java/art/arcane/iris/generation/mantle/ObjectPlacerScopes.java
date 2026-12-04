@@ -106,7 +106,7 @@ final class ObjectPlacerScopes {
         pass.tally().triggered(scope);
         try {
             pass.tally().add(placer.get());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.skipPlacement(e, "object", placement.getPlace().toString(", "),
                     origin.minBlockX(), -1, origin.minBlockZ(), ownerKey);
             pass.tally().failed();

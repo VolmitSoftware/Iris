@@ -116,7 +116,7 @@ public final class HydrologyVegetation {
                 if (!decorator.passesChanceGate(partRng, column.x, column.z, column.runtime)) {
                     continue;
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 DecoratorCore.skip(e, decorator, column.data, column.x, column.ground, column.z, null);
                 continue;
             }
@@ -240,7 +240,7 @@ public final class HydrologyVegetation {
         private void place(IrisDecorator decorator, RNG rng, int baseY, int room, Slot slot, NativeBlockState support) {
             try {
                 placePicked(decorator, rng, baseY, room, slot, support);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 DecoratorCore.skip(e, decorator, data, x, baseY, z, null);
             }
         }

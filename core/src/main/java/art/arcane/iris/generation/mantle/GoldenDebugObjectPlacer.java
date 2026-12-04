@@ -25,6 +25,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
+import java.io.IOException;
 
 final class GoldenDebugObjectPlacer implements IObjectPlacer {
     private static final int[] GOLDEN_DEBUG_TARGET = parseGoldenDebugTarget(resolveGoldenDebugSpec());
@@ -48,7 +49,7 @@ final class GoldenDebugObjectPlacer implements IObjectPlacer {
             if (marker.isFile()) {
                 return java.nio.file.Files.readString(marker.toPath()).trim();
             }
-        } catch (Throwable ignored) {
+        } catch (IOException | RuntimeException ignored) {
         }
         return null;
     }

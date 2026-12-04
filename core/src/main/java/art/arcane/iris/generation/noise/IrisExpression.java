@@ -71,7 +71,7 @@ public class IrisExpression extends IrisRegistrant {
             scope.addInvocationVariable("x");
             scope.addInvocationVariable("y");
             scope.addInvocationVariable("z");
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Script variable load failed in " + getLoadFile().getPath() + ".", e);
         }
 
@@ -82,7 +82,7 @@ public class IrisExpression extends IrisRegistrant {
 
         try {
             return parser.parse(getExpression(), scope);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError("Script load failed in " + getLoadFile().getPath() + ".", e);
         }
 

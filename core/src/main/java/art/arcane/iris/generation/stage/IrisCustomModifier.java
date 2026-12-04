@@ -51,7 +51,7 @@ public class IrisCustomModifier extends EngineAssignedModifier<NativeBlockState>
                                         .slice(Identifier.class)
                                         .set(rX, finalY & 15, rZ, Identifier.fromString(placementKey));
                                 output.set(rX, finalY, rZ, baseState);
-                            } catch (Throwable e) {
+                            } catch (Exception e) {
                                 GenerationFailures.skipPlacement(e, "custom block", b.key(), x + rX, finalY, z + rZ, "none");
                             }
                         }

@@ -114,7 +114,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
                     }
                     plans.add(plan);
                     attempts += plan.attempts();
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     GenerationFailures.skipPlacement(e, "deposit", String.valueOf(generators.get(i).getPalette()), x << 4, -1, z << 4, "none");
                 }
             }
@@ -288,7 +288,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
                 if (prepared != null) {
                     clumps.add(prepared);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 GenerationFailures.skipPlacement(e, "deposit", String.valueOf(k.getPalette()), (cx << 4) + 8, -1, (cz << 4) + 8, "none");
             }
         }
@@ -416,7 +416,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
                     IrisBlockVector j = cursor.key();
                     placement.place(j.getBlockX() + x, j.getBlockY() + y, j.getBlockZ() + z, cursor.value(), rng);
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 GenerationFailures.skipPlacement(e, "deposit", String.valueOf(deposit.generator().getPalette()), (cx << 4) + x, y, (cz << 4) + z, "none");
             }
         }

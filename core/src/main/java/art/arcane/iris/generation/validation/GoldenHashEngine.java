@@ -173,7 +173,7 @@ public final class GoldenHashEngine {
             }
 
             return verify(lines);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             feedback.fail(IrisLanguage.plain(
                     RuntimeProgressMessages.GOLDEN_FAILED,
@@ -196,7 +196,7 @@ public final class GoldenHashEngine {
                     MessageArgument.untrusted("path", mantle.getDataFolder().getAbsolutePath())
             ));
             return true;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             feedback.warn(IrisLanguage.plain(
                     RuntimeProgressMessages.GOLDEN_MANTLE_RESET_FAILED,
@@ -439,7 +439,7 @@ public final class GoldenHashEngine {
                                 RuntimeProgressMessages.GOLDEN_MANTLE_DIVERGED,
                                 MessageArgument.trusted("diffs", mantleDiffs.size())
                         );
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 mantleDiffs.clear();
                 mantleStatus = IrisLanguage.plain(
                         RuntimeProgressMessages.GOLDEN_MANTLE_SKIPPED,
@@ -482,7 +482,7 @@ public final class GoldenHashEngine {
                 ));
             }
             IrisLogging.debug("goldenhash diag: chunk=" + chunkX + "," + chunkZ + " repeatStable=" + diffs.isEmpty() + " -> " + diag.getAbsolutePath());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             feedback.fail(IrisLanguage.plain(
                     RuntimeProgressMessages.GOLDEN_DIAG_FAILED,

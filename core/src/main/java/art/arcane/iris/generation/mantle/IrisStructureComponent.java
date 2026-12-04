@@ -98,7 +98,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
             }
             try {
                 placeFromPlacement(writer, placement, x, z, placementOrdinal);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 GenerationFailures.skipPlacement(e, "structure", String.valueOf(placement.getStructures()), x << 4, -1, z << 4, "none");
             }
         }
@@ -575,7 +575,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
                 GenerationFailures.skipStructure(run.structure().getLoadKey(), "piece rejected", objectKey, p.getX() >> 4, p.getZ() >> 4);
             }
             return placed;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             GenerationFailures.skipStructurePiece(e, run.structure().getLoadKey(), objectKey, p.getX(), p.getY(), p.getZ());
             return -1;
         }

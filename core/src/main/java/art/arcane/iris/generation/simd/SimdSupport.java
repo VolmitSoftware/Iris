@@ -83,7 +83,7 @@ public final class SimdSupport {
 
         try {
             return (SimdKernels) Class.forName("art.arcane.iris.generation.simd.VectorSimdKernels").getDeclaredConstructor().newInstance();
-        } catch (Throwable e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             KERNEL_FAILURE.set(e);
             return null;
         }
@@ -111,7 +111,7 @@ public final class SimdSupport {
     private static boolean simdEnabledInSettings() {
         try {
             return IrisSettings.get().getPerformance().isSimdKernels();
-        } catch (Throwable e) {
+        } catch (Exception e) {
             return true;
         }
     }

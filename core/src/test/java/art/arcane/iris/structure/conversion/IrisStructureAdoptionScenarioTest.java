@@ -6,6 +6,9 @@ import art.arcane.iris.structure.authoring.StructureHash;
 import art.arcane.iris.structure.authoring.StructureKey;
 import art.arcane.iris.structure.authoring.StructureOwnershipManifest;
 import art.arcane.iris.structure.authoring.StructureSource;
+import art.arcane.iris.structure.authoring.StructureTransactionReadSet;
+import art.arcane.iris.structure.authoring.StructureTransactionWriter;
+import art.arcane.iris.structure.authoring.StructureWriteResult;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.Rule;
@@ -23,6 +26,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -30,6 +34,9 @@ import java.util.stream.Stream;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Inspect diagnostics and apply outcomes, each from the smallest pack that provokes them. */
 public class IrisStructureAdoptionScenarioTest {
@@ -39,6 +46,8 @@ public class IrisStructureAdoptionScenarioTest {
     private static final int ACTIVE_PLANS = 100;
     private static final String SOURCE_POOL = "jigsaw-pools/village/start.json";
     private static final String SOURCE_OBJECT = "objects/village/house.iob";
+    private static final String WRITE_MANIFEST = ".iris/structure-manifests/written.json";
+    private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-08-09T12:00:00Z"), ZoneOffset.UTC);
 
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
@@ -112,6 +121,85 @@ public class IrisStructureAdoptionScenarioTest {
         IrisStructureAdoptionPlan plan = inspect(root, IrisStructureAdoptionRequest.unowned("village"));
 
         assertBlockedBy(plan, IrisStructureAdoptionDiagnostic.Code.SOURCE_RESOURCE_UNSAFE, SOURCE_OBJECT);
+        assertTrue(detail(plan, IrisStructureAdoptionDiagnostic.Code.SOURCE_RESOURCE_UNSAFE).contains("symbolic link"));
+    }
+
+    @Test
+    public void sourceReferenceEscapingThePackIsRefused() throws Exception {
+        Path root = villagePack();
+        write(root, "structures/village.json", "{\"startPool\":\"../../escape\"}");
+        write(root.getParent(), "escape.json", "{\"pieces\":[]}");
+
+        IrisStructureAdoptionPlan plan = inspect(root, IrisStructureAdoptionRequest.unowned("village"));
+
+        assertEquals(plan.summaryLines().toString(), IrisStructureAdoptionDisposition.BLOCKED, plan.disposition());
+        assertFalse(plan.summaryLines().toString(), plan.sourceResourceHashes().keySet().stream().anyMatch(path -> path.contains("escape")));
+    }
+
+    @Test
+    public void resourcePathsCannotLeaveThePack() throws Exception {
+        IrisStructureAdoptionService service = service(villagePack(), RESOURCES, TOTAL_BYTES, STRUCTURES_SCANNED, ACTIVE_PLANS);
+
+        IllegalArgumentException escape = org.junit.Assert.assertThrows(IllegalArgumentException.class,
+                () -> service.resolveSafe("jigsaw-pools/../../escape.json"));
+
+        assertTrue(escape.getMessage().contains("escapes the pack root"));
+    }
+
+    @Test
+    public void objectsHaveTheirOwnSizeLimit() throws Exception {
+        Path root = villagePack();
+        write(root, SOURCE_OBJECT, "o".repeat(100));
+        IrisStructureAdoptionService atLimit = sizedService(root, 64, 100);
+        IrisStructureAdoptionPlan plan = atLimit.inspect(IrisStructureAdoptionRequest.cloneTo("village", new StructureKey("iris", "copy")));
+
+        assertEquals(plan.summaryLines().toString(), IrisStructureAdoptionResult.Status.APPLIED, atLimit.apply(plan).status());
+        assertBlockedBy(sizedService(root, 64, 99).inspect(IrisStructureAdoptionRequest.unowned("village")),
+                IrisStructureAdoptionDiagnostic.Code.SOURCE_RESOURCE_UNSAFE, SOURCE_OBJECT);
+    }
+
+    @Test
+    public void closureHashFollowsTheSourceContent() throws Exception {
+        Path root = villagePack();
+        String before = inspect(root, IrisStructureAdoptionRequest.unowned("village")).sourceClosureHash();
+        write(root, SOURCE_OBJECT, "changed");
+
+        assertFalse(before.equals(inspect(root, IrisStructureAdoptionRequest.unowned("village")).sourceClosureHash()));
+    }
+
+    @Test
+    public void missingPackRootInspectsAsABlockedPlan() throws Exception {
+        Path missing = temporaryFolder.getRoot().toPath().resolve("missing");
+
+        IrisStructureAdoptionPlan plan = service(missing, RESOURCES, TOTAL_BYTES, STRUCTURES_SCANNED, ACTIVE_PLANS)
+                .inspect(IrisStructureAdoptionRequest.unowned("village"));
+
+        assertEquals(IrisStructureAdoptionDisposition.BLOCKED, plan.disposition());
+    }
+
+    @Test
+    public void diagnosticsStopAtTheConfiguredMaximum() throws Exception {
+        Path root = villagePack();
+        IrisStructureAdoptionLimits limits = new IrisStructureAdoptionLimits(RESOURCES, 1024 * 1024, 1024 * 1024,
+                TOTAL_BYTES, STRUCTURES_SCANNED, 1, ACTIVE_PLANS, Duration.ofMinutes(15L));
+
+        IrisStructureAdoptionPlan plan = new IrisStructureAdoptionService(root, limits, FIXED_CLOCK).inspect(
+                new IrisStructureAdoptionRequest("village", Optional.of(new StructureKey("iris", "renamed")),
+                        IrisStructureAdoptionStrategy.IN_PLACE, IrisStructureAdoptionInputKind.MANAGED_DATAPACK));
+
+        assertEquals(IrisStructureAdoptionDisposition.BLOCKED, plan.disposition());
+        assertEquals(1, plan.diagnostics().size());
+    }
+
+    @Test
+    public void manifestFolderBlockedByAFileIsUnsafe() throws Exception {
+        Path root = villagePack();
+        write(root, ".iris", "not a folder");
+
+        IrisStructureAdoptionPlan plan = inspect(root, IrisStructureAdoptionRequest.unowned("village"));
+
+        assertBlockedBy(plan, IrisStructureAdoptionDiagnostic.Code.SOURCE_RESOURCE_UNSAFE, manifestPath("village"));
+        assertTrue(detail(plan, IrisStructureAdoptionDiagnostic.Code.SOURCE_RESOURCE_UNSAFE).contains("non-directory parent"));
     }
 
     @Test
@@ -150,6 +238,35 @@ public class IrisStructureAdoptionScenarioTest {
     }
 
     @Test
+    public void managedManifestMustDescribeAnIrisAssemblyFromManagedIngest() throws Exception {
+        Map<StructureBackend, StructureSource.Kind> refused = Map.of(StructureBackend.NATIVE, StructureSource.Kind.VANILLA,
+                StructureBackend.IRIS_ASSEMBLY, StructureSource.Kind.MOD);
+        for (Map.Entry<StructureBackend, StructureSource.Kind> owner : refused.entrySet()) {
+            Path root = villagePack();
+            writeManifest(root, "village", true, sourceHashes(root, "village"), owner.getKey(), owner.getValue());
+
+            assertBlockedBy(inspect(root, managed(IrisStructureAdoptionStrategy.AUTO)),
+                    IrisStructureAdoptionDiagnostic.Code.SOURCE_ALREADY_OWNED, manifestPath("village"));
+        }
+        Path datapack = villagePack();
+        writeManifest(datapack, "village", true, sourceHashes(datapack, "village"), StructureBackend.IRIS_ASSEMBLY,
+                StructureSource.Kind.DATAPACK);
+
+        assertTrue(inspect(datapack, managed(IrisStructureAdoptionStrategy.AUTO)).canApply());
+    }
+
+    @Test
+    public void managedManifestWithoutTheRootStructureIsChanged() throws Exception {
+        Path root = villagePack();
+        writeSourceManifest(root, "village", true,
+                Map.of(SOURCE_POOL, StructureHash.sha256(Files.readAllBytes(root.resolve(SOURCE_POOL)))));
+
+        IrisStructureAdoptionPlan plan = inspect(root, managed(IrisStructureAdoptionStrategy.AUTO));
+
+        assertBlockedBy(plan, IrisStructureAdoptionDiagnostic.Code.SOURCE_RESOURCE_CHANGED, manifestPath("village"));
+    }
+
+    @Test
     public void unreadableManagedManifestIsRefused() throws Exception {
         Path root = villagePack();
         write(root, manifestPath("village"), "not json");
@@ -178,6 +295,17 @@ public class IrisStructureAdoptionScenarioTest {
                 IrisStructureAdoptionInputKind.UNOWNED_IRIS));
 
         assertBlockedBy(plan, IrisStructureAdoptionDiagnostic.Code.TARGET_REQUIRED_FOR_CLONE, "iris:renamed");
+    }
+
+    @Test
+    public void inPlaceAdoptionMayNameItsOwnKey() throws Exception {
+        Path root = villagePack();
+
+        IrisStructureAdoptionPlan plan = inspect(root, new IrisStructureAdoptionRequest("village",
+                Optional.of(new StructureKey("iris", "village")), IrisStructureAdoptionStrategy.IN_PLACE,
+                IrisStructureAdoptionInputKind.UNOWNED_IRIS));
+
+        assertEquals(plan.summaryLines().toString(), IrisStructureAdoptionDisposition.IN_PLACE, plan.disposition());
     }
 
     @Test
@@ -225,6 +353,19 @@ public class IrisStructureAdoptionScenarioTest {
     }
 
     @Test
+    public void automaticCloneTargetGivesUpAfterAHundredNames() throws Exception {
+        Path root = villagePack();
+        write(root, "structures/village-studio.json", "{}");
+        for (int suffix = 2; suffix <= 100; suffix++) {
+            write(root, "structures/village-studio-" + suffix + ".json", "{}");
+        }
+
+        IrisStructureAdoptionPlan plan = inspect(root, managed(IrisStructureAdoptionStrategy.AUTO));
+
+        assertBlockedBy(plan, IrisStructureAdoptionDiagnostic.Code.TARGET_RESOURCE_UNSAFE, "village");
+    }
+
+    @Test
     public void sharedGraphBlocksAnExplicitInPlaceClaim() throws Exception {
         Path root = villagePack();
         write(root, "structures/outpost.json", "{\"startPool\":\"village/start\"}");
@@ -250,6 +391,14 @@ public class IrisStructureAdoptionScenarioTest {
                 "{\"object\":\"other\",\"connectors\":[{\"pool\":\"village/start\"}]}");
 
         assertSharedThroughAutoClone(root, SOURCE_POOL);
+    }
+
+    @Test
+    public void poolEntryUsingTheSourcePieceIsShared() throws Exception {
+        Path root = villagePack();
+        write(root, "jigsaw-pools/other.json", "{\"pieces\":[{\"piece\":\"village/house\"}]}");
+
+        assertSharedThroughAutoClone(root, "jigsaw-pieces/village/house.json");
     }
 
     @Test
@@ -289,6 +438,48 @@ public class IrisStructureAdoptionScenarioTest {
     }
 
     @Test
+    public void exclusivityScanMayFillTheResourceLimitExactly() throws Exception {
+        assertEquals(IrisStructureAdoptionDisposition.IN_PLACE, inspectWithNeighbours(3).disposition());
+        assertTrue(detail(inspectWithNeighbours(5), IrisStructureAdoptionDiagnostic.Code.EXCLUSIVITY_UNPROVEN)
+                .startsWith("Exclusivity snapshot exceeds 6 resources"));
+        assertTrue(detail(inspectWithNeighbours(6), IrisStructureAdoptionDiagnostic.Code.EXCLUSIVITY_UNPROVEN)
+                .startsWith("Snapshot directory exceeds 6 resources"));
+    }
+
+    /** The source closure holds four resources and the scanned folders three, so neighbours push past six. */
+    private IrisStructureAdoptionPlan inspectWithNeighbours(int neighbours) throws IOException {
+        Path root = villagePack();
+        for (int neighbour = 0; neighbour < neighbours; neighbour++) {
+            write(root, "structures/neighbour-" + neighbour + ".json", "{}");
+        }
+        return service(root, 6, TOTAL_BYTES, STRUCTURES_SCANNED, ACTIVE_PLANS).inspect(IrisStructureAdoptionRequest.unowned("village"));
+    }
+
+    @Test
+    public void exclusivityScanMayFillTheByteLimitExactly() throws Exception {
+        Path atLimit = villagePack();
+        write(atLimit, "structures/notes.txt", "n".repeat((int) Files.size(atLimit.resolve(SOURCE_OBJECT))));
+        Path overLimit = villagePack();
+        write(overLimit, "structures/notes.txt", "n".repeat((int) Files.size(overLimit.resolve(SOURCE_OBJECT)) + 1));
+
+        IrisStructureAdoptionPlan exact = service(atLimit, RESOURCES, closureBytes(atLimit), STRUCTURES_SCANNED, ACTIVE_PLANS)
+                .inspect(IrisStructureAdoptionRequest.unowned("village"));
+        IrisStructureAdoptionPlan over = service(overLimit, RESOURCES, closureBytes(overLimit), STRUCTURES_SCANNED, ACTIVE_PLANS)
+                .inspect(IrisStructureAdoptionRequest.unowned("village"));
+
+        assertEquals(exact.summaryLines().toString(), IrisStructureAdoptionDisposition.IN_PLACE, exact.disposition());
+        assertTrue(detail(over, IrisStructureAdoptionDiagnostic.Code.EXCLUSIVITY_UNPROVEN).startsWith("Exclusivity snapshot exceeds"));
+    }
+
+    @Test
+    public void structureScanMayFillItsLimitExactly() throws Exception {
+        IrisStructureAdoptionPlan plan = service(villagePack(), RESOURCES, TOTAL_BYTES, 1, ACTIVE_PLANS)
+                .inspect(IrisStructureAdoptionRequest.unowned("village"));
+
+        assertEquals(plan.summaryLines().toString(), IrisStructureAdoptionDisposition.IN_PLACE, plan.disposition());
+    }
+
+    @Test
     public void tooManyStructureRootsLeaveExclusivityUnproven() throws Exception {
         Path root = villagePack();
         write(root, "structures/outpost.json", "{}");
@@ -306,19 +497,29 @@ public class IrisStructureAdoptionScenarioTest {
         Files.createSymbolicLink(root.resolve("structures/linked.json"), root.resolve("structures/village.json"));
 
         assertUnprovenThroughAutoClone(root, "");
+        assertTrue(detail(inspect(root, IrisStructureAdoptionRequest.unowned("village")),
+                IrisStructureAdoptionDiagnostic.Code.EXCLUSIVITY_UNPROVEN).contains("symbolic link"));
     }
 
     @Test
     public void malformedNeighbourGraphLeavesExclusivityUnproven() throws Exception {
         for (String[] neighbour : new String[][]{
-                {"jigsaw-pools/other.json", "{}"},
-                {"jigsaw-pools/other.json", "{\"fallback\":3,\"pieces\":[]}"},
-                {"jigsaw-pieces/other.json", "{\"object\":\"other\",\"connectors\":[3]}"},
-                {"structures/other.json", "{\"loot\":[3]}"}}) {
+                {"jigsaw-pools/other.json", "{}", "invalid field pieces"},
+                {"jigsaw-pools/other.json", "{\"fallback\":3,\"pieces\":[]}", "invalid field fallback"},
+                {"jigsaw-pieces/other.json", "{}", "invalid field object"},
+                {"jigsaw-pieces/other.json", "{\"object\":{}}", "invalid field object"},
+                {"jigsaw-pieces/other.json", "{\"object\":\"other\",\"connectors\":3}", "invalid field connectors"},
+                {"jigsaw-pieces/other.json", "{\"object\":\"other\",\"connectors\":[3]}", "non-object connector"},
+                {"structures/other.json", "{\"loot\":3}", "invalid field loot"},
+                {"structures/other.json", "{\"loot\":[3]}", "invalid field loot"},
+                {"structures/other.json", "[]", "Cannot parse JSON resource"}}) {
             Path root = villagePack();
             write(root, neighbour[0], neighbour[1]);
 
             assertUnprovenThroughAutoClone(root, "");
+            String detail = detail(inspect(root, IrisStructureAdoptionRequest.unowned("village")),
+                    IrisStructureAdoptionDiagnostic.Code.EXCLUSIVITY_UNPROVEN);
+            assertTrue(neighbour[1] + " -> " + detail, detail.contains(neighbour[2]));
         }
     }
 
@@ -328,6 +529,7 @@ public class IrisStructureAdoptionScenarioTest {
         writeGraph(root, "outpost", "outpost/start", "outpost/house", "outpost/house");
         write(root, "jigsaw-pools/outpost/blank.json", "{\"fallback\":\"\",\"pieces\":[\"not-an-object\",{\"weight\":1}]}");
         write(root, "structures/readme.txt", "notes");
+        write(root, "jigsaw-pieces/outpost/plain.json", "{\"object\":\"outpost/house\"}");
 
         IrisStructureAdoptionPlan plan = inspect(root, IrisStructureAdoptionRequest.unowned("village"));
 
@@ -361,6 +563,11 @@ public class IrisStructureAdoptionScenarioTest {
         assertClonedReference(root, "jigsaw-pools",
                 piece.getAsJsonArray("connectors").get(0).getAsJsonObject().get("pool").getAsString(), ".json");
         assertEquals("", json(root, "jigsaw-pools/" + pool.get("fallback").getAsString() + ".json").get("fallback").getAsString());
+        assertEquals("{}", Files.readString(root.resolve("loot/copy/loot/chests/village.json")));
+        assertEquals("object-village/house", Files.readString(root.resolve("objects/copy/object/village/house.iob")));
+        StructureOwnershipManifest manifest = StructureOwnershipManifest.fromJson(Files.readAllBytes(root.resolve(manifestPath("copy"))));
+        assertEquals(Set.of(StructureCapability.BLOCKS, StructureCapability.CONNECTORS, StructureCapability.IRIS_PLACEMENT),
+                Set.copyOf(manifest.capabilities()));
     }
 
     @Test
@@ -374,6 +581,132 @@ public class IrisStructureAdoptionScenarioTest {
 
         assertEquals(IrisStructureAdoptionResult.Status.STALE, result.status());
         assertFalse(Files.exists(root.resolve("structures/copy.json")));
+    }
+
+    @Test
+    public void cloneSourceThatNoLongerParsesIsStaleNotBroken() throws Exception {
+        Path root = villagePack();
+        IrisStructureAdoptionService service = service(root, RESOURCES, TOTAL_BYTES, STRUCTURES_SCANNED, ACTIVE_PLANS);
+        IrisStructureAdoptionPlan plan = service.inspect(IrisStructureAdoptionRequest.cloneTo("village", new StructureKey("iris", "copy")));
+        write(root, SOURCE_POOL, "not json");
+
+        IrisStructureAdoptionResult result = service.apply(plan);
+
+        assertEquals(IrisStructureAdoptionResult.Status.STALE, result.status());
+        assertEquals(SOURCE_POOL, result.diagnostics().getFirst().resource());
+        assertEquals("Source resource changed after inspection", result.diagnostics().getFirst().detail());
+    }
+
+    @Test
+    public void cloneSourceDeletedAfterInspectionFails() throws Exception {
+        Path root = villagePack();
+        IrisStructureAdoptionService service = service(root, RESOURCES, TOTAL_BYTES, STRUCTURES_SCANNED, ACTIVE_PLANS);
+        IrisStructureAdoptionPlan plan = service.inspect(IrisStructureAdoptionRequest.cloneTo("village", new StructureKey("iris", "copy")));
+        Files.delete(root.resolve(SOURCE_OBJECT));
+
+        IrisStructureAdoptionResult result = service.apply(plan);
+
+        assertEquals(IrisStructureAdoptionResult.Status.FAILED, result.status());
+        assertEquals("Resource is missing or not a regular file: " + SOURCE_OBJECT, result.diagnostics().getFirst().detail());
+    }
+
+    @Test
+    public void cleanupLeftByACommittedClaimIsReported() throws Exception {
+        IrisStructureAdoptionResult clean = applyThrough(writeResult(StructureWriteResult.Status.ADDED, List.of(), Optional.empty()));
+        IrisStructureAdoptionResult cleanup = applyThrough(
+                writeResult(StructureWriteResult.Status.COMMITTED_CLEANUP_REQUIRED, List.of(), Optional.empty()));
+
+        assertEquals(IrisStructureAdoptionResult.Status.APPLIED, clean.status());
+        assertEquals(1, clean.diagnostics().size());
+        assertEquals(IrisStructureAdoptionResult.Status.APPLIED, cleanup.status());
+        IrisStructureAdoptionDiagnostic warning = cleanup.diagnostics().get(1);
+        assertEquals(IrisStructureAdoptionDiagnostic.Code.TRANSACTION_FAILED, warning.code());
+        assertEquals(WRITE_MANIFEST, warning.resource());
+    }
+
+    @Test
+    public void conflictsFromAChangedPackMakeThePlanStale() throws Exception {
+        for (StructureWriteResult.ConflictReason reason : List.of(StructureWriteResult.ConflictReason.STALE_READ_SET,
+                StructureWriteResult.ConflictReason.RESOURCE_EXISTS, StructureWriteResult.ConflictReason.MANIFEST_EXISTS)) {
+            IrisStructureAdoptionResult result = applyThrough(writeResult(StructureWriteResult.Status.OWNERSHIP_CONFLICT,
+                    List.of(StructureWriteResult.Conflict.at(SOURCE_POOL, reason)), Optional.empty()));
+
+            assertEquals(reason.name(), IrisStructureAdoptionResult.Status.STALE, result.status());
+            IrisStructureAdoptionDiagnostic diagnostic = result.diagnostics().getFirst();
+            assertEquals(IrisStructureAdoptionDiagnostic.Code.PLAN_STALE, diagnostic.code());
+            assertEquals(SOURCE_POOL, diagnostic.resource());
+            assertEquals("Transaction conflict at " + SOURCE_POOL + ": " + reason, diagnostic.detail());
+            assertEquals("Run inspect again.", diagnostic.recommendation());
+        }
+    }
+
+    @Test
+    public void otherConflictsFailTheApplyWithTheirOwnDetail() throws Exception {
+        IrisStructureAdoptionResult result = applyThrough(writeResult(StructureWriteResult.Status.OWNERSHIP_CONFLICT,
+                List.of(StructureWriteResult.Conflict.modified(SOURCE_POOL, "a", "b")), Optional.empty()));
+
+        assertEquals(IrisStructureAdoptionResult.Status.FAILED, result.status());
+        IrisStructureAdoptionDiagnostic diagnostic = result.diagnostics().getFirst();
+        assertEquals(IrisStructureAdoptionDiagnostic.Code.TRANSACTION_FAILED, diagnostic.code());
+        assertEquals(SOURCE_POOL, diagnostic.resource());
+        assertEquals("Resource content differs from its ownership manifest", diagnostic.detail());
+        assertEquals("No adoption receipt was committed.", diagnostic.recommendation());
+    }
+
+    @Test
+    public void failedTransactionDescribesItsCause() throws Exception {
+        assertEquals("disk full", failureDetail(Optional.of(new IOException("disk full"))));
+        assertEquals("IOException", failureDetail(Optional.of(new IOException())));
+        assertEquals("IOException", failureDetail(Optional.of(new IOException(" "))));
+        assertEquals("Structure transaction did not commit", failureDetail(Optional.empty()));
+    }
+
+    private String failureDetail(Optional<Throwable> failure) throws IOException {
+        IrisStructureAdoptionResult result = applyThrough(writeResult(StructureWriteResult.Status.FAILED, List.of(), failure));
+
+        assertEquals(IrisStructureAdoptionResult.Status.FAILED, result.status());
+        assertEquals(WRITE_MANIFEST, result.diagnostics().getFirst().resource());
+        return result.diagnostics().getFirst().detail();
+    }
+
+    private IrisStructureAdoptionResult applyThrough(StructureWriteResult outcome) throws IOException {
+        StructureTransactionWriter writer = mock(StructureTransactionWriter.class);
+        when(writer.claimExisting(any(), any())).thenReturn(outcome);
+        IrisStructureAdoptionLimits limits = new IrisStructureAdoptionLimits(RESOURCES, 1024 * 1024, 1024 * 1024,
+                TOTAL_BYTES, STRUCTURES_SCANNED, 100, ACTIVE_PLANS, Duration.ofMinutes(15L));
+        IrisStructureAdoptionService service = new IrisStructureAdoptionService(villagePack(), limits, FIXED_CLOCK, root -> writer);
+        return service.apply(service.inspect(IrisStructureAdoptionRequest.unowned("village")));
+    }
+
+    private static StructureWriteResult writeResult(StructureWriteResult.Status status, List<StructureWriteResult.Conflict> conflicts,
+                                                    Optional<Throwable> failure) {
+        return new StructureWriteResult(status, StructureWriteResult.Action.NONE, conflicts, List.of(), WRITE_MANIFEST, failure);
+    }
+
+    @Test
+    public void planHashCoversEveryRecordedMapAndIgnoresDiagnosticOrder() {
+        IrisStructureAdoptionDiagnostic first = new IrisStructureAdoptionDiagnostic(IrisStructureAdoptionDiagnostic.Severity.INFO,
+                IrisStructureAdoptionDiagnostic.Code.IN_PLACE_AVAILABLE, "a", "first", "");
+        IrisStructureAdoptionDiagnostic second = new IrisStructureAdoptionDiagnostic(IrisStructureAdoptionDiagnostic.Severity.WARNING,
+                IrisStructureAdoptionDiagnostic.Code.SHARED_DEPENDENCY, "b", "second", "");
+        Map<String, String> hashes = Map.of(SOURCE_POOL, StructureHash.sha256(new byte[]{1}));
+        StructureTransactionReadSet readSet = StructureTransactionReadSet.builder().files(hashes).build();
+        String base = planHash(List.of(first, second), hashes, hashes.keySet().stream()
+                .collect(java.util.stream.Collectors.toMap(path -> path, path -> path)), readSet);
+
+        assertEquals(base, planHash(List.of(second, first), hashes, Map.of(SOURCE_POOL, SOURCE_POOL), readSet));
+        assertFalse(base.equals(planHash(List.of(first, second), Map.of(), Map.of(SOURCE_POOL, SOURCE_POOL), readSet)));
+        assertFalse(base.equals(planHash(List.of(first, second), hashes, Map.of(), readSet)));
+        assertFalse(base.equals(planHash(List.of(first, second), hashes, Map.of(SOURCE_POOL, SOURCE_POOL),
+                StructureTransactionReadSet.builder().build())));
+    }
+
+    private static String planHash(List<IrisStructureAdoptionDiagnostic> diagnostics, Map<String, String> sourceHashes,
+                                   Map<String, String> mappings, StructureTransactionReadSet readSet) {
+        Instant createdAt = Instant.parse("2026-08-09T12:00:00Z");
+        return IrisStructureAdoptionService.planHash(new UUID(0L, 1L), createdAt, createdAt.plusSeconds(60L),
+                IrisStructureAdoptionRequest.unowned("village"), new StructureKey("iris", "village"),
+                IrisStructureAdoptionDisposition.IN_PLACE, diagnostics, sourceHashes, mappings, readSet, "closure");
     }
 
     @Test
@@ -510,7 +843,13 @@ public class IrisStructureAdoptionScenarioTest {
                                                         int maxStructuresScanned, int maxActivePlans) {
         IrisStructureAdoptionLimits limits = new IrisStructureAdoptionLimits(maxResources, 1024 * 1024, 1024 * 1024,
                 maxTotalBytes, maxStructuresScanned, 100, maxActivePlans, Duration.ofMinutes(15L));
-        return new IrisStructureAdoptionService(root, limits, Clock.fixed(Instant.parse("2026-08-09T12:00:00Z"), ZoneOffset.UTC));
+        return new IrisStructureAdoptionService(root, limits, FIXED_CLOCK);
+    }
+
+    private static IrisStructureAdoptionService sizedService(Path root, int maxJsonBytes, int maxBinaryBytes) {
+        IrisStructureAdoptionLimits limits = new IrisStructureAdoptionLimits(RESOURCES, maxJsonBytes, maxBinaryBytes,
+                TOTAL_BYTES, STRUCTURES_SCANNED, 100, ACTIVE_PLANS, Duration.ofMinutes(15L));
+        return new IrisStructureAdoptionService(root, limits, FIXED_CLOCK);
     }
 
     private Path villagePack() throws IOException {
@@ -539,14 +878,23 @@ public class IrisStructureAdoptionScenarioTest {
     }
 
     private static void writeSourceManifest(Path root, String structure, boolean managed) throws IOException {
+        writeSourceManifest(root, structure, managed, sourceHashes(root, structure));
+    }
+
+    private static Map<String, String> sourceHashes(Path root, String structure) throws IOException {
         TreeMap<String, String> hashes = new TreeMap<>();
         for (String path : List.of("structures/" + structure + ".json", "jigsaw-pools/" + structure + "/start.json")) {
             hashes.put(path, StructureHash.sha256(Files.readAllBytes(root.resolve(path))));
         }
-        writeSourceManifest(root, structure, managed, hashes);
+        return hashes;
     }
 
     private static void writeSourceManifest(Path root, String structure, boolean managed, Map<String, String> hashes) throws IOException {
+        writeManifest(root, structure, managed, hashes, StructureBackend.IRIS_ASSEMBLY, StructureSource.Kind.VANILLA);
+    }
+
+    private static void writeManifest(Path root, String structure, boolean managed, Map<String, String> hashes,
+                                      StructureBackend backend, StructureSource.Kind kind) throws IOException {
         TreeMap<String, String> mappings = new TreeMap<>();
         hashes.keySet().forEach(path -> mappings.put(path, path));
         StructureOwnershipManifest.Provenance provenance = managed
@@ -563,8 +911,8 @@ public class IrisStructureAdoptionScenarioTest {
         StructureOwnershipManifest manifest = new StructureOwnershipManifest(
                 StructureOwnershipManifest.CURRENT_SCHEMA_VERSION,
                 new StructureKey("iris", structure),
-                StructureSource.of(StructureSource.Kind.VANILLA, new StructureKey("minecraft", structure)),
-                StructureBackend.IRIS_ASSEMBLY,
+                StructureSource.of(kind, new StructureKey("minecraft", structure)),
+                backend,
                 List.of(StructureCapability.BLOCKS, StructureCapability.CONNECTORS),
                 List.of(),
                 Map.copyOf(hashes),

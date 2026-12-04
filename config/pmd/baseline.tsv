@@ -399,9 +399,7 @@ NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestServ
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstall	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	32
 NcssCount	art.arcane.iris.pack.datapack.DatapackInstall	DatapackInstall#prepareInstallExecution(File, KList<File>, Entry, boolean, File, VerifiedStagingInstall)	65
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	DatapackInstallPlanner#publishInstallPlan(InstallPlan)	15
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#directoryHash(File)	36
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#readOwnershipOrNull(File)	19
-NcssCount	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#directoryHash(File)	61
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackPackMetadata	DatapackPackMetadata#validatePackMetadata(File)	23
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#finishCommittedRemoval(String, ManifestWrite, DirectoryRemoval, EditableImportRemoval, DatapackCoordinator, Throwable)	20
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#removeOutcomeLocked(VolmitSender, String, File, List<File>)	15

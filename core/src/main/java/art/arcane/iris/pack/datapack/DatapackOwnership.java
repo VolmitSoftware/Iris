@@ -23,19 +23,15 @@ import art.arcane.volmlib.util.io.IO;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileStore;
 import java.nio.file.LinkOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -193,98 +189,7 @@ final class DatapackOwnership {
     }
 
     static String directoryHash(File root) throws IOException {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            Path rootPath = root.toPath().toAbsolutePath().normalize();
-            Path rootMarker = rootPath.resolve(OWNERSHIP_MARKER);
-            FileStore rootStore = Files.getFileStore(rootPath);
-            List<Path> entries = new ArrayList<>();
-            try (Stream<Path> paths = Files.walk(rootPath)) {
-                Iterator<Path> iterator = paths.iterator();
-                int pathCount = 0;
-                while (iterator.hasNext()) {
-                    Path path = iterator.next();
-                    if (path.equals(rootPath) || path.equals(rootMarker)) {
-                        continue;
-                    }
-                    if (isFinderMetadata(path)) {
-                        if (Files.isSymbolicLink(path)
-                                || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
-                            throw new IOException("Suspicious Finder metadata in datapack: " + path);
-                        }
-                        continue;
-                    }
-                    pathCount++;
-                    if (pathCount > MAX_MANAGED_PATHS) {
-                        throw new IOException("Datapack contains more than " + MAX_MANAGED_PATHS + " paths");
-                    }
-                    if (Files.isSymbolicLink(path)) {
-                        throw new IOException("Datapack contains a symbolic link: " + path);
-                    }
-                    if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
-                            && !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
-                        throw new IOException("Datapack contains an unsupported filesystem entry: " + path);
-                    }
-                    entries.add(path);
-                }
-            }
-            entries.sort(Comparator.comparing(path -> rootPath.relativize(path).toString()));
-            byte[] buffer = new byte[HASH_BUFFER_BYTES];
-            long totalBytes = 0;
-            for (Path entry : entries) {
-                String relative = rootPath.relativize(entry).toString().replace(File.separatorChar, '/');
-                byte[] relativeBytes = relative.getBytes(StandardCharsets.UTF_8);
-                BasicFileAttributes attributes = Files.readAttributes(
-                        entry,
-                        BasicFileAttributes.class,
-                        LinkOption.NOFOLLOW_LINKS
-                );
-                if (attributes.isSymbolicLink()
-                        || attributes.isOther()
-                        || !attributes.isDirectory() && !attributes.isRegularFile()) {
-                    throw new IOException("Datapack entry changed while hashing: " + relative);
-                }
-                if (!DatapackScratchRecovery.sameScratchVolume(rootPath, rootStore, entry, Files.getFileStore(entry))) {
-                    throw new IOException("Datapack entry crosses a filesystem boundary: " + entry);
-                }
-                boolean directory = attributes.isDirectory();
-                digest.update((byte) (directory ? 1 : 2));
-                DatapackSupport.updateDigestInt(digest, relativeBytes.length);
-                digest.update(relativeBytes);
-                if (!directory) {
-                    long expectedBytes = attributes.size();
-                    if (expectedBytes > DatapackArchive.MAX_ENTRY_BYTES) {
-                        throw new IOException("Datapack file exceeds " + DatapackArchive.MAX_ENTRY_BYTES + " bytes: " + relative);
-                    }
-                    totalBytes += expectedBytes;
-                    if (totalBytes > DatapackArchive.MAX_EXPANDED_BYTES) {
-                        throw new IOException("Datapack contents exceed " + DatapackArchive.MAX_EXPANDED_BYTES + " bytes");
-                    }
-                    DatapackSupport.updateDigestLong(digest, expectedBytes);
-                    long entryBytes = 0;
-                    try (InputStream input = Files.newInputStream(
-                            entry,
-                            StandardOpenOption.READ,
-                            LinkOption.NOFOLLOW_LINKS
-                    )) {
-                        int length;
-                        while ((length = input.read(buffer)) > 0) {
-                            entryBytes += length;
-                            if (entryBytes > expectedBytes) {
-                                throw new IOException("Datapack file changed while hashing: " + relative);
-                            }
-                            digest.update(buffer, 0, length);
-                        }
-                    }
-                    if (entryBytes != expectedBytes) {
-                        throw new IOException("Datapack file changed while hashing: " + relative);
-                    }
-                }
-            }
-            return DatapackSupport.hex(digest.digest());
-        } catch (NoSuchAlgorithmException e) {
-            throw new IOException("SHA-256 algorithm unavailable", e);
-        }
+        return DatapackContentHash.of(root);
     }
 
     static void removeFinderMetadata(File root) throws IOException {

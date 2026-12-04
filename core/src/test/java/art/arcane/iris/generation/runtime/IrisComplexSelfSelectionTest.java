@@ -9,13 +9,10 @@ import art.arcane.volmlib.util.math.RNG;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.IdentityHashMap;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
-import static org.mockito.Answers.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
 
 public class IrisComplexSelfSelectionTest {
     @Test
@@ -74,26 +71,22 @@ public class IrisComplexSelfSelectionTest {
     }
 
     private static final class Fixture {
-        private final IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        private final IdentityHashMap<IrisBiome, IrisComplex.ChildSelectionPlan> plans = new IdentityHashMap<>();
-        private final Method implode;
+        private final BiomeChildSelector selector = new BiomeChildSelector(null, 0L, null);
+        private final IdentityHashMap<IrisBiome, BiomeChildSelector.ChildSelectionPlan> plans = new IdentityHashMap<>();
 
         private Fixture() throws Exception {
-            complex.setRng(new RNG(7331L));
-            Field field = IrisComplex.class.getDeclaredField("childSelectionPlans");
+            Field field = BiomeChildSelector.class.getDeclaredField("childSelectionPlans");
             field.setAccessible(true);
-            field.set(complex, plans);
-            implode = IrisComplex.class.getDeclaredMethod("implode", IrisBiome.class, double.class, double.class, int.class);
-            implode.setAccessible(true);
+            field.set(selector, plans);
         }
 
         private void select(IrisBiome parent, IrisBiome selected) {
             IrisBiome alternative = new IrisBiome();
-            plans.put(parent, IrisComplex.ChildSelectionPlan.create(new KList<>(alternative, selected)));
+            plans.put(parent, BiomeChildSelector.ChildSelectionPlan.create(new KList<>(alternative, selected)));
         }
 
-        private IrisBiome implode(IrisBiome parent, int depth) throws Exception {
-            return (IrisBiome) implode.invoke(complex, parent, -17.25D, 8.5D, depth);
+        private IrisBiome implode(IrisBiome parent, int depth) {
+            return selector.implode(parent, -17.25D, 8.5D, depth);
         }
     }
 

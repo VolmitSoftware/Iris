@@ -26,7 +26,7 @@ public class IrisComplexImplodeParityTest {
 
     @BeforeClass
     public static void setup() throws Exception {
-        Class<?> childSelectionClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$ChildSelectionPlan");
+        Class<?> childSelectionClass = Class.forName("art.arcane.iris.generation.runtime.BiomeChildSelector$ChildSelectionPlan");
         childSelectionCreateMethod = childSelectionClass.getDeclaredMethod("create", KList.class);
         childSelectionCreateMethod.setAccessible(true);
         childSelectionSelectMethod = childSelectionClass.getDeclaredMethod("select", CNG.class, double.class, double.class);
@@ -58,7 +58,7 @@ public class IrisComplexImplodeParityTest {
         IrisBiome common = createBiome(1);
         CNG generator = mock(CNG.class);
         doReturn(1_073_741_824).when(generator).fit2D(0, Integer.MAX_VALUE, 12D, -32D);
-        IrisComplex.ChildSelectionPlan pair = IrisComplex.ChildSelectionPlan.create(new KList<>(rare, common));
+        BiomeChildSelector.ChildSelectionPlan pair = BiomeChildSelector.ChildSelectionPlan.create(new KList<>(rare, common));
 
         assertSame(rare, pair.select(generator, 12D, -32D));
         verify(generator).fit2D(0, Integer.MAX_VALUE, 12D, -32D);
@@ -66,7 +66,7 @@ public class IrisComplexImplodeParityTest {
 
         CNG largeGenerator = mock(CNG.class);
         doReturn(0.5D).when(largeGenerator).noiseFast2D(12D, -32D);
-        IrisComplex.ChildSelectionPlan large = IrisComplex.ChildSelectionPlan.create(
+        BiomeChildSelector.ChildSelectionPlan large = BiomeChildSelector.ChildSelectionPlan.create(
                 new KList<>(rare, common, createBiome(2)));
         assertSame(rare, large.select(largeGenerator, 12D, -32D));
         verify(largeGenerator).noiseFast2D(12D, -32D);

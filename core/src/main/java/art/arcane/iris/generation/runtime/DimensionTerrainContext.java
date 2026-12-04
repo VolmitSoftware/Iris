@@ -175,7 +175,7 @@ public final class DimensionTerrainContext implements DataProvider {
 
         Map<IrisInterpolator, Set<IrisGenerator>> generators = new HashMap<>();
         Set<IrisBiome> allBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
-        Map<IrisBiome, IrisComplex.ChildSelectionPlan> childSelectionPlans =
+        Map<IrisBiome, BiomeChildSelector.ChildSelectionPlan> childSelectionPlans =
                 Collections.synchronizedMap(new IdentityHashMap<>());
         KList<IrisRegion> preparedRegions = new KList<>();
         if (focusRegion != null) {
@@ -610,14 +610,14 @@ public final class DimensionTerrainContext implements DataProvider {
             RNG rng,
             PackRuntime runtime,
             DataProvider dataProvider,
-            Map<IrisBiome, IrisComplex.ChildSelectionPlan> childSelectionPlans,
+            Map<IrisBiome, BiomeChildSelector.ChildSelectionPlan> childSelectionPlans,
             int remainingDepth
     ) {
         if (biome == null || remainingDepth < 0 || biome.getChildren().isEmpty()) {
             return biome;
         }
 
-        IrisComplex.ChildSelectionPlan selectionPlan = childSelectionPlans.get(biome);
+        BiomeChildSelector.ChildSelectionPlan selectionPlan = childSelectionPlans.get(biome);
         if (selectionPlan == null) {
             synchronized (childSelectionPlans) {
                 selectionPlan = childSelectionPlans.get(biome);
@@ -629,7 +629,7 @@ public final class DimensionTerrainContext implements DataProvider {
                         }
                     }
                     options.add(biome);
-                    selectionPlan = IrisComplex.ChildSelectionPlan.create(options);
+                    selectionPlan = BiomeChildSelector.ChildSelectionPlan.create(options);
                     childSelectionPlans.put(biome, selectionPlan);
                 }
             }

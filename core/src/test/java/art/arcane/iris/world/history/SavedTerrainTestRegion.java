@@ -1,6 +1,6 @@
 package art.arcane.iris.world.history;
 
-import art.arcane.iris.world.storage.region.MCAFile;
+import art.arcane.volmlib.util.nbt.mca.MCAFileSupport;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -27,7 +27,7 @@ final class SavedTerrainTestRegion {
                 int localX = chunks[index][0] & 31;
                 int localZ = chunks[index][1] & 31;
                 byte[] chunk = chunk(regionX * 32 + localX, regionZ * 32 + localZ, status);
-                int chunkIndex = MCAFile.getChunkIndex(localX, localZ);
+                int chunkIndex = MCAFileSupport.getChunkIndex(localX, localZ);
                 output.seek((long) chunkIndex * Integer.BYTES);
                 output.writeInt((2 + index) << Byte.SIZE | 1);
                 output.seek((long) (2 + index) * 4096);

@@ -213,7 +213,5 @@ art/arcane/iris/world/storage/matter/EntityMatter.java
 art/arcane/iris/world/storage/matter/IrisMatterSupport.java
 art/arcane/iris/world/storage/matter/TileMatter.java
 art/arcane/iris/world/storage/matter/WorldMatter.java
-art/arcane/iris/world/storage/region/Chunk.java
-art/arcane/iris/world/storage/region/NBTWorld.java
 art/arcane/iris/world/task/J.java
 art/arcane/iris/world/tree/TreeSVC.java

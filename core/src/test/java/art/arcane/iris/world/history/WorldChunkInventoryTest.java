@@ -1,7 +1,7 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.testsupport.DurabilityMode;
-import art.arcane.iris.world.storage.region.MCAFile;
+import art.arcane.volmlib.util.nbt.mca.MCAFileSupport;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -322,7 +322,7 @@ public final class WorldChunkInventoryTest {
             int sectorOffset,
             int sectorCount
     ) throws IOException {
-        int chunkIndex = MCAFile.getChunkIndex(localChunkX, localChunkZ);
+        int chunkIndex = MCAFileSupport.getChunkIndex(localChunkX, localChunkZ);
         file.seek((long) chunkIndex * Integer.BYTES);
         file.writeInt(sectorOffset << Byte.SIZE | sectorCount);
     }

@@ -182,14 +182,6 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.param.version_upgrade",
             "The version to upgrade to"
     );
-    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_TEST_3 = TextKey.of(
-            "iris.director.commanddeveloper.director.test_3",
-            "test"
-    );
-    public static final TextKey COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES = TextKey.of(
-            "iris.director.commanddeveloper.param.world_folder_scan_mca_region_files",
-            "The world folder to scan for .mca region files"
-    );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_DELETE_NEARBY_CHUNK_BLOCKS_REGEN_TESTING = TextKey.of(
             "iris.director.commanddeveloper.director.delete_nearby_chunk_blocks_regen_testing",
             "Delete nearby chunk blocks for regen testing"
@@ -995,8 +987,6 @@ public final class DirectorCommandMessages {
             COMMAND_DEVELOPER_PARAM_OPEN_GUI_WHILE_BENCHMARKING,
             COMMAND_DEVELOPER_DIRECTOR_UPGRADE_ANOTHER_MINECRAFT_VERSION,
             COMMAND_DEVELOPER_PARAM_VERSION_UPGRADE,
-            COMMAND_DEVELOPER_DIRECTOR_TEST_3,
-            COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES,
             COMMAND_DEVELOPER_DIRECTOR_DELETE_NEARBY_CHUNK_BLOCKS_REGEN_TESTING,
             COMMAND_DEVELOPER_PARAM_RADIUS_CHUNKS_AROUND_YOUR_CURRENT_CHUNK,
             COMMAND_DEVELOPER_DIRECTOR_TEST_4,

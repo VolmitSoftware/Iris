@@ -14,7 +14,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -148,13 +147,7 @@ public final class WorldChunkInventory {
         Long2ObjectOpenHashMap<BitSet> masks = new Long2ObjectOpenHashMap<>(regionFiles.size());
         for (Path regionFile : regionFiles) {
             RegionPosition position = parseRegionPosition(regionFile);
-            long regionKey = ChunkGenerationOwnership.packChunk(position.x(), position.z());
-            if (masks.containsKey(regionKey)) {
-                throw new IOException(
-                        "Duplicate world region file for " + position.x() + "," + position.z()
-                );
-            }
-            masks.put(regionKey, scanAllocationTable(regionFile));
+            masks.put(ChunkGenerationOwnership.packChunk(position.x(), position.z()), scanAllocationTable(regionFile));
         }
         return new WorldChunkInventory(masks);
     }
@@ -198,7 +191,6 @@ public final class WorldChunkInventory {
                 files.add(file);
             }
         }
-        files.sort(Comparator.comparing(path -> path.getFileName().toString()));
         return files;
     }
 
@@ -240,7 +232,6 @@ public final class WorldChunkInventory {
             }
             long sectorCapacity = length / SECTOR_BYTES + (length % SECTOR_BYTES == 0L ? 0L : 1L);
             BitSet claimedSectors = new BitSet(Math.toIntExact(sectorCapacity));
-            claimedSectors.set(0, HEADER_SECTORS);
             BitSet mask = new BitSet(REGION_SIDE * REGION_SIDE);
             for (int localZ = 0; localZ < REGION_SIDE; localZ++) {
                 for (int localX = 0; localX < REGION_SIDE; localX++) {

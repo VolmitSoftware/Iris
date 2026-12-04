@@ -57,123 +57,39 @@ final class DatapackInstallPlanner {
         if (unchanged != null) {
             return unchanged;
         }
+        InstallRequest request = new InstallRequest(stagedDir, worldFolder, target, entry, stagedHash, verifiedStagingInstall);
         boolean canonicalStagingInstall = verifiedStagingInstall != null
                 && verifiedStagingInstall.isCanonicalInstall(worldFolder, target);
         boolean legacyReplacementAuthorized = canonicalStagingInstall
                 && verifiedStagingInstall.consume(stagedDir, worldFolder, target, entry, stagedHash);
-        VerifiedStagingInstall legacyWorldAuthorization = null;
         File pendingRoot = DatapackInstall.installScratchRoot(worldFolder);
         File pending = new File(pendingRoot, entry.id + "-" + UUID.randomUUID());
         File backup = new File(pendingRoot, entry.id + "-backup-" + UUID.randomUUID());
         try {
-            DatapackSupport.ensureScratchDirectory(pendingRoot, "datapack install staging");
-            String targetRootIdentity = DatapackSupport.realDirectoryPath(worldFolder, "datapack target root");
-            String scratchRootIdentity = DatapackSupport.realDirectoryPath(pendingRoot, "datapack install scratch root");
-            String targetRootFileIdentity = DatapackSupport.directoryIdentity(worldFolder);
-            String scratchRootFileIdentity = DatapackSupport.directoryIdentity(pendingRoot);
-            IO.copyDirectory(stagedDir.toPath(), pending.toPath());
-            Files.deleteIfExists(new File(pending, DatapackOwnership.OWNERSHIP_MARKER).toPath());
-            String copiedHash = DatapackOwnership.directoryHash(pending);
-            if (!Objects.equals(stagedHash, copiedHash)) {
-                throw new IOException("Datapack staging changed or copied incompletely while preparing " + entry.id);
-            }
-            boolean removedOverrideMarker = Files.deleteIfExists(
-                    new File(pending, DatapackPackMetadata.OVERRIDES_STRIPPED_MARKER).toPath());
-            if (stripOverrides) {
-                DatapackPackMetadata.stripVanillaStructureOverrides(pending);
-                DatapackPackMetadata.writeMarker(new File(pending, DatapackPackMetadata.OVERRIDES_STRIPPED_MARKER));
-            }
-            DatapackPackMetadata.validatePackMetadata(pending);
-            if (!stripOverrides && !removedOverrideMarker) {
-                DatapackOwnership.writeOwnership(pending, entry, copiedHash);
-            } else {
-                DatapackOwnership.writeOwnership(pending, entry);
-            }
-            DatapackInstall.validateInstallTree(pending, worldFolder, "Prepared datapack install");
-            Ownership desiredOwnership = DatapackOwnership.readOwnership(pending);
-            String desiredHash = desiredOwnership.contentHash;
-            String desiredMarkerHash = DatapackOwnership.ownershipMarkerFingerprint(pending);
-            String desiredIdentity = DatapackSupport.directoryIdentity(pending);
-            boolean hadTarget = DatapackSupport.pathExists(target.toPath(), "datapack install target");
-            String originalHash = "";
-            String originalMarkerHash = "absent";
-            String originalIdentity = "";
-            boolean contentChanged = !hadTarget;
-            boolean publishRequired = !hadTarget;
-            if (hadTarget) {
-                if (Files.isSymbolicLink(target.toPath())
-                        || !Files.isDirectory(target.toPath(), LinkOption.NOFOLLOW_LINKS)) {
-                    throw new IOException("Refusing to replace non-directory or symbolic-link datapack " + target.getPath());
-                }
-                DatapackInstall.validateInstallTree(target, worldFolder, "Existing datapack install");
-                Ownership ownership = DatapackOwnership.readOwnershipOrNull(target);
-                if (ownership != null) {
-                    DatapackOwnership.removeFinderMetadata(target);
-                }
-                String currentHash = DatapackOwnership.directoryHash(target);
-                originalHash = currentHash;
-                originalMarkerHash = DatapackOwnership.ownershipMarkerFingerprint(target);
-                originalIdentity = DatapackSupport.directoryIdentity(target);
-                if (ownership == null) {
-                    boolean differingLegacyTarget = !Objects.equals(currentHash, desiredHash);
-                    if (differingLegacyTarget && !legacyReplacementAuthorized
-                            && verifiedStagingInstall != null
-                            && verifiedStagingInstall.authorizeLegacyWorldReplacement(
-                            stagedDir,
-                            worldFolder,
-                            target,
-                            entry,
-                            stagedHash,
-                            currentHash,
-                            originalMarkerHash)) {
-                        legacyReplacementAuthorized = true;
-                        legacyWorldAuthorization = verifiedStagingInstall;
-                    }
-                    if (differingLegacyTarget && !legacyReplacementAuthorized) {
-                        throw new IOException("Refusing to replace unmanaged datapack at " + target.getPath());
-                    }
-                    if (differingLegacyTarget && (originalIdentity.isEmpty()
-                            || targetRootFileIdentity.isEmpty()
-                            || scratchRootFileIdentity.isEmpty()
-                            || verifiedStagingInstall == null
-                            || !verifiedStagingInstall.hasStablePathIdentities())) {
-                        throw new IOException("Cannot safely identify legacy datapack staging at " + target.getPath());
-                    }
-                    publishRequired = true;
-                } else {
-                    if (!entry.id.equals(ownership.id)) {
-                        throw new IOException("Datapack ownership mismatch at " + target.getPath());
-                    }
-                    publishRequired = !Objects.equals(ownership.contentHash, currentHash)
-                            || !DatapackInstall.ownershipMetadataMatches(ownership, entry, desiredHash);
-                }
-                contentChanged = !Objects.equals(currentHash, desiredHash);
-                publishRequired |= contentChanged;
-                if (ownership != null && !Objects.equals(ownership.contentHash, currentHash)) {
-                    IrisLogging.warn("Repairing modified or corrupt Iris-managed datapack at " + target.getPath());
-                }
-            }
+            ScratchRoots roots = ScratchRoots.prepare(worldFolder, pendingRoot);
+            DirectorySnapshot desired = preparePendingCopy(request, pending, stripOverrides);
+            OriginalTarget original = inspectOriginalTarget(request, legacyReplacementAuthorized, desired.hash(), roots);
             return new InstallPlan(
                     target,
                     pending,
                     backup,
                     pendingRoot,
-                    hadTarget,
-                    publishRequired,
-                    contentChanged,
-                    originalHash,
-                    desiredHash,
-                    originalMarkerHash,
-                    desiredMarkerHash,
-                    originalIdentity,
-                    desiredIdentity,
-                    targetRootIdentity,
-                    scratchRootIdentity,
-                    targetRootFileIdentity,
-                    scratchRootFileIdentity,
+                    original.present(),
+                    original.publishRequired(),
+                    original.contentChanged(),
+                    original.snapshot().hash(),
+                    desired.hash(),
+                    original.snapshot().markerHash(),
+                    desired.markerHash(),
+                    original.snapshot().identity(),
+                    desired.identity(),
+                    roots.targetRootIdentity(),
+                    roots.scratchRootIdentity(),
+                    roots.targetRootFileIdentity(),
+                    roots.scratchRootFileIdentity(),
                     entry.id,
                     entry.url,
-                    legacyWorldAuthorization
+                    original.legacyWorldAuthorization()
             );
         } catch (UncheckedIOException e) {
             IOException cause = e.getCause();
@@ -186,6 +102,159 @@ final class DatapackInstallPlanner {
             DatapackInstall.cleanupPreparedInstall(pending, pendingRoot, e);
             throw e;
         }
+    }
+
+    private record InstallRequest(
+            File stagedDir,
+            File worldFolder,
+            File target,
+            Entry entry,
+            String stagedHash,
+            VerifiedStagingInstall verifiedStagingInstall
+    ) {
+    }
+
+    /** The real paths and file identities of the target and scratch roots, pinned before anything moves. */
+    private record ScratchRoots(
+            String targetRootIdentity,
+            String scratchRootIdentity,
+            String targetRootFileIdentity,
+            String scratchRootFileIdentity
+    ) {
+        static ScratchRoots prepare(File worldFolder, File pendingRoot) throws IOException {
+            DatapackSupport.ensureScratchDirectory(pendingRoot, "datapack install staging");
+            String targetRootIdentity = DatapackSupport.realDirectoryPath(worldFolder, "datapack target root");
+            String scratchRootIdentity = DatapackSupport.realDirectoryPath(pendingRoot, "datapack install scratch root");
+            String targetRootFileIdentity = DatapackSupport.directoryIdentity(worldFolder);
+            String scratchRootFileIdentity = DatapackSupport.directoryIdentity(pendingRoot);
+            return new ScratchRoots(targetRootIdentity, scratchRootIdentity, targetRootFileIdentity, scratchRootFileIdentity);
+        }
+    }
+
+    private record DirectorySnapshot(String hash, String markerHash, String identity) {
+        static final DirectorySnapshot ABSENT = new DirectorySnapshot("", "absent", "");
+    }
+
+    private record OriginalTarget(
+            boolean present,
+            DirectorySnapshot snapshot,
+            boolean contentChanged,
+            boolean publishRequired,
+            VerifiedStagingInstall legacyWorldAuthorization
+    ) {
+        static final OriginalTarget ABSENT = new OriginalTarget(false, DirectorySnapshot.ABSENT, true, true, null);
+    }
+
+    /** Copies the staged datapack into scratch, applies override stripping and stamps the desired ownership. */
+    private static DirectorySnapshot preparePendingCopy(InstallRequest request, File pending, boolean stripOverrides)
+            throws IOException {
+        IO.copyDirectory(request.stagedDir().toPath(), pending.toPath());
+        Files.deleteIfExists(new File(pending, DatapackOwnership.OWNERSHIP_MARKER).toPath());
+        String copiedHash = DatapackOwnership.directoryHash(pending);
+        if (!Objects.equals(request.stagedHash(), copiedHash)) {
+            throw new IOException("Datapack staging changed or copied incompletely while preparing " + request.entry().id);
+        }
+        boolean removedOverrideMarker = Files.deleteIfExists(
+                new File(pending, DatapackPackMetadata.OVERRIDES_STRIPPED_MARKER).toPath());
+        if (stripOverrides) {
+            DatapackPackMetadata.stripVanillaStructureOverrides(pending);
+            DatapackPackMetadata.writeMarker(new File(pending, DatapackPackMetadata.OVERRIDES_STRIPPED_MARKER));
+        }
+        DatapackPackMetadata.validatePackMetadata(pending);
+        if (!stripOverrides && !removedOverrideMarker) {
+            DatapackOwnership.writeOwnership(pending, request.entry(), copiedHash);
+        } else {
+            DatapackOwnership.writeOwnership(pending, request.entry());
+        }
+        DatapackInstall.validateInstallTree(pending, request.worldFolder(), "Prepared datapack install");
+        Ownership desiredOwnership = DatapackOwnership.readOwnership(pending);
+        String desiredHash = desiredOwnership.contentHash;
+        String desiredMarkerHash = DatapackOwnership.ownershipMarkerFingerprint(pending);
+        String desiredIdentity = DatapackSupport.directoryIdentity(pending);
+        return new DirectorySnapshot(desiredHash, desiredMarkerHash, desiredIdentity);
+    }
+
+    private static OriginalTarget inspectOriginalTarget(
+            InstallRequest request,
+            boolean legacyReplacementAuthorized,
+            String desiredHash,
+            ScratchRoots roots
+    ) throws IOException {
+        File target = request.target();
+        if (!DatapackSupport.pathExists(target.toPath(), "datapack install target")) {
+            return OriginalTarget.ABSENT;
+        }
+        if (Files.isSymbolicLink(target.toPath())
+                || !Files.isDirectory(target.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Refusing to replace non-directory or symbolic-link datapack " + target.getPath());
+        }
+        DatapackInstall.validateInstallTree(target, request.worldFolder(), "Existing datapack install");
+        Ownership ownership = DatapackOwnership.readOwnershipOrNull(target);
+        if (ownership != null) {
+            DatapackOwnership.removeFinderMetadata(target);
+        }
+        String currentHash = DatapackOwnership.directoryHash(target);
+        String originalMarkerHash = DatapackOwnership.ownershipMarkerFingerprint(target);
+        String originalIdentity = DatapackSupport.directoryIdentity(target);
+        DirectorySnapshot snapshot = new DirectorySnapshot(currentHash, originalMarkerHash, originalIdentity);
+        boolean contentChanged = !Objects.equals(currentHash, desiredHash);
+        if (ownership == null) {
+            VerifiedStagingInstall legacyWorldAuthorization =
+                    authorizeLegacyReplacement(request, legacyReplacementAuthorized, snapshot, contentChanged, roots);
+            return new OriginalTarget(true, snapshot, contentChanged, true, legacyWorldAuthorization);
+        }
+        if (!request.entry().id.equals(ownership.id)) {
+            throw new IOException("Datapack ownership mismatch at " + target.getPath());
+        }
+        boolean corrupt = !Objects.equals(ownership.contentHash, currentHash);
+        boolean publishRequired = corrupt
+                || !DatapackInstall.ownershipMetadataMatches(ownership, request.entry(), desiredHash)
+                || contentChanged;
+        if (corrupt) {
+            IrisLogging.warn("Repairing modified or corrupt Iris-managed datapack at " + target.getPath());
+        }
+        return new OriginalTarget(true, snapshot, contentChanged, publishRequired, null);
+    }
+
+    /**
+     * An unmanaged target may only be replaced when it already matches, or when the verified staging install
+     * authorizes replacing it and every path identity involved is stable. Returns the world authorization used.
+     */
+    private static VerifiedStagingInstall authorizeLegacyReplacement(
+            InstallRequest request,
+            boolean alreadyAuthorized,
+            DirectorySnapshot snapshot,
+            boolean differing,
+            ScratchRoots roots
+    ) throws IOException {
+        if (!differing) {
+            return null;
+        }
+        VerifiedStagingInstall verified = request.verifiedStagingInstall();
+        boolean authorized = alreadyAuthorized;
+        VerifiedStagingInstall legacyWorldAuthorization = null;
+        if (!authorized && verified != null && verified.authorizeLegacyWorldReplacement(
+                request.stagedDir(),
+                request.worldFolder(),
+                request.target(),
+                request.entry(),
+                request.stagedHash(),
+                snapshot.hash(),
+                snapshot.markerHash())) {
+            authorized = true;
+            legacyWorldAuthorization = verified;
+        }
+        if (!authorized) {
+            throw new IOException("Refusing to replace unmanaged datapack at " + request.target().getPath());
+        }
+        if (snapshot.identity().isEmpty()
+                || roots.targetRootFileIdentity().isEmpty()
+                || roots.scratchRootFileIdentity().isEmpty()
+                || verified == null
+                || !verified.hasStablePathIdentities()) {
+            throw new IOException("Cannot safely identify legacy datapack staging at " + request.target().getPath());
+        }
+        return legacyWorldAuthorization;
     }
 
     static InstallPlan tryPrepareUnchangedManagedInstall(

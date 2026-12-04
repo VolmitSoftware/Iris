@@ -24,7 +24,7 @@
         "replacement": "ChunkStatus.NOISE"
       }
     ],
-    "art/arcane/iris/nativegen/NativeStructurePostProcessorSurfaceTerrainTest.java": [
+    "art/arcane/iris/nativegen/NativeStructurePostProcessorFlattenTest.java": [
       {
         "pattern": "setPersistedStatus\\(ChunkStatus\\.TERRAIN\\)",
         "replacement": "setPersistedStatus(ChunkStatus.CARVERS)"

@@ -484,7 +484,6 @@ List<String> unusedVolmLibClasses = [
     'art/arcane/iris/world/task/jobs/QueueJob',
     'art/arcane/iris/world/entity/IrisPotionEffect',
     'art/arcane/iris/generation/concurrent/GridLock',
-    'art/arcane/iris/platform/reflect/W',
     'art/arcane/iris/util/slimjar/BuildConstants',
     'art/arcane/iris/util/slimjar/relocation/meta/AttributeMetaMediator',
     'art/arcane/iris/util/slimjar/relocation/meta/AttributeMetaMediatorFactory'

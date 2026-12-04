@@ -1,177 +1,78 @@
 package art.arcane.iris.platform.bukkit.nms;
 
-import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
-import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
-import java.util.function.IntUnaryOperator;
-
-import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.generation.runtime.DimensionStackContext;
-import art.arcane.iris.generation.runtime.DimensionStackLayout;
-import art.arcane.iris.generation.runtime.DimensionTerrainContext;
-import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.stream.ProvisionalSampling;
-import art.arcane.iris.generation.runtime.GenerationSessionException;
-import art.arcane.iris.generation.runtime.GenerationSessionLease;
-import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.locator.BiomeSearchFilter;
-import art.arcane.volmlib.util.collection.KMap;
+import art.arcane.iris.generation.runtime.DimensionStackContext;
+import art.arcane.iris.generation.runtime.DimensionStackLayout;
+import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.GenerationSessionLease;
+import art.arcane.iris.generation.runtime.IrisEngine;
+import art.arcane.iris.generation.stream.ProvisionalSampling;
+import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
+import art.arcane.iris.platform.biome.BiomeColumns;
+import art.arcane.iris.platform.biome.BiomeQueryRules;
+import art.arcane.iris.platform.biome.BiomeResolution;
+import art.arcane.iris.platform.biome.BiomeResolver;
+import art.arcane.iris.platform.biome.EngineQueryScope;
+import art.arcane.iris.platform.biome.QuartArea;
+import art.arcane.iris.platform.biome.QuartKeys;
+import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
+import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.block.Biome;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.Objects;
 
 public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H> {
-    private static final int NOISE_BIOME_CACHE_MAX = 262144;
-    private static final int STRONGHOLD_RING_SEARCH_Y = 0;
-    private static final int STRONGHOLD_RING_SEARCH_RADIUS = 112;
-    private static final int STRONGHOLD_RING_SEARCH_QUART_STEP = 4;
+    private static final int VISIBLE_MEMO_TRIM_QUART_Y_MASK = 63;
 
     private final RNG biomeRng;
     private final Engine engine;
     private final BukkitChunkGenerator platformGenerator;
-    private final NativeBiomeRegistry<H, V> biomeCustomRegistry;
     private final NativeBiomeRegistry<H, V> biomeRegistry;
     private final Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry;
+    private final BukkitBiomeCatalog<H, V> catalog;
     private final H fallbackBiome;
-    private final ConcurrentHashMap<RuntimeNoiseKey, H> noiseBiomeCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<RuntimeNoiseKey, H> structureBiomeCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<RuntimeColumnKey, H> surfaceStructureBiomeCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<RuntimeColumnKey, H> naturalSurfaceStructureBiomeCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Integer, RuntimeBiomeState<H, V>> runtimeBiomeStates = new ConcurrentHashMap<>();
+    private final BiomeResolver resolver;
+    private final BiomeColumns engineColumns;
+    private final BukkitRuntimeBiomes<H, V> runtimeBiomes;
+    private final RuntimeBiomeMemo<H> visibleBiomes = new RuntimeBiomeMemo<>();
+    private final RuntimeBiomeMemo<H> structureBiomes = new RuntimeBiomeMemo<>();
+    private final RuntimeBiomeMemo<H> surfaceStructureBiomes = new RuntimeBiomeMemo<>();
+    private final RuntimeBiomeMemo<H> naturalSurfaceStructureBiomes = new RuntimeBiomeMemo<>();
 
     public BukkitBiomePolicy(RuntimeOptions<H, V> options, NativeBiomeRegistry<H, V> registry) {
-        Engine engine = options.engine();
-        this.engine = engine;
+        this.engine = options.engine();
         this.platformGenerator = options.platformGenerator();
         this.possibleBiomeRegistry = options.possibleBiomeRegistry();
         this.biomeRng = new RNG(options.seed());
-        this.biomeCustomRegistry = registry;
-        this.biomeRegistry = biomeCustomRegistry;
-        this.fallbackBiome = resolveFallbackBiome(this.biomeRegistry, this.biomeCustomRegistry);
+        this.biomeRegistry = registry;
+        this.catalog = new BukkitBiomeCatalog<>(registry, registry);
+        this.fallbackBiome = catalog.fallbackBiome();
+        this.resolver = new BiomeResolver(engine);
+        this.engineColumns = BiomeColumns.of(engine);
+        this.runtimeBiomes = new BukkitRuntimeBiomes<>(registry, fallbackBiome);
         if (engine instanceof IrisEngine irisEngine) {
             irisEngine.addGenerationRuntimeRetirementListener(this::evictRuntimeCaches);
         }
         runtimeBiomeState();
     }
 
-    private static <H, V> List<H> getAllBiomes(
-            NativeBiomeRegistry<H, V> customRegistry,
-            NativeBiomeRegistry<H, V> registry,
-            Engine engine,
-            boolean includeDimensionStack
-    ) {
-        LinkedHashSet<H> biomes = new LinkedHashSet<>();
-
-        for (OwnedBiome ownedBiome : getHostOwnedBiomes(engine)) {
-            IrisBiome i = ownedBiome.biome();
-            H vanillaHolder = resolveBiomeHolder(registry, i.getStructureDerivativeKey());
-            if (vanillaHolder == null) {
-                throw new IllegalStateException("Iris structure biome derivative '"
-                        + i.getStructureDerivativeKey() + "' is not registered for biome '" + i.getLoadKey() + "'");
-            }
-            biomes.add(vanillaHolder);
-        }
-
-        if (includeDimensionStack) {
-            biomes.addAll(getVisibleBiomes(
-                    customRegistry,
-                    registry,
-                    engine,
-                    resolveFallbackBiome(registry, customRegistry)
-            ));
-        }
-
-        if (biomes.isEmpty()) {
-            throw new IllegalStateException("Iris pack '" + engine.getName()
-                    + "' has no registered structure biomes");
-        }
-        return new ArrayList<>(biomes);
+    public static String customBiomeKey(IrisDimension dimension, String customBiomeId) {
+        return dimension.getCustomBiomeKey(customBiomeId);
     }
-
-    private static <H, V> List<H> getVisibleBiomes(
-            NativeBiomeRegistry<H, V> customRegistry,
-            NativeBiomeRegistry<H, V> registry,
-            Engine engine,
-            H fallback
-    ) {
-        LinkedHashSet<H> biomes = new LinkedHashSet<>();
-        boolean fallbackPossible = false;
-        for (OwnedBiome ownedBiome : getOwnedBiomes(engine)) {
-            fallbackPossible |= addVisibleBiomeHolders(biomes, customRegistry, registry, engine, ownedBiome);
-        }
-        if (fallbackPossible && fallback != null) {
-            biomes.add(fallback);
-        }
-        return new ArrayList<>(biomes);
-    }
-
-    private static <H, V> boolean addVisibleBiomeHolders(
-            Set<H> biomes,
-            NativeBiomeRegistry<H, V> customRegistry,
-            NativeBiomeRegistry<H, V> registry,
-            Engine engine,
-            OwnedBiome ownedBiome
-    ) {
-        IrisBiome irisBiome = ownedBiome.biome();
-        if (irisBiome.isCustom()) {
-            for (IrisBiomeCustom customBiome : irisBiome.getCustomDerivitives()) {
-                H customHolder = resolveCustomBiomeHolder(
-                        customRegistry, engine, ownedBiome.dimension(), customBiome.getId());
-                if (customHolder == null) {
-                    throw new IllegalStateException("Iris custom visible biome '"
-                            + customBiomeKey(ownedBiome.dimension(), customBiome.getId())
-                            + "' is not registered");
-                }
-                biomes.add(customHolder);
-            }
-            return false;
-        }
-        boolean fallbackPossible = !addVisibleBiomeHolder(biomes, registry, irisBiome.getDerivativeKey());
-        for (String scatter : irisBiome.getBiomeScatter()) {
-            fallbackPossible |= !addVisibleBiomeHolder(biomes, registry, scatter);
-        }
-        for (String scatter : irisBiome.getBiomeSkyScatter()) {
-            fallbackPossible |= !addVisibleBiomeHolder(biomes, registry, scatter);
-        }
-        return fallbackPossible;
-    }
-
-    private static <H, V> boolean addVisibleBiomeHolder(
-            Set<H> biomes,
-            NativeBiomeRegistry<H, V> registry,
-            String biomeKey
-    ) {
-        H holder = resolveBiomeHolder(registry, biomeKey);
-        if (holder == null) {
-            return false;
-        }
-        biomes.add(holder);
-        return true;
-    }
-
-    @SuppressWarnings("unchecked")
 
     @Override
     public Set<H> possibleBiomes() {
@@ -182,253 +83,250 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         return possibleBiomes(false);
     }
 
-    private Set<H> possibleBiomes(boolean includeDimensionStack) {
-        GenerationSessionLease lease = tryAcquireGenerationLease("bukkit_possible_biomes");
-        if (lease == null) {
-            throw new IllegalStateException("Iris possible biome lookup was rejected during an engine transition");
-        }
-        try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            if (!isRuntimeAvailable()) {
-                throw new IllegalStateException("Iris possible biome lookup has no active engine runtime");
-            }
-            runtimeBiomeState();
-            NativeBiomeRegistry<H, V> customRegistry = biomeCustomRegistry;
-            NativeBiomeRegistry<H, V> worldRegistry = Objects.requireNonNull(possibleBiomeRegistry.get(), "possible biome registry");
-            return Set.copyOf(getAllBiomes(
-                    customRegistry, worldRegistry, engine, includeDimensionStack));
-        }
-    }
-
-    private KMap<String, H> fillCustomBiomes(NativeBiomeRegistry<H, V> customRegistry, Engine engine, H fallback) {
-        KMap<String, H> m = new KMap<>();
-        if (customRegistry == null) {
-            return m;
-        }
-
-        for (OwnedBiome ownedBiome : getOwnedBiomes(engine)) {
-            IrisBiome i = ownedBiome.biome();
-            if (i.isCustom()) {
-                for (IrisBiomeCustom j : i.getCustomDerivitives()) {
-                    String key = customBiomeKey(ownedBiome.dimension(), j.getId());
-                    H holder = resolveCustomBiomeHolder(
-                            customRegistry, engine, ownedBiome.dimension(), j.getId());
-                    if (holder == null) {
-                        if (fallback != null) {
-                            m.put(key, fallback);
-                        }
-                        IrisLogging.error("Cannot find biome for IrisBiomeCustom " + key
-                                + " from engine " + engine.getName());
-                        continue;
-                    }
-                    m.put(key, holder);
-                }
-            }
-        }
-
-        return m;
-    }
-
-    private Map<V, H> fillVanillaSpawnBiomes(NativeBiomeRegistry<H, V> customRegistry, NativeBiomeRegistry<H, V> registry, Engine engine) {
-        IdentityHashMap<V, H> spawnBiomes = new IdentityHashMap<>();
-        if (customRegistry == null || registry == null) {
-            return Collections.unmodifiableMap(spawnBiomes);
-        }
-
-        for (OwnedBiome ownedBiome : getOwnedBiomes(engine)) {
-            IrisBiome irisBiome = ownedBiome.biome();
-            if (!irisBiome.isCustom()) {
-                continue;
-            }
-            H vanillaHolder = registry.lookup(irisBiome.getVanillaDerivative());
-            if (vanillaHolder == null) {
-                continue;
-            }
-            for (IrisBiomeCustom customBiome : irisBiome.getCustomDerivitives()) {
-                H customHolder = resolveCustomBiomeHolder(
-                        customRegistry, engine, ownedBiome.dimension(), customBiome.getId());
-                if (customHolder != null) {
-                    spawnBiomes.putIfAbsent(customRegistry.value(customHolder), vanillaHolder);
-                }
-            }
-        }
-
-        return Collections.unmodifiableMap(spawnBiomes);
-    }
-
     public H getRetainedVanillaSpawnBiome(String derivativeKey) {
-        return resolveBiomeHolder(biomeRegistry, derivativeKey);
+        return catalog.holder(derivativeKey);
     }
 
     public H getVanillaSpawnBiome(H biome) {
         if (biome == null) {
             return null;
         }
-        GenerationSessionLease lease = tryAcquireGenerationLease("bukkit_spawn_biome");
-        if (lease == null) {
-            return null;
-        }
-        try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            if (!isRuntimeAvailable()) {
-                return null;
-            }
-            return runtimeBiomeState().vanillaSpawnBiomes().get(biomeRegistry.value(biome));
-        }
+        return EngineQueryScope.attempt(engine, "bukkit_spawn_biome",
+                () -> runtimeBiomeState().vanillaSpawnBiomes().get(biomeRegistry.value(biome)));
     }
 
     public H getVisibleSurfaceBiome(int blockX, int blockZ) {
-        GenerationSessionLease lease = tryAcquireGenerationLease("bukkit_surface_spawn_biome");
-        if (lease == null) {
-            return null;
-        }
-        try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            if (!isRuntimeAvailable()) {
-                return null;
-            }
-            if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-                return fallbackBiome;
-            }
-            runtimeBiomeState();
-            int quartX = ((blockX) >> 2);
-            int quartZ = ((blockZ) >> 2);
-            int sampleX = ((quartX) << 2);
-            int sampleZ = ((quartZ) << 2);
-            boolean cacheable = isBiomeCacheable(engine, sampleX, sampleZ);
-            DimensionStackContext stackContext = engine.getDimensionStackContext();
-            DimensionStackLayout.Layer layer = stackContext == null
-                    ? null
-                    : stackContext.getLayout(sampleX, sampleZ).surfaceLayer();
-            int internalY = layer == null
-                    ? Engine.hostHeight(engine, sampleX, sampleZ, true)
-                    : layer.clippedSurfaceY();
-            int quartY = ((internalY + engine.getWorld().minHeight()) >> 2);
-            return getVisibleNoiseBiomeWithActiveGenerationLease(
-                    quartX, quartY, quartZ, null, cacheable);
-        }
+        return EngineQueryScope.attempt(engine, "bukkit_surface_spawn_biome", () -> visibleSurfaceBiome(blockX, blockZ));
     }
 
     @Override
     public H getNoiseBiome(int x, int y, int z) {
-        int blockX = x << 2;
-        int blockZ = z << 2;
-        try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
-                     openHistoryCoordinateScope(blockX, blockZ, "bukkit_structure_biome");
-             GenerationSessionLease lease = requireGenerationLease(
-                     "bukkit_structure_biome",
-                     "Iris structure biome lookup was rejected during an engine transition");
-             IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            if (!isRuntimeAvailable()) {
-                throw new IllegalStateException("Iris structure biome lookup has no active engine runtime");
-            }
-            return getStructureNoiseBiomeWithActiveGenerationLease(x, y, z);
+        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+                     openHistoryCoordinateScope(x << 2, z << 2, "bukkit_structure_biome")) {
+            return EngineQueryScope.require(engine, "bukkit_structure_biome", "structure biome lookup",
+                    () -> structureBiome(x, y, z));
         }
-    }
-
-    private H getStructureNoiseBiomeWithActiveGenerationLease(int x, int y, int z) {
-        if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-            return fallbackBiome;
-        }
-        if (isGuaranteedSurfaceBiome(y)) {
-            return getSurfaceStructureBiomeHolder(x, z);
-        }
-
-        boolean cacheable = isBiomeCacheable(x, z);
-        RuntimeNoiseKey cacheKey = new RuntimeNoiseKey(
-                engine.getCacheID(), packNoiseKey(x, y, z));
-        if (cacheable) {
-            H cachedHolder = structureBiomeCache.get(cacheKey);
-            if (cachedHolder != null) {
-                return cachedHolder;
-            }
-        }
-
-        H resolvedHolder;
-        try {
-            resolvedHolder = ProvisionalSampling.memoizable(() -> resolveStructureBiomeHolder(x, y, z));
-        } catch (ProvisionalSampling.Unmemoizable provisional) {
-            return provisional.value();
-        }
-        if (!cacheable) {
-            return resolvedHolder;
-        }
-        H existingHolder = structureBiomeCache.putIfAbsent(cacheKey, resolvedHolder);
-        if (existingHolder != null) {
-            return existingHolder;
-        }
-
-        if (structureBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-            structureBiomeCache.clear();
-        }
-
-        return resolvedHolder;
     }
 
     @Override
     public BiomeLocation<H> findBiomeHorizontal(HorizontalQuery<H> query) {
-        int x = query.x();
-        int y = query.y();
-        int z = query.z();
-        int searchRadius = query.radius();
-        Predicate<H> allowed = query.allowed();
-        IntUnaryOperator random = query.random();
-        int quartStep = horizontalBiomeSearchQuartStep(y, searchRadius);
+        int quartStep = BiomeQueryRules.horizontalBiomeSearchQuartStep(query.y(), query.radius());
         if (quartStep == 1) {
             return query.fallback().get();
         }
-        GenerationSessionLease lease = tryAcquireGenerationLease("bukkit_structure_ring_biome");
-        if (lease == null) {
-            throw new IllegalStateException("Iris structure ring biome lookup was rejected during an engine transition");
-        }
-        try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            if (!isRuntimeAvailable()) {
-                throw new IllegalStateException("Iris structure ring biome lookup has no active engine runtime");
-            }
-            return findNaturalSurfaceBiomeHorizontal(
-                    x, y, z, searchRadius, quartStep, allowed, random);
-        }
+        return EngineQueryScope.require(engine, "bukkit_structure_ring_biome", "structure ring biome lookup",
+                () -> findNaturalSurfaceBiomeHorizontal(query, quartStep));
     }
 
     @Override
     public BiomeLocation<H> findClosestBiome3d(ClosestQuery<H> query) {
-        GenerationSessionLease lease = tryAcquireGenerationLease("bukkit_locate_visible_biome");
+        GenerationSessionLease lease = EngineQueryScope.tryAcquireLease(engine, "bukkit_locate_visible_biome");
         if (lease == null) {
             throw new IllegalStateException("Iris visible biome search was rejected during an engine transition");
         }
         try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
             prepareVisibleBiomeBatch();
-            Set<H> candidates = new HashSet<>();
-            for (H biome : getVisibleBiomes(
-                    biomeCustomRegistry, biomeRegistry, engine, fallbackBiome)) {
-                if (query.allowed().test(biome)) {
-                    candidates.add(biome);
+            return locateVisibleBiome(query);
+        }
+    }
+
+    @Override
+    public Set<H> getBiomesWithin(NearbyQuery<H> query) {
+        return EngineQueryScope.require(engine, "bukkit_biomes_within", "biome radius lookup",
+                () -> surfaceBiomesWithin(query));
+    }
+
+    public H getVisibleNoiseBiome(int x, int y, int z) {
+        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+                     openHistoryCoordinateScope(x << 2, z << 2, "bukkit_visible_biome")) {
+            return EngineQueryScope.require(engine, "bukkit_visible_biome", "visible biome lookup", () -> {
+                runtimeBiomeState();
+                return getVisibleNoiseBiomeWithActiveGenerationLease(x, y, z);
+            });
+        }
+    }
+
+    public void prepareVisibleBiomeBatch() {
+        if (!EngineQueryScope.isReady(engine)) {
+            throw new IllegalStateException("Iris visible biome lookup has no active engine runtime");
+        }
+        runtimeBiomeState();
+    }
+
+    public H getVisibleNoiseBiomeWithActiveGenerationLease(int x, int y, int z) {
+        return getVisibleNoiseBiomeWithActiveGenerationLease(x, y, z, null);
+    }
+
+    public H getVisibleNoiseBiomeWithActiveGenerationLease(int x, int y, int z,
+                                                           IrisDimensionCarvingResolver.State resolverState) {
+        return visibleBiome(x, y, z, resolverState, BiomeQueryRules.isBiomeCacheable(engine, x << 2, z << 2));
+    }
+
+    @Override
+    public VisibleResolver<H> visibleResolver() {
+        return new ChunkVisibleResolver();
+    }
+
+    private Set<H> possibleBiomes(boolean includeDimensionStack) {
+        return EngineQueryScope.require(engine, "bukkit_possible_biomes", "possible biome lookup", () -> {
+            runtimeBiomeState();
+            NativeBiomeRegistry<H, V> worldRegistry =
+                    Objects.requireNonNull(possibleBiomeRegistry.get(), "possible biome registry");
+            return Set.copyOf(new BukkitBiomeCatalog<>(biomeRegistry, worldRegistry)
+                    .possibleBiomes(engine, includeDimensionStack));
+        });
+    }
+
+    private H visibleSurfaceBiome(int blockX, int blockZ) {
+        if (usesFlatStudioTerrain()) {
+            return fallbackBiome;
+        }
+        runtimeBiomeState();
+        int quartX = blockX >> 2;
+        int quartZ = blockZ >> 2;
+        int sampleX = quartX << 2;
+        int sampleZ = quartZ << 2;
+        boolean cacheable = BiomeQueryRules.isBiomeCacheable(engine, sampleX, sampleZ);
+        int quartY = BiomeQueryRules.surfaceQuartY(engine, sampleX, sampleZ);
+        return visibleBiome(quartX, quartY, quartZ, null, cacheable);
+    }
+
+    private H structureBiome(int x, int y, int z) {
+        if (usesFlatStudioTerrain()) {
+            return fallbackBiome;
+        }
+        if (isGuaranteedSurfaceBiome(y)) {
+            return surfaceStructureBiome(x, z);
+        }
+        boolean cacheable = BiomeQueryRules.isBiomeCacheable(engine, x << 2, z << 2);
+        return memoized(structureBiomes, QuartKeys.quart(x, y, z), cacheable, true,
+                () -> resolveStructureBiomeHolder(x, y, z));
+    }
+
+    private H visibleBiome(int x, int y, int z, IrisDimensionCarvingResolver.State resolverState, boolean cacheable) {
+        if (usesFlatStudioTerrain()) {
+            return fallbackBiome;
+        }
+        boolean trimAllowed = (y & VISIBLE_MEMO_TRIM_QUART_Y_MASK) == 0;
+        return memoized(visibleBiomes, QuartKeys.quart(x, y, z), cacheable, trimAllowed,
+                () -> resolveVisibleBiomeHolder(x, y, z, resolverState, null, engineColumns, this::runtimeCustomHolder));
+    }
+
+    private H surfaceStructureBiome(int x, int z) {
+        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+                     openHistoryCoordinateScope(x << 2, z << 2, "bukkit_surface_structure_biome")) {
+            return memoized(surfaceStructureBiomes, QuartKeys.column(x, z), true, true,
+                    () -> resolveSurfaceStructureBiomeHolder(x, z));
+        }
+    }
+
+    private H naturalSurfaceStructureBiome(int x, int z) {
+        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+                     openHistoryCoordinateScope(x << 2, z << 2, "bukkit_natural_structure_biome")) {
+            int runtimeId = engine.getCacheID();
+            long key = QuartKeys.column(x, z);
+            H cached = naturalSurfaceStructureBiomes.get(runtimeId, key);
+            if (cached != null) {
+                return cached;
+            }
+            return naturalSurfaceStructureBiomes.publish(runtimeId, key,
+                    resolveNaturalSurfaceStructureBiomeHolder(x, z), true);
+        }
+    }
+
+    /** A provisional answer is returned unmemoized, and an uncacheable column is resolved on every call. */
+    private H memoized(RuntimeBiomeMemo<H> memo, long key, boolean cacheable, boolean trimAllowed, Supplier<H> resolve) {
+        int runtimeId = engine.getCacheID();
+        if (cacheable) {
+            H cached = memo.get(runtimeId, key);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        H resolved;
+        try {
+            resolved = ProvisionalSampling.memoizable(resolve);
+        } catch (ProvisionalSampling.Unmemoizable provisional) {
+            return provisional.value();
+        }
+        return cacheable ? memo.publish(runtimeId, key, resolved, trimAllowed) : resolved;
+    }
+
+    private Set<H> surfaceBiomesWithin(NearbyQuery<H> query) {
+        int y = query.y();
+        int radius = query.radius();
+        boolean monumentQuery = BiomeQueryRules.isMonumentSurfaceBiomeQuery(
+                y, radius, engine.getMinHeight(), engine.getDimension().getFluidHeight());
+        if (!monumentQuery && !isGuaranteedSurfaceBiome((y - radius) >> 2)) {
+            return query.fallback().get();
+        }
+        QuartArea area = QuartArea.around(query.x(), query.z(), radius);
+        Set<H> biomes = new HashSet<>(area.columnCount());
+        area.forEachColumn((quartX, quartZ) -> biomes.add(surfaceStructureBiome(quartX, quartZ)));
+        return biomes;
+    }
+
+    private BiomeLocation<H> findNaturalSurfaceBiomeHorizontal(HorizontalQuery<H> query, int quartStep) {
+        int centerQuartX = query.x() >> 2;
+        int centerQuartZ = query.z() >> 2;
+        int quartRadius = query.radius() >> 2;
+        Predicate<H> allowed = query.allowed();
+        IntUnaryOperator random = query.random();
+        BiomeLocation<H> selected = null;
+        int matches = 0;
+        for (int radius = 0; radius <= quartRadius; radius += quartStep) {
+            for (int offsetZ = -radius; offsetZ <= radius; offsetZ += quartStep) {
+                for (int offsetX = -radius; offsetX <= radius; offsetX += quartStep) {
+                    int quartX = centerQuartX + offsetX;
+                    int quartZ = centerQuartZ + offsetZ;
+                    H holder = naturalSurfaceStructureBiome(quartX, quartZ);
+                    if (!allowed.test(holder)) {
+                        continue;
+                    }
+                    if (selected == null || random.applyAsInt(matches + 1) == 0) {
+                        selected = new BiomeLocation<>(quartX << 2, query.y(), quartZ << 2, holder);
+                    }
+                    matches++;
                 }
             }
-            if (candidates.isEmpty()) {
-                return null;
-            }
-            if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-                H flat = getFallbackBiome();
-                return query.search().search(candidates, (blockX, blockZ) -> blockY -> flat);
-            }
-            DimensionStackContext stackContext = engine.getDimensionStackContext();
-            if (stackContext != null) {
-                return query.search().search(candidates, (blockX, blockZ) -> visibleColumn(stackContext, blockX, blockZ));
-            }
-            BiomeSearchFilter filter = BiomeSearchFilter.of(engine, searchBiomeKeys(candidates));
-            return query.search().search(candidates, (blockX, blockZ) -> visibleColumn(filter, blockX, blockZ));
         }
+        return selected;
+    }
+
+    private BiomeLocation<H> locateVisibleBiome(ClosestQuery<H> query) {
+        Set<H> candidates = new HashSet<>();
+        for (H biome : catalog.visibleBiomes(engine, fallbackBiome)) {
+            if (query.allowed().test(biome)) {
+                candidates.add(biome);
+            }
+        }
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        if (usesFlatStudioTerrain()) {
+            H flat = getFallbackBiome();
+            return query.search().search(candidates, (blockX, blockZ) -> blockY -> flat);
+        }
+        DimensionStackContext stackContext = engine.getDimensionStackContext();
+        if (stackContext != null) {
+            return query.search().search(candidates, (blockX, blockZ) -> visibleColumn(stackContext, blockX, blockZ));
+        }
+        BiomeSearchFilter filter = BiomeSearchFilter.of(engine, catalog.searchBiomeKeys(engine, candidates, getFallbackBiome()));
+        return query.search().search(candidates, (blockX, blockZ) -> visibleColumn(filter, blockX, blockZ));
     }
 
     private Column<H> visibleColumn(DimensionStackContext context, int blockX, int blockZ) {
         int quartX = blockX >> 2;
         int quartZ = blockZ >> 2;
         DimensionStackLayout stackLayout = context.sample(quartX << 2, quartZ << 2);
-        return blockY -> resolveVisibleBiomeHolder(quartX, blockY >> 2, quartZ, null, stackLayout);
+        return blockY -> resolveVisibleBiomeHolder(quartX, blockY >> 2, quartZ, null, stackLayout, engineColumns,
+                this::runtimeCustomHolder);
     }
 
     private Column<H> visibleColumn(BiomeSearchFilter filter, int blockX, int blockZ) {
         int quartX = blockX >> 2;
         int quartZ = blockZ >> 2;
-        int minHeight = engine.getWorld().minHeight();
+        int minHeight = engine.getMinHeight();
         BiomeSearchFilter.Column column = filter.column(quartX << 2, quartZ << 2);
         return blockY -> column.admits(((blockY >> 2) << 2) - minHeight)
                 ? locateVisibleBiomeHolder(quartX, blockY >> 2, quartZ)
@@ -438,181 +336,32 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     private H locateVisibleBiomeHolder(int quartX, int quartY, int quartZ) {
         try (GenerationHistoryRuntimeRouter.CoordinateScope ignored = openHistoryCoordinateScope(
                 quartX << 2, quartZ << 2, "bukkit_locate_visible_biome")) {
-            return resolveVisibleBiomeHolder(quartX, quartY, quartZ, null);
-        }
-    }
-
-    private Set<String> searchBiomeKeys(Set<H> candidates) {
-        H fallback = getFallbackBiome();
-        Set<String> keys = new HashSet<>();
-        for (OwnedBiome ownedBiome : getHostOwnedBiomes(engine)) {
-            Set<H> holders = new HashSet<>();
-            if (addVisibleBiomeHolders(holders, biomeCustomRegistry, biomeRegistry, engine, ownedBiome)) {
-                holders.add(fallback);
-            }
-            if (!Collections.disjoint(holders, candidates)) {
-                keys.add(ownedBiome.biome().getLoadKey());
-            }
-        }
-        return keys;
-    }
-
-    public static int horizontalBiomeSearchQuartStep(int blockY, int searchRadius) {
-        return blockY == STRONGHOLD_RING_SEARCH_Y && searchRadius == STRONGHOLD_RING_SEARCH_RADIUS
-                ? STRONGHOLD_RING_SEARCH_QUART_STEP
-                : 1;
-    }
-
-    @Override
-    public Set<H> getBiomesWithin(NearbyQuery<H> query) {
-        int x = query.x();
-        int y = query.y();
-        int z = query.z();
-        int radius = query.radius();
-        GenerationSessionLease lease = tryAcquireGenerationLease("bukkit_biomes_within");
-        if (lease == null) {
-            throw new IllegalStateException("Iris biome radius lookup was rejected during an engine transition");
-        }
-        try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            if (!isRuntimeAvailable()) {
-                throw new IllegalStateException("Iris biome radius lookup has no active engine runtime");
-            }
-            int minQuartY = ((y - radius) >> 2);
-            boolean monumentQuery = radius == 29
-                    && y == engine.getMinHeight() + engine.getDimension().getFluidHeight();
-            if (!monumentQuery && !isGuaranteedSurfaceBiome(minQuartY)) {
-                return query.fallback().get();
-            }
-            int minQuartX = ((x - radius) >> 2);
-            int maxQuartX = ((x + radius) >> 2);
-            int minQuartZ = ((z - radius) >> 2);
-            int maxQuartZ = ((z + radius) >> 2);
-            int columns = (maxQuartX - minQuartX + 1) * (maxQuartZ - minQuartZ + 1);
-            Set<H> biomes = new HashSet<>(columns);
-            for (int quartZ = minQuartZ; quartZ <= maxQuartZ; quartZ++) {
-                for (int quartX = minQuartX; quartX <= maxQuartX; quartX++) {
-                    biomes.add(getSurfaceStructureBiomeHolder(quartX, quartZ));
-                }
-            }
-            return biomes;
-        }
-    }
-
-    private H getSurfaceStructureBiomeHolder(int x, int z) {
-        int blockX = x << 2;
-        int blockZ = z << 2;
-        try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
-                     openHistoryCoordinateScope(blockX, blockZ, "bukkit_surface_structure_biome")) {
-            RuntimeColumnKey columnKey = new RuntimeColumnKey(
-                    engine.getCacheID(), packColumnKey(x, z));
-            H surfaceHolder = surfaceStructureBiomeCache.get(columnKey);
-            if (surfaceHolder != null) {
-                return surfaceHolder;
-            }
-            H resolvedSurfaceHolder;
-            try {
-                resolvedSurfaceHolder = ProvisionalSampling.memoizable(() -> resolveSurfaceStructureBiomeHolder(x, z));
-            } catch (ProvisionalSampling.Unmemoizable provisional) {
-                return provisional.value();
-            }
-            H existingSurfaceHolder = surfaceStructureBiomeCache.putIfAbsent(
-                    columnKey, resolvedSurfaceHolder);
-            if (existingSurfaceHolder != null) {
-                return existingSurfaceHolder;
-            }
-            if (surfaceStructureBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-                surfaceStructureBiomeCache.clear();
-            }
-            return resolvedSurfaceHolder;
-        }
-    }
-
-    private BiomeLocation<H> findNaturalSurfaceBiomeHorizontal(
-            int x,
-            int y,
-            int z,
-            int searchRadius,
-            int quartStep,
-            Predicate<H> allowed,
-            IntUnaryOperator random
-    ) {
-        int centerQuartX = ((x) >> 2);
-        int centerQuartZ = ((z) >> 2);
-        int quartRadius = ((searchRadius) >> 2);
-        BiomeLocation<H> selected = null;
-        int matches = 0;
-        for (int radius = 0; radius <= quartRadius; radius += quartStep) {
-            for (int offsetZ = -radius; offsetZ <= radius; offsetZ += quartStep) {
-                for (int offsetX = -radius; offsetX <= radius; offsetX += quartStep) {
-                    int quartX = centerQuartX + offsetX;
-                    int quartZ = centerQuartZ + offsetZ;
-                    H holder = getNaturalSurfaceStructureBiomeHolder(quartX, quartZ);
-                    if (!allowed.test(holder)) {
-                        continue;
-                    }
-                    if (selected == null || random.applyAsInt(matches + 1) == 0) {
-                        selected = new BiomeLocation<>(quartX << 2, y, quartZ << 2, holder);
-                    }
-                    matches++;
-                }
-            }
-        }
-        return selected;
-    }
-
-    private H getNaturalSurfaceStructureBiomeHolder(int x, int z) {
-        int blockX = x << 2;
-        int blockZ = z << 2;
-        try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
-                     openHistoryCoordinateScope(blockX, blockZ, "bukkit_natural_structure_biome")) {
-            RuntimeColumnKey columnKey = new RuntimeColumnKey(
-                    engine.getCacheID(), packColumnKey(x, z));
-            H cachedHolder = naturalSurfaceStructureBiomeCache.get(columnKey);
-            if (cachedHolder != null) {
-                return cachedHolder;
-            }
-            H resolvedHolder = resolveNaturalSurfaceStructureBiomeHolder(x, z);
-            H existingHolder = naturalSurfaceStructureBiomeCache.putIfAbsent(
-                    columnKey, resolvedHolder);
-            if (existingHolder != null) {
-                return existingHolder;
-            }
-            if (naturalSurfaceStructureBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-                naturalSurfaceStructureBiomeCache.clear();
-            }
-            return resolvedHolder;
+            return resolveVisibleBiomeHolder(quartX, quartY, quartZ, null, null, engineColumns,
+                    this::runtimeCustomHolder);
         }
     }
 
     private boolean isGuaranteedSurfaceBiome(int quartY) {
-        if (engine == null || engine.isClosed() || engine.getComplex() == null) {
-            return false;
+        return EngineQueryScope.isReady(engine) && BiomeQueryRules.isGuaranteedSurfaceBiome(engine, quartY);
+    }
+
+    private H resolveStructureBiomeHolder(int x, int y, int z) {
+        BiomeResolution resolution = resolver.resolveStructure(engineColumns, x, y, z);
+        if (resolution == null) {
+            throw new IllegalStateException("Iris returned no structure biome at quart " + x + "," + y + "," + z);
         }
-        if (engine.getDimension().allowsSubterrainFeatures()
-                && engine.getDimension().getSubterrainFeatures() != null && !engine.getDimension().getSubterrainFeatures().isEmpty()) {
-            return false;
-        }
-        int worldMinHeight = engine.getWorld().minHeight();
-        int internalY = (quartY << 2) - worldMinHeight;
-        int caveSwitchInternalY = Math.max(-8 - worldMinHeight, 40);
-        return internalY > caveSwitchInternalY;
+        return structureDerivativeHolder(resolution.irisBiome(), "structure biome",
+                resolution.blockX() + "," + resolution.blockY() + "," + resolution.blockZ());
     }
 
     private H resolveSurfaceStructureBiomeHolder(int x, int z) {
         int blockX = x << 2;
         int blockZ = z << 2;
-        IrisBiome irisBiome = resolveSurfaceStructureBiome(engine, blockX, blockZ);
+        IrisBiome irisBiome = engine.getComplex().getTrueBiomeStream().get(blockX, blockZ);
         if (irisBiome == null) {
-            throw new IllegalStateException("Iris returned no surface structure biome at block "
-                    + blockX + "," + blockZ);
+            throw new IllegalStateException("Iris returned no surface structure biome at block " + blockX + "," + blockZ);
         }
-        H holder = resolveBiomeHolder(biomeRegistry, irisBiome.getStructureDerivativeKey());
-        if (holder == null) {
-            throw new IllegalStateException("Iris structure biome derivative '"
-                    + irisBiome.getStructureDerivativeKey() + "' is not registered at block "
-                    + blockX + "," + blockZ);
-        }
-        return holder;
+        return structureDerivativeHolder(irisBiome, "structure biome", blockX + "," + blockZ);
     }
 
     private H resolveNaturalSurfaceStructureBiomeHolder(int x, int z) {
@@ -620,292 +369,58 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         int blockZ = z << 2;
         IrisBiome irisBiome = engine.getComplex().getNaturalTrueBiomeStream().get(blockX, blockZ);
         if (irisBiome == null) {
-            throw new IllegalStateException("Iris returned no natural structure biome at block "
-                    + blockX + "," + blockZ);
+            throw new IllegalStateException("Iris returned no natural structure biome at block " + blockX + "," + blockZ);
         }
-        H holder = resolveBiomeHolder(biomeRegistry, irisBiome.getStructureDerivativeKey());
+        return structureDerivativeHolder(irisBiome, "natural structure biome", blockX + "," + blockZ);
+    }
+
+    private H structureDerivativeHolder(IrisBiome irisBiome, String biomeKind, String blockLocation) {
+        H holder = catalog.holder(irisBiome.getStructureDerivativeKey());
         if (holder == null) {
-            throw new IllegalStateException("Iris natural structure biome derivative '"
-                    + irisBiome.getStructureDerivativeKey() + "' is not registered at block "
-                    + blockX + "," + blockZ);
+            throw new IllegalStateException("Iris " + biomeKind + " derivative '"
+                    + irisBiome.getStructureDerivativeKey() + "' is not registered at block " + blockLocation);
         }
         return holder;
     }
 
-    public H getVisibleNoiseBiome(int x, int y, int z) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope = openHistoryCoordinateScope(
-                     x << 2, z << 2, "bukkit_visible_biome");
-             GenerationSessionLease lease = requireGenerationLease(
-                     "bukkit_visible_biome",
-                     "Iris visible biome lookup was rejected during an engine transition");
-             IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            prepareVisibleBiomeBatch();
-            return getVisibleNoiseBiomeWithActiveGenerationLease(x, y, z);
-        }
-    }
-
-    public void prepareVisibleBiomeBatch() {
-        if (!isRuntimeAvailable()) {
-            throw new IllegalStateException("Iris visible biome lookup has no active engine runtime");
-        }
-        runtimeBiomeState();
-    }
-
-    public H getVisibleNoiseBiomeWithActiveGenerationLease(
-            int x,
-            int y,
-            int z
-    ) {
-        return getVisibleNoiseBiomeWithActiveGenerationLease(x, y, z, null);
-    }
-
-    public H getVisibleNoiseBiomeWithActiveGenerationLease(
-            int x,
-            int y,
-            int z,
-            IrisDimensionCarvingResolver.State resolverState
-    ) {
-        boolean cacheable = isBiomeCacheable(x, z);
-        return getVisibleNoiseBiomeWithActiveGenerationLease(
-                x, y, z, resolverState, cacheable);
-    }
-
-    private H getVisibleNoiseBiomeWithActiveGenerationLease(
-            int x,
-            int y,
-            int z,
-            IrisDimensionCarvingResolver.State resolverState,
-            boolean cacheable
-    ) {
-        if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-            return fallbackBiome;
-        }
-        RuntimeNoiseKey cacheKey = new RuntimeNoiseKey(
-                engine.getCacheID(), packNoiseKey(x, y, z));
-        if (cacheable) {
-            H cachedHolder = noiseBiomeCache.get(cacheKey);
-            if (cachedHolder != null) {
-                return cachedHolder;
-            }
-        }
-
-        H resolvedHolder;
-        try {
-            resolvedHolder = ProvisionalSampling.memoizable(() -> resolveVisibleBiomeHolder(x, y, z, resolverState));
-        } catch (ProvisionalSampling.Unmemoizable provisional) {
-            return provisional.value();
-        }
-        if (!cacheable) {
-            return resolvedHolder;
-        }
-        H existingHolder = noiseBiomeCache.putIfAbsent(cacheKey, resolvedHolder);
-        if (existingHolder != null) {
-            return existingHolder;
-        }
-
-        if ((y & 63) == 0 && noiseBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-            noiseBiomeCache.clear();
-        }
-
-        return resolvedHolder;
-    }
-
-    private boolean isBiomeCacheable(int quartX, int quartZ) {
-        return isBiomeCacheable(
-                engine,
-                ((quartX) << 2),
-                ((quartZ) << 2)
-        );
-    }
-
-    public static boolean isBiomeCacheable(Engine engine, int blockX, int blockZ) {
-        return !engine.answersFromNaturalTerrain(blockX, blockZ);
-    }
-
-    private GenerationSessionLease tryAcquireGenerationLease(String operation) {
-        if (engine.isClosed()) {
-            return null;
-        }
-        try {
-            return engine.acquireGenerationLease(operation);
-        } catch (GenerationSessionException e) {
-            if (engine.isClosing() || e.isExpectedTeardown()) {
-                return null;
-            }
-            throw new IllegalStateException("Iris biome source could not acquire generation session for "
-                    + operation + ".", e);
-        }
-    }
-
-    private GenerationSessionLease requireGenerationLease(String operation, String rejectionMessage) {
-        GenerationSessionLease lease = tryAcquireGenerationLease(operation);
-        if (lease == null) {
-            throw new IllegalStateException(rejectionMessage);
-        }
-        return lease;
-    }
-
-    private boolean isRuntimeAvailable() {
-        return !engine.isClosed() && engine.getComplex() != null;
-    }
-
-    private GenerationHistoryRuntimeRouter.CoordinateScope openHistoryCoordinateScope(
-            int blockX,
-            int blockZ,
-            String operation
-    ) {
-        if (!(engine instanceof IrisEngine irisEngine)) {
-            return null;
-        }
-        try {
-            return irisEngine.openGenerationHistoryCoordinateScope(blockX, blockZ);
-        } catch (IOException failure) {
-            throw new IllegalStateException("Iris " + operation
-                    + " could not route generation history at "
-                    + blockX + "," + blockZ + ".", failure);
-        }
-    }
-
-    private void evictRuntimeCaches(int runtimeId) {
-        runtimeBiomeStates.remove(runtimeId);
-        noiseBiomeCache.keySet().removeIf(key -> key.runtimeId() == runtimeId);
-        structureBiomeCache.keySet().removeIf(key -> key.runtimeId() == runtimeId);
-        surfaceStructureBiomeCache.keySet().removeIf(key -> key.runtimeId() == runtimeId);
-        naturalSurfaceStructureBiomeCache.keySet().removeIf(key -> key.runtimeId() == runtimeId);
-    }
-
-    private RuntimeBiomeState<H, V> runtimeBiomeState() {
-        IrisDimension dimension = engine.getDimension();
-        int runtimeId = engine.getCacheID();
-        RuntimeBiomeState<H, V> existing = runtimeBiomeStates.get(runtimeId);
-        if (existing != null) {
-            if (existing.dimension() != dimension) {
-                throw new IllegalStateException("Iris biome runtime cache ID is shared by different dimensions.");
-            }
-            return existing;
-        }
-        synchronized (runtimeBiomeStates) {
-            existing = runtimeBiomeStates.get(runtimeId);
-            if (existing != null) {
-                if (existing.dimension() != dimension) {
-                    throw new IllegalStateException("Iris biome runtime cache ID is shared by different dimensions.");
-                }
-                return existing;
-            }
-            KMap<String, H> refreshedCustomBiomes = fillCustomBiomes(
-                    biomeCustomRegistry, engine, fallbackBiome);
-            Map<V, H> refreshedSpawnBiomes = fillVanillaSpawnBiomes(
-                    biomeCustomRegistry, biomeRegistry, engine);
-            RuntimeBiomeState<H, V> created = new RuntimeBiomeState<>(
-                    dimension,
-                    refreshedCustomBiomes,
-                    refreshedSpawnBiomes);
-            runtimeBiomeStates.put(runtimeId, created);
-            return created;
-        }
-    }
-
-    private H resolveStructureBiomeHolder(int x, int y, int z) {
-        BiomeResolution resolution = resolveStructureBiomeResolution(x, y, z);
-        if (resolution == null) {
-            throw new IllegalStateException("Iris returned no structure biome at quart "
-                    + x + "," + y + "," + z);
-        }
-
-        H holder = resolveBiomeHolder(
-                biomeRegistry, resolution.irisBiome.getStructureDerivativeKey());
-        if (holder == null) {
-            throw new IllegalStateException("Iris structure biome derivative '"
-                    + resolution.irisBiome.getStructureDerivativeKey() + "' is not registered at block "
-                    + resolution.blockX + "," + resolution.blockY + "," + resolution.blockZ);
-        }
-        return holder;
-    }
-
-    private H resolveVisibleBiomeHolder(
-            int x,
-            int y,
-            int z,
-            IrisDimensionCarvingResolver.State resolverState
-    ) {
-        return resolveVisibleBiomeHolder(x, y, z, resolverState, null, null);
-    }
-
-    private H resolveVisibleBiomeHolder(
-            int x,
-            int y,
-            int z,
-            IrisDimensionCarvingResolver.State resolverState,
-            DimensionStackLayout stackLayout
-    ) {
-        return resolveVisibleBiomeHolder(x, y, z, resolverState, stackLayout, null);
-    }
-
-    private H resolveVisibleBiomeHolder(
-            int x,
-            int y,
-            int z,
-            IrisDimensionCarvingResolver.State resolverState,
-            DimensionStackLayout stackLayout,
-            ChunkResolution chunk
-    ) {
-        int blockX = x << 2;
-        int blockY = y << 2;
-        int blockZ = z << 2;
-        IrisComplex complex = chunk == null ? engine.getComplex() : chunk.complex;
-        Optional<String> historicalKey = complex.historicalPhysicalBiomeKeyAt(
-                blockX, blockY, blockZ);
+    private H resolveVisibleBiomeHolder(int x, int y, int z, IrisDimensionCarvingResolver.State resolverState,
+                                        DimensionStackLayout stackLayout, BiomeColumns columns,
+                                        CustomBiomeLookup<H> customBiomes) {
+        Optional<String> historicalKey = columns.complex().historicalPhysicalBiomeKeyAt(x << 2, y << 2, z << 2);
         if (historicalKey.isPresent()) {
             return resolvePhysicalBiomeHolder(historicalKey.get());
         }
-        BiomeResolution resolution = resolveBiomeResolution(
-                x, y, z, resolverState, true, stackLayout, chunk);
+        BiomeResolution resolution = resolver.resolveVisible(columns, x, y, z, resolverState, stackLayout);
         if (resolution == null) {
             return getFallbackBiome();
         }
-
-        return resolveVisibleBiomeHolder(resolution, chunk);
+        return resolution.irisBiome().isCustom()
+                ? customBiomeHolder(resolution, customBiomes)
+                : vanillaBiomeHolder(resolution);
     }
 
-    private H resolveVisibleBiomeHolder(BiomeResolution resolution, ChunkResolution chunk) {
-        if (resolution.irisBiome.isCustom()) {
-            return resolveCustomHolder(resolution, chunk);
-        }
-
-        Biome vanillaBiome = resolution.underground
-                ? resolution.irisBiome.getGroundBiome(biomeRng, engine, resolution.blockX, resolution.blockY, resolution.blockZ)
-                : resolution.irisBiome.getSkyBiome(biomeRng, engine, resolution.blockX, resolution.blockY, resolution.blockZ);
+    private H vanillaBiomeHolder(BiomeResolution resolution) {
+        IrisBiome irisBiome = resolution.irisBiome();
+        Biome vanillaBiome = resolution.underground()
+                ? irisBiome.getGroundBiome(biomeRng, engine, resolution.blockX(), resolution.blockY(), resolution.blockZ())
+                : irisBiome.getSkyBiome(biomeRng, engine, resolution.blockX(), resolution.blockY(), resolution.blockZ());
         H holder = biomeRegistry.lookup(vanillaBiome);
-        if (holder != null) {
-            return holder;
-        }
-
-        return getFallbackBiome();
+        return holder != null ? holder : getFallbackBiome();
     }
 
-    private H resolveCustomHolder(BiomeResolution resolution, ChunkResolution chunk) {
-        IrisBiomeCustom customBiome = resolution.irisBiome.getCustomBiome(biomeRng, engine, resolution.blockX, resolution.blockY, resolution.blockZ);
-        if (customBiome != null) {
-            H holder = chunk == null
-                    ? runtimeBiomeState().customBiomes().get(customBiomeKey(resolution.dimension, customBiome.getId()))
-                    : chunk.customHolder(resolution.dimension, customBiome);
-            if (holder != null) {
-                return holder;
-            }
-        }
-
-        return getFallbackBiome();
+    private H customBiomeHolder(BiomeResolution resolution, CustomBiomeLookup<H> customBiomes) {
+        IrisBiomeCustom customBiome = resolution.irisBiome().getCustomBiome(
+                biomeRng, engine, resolution.blockX(), resolution.blockY(), resolution.blockZ());
+        H holder = customBiome == null ? null : customBiomes.holder(resolution.dimension(), customBiome);
+        return holder != null ? holder : getFallbackBiome();
     }
 
-    private BiomeResolution resolveStructureBiomeResolution(int x, int y, int z) {
-        return resolveBiomeResolution(x, y, z, null, false, null, null);
+    private H runtimeCustomHolder(IrisDimension owner, IrisBiomeCustom customBiome) {
+        return runtimeBiomeState().customBiomes().get(customBiomeKey(owner, customBiome.getId()));
     }
 
     private H resolvePhysicalBiomeHolder(String physicalKey) {
-        H holder = resolveBiomeHolder(biomeCustomRegistry, physicalKey);
-        if (holder == null) {
-            holder = resolveBiomeHolder(biomeRegistry, physicalKey);
-        }
+        H holder = catalog.holder(physicalKey);
         if (holder == null) {
             throw new IllegalStateException("Historical Iris biome '" + physicalKey
                     + "' is not registered in the active world registry.");
@@ -913,240 +428,50 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         return holder;
     }
 
-    private BiomeResolution resolveBiomeResolution(
-            int x,
-            int y,
-            int z,
-            IrisDimensionCarvingResolver.State resolverState,
-            boolean includeDimensionStack,
-            DimensionStackLayout stackLayout,
-            ChunkResolution chunk
-    ) {
-        if (engine == null || engine.isClosed()) {
-            return null;
-        }
-
-        if ((chunk == null ? engine.getComplex() : chunk.complex) == null) {
-            return null;
-        }
-
-        int blockX = x << 2;
-        int blockZ = z << 2;
-        int blockY = y << 2;
-        int worldMinHeight = chunk == null ? engine.getWorld().minHeight() : chunk.worldMinHeight;
-        int internalY = blockY - worldMinHeight;
-        int caveSwitchInternalY = Math.max(-8 - worldMinHeight, 40);
-        IrisBiome featureBiome = chunk != null && !chunk.subterrain
-                ? null : engine.getSubterrainBiome(blockX, internalY, blockZ);
-        if (featureBiome != null) {
-            return new BiomeResolution(featureBiome, true, chunk == null ? engine.getDimension() : chunk.dimension,
-                    blockX, blockY, blockZ);
-        }
-        DimensionStackLayout.Layer stackLayer = includeDimensionStack
-                ? stackLayout == null
-                        ? resolveDimensionStackLayer(
-                                chunk == null ? engine.getDimensionStackContext() : chunk.stackContext,
-                                blockX, internalY, blockZ)
-                        : stackLayout.layerAt(internalY)
-                : null;
-        IrisDimension owningDimension = stackLayer == null
-                ? chunk == null ? engine.getDimension() : chunk.dimension
-                : stackLayer.terrainContext().getDimension();
-        if (stackLayer != null && !stackLayer.terrainContext().isSelfReferencing()) {
-            IrisBiome stackedBiome = stackLayer.biome();
-            return stackedBiome == null
-                    ? null
-                    : new BiomeResolution(
-                            stackedBiome, false, owningDimension, blockX, blockY, blockZ);
-        }
-        boolean deepUnderground = internalY <= caveSwitchInternalY;
-        boolean underground = false;
-        IrisBiome irisBiome;
-        if (stackLayer != null) {
-            int surfaceInternalY = stackLayer.surfaceY();
-            underground = internalY <= surfaceInternalY - 8;
-            irisBiome = underground
-                    ? engine.getCaveBiome(
-                            blockX,
-                            internalY,
-                            blockZ,
-                            resolverState,
-                            stackLayer.biome(),
-                            surfaceInternalY
-                    )
-                    : stackLayer.biome();
-        } else if (deepUnderground) {
-            int surfaceInternalY = chunk == null
-                    ? Engine.hostHeight(engine, blockX, blockZ, true)
-                    : chunk.hostHeight(blockX, blockZ);
-            underground = internalY <= surfaceInternalY - 8;
-            irisBiome = underground
-                    ? engine.getCaveBiome(blockX, internalY, blockZ, resolverState)
-                    : hostSurfaceBiome(chunk, blockX, blockZ);
-        } else {
-            irisBiome = hostSurfaceBiome(chunk, blockX, blockZ);
-        }
-        if (irisBiome == null && underground) {
-            irisBiome = stackLayer == null
-                    ? hostSurfaceBiome(chunk, blockX, blockZ)
-                    : stackLayer.biome();
-        }
-        if (irisBiome == null) {
-            return null;
-        }
-
-        return new BiomeResolution(
-                irisBiome, underground, owningDimension, blockX, blockY, blockZ);
-    }
-
-    private IrisBiome hostSurfaceBiome(ChunkResolution chunk, int blockX, int blockZ) {
-        return chunk == null ? engine.getHostSurfaceBiome(blockX, blockZ) : chunk.hostSurfaceBiome(blockX, blockZ);
-    }
-
     private H getFallbackBiome() {
         if (fallbackBiome != null) {
             return fallbackBiome;
         }
-
-        H holder = resolveFallbackBiome(biomeRegistry, biomeCustomRegistry);
+        H holder = catalog.fallbackBiome();
         if (holder != null) {
             return holder;
         }
-
         throw new IllegalStateException("Unable to resolve any biome holder fallback for Iris biome source");
     }
 
-    private static long packNoiseKey(int x, int y, int z) {
-        return (((long) x & 67108863L) << 38)
-                | (((long) z & 67108863L) << 12)
-                | ((long) y & 4095L);
+    private boolean usesFlatStudioTerrain() {
+        return platformGenerator != null && platformGenerator.usesFlatStudioTerrain();
     }
 
-    private static long packColumnKey(int x, int z) {
-        return ((long) x << 32) ^ ((long) z & 4294967295L);
-    }
-
-    private static <H, V> H resolveCustomBiomeHolder(
-            NativeBiomeRegistry<H, V> customRegistry,
-            Engine engine,
-            IrisDimension dimension,
-            String customBiomeId
-    ) {
-        if (customRegistry == null || engine == null || dimension == null
-                || customBiomeId == null || customBiomeId.isBlank()) {
+    private GenerationHistoryRuntimeRouter.CoordinateScope openHistoryCoordinateScope(int blockX, int blockZ,
+                                                                                     String operation) {
+        if (!(engine instanceof IrisEngine irisEngine)) {
             return null;
         }
-
-        return customRegistry.lookupCustom(engine.getData().customBiomeResourceKey(dimension, customBiomeId));
-    }
-
-    public static String customBiomeKey(IrisDimension dimension, String customBiomeId) {
-        return dimension.getCustomBiomeKey(customBiomeId);
-    }
-
-    private static List<OwnedBiome> getOwnedBiomes(Engine engine) {
-        ArrayList<OwnedBiome> biomes = new ArrayList<>(getHostOwnedBiomes(engine));
-        DimensionStackContext stackContext = engine.getDimensionStackContext();
-        if (stackContext == null) {
-            return biomes;
-        }
-        for (DimensionTerrainContext terrainContext : stackContext.getLayersBottomToTop()) {
-            if (terrainContext.isSelfReferencing()) {
-                continue;
-            }
-            IrisDimension dimension = terrainContext.getDimension();
-            addOwnedBiomes(
-                    biomes,
-                    dimension,
-                    dimension.getReachableBiomes(terrainContext)
-            );
-        }
-        return biomes;
-    }
-
-    private static List<OwnedBiome> getHostOwnedBiomes(Engine engine) {
-        IrisDimension hostDimension = engine.getDimension();
-        ArrayList<OwnedBiome> biomes = new ArrayList<>();
-        addOwnedBiomes(biomes, hostDimension, hostDimension.getReachableBiomes(engine));
-        return biomes;
-    }
-
-    private static void addOwnedBiomes(
-            List<OwnedBiome> target,
-            IrisDimension dimension,
-            Iterable<IrisBiome> biomes
-    ) {
-        for (IrisBiome biome : biomes) {
-            if (biome != null) {
-                target.add(new OwnedBiome(dimension, biome));
-            }
+        try {
+            return irisEngine.openGenerationHistoryCoordinateScope(blockX, blockZ);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Iris " + operation + " could not route generation history at "
+                    + blockX + "," + blockZ + ".", failure);
         }
     }
 
-    private static DimensionStackLayout.Layer resolveDimensionStackLayer(
-            DimensionStackContext stackContext,
-            int blockX,
-            int internalY,
-            int blockZ
-    ) {
-        return stackContext == null ? null : stackContext.getLayerAt(blockX, internalY, blockZ);
+    private void evictRuntimeCaches(int runtimeId) {
+        runtimeBiomes.evict(runtimeId);
+        visibleBiomes.evictRuntime(runtimeId);
+        structureBiomes.evictRuntime(runtimeId);
+        surfaceStructureBiomes.evictRuntime(runtimeId);
+        naturalSurfaceStructureBiomes.evictRuntime(runtimeId);
     }
 
-    private static IrisBiome resolveSurfaceStructureBiome(Engine engine, int blockX, int blockZ) {
-        return engine.getComplex().getTrueBiomeStream().get(blockX, blockZ);
-    }
-
-    private static <H, V> H resolveBiomeHolder(NativeBiomeRegistry<H, V> registry, String biomeKey) {
-        return registry == null ? null : registry.lookup(biomeKey);
-    }
-
-    private static <H, V> H resolveFallbackBiome(NativeBiomeRegistry<H, V> registry, NativeBiomeRegistry<H, V> customRegistry) {
-        H plains = registry.lookup(Biome.PLAINS);
-        if (plains != null) {
-            return plains;
-        }
-
-        H vanilla = firstHolder(registry);
-        if (vanilla != null) {
-            return vanilla;
-        }
-
-        return firstHolder(customRegistry);
-    }
-
-    private static <H, V> H firstHolder(NativeBiomeRegistry<H, V> registry) {
-        return registry == null ? null : registry.first();
-    }
-
-    private static final class BiomeResolution {
-        private final IrisBiome irisBiome;
-        private final boolean underground;
-        private final IrisDimension dimension;
-        private final int blockX;
-        private final int blockY;
-        private final int blockZ;
-
-        private BiomeResolution(
-                IrisBiome irisBiome,
-                boolean underground,
-                IrisDimension dimension,
-                int blockX,
-                int blockY,
-                int blockZ
-        ) {
-            this.irisBiome = irisBiome;
-            this.underground = underground;
-            this.dimension = dimension;
-            this.blockX = blockX;
-            this.blockY = blockY;
-            this.blockZ = blockZ;
-        }
+    private BukkitRuntimeBiomes.State<H, V> runtimeBiomeState() {
+        return runtimeBiomes.current(engine);
     }
 
     private final class ChunkVisibleResolver implements VisibleResolver<H> {
         private final IrisDimensionCarvingResolver.State resolverState = new IrisDimensionCarvingResolver.State();
-        private final boolean flat = platformGenerator != null && platformGenerator.usesFlatStudioTerrain();
-        private ChunkResolution chunk;
+        private final boolean flat = usesFlatStudioTerrain();
+        private BukkitChunkBiomeColumns<H> chunk;
 
         @Override
         public H biome(int quartX, int quartY, int quartZ) {
@@ -1155,103 +480,15 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             }
             int chunkX = quartX >> 2;
             int chunkZ = quartZ >> 2;
-            ChunkResolution current = chunk;
-            if (current == null || current.chunkX != chunkX || current.chunkZ != chunkZ) {
-                current = new ChunkResolution(chunkX, chunkZ);
+            BukkitChunkBiomeColumns<H> current = chunk;
+            if (current == null || !current.covers(chunkX, chunkZ)) {
+                current = new BukkitChunkBiomeColumns<>(engine, chunkX, chunkZ, runtimeBiomeState().customBiomes());
                 chunk = current;
             }
-            return resolveVisibleBiomeHolder(quartX, quartY, quartZ, resolverState, null, current);
+            return resolveVisibleBiomeHolder(quartX, quartY, quartZ, resolverState, null, current, current);
         }
     }
 
-    private final class ChunkResolution {
-        private static final int COLUMNS = 16;
-
-        private final int chunkX;
-        private final int chunkZ;
-        private final IrisComplex complex;
-        private final IrisDimension dimension;
-        private final DimensionStackContext stackContext;
-        private final int worldMinHeight;
-        private final boolean subterrain;
-        private final RuntimeBiomeState<H, V> runtimeState;
-        private final int[] hostHeights = new int[COLUMNS];
-        private final boolean[] hostHeightResolved = new boolean[COLUMNS];
-        private final IrisBiome[] hostSurfaces = new IrisBiome[COLUMNS];
-        private final boolean[] hostSurfaceResolved = new boolean[COLUMNS];
-        private IrisDimension[] customDimensions = new IrisDimension[4];
-        private IrisBiomeCustom[] customBiomes = new IrisBiomeCustom[4];
-        private Object[] customHolders = new Object[4];
-        private int customCount;
-
-        private ChunkResolution(int chunkX, int chunkZ) {
-            this.chunkX = chunkX;
-            this.chunkZ = chunkZ;
-            this.complex = engine.getComplex();
-            this.dimension = engine.getDimension();
-            this.stackContext = engine.getDimensionStackContext();
-            this.worldMinHeight = engine.getWorld().minHeight();
-            this.subterrain = !engine.subterrainAbsentInChunk(chunkX, chunkZ);
-            this.runtimeState = runtimeBiomeState();
-        }
-
-        private int hostHeight(int blockX, int blockZ) {
-            int column = column(blockX, blockZ);
-            if (!hostHeightResolved[column]) {
-                hostHeights[column] = Engine.hostHeight(engine, blockX, blockZ, true);
-                hostHeightResolved[column] = true;
-            }
-            return hostHeights[column];
-        }
-
-        private IrisBiome hostSurfaceBiome(int blockX, int blockZ) {
-            int column = column(blockX, blockZ);
-            if (!hostSurfaceResolved[column]) {
-                hostSurfaces[column] = engine.getHostSurfaceBiome(blockX, blockZ);
-                hostSurfaceResolved[column] = true;
-            }
-            return hostSurfaces[column];
-        }
-
-        @SuppressWarnings("unchecked")
-        private H customHolder(IrisDimension owner, IrisBiomeCustom custom) {
-            for (int index = 0; index < customCount; index++) {
-                if (customBiomes[index] == custom && customDimensions[index] == owner) {
-                    return (H) customHolders[index];
-                }
-            }
-            H holder = runtimeState.customBiomes().get(customBiomeKey(owner, custom.getId()));
-            if (customCount == customBiomes.length) {
-                customDimensions = Arrays.copyOf(customDimensions, customCount * 2);
-                customBiomes = Arrays.copyOf(customBiomes, customCount * 2);
-                customHolders = Arrays.copyOf(customHolders, customCount * 2);
-            }
-            customDimensions[customCount] = owner;
-            customBiomes[customCount] = custom;
-            customHolders[customCount++] = holder;
-            return holder;
-        }
-
-        private static int column(int blockX, int blockZ) {
-            return ((blockX & 15) >> 2) << 2 | ((blockZ & 15) >> 2);
-        }
-    }
-
-    private record OwnedBiome(IrisDimension dimension, IrisBiome biome) {
-    }
-
-    private record RuntimeNoiseKey(int runtimeId, long coordinateKey) {
-    }
-
-    private record RuntimeColumnKey(int runtimeId, long coordinateKey) {
-    }
-
-    private record RuntimeBiomeState<H, V>(
-            IrisDimension dimension,
-            KMap<String, H> customBiomes,
-            Map<V, H> vanillaSpawnBiomes
-    ) {
-    }
     public record RuntimeOptions<H, V>(long seed, Engine engine, BukkitChunkGenerator platformGenerator,
                                       Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry) {
         public RuntimeOptions {
@@ -1259,9 +496,4 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             Objects.requireNonNull(possibleBiomeRegistry, "possible biome registry");
         }
     }
-    @Override
-    public VisibleResolver<H> visibleResolver() {
-        return new ChunkVisibleResolver();
-    }
-
 }

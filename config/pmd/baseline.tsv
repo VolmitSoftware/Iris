@@ -619,7 +619,6 @@ CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectRotation	IrisObj
 NcssCount	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(BlockData, int, int, int)	77
 NcssCount	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(IrisBlockVector, int, int, int)	62
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectShaping	IrisObjectShaping#ensureSmartBoredLocked(IrisObject)	24
-CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectShaping	IrisObjectShaping#isStiltFiller(NativeBlockState)	45
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectTransforms	IrisObjectTransforms#scaled(IrisObject, double, IrisObjectPlacementScaleInterpolator, ScaleOrigin)	17
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectVacuum	IrisObjectVacuum#columnInfluence	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectVacuum	IrisObjectVacuum#columnTargetY	1

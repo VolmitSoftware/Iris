@@ -770,26 +770,39 @@ allprojects {
  * it drops fixed entries and lowers improved values, and it can never add or raise one.
  */
 List<String> pmdProjectPaths = [':core', ':core:agent', ':spi', ':probe', ':adapters:bukkit:plugin']
-configure(pmdProjectPaths.collect { String path -> project(path) }) {
-    apply plugin: 'pmd'
-    pmd {
-        toolVersion = '7.30.0'
-        sourceSets = [project.sourceSets.main]
-        ruleSets = []
-        ruleSetFiles = rootProject.files('config/pmd/ruleset.xml')
-        ignoreFailures = true
-        consoleOutput = false
+Closure configurePmd = { Project target, List<SourceSet> analysedSourceSets ->
+    target.apply plugin: 'pmd'
+    target.extensions.configure(PmdExtension) { PmdExtension pmd ->
+        pmd.toolVersion = '7.30.0'
+        pmd.sourceSets = analysedSourceSets
+        pmd.ruleSets = []
+        pmd.ruleSetFiles = rootProject.files('config/pmd/ruleset.xml')
+        pmd.ignoreFailures = true
+        pmd.consoleOutput = false
     }
-    tasks.withType(Pmd).configureEach {
+    target.tasks.withType(Pmd).configureEach {
         reports.xml.required = true
         reports.html.required = false
     }
+}
+configure(pmdProjectPaths.collect { String path -> project(path) }) {
+    configurePmd(project, [project.sourceSets.main])
     tasks.named('pmdMain', Pmd).configure {
         // PMD's own aux classpath re-resolves compile-only plugin APIs transitively, which pulls in artifacts no repository serves.
         classpath = project.sourceSets.main.output + project.sourceSets.main.compileClasspath
     }
 }
-List<TaskProvider<Pmd>> pmdTasks = pmdProjectPaths.collect { String path -> project(path).tasks.named('pmdMain', Pmd) }
+// The modded loaders build in their own nested builds and the NMS modules only hold test and offline tooling sources,
+// so their production sources are analysed here as plain directories, without an aux classpath.
+configurePmd(project, [])
+TaskProvider<Pmd> pmdAdapterSources = tasks.register('pmdAdapterSources', Pmd) {
+    description = 'Runs PMD over the adapter production sources that the root build does not compile as a main source set.'
+    source(fileTree('adapters') {
+        include('*/src/main/java/**/*.java', '*/src/versions/*/java/**/*.java', 'bukkit/nms/*/src/offline/java/**/*.java')
+    })
+    reports.xml.outputLocation = layout.buildDirectory.file('reports/pmd/adapterSources.xml')
+}
+List<TaskProvider<Pmd>> pmdTasks = pmdProjectPaths.collect { String path -> project(path).tasks.named('pmdMain', Pmd) } + [pmdAdapterSources]
 FileCollection pmdReports = files(pmdTasks.collect { TaskProvider<Pmd> task ->
     task.map { Pmd pmd -> pmd.reports.xml.outputLocation.get().asFile }
 }).builtBy(pmdTasks)

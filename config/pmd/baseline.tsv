@@ -412,7 +412,6 @@ AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldCheck	ModdedWorldCheck#
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldCheck	ModdedWorldCheck#waitAndRun	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldEngines	ModdedWorldEngines#applyWorldBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedWorldEngines	ModdedWorldEngines#evict	1
-CyclomaticComplexity	art.arcane.iris.modded.ModdedWorldManager	ModdedWorldManager#ModdedWorldManager	221
 CyclomaticComplexity	art.arcane.iris.modded.ModdedWorldManager	ModdedWorldManager#spawnEntry(NativeWorld, IrisEntitySpawn, int, int, int, RNG, SpawnContext)	16
 ExcessiveParameterList	art.arcane.iris.modded.ModdedWorldManager	ModdedWorldManager#collectSpawns	1
 CyclomaticComplexity	art.arcane.iris.modded.WorldCheckStructureAudit	WorldCheckStructureAudit#checkNativeStructure(NativeWorld, IrisModdedChunkGenerator, NativeBlockPoint, StructureCheck)	23

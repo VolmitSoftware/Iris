@@ -594,11 +594,9 @@ CyclomaticComplexity	art.arcane.iris.structure.StructureCaptureImporter	Structur
 CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#captureStructure(Structure)	21
 CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#importStructure(IrisData, NamespacedKey, String, Mode, boolean, Ownership)	15
 AvoidCatchingThrowable	art.arcane.iris.structure.StructureIndexService	StructureIndexService#writeOnce	1
-CyclomaticComplexity	art.arcane.iris.structure.VillageImporter	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	49
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#buildBundle	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#connectorJson	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#normalizePoolMember	1
-NcssCount	art.arcane.iris.structure.VillageImporter	VillageImporter#importVillage(IrisData, NamespacedKey, String, Mode, Ownership)	191
 CyclomaticComplexity	art.arcane.iris.structure.authoring.StructureResourceBundle	StructureResourceBundle#validatePathSegment(String, String)	18
 CyclomaticComplexity	art.arcane.iris.structure.authoring.StructureTransactionReadSet	StructureTransactionReadSet#validatePath(String, boolean)	18
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validateObject(String, IrisObject, List<VanillaJigsawExportDiagnostic>)	15

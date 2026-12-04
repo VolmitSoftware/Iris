@@ -105,6 +105,7 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/platform/reflect/KeyedType", "resolves pack keys against Bukkit Keyed registries"),
             Map.entry("art/arcane/iris/structure/BulkStructureImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/StructureImporter", BUKKIT_STRUCTURE_IMPORT),
+            Map.entry("art/arcane/iris/structure/VillageGraphCapture", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/VillageImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/object/IrisObject", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/structure/object/IrisObjectPlacement", PACK_TYPE_EDGE),

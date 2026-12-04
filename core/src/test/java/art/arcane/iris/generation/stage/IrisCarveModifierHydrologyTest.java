@@ -13,6 +13,7 @@ import art.arcane.iris.generation.mantle.CarveOwnership;
 import art.arcane.iris.generation.mantle.CaveTerrainSnapshot;
 import art.arcane.iris.generation.mantle.MantleWriter;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
+import art.arcane.iris.generation.runtime.HydrologyFluids;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -358,9 +359,11 @@ public class IrisCarveModifierHydrologyTest {
         assertEquals("pool walls carry the pool's fluid", Set.of("water"), wallFluids);
     }
 
+    @SuppressWarnings("unchecked")
     private static IrisComplex complexWithWater() throws Exception {
         IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        setField(complex, "waterFluidStreams", Map.of("water", mock(ProceduralStream.class)));
+        ProceduralStream<NativeBlockState> water = mock(ProceduralStream.class);
+        setField(complex, "fluids", HydrologyFluids.of(Map.of("water", water), null));
         setField(complex, "fluidStream", mock(ProceduralStream.class));
         return complex;
     }

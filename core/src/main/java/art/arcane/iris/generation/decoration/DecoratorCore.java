@@ -96,8 +96,8 @@ final class DecoratorCore {
         return partSeed(baseSeed, part.ordinal());
     }
 
-    static IrisDecorator pickDecorator(IrisBiome biome, IrisDecorationPart part, RNG gRNG,
-                                       RNG colRng, PackRuntime runtime, double realX, double realZ) {
+    static IrisDecorator pickDecorator(IrisBiome biome, IrisDecorationPart part, RNG chanceRng,
+                                       RNG columnRng, PackRuntime runtime, double realX, double realZ) {
         IrisDecorator[] bucket = biome.getDecoratorBucket(part);
         if (bucket.length == 0) {
             return null;
@@ -108,16 +108,16 @@ final class DecoratorCore {
         int count = 0;
 
         for (int index = 0; index < bucket.length; index++) {
-            IrisDecorator d = bucket[index];
+            IrisDecorator candidate = bucket[index];
             try {
-                if (d.passesChanceGate(gRNG, realX, realZ, decoratorRuntimes[index])) {
+                if (candidate.passesChanceGate(chanceRng, realX, realZ, decoratorRuntimes[index])) {
                     count++;
-                    if (count == 1 || colRng.nextInt(count) == 0) {
-                        picked = d;
+                    if (count == 1 || columnRng.nextInt(count) == 0) {
+                        picked = candidate;
                     }
                 }
             } catch (Exception e) {
-                skip(e, d, runtime.data(), (int) realX, -1, (int) realZ, biome);
+                skip(e, candidate, runtime.data(), (int) realX, -1, (int) realZ, biome);
             }
         }
 
@@ -202,23 +202,23 @@ final class DecoratorCore {
 
     static void placeSingleAt(IrisDecorator decorator, DecorationColumn column, int height, RNG rng,
                               PackRuntime runtime, boolean applyFixFaces, EngineMantle mantle) {
-        NativeBlockState bd = decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
-        if (bd == null) {
+        NativeBlockState block = decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
+        if (block == null) {
             return;
         }
-        if (!IrisSugarCane.canPlace(bd, column, height, engineOf(mantle))) {
+        if (!IrisSugarCane.canPlace(block, column, height, engineOf(mantle))) {
             return;
         }
-        if (IrisSpeleothems.isSpike(bd)) {
+        if (IrisSpeleothems.isSpike(block)) {
             if (height + 1 < column.height() && allowsSurface(decorator, column.get(height + 1), runtime.data())) {
-                placeSingleSpike(bd, column, height, false, false);
+                placeSingleSpike(block, column, height, false, false);
             }
             return;
         }
         if (applyFixFaces) {
-            bd = fixFacesForHunk(bd, column, height, mantle);
+            block = fixFacesForHunk(block, column, height, mantle);
         }
-        column.set(height, IrisProceduralBlocks.normalizeWaterlogging(bd, column.get(height), true));
+        column.set(height, IrisProceduralBlocks.normalizeWaterlogging(block, column.get(height), true));
     }
 
     static void placeStackUp(IrisDecorator decorator, DecorationColumn column, int height, int max, RNG rng,
@@ -340,25 +340,25 @@ final class DecoratorCore {
         if (!hasFloatingSurface(column, height)) {
             return;
         }
-        NativeBlockState bd = decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
-        if (bd == null || !IrisSugarCane.canPlace(bd, column, height + 1, engineOf(mantle))) {
+        NativeBlockState block = decorator.pickBlockData(rng, runtime, column.worldX(), column.worldZ());
+        if (block == null || !IrisSugarCane.canPlace(block, column, height + 1, engineOf(mantle))) {
             return;
         }
-        if (IrisSpeleothems.isSpike(bd)) {
+        if (IrisSpeleothems.isSpike(block)) {
             if (max > 1 && allowsSurface(decorator, column.get(height), runtime.data())) {
-                placeSingleSpike(bd, column, height + 1, true, false);
+                placeSingleSpike(block, column, height + 1, true, false);
             }
             return;
         }
-        if (isTwoBlockPlant(bd)) {
+        if (isTwoBlockPlant(block)) {
             if (max > 2) {
-                placeFloatingTwoBlockPlant(decorator, bd, column, height + 1, runtime);
+                placeFloatingTwoBlockPlant(decorator, block, column, height + 1, runtime);
             }
             return;
         }
 
         if (max > 1 && height + 1 < column.height()) {
-            column.set(height + 1, IrisProceduralBlocks.normalizeWaterlogging(bd, column.get(height + 1), true));
+            column.set(height + 1, IrisProceduralBlocks.normalizeWaterlogging(block, column.get(height + 1), true));
         }
     }
 
@@ -452,94 +452,94 @@ final class DecoratorCore {
         return column.containsY(height) && B.isSolid(column.get(height));
     }
 
-    static NativeBlockState fixFacesForHunk(NativeBlockState b, DecorationColumn column, int y, EngineMantle mantle) {
-        b = IrisProceduralBlocks.normalizeWaterlogging(b, column.get(y), true);
-        if (!B.isVineBlock(b)) {
-            return b;
+    static NativeBlockState fixFacesForHunk(NativeBlockState state, DecorationColumn column, int y, EngineMantle mantle) {
+        state = IrisProceduralBlocks.normalizeWaterlogging(state, column.get(y), true);
+        if (!B.isVineBlock(state)) {
+            return state;
         }
         DecoratorPlatformHooks.FaceFixer fixer = DecoratorPlatformHooks.faceFixer();
         if (fixer != null) {
-            return fixer.fixFaces(b, column, y, mantle);
+            return fixer.fixFaces(state, column, y, mantle);
         }
-        BlockData cloned = ((BlockData) b.nativeHandle()).clone();
-        MultipleFacing data = (MultipleFacing) cloned;
-        if (keepSupportedSides(data, VINE.equals(IrisProceduralBlocks.materialKey(b)), column, y, mantle)) {
+        BlockData cloned = ((BlockData) state.nativeHandle()).clone();
+        MultipleFacing facing = (MultipleFacing) cloned;
+        if (keepSupportedSides(facing, VINE.equals(IrisProceduralBlocks.materialKey(state)), column, y, mantle)) {
             return BukkitBlockState.of(cloned);
         }
-        for (BlockFace f : data.getFaces()) {
-            data.setFace(f, false);
+        for (BlockFace face : facing.getFaces()) {
+            facing.setFace(face, false);
         }
 
         boolean found = false;
-        for (BlockFace f : Faces.CARTESIAN) {
-            if (data.getAllowedFaces().contains(f) && sturdy(f, column, y, mantle)) {
+        for (BlockFace face : Faces.CARTESIAN) {
+            if (facing.getAllowedFaces().contains(face) && sturdy(face, column, y, mantle)) {
                 found = true;
-                data.setFace(f, true);
+                facing.setFace(face, true);
             }
         }
         if (!found) {
-            BlockFace fallback = data.getAllowedFaces().contains(BlockFace.DOWN) ? BlockFace.DOWN : BlockFace.UP;
-            if (data.getAllowedFaces().contains(fallback)) {
-                data.setFace(fallback, true);
+            BlockFace fallback = facing.getAllowedFaces().contains(BlockFace.DOWN) ? BlockFace.DOWN : BlockFace.UP;
+            if (facing.getAllowedFaces().contains(fallback)) {
+                facing.setFace(fallback, true);
             }
         }
         return BukkitBlockState.of(cloned);
     }
 
-    private static boolean keepSupportedSides(MultipleFacing data, boolean vine, DecorationColumn column, int y,
+    private static boolean keepSupportedSides(MultipleFacing facing, boolean vine, DecorationColumn column, int y,
                                               EngineMantle mantle) {
         boolean ceiling = sturdy(BlockFace.UP, column, y, mantle);
         boolean side = false;
-        for (BlockFace f : Faces.SIDES) {
-            if (!data.getAllowedFaces().contains(f) || !data.hasFace(f)) {
+        for (BlockFace face : Faces.SIDES) {
+            if (!facing.getAllowedFaces().contains(face) || !facing.hasFace(face)) {
                 continue;
             }
-            if (sturdy(f, column, y, mantle) || vine && (ceiling || vineAboveCarries(f, column, y, mantle))) {
+            if (sturdy(face, column, y, mantle) || vine && (ceiling || vineAboveCarries(face, column, y, mantle))) {
                 side = true;
             } else {
-                data.setFace(f, false);
+                facing.setFace(face, false);
             }
         }
         if (!side) {
             return false;
         }
-        if (data.getAllowedFaces().contains(BlockFace.UP)) {
-            data.setFace(BlockFace.UP, ceiling);
+        if (facing.getAllowedFaces().contains(BlockFace.UP)) {
+            facing.setFace(BlockFace.UP, ceiling);
         }
-        if (data.getAllowedFaces().contains(BlockFace.DOWN) && data.hasFace(BlockFace.DOWN) && !sturdy(BlockFace.DOWN, column, y, mantle)) {
-            data.setFace(BlockFace.DOWN, false);
+        if (facing.getAllowedFaces().contains(BlockFace.DOWN) && facing.hasFace(BlockFace.DOWN) && !sturdy(BlockFace.DOWN, column, y, mantle)) {
+            facing.setFace(BlockFace.DOWN, false);
         }
         return true;
     }
 
-    private static boolean sturdy(BlockFace f, DecorationColumn column, int y, EngineMantle mantle) {
-        int yy = y + f.getModY();
-        BlockFace attached = f.getOppositeFace();
-        if (mantle != null && sturdy(mantle.getMantle().get(column.worldX() + f.getModX(), yy,
-                column.worldZ() + f.getModZ(), NativeBlockState.class), attached)) {
+    private static boolean sturdy(BlockFace face, DecorationColumn column, int y, EngineMantle mantle) {
+        int neighbourY = y + face.getModY();
+        BlockFace attached = face.getOppositeFace();
+        if (mantle != null && sturdy(mantle.getMantle().get(column.worldX() + face.getModX(), neighbourY,
+                column.worldZ() + face.getModZ(), NativeBlockState.class), attached)) {
             return true;
         }
-        int xx = column.localX() + f.getModX();
-        int zz = column.localZ() + f.getModZ();
-        return xx >= 0 && xx <= 15 && zz >= 0 && zz <= 15 && yy >= 0 && yy < column.height()
-                && sturdy(column.output().get(xx, yy, zz), attached);
+        int neighbourX = column.localX() + face.getModX();
+        int neighbourZ = column.localZ() + face.getModZ();
+        return neighbourX >= 0 && neighbourX <= 15 && neighbourZ >= 0 && neighbourZ <= 15 && neighbourY >= 0 && neighbourY < column.height()
+                && sturdy(column.output().get(neighbourX, neighbourY, neighbourZ), attached);
     }
 
     private static boolean sturdy(NativeBlockState state, BlockFace attached) {
         return state != null && ((BlockData) state.nativeHandle()).isFaceSturdy(attached, BlockSupport.FULL);
     }
 
-    private static boolean vineAboveCarries(BlockFace f, DecorationColumn column, int y, EngineMantle mantle) {
+    private static boolean vineAboveCarries(BlockFace face, DecorationColumn column, int y, EngineMantle mantle) {
         if (mantle != null && carries(mantle.getMantle().get(column.worldX(), y + 1, column.worldZ(),
-                NativeBlockState.class), f)) {
+                NativeBlockState.class), face)) {
             return true;
         }
-        return y + 1 < column.height() && carries(column.get(y + 1), f);
+        return y + 1 < column.height() && carries(column.get(y + 1), face);
     }
 
-    private static boolean carries(NativeBlockState state, BlockFace f) {
+    private static boolean carries(NativeBlockState state, BlockFace face) {
         return state != null && state.nativeHandle() instanceof MultipleFacing facing
-                && VINE.equals(IrisProceduralBlocks.materialKey(state)) && facing.hasFace(f);
+                && VINE.equals(IrisProceduralBlocks.materialKey(state)) && facing.hasFace(face);
     }
 
     static boolean canGoOn(NativeBlockState decorator, NativeBlockState surface) {

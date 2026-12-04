@@ -76,15 +76,15 @@ public final class IrisSeaFloorDecorator extends IrisEngineDecorator {
         int stack = Math.min(limit - height,
                 DecoratorCore.computeStack(decorator, partRNG, realX, realZ, runtime, max - height));
         for (int i = 0; i < stack; i++) {
-            int h = height + i;
+            int y = height + i;
             double threshold = stack == 1 ? 1.0 : ((double) i) / (stack - 1);
             NativeBlockState block = threshold >= decorator.getTopThreshold()
-                    ? decorator.getBlockDataForTop(biome, partRNG, realX, h, realZ, runtime)
-                    : decorator.getBlockData100(biome, partRNG, realX, h, realZ, runtime);
+                    ? decorator.getBlockDataForTop(biome, partRNG, realX, y, realZ, runtime)
+                    : decorator.getBlockData100(biome, partRNG, realX, y, realZ, runtime);
             if (block == null) {
                 break;
             }
-            column.set(h, block);
+            column.set(y, block);
         }
     }
 }

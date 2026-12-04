@@ -132,16 +132,16 @@ public final class IrisShoreLineDecorator extends IrisEngineDecorator {
     private void placeStack(IrisDecorator decorator, DecorationColumn column, IrisBiome biome, int height, int stack,
                             NativeBlockState support, PackRuntime runtime) {
         for (int i = 0; i < stack; i++) {
-            int h = height + i;
-            int targetY = h + 1;
+            int supportY = height + i;
+            int targetY = supportY + 1;
             if (targetY >= column.height()
                     || !DecoratorCore.canReplaceStackTarget(column.get(targetY), false)) {
                 break;
             }
             double threshold = ((double) i) / (stack - 1);
             NativeBlockState block = threshold >= decorator.getTopThreshold()
-                    ? decorator.getBlockDataForTop(biome, partRNG, column.worldX(), h, column.worldZ(), runtime)
-                    : decorator.getBlockData100(biome, partRNG, column.worldX(), h, column.worldZ(), runtime);
+                    ? decorator.getBlockDataForTop(biome, partRNG, column.worldX(), supportY, column.worldZ(), runtime)
+                    : decorator.getBlockData100(biome, partRNG, column.worldX(), supportY, column.worldZ(), runtime);
             if (block == null) {
                 break;
             }

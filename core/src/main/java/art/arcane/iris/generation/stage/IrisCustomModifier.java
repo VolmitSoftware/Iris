@@ -20,9 +20,9 @@ public class IrisCustomModifier extends EngineAssignedModifier<NativeBlockState>
 
     @Override
     public void onModify(int x, int z, Hunk<NativeBlockState> output, boolean multicore, ChunkContext context) {
-        MantleChunk<Matter> mc = getEngine().getMantle().getMantle().useChunk(x >> 4, z >> 4);
-        if (!mc.isFlagged(MantleFlag.CUSTOM_ACTIVE)) {
-            mc.release();
+        MantleChunk<Matter> mantleChunk = getEngine().getMantle().getMantle().useChunk(x >> 4, z >> 4);
+        if (!mantleChunk.isFlagged(MantleFlag.CUSTOM_ACTIVE)) {
+            mantleChunk.release();
             return;
         }
 
@@ -34,25 +34,25 @@ public class IrisCustomModifier extends EngineAssignedModifier<NativeBlockState>
             for (int y = 0; y < output.getHeight(); y++) {
                 int finalY = y;
                 burst.queue(() -> {
-                    for (int rX = 0; rX < output.getWidth(); rX++) {
-                        for (int rZ = 0; rZ < output.getDepth(); rZ++) {
-                            NativeBlockState b = output.get(rX, finalY, rZ);
-                            if (b == null || !b.isCustom()) {
+                    for (int localX = 0; localX < output.getWidth(); localX++) {
+                        for (int localZ = 0; localZ < output.getDepth(); localZ++) {
+                            NativeBlockState state = output.get(localX, finalY, localZ);
+                            if (state == null || !state.isCustom()) {
                                 continue;
                             }
                             try {
-                                String placementKey = b.deferredPlacementKey();
-                                NativeBlockState baseState = b.placementBaseState();
+                                String placementKey = state.deferredPlacementKey();
+                                NativeBlockState baseState = state.placementBaseState();
                                 if (placementKey == null || baseState == null) {
                                     continue;
                                 }
 
-                                mc.getOrCreate(finalY >> 4)
+                                mantleChunk.getOrCreate(finalY >> 4)
                                         .slice(Identifier.class)
-                                        .set(rX, finalY & 15, rZ, Identifier.fromString(placementKey));
-                                output.set(rX, finalY, rZ, baseState);
+                                        .set(localX, finalY & 15, localZ, Identifier.fromString(placementKey));
+                                output.set(localX, finalY, localZ, baseState);
                             } catch (Exception e) {
-                                GenerationFailures.skipPlacement(e, "custom block", b.key(), x + rX, finalY, z + rZ, "none");
+                                GenerationFailures.skipPlacement(e, "custom block", state.key(), x + localX, finalY, z + localZ, "none");
                             }
                         }
                     }
@@ -62,7 +62,7 @@ public class IrisCustomModifier extends EngineAssignedModifier<NativeBlockState>
             try {
                 burst.complete();
             } finally {
-                mc.release();
+                mantleChunk.release();
             }
         }
     }

@@ -136,7 +136,7 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
             return;
         }
 
-        PrecisionStopwatch p = PrecisionStopwatch.start();
+        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         HydrologyVegetation.Water water = new ComplexWater(getComplex());
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
         DecorationColumn column = new DecorationColumn(output);
@@ -210,7 +210,7 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
             }
         }
 
-        getEngine().getMetrics().getDecoration().put(p.getMilliseconds());
+        getEngine().getMetrics().getDecoration().put(stopwatch.getMilliseconds());
 
     }
 

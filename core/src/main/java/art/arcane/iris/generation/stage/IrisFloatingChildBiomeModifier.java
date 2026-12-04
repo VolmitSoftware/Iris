@@ -64,14 +64,14 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
     private final PlatformSource platform;
     private final EngineDecorator seaSurfaceDecorator;
 
-    private static KList<NativeBlockState> generateBottomPaletteLayers(IrisFloatingChildBiomes entry, IrisDimension dimension, double wx, double wz, RNG random, int paletteDepth, PackRuntime runtime, IrisComplex complex) {
+    private static KList<NativeBlockState> generateBottomPaletteLayers(IrisFloatingChildBiomes entry, IrisDimension dimension, double worldX, double worldZ, RNG random, int paletteDepth, PackRuntime runtime, IrisComplex complex) {
         if (entry == null || entry.getBottomPaletteMode() != FloatingBottomPaletteMode.CUSTOM || entry.getBottomPalette() == null || entry.getBottomPalette().isEmpty()) {
             return null;
         }
-        return generatePaletteLayers(dimension, entry.getBottomPalette(), wx, wz, random.nextParallelRNG(0xB0770B), paletteDepth, runtime, complex);
+        return generatePaletteLayers(dimension, entry.getBottomPalette(), worldX, worldZ, random.nextParallelRNG(0xB0770B), paletteDepth, runtime, complex);
     }
 
-    private static KList<NativeBlockState> generatePaletteLayers(IrisDimension dimension, KList<IrisBiomePaletteLayer> layers, double wx, double wz, RNG random, int maxDepth, PackRuntime runtime, IrisComplex complex) {
+    private static KList<NativeBlockState> generatePaletteLayers(IrisDimension dimension, KList<IrisBiomePaletteLayer> layers, double worldX, double worldZ, RNG random, int maxDepth, PackRuntime runtime, IrisComplex complex) {
         KList<NativeBlockState> generated = new KList<>();
         if (layers == null || layers.isEmpty() || maxDepth <= 0) {
             return generated;
@@ -84,10 +84,10 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
             if (heightGenerator == null) {
                 continue;
             }
-            double layerDepth = heightGenerator.fit(layer.getMinHeight(), layer.getMaxHeight(), wx / layer.getZoom(), wz / layer.getZoom());
+            double layerDepth = heightGenerator.fit(layer.getMinHeight(), layer.getMaxHeight(), worldX / layer.getZoom(), worldZ / layer.getZoom());
             IrisSlopeClip slopeClip = layer.getSlopeCondition();
 
-            if (slopeClip != null && !slopeClip.isDefault() && complex != null && !slopeClip.isValid(complex.getSlopeStream().get(wx, wz))) {
+            if (slopeClip != null && !slopeClip.isDefault() && complex != null && !slopeClip.isValid(complex.getSlopeStream().get(worldX, worldZ))) {
                 layerDepth = 0;
             }
 
@@ -101,9 +101,9 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                 }
 
                 try {
-                    generated.add(layer.get(random.nextParallelRNG(i + j), (wx + j) / layer.blocksPerSample(), j, (wz - j) / layer.blocksPerSample(), runtime));
+                    generated.add(layer.get(random.nextParallelRNG(i + j), (worldX + j) / layer.blocksPerSample(), j, (worldZ - j) / layer.blocksPerSample(), runtime));
                 } catch (Exception e) {
-                    GenerationFailures.skipPlacement(e, "surface layer", "block", (int) wx, -1, (int) wz, "floating");
+                    GenerationFailures.skipPlacement(e, "surface layer", "block", (int) worldX, -1, (int) worldZ, "floating");
                 }
             }
 
@@ -178,18 +178,18 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
         return block == null ? fallbackSolid : block;
     }
 
-    private PaletteContext createPaletteContext(IrisBiome parent, IrisFloatingChildBiomes entry, IrisDimension dimension, int wx, int wz, int paletteDepth, int surfaceY, int baseY, PackRuntime runtime, IrisComplex complex) {
+    private PaletteContext createPaletteContext(IrisBiome parent, IrisFloatingChildBiomes entry, IrisDimension dimension, int worldX, int worldZ, int paletteDepth, int surfaceY, int baseY, PackRuntime runtime, IrisComplex complex) {
         IrisBiome target = entry == null ? parent : entry.getRealBiome(parent, runtime.data());
         RNG layerRng = paletteRng(rng, entry);
         boolean physicalDepth = usesPhysicalDepth(target, entry);
         int topPaletteDepth = physicalDepth ? Math.max(paletteDepth, surfaceY - baseY + 1) : paletteDepth;
-        KList<NativeBlockState> topBlocks = target == null ? null : target.generateLayers(dimension, wx, wz, layerRng, topPaletteDepth, surfaceY, runtime, complex);
+        KList<NativeBlockState> topBlocks = target == null ? null : target.generateLayers(dimension, worldX, worldZ, layerRng, topPaletteDepth, surfaceY, runtime, complex);
         if (topBlocks == null || topBlocks.isEmpty()) {
             physicalDepth = usesPhysicalDepth(parent, entry);
             topPaletteDepth = physicalDepth ? Math.max(paletteDepth, surfaceY - baseY + 1) : paletteDepth;
-            topBlocks = parent.generateLayers(dimension, wx, wz, layerRng, topPaletteDepth, surfaceY, runtime, complex);
+            topBlocks = parent.generateLayers(dimension, worldX, worldZ, layerRng, topPaletteDepth, surfaceY, runtime, complex);
         }
-        KList<NativeBlockState> bottomBlocks = generateBottomPaletteLayers(entry, dimension, wx, wz, layerRng, paletteDepth, runtime, complex);
+        KList<NativeBlockState> bottomBlocks = generateBottomPaletteLayers(entry, dimension, worldX, worldZ, layerRng, paletteDepth, runtime, complex);
         return new PaletteContext(topBlocks, bottomBlocks, B.getState("minecraft:stone"), surfaceY, physicalDepth);
     }
 
@@ -228,7 +228,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
 
     @Override
     public void onModify(int x, int z, Hunk<NativeBlockState> output, boolean multicore, ChunkContext context) {
-        PrecisionStopwatch p = PrecisionStopwatch.start();
+        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         int chunkHeight = output.getHeight();
         IrisData data = getData();
         PackRuntime runtime = PackRuntime.of(getEngine(), data);
@@ -238,20 +238,20 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
         FloatingIslandBoundarySampler boundarySampler = context.getFloatingIslandBoundarySampler();
         FloatingIslandSample.clearChunkMemo(runtime);
 
-        for (int xf = 0; xf < 16; xf++) {
-            for (int zf = 0; zf < 16; zf++) {
-                int wx = x + xf;
-                int wz = z + zf;
-                IrisBiome parent = boundarySampler.parent(wx, wz);
+        for (int localX = 0; localX < 16; localX++) {
+            for (int localZ = 0; localZ < 16; localZ++) {
+                int worldX = x + localX;
+                int worldZ = z + localZ;
+                IrisBiome parent = boundarySampler.parent(worldX, worldZ);
                 if (parent == null || parent.getFloatingChildBiomes() == null || parent.getFloatingChildBiomes().isEmpty()) {
                     continue;
                 }
-                FloatingIslandSample sample = FloatingIslandSample.sampleMemoized(parent, wx, wz, chunkHeight, baseSeed, runtime, boundarySampler);
+                FloatingIslandSample sample = FloatingIslandSample.sampleMemoized(parent, worldX, worldZ, chunkHeight, baseSeed, runtime, boundarySampler);
                 if (sample == null) {
                     continue;
                 }
 
-                int waterTop = hydrologyWaterTop(complex.getWaterRoleStream(), complex.getWaterHeadStream(), wx, wz);
+                int waterTop = hydrologyWaterTop(complex.getWaterRoleStream(), complex.getWaterHeadStream(), worldX, worldZ);
                 int paletteDepth = Math.max(4, sample.solidCount + 4);
                 IdentityHashMap<IrisFloatingChildBiomes, PaletteContext> paletteContexts = new IdentityHashMap<>();
                 IdentityHashMap<IrisFloatingChildBiomes, Integer> topDepthByEntry = new IdentityHashMap<>();
@@ -261,20 +261,20 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                         continue;
                     }
                     int y = sample.islandBaseY + k;
-                    if (y < 0 || y >= chunkHeight || y <= waterTop || featureOwns(wx, y, wz)) {
+                    if (y < 0 || y >= chunkHeight || y <= waterTop || featureOwns(worldX, y, worldZ)) {
                         continue;
                     }
                     IrisFloatingChildBiomes entry = sample.entryAt(k);
                     PaletteContext paletteContext = paletteContexts.get(entry);
                     if (paletteContext == null) {
-                        paletteContext = createPaletteContext(parent, entry, dimension, wx, wz, paletteDepth, y, sample.islandBaseY, runtime, complex);
+                        paletteContext = createPaletteContext(parent, entry, dimension, worldX, worldZ, paletteDepth, y, sample.islandBaseY, runtime, complex);
                         paletteContexts.put(entry, paletteContext);
                     }
                     int depth = topDepthByEntry.getOrDefault(entry, 0);
                     int bottomDepth = bottomDepths == null || bottomDepths[k] < 0 ? depth : bottomDepths[k];
                     NativeBlockState block = selectPaletteBlock(entry, paletteContext.topBlocks, paletteContext.bottomBlocks, paletteContext.physicalDepth ? paletteContext.surfaceY - y : depth, bottomDepth, paletteContext.fallbackSolid);
                     if (block != null) {
-                        output.set(xf, y, zf, block);
+                        output.set(localX, y, localZ, block);
                     }
                     topDepthByEntry.put(entry, depth + 1);
                 }
@@ -292,38 +292,38 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                             continue;
                         }
                         int y = sample.islandBaseY + k;
-                        if (y < 0 || y >= chunkHeight || y <= waterTop || featureOwns(wx, y, wz)) {
+                        if (y < 0 || y >= chunkHeight || y <= waterTop || featureOwns(worldX, y, worldZ)) {
                             continue;
                         }
                         boolean hasSolidBelow = false;
-                        for (int kb = k - 1; kb >= 0; kb--) {
-                            if (sample.solidMask[kb]) {
+                        for (int below = k - 1; below >= 0; below--) {
+                            if (sample.solidMask[below]) {
                                 hasSolidBelow = true;
                                 break;
                             }
                         }
                         if (hasSolidBelow) {
-                            output.set(xf, y, zf, fluid);
+                            output.set(localX, y, localZ, fluid);
                         }
                     }
                 }
 
-                if (complex.allowsNewDiscreteContentAt(wx, wz)) {
+                if (complex.allowsNewDiscreteContentAt(worldX, worldZ)) {
                     writeIslandSkyBiomes(
                             parent,
-                            wx,
-                            wz,
+                            worldX,
+                            worldZ,
                             sample,
                             chunkHeight,
                             data,
-                            context.getDimensionStackLayout(xf, zf),
+                            context.getDimensionStackLayout(localX, localZ),
                             context
                     );
                 }
             }
         }
 
-        getEngine().getMetrics().getTerrain().put(p.getMilliseconds());
+        getEngine().getMetrics().getTerrain().put(stopwatch.getMilliseconds());
     }
 
     public void decorateColumns(int x, int z, Hunk<NativeBlockState> output, boolean multicore, ChunkContext context) {
@@ -335,19 +335,19 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
         FloatingIslandBoundarySampler boundarySampler = context.getFloatingIslandBoundarySampler();
         DecorationColumn column = new DecorationColumn(output);
 
-        for (int xf = 0; xf < 16; xf++) {
-            for (int zf = 0; zf < 16; zf++) {
-                int wx = x + xf;
-                int wz = z + zf;
-                if (!complex.allowsNewDiscreteContentAt(wx, wz)) {
+        for (int localX = 0; localX < 16; localX++) {
+            for (int localZ = 0; localZ < 16; localZ++) {
+                int worldX = x + localX;
+                int worldZ = z + localZ;
+                if (!complex.allowsNewDiscreteContentAt(worldX, worldZ)) {
                     continue;
                 }
-                column.moveTo(xf, zf, wx, wz);
-                IrisBiome parent = boundarySampler.parent(wx, wz);
+                column.moveTo(localX, localZ, worldX, worldZ);
+                IrisBiome parent = boundarySampler.parent(worldX, worldZ);
                 if (parent == null || parent.getFloatingChildBiomes() == null || parent.getFloatingChildBiomes().isEmpty()) {
                     continue;
                 }
-                FloatingIslandSample sample = FloatingIslandSample.sampleMemoized(parent, wx, wz, chunkHeight, baseSeed, runtime, boundarySampler);
+                FloatingIslandSample sample = FloatingIslandSample.sampleMemoized(parent, worldX, worldZ, chunkHeight, baseSeed, runtime, boundarySampler);
                 if (sample == null) {
                     continue;
                 }
@@ -360,14 +360,14 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
 
                 int topY = sample.topY();
                 int max = Math.max(1, chunkHeight - topY);
-                if (topY + 1 < chunkHeight && !featureOwns(wx, topY, wz) && !featureOwns(wx, topY + 1, wz)) {
-                    NativeBlockState above = output.get(xf, topY + 1, zf);
+                if (topY + 1 < chunkHeight && !featureOwns(worldX, topY, worldZ) && !featureOwns(worldX, topY + 1, worldZ)) {
+                    NativeBlockState above = output.get(localX, topY + 1, localZ);
                     if (above == null || above.isAir()) {
                         try {
-                            RNG colRng = rng.nextParallelRNG((int) FloatingIslandSample.columnSeed(baseSeed, wx, wz));
+                            RNG colRng = rng.nextParallelRNG((int) FloatingIslandSample.columnSeed(baseSeed, worldX, worldZ));
                             FloatingDecorator.decorateColumn(getEngine(), target, column, topY, max, colRng);
                         } catch (Exception e) {
-                            GenerationFailures.skipPlacement(e, "floating decoration", "column", wx, topY, wz, target.getLoadKey());
+                            GenerationFailures.skipPlacement(e, "floating decoration", "column", worldX, topY, worldZ, target.getLoadKey());
                         }
                     }
                 }
@@ -381,12 +381,12 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                             continue;
                         }
                         int y = sample.islandBaseY + k;
-                        if (y < 0 || y >= chunkHeight || featureOwns(wx, y, wz)) {
+                        if (y < 0 || y >= chunkHeight || featureOwns(worldX, y, worldZ)) {
                             continue;
                         }
                         boolean hasSolidBelow = false;
-                        for (int kb = k - 1; kb >= 0; kb--) {
-                            if (sample.solidMask[kb]) {
+                        for (int below = k - 1; below >= 0; below--) {
+                            if (sample.solidMask[below]) {
                                 hasSolidBelow = true;
                                 break;
                             }
@@ -396,12 +396,12 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                         }
                     }
                     if (fluidTopY > 0 && fluidTopY + 1 < chunkHeight
-                            && !featureOwns(wx, fluidTopY, wz) && !featureOwns(wx, fluidTopY + 1, wz)
-                            && B.isAir(output.get(xf, fluidTopY + 1, zf))) {
+                            && !featureOwns(worldX, fluidTopY, worldZ) && !featureOwns(worldX, fluidTopY + 1, worldZ)
+                            && B.isAir(output.get(localX, fluidTopY + 1, localZ))) {
                         try {
                             seaSurfaceDecorator.decorate(column, target, fluidTopY, chunkHeight);
                         } catch (Exception e) {
-                            GenerationFailures.skipPlacement(e, "floating decoration", "sea surface", wx, fluidTopY, wz, target.getLoadKey());
+                            GenerationFailures.skipPlacement(e, "floating decoration", "sea surface", worldX, fluidTopY, worldZ, target.getLoadKey());
                         }
                     }
                 }
@@ -420,8 +420,8 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
 
     private void writeIslandSkyBiomes(
             IrisBiome parent,
-            int wx,
-            int wz,
+            int worldX,
+            int worldZ,
             FloatingIslandSample sample,
             int chunkHeight,
             IrisData data,
@@ -435,7 +435,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                     continue;
                 }
                 int y = sample.islandBaseY + k;
-                if (y < 0 || y >= chunkHeight || featureOwns(wx, y, wz)) {
+                if (y < 0 || y >= chunkHeight || featureOwns(worldX, y, worldZ)) {
                     continue;
                 }
                 if (!shouldWriteHostBiomeMarker(stackLayout, y)) {
@@ -448,24 +448,24 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                     if (target == null) {
                         continue;
                     }
-                    matter = new FloatingBiome(createSkyBiome(target, wx, wz),
+                    matter = new FloatingBiome(createSkyBiome(target, worldX, worldZ),
                             new FloatingBiomeOverlay.Identity(target.getLoadKey(),
-                                    context.getRegion().get(wx & 15, wz & 15).getLoadKey()));
+                                    context.getRegion().get(worldX & 15, worldZ & 15).getLoadKey()));
                     matterByEntry.put(entry, matter);
                 }
                 NativeBiome selected = matter.physical();
                 TransitionGenerationPlan transition = context.getComplex().getTransitionGenerationPlan();
                 if (transition != null) {
-                    Optional<String> historical = transition.historicalPhysicalBiomeKeyAt(wx, y + getEngine().getMinHeight(), wz);
+                    Optional<String> historical = transition.historicalPhysicalBiomeKeyAt(worldX, y + getEngine().getMinHeight(), worldZ);
                     if (historical.isPresent()) {
                         selected = platform.get().registries().biome(historical.get());
                     }
                 }
-                context.setNaturalBiome(wx & 15, y, wz & 15, selected);
-                context.floatingBiomes(chunkHeight).record(wx & 15, y, wz & 15, matter.identity());
+                context.setNaturalBiome(worldX & 15, y, worldZ & 15, selected);
+                context.floatingBiomes(chunkHeight).record(worldX & 15, y, worldZ & 15, matter.identity());
             }
         } catch (Exception e) {
-            GenerationFailures.skipPlacement(e, "floating sky biome", "column", wx, sample.topY(), wz, parent.getLoadKey());
+            GenerationFailures.skipPlacement(e, "floating sky biome", "column", worldX, sample.topY(), worldZ, parent.getLoadKey());
         }
     }
 
@@ -473,9 +473,9 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
         return stackLayout == null || !stackLayout.isHostFeatureProtectedY(y);
     }
 
-    private NativeBiome createSkyBiome(IrisBiome target, int wx, int wz) {
+    private NativeBiome createSkyBiome(IrisBiome target, int worldX, int worldZ) {
         if (target.isCustom()) {
-            IrisBiomeCustom custom = target.getCustomBiome(rng, getEngine(), wx, 0, wz);
+            IrisBiomeCustom custom = target.getCustomBiome(rng, getEngine(), worldX, 0, worldZ);
             String resourceKey = getEngine().getData().customBiomeResourceKey(
                     getEngine().getDimension(),
                     custom
@@ -483,7 +483,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
             return platform.get().registries().biome(resourceKey);
         }
 
-        return platform.get().registries().biome(target.getSkyBiomeKey(rng, getEngine(), wx, 0, wz));
+        return platform.get().registries().biome(target.getSkyBiomeKey(rng, getEngine(), worldX, 0, worldZ));
     }
 
     private record FloatingBiome(NativeBiome physical, FloatingBiomeOverlay.Identity identity) {

@@ -49,7 +49,7 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
 
     @Override
     public void onModify(int x, int z, Hunk<NativeBlockState> output, boolean multicore, ChunkContext context) {
-        PrecisionStopwatch p = PrecisionStopwatch.start();
+        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         // The post stage runs sequentially on production (multicore false); an uncontended
         // monitor per probe is still a monitor times ~10k probes per chunk.
         Hunk<NativeBlockState> sync = multicore ? output.synchronize() : output;
@@ -71,7 +71,7 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
             }
         }
 
-        getEngine().getMetrics().getPost().put(p.getMilliseconds());
+        getEngine().getMetrics().getPost().put(stopwatch.getMilliseconds());
     }
 
     static boolean[] waterPlane(ProceduralStream<WaterRole> roles, int x, int z, int width, int depth) {
@@ -122,12 +122,12 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
     }
 
     private void post(PostColumn column) {
-        if (column.h < 1) {
+        if (column.surfaceY < 1) {
             return;
         }
 
         removeFloatingNib(column);
-        if (column.countNeighboursAt(column.h - 1) >= 4 && !column.river) {
+        if (column.countNeighboursAt(column.surfaceY - 1) >= 4 && !column.river) {
             flattenNib(column);
         } else if (!column.river) {
             fillPothole(column);
@@ -140,7 +140,7 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         if (chunk.walls() && !column.river && !biome.isShore() && !biome.getWall().getPalette().isEmpty()) {
             patchWall(column, biome);
         }
-        if (chunk.slabs() && !column.river && isSolid(column.x, column.h, column.z, column.originX, column.originZ, column.data)) {
+        if (chunk.slabs() && !column.river && isSolid(column.x, column.surfaceY, column.z, column.originX, column.originZ, column.data)) {
             placeSlab(column, biome);
         }
         updateWaterlogging(column);
@@ -148,50 +148,53 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
     }
 
     private void removeFloatingNib(PostColumn column) {
-        if (column.river || column.countNeighboursBelow(column.h - 1) != 4 || !column.isAir(column.h - 1)) {
+        if (column.river || column.countNeighboursBelow(column.surfaceY - 1) != 4 || !column.isAir(column.surfaceY - 1)) {
             return;
         }
 
-        column.set(column.h, AIR.get());
-        for (int y = column.h - 1; y > 0; y--) {
+        column.set(column.surfaceY, AIR.get());
+        for (int y = column.surfaceY - 1; y > 0; y--) {
             if (!column.isAir(y)) {
-                column.h = y;
+                column.surfaceY = y;
                 return;
             }
         }
     }
 
     private static void flattenNib(PostColumn column) {
-        NativeBlockState surface = column.block(column.h);
-        NativeBlockState above = column.block(column.h + 1);
+        NativeBlockState surface = column.block(column.surfaceY);
+        NativeBlockState above = column.block(column.surfaceY + 1);
         if (above.isOccluding() && above.isSolid() && surface.isSolid()) {
-            column.set(column.h, above);
-            column.h--;
+            column.set(column.surfaceY, above);
+            column.surfaceY--;
         }
     }
 
     private static void fillPothole(PostColumn column) {
-        if (column.countNeighboursAt(column.h + 1) < 4) {
+        if (column.countNeighboursAt(column.surfaceY + 1) < 4) {
             return;
         }
 
-        int solid = column.solidAt(column.ha) + column.solidAt(column.hb) + column.solidAt(column.hc) + column.solidAt(column.hd);
+        int solid = column.solidAt(column.eastHeight) + column.solidAt(column.southHeight)
+                + column.solidAt(column.westHeight) + column.solidAt(column.northHeight);
         if (solid >= 3) {
-            column.set(column.h + 1, column.block(column.h));
-            column.h++;
+            column.set(column.surfaceY + 1, column.block(column.surfaceY));
+            column.surfaceY++;
         }
     }
 
     private void patchWall(PostColumn column, IrisBiome biome) {
-        int h = column.h;
-        if (column.ha >= h - 2 && column.hb >= h - 2 && column.hc >= h - 2 && column.hd >= h - 2) {
+        int surfaceY = column.surfaceY;
+        if (column.eastHeight >= surfaceY - 2 && column.southHeight >= surfaceY - 2
+                && column.westHeight >= surfaceY - 2 && column.northHeight >= surfaceY - 2) {
             return;
         }
 
         boolean brokeGround = false;
-        int depth = Math.abs(Math.max(h - column.ha, Math.max(h - column.hb, Math.max(h - column.hc, h - column.hd))));
-        for (int y = h; y > h - depth; y--) {
-            NativeBlockState wall = biome.getWall().get(rng, column.x + y, y + h, column.z + y, getComplex().getPackRuntime());
+        int depth = Math.abs(Math.max(surfaceY - column.eastHeight, Math.max(surfaceY - column.southHeight,
+                Math.max(surfaceY - column.westHeight, surfaceY - column.northHeight))));
+        for (int y = surfaceY; y > surfaceY - depth; y--) {
+            NativeBlockState wall = biome.getWall().get(rng, column.x + y, y + surfaceY, column.z + y, getComplex().getPackRuntime());
             if (wall == null) {
                 continue;
             }
@@ -213,63 +216,63 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
 
         IrisSlopeClip slope = biome.getSlab().getSlopeCondition();
         NativeBlockState slab = slope.isValid(getComplex().getSlopeStream().get(column.x, column.z))
-                ? biome.getSlab().get(rng, column.x, column.h, column.z, getComplex().getPackRuntime())
+                ? biome.getSlab().get(rng, column.x, column.surfaceY, column.z, getComplex().getPackRuntime())
                 : null;
         if (slab == null || B.isAir(slab)) {
             return;
         }
-        if (IrisProceduralBlocks.materialKey(slab).equals("minecraft:snow") && column.h + 1 <= column.fluidHeight) {
+        if (IrisProceduralBlocks.materialKey(slab).equals("minecraft:snow") && column.surfaceY + 1 <= column.fluidHeight) {
             return;
         }
-        if (isSnowLayer(column.x, column.h, column.z, column.originX, column.originZ, column.data)) {
+        if (isSnowLayer(column.x, column.surfaceY, column.z, column.originX, column.originZ, column.data)) {
             return;
         }
-        if (isAirOrWater(column.x, column.h + 1, column.z, column.originX, column.originZ, column.data)) {
-            column.set(column.h + 1, slab);
-            column.h++;
+        if (isAirOrWater(column.x, column.surfaceY + 1, column.z, column.originX, column.originZ, column.data)) {
+            column.set(column.surfaceY + 1, slab);
+            column.surfaceY++;
         }
     }
 
     private void updateWaterlogging(PostColumn column) {
-        NativeBlockState surface = column.block(column.h);
+        NativeBlockState surface = column.block(column.surfaceY);
         if (!IrisProceduralBlocks.hasProperty(surface, "waterlogged")) {
             return;
         }
 
-        boolean waterlogged = column.h <= column.fluidHeight + 1 && touchesWater(column);
+        boolean waterlogged = column.surfaceY <= column.fluidHeight + 1 && touchesWater(column);
         if (waterlogged != "true".equals(IrisProceduralBlocks.propertyValue(surface, "waterlogged"))) {
-            column.set(column.h, surface.withProperty("waterlogged", String.valueOf(waterlogged)));
+            column.set(column.surfaceY, surface.withProperty("waterlogged", String.valueOf(waterlogged)));
         }
     }
 
     private boolean touchesWater(PostColumn column) {
         int x = column.x;
-        int h = column.h;
+        int surfaceY = column.surfaceY;
         int z = column.z;
-        return isWaterOrWaterlogged(x, h + 1, z, column.originX, column.originZ, column.data)
-                || isWaterOrWaterlogged(x + 1, h, z, column.originX, column.originZ, column.data)
-                || isWaterOrWaterlogged(x - 1, h, z, column.originX, column.originZ, column.data)
-                || isWaterOrWaterlogged(x, h, z + 1, column.originX, column.originZ, column.data)
-                || isWaterOrWaterlogged(x, h, z - 1, column.originX, column.originZ, column.data);
+        return isWaterOrWaterlogged(x, surfaceY + 1, z, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x + 1, surfaceY, z, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x - 1, surfaceY, z, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x, surfaceY, z + 1, column.originX, column.originZ, column.data)
+                || isWaterOrWaterlogged(x, surfaceY, z - 1, column.originX, column.originZ, column.data);
     }
 
     private static void settleFoliage(PostColumn column) {
-        NativeBlockState plant = column.block(column.h + 1);
+        NativeBlockState plant = column.block(column.surfaceY + 1);
         if (B.isVineBlock(plant)) {
             attachVine(column, plant);
         }
         if (!B.isFoliage(plant) && !IrisProceduralBlocks.materialKey(plant).equals("minecraft:dead_bush")) {
             return;
         }
-        NativeBlockState onto = column.block(column.h);
+        NativeBlockState onto = column.block(column.surfaceY);
         if (!B.canPlaceOnto(plant, onto) && !B.isDecorant(plant)) {
-            column.set(column.h + 1, AIR.get());
+            column.set(column.surfaceY + 1, AIR.get());
         }
     }
 
     private static void attachVine(PostColumn column, NativeBlockState vine) {
         NativeBlockState attached = vine;
-        int vineY = column.h + 1;
+        int vineY = column.surfaceY + 1;
         for (String face : IrisProceduralBlocks.FACE_PROPERTIES) {
             if (!IrisProceduralBlocks.hasProperty(vine, face)) {
                 continue;
@@ -294,13 +297,13 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
     }
 
     public boolean isSolid(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        NativeBlockState d = getPostBlock(x, y, z, originX, originZ, currentData);
-        return B.isSolid(d) && !B.isVineBlock(d);
+        NativeBlockState state = getPostBlock(x, y, z, originX, originZ, currentData);
+        return B.isSolid(state) && !B.isVineBlock(state);
     }
 
     public boolean isSolidNonSlab(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        NativeBlockState d = getPostBlock(x, y, z, originX, originZ, currentData);
-        return B.isSolid(d) && !IrisProceduralBlocks.materialKey(d).endsWith("_slab");
+        NativeBlockState state = getPostBlock(x, y, z, originX, originZ, currentData);
+        return B.isSolid(state) && !IrisProceduralBlocks.materialKey(state).endsWith("_slab");
     }
 
     public boolean isAirOrWater(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
@@ -321,8 +324,8 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
     }
 
     public boolean isWaterOrWaterlogged(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        NativeBlockState d = getPostBlock(x, y, z, originX, originZ, currentData);
-        return IrisProceduralBlocks.materialKey(d).equals("minecraft:water") || "true".equals(IrisProceduralBlocks.propertyValue(d, "waterlogged"));
+        NativeBlockState state = getPostBlock(x, y, z, originX, originZ, currentData);
+        return IrisProceduralBlocks.materialKey(state).equals("minecraft:water") || "true".equals(IrisProceduralBlocks.propertyValue(state, "waterlogged"));
     }
 
     public boolean isLiquid(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
@@ -338,16 +341,16 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         return HydrologyCaveStorage.getIfPresent(mantle.getMantle(), x, y, z) != null;
     }
 
-    public void setPostBlock(int x, int y, int z, NativeBlockState d, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        int lx = x - originX;
-        int lz = z - originZ;
+    public void setPostBlock(int x, int y, int z, NativeBlockState state, int originX, int originZ, Hunk<NativeBlockState> currentData) {
+        int localX = x - originX;
+        int localZ = z - originZ;
 
-        if (lx < 0 || lz < 0 || lx >= currentData.getWidth() || lz >= currentData.getDepth() || y < 0 || y >= currentData.getHeight()
+        if (localX < 0 || localZ < 0 || localX >= currentData.getWidth() || localZ >= currentData.getDepth() || y < 0 || y >= currentData.getHeight()
                 || protectedHydrology(x, y, z)) {
             return;
         }
 
-        currentData.set(lx, y, lz, d);
+        currentData.set(localX, y, localZ, state);
     }
 
     /**
@@ -355,10 +358,10 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
      * available while generating this one. Resolve the hunk index relative to the chunk origin and let
      * getClosest clamp to the nearest in-chunk column instead of wrapping to the opposite chunk edge.
      */
-    public NativeBlockState getPostBlock(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> h) {
-        NativeBlockState b = h.getClosest(x - originX, y, z - originZ);
+    public NativeBlockState getPostBlock(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> output) {
+        NativeBlockState state = output.getClosest(x - originX, y, z - originZ);
 
-        return b == null ? AIR.get() : b;
+        return state == null ? AIR.get() : state;
     }
 
     /**
@@ -370,8 +373,8 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
     }
 
     /**
-     * The column being post-processed: its world position, the hunk origin, the four neighbour heights in
-     * +x, +z, -x, -z order, and its surface height {@code h}, which each step may move. One instance walks a
+     * The column being post-processed: its world position, the hunk origin, the heights of its four
+     * neighbours, and its surface height {@code surfaceY}, which each step may move. One instance walks a
      * whole chunk so the pass allocates nothing per column.
      */
     private final class PostColumn {
@@ -383,13 +386,13 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         private int z;
         private int originX;
         private int originZ;
-        private int ha;
-        private int hb;
-        private int hc;
-        private int hd;
+        private int eastHeight;
+        private int southHeight;
+        private int westHeight;
+        private int northHeight;
         private int fluidHeight;
         private boolean river;
-        private int h;
+        private int surfaceY;
 
         private PostColumn(PostChunk chunk) {
             this.chunk = chunk;
@@ -406,11 +409,11 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
             int planeWidth = chunk.planeWidth();
             int center = (localZ + 1) * planeWidth + localX + 1;
             int[] heights = chunk.heights();
-            this.h = heights[center];
-            this.ha = heights[center + 1];
-            this.hb = heights[center + planeWidth];
-            this.hc = heights[center - 1];
-            this.hd = heights[center - planeWidth];
+            this.surfaceY = heights[center];
+            this.eastHeight = heights[center + 1];
+            this.southHeight = heights[center + planeWidth];
+            this.westHeight = heights[center - 1];
+            this.northHeight = heights[center - planeWidth];
             this.fluidHeight = (int) Math.round(getComplex().getWaterHeadStream().get(x, z));
             this.river = skipsHydrologyColumn(chunk.rivers(), center, planeWidth);
             return this;
@@ -421,19 +424,19 @@ public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockSt
         }
 
         private int countNeighboursAt(int height) {
-            return (ha == height ? 1 : 0) + (hb == height ? 1 : 0) + (hc == height ? 1 : 0) + (hd == height ? 1 : 0);
+            return (eastHeight == height ? 1 : 0) + (southHeight == height ? 1 : 0) + (westHeight == height ? 1 : 0) + (northHeight == height ? 1 : 0);
         }
 
         private int countNeighboursBelow(int height) {
-            return (ha < height ? 1 : 0) + (hb < height ? 1 : 0) + (hc < height ? 1 : 0) + (hd < height ? 1 : 0);
+            return (eastHeight < height ? 1 : 0) + (southHeight < height ? 1 : 0) + (westHeight < height ? 1 : 0) + (northHeight < height ? 1 : 0);
         }
 
         private boolean hasSolidStepUp() {
-            int step = h + 1;
-            return (ha == step && isSolidNonSlab(x + 1, ha, z, originX, originZ, data))
-                    || (hb == step && isSolidNonSlab(x, hb, z + 1, originX, originZ, data))
-                    || (hc == step && isSolidNonSlab(x - 1, hc, z, originX, originZ, data))
-                    || (hd == step && isSolidNonSlab(x, hd, z - 1, originX, originZ, data));
+            int step = surfaceY + 1;
+            return (eastHeight == step && isSolidNonSlab(x + 1, eastHeight, z, originX, originZ, data))
+                    || (southHeight == step && isSolidNonSlab(x, southHeight, z + 1, originX, originZ, data))
+                    || (westHeight == step && isSolidNonSlab(x - 1, westHeight, z, originX, originZ, data))
+                    || (northHeight == step && isSolidNonSlab(x, northHeight, z - 1, originX, originZ, data));
         }
 
         private boolean isAir(int y) {

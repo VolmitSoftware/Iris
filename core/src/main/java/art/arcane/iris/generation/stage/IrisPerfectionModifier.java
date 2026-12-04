@@ -86,7 +86,7 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
 
     @Override
     public void onModify(int x, int z, Hunk<NativeBlockState> output, boolean multicore, ChunkContext context) {
-        PrecisionStopwatch p = PrecisionStopwatch.start();
+        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         if (getDimension().isHideOresForHiddenOre()) {
             hideOres(output, multicore);
         }
@@ -99,7 +99,7 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         }
         burst.complete();
 
-        getEngine().getMetrics().getPerfection().put(p.getMilliseconds());
+        getEngine().getMetrics().getPerfection().put(stopwatch.getMilliseconds());
     }
 
     private void perfectSlices(Hunk<NativeBlockState> output, int firstSlice, int lastSlice, int originX, int originZ) {

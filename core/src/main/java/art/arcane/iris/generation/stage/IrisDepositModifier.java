@@ -74,9 +74,9 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
 
     @Override
     public void onModify(int x, int z, Hunk<NativeBlockState> output, boolean multicore, ChunkContext context) {
-        PrecisionStopwatch p = PrecisionStopwatch.start();
+        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         generateDeposits(output, Math.floorDiv(x, 16), Math.floorDiv(z, 16), multicore, context);
-        getEngine().getMetrics().getDeposit().put(p.getMilliseconds());
+        getEngine().getMetrics().getDeposit().put(stopwatch.getMilliseconds());
     }
 
     public void generateDeposits(Hunk<NativeBlockState> terrain, int x, int z, boolean multicore, ChunkContext context) {
@@ -211,12 +211,12 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
         generate(k, chunk, data, rng, cx, cz, safe, null, context);
     }
 
-    public void generate(IrisDepositGenerator k, MantleChunk<Matter> chunk, Hunk<NativeBlockState> data, RNG rng, int cx, int cz, boolean safe, HeightMap he, ChunkContext context) {
+    public void generate(IrisDepositGenerator k, MantleChunk<Matter> chunk, Hunk<NativeBlockState> data, RNG rng, int cx, int cz, boolean safe, HeightMap heightMap, ChunkContext context) {
         DepositPlan plan = plan(k, rng, context, PackRuntime.of(getEngine(), getData()));
         if (plan.attempts() == 0) {
             return;
         }
-        place(prepare(plan, 0, plan.attempts(), cx, cz, he, context, Integer.MIN_VALUE), chunk, data, cx, cz, he, context);
+        place(prepare(plan, 0, plan.attempts(), cx, cz, heightMap, context, Integer.MIN_VALUE), chunk, data, cx, cz, heightMap, context);
     }
 
     private boolean footprintsMissTerrain(DepositPlan plan, int highestSurface) {
@@ -271,7 +271,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
         return false;
     }
 
-    private PreparedDeposit prepare(DepositPlan plan, int first, int limit, int cx, int cz, HeightMap he,
+    private PreparedDeposit prepare(DepositPlan plan, int first, int limit, int cx, int cz, HeightMap heightMap,
                                     ChunkContext context, int highestSurface) {
         IrisDepositGenerator k = plan.generator();
         boolean oreDeposit = plan.ore();
@@ -284,7 +284,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
         for (int l = first; l < limit; l++) {
             try {
                 PreparedClump prepared = prepareClump(k, plan, l, oreDeposit, scalable, needsCaveBiome, carvingState,
-                        terrainScoped, engineHeight, cx, cz, he, context, highestSurface);
+                        terrainScoped, engineHeight, cx, cz, heightMap, context, highestSurface);
                 if (prepared != null) {
                     clumps.add(prepared);
                 }
@@ -297,7 +297,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
 
     private PreparedClump prepareClump(IrisDepositGenerator k, DepositPlan plan, int l, boolean oreDeposit, boolean scalable,
                                        boolean needsCaveBiome, IrisDimensionCarvingResolver.State carvingState,
-                                       boolean terrainScoped, int engineHeight, int cx, int cz, HeightMap he,
+                                       boolean terrainScoped, int engineHeight, int cx, int cz, HeightMap heightMap,
                                        ChunkContext context, int highestSurface) {
         int highest = highestSurface;
         DepositRandom clumpRng = new DepositRandom(clumpSeed(plan.seed(), l));
@@ -322,7 +322,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
 
         int x = clumpRng.i(min, max + 1);
         int z = clumpRng.i(min, max + 1);
-        int terrainSurface = getDepositTerrainSurface(cx, cz, x, z, he, context);
+        int terrainSurface = getDepositTerrainSurface(cx, cz, x, z, heightMap, context);
         int height = terrainScoped
                 ? depositSurfaceLimit(terrainSurface, k.getSurfaceClearance())
                 : engineHeight - 1;
@@ -345,7 +345,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
 
         boolean footprintLimited = footprint != null && terrainScoped && !footprint.empty();
         if (footprintLimited && highest == Integer.MIN_VALUE) {
-            highest = highestTerrainSurface(cx, cz, he, context);
+            highest = highestTerrainSurface(cx, cz, heightMap, context);
         }
         int terrainLimit = highest - Math.max(0, k.getSurfaceClearance());
         if (footprintLimited && !scalable && y + footprint.minY() > terrainLimit) {
@@ -392,11 +392,11 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
     }
 
     private void place(PreparedDeposit deposit, MantleChunk<Matter> chunk, Hunk<NativeBlockState> data,
-                       int cx, int cz, HeightMap he, ChunkContext context) {
+                       int cx, int cz, HeightMap heightMap, ChunkContext context) {
         if (deposit.clumps().isEmpty()) {
             return;
         }
-        ClumpPlacement placement = new ClumpPlacement(deposit.generator(), deposit.ore(), chunk, data, cx, cz, he,
+        ClumpPlacement placement = new ClumpPlacement(deposit.generator(), deposit.ore(), chunk, data, cx, cz, heightMap,
                 context, depositVariantsPossible());
         for (PreparedClump prepared : deposit.clumps()) {
             int x = prepared.x();
@@ -434,11 +434,11 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
      * The highest terrain surface in the chunk. A TERRAIN-scoped clump whose lowest block sits above it, less the
      * generator's clearance, would have every block rejected by {@link #placementSurfaceAllows}.
      */
-    private int highestTerrainSurface(int cx, int cz, HeightMap he, ChunkContext context) {
+    private int highestTerrainSurface(int cx, int cz, HeightMap heightMap, ChunkContext context) {
         int highest = Integer.MIN_VALUE;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                highest = Math.max(highest, getDepositTerrainSurface(cx, cz, x, z, he, context));
+                highest = Math.max(highest, getDepositTerrainSurface(cx, cz, x, z, heightMap, context));
             }
         }
         return highest;

@@ -170,9 +170,9 @@ public class IrisDecorator {
             return false;
         }
         double blocksPerSample = chanceBlocksPerSample();
-        double xx = x / blocksPerSample;
-        double zz = z / blocksPerSample;
-        return decoratorRuntime.layerGenerator(rng.getSeed()).fitDouble(0D, 1D, xx, zz) <= chance;
+        double sampleX = x / blocksPerSample;
+        double sampleZ = z / blocksPerSample;
+        return decoratorRuntime.layerGenerator(rng.getSeed()).fitDouble(0D, 1D, sampleX, sampleZ) <= chance;
     }
 
     /** A style without a seed divides by its zoom here on top of its own scale; a seeded one is read in plain blocks. */
@@ -211,10 +211,10 @@ public class IrisDecorator {
         }
 
         double blocksPerSample = chanceBlocksPerSample();
-        double xx = x / blocksPerSample;
-        double zz = z / blocksPerSample;
+        double sampleX = x / blocksPerSample;
+        double sampleZ = z / blocksPerSample;
 
-        if (getGenerator(rng, runtime).fitDouble(0D, 1D, xx, zz) <= chance) { //Exclude y from here
+        if (getGenerator(rng, runtime).fitDouble(0D, 1D, sampleX, sampleZ) <= chance) { //Exclude y from here
             if (topPalette.size() == 1) {
                 return topPalette.get(0);
             }
@@ -236,10 +236,10 @@ public class IrisDecorator {
         {
             KList<NativeBlockState> blockData = new KList<>();
             for (IrisBlockData i : palette) {
-                NativeBlockState bx = i.getBlockData(data);
-                if (bx != null) {
-                    for (int n = 0; n < i.getWeight(); n++) {
-                        blockData.add(bx);
+                NativeBlockState state = i.getBlockData(data);
+                if (state != null) {
+                    for (int copy = 0; copy < i.getWeight(); copy++) {
+                        blockData.add(state);
                     }
                 }
             }
@@ -259,10 +259,10 @@ public class IrisDecorator {
         {
             KList<NativeBlockState> blockDataTops = new KList<>();
             for (IrisBlockData i : topPalette) {
-                NativeBlockState bx = i.getBlockData(data);
-                if (bx != null) {
-                    for (int n = 0; n < i.getWeight(); n++) {
-                        blockDataTops.add(bx);
+                NativeBlockState state = i.getBlockData(data);
+                if (state != null) {
+                    for (int copy = 0; copy < i.getWeight(); copy++) {
+                        blockDataTops.add(state);
                     }
                 }
             }

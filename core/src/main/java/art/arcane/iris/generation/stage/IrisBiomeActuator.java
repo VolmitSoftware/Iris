@@ -55,7 +55,7 @@ public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
     @BlockCoordinates
     @Override
     public void onActuate(int x, int z, Hunk<NativeBiome> h, boolean multicore, ChunkContext context) {
-        PrecisionStopwatch p = PrecisionStopwatch.start();
+        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         int width = h.getWidth();
         int depth = h.getDepth();
         int height = h.getHeight();
@@ -65,11 +65,11 @@ public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
         DimensionStackContext dimensionStackContext = engine.getDimensionStackContext();
         IrisDimension dimension = getDimension();
 
-        for (int xf = 0; xf < width; xf++) {
-            for (int zf = 0; zf < depth; zf++) {
-                int worldX = x + xf;
-                int worldZ = z + zf;
-                IrisBiome biome = biomeCache.get(xf, zf);
+        for (int localX = 0; localX < width; localX++) {
+            for (int localZ = 0; localZ < depth; localZ++) {
+                int worldX = x + localX;
+                int worldZ = z + localZ;
+                IrisBiome biome = biomeCache.get(localX, localZ);
                 NativeBiome platformBiome = resolve(biomeKey(
                         biome,
                         dimension,
@@ -79,28 +79,28 @@ public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
                         worldZ
                 ));
                 if (platformBiome != null) {
-                    h.set(xf, 0, zf, xf, height - 1, zf, platformBiome);
+                    h.set(localX, 0, localZ, localX, height - 1, localZ, platformBiome);
                 }
 
                 if (dimensionStackContext != null) {
                     NativeBiome bottomBiome = platformBiome == null
-                            ? h.getRaw(xf, 0, zf)
+                            ? h.getRaw(localX, 0, localZ)
                             : platformBiome;
                     applyDimensionStackBiomes(
-                            xf,
-                            zf,
+                            localX,
+                            localZ,
                             worldX,
                             worldZ,
                             h,
                             engine,
                             bottomBiome,
-                            context.getDimensionStackLayout(xf, zf)
+                            context.getDimensionStackLayout(localX, localZ)
                     );
                 }
-                writeHistoricalColumn(h, xf, zf, worldX, worldZ, height, engine, complex);
+                writeHistoricalColumn(h, localX, localZ, worldX, worldZ, height, engine, complex);
             }
         }
-        engine.getMetrics().getBiome().put(p.getMilliseconds());
+        engine.getMetrics().getBiome().put(stopwatch.getMilliseconds());
     }
 
     private void writeHistoricalColumn(

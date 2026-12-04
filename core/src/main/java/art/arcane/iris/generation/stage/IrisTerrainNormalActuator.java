@@ -64,9 +64,9 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
     @BlockCoordinates
     @Override
     public void onActuate(int x, int z, Hunk<NativeBlockState> h, boolean multicore, ChunkContext context) {
-        PrecisionStopwatch p = PrecisionStopwatch.start();
+        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
         paint(x, z, h, context);
-        getEngine().getMetrics().getTerrain().put(p.getMilliseconds());
+        getEngine().getMetrics().getTerrain().put(stopwatch.getMilliseconds());
     }
 
     /**

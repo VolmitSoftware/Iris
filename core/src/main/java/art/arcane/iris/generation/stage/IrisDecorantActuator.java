@@ -58,11 +58,9 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
     private final IrisShoreLineDecorator shoreLineDecorator;
     @Getter
     private final HydrologyVegetation hydrologyVegetation;
-    private final boolean shouldRay;
 
     public IrisDecorantActuator(Engine engine) {
         super(engine, "Decorant");
-        shouldRay = shouldRayDecorate();
         this.rng = new RNG(engine.getSeedManager().getDecorator());
         surfaceDecorator = new IrisSurfaceDecorator(getEngine());
         ceilingDecorator = new IrisCeilingDecorator(getEngine());
@@ -152,7 +150,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                 }
                 height = context.getRoundedHeight(i, j);
                 biome = context.getBiome().get(i, j);
-                cave = shouldRay ? context.getCave().get(i, j) : null;
+                cave = shouldRayDecorate() ? context.getCave().get(i, j) : null;
                 WaterRole role = getComplex().getWaterRoleStream().get(realX, realZ);
                 ChunkContext.TransitionTerrainColumn transitionTerrain = context.getTransitionTerrain(i, j);
                 int surfaceFluidHeight = transitionTerrain == null ? (int) Math.round(
@@ -167,7 +165,8 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                 }
 
                 if (!skipsDecoration(role)) {
-                    if (PREDICATE_SOLID.test(output.get(i, height, j))
+                    boolean surfaceInChunk = height >= 0 && height < output.getHeight();
+                    if (surfaceInChunk && PREDICATE_SOLID.test(output.get(i, height, j))
                             && hasConnectedSurfaceWater(output, i, j, height, surfaceFluidHeight)) {
                         int seaSurfaceY = surfaceFluidHeight + 1;
                         NativeBlockState seaSurfaceOriginal = seaSurfaceY < output.getHeight()
@@ -188,7 +187,9 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                         }
                     }
 
-                    ShorelineDecorationMode shorelineMode = shorelineDecorationMode(role, height, surfaceFluidHeight);
+                    ShorelineDecorationMode shorelineMode = surfaceInChunk
+                            ? shorelineDecorationMode(role, height, surfaceFluidHeight)
+                            : ShorelineDecorationMode.NONE;
                     if (shorelineMode == ShorelineDecorationMode.ACCEPTED) {
                         getShoreLineDecorator().decorateAcceptedShore(
                                 i,
@@ -207,7 +208,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                                 output, biome, height, getEngine().getHeight());
                     }
 
-                    if (height >= 0 && height < output.getHeight()) {
+                    if (surfaceInChunk) {
                         getSurfaceDecorator().decorate(i, j, realX, realZ, output, biome, height, getEngine().getHeight() - height);
                     }
 
@@ -244,7 +245,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         }
     }
 
-    private boolean shouldRayDecorate() {
+    boolean shouldRayDecorate() {
         return false; // TODO CAVES
     }
 

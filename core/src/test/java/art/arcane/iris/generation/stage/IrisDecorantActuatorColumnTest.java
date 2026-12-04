@@ -106,6 +106,75 @@ public class IrisDecorantActuatorColumnTest {
     }
 
     @Test
+    public void surfaceOutsideTheChunkSkipsSurfaceDecorationWithoutReadingPastIt() {
+        for (int height : new int[]{-1, WORLD_HEIGHT}) {
+            DecorantFixture decorant = new DecorantFixture(WaterRole.SHORE).height(height).waterHead(WORLD_HEIGHT + 10);
+
+            decorant.actuate();
+
+            verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+            verify(decorant.shore, never()).decorateAcceptedShore(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+            verify(decorant.seaSurface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                    any(), any(), anyInt(), anyInt());
+        }
+    }
+
+    @Test
+    public void caveRaysDecorateCaveBiomesEvenUnderBareSurfaces() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        IrisBiome cave = caveBiome(decorant, true);
+        when(decorant.biome.getDecorators()).thenReturn(new KList<>());
+        decorant.output.set(0, 30, 0, DecorantFixture.stone());
+
+        decorant.actuate();
+
+        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(cave), eq(30),
+                eq(SURFACE_Y - 30 - 1));
+    }
+
+    @Test
+    public void caveBiomeWithoutDecoratorsIsLeftAlone() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        IrisBiome cave = caveBiome(decorant, false);
+        decorant.output.set(0, 30, 0, DecorantFixture.stone());
+
+        decorant.actuate();
+
+        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), same(cave), anyInt(), anyInt());
+        verifySurface(decorant, SURFACE_Y, WORLD_HEIGHT - SURFACE_Y);
+    }
+
+    @Test
+    public void columnWithNoBiomeOrCaveDecoratorsIsSkipped() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        caveBiome(decorant, false);
+        when(decorant.biome.getDecorators()).thenReturn(new KList<>());
+
+        decorant.actuate();
+
+        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void caveRaysAreOffByDefault() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+
+        decorant.actuate();
+
+        verify(decorant.context, never()).getCave();
+    }
+
+    private static IrisBiome caveBiome(DecorantFixture decorant, boolean decorated) {
+        IrisBiome cave = mock(IrisBiome.class);
+        when(cave.getDecorators()).thenReturn(decorated ? new KList<>(mock(art.arcane.iris.generation.decoration.IrisDecorator.class)) : new KList<>());
+        org.mockito.Mockito.doReturn(true).when(decorant.actuator).shouldRayDecorate();
+        when(decorant.context.getCave()).thenReturn(new art.arcane.iris.generation.context.ChunkedDataCache<>(
+                ProceduralStream.of((x, z) -> cave, art.arcane.volmlib.util.stream.interpolation.Interpolated.of(value -> 0D, value -> cave)),
+                CHUNK_X, CHUNK_Z, false));
+        return cave;
+    }
+
+    @Test
     public void surfaceAtTheBottomOfTheChunkStillDecorates() {
         DecorantFixture decorant = new DecorantFixture(WaterRole.NONE).height(0);
         decorant.output.set(0, 0, 0, DecorantFixture.stone());

@@ -36,19 +36,13 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
-import art.arcane.iris.world.history.BoundaryGeometryInfluence;
-import art.arcane.iris.world.history.GenerationBlend;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.TransitionDisplacementField;
-import art.arcane.iris.world.history.TransitionGeometryBlender;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
-import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
-import art.arcane.iris.generation.hydrology.raster.FluidSeams;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
@@ -102,13 +96,11 @@ import java.util.Set;
 import java.util.function.BiFunction;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
-@ToString(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@EqualsAndHashCode(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "water", "biomeLineages"})
+@ToString(exclude = {"data", "contextRegionStream", "boundsGrid", "baseHeight", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "childSelector", "surfaceBiomeResolver", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "inferredBiomeStreams", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "water", "biomeLineages"})
 public final class IrisComplex implements DataProvider {
     private static final int STUDIO_NOISE_CACHE_SIZE = 32_768;
     private static final int TERRAIN_COLUMN_CACHE_SIZE = 524_288;
-    private static final double SEAM_DAM_REACH = GenerationBlend.newEpochWeight(1D, TransitionDisplacementField.SEAM_BLEND_WIDTH);
-    private static final int CONTAINMENT_DISTANCE = 2;
     private static final InferredType[] INFERRED_BIOME_PREPARATION_ORDER = {
             InferredType.LAND,
             InferredType.CAVE,
@@ -122,7 +114,8 @@ public final class IrisComplex implements DataProvider {
     static final ProceduralStream<IrisBiome> NO_BIOMES = ProceduralStream.of((x, z) -> null,
             Interpolated.of(value -> 0D, value -> null));
     @Getter(AccessLevel.NONE)
-    private final transient ThreadSlots<EffectiveWater.Chunks> effectiveChunks = new ThreadSlots<>(EffectiveWater.Chunks::new);
+    @Setter(AccessLevel.NONE)
+    private final transient EffectiveWaterField water;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private final transient NoiseBoundsGrid boundsGrid;
@@ -397,13 +390,7 @@ public final class IrisComplex implements DataProvider {
         baseBiomeStream = focusedBiomes != null ? focusedBiomes : new BakedStream<>(bakeCache, BakePlane.BASE_BIOME, baseBiomeSource);
         baseTerrainHeightStream = new BakedDoubleStream(bakeCache, BakePlane.BASE_HEIGHT,
                 ProceduralStream.ofDouble(baseHeight::unblendedNaturalHeight));
-        boolean terrain3DEnabled = false;
-        for (IrisBiome biome : generatorBiomes) {
-            if (biome.getTerrain3D() != null) {
-                biome.getTerrain3D().validate();
-                terrain3DEnabled |= biome.getTerrain3D().isEnabled();
-            }
-        }
+        boolean terrain3DEnabled = validateTerrain3D(generatorBiomes);
         terrain3D = !terrain3DEnabled ? null : new Terrain3DRuntime(
                 new Terrain3DRuntime.Sources(
                         (x, z) -> baseTerrainHeightStream.getDouble(x, z),
@@ -428,6 +415,7 @@ public final class IrisComplex implements DataProvider {
         shoreBiomes = new HydrologyShoreBiomes(engine.getDimension(), data, engine.getSeedManager().getBodies());
         biomeLineages = BiomeLineages.compile(focusedBiomes == null ? baseCapableBiomes(preparedRegions) : List.of(), this);
         hydrologyRuntime = HydrologyRuntime.create(engine, this);
+        water = new EffectiveWaterField(hydrologyRuntime, transitionGenerationPlan, transitionDisplacement, new NaturalWaterGround());
         waterFluidStreams = hydrologyRuntime.enabled() ? createWaterFluidStreams(hydrologyRuntime.settings().fluids(), hydrologyRuntime.settings().seams().values()) : Map.of();
         pondMaterials = hydrologyRuntime.enabled() ? hydrologyRuntime.settings().ponds().materials() : null;
         KList<IrisRegion> policyRegions = hydrologyRuntime.enabled() ? engine.getDimension().getAllRegions(engine) : new KList<>();
@@ -554,139 +542,11 @@ public final class IrisComplex implements DataProvider {
     }
 
     public boolean hydrologyOwnsTerrain(int x, int z) {
-        EffectiveWater.Chunk chunk = effectiveChunk(x >> 4, z >> 4);
-        if (chunk != null) {
-            return chunk.owned(x & 15, z & 15);
-        }
-        ChunkWaterRaster raster = hydrologyRasterAt(x, z);
-        if (raster.empty()) {
-            return false;
-        }
-        double weight = seamWeight(x, z);
-        if (weight == 0D) {
-            return false;
-        }
-        return raster.shoreDistance(x & 15, z & 15) <= CONTAINMENT_DISTANCE || owns(raster, x, z, effectiveColumn(raster, x, z, weight));
-    }
-
-    private boolean owns(ChunkWaterRaster raster, int x, int z, long column) {
-        return raster.shoreDistance(x & 15, z & 15) <= CONTAINMENT_DISTANCE || EffectiveWater.head(column) != EffectiveWater.DRY
-                || EffectiveWater.ground(column) != naturalTrueHeight(x, z);
-    }
-
-    private static WaterRole effectiveRole(ChunkWaterRaster raster, int x, int z, long column) {
-        boolean rasterWet = raster.waterHead(x & 15, z & 15) != EffectiveWater.DRY;
-        return rasterWet && EffectiveWater.head(column) == EffectiveWater.DRY ? WaterRole.NONE : raster.role(x & 15, z & 15);
+        return water.ownsTerrain(x, z);
     }
 
     public void prepareGenerationWater(int chunkX, int chunkZ) {
-        if (!hydrologyRuntime.enabled()) {
-            return;
-        }
-        ChunkWaterRaster[] around = new ChunkWaterRaster[9];
-        for (int slot = 0; slot < around.length; slot++) {
-            int rasterX = chunkX + slot % 3 - 1;
-            int rasterZ = chunkZ + slot / 3 - 1;
-            around[slot] = hydrologyRuntime.raster(rasterX, rasterZ);
-            if (around[slot].provisional()) {
-                throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " cannot be generated: the water raster of chunk "
-                        + rasterX + "," + rasterZ + " is not planned on this thread. Hydrology generates only off the server thread.");
-            }
-        }
-        effectiveChunks.get().put(chunkX, chunkZ, buildEffectiveChunk(chunkX, chunkZ, around));
-    }
-
-    private EffectiveWater.Chunk effectiveChunk(int chunkX, int chunkZ) {
-        HydrologyRuntime runtime = hydrologyRuntime;
-        if (!runtime.enabled()) {
-            return EffectiveWater.Chunk.EMPTY;
-        }
-        EffectiveWater.Chunks known = effectiveChunks.get();
-        EffectiveWater.Chunk chunk = known.get(chunkX, chunkZ);
-        if (chunk != null) {
-            return chunk;
-        }
-        ChunkWaterRaster[] around = new ChunkWaterRaster[9];
-        around[4] = runtime.raster(chunkX, chunkZ);
-        if (around[4].provisional()) {
-            ProvisionalSampling.mark();
-            return EffectiveWater.Chunk.EMPTY;
-        }
-        if (!around[4].empty()) {
-            for (int slot = 0; slot < around.length; slot++) {
-                if (slot == 4) {
-                    continue;
-                }
-                around[slot] = runtime.raster(chunkX + slot % 3 - 1, chunkZ + slot / 3 - 1);
-                if (around[slot].provisional()) {
-                    ProvisionalSampling.mark();
-                    return null;
-                }
-            }
-        }
-        chunk = buildEffectiveChunk(chunkX, chunkZ, around);
-        known.put(chunkX, chunkZ, chunk);
-        return chunk;
-    }
-
-    private EffectiveWater.Chunk buildEffectiveChunk(int chunkX, int chunkZ, ChunkWaterRaster[] around) {
-        ChunkWaterRaster own = around[4];
-        if (own.empty()) {
-            return EffectiveWater.Chunk.EMPTY;
-        }
-        long[] columns = new long[256];
-        EffectiveWater.settleGrid(chunkX << 4, chunkZ << 4, 16, 16, rasterColumns(chunkX, chunkZ, around), columns);
-        WaterRole[] roles = new WaterRole[256];
-        boolean[] owned = new boolean[256];
-        for (int index = 0; index < columns.length; index++) {
-            int x = (chunkX << 4) + (index & 15);
-            int z = (chunkZ << 4) + (index >> 4);
-            if (seamWeight(x, z) == 0D) {
-                columns[index] = EffectiveWater.NATURAL;
-                roles[index] = WaterRole.NONE;
-                continue;
-            }
-            roles[index] = effectiveRole(own, x, z, columns[index]);
-            owned[index] = owns(own, x, z, columns[index]);
-        }
-        return new EffectiveWater.Chunk(columns, roles, owned, own, sealedFluids(chunkX, chunkZ, around));
-    }
-
-    private String[] sealedFluids(int chunkX, int chunkZ, ChunkWaterRaster[] around) {
-        HydrologySettings settings = hydrologyRuntime.settings();
-        if (settings.seams().isEmpty()) {
-            return null;
-        }
-        return FluidSeams.seal(settings.seams(), settings.seed(), chunkX, chunkZ, new FluidSeams.Columns() {
-            @Override
-            public String fluid(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
-                if (raster.empty() || seamWeight(x, z) == 0D || !raster.role(x & 15, z & 15).wet()) {
-                    return null;
-                }
-                return raster.fluid(x & 15, z & 15);
-            }
-
-            @Override
-            public boolean sea(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
-                int ground = raster.empty() || seamWeight(x, z) == 0D ? naturalTrueHeight(x, z) : raster.terrainHeight(x & 15, z & 15);
-                return ground < transitionFluidHeight(x, z, fluidHeight);
-            }
-        });
-    }
-
-    private long waterColumn(int blockX, int blockZ) {
-        EffectiveWater.Chunk chunk = effectiveChunk(blockX >> 4, blockZ >> 4);
-        if (chunk != null) {
-            return chunk.column(blockX & 15, blockZ & 15);
-        }
-        ChunkWaterRaster raster = hydrologyRasterAt(blockX, blockZ);
-        if (raster.empty()) {
-            return EffectiveWater.NATURAL;
-        }
-        double weight = seamWeight(blockX, blockZ);
-        return weight == 0D ? EffectiveWater.NATURAL : effectiveColumn(raster, blockX, blockZ, weight);
+        water.prepare(chunkX, chunkZ);
     }
 
     public boolean isTerrain3DOpening(int x, int y, int z) {
@@ -1072,8 +932,7 @@ public final class IrisComplex implements DataProvider {
     }
 
     public NativeBlockState resolveWaterFluid(int x, int z) {
-        EffectiveWater.Chunk chunk = effectiveChunk(x >> 4, z >> 4);
-        String profile = chunk != null && chunk.raster() != null ? chunk.fluid(x & 15, z & 15) : hydrologyRasterAt(x, z).fluid(x & 15, z & 15);
+        String profile = water.fluidProfile(x, z);
         if (profile == null) {
             throw new IllegalStateException("Column " + x + "," + z + " has no water fluid in its hydrology raster");
         }
@@ -1105,43 +964,14 @@ public final class IrisComplex implements DataProvider {
     }
 
     public void effectiveWaterHeads(int chunkX, int chunkZ, ChunkWaterRaster[] around, int[] heads) {
-        int size = 18;
-        long[] settled = new long[size * size];
-        EffectiveWater.settleGrid((chunkX << 4) - 1, (chunkZ << 4) - 1, size, size, rasterColumns(chunkX, chunkZ, around), settled);
-        for (int index = 0; index < settled.length; index++) {
-            heads[index] = EffectiveWater.head(settled[index]);
-        }
-    }
-
-    private EffectiveWater.Columns rasterColumns(int chunkX, int chunkZ, ChunkWaterRaster[] around) {
-        return new EffectiveWater.Columns() {
-            @Override
-            public long pre(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
-                if (raster == null || raster.empty()) {
-                    return EffectiveWater.column(0, EffectiveWater.DRY);
-                }
-                double weight = seamWeight(x, z);
-                return weight == 0D ? EffectiveWater.column(0, EffectiveWater.DRY) : preColumn(raster, x, z, weight);
-            }
-
-            @Override
-            public boolean rasterWet(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
-                return raster != null && raster.waterHead(x & 15, z & 15) != EffectiveWater.DRY && seamWeight(x, z) != 0D;
-            }
-        };
-    }
-
-    private static int aroundSlot(int chunkX, int chunkZ, int x, int z) {
-        return ((z >> 4) - chunkZ + 1) * 3 + (x >> 4) - chunkX + 1;
+        water.heads(chunkX, chunkZ, around, heads);
     }
 
     public IrisHydrologyMaterials resolveWaterMaterials(int x, int z) {
         if (resolveWaterRole(x, z) == WaterRole.NONE) {
             return null;
         }
-        HydrologyTier tier = chunkRasterAt(x, z).tier(x & 15, z & 15);
+        HydrologyTier tier = water.settledRasterAt(x, z).tier(x & 15, z & 15);
         return tier == null ? pondMaterials : tier.materials();
     }
 
@@ -1149,7 +979,7 @@ public final class IrisComplex implements DataProvider {
         if (!waterVegetation.planted()) {
             return HydrologyVegetation.Decorators.EMPTY;
         }
-        HydrologyTier tier = chunkRasterAt(x, z).tier(x & 15, z & 15);
+        HydrologyTier tier = water.settledRasterAt(x, z).tier(x & 15, z & 15);
         return waterVegetation.decorators(tier, baseBiomeLineage(x, z), regionStream.get(x, z));
     }
 
@@ -1162,13 +992,8 @@ public final class IrisComplex implements DataProvider {
         return childLineage(biome, x, z);
     }
 
-    private ChunkWaterRaster chunkRasterAt(int blockX, int blockZ) {
-        EffectiveWater.Chunk chunk = effectiveChunk(blockX >> 4, blockZ >> 4);
-        return chunk != null && chunk.raster() != null ? chunk.raster() : hydrologyRasterAt(blockX, blockZ);
-    }
-
     double resolveHydrologyTerrainHeight(double x, double z) {
-        long column = waterColumn(blockCoordinate(x), blockCoordinate(z));
+        long column = water.column(blockCoordinate(x), blockCoordinate(z));
         double natural = naturalHeightStream.getDouble(x, z);
         if (column == EffectiveWater.NATURAL) {
             return natural;
@@ -1177,100 +1002,10 @@ public final class IrisComplex implements DataProvider {
         return ground == (int) Math.round(natural) ? natural : ground;
     }
 
-    private ChunkWaterRaster hydrologyRasterAt(int blockX, int blockZ) {
-        ChunkWaterRaster raster = hydrologyRuntime.rasterAt(blockX, blockZ);
-        if (raster.provisional()) {
-            ProvisionalSampling.mark();
-        }
-        return raster;
-    }
-
-    private double seamWeight(int blockX, int blockZ) {
-        return transitionDisplacement == null ? 1D : transitionDisplacement.seamWeight(blockX, blockZ);
-    }
-
-    private int seamGround(ChunkWaterRaster raster, int blockX, int blockZ, double weight) {
-        int terrain = raster.terrainHeight(blockX & 15, blockZ & 15);
-        if (weight == 1D) {
-            return terrain;
-        }
-        int naturalHeight = naturalTrueHeight(blockX, blockZ);
-        return terrain >= naturalHeight ? terrain : GenerationBlend.interpolateHeight(naturalHeight, terrain, weight);
-    }
-
-    private long effectiveColumn(ChunkWaterRaster raster, int blockX, int blockZ, double weight) {
-        long column = preColumn(raster, blockX, blockZ, weight);
-        if (raster.waterHead(blockX & 15, blockZ & 15) == EffectiveWater.DRY) {
-            return column;
-        }
-        return EffectiveWater.settle(column, neighbourColumn(blockX + 1, blockZ), neighbourColumn(blockX - 1, blockZ),
-                neighbourColumn(blockX, blockZ + 1), neighbourColumn(blockX, blockZ - 1));
-    }
-
-    private long neighbourColumn(int blockX, int blockZ) {
-        ChunkWaterRaster raster = hydrologyRasterAt(blockX, blockZ);
-        if (raster.empty() || raster.waterHead(blockX & 15, blockZ & 15) == EffectiveWater.DRY) {
-            return EffectiveWater.column(0, EffectiveWater.DRY);
-        }
-        double weight = seamWeight(blockX, blockZ);
-        return weight == 0D ? EffectiveWater.column(0, EffectiveWater.DRY) : preColumn(raster, blockX, blockZ, weight);
-    }
-
-    private long preColumn(ChunkWaterRaster raster, int blockX, int blockZ, double weight) {
-        int ground = seamGround(raster, blockX, blockZ, weight);
-        int head = raster.waterHead(blockX & 15, blockZ & 15);
-        if (head == EffectiveWater.DRY || ground >= head) {
-            return EffectiveWater.column(ground, EffectiveWater.DRY);
-        }
-        return weight <= SEAM_DAM_REACH && seamDammed(blockX, blockZ, ground, head) ? EffectiveWater.column(head + 1, EffectiveWater.DRY)
-                : EffectiveWater.column(ground, head);
-    }
-
-    private boolean seamDammed(int blockX, int blockZ, int ground, int head) {
-        return damNeighbour(blockX + 1, blockZ, ground, head) || damNeighbour(blockX - 1, blockZ, ground, head)
-                || damNeighbour(blockX, blockZ + 1, ground, head) || damNeighbour(blockX, blockZ - 1, ground, head);
-    }
-
-    private boolean damNeighbour(int blockX, int blockZ, int ground, int head) {
-        if (seamWeight(blockX, blockZ) != 0D) {
-            return false;
-        }
-        BoundaryGeometryInfluence influence = transitionGenerationPlan == null
-                ? BoundaryGeometryInfluence.none() : transitionGenerationPlan.geometryAt(blockX, blockZ);
-        if (influence.newTerrainWeight() == 1D || influence.contributions().isEmpty()) {
-            return naturalTrueHeight(blockX, blockZ) < head;
-        }
-        BoundaryColumnGeometry layout = influence.contributions().get(0).geometry();
-        return TransitionGeometryBlender.anyBlendedVoxel(influence, paintedNaturalColumn(blockX, blockZ, layout.minimumY(), layout.height()),
-                ground + 1, head, (y, voxel) -> voxel.phase() != BoundaryColumnGeometry.Phase.SOLID || savedProtected(influence, y));
-    }
-
-    private static boolean savedProtected(BoundaryGeometryInfluence influence, int y) {
-        for (BoundaryGeometryInfluence.Contribution contribution : influence.contributions()) {
-            BoundaryColumnGeometry saved = contribution.geometry();
-            if (saved.voxelAt(saved.minimumY() + y).protectedContent()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private BoundaryColumnGeometry paintedNaturalColumn(int blockX, int blockZ, int minimumY, int height) {
-        int ground = naturalTrueHeight(blockX, blockZ);
-        int fluid = Math.max(ground, (int) Math.round(transitionFluidHeight(blockX, blockZ, fluidHeight)));
-        Terrain3DColumn column = naturalTerrainColumn(blockX, blockZ);
-        PaintedColumnRuns runs = PaintedColumnRuns.start(height);
-        for (int y = 0; y < height; y++) {
-            runs.add(y > ground ? y <= fluid ? PaintedColumnRuns.FLUID : PaintedColumnRuns.AIR
-                    : column == null || column.isSolid(y) ? PaintedColumnRuns.GROUND : PaintedColumnRuns.AIR);
-        }
-        return runs.build(minimumY);
-    }
-
     double resolveWaterHead(double x, double z) {
         int blockX = blockCoordinate(x);
         int blockZ = blockCoordinate(z);
-        long column = waterColumn(blockX, blockZ);
+        long column = water.column(blockX, blockZ);
         if (column != EffectiveWater.NATURAL && EffectiveWater.head(column) != EffectiveWater.DRY) {
             return EffectiveWater.head(column);
         }
@@ -1278,20 +1013,7 @@ public final class IrisComplex implements DataProvider {
     }
 
     WaterRole resolveWaterRole(double x, double z) {
-        int blockX = blockCoordinate(x);
-        int blockZ = blockCoordinate(z);
-        EffectiveWater.Chunk chunk = effectiveChunk(blockX >> 4, blockZ >> 4);
-        if (chunk != null) {
-            return chunk.role(blockX & 15, blockZ & 15);
-        }
-        ChunkWaterRaster raster = hydrologyRasterAt(blockX, blockZ);
-        if (raster.empty() || seamWeight(blockX, blockZ) == 0D) {
-            return WaterRole.NONE;
-        }
-        if (raster.waterHead(blockX & 15, blockZ & 15) == EffectiveWater.DRY) {
-            return raster.role(blockX & 15, blockZ & 15);
-        }
-        return effectiveRole(raster, blockX, blockZ, effectiveColumn(raster, blockX, blockZ, seamWeight(blockX, blockZ)));
+        return water.role(blockCoordinate(x), blockCoordinate(z));
     }
 
     private IrisBiome sampleNaturalTrueBiome(double x, double z) {
@@ -1317,7 +1039,7 @@ public final class IrisComplex implements DataProvider {
 
     /** Whether the column's hydrology can be sampled without waiting for a plan (see Engine.answersFromNaturalTerrain). */
     public boolean isHydrologyPlanned(int x, int z) {
-        return !hydrologyRasterAt(x, z).provisional();
+        return water.planned(x, z);
     }
 
     public boolean isPlatformMainThread() {
@@ -1556,24 +1278,24 @@ public final class IrisComplex implements DataProvider {
     private boolean inlandWater(double x, double z) {
         int blockX = blockCoordinate(x);
         int blockZ = blockCoordinate(z);
-        ChunkWaterRaster raster = hydrologyRasterAt(blockX, blockZ);
+        ChunkWaterRaster raster = water.rasterAt(blockX, blockZ);
         if (raster.empty()) {
             return false;
         }
         WaterRole role = raster.role(blockX & 15, blockZ & 15);
-        return role.wet() && role != WaterRole.MOUTH && role != WaterRole.INLET && seamWeight(blockX, blockZ) != 0D;
+        return role.wet() && role != WaterRole.MOUTH && role != WaterRole.INLET && water.seamWeight(blockX, blockZ) != 0D;
     }
 
     private IrisBiome hydrologyShoreBiome(double terrainHeight, double x, double z) {
         int blockX = blockCoordinate(x);
         int blockZ = blockCoordinate(z);
-        ChunkWaterRaster raster = hydrologyRasterAt(blockX, blockZ);
+        ChunkWaterRaster raster = water.rasterAt(blockX, blockZ);
         if (raster.empty()) {
             return null;
         }
         int distance = raster.shoreDistance(blockX & 15, blockZ & 15);
         if (distance == 0 || distance >= ChunkWaterRaster.MAX_SHORE_DISTANCE || terrainHeight < transitionFluidHeight(x, z, fluidHeight)
-                || seamWeight(blockX, blockZ) == 0D) {
+                || water.seamWeight(blockX, blockZ) == 0D) {
             return null;
         }
         if (!shoreBands) {
@@ -1725,6 +1447,18 @@ public final class IrisComplex implements DataProvider {
         return biomeLineages.chain(leafFirst);
     }
 
+    /** Validates every biome's 3D terrain and answers whether any of them turns it on. */
+    private static boolean validateTerrain3D(Iterable<IrisBiome> biomes) {
+        boolean enabled = false;
+        for (IrisBiome biome : biomes) {
+            if (biome.getTerrain3D() != null) {
+                biome.getTerrain3D().validate();
+                enabled |= biome.getTerrain3D().isEnabled();
+            }
+        }
+        return enabled;
+    }
+
     static boolean hasFixedNaturalBiomeNoise(IrisDimension dimension, Iterable<IrisBiome> biomes) {
         if (!BiomeChildSelector.hasFixedNoise(dimension.getRegionStyle()) || !BiomeChildSelector.hasFixedNoise(dimension.getContinentalStyle())
                 || !BiomeChildSelector.hasFixedNoise(dimension.getLandBiomeStyle()) || !BiomeChildSelector.hasFixedNoise(dimension.getSeaBiomeStyle())) {
@@ -1767,6 +1501,23 @@ public final class IrisComplex implements DataProvider {
         @Override
         public IrisBiome focusedBiome(double x, double z) {
             return focusedBiomeAt(x, z);
+        }
+    }
+
+    private final class NaturalWaterGround implements EffectiveWaterField.NaturalGround {
+        @Override
+        public int trueHeight(int x, int z) {
+            return naturalTrueHeight(x, z);
+        }
+
+        @Override
+        public Terrain3DColumn column(int x, int z) {
+            return naturalTerrainColumn(x, z);
+        }
+
+        @Override
+        public double seaLevel(int x, int z) {
+            return transitionFluidHeight(x, z, fluidHeight);
         }
     }
 

@@ -261,9 +261,9 @@ CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/Engin
 NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/EngineShutdownSequence.java	EngineShutdownSequence#close()	68
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/GenerationCacheWarmer.java	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	20
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/GenerationFailures.java	GenerationFailures#skipWarning	1
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	434
-CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	53
-NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	118
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex	361
+CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	51
+NcssCount	core/src/main/java/art/arcane/iris/generation/runtime/IrisComplex.java	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	115
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/IrisEngine.java	IrisEngine#IrisEngine	391
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/runtime/PreparedHydrologyCacheIdentity.java	PreparedHydrologyCacheIdentity#fromInputs	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/generation/runtime/PreservationSVC.java	PreservationSVC#shutdownResources(long)	25

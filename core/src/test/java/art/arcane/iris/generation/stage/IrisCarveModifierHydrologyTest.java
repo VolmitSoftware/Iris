@@ -13,14 +13,10 @@ import art.arcane.iris.generation.mantle.CarveOwnership;
 import art.arcane.iris.generation.mantle.CaveTerrainSnapshot;
 import art.arcane.iris.generation.mantle.MantleWriter;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
-import art.arcane.iris.generation.runtime.HydrologyFluids;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainRoom;
-import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.testsupport.KeyedBlockState;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -30,7 +26,6 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -38,11 +33,9 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -53,7 +46,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -332,46 +324,31 @@ public class IrisCarveModifierHydrologyTest {
         zone.setFloor(POOL_FLOOR);
         zone.setCeiling(POOL_TOP);
         IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
-        doReturn(complexWithWater()).when(modifier).getComplex();
+        Set<String> requestedFluids = new HashSet<>();
+        doReturn(complexRecordingFluids(requestedFluids)).when(modifier).getComplex();
         Method normalize = IrisCarveModifier.class.getDeclaredMethod("normalizeCaveZoneWaterlogging", Hunk.class,
                 CaveTerrainSnapshot.class, IrisCarveModifier.CaveZone.class, int.class, int.class, int.class, int.class);
         normalize.setAccessible(true);
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, SECTIONS * 16, 16);
 
-        List<String> logged = new ArrayList<>();
-        IrisPlatform platform = mock(IrisPlatform.class);
-        doAnswer(invocation -> {
-            logged.add(invocation.getArgument(0) + " " + invocation.getArgument(1));
-            return null;
-        }).when(platform).log(any(LogLevel.class), anyString());
-        IrisPlatforms.bind(platform);
-        try {
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    normalize.invoke(modifier, output, terrain, zone, x, z, x, z);
-                }
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                normalize.invoke(modifier, output, terrain, zone, x, z, x, z);
             }
-        } finally {
-            IrisPlatforms.unbind();
         }
 
-        assertEquals(List.of(), logged.stream().filter(line -> line.contains("unknown fluid profile")).distinct().toList());
+        assertTrue("cave cells resolve only fluid profiles the hydrology names, got " + requestedFluids,
+                Set.of("water", HydrologyCaveCell.SEA_FLUID).containsAll(requestedFluids));
         assertEquals("pool walls carry the pool's fluid", Set.of("water"), wallFluids);
     }
 
-    @SuppressWarnings("unchecked")
-    private static IrisComplex complexWithWater() throws Exception {
-        IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        ProceduralStream<NativeBlockState> water = mock(ProceduralStream.class);
-        setField(complex, "fluids", HydrologyFluids.of(Map.of("water", water), null));
-        setField(complex, "fluidStream", mock(ProceduralStream.class));
+    private static IrisComplex complexRecordingFluids(Set<String> requestedFluids) {
+        IrisComplex complex = mock(IrisComplex.class);
+        when(complex.resolveCaveCellFluid(any(), anyInt(), anyInt())).thenAnswer(invocation -> {
+            requestedFluids.add(invocation.getArgument(0));
+            return null;
+        });
         return complex;
-    }
-
-    private static void setField(Object target, String name, Object value) throws Exception {
-        Field field = IrisComplex.class.getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(target, value);
     }
 
     private static MantleWriter recordingWriter(Map<Long, HydrologyCaveCell> written) {

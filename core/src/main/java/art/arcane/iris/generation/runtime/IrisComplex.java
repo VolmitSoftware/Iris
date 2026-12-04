@@ -36,7 +36,6 @@ import art.arcane.iris.studio.generation.BiomeBuffetLayout;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.TransitionDisplacementField;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
-import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
@@ -60,7 +59,6 @@ import art.arcane.iris.generation.noise.IrisInterpolator;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.generation.terrain.Terrain3DRuntime;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.generation.block.DataProvider;
@@ -157,7 +155,7 @@ public final class IrisComplex implements DataProvider {
     private ProceduralStream<NativeBlockState> fluidStream;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    private final transient HydrologyFluids fluids;
+    private final transient WaterFluids waterFluids;
     @Getter(AccessLevel.NONE)
     private final transient HydrologyVegetationSource waterVegetation;
     private Set<IrisBiome> generatorBiomes;
@@ -287,7 +285,8 @@ public final class IrisComplex implements DataProvider {
         BiomeLineages biomeLineages = BiomeLineages.compile(!focus.pinsBiomes() ? baseCapableBiomes(preparedRegions) : List.of(), this);
         hydrologyRuntime = HydrologyRuntime.create(engine, this);
         water = new EffectiveWaterField(hydrologyRuntime, transitionGenerationPlan, transitionDisplacement, new NaturalWaterGround());
-        fluids = HydrologyFluids.compile(hydrologyRuntime, rng, data, packRuntime);
+        waterFluids = new WaterFluids(HydrologyFluids.compile(hydrologyRuntime, rng, data, packRuntime), fluidStream,
+                transitionDisplacement, key -> engine.getEnvironment().platform().get().registries().blockOrNull(key), water);
         KList<IrisRegion> policyRegions = hydrologyRuntime.enabled() ? engine.getDimension().getAllRegions(engine) : new KList<>();
         KList<IrisBiome> policyBiomes = hydrologyRuntime.enabled() ? engine.getDimension().getReachableBiomes(engine) : new KList<>();
         waterVegetation = hydrologyRuntime.enabled() ? HydrologyVegetationSource.create(engine.getDimension(), hydrologyRuntime.settings(), data,
@@ -620,63 +619,27 @@ public final class IrisComplex implements DataProvider {
     }
 
     public Map<String, ProceduralStream<NativeBlockState>> getWaterFluidStreams() {
-        return fluids.profiles();
+        return waterFluids.profiles().profiles();
     }
 
     public IrisHydrologyMaterials getPondMaterials() {
-        return fluids.pondMaterials();
+        return waterFluids.profiles().pondMaterials();
     }
 
     public NativeBlockState resolveSeaFluid(double x, double z) {
-        NativeBlockState historical = historicalSurfaceFluid(x, z);
-        return historical != null ? historical : fluidStream.get(x, z);
-    }
-
-    private NativeBlockState historicalSurfaceFluid(double x, double z) {
-        if (transitionDisplacement == null) {
-            return null;
-        }
-        String historical = transitionDisplacement.fluidStateKey(block(x), block(z));
-        if (historical == null || historical.isEmpty()) {
-            return null;
-        }
-        NativeBlockState fluid = terrainEngine.getEnvironment().platform().get().registries().blockOrNull(historical);
-        if (fluid == null || !fluid.isFluid()) {
-            throw new IllegalStateException("Historical surface fluid is unavailable: " + historical);
-        }
-        return fluid;
+        return waterFluids.sea(x, z);
     }
 
     public NativeBlockState resolveWaterFluid(int x, int z) {
-        String profile = water.fluidProfile(x, z);
-        if (profile == null) {
-            throw new IllegalStateException("Column " + x + "," + z + " has no water fluid in its hydrology raster");
-        }
-        return resolveWaterFluid(profile, x, z);
+        return waterFluids.water(x, z);
     }
 
     public NativeBlockState resolveWaterFluid(String profile, int x, int z) {
-        if (HydrologyCaveCell.SEA_FLUID.equals(profile)) {
-            return resolveSeaFluid(x, z);
-        }
-        ProceduralStream<NativeBlockState> stream = fluids.profile(profile);
-        if (stream == null) {
-            throw new IllegalArgumentException("Unknown hydrology fluid profile: " + profile);
-        }
-        return stream.get(x, z);
+        return waterFluids.water(profile, x, z);
     }
 
     public NativeBlockState resolveCaveCellFluid(String profile, int x, int z) {
-        if (HydrologyCaveCell.SEA_FLUID.equals(profile)) {
-            return resolveSeaFluid(x, z);
-        }
-        ProceduralStream<NativeBlockState> stream = fluids.profile(profile);
-        if (stream != null) {
-            return stream.get(x, z);
-        }
-        IrisLogging.warnOnce("hydrology-cave-cell-fluid:" + profile,
-                "Cave water with the unknown fluid profile '%s' uses the dimension fluid instead.", profile);
-        return fluidStream.get(x, z);
+        return waterFluids.caveCell(profile, x, z);
     }
 
     public void effectiveWaterHeads(int chunkX, int chunkZ, ChunkWaterRaster[] around, int[] heads) {
@@ -688,7 +651,7 @@ public final class IrisComplex implements DataProvider {
             return null;
         }
         HydrologyTier tier = water.settledRasterAt(x, z).tier(x & 15, z & 15);
-        return tier == null ? fluids.pondMaterials() : tier.materials();
+        return tier == null ? waterFluids.profiles().pondMaterials() : tier.materials();
     }
 
     public HydrologyVegetation.Decorators resolveWaterDecorators(int x, int z) {

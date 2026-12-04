@@ -425,7 +425,7 @@ public class NativeStructureReferenceRepairTest {
         private IrisData data;
 
         private TestEngine() {
-            super(null, InitializationMode.RUNTIME);
+            super(null, null, InitializationMode.RUNTIME);
         }
 
         @Override

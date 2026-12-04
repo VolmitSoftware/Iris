@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongConsumer;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -446,7 +447,7 @@ public class ModdedChunkUpdateServiceTest {
         when(world.minHeight()).thenReturn(-64);
         EngineMantle engineMantle = mock(EngineMantle.class);
         when(engineMantle.getMantle()).thenReturn(mantle);
-        Engine engine = mock(Engine.class);
+        Engine engine = withLiveEnvironment(mock(Engine.class));
         when(engine.getWorld()).thenReturn(world);
         when(engine.getMetrics()).thenReturn(new EngineMetrics(8));
         when(engine.getMantle()).thenReturn(engineMantle);

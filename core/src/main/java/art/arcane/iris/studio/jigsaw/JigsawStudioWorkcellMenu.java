@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuController.send;
+import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuRequests.send;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.adjustedDimensions;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.dimensions;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.element;
@@ -266,7 +266,7 @@ final class JigsawStudioWorkcellMenu {
             capacity.addLore(LegacyChatColor.GRAY + dimensions(workcell.capacity()));
             if (variant.resizableToCapacity()) {
                 capacity.addLore(LegacyChatColor.YELLOW + "Left-click to resize only this variant");
-                capacity.onLeftClick(clicked -> controller.resizeVariant(
+                capacity.onLeftClick(clicked -> controller.edits.resizeVariant(
                         window.getViewer(),
                         state.requestId(),
                         workcell.stableId(),
@@ -300,13 +300,13 @@ final class JigsawStudioWorkcellMenu {
         element.addLore(LegacyChatColor.GREEN + "Shift-left: +8");
         element.addLore(LegacyChatColor.YELLOW + "Shift-right: -8");
         element.addLore(LegacyChatColor.GRAY + "Maximum: " + axis.value(workcell.capacity()));
-        element.onLeftClick(clicked -> controller.resizeVariantAxis(
+        element.onLeftClick(clicked -> controller.edits.resizeVariantAxis(
                 window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), axis, 1));
-        element.onRightClick(clicked -> controller.resizeVariantAxis(
+        element.onRightClick(clicked -> controller.edits.resizeVariantAxis(
                 window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), axis, -1));
-        element.onShiftLeftClick(clicked -> controller.resizeVariantAxis(
+        element.onShiftLeftClick(clicked -> controller.edits.resizeVariantAxis(
                 window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), axis, 8));
-        element.onShiftRightClick(clicked -> controller.resizeVariantAxis(
+        element.onShiftRightClick(clicked -> controller.edits.resizeVariantAxis(
                 window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), axis, -8));
         return element;
     }
@@ -345,13 +345,13 @@ final class JigsawStudioWorkcellMenu {
             DimensionAxis axis,
             int delta
     ) {
-        Optional<JigsawStudioMenuState> current = controller.matchingState(player, requestId, true);
+        Optional<JigsawStudioMenuState> current = controller.requests.matching(player, requestId, true);
         if (current.isEmpty()) {
             return;
         }
         JigsawStudioMenuState.Workcell workcell = current.get().workcell(workcellId);
         if (workcell == null) {
-            controller.stale(player);
+            controller.requests.stale(player);
             return;
         }
         UUID playerId = player.getUniqueId();
@@ -382,7 +382,7 @@ final class JigsawStudioWorkcellMenu {
     }
 
     private void applyWorkcellResize(Player player, UUID requestId, String workcellId) {
-        Optional<JigsawStudioMenuState> current = controller.matchingState(player, requestId, true);
+        Optional<JigsawStudioMenuState> current = controller.requests.matching(player, requestId, true);
         if (current.isEmpty()) {
             return;
         }
@@ -438,7 +438,7 @@ final class JigsawStudioWorkcellMenu {
         if (!pending.equals(pendingWorkcellResizes.get(playerId))) {
             return;
         }
-        Optional<JigsawStudioMenuState> current = controller.matchingState(player, pending.requestId(), false);
+        Optional<JigsawStudioMenuState> current = controller.requests.matching(player, pending.requestId(), false);
         JigsawStudioMenuState.Workcell workcell = current
                 .map(state -> state.workcell(pending.workcellId()))
                 .orElse(null);
@@ -489,7 +489,7 @@ final class JigsawStudioWorkcellMenu {
     }
 
     private void refreshWorkcellSettings(Player player, UUID requestId, String workcellId) {
-        Optional<JigsawStudioMenuState> current = controller.matchingState(player, requestId, true);
+        Optional<JigsawStudioMenuState> current = controller.requests.matching(player, requestId, true);
         UIWindow window = controller.windows.get(player.getUniqueId());
         JigsawStudioMenuState.Workcell workcell = current
                 .map(state -> state.workcell(workcellId))

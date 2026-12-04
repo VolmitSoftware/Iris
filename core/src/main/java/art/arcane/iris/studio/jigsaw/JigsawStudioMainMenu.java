@@ -69,7 +69,7 @@ final class JigsawStudioMainMenu {
         family.addLore(LegacyChatColor.GRAY + "New family: " + safe(nextThemeKey));
         if (available) {
             family.addLore(LegacyChatColor.YELLOW + "Left-click to duplicate the complete family atomically");
-            family.onLeftClick(clicked -> controller.duplicateActiveFamily(
+            family.onLeftClick(clicked -> controller.edits.duplicateActiveFamily(
                     window.getViewer(), state.requestId(), nextThemeKey));
         } else if (!state.irisExtended()) {
             family.addLore(LegacyChatColor.GRAY + "Coherent families require Iris compatibility.");
@@ -100,7 +100,7 @@ final class JigsawStudioMainMenu {
         structure.onLeftClick(clicked -> controller.openStructureSettings(
                 window.getViewer(), state.requestId(), selectedWorkcellId, 0));
         if (state.irisExtended()) {
-            structure.onRightClick(clicked -> controller.setRequireCaps(
+            structure.onRightClick(clicked -> controller.edits.setRequireCaps(
                     window.getViewer(), state.requestId(), !state.requireCaps()));
         }
         window.setElement(4, 0, structure);

@@ -34,7 +34,7 @@ final class JigsawStudioStructureMenu {
             int requestedPage
     ) {
         int page = clampPage(requestedPage, state.themeSets().size(), THEME_SETS_PER_PAGE);
-        controller.purgeExpiredConfirmations(window.getViewer().getUniqueId());
+        controller.confirmations.purgeExpired(window.getViewer().getUniqueId());
         window.batch(() -> {
             window.clearElements();
 
@@ -71,7 +71,7 @@ final class JigsawStudioStructureMenu {
                     : LegacyChatColor.GRAY + "Assembly may leave an open connector when no cap can fit.");
             if (state.irisExtended()) {
                 requireCaps.addLore(LegacyChatColor.YELLOW + "Left-click to toggle");
-                requireCaps.onLeftClick(clicked -> controller.setRequireCaps(
+                requireCaps.onLeftClick(clicked -> controller.edits.setRequireCaps(
                         window.getViewer(), state.requestId(), !state.requireCaps()));
             }
             window.setElement(-3, 1, requireCaps);
@@ -89,14 +89,14 @@ final class JigsawStudioStructureMenu {
                 createTheme.addLore(LegacyChatColor.GRAY + "All created variants join " + safe(nextThemeKey) + ".");
                 createTheme.addLore(LegacyChatColor.GRAY + "One family is selected for the complete assembly.");
                 createTheme.addLore(LegacyChatColor.YELLOW + "Left-click to create the complete set");
-                createTheme.onLeftClick(clicked -> controller.duplicateActiveFamily(
+                createTheme.onLeftClick(clicked -> controller.edits.duplicateActiveFamily(
                         window.getViewer(), state.requestId(), nextThemeKey));
             } else {
                 createTheme.addLore(LegacyChatColor.GRAY + "Vanilla jigsaw resources cannot encode Iris theme metadata.");
             }
             window.setElement(0, 1, createTheme);
 
-            boolean deleteConfirmed = controller.isProjectDeleteConfirmed(
+            boolean deleteConfirmed = controller.confirmations.isProjectDeleteConfirmed(
                     window.getViewer().getUniqueId(), state.requestId());
             UIElement deleteProject = element(
                     "delete-project",
@@ -125,7 +125,7 @@ final class JigsawStudioStructureMenu {
                         "theme-previous",
                         Material.ARROW,
                         LegacyChatColor.YELLOW + "Previous Page");
-                previous.onLeftClick(clicked -> controller.refreshStructureSettings(
+                previous.onLeftClick(clicked -> controller.openStructureSettings(
                         window.getViewer(), state.requestId(), selectedWorkcellId, page - 1));
                 window.setElement(-1, 5, previous);
             }
@@ -137,7 +137,7 @@ final class JigsawStudioStructureMenu {
             window.setElement(0, 5, indicator);
             if (page + 1 < pageCount) {
                 UIElement next = element("theme-next", Material.ARROW, LegacyChatColor.YELLOW + "Next Page");
-                next.onLeftClick(clicked -> controller.refreshStructureSettings(
+                next.onLeftClick(clicked -> controller.openStructureSettings(
                         window.getViewer(), state.requestId(), selectedWorkcellId, page + 1));
                 window.setElement(1, 5, next);
             }
@@ -177,13 +177,13 @@ final class JigsawStudioStructureMenu {
                 element.addLore(LegacyChatColor.YELLOW + "Right-click: weight -1");
                 element.addLore(LegacyChatColor.GREEN + "Shift-left: weight +8");
                 element.addLore(LegacyChatColor.YELLOW + "Shift-right: weight -8");
-                element.onLeftClick(clicked -> controller.adjustThemeSetWeight(
+                element.onLeftClick(clicked -> controller.edits.adjustThemeSetWeight(
                         window.getViewer(), state.requestId(), themeSet, 1));
-                element.onRightClick(clicked -> controller.adjustThemeSetWeight(
+                element.onRightClick(clicked -> controller.edits.adjustThemeSetWeight(
                         window.getViewer(), state.requestId(), themeSet, -1));
-                element.onShiftLeftClick(clicked -> controller.adjustThemeSetWeight(
+                element.onShiftLeftClick(clicked -> controller.edits.adjustThemeSetWeight(
                         window.getViewer(), state.requestId(), themeSet, 8));
-                element.onShiftRightClick(clicked -> controller.adjustThemeSetWeight(
+                element.onShiftRightClick(clicked -> controller.edits.adjustThemeSetWeight(
                         window.getViewer(), state.requestId(), themeSet, -8));
             } else {
                 element.addLore(LegacyChatColor.GRAY + "Theme metadata is unavailable for vanilla-portable graphs.");

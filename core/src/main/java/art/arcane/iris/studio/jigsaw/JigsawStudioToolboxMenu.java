@@ -78,7 +78,7 @@ final class JigsawStudioToolboxMenu {
             int pageCount = pageCount(allTools.size(), TOOLS_PER_PAGE);
             if (page > 0) {
                 UIElement previous = element("toolbox-previous", Material.ARROW, LegacyChatColor.YELLOW + "Previous Page");
-                previous.onLeftClick(clicked -> controller.refreshToolbox(
+                previous.onLeftClick(clicked -> controller.openToolbox(
                         window.getViewer(), state.requestId(), workcell.stableId(), page - 1));
                 window.setElement(-1, 5, previous);
             }
@@ -88,7 +88,7 @@ final class JigsawStudioToolboxMenu {
             window.setElement(0, 5, indicator);
             if (page + 1 < pageCount) {
                 UIElement next = element("toolbox-next", Material.ARROW, LegacyChatColor.YELLOW + "Next Page");
-                next.onLeftClick(clicked -> controller.refreshToolbox(
+                next.onLeftClick(clicked -> controller.openToolbox(
                         window.getViewer(), state.requestId(), workcell.stableId(), page + 1));
                 window.setElement(1, 5, next);
             }

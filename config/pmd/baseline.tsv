@@ -761,7 +761,6 @@ AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#materializeCandidateChunk	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#materializeRollbackChunk	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#scheduleConnectorRepair	1
-CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioMenuController	JigsawStudioMenuController#JigsawStudioMenuController	261
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioObjectResizer	JigsawStudioObjectResizer#relocateConnectorPayloads(Map<LocalPosition, NativeBlockState>, Map<LocalPosition, TileData>, List<ConnectorResize>, String)	17
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioObjectResizer	JigsawStudioObjectResizer#resizePlanarPieceObject(IrisObject, IrisJigsawPiece, JigsawPlanarArchetype, JigsawStudioCellDimensions, String)	16
 UnusedPrivateMethod	art.arcane.iris.studio.jigsaw.JigsawStudioPlayerContext	JigsawStudioPlayerContext#displayKey(String)	1

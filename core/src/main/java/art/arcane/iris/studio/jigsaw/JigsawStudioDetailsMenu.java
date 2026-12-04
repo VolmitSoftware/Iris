@@ -39,7 +39,7 @@ final class JigsawStudioDetailsMenu {
             int requestedPage
     ) {
         int page = clampPage(requestedPage, variant.memberships().size(), MEMBERSHIPS_PER_PAGE);
-        controller.purgeExpiredConfirmations(window.getViewer().getUniqueId());
+        controller.confirmations.purgeExpired(window.getViewer().getUniqueId());
         window.batch(() -> {
             window.clearElements();
             addDetailsHeader(window, state, workcell, variant, page);
@@ -148,7 +148,7 @@ final class JigsawStudioDetailsMenu {
                     window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey()));
             if (variant.resizableToCapacity()) {
                 size.addLore(LegacyChatColor.YELLOW + "Shift-left: resize this variant to capacity");
-                size.onShiftLeftClick(clicked -> controller.resizeVariant(
+                size.onShiftLeftClick(clicked -> controller.edits.resizeVariant(
                         window.getViewer(),
                         state.requestId(),
                         workcell.stableId(),
@@ -163,7 +163,7 @@ final class JigsawStudioDetailsMenu {
                 ? state.workcells().stream().mapToInt(cell -> cell.variants().size()).sum() <= 1
                 : workcell.variants().size() <= 1;
         boolean deletionAvailable = state.canDeleteVariant(workcell, variant);
-        boolean confirmed = deletionAvailable && controller.isDeleteConfirmed(
+        boolean confirmed = deletionAvailable && controller.confirmations.isDeleteConfirmed(
                 window.getViewer().getUniqueId(),
                 state.requestId(),
                 workcell.stableId(),
@@ -217,7 +217,7 @@ final class JigsawStudioDetailsMenu {
             JigsawStudioMenuState.Membership membership = memberships.get(index);
             int position = GRID_POSITIONS[index % GRID_POSITIONS.length];
             int row = 1 + index / GRID_POSITIONS.length;
-            boolean confirmed = variant.active() && variant.owned() && controller.isUnlinkConfirmed(
+            boolean confirmed = variant.active() && variant.owned() && controller.confirmations.isUnlinkConfirmed(
                     window.getViewer().getUniqueId(),
                     state.requestId(),
                     workcell.stableId(),
@@ -250,18 +250,18 @@ final class JigsawStudioDetailsMenu {
                 element.addLore(confirmed
                         ? LegacyChatColor.RED + "Middle-click again to unlink"
                         : LegacyChatColor.RED + "Middle-click twice to unlink");
-                element.onLeftClick(clicked -> controller.adjustMembershipWeight(
+                element.onLeftClick(clicked -> controller.edits.adjustMembershipWeight(
                         window.getViewer(), state.requestId(), workcell.stableId(), membership, 1));
-                element.onRightClick(clicked -> controller.adjustMembershipWeight(
+                element.onRightClick(clicked -> controller.edits.adjustMembershipWeight(
                         window.getViewer(), state.requestId(), workcell.stableId(), membership, -1));
                 if (state.irisExtended()) {
-                    element.onShiftLeftClick(clicked -> controller.adjustMembershipChance(
+                    element.onShiftLeftClick(clicked -> controller.edits.adjustMembershipChance(
                             window.getViewer(),
                             state.requestId(),
                             workcell.stableId(),
                             membership,
                             CHANCE_STEP_PERCENTAGE_POINTS));
-                    element.onShiftRightClick(clicked -> controller.adjustMembershipChance(
+                    element.onShiftRightClick(clicked -> controller.edits.adjustMembershipChance(
                             window.getViewer(),
                             state.requestId(),
                             workcell.stableId(),

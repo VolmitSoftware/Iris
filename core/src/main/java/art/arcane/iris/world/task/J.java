@@ -35,6 +35,7 @@ import art.arcane.volmlib.util.scheduling.JSupport;
 import art.arcane.volmlib.util.scheduling.SR;
 import art.arcane.volmlib.util.scheduling.SchedulerBridge;
 import art.arcane.volmlib.util.scheduling.StartupQueueSupport;
+import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -55,6 +56,8 @@ import java.util.function.Supplier;
 @SuppressWarnings("ALL")
 public class J {
     private static final long TICK_MS = 50L;
+    private static final String ASYNC_TASK_FAILURE = "Failed to run async task";
+    private static final String REPEATING_TASK_FAILURE = "Failed to run repeating task";
     private static final AtomicInteger TASK_IDS = new AtomicInteger(1);
     private static final Map<Integer, Runnable> REPEATING_CANCELLERS = new ConcurrentHashMap<>();
     private static final StartupQueueSupport STARTUP_QUEUE = new StartupQueueSupport();
@@ -84,7 +87,7 @@ public class J {
         SchedulerBridge.setThreadRegistrar(thread -> {
             try {
                 IrisServices.get(PreservationRegistry.class).register(thread);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         });
@@ -99,25 +102,11 @@ public class J {
     }
 
     public static void arun(Runnable a) {
-        MultiBurst.burst.lazy(() -> {
-            try {
-                a.run();
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
-                IrisLogging.error("Failed to run async task");
-            }
-        });
+        a(a);
     }
 
     public static void a(Runnable a) {
-        MultiBurst.burst.lazy(() -> {
-            try {
-                a.run();
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
-                IrisLogging.error("Failed to run async task");
-            }
-        });
+        MultiBurst.burst.lazy(TaskBoundary.guard(ASYNC_TASK_FAILURE, a));
     }
 
     public static void aBukkit(Runnable a) {
@@ -610,7 +599,7 @@ public class J {
             }
 
             throw new IllegalStateException("Failed to schedule delayed sync task (Folia scheduler unavailable, BukkitScheduler unsupported).", e);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }
@@ -636,18 +625,17 @@ public class J {
             }
 
             // A throwing body must not kill the loop (Bukkit's own runTaskTimer survives
-            // throws) or leak the canceller entry; the re-arm is unconditional.
+            // throws) or leak the canceller entry, so the re-arm runs even when a fatal
+            // error leaves the boundary.
             try {
-                r.run();
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
+                TaskBoundary.run(REPEATING_TASK_FAILURE, r);
+            } finally {
+                if (state.cancelled || !canSchedule()) {
+                    REPEATING_CANCELLERS.remove(taskId);
+                } else {
+                    s(loop[0], safeInterval);
+                }
             }
-            if (state.cancelled || !canSchedule()) {
-                REPEATING_CANCELLERS.remove(taskId);
-                return;
-            }
-
-            s(loop[0], safeInterval);
         };
 
         // Delay 1, never inline: an immediate first run can execute before the caller has
@@ -725,18 +713,17 @@ public class J {
             }
 
             // A throwing body must not kill the loop (Bukkit's own runTaskTimer survives
-            // throws) or leak the canceller entry; the re-arm is unconditional.
+            // throws) or leak the canceller entry, so the re-arm runs even when a fatal
+            // error leaves the boundary.
             try {
-                r.run();
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
+                TaskBoundary.run(REPEATING_TASK_FAILURE, r);
+            } finally {
+                if (state.cancelled || !canSchedule()) {
+                    REPEATING_CANCELLERS.remove(taskId);
+                } else {
+                    a(loop[0], safeInterval);
+                }
             }
-            if (state.cancelled || !canSchedule()) {
-                REPEATING_CANCELLERS.remove(taskId);
-                return;
-            }
-
-            a(loop[0], safeInterval);
         };
 
         a(loop[0], 1);
@@ -845,7 +832,7 @@ public class J {
             try {
                 Bukkit.getScheduler().runTaskAsynchronously(BukkitPlatform.plugin(), runnable);
                 return true;
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
                 return false;
             }
@@ -863,7 +850,7 @@ public class J {
             try {
                 Bukkit.getScheduler().runTaskLaterAsynchronously(BukkitPlatform.plugin(), runnable, Math.max(0, delayTicks));
                 return true;
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
                 return false;
             }

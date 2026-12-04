@@ -229,6 +229,7 @@ def stageDevelopmentModLibraries = tasks.register('stageDevelopmentModLibraries'
 sourceSets.modLibraries.output.classesDirs.setFrom(stageDevelopmentModLibraries)
 
 def stageCoreTestFixtures = tasks.register('stageCoreTestFixtures', Sync) {
+    dependsOn(configurations.coreTestFixtures)
     from({ configurations.coreTestFixtures.collect { File artifact -> zipTree(artifact) } })
     into(layout.buildDirectory.dir('core-test-fixtures'))
     exclude('META-INF/MANIFEST.MF', 'module-info.class')

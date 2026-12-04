@@ -299,8 +299,8 @@ public class PregenTask {
             chunk = new Bound(
                     PowerOfTwoCoordinates.blockToChunkFloor(minX),
                     PowerOfTwoCoordinates.blockToChunkFloor(minZ),
-                    PowerOfTwoCoordinates.ceilDivPow2(maxX, PowerOfTwoCoordinates.CHUNK_BITS),
-                    PowerOfTwoCoordinates.ceilDivPow2(maxZ, PowerOfTwoCoordinates.CHUNK_BITS)
+                    PowerOfTwoCoordinates.blockToChunkFloor(maxX),
+                    PowerOfTwoCoordinates.blockToChunkFloor(maxZ)
             );
             region = new Bound(
                     PowerOfTwoCoordinates.chunkToRegion(chunk.minX()),

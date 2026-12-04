@@ -120,7 +120,7 @@ public class PregeneratorJobTerminalProgressTest {
             return null;
         }).when(method).close();
         PregenTask task = PregenTask.builder().center(new Position2(0, 0))
-                .radiusX(1).radiusZ(1).gui(false).build();
+                .radiusX(16).radiusZ(16).gui(false).build();
         Thread worker = null;
         try {
             assertNull(PregeneratorJob.getInstance());

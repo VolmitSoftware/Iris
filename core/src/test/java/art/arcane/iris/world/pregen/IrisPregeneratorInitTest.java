@@ -158,8 +158,8 @@ public class IrisPregeneratorInitTest {
         CancelAfterFirstChunkMethod method = new CancelAfterFirstChunkMethod(pregeneratorReference);
         PregenTask task = PregenTask.builder()
                 .center(new Position2(0, 0))
-                .radiusX(1)
-                .radiusZ(1)
+                .radiusX(16)
+                .radiusZ(16)
                 .build();
         try {
             IrisPregenerator pregenerator = new IrisPregenerator(task, method, new NoOpPregenListener(), null);
@@ -213,8 +213,8 @@ public class IrisPregeneratorInitTest {
         CompletionOnCloseMethod method = new CompletionOnCloseMethod(failLast);
         PregenTask task = PregenTask.builder()
                 .center(new Position2(0, 0))
-                .radiusX(1)
-                .radiusZ(1)
+                .radiusX(16)
+                .radiusZ(16)
                 .build();
         try {
             IrisPregenerator pregenerator = new IrisPregenerator(task, method, new NoOpPregenListener(), null);

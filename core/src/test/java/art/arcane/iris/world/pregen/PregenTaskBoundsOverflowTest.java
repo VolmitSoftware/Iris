@@ -100,9 +100,9 @@ public class PregenTaskBoundsOverflowTest {
     public void thousandBlockRadiusVisitsOnlyTheSixteenOccupiedRegions() {
         PregenTask task = PregenTask.builder().radiusX(1000).radiusZ(1000).build();
 
-        assertArrayEqualsMessage(new int[]{-63, -63, 63, 63}, task.chunkBounds());
+        assertArrayEqualsMessage(new int[]{-63, -63, 62, 62}, task.chunkBounds());
         assertArrayEqualsMessage(new int[]{-2, -2, 1, 1}, task.regionBounds());
-        assertEquals(16_129L, task.chunkCount());
+        assertEquals(15_876L, task.chunkCount());
         assertRegionTraversal(task);
     }
 
@@ -125,6 +125,29 @@ public class PregenTaskBoundsOverflowTest {
                     .radiusZ(area[3])
                     .build();
             assertRegionTraversal(task);
+        }
+    }
+
+    @Test
+    public void chunkBoundsEndAtTheChunkHoldingTheLastBlock() {
+        int[][] areas = {
+                {0, 0, 1, 1, -1, -1, 0, 0},
+                {0, 0, 100, 100, -7, -7, 6, 6},
+                {0, 0, 16, 16, -1, -1, 1, 1},
+                {0, 0, 17, 17, -2, -2, 1, 1},
+                {8, 8, 4, 4, 0, 0, 0, 0},
+                {-8, 24, 8, 7, -1, 1, 0, 1}
+        };
+        for (int[] area : areas) {
+            PregenTask task = PregenTask.builder()
+                    .center(new Position2(area[0], area[1]))
+                    .radiusX(area[2])
+                    .radiusZ(area[3])
+                    .build();
+            int[] expected = {area[4], area[5], area[6], area[7]};
+
+            assertArrayEqualsMessage(expected, task.chunkBounds());
+            assertEquals((long) (area[6] - area[4] + 1) * (area[7] - area[5] + 1), task.chunkCount());
         }
     }
 

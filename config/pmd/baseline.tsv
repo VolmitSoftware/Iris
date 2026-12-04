@@ -245,6 +245,7 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	E
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	EngineRuntimeBuilder#refreshStudioRuntimeServices	2
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	EngineRuntimeBuilder#schedulePackHash	2
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#cleanupFailedConstruction	1
+AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationCacheWarm	GenerationCacheWarm#warmGenerationCaches	1
 CyclomaticComplexity	art.arcane.iris.generation.runtime.GenerationCacheWarmer	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	20
 ExcessiveParameterList	art.arcane.iris.generation.runtime.GenerationFailures	GenerationFailures#skipWarning	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationSessionManager	GenerationSessionManager#acquire	1
@@ -256,8 +257,7 @@ CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#
 NcssCount	art.arcane.iris.generation.runtime.IrisComplex	IrisComplex#IrisComplex(Engine, boolean, TransitionGenerationPlan, boolean)	115
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#generate	1
-AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#warmGenerationCaches	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	269
+CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	252
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineMantle	IrisEngineMantle#IrisEngineMantle	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#startClose	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngineSVC	IrisEngineSVC#updateMetrics	1

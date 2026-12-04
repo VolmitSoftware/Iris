@@ -14,7 +14,6 @@ import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -30,7 +29,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
@@ -47,9 +45,9 @@ public class IrisEngineGenerationCacheWarmTest {
             AtomicReference<Callable<Void>> queued = new AtomicReference<>();
             try (MockedStatic<Scheduler> scheduling = scheduler(queued);
                  MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
-                fixture.engine().prepareGenerationCaches(mode, System.nanoTime());
+                fixture.warm().prepare(mode, System.nanoTime());
                 assertNotNull(queued.get());
-                assertFalse(fixture.ready().isDone());
+                assertTrue(fixture.warm().isPending());
                 warmer.verifyNoInteractions();
                 queued.get().call();
                 fixture.engine().awaitGenerationCacheWarm();
@@ -64,8 +62,8 @@ public class IrisEngineGenerationCacheWarmTest {
         Fixture fixture = fixture();
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
-            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.RUNTIME, System.nanoTime());
-            assertTrue(fixture.ready().isDone());
+            fixture.warm().prepare(IrisEngine.InitializationMode.RUNTIME, System.nanoTime());
+            assertFalse(fixture.warm().isPending());
             scheduling.verifyNoInteractions();
             warmer.verify(() -> GenerationCacheWarmer.warm(fixture.engine()));
         }
@@ -87,9 +85,10 @@ public class IrisEngineGenerationCacheWarmTest {
         doThrow(expected).when(ore).warm(any(RNG.class), MockPackData.runtimeOf(data));
         try (MockedStatic<Scheduler> scheduling = scheduler(queued);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
+            fixture.warm().prepare(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
             assertSame(expected, assertThrows(IllegalStateException.class, () -> queued.get().call()));
-            assertTrue(fixture.ready().isCompletedExceptionally());
+            assertFalse(fixture.warm().isPending());
+            assertSame(expected, assertThrows(IllegalStateException.class, fixture.warm()::await).getCause());
             logging.verify(() -> IrisLogging.reportError(expected));
             assertSame(expected, assertThrows(IllegalStateException.class,
                     () -> fixture.engine().generate(0, 0, null, null, false)).getCause());
@@ -107,7 +106,7 @@ public class IrisEngineGenerationCacheWarmTest {
         CountDownLatch release = new CountDownLatch(1);
         ExecutorService workers = Executors.newFixedThreadPool(2);
         try (MockedStatic<Scheduler> scheduling = scheduler(queued)) {
-            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
+            fixture.warm().prepare(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
             Future<Void> warming = workers.submit(() -> {
                 try (MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
                     warmer.when(() -> GenerationCacheWarmer.warm(fixture.engine())).thenAnswer(invocation -> {
@@ -122,7 +121,7 @@ public class IrisEngineGenerationCacheWarmTest {
             fixture.tasks().closeBackgroundTaskAdmission();
             Future<BackgroundTaskDrain> drain = workers.submit(() -> fixture.tasks().drainBackgroundTasks("close"));
             assertThrows(TimeoutException.class, () -> drain.get(100, TimeUnit.MILLISECONDS));
-            assertFalse(fixture.ready().isDone());
+            assertTrue(fixture.warm().isPending());
             release.countDown();
             warming.get(5, TimeUnit.SECONDS);
             drain.get(5, TimeUnit.SECONDS).requireComplete("close");
@@ -139,22 +138,21 @@ public class IrisEngineGenerationCacheWarmTest {
         Fixture fixture = fixture();
         fixture.tasks().closeBackgroundTaskAdmission();
         assertThrows(IllegalStateException.class,
-                () -> fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime()));
+                () -> fixture.warm().prepare(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime()));
     }
 
     private static Fixture fixture() throws Exception {
         IrisEngine engine = mock(IrisEngine.class);
         EngineBackgroundTasks tasks = new EngineBackgroundTasks();
         tasks.openBackgroundTaskAdmission();
-        CompletableFuture<Void> ready = new CompletableFuture<>();
+        GenerationCacheWarm warm = new GenerationCacheWarm(tasks, mock(EngineDiagnostics.class),
+                () -> GenerationCacheWarmer.warm(engine));
         set(engine, "backgroundTasks", tasks);
-        set(engine, "generationCacheWarm", ready);
-        set(engine, "diagnostics", mock(EngineDiagnostics.class));
-        doCallRealMethod().when(engine).prepareGenerationCaches(any(), anyLong());
+        set(engine, "cacheWarm", warm);
         doCallRealMethod().when(engine).awaitGenerationCacheWarm();
         doCallRealMethod().when(engine).generate(0, 0, null, null, false);
         doCallRealMethod().when(engine).generateMatter(0, 0, false, null);
-        return new Fixture(engine, tasks, ready);
+        return new Fixture(engine, tasks, warm);
     }
 
     @SuppressWarnings("unchecked")
@@ -174,6 +172,6 @@ public class IrisEngineGenerationCacheWarmTest {
         field.set(engine, value);
     }
 
-    private record Fixture(IrisEngine engine, EngineBackgroundTasks tasks, CompletableFuture<Void> ready) {
+    private record Fixture(IrisEngine engine, EngineBackgroundTasks tasks, GenerationCacheWarm warm) {
     }
 }

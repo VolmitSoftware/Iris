@@ -67,7 +67,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntConsumer;
@@ -86,7 +85,6 @@ public class IrisEngine implements Engine {
     @Getter
     private final EngineEnvironment environment;
     private final EnginePlatformHooks platformHooks;
-    private final CompletableFuture<Void> generationCacheWarm = new CompletableFuture<>();
     private final AtomicBoolean cleaning = new AtomicBoolean(false);
     private final ChronoLatch cleanLatch = new ChronoLatch(OBJECT_CLEANUP_INTERVAL_MILLIS);
     private final AtomicBoolean modeFallbackLogged = new AtomicBoolean(false);
@@ -108,6 +106,7 @@ public class IrisEngine implements Engine {
     final GenerationRuntimeSelection runtimeSelection;
     final DetachedRuntimes detachedRuntimes;
     private final EngineDiagnostics diagnostics;
+    private final GenerationCacheWarm cacheWarm;
     private volatile Path studioSource;
     private volatile SubterrainGate subterrainGate;
     private volatile int parallelism;
@@ -195,6 +194,7 @@ public class IrisEngine implements Engine {
         this.detachedRuntimes = new DetachedRuntimes(lifecycle, runtimes, bindings, teardown, runtimeBuilder, host,
                 hotloader);
         this.diagnostics = new EngineDiagnostics(this.environment.platform(), requiredMode, requiredTarget.getWorld());
+        this.cacheWarm = new GenerationCacheWarm(backgroundTasks, diagnostics, () -> GenerationCacheWarmer.warm(this));
         getEngineData();
         verifySeed(requiredTarget);
         this.seedManager = EngineRuntimeBuilder.selectRuntimeKernel(initialKernelVersion)
@@ -233,7 +233,7 @@ public class IrisEngine implements Engine {
         IrisLogging.debug("[IrisEngine timing] setupEngine total=" + (M.ms() - startedAtMillis) + "ms");
         diagnostics.logPackCompatSummary(getTarget());
         diagnostics.logStudioInitializationPhase("build_runtime", phaseStartedAt, false);
-        prepareGenerationCaches(mode, System.nanoTime());
+        cacheWarm.prepare(mode, System.nanoTime());
         EngineTickRegistry.registerTicking(this);
     }
 
@@ -258,31 +258,11 @@ public class IrisEngine implements Engine {
     }
 
     public void awaitGenerationCacheWarm() {
-        if (generationCacheWarm.isDone() && !generationCacheWarm.isCompletedExceptionally()) {
-            return;
-        }
-        try {
-            generationCacheWarm.join();
-        } catch (CompletionException failure) {
-            throw new IllegalStateException("Iris generation caches did not become ready.", failure.getCause());
-        }
+        cacheWarm.await();
     }
 
     public boolean isGenerationCacheWarmPending() {
-        return !generationCacheWarm.isDone();
-    }
-
-    void prepareGenerationCaches(InitializationMode mode, long phaseStartedAt) {
-        if (!mode.warmGenerationCaches()) {
-            generationCacheWarm.complete(null);
-            diagnostics.logStudioInitializationPhase("generation_cache_warm", phaseStartedAt, true);
-            return;
-        }
-        if (mode == InitializationMode.RUNTIME) {
-            warmGenerationCaches(phaseStartedAt);
-        } else {
-            startGenerationCacheWarm(phaseStartedAt);
-        }
+        return cacheWarm.isPending();
     }
 
     public void startEntryHydrology(int blockX, int blockZ) {
@@ -312,32 +292,6 @@ public class IrisEngine implements Engine {
         } catch (Exception failure) {
             throw new IllegalStateException("World entry hydrology preparation failed at "
                     + blockX + "," + blockZ + ".", failure);
-        }
-    }
-
-    private void startGenerationCacheWarm(long phaseStartedAtNanos) {
-        if (!backgroundTasks.scheduleTrackedTask(() -> warmGenerationCaches(phaseStartedAtNanos))) {
-            throw new IllegalStateException("Iris background task admission closed before generation cache warming.");
-        }
-    }
-
-    private void warmGenerationCaches(long phaseStartedAtNanos) {
-        long startedAtMillis = M.ms();
-        try {
-            GenerationCacheWarmer.warm(this);
-            generationCacheWarm.complete(null);
-        } catch (Throwable failure) {
-            generationCacheWarm.completeExceptionally(failure);
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            if (failure instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            throw new IllegalStateException("Generation cache warming failed.", failure);
-        } finally {
-            IrisLogging.debug("[IrisEngine timing] cache warm total=" + (M.ms() - startedAtMillis) + "ms");
-            diagnostics.logStudioInitializationPhase("generation_cache_warm", phaseStartedAtNanos, false);
         }
     }
 

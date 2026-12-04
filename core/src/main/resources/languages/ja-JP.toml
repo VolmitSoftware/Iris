@@ -735,8 +735,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cファイルが見つからな�
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c事前生成の半径は 0 ブロックより大きくなければなりません。"
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§c厳密な直列事前生成には Paper または Paper 互換サーバーが必要です。"
-engine_access_this_world_is_null = "§cこのワールドのエンジンにアクセスできません!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cワールドが読み込まれ、エンジンが初期化されていることを確認してください。たとえば、新しいチャンクを生成してください。"
 failed_start_pregeneration_see_console_details = "§c事前生成を開始できませんでした。詳細はコンソールを確認してください。"
 no_active_pregeneration_tasks_stop = "§e停止できる実行中の事前生成タスクはありません"
 paused_unpaused_pregeneration_task_now = "§a事前生成タスクの一時停止状態を切り替えました。現在: {value}。"

@@ -737,8 +737,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cלא ניתן למצוא את �
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cרדיוס הקדם-יצירה חייב להיות גדול מאפס בלוקים."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cקדם-יצירה טורית קפדנית דורשת Paper או שרת תואם Paper."
-engine_access_this_world_is_null = "§cגישת המנוע לעולם זה היא null!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cיש לוודא שהעולם נטען & שהמנוע אותחל. לדוגמה, יש ליצור צ'אנק חדש."
 failed_start_pregeneration_see_console_details = "§cהפעלת הקדם-יצירה נכשלה. ראו את הקונסולה לפרטים."
 no_active_pregeneration_tasks_stop = "§eאין משימות קדם-יצירה פעילות לעצירה"
 paused_unpaused_pregeneration_task_now = "§aמצב ההשהיה של משימת הקדם-יצירה הוחלף. המצב כעת: {value}."

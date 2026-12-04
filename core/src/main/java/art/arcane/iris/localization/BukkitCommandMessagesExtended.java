@@ -426,14 +426,6 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandpregen.strict_serial_pregeneration_requires_paper_paper_compatible_server",
             C.RED + "Strict serial pregeneration requires Paper or a Paper-compatible server."
     );
-    public static final TextKey COMMAND_PREGEN_ENGINE_ACCESS_THIS_WORLD_IS_NULL = TextKey.of(
-            "iris.bukkit.commandpregen.engine_access_this_world_is_null",
-            C.RED + "The engine access for this world is null!"
-    );
-    public static final TextKey COMMAND_PREGEN_PLEASE_MAKE_SURE_WORLD_IS_LOADED_ENGINE_IS_INITIALIZED_GENERATE = TextKey.of(
-            "iris.bukkit.commandpregen.please_make_sure_world_is_loaded_engine_is_initialized_generate",
-            C.RED + "Please make sure the world is loaded & the engine is initialized. Generate a new chunk, for example."
-    );
     public static final TextKey COMMAND_PREGEN_FAILED_START_PREGENERATION_SEE_CONSOLE_DETAILS = TextKey.of(
             "iris.bukkit.commandpregen.failed_start_pregeneration_see_console_details",
             C.RED + "Failed to start pregeneration. See console for details."
@@ -870,8 +862,6 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_STUDIO_REGIONS_RADIUS_OUT_OF_RANGE,
             COMMAND_STUDIO_REGIONS_SCAN_FAILED,
             COMMAND_PREGEN_STRICT_SERIAL_PREGENERATION_REQUIRES_PAPER_PAPER_COMPATIBLE_SERVER,
-            COMMAND_PREGEN_ENGINE_ACCESS_THIS_WORLD_IS_NULL,
-            COMMAND_PREGEN_PLEASE_MAKE_SURE_WORLD_IS_LOADED_ENGINE_IS_INITIALIZED_GENERATE,
             COMMAND_PREGEN_FAILED_START_PREGENERATION_SEE_CONSOLE_DETAILS,
             COMMAND_PREGEN_NO_ACTIVE_PREGENERATION_TASKS_STOP,
             COMMAND_PREGEN_PAUSED_UNPAUSED_PREGENERATION_TASK_NOW,

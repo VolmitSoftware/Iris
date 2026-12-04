@@ -737,8 +737,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cNepavyko rasti failo. Arba regi
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cIšankstinio generavimo spindulys turi būti didesnis nei nulis blokų."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cGriežtai nuosekliam išankstiniam generavimui reikia Paper arba su Paper suderinamo serverio."
-engine_access_this_world_is_null = "§cVariklio pasiekiamumas šiam pasauliui nulinis!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cĮsitikinkite, kad pasaulis įkeltas & variklis inicijuotas. Pavyzdžiui, sugeneruokite naują chunką."
 failed_start_pregeneration_see_console_details = "§cNepavyko paleisti išankstinio generavimo. Išsamesnė informacija pateikiama konsolėje."
 no_active_pregeneration_tasks_stop = "§eNėra aktyvių išankstinio generavimo užduočių, kurias būtų galima sustabdyti"
 paused_unpaused_pregeneration_task_now = "§aPakeista išankstinio generavimo užduoties pristabdymo būsena. Dabar: {value}."

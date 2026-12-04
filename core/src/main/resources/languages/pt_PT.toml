@@ -732,8 +732,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cNão foi possível encontrar o 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cO raio de Pregen deve ser superior a zero blocos."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cA pré-geração estritamente sequencial requer Paper ou um servidor compatível com Paper."
-engine_access_this_world_is_null = "§cO acesso do motor para este mundo é nulo!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cCertifique-se de que o mundo está carregado & o motor está inicializado. Gere um novo chunk, por exemplo."
 failed_start_pregeneration_see_console_details = "§cFalha ao iniciar a pré-geração. Consulte a consola para mais detalhes."
 no_active_pregeneration_tasks_stop = "§eNenhuma tarefa de pré-geração ativa para parar"
 paused_unpaused_pregeneration_task_now = "§aO estado de pausa da tarefa de pré-geração foi alternado. Estado atual: {value}."

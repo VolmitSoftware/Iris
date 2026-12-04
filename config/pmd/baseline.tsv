@@ -686,20 +686,6 @@ CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleSurfaceSupp
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleVacuum	PlacementModuleVacuum#vacuumTerrain(IrisObject, IObjectPlacer, IrisObjectPlacement, int, int, int, int, int, int, int, int)	16
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModuleVacuum	PlacementModuleVacuum#vacuumTerrain	1
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementPalette	PlacementPalette#PlacementPalette	1
-CyclomaticComplexity	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#IrisStructureLocator	401
-CyclomaticComplexity	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#collect(KList<IrisStructurePlacement>, IrisData, Set<String>, Set<String>, Set<String>, Set<String>, List<IrisStructurePlacement>, boolean)	35
-CyclomaticComplexity	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#locateFiltered(Engine, String, int, int, int, CandidateFilter)	46
-CyclomaticComplexity	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#locateInPlacementRingsFiltered(Engine, String, int, int, int, CandidateFilter)	18
-CyclomaticComplexity	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#matches(IrisStructurePlacement, String, IrisData)	16
-CyclomaticComplexity	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#resolvePlacement(Engine, IrisStructurePlacement, int, int)	38
-CyclomaticComplexity	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#resolveUndergroundBurialShift(Engine, KList<PlacedStructurePiece>, IrisStructurePlacement, int, int, int)	20
-ExcessiveParameterList	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#collect	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#firstDensityCandidateInRing	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#firstRandomSpreadCandidateInRing	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#nearestConcentricCandidate	1
-ExcessiveParameterList	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#resolveBurialEnvelopeShift	1
-NcssCount	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#locateFiltered(Engine, String, int, int, int, CandidateFilter)	78
-NcssCount	art.arcane.iris.structure.placement.IrisStructureLocator	IrisStructureLocator#resolvePlacement(Engine, IrisStructurePlacement, int, int)	70
 ExcessiveParameterList	art.arcane.iris.structure.placement.LootResolver	LootResolver#resolveEnvironmentSources	1
 CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#StructureAssembler	315
 CyclomaticComplexity	art.arcane.iris.structure.placement.StructureAssembler	StructureAssembler#assemble(RNG)	33

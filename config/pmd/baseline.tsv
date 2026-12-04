@@ -9,6 +9,7 @@ AvoidCatchingThrowable	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequen
 CyclomaticComplexity	art.arcane.iris.IrisBootstrapSequence	IrisBootstrapSequence#requireUsableWorldStorage(BukkitStartupPaths)	17
 AvoidCatchingThrowable	art.arcane.iris.IrisConsole	IrisConsole#debug	1
 AvoidCatchingThrowable	art.arcane.iris.IrisConsole	IrisConsole#msg	2
+AvoidCatchingThrowable	art.arcane.iris.IrisErrorReports	IrisErrorReports#report	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#awaitServerShutdownBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#callEvent	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#drainWorldGenerators	1
@@ -17,9 +18,7 @@ AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#finishTerminalCle
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#later	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#onEnable	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#quiesceRuntimeForServerShutdown	2
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#reportError	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#teardownRuntime	4
-CyclomaticComplexity	art.arcane.iris.IrisRuntime	IrisRuntime#IrisRuntime	210
 NcssCount	art.arcane.iris.IrisRuntime	IrisRuntime#enable()	86
 CyclomaticComplexity	art.arcane.iris.client.IrisPregenHud	IrisPregenHud#render(ClientGraphics)	18
 CyclomaticComplexity	art.arcane.iris.client.IrisTileCodec	IrisTileCodec#decode(byte[])	15

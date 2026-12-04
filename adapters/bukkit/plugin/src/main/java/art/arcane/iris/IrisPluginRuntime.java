@@ -72,15 +72,15 @@ interface IrisPluginRuntime {
     }
 
     static void reportErrorChunk(int x, int z, Throwable failure, String extra) {
-        IrisRuntime.reportErrorChunk(x, z, failure, extra);
+        IrisErrorReports.chunk(x, z, failure, extra);
     }
 
     static void reportError(Throwable failure) {
-        IrisRuntime.reportError(failure);
+        IrisErrorReports.report(failure);
     }
 
     static void reportError(String context, Throwable failure) {
-        IrisRuntime.reportError(context, failure);
+        IrisErrorReports.report(context, failure);
     }
 
     static void dump() {

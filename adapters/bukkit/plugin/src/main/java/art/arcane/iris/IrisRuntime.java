@@ -166,7 +166,7 @@ import java.util.stream.Collectors;
 
 public final class IrisRuntime implements IrisPluginRuntime {
     private static final long SERVER_SHUTDOWN_BOUNDARY_TIMEOUT_SECONDS = 300L;
-    private static final PrintStream SHUTDOWN_ERRORS = new PrintStream(new FileOutputStream(FileDescriptor.err), true);
+    static final PrintStream SHUTDOWN_ERRORS = new PrintStream(new FileOutputStream(FileDescriptor.err), true);
     private static final long SERVER_STOP_PREGEN_TIMEOUT_MILLIS = 30000L;
 
     static {
@@ -231,6 +231,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
         return runtime;
     }
 
+    static boolean isServerStopTeardownDeferred() {
+        IrisRuntime runtime = current();
+        return runtime != null && runtime.serverStopTeardownDeferred.get();
+    }
+
     private static IrisRuntime current() {
         Iris plugin = Iris.instance;
         return plugin == null ? null : (IrisRuntime) plugin.runtime();
@@ -244,7 +249,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         BukkitPlatform.hostBridge(new BukkitPlatform.HostBridge(
                 IrisConsole::bridgeLog,
                 IrisConsole::msg,
-                IrisRuntime::reportError,
+                IrisErrorReports::report,
                 (event) -> callEvent((Event) event),
                 plugin::getDataFolder,
                 plugin::getDataFile,
@@ -307,100 +312,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
                     + ex.getClass().getSimpleName()
                     + (ex.getMessage() == null ? "" : " - " + ex.getMessage()));
         }
-    }
-
-    static void reportErrorChunk(int x, int z, Throwable e, String extra) {
-        if (IrisSettings.get().getGeneral().isDebug()) {
-            File f = Iris.instance.getDataFile("debug", "chunk-errors", "chunk." + x + "." + z + ".txt");
-
-            if (!f.exists()) {
-                Scheduler.attempt(() -> {
-                    PrintWriter pw = new PrintWriter(f);
-                    pw.println("Thread: " + Thread.currentThread().getName());
-                    pw.println("First: " + new Date(M.ms()));
-                    e.printStackTrace(pw);
-                    pw.close();
-                });
-            }
-
-            Iris.debug("Chunk " + x + "," + z + " Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
-        }
-    }
-
-    static void reportError(Throwable e) {
-        if (e == null) {
-            return;
-        }
-        IrisRuntime runtime = current();
-        if (runtime != null && runtime.serverStopTeardownDeferred.get()) {
-            e.printStackTrace(SHUTDOWN_ERRORS);
-            return;
-        }
-
-        Iris plugin = Iris.instance;
-        boolean debug = false;
-        if (plugin != null) {
-            try {
-                IrisSettings currentSettings = IrisSettings.settings != null ? IrisSettings.settings : IrisSettings.get();
-                debug = currentSettings != null && currentSettings.getGeneral().isDebug();
-            } catch (Throwable unreadable) {
-                debug = false;
-            }
-        }
-
-        if (debug) {
-            String n = e.getClass().getName();
-            StackTraceElement[] trace = e.getStackTrace();
-            if (trace.length > 0) {
-                n += "-" + trace[0].getClassName() + "-" + trace[0].getLineNumber();
-            }
-
-            if (e.getCause() != null) {
-                StackTraceElement[] causeTrace = e.getCause().getStackTrace();
-                n += "-" + (causeTrace.length == 0 ? e.getCause().getClass().getName()
-                        : causeTrace[0].getClassName() + "-" + causeTrace[0].getLineNumber());
-            }
-
-            File f = plugin.getDataFile("debug", "caught-exceptions", n + ".txt");
-
-            if (!f.exists()) {
-                Scheduler.attempt(() -> {
-                    PrintWriter pw = new PrintWriter(f);
-                    pw.println("Thread: " + Thread.currentThread().getName());
-                    pw.println("First: " + new Date(M.ms()));
-                    e.printStackTrace(pw);
-                    pw.close();
-                });
-            }
-
-            Iris.debug("Exception Logged: " + e.getClass().getSimpleName() + ": " + LegacyChatColor.RESET + "" + LegacyChatColor.LIGHT_PURPLE + e.getMessage());
-        }
-
-        e.printStackTrace(System.err);
-    }
-
-    static void reportError(String context, Throwable e) {
-        Throwable error = e == null ? new IllegalStateException("Unknown Iris failure") : e;
-        String message = context == null || context.isBlank() ? "Unhandled Iris failure." : context;
-        IrisRuntime runtime = current();
-        if (runtime != null && runtime.serverStopTeardownDeferred.get()) {
-            SHUTDOWN_ERRORS.println("[Iris] " + message);
-            error.printStackTrace(SHUTDOWN_ERRORS);
-            return;
-        }
-
-        try {
-            if (Iris.instance != null) {
-                Iris.error(message);
-            } else {
-                System.err.println("[Iris] " + message);
-            }
-        } catch (Throwable inner) {
-            System.err.println("[Iris] " + message);
-            inner.printStackTrace(System.err);
-        }
-
-        Iris.reportError(error);
     }
 
     static void dump() {

@@ -448,7 +448,6 @@ CyclomaticComplexity	art.arcane.iris.pack.ingest.ModIngester	ModIngester#require
 CyclomaticComplexity	art.arcane.iris.pack.ingest.OreDepositConverter	OreDepositConverter#placement(JsonArray, VerticalBounds)	17
 CyclomaticComplexity	art.arcane.iris.pack.ingest.VanillaBlockStates	VanillaBlockStates#palette(JsonElement)	21
 CyclomaticComplexity	art.arcane.iris.pack.ingest.VanillaPlacementChain	VanillaPlacementChain#read(JsonArray)	15
-CyclomaticComplexity	art.arcane.iris.pack.loading.IrisData	IrisData#IrisData	238
 CyclomaticComplexity	art.arcane.iris.pack.loading.ResourceLoader	ResourceLoader#loadFirstAccess(Engine)	15
 CyclomaticComplexity	art.arcane.iris.pack.loading.ResourceLoader	ResourceLoader#saveFirstAccess(Engine)	16
 CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaBuilder	SchemaBuilder#getType(Class<?>)	18

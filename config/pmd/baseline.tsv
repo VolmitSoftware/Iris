@@ -423,8 +423,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStructureImports	Data
 NcssCount	art.arcane.iris.pack.datapack.DatapackStructureImports	DatapackStructureImports#autoImportDatapackStructuresLocked()	132
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackTransactions	DatapackTransactions#validateCoordinatorJournal(File, List<File>, Manifest, Path, CoordinatorJournal)	44
 ExcessiveParameterList	art.arcane.iris.pack.datapack.InstallExecution	InstallExecution#InstallExecution	1
-CyclomaticComplexity	art.arcane.iris.pack.datapack.IrisDatapackCompiler	IrisDatapackCompiler#IrisDatapackCompiler	213
-CyclomaticComplexity	art.arcane.iris.pack.datapack.IrisDatapackCompiler	IrisDatapackCompiler#biomeAliasContext(Path, Map<Path, PackInspection>)	16
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#resolve(String, String)	22
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#selectFile(JsonObject)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.Ownership	Ownership#Ownership	1

@@ -25,7 +25,7 @@ public final class CapabilityProbe {
     public static <T> T attempt(String capability, Probe<T> probe, T unavailable) {
         try {
             return probe.resolve();
-        } catch (Throwable failure) {
+        } catch (Exception | LinkageError failure) {
             recordUnavailable(capability, failure);
             return unavailable;
         }
@@ -35,7 +35,7 @@ public final class CapabilityProbe {
         try {
             attempt.run();
             return true;
-        } catch (Throwable failure) {
+        } catch (Exception | LinkageError failure) {
             recordUnavailable(capability, failure);
             return false;
         }
@@ -55,11 +55,11 @@ public final class CapabilityProbe {
 
     @FunctionalInterface
     public interface Probe<T> {
-        T resolve() throws Throwable;
+        T resolve() throws Exception;
     }
 
     @FunctionalInterface
     public interface Attempt {
-        void run() throws Throwable;
+        void run() throws Exception;
     }
 }

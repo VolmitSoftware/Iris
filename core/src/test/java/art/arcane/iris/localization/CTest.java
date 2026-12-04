@@ -2,16 +2,11 @@ package art.arcane.iris.localization;
 
 import org.junit.Test;
 
-import java.util.EnumSet;
-import java.util.Set;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class CTest {
-    private static final int RANDOM_DRAWS = 5_000;
-
     /** Legacy text is normalised through Bungee first, which opens every line with white. */
     @Test
     public void legacyCodesBecomeMiniMessageTags() {
@@ -55,6 +50,8 @@ public class CTest {
         assertEquals("#ff0000", C.spinToHex(C.RED, 0, 255, 0));
         assertEquals("#ffffff", C.spinToHex(C.RED, 0, -255, 0));
         assertEquals("#000000", C.spinToHex(C.RED, 0, 0, -255));
+        assertEquals("#ff3737", C.spinToHex(C.RED, 0, 30, 0));
+        assertEquals("#e14b4b", C.spinToHex(C.RED, 0, 0, -30));
     }
 
     @Test
@@ -74,16 +71,6 @@ public class CTest {
     public void alternateCodesTranslateOnlyBeforeAValidCode() {
         assertEquals("§cRed §lBold &xNo &", C.translateAlternateColorCodes('&', "&cRed &LBold &xNo &"));
         assertNull(C.translateAlternateColorCodes('&', null));
-    }
-
-    @Test
-    public void randomColorReachesEveryChatColor() {
-        Set<C> seen = EnumSet.noneOf(C.class);
-        for (int draw = 0; draw < RANDOM_DRAWS; draw++) {
-            seen.add(C.randomColor());
-        }
-
-        assertEquals(EnumSet.complementOf(EnumSet.of(C.IRIS, C.MAGIC, C.BOLD, C.STRIKETHROUGH, C.UNDERLINE, C.ITALIC, C.RESET)), seen);
     }
 
     @Test

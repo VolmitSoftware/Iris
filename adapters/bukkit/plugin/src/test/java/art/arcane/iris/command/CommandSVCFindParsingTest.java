@@ -75,7 +75,7 @@ public class CommandSVCFindParsingTest {
         try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
              MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class);
              MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class);
-             MockedStatic<ComponentMessenger> messages = mockStatic(ComponentMessenger.class)) {
+             MockedStatic<ComponentMessenger> _ = mockStatic(ComponentMessenger.class)) {
             toolbelt.when(() -> IrisToolbelt.access(fixture.world)).thenReturn(fixture.generator);
             catalog.when(() -> GenerationFindCatalog.biomes(fixture.engine)).thenReturn(new KList<>(meadow));
             catalog.when(() -> GenerationFindCatalog.regions(fixture.engine)).thenReturn(new KList<>(oldRegion));
@@ -137,7 +137,7 @@ public class CommandSVCFindParsingTest {
         private final DirectorRuntimeEngine director;
 
         private TestCommandService(DirectorExecutionDispatcher dispatcher) {
-            try (MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+            try (MockedStatic<Iris> _ = mockStatic(Iris.class)) {
                 director = DirectorEngineFactory.create(new CommandIris(), DirectorEngineOptions.builder()
                         .dispatcher(dispatcher)
                         .invocationHook(this)

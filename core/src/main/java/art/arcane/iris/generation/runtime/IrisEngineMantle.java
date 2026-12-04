@@ -74,7 +74,7 @@ import java.util.function.Supplier;
 @Data
 @EqualsAndHashCode(exclude = "engine")
 @ToString(exclude = "engine")
-public class IrisEngineMantle implements EngineMantle {
+public final class IrisEngineMantle implements EngineMantle {
     public static final String STORAGE_FOLDER_NAME = "mantle-hydrology";
     private final Engine engine;
     private final Path storageDirectory;

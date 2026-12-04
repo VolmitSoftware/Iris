@@ -239,7 +239,7 @@ public class IrisWorldGeneratorResolverTest {
     @Test
     public void plotSquaredDiscoveryProbeIsIgnoredQuietly() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             bukkit.when(() -> Bukkit.getWorld("CheckingPlotSquaredGenerator")).thenReturn(null);
 
             ChunkGenerator probe = new IrisWorldGeneratorResolver(null)
@@ -257,7 +257,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(levelRoot.mkdirs());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
@@ -271,7 +271,7 @@ public class IrisWorldGeneratorResolverTest {
     @Test
     public void discoveryProbeOfLoadedWorldReturnsInertGeneratorQuietly() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(mock(World.class));
             IrisStartupValidation.begin();
             IrisStartupValidation.requireRestart("restart boundary");
@@ -289,6 +289,8 @@ public class IrisWorldGeneratorResolverTest {
         }
     }
 
+    // Checks that the deprecated legacy bedrock hook stays closed.
+    @SuppressWarnings("deprecation")
     @Test
     public void restartRequiredDefaultWorldCannotFallBackToVanilla() {
         ChunkGenerator stagedGenerator = mock(ChunkGenerator.class);
@@ -298,7 +300,7 @@ public class IrisWorldGeneratorResolverTest {
         IrisStartupValidation.requireRestart("updated external datapacks require restart");
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             bukkit.when(() -> Bukkit.getWorld("world_nether")).thenReturn(null);
 
             ChunkGenerator selected = craftBukkitGeneratorOrFallback(
@@ -342,8 +344,8 @@ public class IrisWorldGeneratorResolverTest {
 
     @Test
     public void everyBlockingStartupStateReturnsFailClosedGenerator() {
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+        try (MockedStatic<Bukkit> _ = mockStatic(Bukkit.class);
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             IrisStartupValidation.begin();
             assertStartupStateFailsClosed("world_pending", "external datapacks");
 
@@ -367,7 +369,7 @@ public class IrisWorldGeneratorResolverTest {
         IrisStartupValidation.markPacksReady();
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             bukkit.when(() -> Bukkit.getWorld("world_nether")).thenReturn(null);
 
             ChunkGenerator selected = new IrisWorldGeneratorResolver(null)
@@ -384,7 +386,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(levelRoot.mkdirs());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
@@ -404,7 +406,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(new File(worldContainer, "world_iris_moon/dimensions/iris/moon").mkdirs());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
@@ -428,7 +430,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(new File(dimensionRoot, "iris/generation").mkdirs());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class);
+             MockedStatic<Iris> _ = mockStatic(Iris.class);
              MockedStatic<IrisWorlds> worlds = mockStatic(IrisWorlds.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
             worlds.when(() -> IrisWorlds.readBukkitWorldSeed("moon")).thenReturn(1337L);
@@ -476,7 +478,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(new File(levelRoot, "dimensions/minecraft/the_nether").mkdirs());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
@@ -505,7 +507,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(new File(dimensionRoot, "data/minecraft/world_gen_settings.dat").createNewFile());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
@@ -530,7 +532,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(levelRoot.mkdirs());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
@@ -550,7 +552,7 @@ public class IrisWorldGeneratorResolverTest {
         assertTrue(settings.createNewFile());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
@@ -573,7 +575,7 @@ public class IrisWorldGeneratorResolverTest {
         when(loaded.getName()).thenReturn("world_iris_irisworld");
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of(loaded));
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)

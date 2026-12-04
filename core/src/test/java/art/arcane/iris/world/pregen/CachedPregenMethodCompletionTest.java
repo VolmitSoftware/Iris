@@ -2,6 +2,7 @@ package art.arcane.iris.world.pregen;
 
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.Position2;
+import art.arcane.volmlib.util.matter.Matter;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InOrder;
@@ -242,7 +243,7 @@ public class CachedPregenMethodCompletionTest {
         }
 
         @Override
-        public Mantle getMantle() {
+        public Mantle<Matter> getMantle() {
             return null;
         }
     }

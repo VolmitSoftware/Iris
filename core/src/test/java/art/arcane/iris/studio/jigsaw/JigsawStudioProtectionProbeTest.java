@@ -4,6 +4,7 @@ import art.arcane.volmlib.util.event.ProtectionProbe;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.PlayerInventory;
@@ -13,7 +14,7 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Field;
 import java.util.UUID;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -51,7 +52,7 @@ public class JigsawStudioProtectionProbeTest {
 
             service.protectionListener.onControlChest(event);
 
-            assertTrue(event.isCancelled());
+            assertEquals(Event.Result.DENY, event.useInteractedBlock());
             verify(toolbelt, never()).openControlMenu(any(Player.class));
         }
     }
@@ -67,7 +68,7 @@ public class JigsawStudioProtectionProbeTest {
 
         service.protectionListener.onUnauthorizedInteract(event);
 
-        assertTrue(event.isCancelled());
+        assertEquals(Event.Result.DENY, event.useInteractedBlock());
         verify(protection, never()).isUnauthorizedStudioEdit(any(Player.class), any(Block.class));
     }
 

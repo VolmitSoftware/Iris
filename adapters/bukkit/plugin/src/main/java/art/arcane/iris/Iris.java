@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.concurrent.CompletionStage;
 
 @SuppressWarnings("CanBeFinal")
-public class Iris extends VolmitPlugin implements Listener, ReloadAware {
+public final class Iris extends VolmitPlugin implements Listener, ReloadAware {
     public static Iris instance;
     private final IrisPluginRuntime runtime;
 

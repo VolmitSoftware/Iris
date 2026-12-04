@@ -222,8 +222,8 @@ public final class SubterrainPlan {
             long pillarHash = SubterrainPlanner.mix(definition.seedSalt() ^ id.hashCode()
                     ^ pillarU * 73428767L ^ pillarV * 912931L);
             int jitter = Math.max(2, spacing / 5);
-            int offsetU = u - pillarU * spacing - (int) Math.floorMod(pillarHash, jitter * 2 + 1) + jitter;
-            int offsetV = v - pillarV * spacing - (int) Math.floorMod(pillarHash >>> 8, jitter * 2 + 1) + jitter;
+            int offsetU = u - pillarU * spacing - Math.floorMod(pillarHash, jitter * 2 + 1) + jitter;
+            int offsetV = v - pillarV * spacing - Math.floorMod(pillarHash >>> 8, jitter * 2 + 1) + jitter;
             double relativeHeight = (y - column.floor()) / (double) Math.max(1, column.ceiling() - column.floor());
             double taper = relativeHeight * 2 - 1;
             double radius = 1.3 + 1.2 * taper * taper;
@@ -241,8 +241,8 @@ public final class SubterrainPlan {
         int cellU = Math.floorDiv(u, 12);
         int cellV = Math.floorDiv(v, 12);
         long hash = SubterrainPlanner.mix(definition.seedSalt() ^ id.hashCode() ^ cellU * 73428767L ^ cellV * 912931L);
-        int anchorU = cellU * 12 + 3 + (int) Math.floorMod(hash, 6);
-        int anchorV = cellV * 12 + 3 + (int) Math.floorMod(hash >>> 8, 6);
+        int anchorU = cellU * 12 + 3 + Math.floorMod(hash, 6);
+        int anchorV = cellV * 12 + 3 + Math.floorMod(hash >>> 8, 6);
         double distance = Math.hypot(u - anchorU, v - anchorV);
         int height = (int) Math.floor((column.ceiling() - column.floor() - 1) * definition.formationFraction());
         int taperHeight = Math.max(0, (int) Math.floor(height - distance * Math.max(1, height / 3)));

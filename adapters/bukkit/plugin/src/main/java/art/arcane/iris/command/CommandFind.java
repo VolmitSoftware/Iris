@@ -727,6 +727,8 @@ public class CommandFind implements DirectorExecutor {
                 : StructureLookupRoute.UNREACHABLE;
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     private static Structure resolveNativeStructure(String structureKey) {
         Registry<Structure> structureRegistry = Bukkit.getRegistry(Structure.class);
         if (structureRegistry == null) {

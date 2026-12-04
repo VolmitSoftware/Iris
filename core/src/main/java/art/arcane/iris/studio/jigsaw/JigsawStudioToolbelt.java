@@ -316,6 +316,8 @@ final class JigsawStudioToolbelt {
                 displayName.get());
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     private static Optional<String> toolDisplayName(
             Player player,
             JigsawStudioToolPayload payload,

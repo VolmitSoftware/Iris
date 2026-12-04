@@ -30,7 +30,7 @@ public class RoutedBlockBreakEventTest {
         RoutedBlockBreakEvent event = new RoutedBlockBreakEvent(new RoutedBlockBreakEvent.Options(
                 block, player, mock(FellingRun.class), mock(TreeFellerSVC.class), reservedTool));
 
-        reservedTool.setType(Material.AIR);
+        when(reservedTool.getType()).thenReturn(Material.AIR);
 
         assertSame(expected, event.captureNativeDrops());
         verify(reservedTool).clone();

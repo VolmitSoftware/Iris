@@ -264,10 +264,10 @@ public class TerrainTransformRuntimeTest {
             when(engine.getMinHeight()).thenReturn(-4);
             when(engine.getGenerationSessionId()).thenReturn(7L);
             when(complex.getRawHeightStream()).thenReturn(ProceduralStream.ofDouble((x, z) -> 2));
-            when(complex.getTrueBiomeStream()).thenReturn(mock(ProceduralStream.class));
-            when(complex.getRockStream()).thenReturn(mock(ProceduralStream.class));
-            when(complex.getFluidStream()).thenReturn(mock(ProceduralStream.class));
-            when(complex.getRegionStream()).thenReturn(mock(ProceduralStream.class));
+            when(complex.getTrueBiomeStream()).thenReturn(mock());
+            when(complex.getRockStream()).thenReturn(mock());
+            when(complex.getFluidStream()).thenReturn(mock());
+            when(complex.getRegionStream()).thenReturn(mock());
             when(complex.allowsMantleWrite(anyInt(), anyInt())).thenReturn(true);
             when(complex.getHydrologyRuntime()).thenReturn(hydrology);
             doAnswer(invocation -> {

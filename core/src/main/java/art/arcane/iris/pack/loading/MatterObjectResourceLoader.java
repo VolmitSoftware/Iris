@@ -29,7 +29,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.HashSet;
 
-public class MatterObjectResourceLoader extends ResourceLoader<IrisMatterObject> {
+public final class MatterObjectResourceLoader extends ResourceLoader<IrisMatterObject> {
     public MatterObjectResourceLoader(File root, IrisData idm, String folderName, String resourceTypeName, Options options) {
         super(root, idm, folderName, resourceTypeName, IrisMatterObject.class, options);
         loadCache = new KCache<>(this::loadRaw, IrisSettings.get().getPerformance().getObjectLoaderCacheSize());

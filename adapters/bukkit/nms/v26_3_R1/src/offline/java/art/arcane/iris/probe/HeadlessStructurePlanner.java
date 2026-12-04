@@ -69,7 +69,7 @@ final class HeadlessStructurePlanner {
             chunk.setPersistedStatus(ChunkStatus.STRUCTURE_STARTS);
             return new PlannedChunk<O>(context, chunk, Map.of(), Map.of());
         }
-        try (NativeGenerationScope scope = policies.references().openOriginScope(chunk.getPos().x(), chunk.getPos().z())) {
+        try (NativeGenerationScope _ = policies.references().openOriginScope(chunk.getPos().x(), chunk.getPos().z())) {
             generateNaturalStarts(context, chunk);
             Map<Structure, O> ownership = inject(context, policies, chunk);
             Map<Structure, StructureTerrainSettings> terrain = adjust(context, policies, chunk, ownership);
@@ -104,7 +104,7 @@ final class HeadlessStructurePlanner {
         Registry<Structure> registry = target.context().registries().lookupOrThrow(Registries.STRUCTURE);
         for (PlannedChunk<O> origin : origins) {
             ChunkPos source = origin.chunk().getPos();
-            try (NativeGenerationScope scope = policies.references().openOriginScope(source.x(), source.z())) {
+            try (NativeGenerationScope _ = policies.references().openOriginScope(source.x(), source.z())) {
                 for (Map.Entry<Structure, StructureStart> entry : origin.chunk().getAllStarts().entrySet()) {
                     StructureStart start = entry.getValue();
                     if (!start.isValid()) {

@@ -24,7 +24,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMode;
 import art.arcane.iris.generation.runtime.IrisEngineMode;
 
-public class ModeIslands extends IrisEngineMode implements EngineMode {
+public final class ModeIslands extends IrisEngineMode implements EngineMode {
     public ModeIslands(Engine engine) {
         super(engine);
         IrisTerrainNormalActuator terrain = new IrisTerrainNormalActuator(getEngine());

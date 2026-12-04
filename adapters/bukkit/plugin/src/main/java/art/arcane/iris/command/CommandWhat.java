@@ -230,7 +230,7 @@ public class CommandWhat implements DirectorExecutor {
                 KList<Location> hits = new KList<>();
                 MatterMarker matterMarker = new MatterMarker(marker);
                 try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_what_markers");
-                     IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                     IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
                     scan:
                     for (int xxx = chunkX - 4; xxx <= chunkX + 4; xxx++) {
                         for (int zzz = chunkZ - 4; zzz <= chunkZ + 4; zzz++) {

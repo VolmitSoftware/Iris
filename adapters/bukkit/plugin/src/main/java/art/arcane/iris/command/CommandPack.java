@@ -87,7 +87,7 @@ public class CommandPack implements DirectorExecutor {
             ));
             return;
         }
-        try (LifecycleOperationCoordinator.Lease lease = LifecycleOperationCoordinator.get().acquire(
+        try (LifecycleOperationCoordinator.Lease _ = LifecycleOperationCoordinator.get().acquire(
                 LifecycleOperationCoordinator.Domain.PACK_MUTATION,
                 LifecycleOperationCoordinator.OperationKind.PACK_PUBLISH,
                 world.getName()

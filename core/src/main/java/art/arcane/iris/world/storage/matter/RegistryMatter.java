@@ -43,6 +43,8 @@ public class RegistryMatter<T extends IrisRegistrant> extends RawMatter<T> {
         dos.writeUTF(b.getLoadKey());
     }
 
+    // The loader is looked up by this matter's own registrant type.
+    @SuppressWarnings("unchecked")
     @Override
     public T readNode(DataInputStream din) throws IOException {
         String key = din.readUTF();

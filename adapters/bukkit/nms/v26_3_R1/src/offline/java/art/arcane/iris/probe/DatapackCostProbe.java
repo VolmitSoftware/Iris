@@ -235,7 +235,7 @@ public final class DatapackCostProbe {
     }
 
     private static HeadlessNativeRegistries isolatedLoad(Path directory) {
-        try (PaperRegistryScope scope = PaperRegistryScope.open()) {
+        try (PaperRegistryScope _ = PaperRegistryScope.open()) {
             return HeadlessNativeRegistries.load(directory);
         }
     }

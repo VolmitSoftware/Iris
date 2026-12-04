@@ -67,6 +67,8 @@ public class IrisStartupAdmissionListenerTest {
         assertEquals(AsyncPlayerPreLoginEvent.Result.ALLOWED, event.getLoginResult());
     }
 
+    // Paper offers no supported way to build a login event with a profile outside a running server.
+    @SuppressWarnings("removal")
     private AsyncPlayerPreLoginEvent event() throws Exception {
         return new AsyncPlayerPreLoginEvent(
                 "ValidationTest",

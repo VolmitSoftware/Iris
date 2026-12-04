@@ -84,7 +84,7 @@ public class IrisStaticObjectLayerTest {
         IrisPlatforms.bind(platform);
         previousRotator = IrisObjectRotation.bindPlatformRotator((rotation, block, x, y, z) -> block);
         data = mock(IrisData.class);
-        loader = mock(ResourceLoader.class);
+        loader = mock();
         when(data.getObjectLoader()).thenReturn(loader);
     }
 
@@ -186,10 +186,10 @@ public class IrisStaticObjectLayerTest {
         IrisStaticObjectLayer layer = compile(entry("line", 15, 0, -1));
         Engine engine = mock(Engine.class);
         EngineMantle engineMantle = mock(EngineMantle.class);
-        Mantle<Matter> mantle = mock(Mantle.class);
-        MantleChunk<Matter> chunk = mock(MantleChunk.class);
+        Mantle<Matter> mantle = mock();
+        MantleChunk<Matter> chunk = mock();
         Matter section = mock(Matter.class);
-        MatterSlice<TileWrapper> tiles = mock(MatterSlice.class);
+        MatterSlice<TileWrapper> tiles = mock();
         when(engine.getMantle()).thenReturn(engineMantle);
         when(engineMantle.getMantle()).thenReturn(mantle);
         when(mantle.useChunk(anyInt(), anyInt())).thenReturn(chunk);

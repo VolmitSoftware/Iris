@@ -92,6 +92,8 @@ public class WandSVCTest {
         }
     }
 
+    // The wand stores its cuboid in Spigot-compatible legacy lore.
+    @SuppressWarnings("deprecation")
     private ItemStack wandItem(boolean marked) {
         ItemStack item = mock(ItemStack.class);
         ItemMeta meta = mock(ItemMeta.class);

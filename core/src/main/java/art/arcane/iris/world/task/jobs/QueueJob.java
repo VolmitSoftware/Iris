@@ -33,13 +33,13 @@ public abstract class QueueJob<T> implements Job {
         queue = new KList<>();
     }
 
-    public QueueJob queue(T t) {
+    public QueueJob<T> queue(T t) {
         queue.add(t);
         totalWork++;
         return this;
     }
 
-    public QueueJob queue(KList<T> f) {
+    public QueueJob<T> queue(KList<T> f) {
         queue.addAll(f);
         totalWork += f.size();
         return this;

@@ -37,7 +37,7 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
 
-public class ImageResourceLoader extends ResourceLoader<IrisImage> {
+public final class ImageResourceLoader extends ResourceLoader<IrisImage> {
     public ImageResourceLoader(File root, IrisData idm, String folderName, String resourceTypeName, Options options) {
         super(root, idm, folderName, resourceTypeName, IrisImage.class, options);
         int cacheSize = options.registerPreservation()

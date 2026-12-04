@@ -26,7 +26,7 @@ import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
-public class IrisSeaSurfaceDecorator extends IrisEngineDecorator {
+public final class IrisSeaSurfaceDecorator extends IrisEngineDecorator {
     private final RNG partRNG;
 
     public IrisSeaSurfaceDecorator(Engine engine) {

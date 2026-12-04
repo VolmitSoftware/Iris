@@ -163,6 +163,8 @@ public enum C {
         return markup.toString();
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     private static String compress(String legacy) {
         return BaseComponent.toLegacyText(TextComponent.fromLegacy(legacy));
     }

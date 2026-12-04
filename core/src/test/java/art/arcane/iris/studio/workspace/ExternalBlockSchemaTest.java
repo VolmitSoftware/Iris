@@ -55,7 +55,7 @@ public class ExternalBlockSchemaTest {
     @Test
     public void qualifiedBlockReferencesResolveToItsEnumAndPropertySchema() {
         IrisData data = mock(IrisData.class);
-        ResourceLoader<IrisBlockData> blocks = mock(ResourceLoader.class);
+        ResourceLoader<IrisBlockData> blocks = mock();
         when(blocks.getPossibleKeys()).thenReturn(new String[0]);
         when(data.getBlockLoader()).thenReturn(blocks);
 

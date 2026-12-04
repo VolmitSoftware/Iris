@@ -25,6 +25,8 @@ import static org.mockito.Mockito.when;
 public class JigsawStudioToolCodecTest {
     private static final UUID REQUEST = UUID.fromString("77777777-7777-7777-7777-777777777777");
 
+    // The codec writes Spigot-compatible legacy item text.
+    @SuppressWarnings("deprecation")
     @Test
     public void bindsACompleteNamedStickPayload() {
         JigsawStudioToolCodec codec = new JigsawStudioToolCodec();

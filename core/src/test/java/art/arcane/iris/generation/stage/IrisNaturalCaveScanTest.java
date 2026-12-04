@@ -112,7 +112,7 @@ public class IrisNaturalCaveScanTest {
         Fixture fixture = new Fixture();
         ChunkContext context = mock(ChunkContext.class);
         doReturn(CaveTerrainSnapshot.capture(fixture.chunk, -2, 3)).when(context).getCaveTerrain();
-        clearInvocations(fixture.mantle);
+        clearInvocations((Object) fixture.mantle);
         fixture.modifier.decorateNaturalCaves(-32, 48, fixture.output(3, 2), context);
         verify(fixture.mantle, never()).useChunk(anyInt(), anyInt());
         verify(context).setCaveTerrain(null);
@@ -121,7 +121,7 @@ public class IrisNaturalCaveScanTest {
         Fixture other = new Fixture();
         ChunkContext stale = mock(ChunkContext.class);
         doReturn(CaveTerrainSnapshot.capture(other.chunk, 5, 5)).when(stale).getCaveTerrain();
-        clearInvocations(other.mantle);
+        clearInvocations((Object) other.mantle);
         other.modifier.decorateNaturalCaves(-32, 48, other.output(3, 2), stale);
         verify(other.mantle).useChunk(-2, 3);
         assertEquals(fixture.calls, other.calls);

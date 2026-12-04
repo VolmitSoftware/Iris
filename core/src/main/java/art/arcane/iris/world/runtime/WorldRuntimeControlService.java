@@ -607,6 +607,12 @@ public final class WorldRuntimeControlService {
         }
     }
 
+    // Paper marks name lookup for removal; servers whose GameRule lacks the named constant still need it.
+    @SuppressWarnings("removal")
+    private static GameRule<?> gameRuleByName(String name) {
+        return GameRule.getByName(name);
+    }
+
     @SuppressWarnings("unchecked")
     private static GameRule<Integer> resolveIntGameRule(World world, String... names) {
         if (world == null || names == null || names.length == 0) {
@@ -626,7 +632,7 @@ public final class WorldRuntimeControlService {
             }
 
             GameRule<?> byName = CapabilityProbe.attempt("GameRule#getByName(" + name + ")",
-                    () -> GameRule.getByName(name), null);
+                    () -> gameRuleByName(name), null);
             if (byName != null && Integer.class.equals(byName.getType())) {
                 return (GameRule<Integer>) byName;
             }
@@ -651,7 +657,7 @@ public final class WorldRuntimeControlService {
             }
 
             GameRule<?> byName = CapabilityProbe.attempt("GameRule#getByName(" + availableRule + ")",
-                    () -> GameRule.getByName(availableRule), null);
+                    () -> gameRuleByName(availableRule), null);
             if (byName != null && Integer.class.equals(byName.getType())) {
                 return (GameRule<Integer>) byName;
             }
@@ -679,7 +685,7 @@ public final class WorldRuntimeControlService {
             }
 
             GameRule<?> byName = CapabilityProbe.attempt("GameRule#getByName(" + name + ")",
-                    () -> GameRule.getByName(name), null);
+                    () -> gameRuleByName(name), null);
             if (byName != null && Boolean.class.equals(byName.getType())) {
                 return (GameRule<Boolean>) byName;
             }
@@ -704,7 +710,7 @@ public final class WorldRuntimeControlService {
             }
 
             GameRule<?> byName = CapabilityProbe.attempt("GameRule#getByName(" + availableRule + ")",
-                    () -> GameRule.getByName(availableRule), null);
+                    () -> gameRuleByName(availableRule), null);
             if (byName != null && Boolean.class.equals(byName.getType())) {
                 return (GameRule<Boolean>) byName;
             }

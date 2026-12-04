@@ -17,6 +17,8 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
+// The ambiguous updateSync overloads are inherited from VolmLib's Hunk; this class adds none.
+@SuppressWarnings("overloads")
 @Sliced
 public final class PreObjectMatter extends MappedHunk<PreObjectMatterCell>
         implements MatterSlice<PreObjectMatterCell> {

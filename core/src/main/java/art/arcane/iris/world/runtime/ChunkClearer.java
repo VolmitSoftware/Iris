@@ -26,6 +26,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.matter.Matter;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
@@ -79,7 +80,7 @@ public final class ChunkClearer {
     }
 
     private void clear(List<int[]> targets) throws InterruptedException {
-        Mantle mantle = engine.getMantle().getMantle();
+        Mantle<Matter> mantle = engine.getMantle().getMantle();
         Semaphore inFlight = new Semaphore(APPLY_AHEAD);
         CountDownLatch allCleared = new CountDownLatch(targets.size());
 
@@ -113,7 +114,7 @@ public final class ChunkClearer {
         allCleared.await();
     }
 
-    private void clearChunk(int chunkX, int chunkZ, Mantle mantle) {
+    private void clearChunk(int chunkX, int chunkZ, Mantle<Matter> mantle) {
         Chunk chunk = world.getChunkAt(chunkX, chunkZ);
         for (Entity entity : chunk.getEntities()) {
             if (!(entity instanceof Player)) {

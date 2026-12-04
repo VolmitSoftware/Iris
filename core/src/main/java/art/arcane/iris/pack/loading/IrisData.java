@@ -407,7 +407,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         int m = 0;
         for (IrisData i : dataLoaders.values()) {
             for (ResourceLoader<?> j : i.getLoaders().values()) {
-                m += j.getLoadCache().getSize();
+                m += (int) j.getLoadCache().getSize();
             }
         }
 
@@ -710,6 +710,8 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         return IrisData.get(dataFolder);
     }
 
+    // Each branch builds the loader for exactly the registrant class it compared against.
+    @SuppressWarnings("unchecked")
     private <T extends IrisRegistrant> ResourceLoader<T> registerLoader(Class<T> registrant, KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> target) {
         try {
             IrisRegistrant rr = registrant.getConstructor().newInstance();
@@ -759,7 +761,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         builder = new GsonBuilder()
                 .addDeserializationExclusionStrategy(this)
                 .addSerializationExclusionStrategy(this)
-                .setLenient()
+                .setStrictness(Strictness.LENIENT)
                 .registerTypeAdapterFactory(this)
                 .registerTypeAdapter(MantleFlag.class, new MantleFlagAdapter())
                 .setPrettyPrinting();
@@ -801,7 +803,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         builder = new GsonBuilder()
                 .addDeserializationExclusionStrategy(this)
                 .addSerializationExclusionStrategy(this)
-                .setLenient()
+                .setStrictness(Strictness.LENIENT)
                 .registerTypeAdapterFactory(this)
                 .registerTypeAdapter(MantleFlag.class, new MantleFlagAdapter())
                 .setPrettyPrinting();

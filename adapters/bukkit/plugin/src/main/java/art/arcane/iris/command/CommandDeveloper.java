@@ -158,7 +158,7 @@ public class CommandDeveloper implements DirectorExecutor {
             Iris.reportError(e);
         }
 
-        sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_GLOBAL_CHUNKS_SOLID, MessageArgument.untrusted("value", Long.toHexString(globalHash)), MessageArgument.untrusted("value2", (side * side)), MessageArgument.untrusted("solidBlocks", solidBlocks), MessageArgument.untrusted("value3", Form.duration((long) (M.ms() - startMs), 1))));
+        sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_GLOBAL_CHUNKS_SOLID, MessageArgument.untrusted("value", Long.toHexString(globalHash)), MessageArgument.untrusted("value2", (side * side)), MessageArgument.untrusted("solidBlocks", solidBlocks), MessageArgument.untrusted("value3", Form.duration(M.ms() - startMs, 1))));
         Iris.info("genhash world=" + world.getName() + " global=" + Long.toHexString(globalHash)
                 + " chunks=" + (side * side) + " solidBlocks=" + solidBlocks + " -> " + out.getAbsolutePath());
     }
@@ -196,7 +196,7 @@ public class CommandDeveloper implements DirectorExecutor {
         File base = Iris.instance.getDataFile("dump", "pv." + name + ".ttp.lz4b.bin");
         File section = Iris.instance.getDataFile("dump", "pv." + name + ".section.bin");
 
-        try (IrisMatterContext.Scope scope = IrisMatterContext.open(activeEngine.getData())) {
+        try (IrisMatterContext.Scope _ = IrisMatterContext.open(activeEngine.getData())) {
             if (plate) {
                 try (CountingDataInputStream in = CountingDataInputStream.wrap(new BufferedInputStream(new FileInputStream(base)))) {
                     TectonicPlate.read(1088, in, true, IrisEngineMantle.createRuntimeDataAdapter(activeEngine.getData()), IrisEngineMantle.createRuntimeHooks());

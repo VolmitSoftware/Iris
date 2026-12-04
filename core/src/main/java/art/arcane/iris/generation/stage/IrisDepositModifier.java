@@ -43,6 +43,7 @@ import art.arcane.volmlib.util.data.HeightMap;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.math.RNG;
+import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
@@ -59,7 +60,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState> {
+public final class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState> {
     private static final int PREPARATION_TASKS = 4;
     private static final int MINIMUM_TASK_ATTEMPTS = 96;
 
@@ -95,7 +96,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         int highestSurface = highestTerrainSurface(x, z, null, context);
         IrisEngine generationEngine = getEngine() instanceof IrisEngine irisEngine
                 && irisEngine.hasGenerationRuntimeScope() ? irisEngine : null;
-        MantleChunk chunk = getEngine().getMantle().getMantle().useChunk(x, z);
+        MantleChunk<Matter> chunk = getEngine().getMantle().getMantle().useChunk(x, z);
         PreparationContext preparation = null;
         Throwable callerFailure = null;
         try {
@@ -206,11 +207,11 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         };
     }
 
-    public void generate(IrisDepositGenerator k, MantleChunk chunk, Hunk<NativeBlockState> data, RNG rng, int cx, int cz, boolean safe, ChunkContext context) {
+    public void generate(IrisDepositGenerator k, MantleChunk<Matter> chunk, Hunk<NativeBlockState> data, RNG rng, int cx, int cz, boolean safe, ChunkContext context) {
         generate(k, chunk, data, rng, cx, cz, safe, null, context);
     }
 
-    public void generate(IrisDepositGenerator k, MantleChunk chunk, Hunk<NativeBlockState> data, RNG rng, int cx, int cz, boolean safe, HeightMap he, ChunkContext context) {
+    public void generate(IrisDepositGenerator k, MantleChunk<Matter> chunk, Hunk<NativeBlockState> data, RNG rng, int cx, int cz, boolean safe, HeightMap he, ChunkContext context) {
         DepositPlan plan = plan(k, rng, context, PackRuntime.of(getEngine(), getData()));
         if (plan.attempts() == 0) {
             return;
@@ -390,7 +391,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         return new PreparedClump(null, footprint.cells(), x, y, z, clumpRng);
     }
 
-    private void place(PreparedDeposit deposit, MantleChunk chunk, Hunk<NativeBlockState> data,
+    private void place(PreparedDeposit deposit, MantleChunk<Matter> chunk, Hunk<NativeBlockState> data,
                        int cx, int cz, HeightMap he, ChunkContext context) {
         if (deposit.clumps().isEmpty()) {
             return;
@@ -465,7 +466,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         return minHeight + localY;
     }
 
-    private static boolean protectedHydrology(MantleChunk chunk, int x, int y, int z) {
+    private static boolean protectedHydrology(MantleChunk<Matter> chunk, int x, int y, int z) {
         return chunk.get(x, y, z, HydrologyCaveCell.class) instanceof HydrologyCaveCell;
     }
 
@@ -813,7 +814,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
     private final class ClumpPlacement {
         private final IrisDepositGenerator generator;
         private final boolean ore;
-        private final MantleChunk chunk;
+        private final MantleChunk<Matter> chunk;
         private final Hunk<NativeBlockState> data;
         private final int chunkX;
         private final int chunkZ;
@@ -829,7 +830,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         private final boolean replaceBedrock;
         private final HostStates hosts;
 
-        private ClumpPlacement(IrisDepositGenerator generator, boolean ore, MantleChunk chunk,
+        private ClumpPlacement(IrisDepositGenerator generator, boolean ore, MantleChunk<Matter> chunk,
                                Hunk<NativeBlockState> data, int chunkX, int chunkZ, HeightMap heightMap,
                                ChunkContext context, boolean variants) {
             this.generator = generator;

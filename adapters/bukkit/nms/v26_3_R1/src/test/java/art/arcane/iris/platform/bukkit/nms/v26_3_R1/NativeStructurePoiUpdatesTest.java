@@ -103,6 +103,8 @@ public class NativeStructurePoiUpdatesTest {
         assertFalse(restored.has(DIRTY_SECTIONS));
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     @Test
     public void validSectionsReconcileFinalStatesAndKeepMatchingClaimedTickets() throws Exception {
         Fixture fixture = new Fixture();
@@ -178,6 +180,8 @@ public class NativeStructurePoiUpdatesTest {
         task.get(5L, TimeUnit.SECONDS);
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     private static PalettedContainerFactory containerFactory() {
         Strategy<BlockState> blocks = Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY);
         BlockState air = Blocks.AIR.defaultBlockState();

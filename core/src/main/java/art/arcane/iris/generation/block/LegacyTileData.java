@@ -157,6 +157,8 @@ public class LegacyTileData extends TileData {
             dyeColor = DyeColor.values()[in.readByte()];
         }
 
+        // Spigot has no replacement for this Paper-deprecated API.
+        @SuppressWarnings("deprecation")
         private static SignHandler fromBukkit(BlockState blockState, Material type) {
             if (!signsTag().isTagged(type) || !(blockState instanceof Sign sign))
                 return null;
@@ -183,6 +185,8 @@ public class LegacyTileData extends TileData {
             out.writeByte(dyeColor.ordinal());
         }
 
+        // Spigot has no replacement for this Paper-deprecated API.
+        @SuppressWarnings("deprecation")
         @Override
         public void toBukkit(Block block) {
             Sign sign = (Sign) block.getState();
@@ -273,6 +277,8 @@ public class LegacyTileData extends TileData {
         private final KList<Pattern> patterns;
         private final DyeColor baseColor;
 
+        // Spigot has no replacement for this Paper-deprecated API. Old saves store banner patterns by enum ordinal.
+        @SuppressWarnings({"deprecation", "removal"})
         private BannerHandler(DataInputStream in) throws IOException {
             DyeColor[] dyeColors = DyeColor.values();
             int baseColorIndex = in.readUnsignedByte();

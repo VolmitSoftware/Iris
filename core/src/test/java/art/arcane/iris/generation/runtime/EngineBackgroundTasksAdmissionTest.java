@@ -146,6 +146,8 @@ public class EngineBackgroundTasksAdmissionTest {
         }
     }
 
+    // Mockito's class matcher yields the raw Callable type.
+    @SuppressWarnings("unchecked")
     @Test
     public void cancellationClaimsAQueuedTaskBeforeItCanStart() throws Exception {
         Fixture fixture = fixture();

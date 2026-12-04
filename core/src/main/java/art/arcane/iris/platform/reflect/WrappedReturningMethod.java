@@ -24,6 +24,8 @@ public final class WrappedReturningMethod<C, R> {
         return invoke(null, args);
     }
 
+    // Reflection returns Object; the caller declares the return type it wraps.
+    @SuppressWarnings("unchecked")
     public R invoke(C instance, Object... args) {
         if (method == null) {
             return null;

@@ -123,9 +123,9 @@ final class HeadlessRegionTerrain {
         Engine engine = context.engine();
         GenerationHistoryRuntimeRouter router = ((IrisEngine) engine).getGenerationHistoryRuntimeRouter().orElseThrow();
         try (GenerationHistoryRuntimeRouter.RuntimeRoute route = router.openRoute(planned.x(), planned.z());
-             GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope scope = route.openRuntimeScope();
+             GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope _ = route.openRuntimeScope();
              GenerationSessionLease lease = engine.acquireGenerationLease("headless_native_terrain");
-             IrisContext.Scope generation = IrisContext.open(engine, lease.sessionId(), null)) {
+             IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
             if (status == ChunkStatus.STRUCTURE_STARTS) {
                 HeadlessStructurePlanner.PlannedChunk<NativeStructureOwnershipRecord> result = HeadlessStructurePlanner.plan(
                         context.structures(), context.policies(), new ChunkPos(planned.x(), planned.z()));

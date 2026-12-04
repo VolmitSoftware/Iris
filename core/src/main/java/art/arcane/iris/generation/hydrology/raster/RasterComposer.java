@@ -313,7 +313,7 @@ final class RasterComposer {
 
     private static int taperCut(int level, int ground, double u) {
         double rise = (ground - level) * BankProfile.shape(IrisBankStyle.SMOOTH, u);
-        return (int) Math.clamp((long) Math.floor(level + rise), level, ground);
+        return Math.clamp((long) Math.floor(level + rise), level, ground);
     }
 
     private void styleSeams() {
@@ -540,7 +540,7 @@ final class RasterComposer {
         if (head[cell] != Integer.MIN_VALUE) {
             return 0;
         }
-        return (int) Math.clamp((long) Math.ceil(distance[cell] - ROUNDING), 1, ChunkWaterRaster.MAX_SHORE_DISTANCE);
+        return Math.clamp((long) Math.ceil(distance[cell] - ROUNDING), 1, ChunkWaterRaster.MAX_SHORE_DISTANCE);
     }
 
     private void mark(int cell, WaterRole marked, long id, HydrologyTier family) {

@@ -198,6 +198,7 @@ final class OfflineFeatureWorld implements WorldGenLevel {
     }
 
     @Override
+    @Deprecated
     public boolean hasChunk(int chunkX, int chunkZ) {
         return chunks.containsKey(ChunkPos.pack(chunkX, chunkZ));
     }

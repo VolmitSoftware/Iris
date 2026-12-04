@@ -404,18 +404,20 @@ public class VolmitSender implements CommandSender {
     }
 
     @Override
-    public void sendMessage(String[] messages) {
+    public void sendMessage(String... messages) {
         for (String str : messages)
             sendMessage(str);
     }
 
     @Override
+    @Deprecated
     public void sendMessage(UUID uuid, String message) {
         sendMessage(message);
     }
 
     @Override
-    public void sendMessage(UUID uuid, String[] messages) {
+    @Deprecated
+    public void sendMessage(UUID uuid, String... messages) {
         sendMessage(messages);
     }
 

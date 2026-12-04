@@ -90,14 +90,14 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(active);
         AtomicReference<IrisEngine.GenerationRuntimeBinding> scoped = installScopeTracking(engine);
         EngineMantle activeEngineMantle = mock(EngineMantle.class);
-        Mantle<Matter> activeMantle = mock(Mantle.class);
+        Mantle<Matter> activeMantle = mock();
         when(engine.getMantle()).thenReturn(activeEngineMantle);
         when(activeEngineMantle.getMantle()).thenReturn(activeMantle);
         Map<File, IrisData> dataByPack = new HashMap<>();
         Map<Path, Mantle<Matter>> storageByPath = new HashMap<>();
         for (long activationId : List.of(1L, 2L)) {
             dataByPack.put(history.packRoot(activationId).toFile(), mock(IrisData.class));
-            storageByPath.put(history.paths().activationMantleRoot(activationId), mock(Mantle.class));
+            storageByPath.put(history.paths().activationMantleRoot(activationId), mock());
         }
 
         try (MockedStatic<IrisData> data = mockStatic(IrisData.class);
@@ -164,7 +164,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         IrisEngine.GenerationRuntimeBinding active = runtimes.binding(history, history.activeActivation());
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(active);
         IrisData savedData = mock(IrisData.class);
-        Mantle<Matter> savedStorage = mock(Mantle.class);
+        Mantle<Matter> savedStorage = mock();
         try (MockedStatic<IrisData> data = mockStatic(IrisData.class);
              MockedStatic<IrisEngineMantle> storage = mockStatic(IrisEngineMantle.class);
              GenerationHistoryRuntimeRouter router = GenerationHistoryRuntimeRouter.attach(
@@ -195,7 +195,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         AtomicReference<IrisEngine.GenerationRuntimeBinding> scoped = installScopeTracking(engine);
         EngineMantle engineMantle = mock(EngineMantle.class);
         when(engine.getMantle()).thenReturn(engineMantle);
-        when(engineMantle.getMantle()).thenReturn(mock(Mantle.class));
+        when(engineMantle.getMantle()).thenReturn(mock());
         try (GenerationHistoryRuntimeRouter router = GenerationHistoryRuntimeRouter.attach(
                 engine, history, (ignored, x, z) -> signature(x, z), runtimes);
              GenerationHistoryRuntimeRouter.SavedChunkMantle saved = router.openSavedChunkMantle(0, 0)) {

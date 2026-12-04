@@ -87,8 +87,8 @@ public abstract class VolmitPlugin extends JavaPlugin implements Listener {
 
     private void outputPluginInfo() throws IOException {
         FileConfiguration fc = new YamlConfiguration();
-        fc.set("version", getDescription().getVersion());
-        fc.set("name", getDescription().getName());
+        fc.set("version", PluginVersion.of(this));
+        fc.set("name", getName());
         fc.save(getDataFile("info", "plugin.yml"));
     }
 

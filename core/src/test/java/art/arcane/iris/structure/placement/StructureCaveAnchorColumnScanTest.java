@@ -34,6 +34,8 @@ public class StructureCaveAnchorColumnScanTest {
     @Rule
     public final PlatformBinding platform = PlatformBinding.mockPlatform();
 
+    // Mockito's class matcher yields the raw Mantle type.
+    @SuppressWarnings("unchecked")
     @Test
     public void columnMatchesIndependentRunReferenceAcrossModesAndScanSteps() {
         MatterCavern[] baseline = new MatterCavern[HEIGHT];

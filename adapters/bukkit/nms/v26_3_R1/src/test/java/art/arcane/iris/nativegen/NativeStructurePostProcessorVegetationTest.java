@@ -368,6 +368,8 @@ public class NativeStructurePostProcessorVegetationTest {
                 WorldGenLevel.class.getClassLoader(), new Class<?>[]{WorldGenLevel.class}, handler);
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     private static PalettedContainerFactory containerFactory() {
         Strategy<BlockState> blockStates = Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY);
         BlockState air = Blocks.AIR.defaultBlockState();

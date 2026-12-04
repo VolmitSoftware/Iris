@@ -111,9 +111,9 @@ public class ObjectPlacementGoldenTest {
         previousRotator = IrisObjectRotation.bindPlatformRotator(ObjectPlacementGoldenTest::rotateState);
         previousMerger = BlockDataMergeSupport.bindPlatformMerger(this::mergeStates);
 
-        ProceduralStream<NativeBlockState> rock = mock(ProceduralStream.class, withSettings().stubOnly());
+        ProceduralStream<NativeBlockState> rock = mock(withSettings().stubOnly());
         when(rock.get(anyDouble(), anyDouble())).thenAnswer(invocation -> state("minecraft:stone"));
-        ProceduralStream<WaterRole> roles = mock(ProceduralStream.class, withSettings().stubOnly());
+        ProceduralStream<WaterRole> roles = mock(withSettings().stubOnly());
         when(roles.get(anyDouble(), anyDouble())).thenReturn(WaterRole.NONE);
         IrisComplex complex = mock(IrisComplex.class, withSettings().stubOnly());
         when(complex.getRockStream()).thenReturn(rock);
@@ -192,7 +192,7 @@ public class ObjectPlacementGoldenTest {
 
     @Test
     public void markedPlacementsMatchTheRecordedBlockStream() {
-        ResourceLoader<IrisMarker> markers = mock(ResourceLoader.class, withSettings().stubOnly());
+        ResourceLoader<IrisMarker> markers = mock(withSettings().stubOnly());
         IrisMarker anywhere = new IrisMarker();
         anywhere.setEmptyAbove(false);
         when(markers.load("anywhere")).thenReturn(anywhere);

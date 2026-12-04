@@ -40,7 +40,7 @@ public class CommandDebugTest {
         DirectorContextRegistry contexts = new DirectorContextRegistry();
         contexts.register(CommandSender.class, (invocation, arguments) -> sender);
 
-        try (MockedStatic<Iris> iris = mockStatic(Iris.class);
+        try (MockedStatic<Iris> _ = mockStatic(Iris.class);
              MockedStatic<IrisRuntime> runtimes = mockStatic(IrisRuntime.class)) {
             runtimes.when(IrisRuntime::require).thenReturn(runtime);
             DirectorRuntimeEngine engine = DirectorEngineFactory.create(new CommandIris(),
@@ -73,7 +73,7 @@ public class CommandDebugTest {
         CommandSender sender = mock(CommandSender.class);
 
         try (MockedStatic<J> scheduling = mockStatic(J.class);
-             MockedStatic<ComponentMessenger> messages = mockStatic(ComponentMessenger.class)) {
+             MockedStatic<ComponentMessenger> _ = mockStatic(ComponentMessenger.class)) {
             CommandSVC commands = new CommandSVC();
             commands.executeRoot(sender, "iris", new String[]{"debug", "version"});
             commands.executeRoot(sender, "iris", new String[]{"debug", "toggle"});

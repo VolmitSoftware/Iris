@@ -5,6 +5,7 @@ import art.arcane.iris.generation.runtime.IrisTelemetrySnapshot;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.generation.runtime.EngineTelemetrySnapshot;
+import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
@@ -106,7 +107,7 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
 
     @Override
     public String pluginVersion() {
-        return Iris.instance.getDescription().getVersion();
+        return PluginVersion.of(Iris.instance);
     }
 
     @Override

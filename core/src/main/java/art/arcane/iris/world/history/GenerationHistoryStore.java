@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.Strictness;
 import art.arcane.volmlib.util.json.StrictJsonReader;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
@@ -231,7 +232,7 @@ public final class GenerationHistoryStore {
         }
         try (Reader input = new StringReader(new String(encoded, StandardCharsets.UTF_8));
              JsonReader reader = new JsonReader(new StrictJsonReader(input))) {
-            reader.setLenient(false);
+            reader.setStrictness(Strictness.LEGACY_STRICT);
             JsonElement parsed = GSON.getAdapter(JsonElement.class).read(reader);
             if (parsed == null || !parsed.isJsonObject()) {
                 throw new IllegalArgumentException("Generation manifest must be a JSON object.");
@@ -317,7 +318,7 @@ public final class GenerationHistoryStore {
             throw new IOException("Generation epoch metadata exceeds the supported size: " + metadata);
         }
         try (JsonReader reader = new JsonReader(new StrictJsonReader(Files.newBufferedReader(metadata, StandardCharsets.UTF_8)))) {
-            reader.setLenient(false);
+            reader.setStrictness(Strictness.LEGACY_STRICT);
             JsonElement parsed = GSON.getAdapter(JsonElement.class).read(reader);
             if (!parsed.isJsonObject() || reader.peek() != JsonToken.END_DOCUMENT) {
                 throw new IOException("Invalid generation epoch metadata: " + metadata);

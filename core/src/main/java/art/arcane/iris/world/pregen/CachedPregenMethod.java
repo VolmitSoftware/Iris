@@ -1,6 +1,7 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.matter.Matter;
 
 import java.util.List;
 
@@ -221,7 +222,7 @@ public class CachedPregenMethod implements PregeneratorMethod {
     }
 
     @Override
-    public Mantle getMantle() {
+    public Mantle<Matter> getMantle() {
         return method.getMantle();
     }
 }

@@ -232,7 +232,7 @@ public final class ObjectContinuationProbeTest {
             throws Exception {
         GenerationHistoryRuntimeRouter router = engine.getGenerationHistoryRuntimeRouter().orElseThrow();
         try (GenerationHistoryRuntimeRouter.RuntimeRoute route = router.openRoute(chunkX, 0);
-             GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope scope = route.openRuntimeScope()) {
+             GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope _ = route.openRuntimeScope()) {
             GeneratedSnapshot result = generatedObjects(engine, chunkX, fixture);
             assertTrue(route.claimGeneratedSemantics());
             SavedTerrainChunk terrain = route.naturalTerrain().orElseThrow();

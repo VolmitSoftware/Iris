@@ -22,6 +22,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.M;
+import art.arcane.volmlib.util.matter.Matter;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -39,7 +40,7 @@ import java.util.function.Supplier;
 public final class PregenMantleBackpressure {
     private static final long LOG_INTERVAL_MS = 5_000L;
 
-    private final Supplier<Mantle> mantleSupplier;
+    private final Supplier<Mantle<Matter>> mantleSupplier;
     private final int maxResidentTectonicPlates;
     private final int waitMs;
     private final long timeoutMs;
@@ -52,16 +53,16 @@ public final class PregenMantleBackpressure {
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition progressed = lock.newCondition();
 
-    public PregenMantleBackpressure(Supplier<Mantle> mantleSupplier, int maxResidentTectonicPlates, int waitMs, long timeoutMs, Runnable onBudgetTimeout, Supplier<String> diagnostics) {
+    public PregenMantleBackpressure(Supplier<Mantle<Matter>> mantleSupplier, int maxResidentTectonicPlates, int waitMs, long timeoutMs, Runnable onBudgetTimeout, Supplier<String> diagnostics) {
         this(mantleSupplier, maxResidentTectonicPlates, waitMs, timeoutMs, onBudgetTimeout, diagnostics, () -> false);
     }
 
-    public PregenMantleBackpressure(Supplier<Mantle> mantleSupplier, int maxResidentTectonicPlates, int waitMs, long timeoutMs, Runnable onBudgetTimeout, Supplier<String> diagnostics, BooleanSupplier cancelled) {
+    public PregenMantleBackpressure(Supplier<Mantle<Matter>> mantleSupplier, int maxResidentTectonicPlates, int waitMs, long timeoutMs, Runnable onBudgetTimeout, Supplier<String> diagnostics, BooleanSupplier cancelled) {
         this(mantleSupplier, maxResidentTectonicPlates, waitMs, timeoutMs, onBudgetTimeout, diagnostics, cancelled,
                 command -> MultiBurst.ioBurst.execute(command));
     }
 
-    public PregenMantleBackpressure(Supplier<Mantle> mantleSupplier, int maxResidentTectonicPlates, int waitMs, long timeoutMs, Runnable onBudgetTimeout, Supplier<String> diagnostics, BooleanSupplier cancelled, Executor evictionExecutor) {
+    public PregenMantleBackpressure(Supplier<Mantle<Matter>> mantleSupplier, int maxResidentTectonicPlates, int waitMs, long timeoutMs, Runnable onBudgetTimeout, Supplier<String> diagnostics, BooleanSupplier cancelled, Executor evictionExecutor) {
         this.evictionExecutor = evictionExecutor;
         this.mantleSupplier = mantleSupplier;
         this.maxResidentTectonicPlates = maxResidentTectonicPlates;
@@ -83,7 +84,7 @@ public final class PregenMantleBackpressure {
             return;
         }
 
-        Mantle mantle = resolveMantle();
+        Mantle<Matter> mantle = resolveMantle();
         if (mantle == null) {
             return;
         }
@@ -147,7 +148,7 @@ public final class PregenMantleBackpressure {
         return Math.max(2, cap / 8);
     }
 
-    private void requestEviction(Mantle mantle, int cap) {
+    private void requestEviction(Mantle<Matter> mantle, int cap) {
         if (!evicting.compareAndSet(false, true)) {
             return;
         }
@@ -160,7 +161,7 @@ public final class PregenMantleBackpressure {
         }
     }
 
-    private void evictToCap(Mantle mantle, int cap) {
+    private void evictToCap(Mantle<Matter> mantle, int cap) {
         try {
             while (!mantle.isClosed() && !isCancelled() && mantle.getLoadedRegionCount() > cap
                     && mantle.saveOldestIdleTectonicPlate()) {
@@ -182,7 +183,7 @@ public final class PregenMantleBackpressure {
     }
 
     void awaitHeapHeadroom(BooleanSupplier heapPressure, Runnable panicReclaim) {
-        Mantle mantle = resolveMantle();
+        Mantle<Matter> mantle = resolveMantle();
         long waitStart = M.ms();
         long lastLog = 0L;
         long nextWarningElapsed = Math.max(0L, timeoutMs);
@@ -269,7 +270,7 @@ public final class PregenMantleBackpressure {
         }
     }
 
-    private Mantle resolveMantle() {
+    private Mantle<Matter> resolveMantle() {
         try {
             return mantleSupplier.get();
         } catch (Throwable e) {

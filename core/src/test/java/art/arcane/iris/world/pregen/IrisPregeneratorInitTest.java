@@ -4,6 +4,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.Position2;
+import art.arcane.volmlib.util.matter.Matter;
 import org.junit.Test;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -243,7 +244,7 @@ public class IrisPregeneratorInitTest {
 
     private static void assertHeapReclaim(boolean failReclaim) {
         PregeneratorMethod generator = mock(PregeneratorMethod.class);
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(generator.getMantle()).thenReturn(mantle);
         when(generator.getMethod(anyInt(), anyInt())).thenReturn("test");
         IllegalStateException failure = new IllegalStateException("chunk reclaim failed");
@@ -384,7 +385,7 @@ public class IrisPregeneratorInitTest {
         }
 
         @Override
-        public Mantle getMantle() {
+        public Mantle<Matter> getMantle() {
             return null;
         }
     }
@@ -438,7 +439,7 @@ public class IrisPregeneratorInitTest {
         }
 
         @Override
-        public Mantle getMantle() {
+        public Mantle<Matter> getMantle() {
             return null;
         }
     }
@@ -487,7 +488,7 @@ public class IrisPregeneratorInitTest {
         }
 
         @Override
-        public Mantle getMantle() {
+        public Mantle<Matter> getMantle() {
             return null;
         }
     }

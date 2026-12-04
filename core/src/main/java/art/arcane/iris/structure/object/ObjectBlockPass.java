@@ -82,8 +82,8 @@ final class ObjectBlockPass {
                 double exactX = exact[index * 3];
                 double exactY = exact[index * 3 + 1];
                 double exactZ = exact[index * 3 + 2];
-                xx += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + context.x, exactY + state.y, exactZ + context.z);
-                zz += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + context.z, exactY + state.y, exactX + context.x);
+                xx = (int) (xx + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + context.x, exactY + state.y, exactZ + context.z));
+                zz = (int) (zz + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + context.z, exactY + state.y, exactX + context.x));
             }
 
             if (state.paintProjection != null) {

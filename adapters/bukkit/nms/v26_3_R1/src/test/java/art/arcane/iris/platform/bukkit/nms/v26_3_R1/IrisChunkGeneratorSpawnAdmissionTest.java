@@ -62,7 +62,7 @@ public class IrisChunkGeneratorSpawnAdmissionTest {
             assertSame(fixture.expected, owner.submit(fixture::query).get(2L, TimeUnit.SECONDS));
             assertEquals(previousSession, fixture.readSession.get());
             CompletableFuture<Void> cutover = CompletableFuture.runAsync(() -> {
-                try (GenerationTransitionGate.Transition ignored = fixture.sessions.transitionGate().beginTransition(2_000L)) {
+                try (GenerationTransitionGate.Transition _ = fixture.sessions.transitionGate().beginTransition(2_000L)) {
                     fixture.sessions.sealAndAwait("Studio generation cutover", 2_000L);
                     Future<?> query = owner.submit(() -> {
                         assertTrue(fixture.query().isEmpty());
@@ -107,7 +107,7 @@ public class IrisChunkGeneratorSpawnAdmissionTest {
         private final NativeChunkGenerator<?, ?, ?, ?, ?> generator = mock(NativeChunkGenerator.class, CALLS_REAL_METHODS);
         private final Holder<Biome> biome = Holder.direct(mock(Biome.class));
         private final StructureManager structures = mock(StructureManager.class);
-        private final WeightedList<MobSpawnSettings.SpawnerData> expected = mock(WeightedList.class);
+        private final WeightedList<MobSpawnSettings.SpawnerData> expected = mock();
         private final ServerLevel level = mock(ServerLevel.class);
         private final AtomicInteger savedReads = new AtomicInteger();
         private final AtomicInteger routes = new AtomicInteger();

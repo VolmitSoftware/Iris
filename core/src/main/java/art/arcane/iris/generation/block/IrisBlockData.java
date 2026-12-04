@@ -257,14 +257,20 @@ public class IrisBlockData extends IrisRegistrant {
         if (blockKey.equals("minecraft:spawner") && this.data.containsKey("entitySpawn")) {
             String id = (String) this.data.get("entitySpawn");
             if (tileData == null) tileData = new KMap<>();
-            KMap<String, Object> spawnData = (KMap<String, Object>) tileData.computeIfAbsent("SpawnData", k -> new KMap<>());
-            KMap<String, Object> entity = (KMap<String, Object>) spawnData.computeIfAbsent("entity", k -> new KMap<>());
+            KMap<String, Object> spawnData = nestedMap(tileData, "SpawnData");
+            KMap<String, Object> entity = nestedMap(spawnData, "entity");
             entity.putIfAbsent("id", Identifier.fromString(id).toString());
         }
 
         if (tileData == null || tileData.isEmpty() || !state.hasTileEntity())
             return null;
         return TileData.of(state, this.tileData);
+    }
+
+    // Tile data nests untyped JSON objects, so each nested level is read back as a plain map.
+    @SuppressWarnings("unchecked")
+    private static KMap<String, Object> nestedMap(KMap<String, Object> parent, String key) {
+        return (KMap<String, Object>) parent.computeIfAbsent(key, k -> new KMap<>());
     }
 
     private String keyify(String dat) {

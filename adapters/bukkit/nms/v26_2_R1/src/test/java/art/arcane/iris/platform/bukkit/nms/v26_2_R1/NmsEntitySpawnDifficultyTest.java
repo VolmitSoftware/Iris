@@ -58,7 +58,7 @@ public class NmsEntitySpawnDifficultyTest {
         }
 
         assertTrue(rejected > 20);
-        verify(world, never()).spawn(any(Location.class), any(Class.class), isNull(), any(CreatureSpawnEvent.SpawnReason.class));
+        verify(world, never()).spawn(any(Location.class), anyEntityClass(), isNull(), any(CreatureSpawnEvent.SpawnReason.class));
     }
 
     @Test
@@ -68,7 +68,7 @@ public class NmsEntitySpawnDifficultyTest {
         NativeTerrainAccessImpl binding = mock(NativeTerrainAccessImpl.class, CALLS_REAL_METHODS);
         Location location = new Location(world, 0.5, 80, 0.5);
         Entity created = mock(Entity.class);
-        doReturn(created).when(world).spawn(eq(location), any(Class.class), isNull(), eq(CreatureSpawnEvent.SpawnReason.NATURAL));
+        doReturn(created).when(world).spawn(eq(location), anyEntityClass(), isNull(), eq(CreatureSpawnEvent.SpawnReason.NATURAL));
 
         for (EntityType type : List.of(EntityType.COW, EntityType.VILLAGER, EntityType.WOLF, EntityType.PIGLIN, EntityType.SHULKER)) {
             assertSame(type.name(), created, binding.spawnEntity(location, type, CreatureSpawnEvent.SpawnReason.NATURAL));
@@ -81,7 +81,7 @@ public class NmsEntitySpawnDifficultyTest {
         NativeTerrainAccessImpl binding = mock(NativeTerrainAccessImpl.class, CALLS_REAL_METHODS);
         Location location = new Location(world, 0.5, 80, 0.5);
         Entity created = mock(Entity.class);
-        doReturn(created).when(world).spawn(eq(location), any(Class.class), isNull(), eq(CreatureSpawnEvent.SpawnReason.NATURAL));
+        doReturn(created).when(world).spawn(eq(location), anyEntityClass(), isNull(), eq(CreatureSpawnEvent.SpawnReason.NATURAL));
 
         for (Difficulty difficulty : List.of(Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD)) {
             when(world.getDifficulty()).thenReturn(difficulty);
@@ -96,9 +96,15 @@ public class NmsEntitySpawnDifficultyTest {
         NativeTerrainAccessImpl binding = mock(NativeTerrainAccessImpl.class, CALLS_REAL_METHODS);
         Location location = new Location(world, 0.5, 80, 0.5);
         IllegalStateException failure = new IllegalStateException("Spawn rejected by platform");
-        doThrow(failure).when(world).spawn(eq(location), any(Class.class), isNull(), eq(CreatureSpawnEvent.SpawnReason.NATURAL));
+        doThrow(failure).when(world).spawn(eq(location), anyEntityClass(), isNull(), eq(CreatureSpawnEvent.SpawnReason.NATURAL));
 
         assertSame(failure, assertThrows(IllegalStateException.class,
                 () -> binding.spawnEntity(location, EntityType.COW, CreatureSpawnEvent.SpawnReason.NATURAL)));
+    }
+
+    // Mockito's class matcher yields the raw Class type, while spawn binds its entity type to it.
+    @SuppressWarnings("unchecked")
+    private static <T extends Entity> Class<T> anyEntityClass() {
+        return any(Class.class);
     }
 }

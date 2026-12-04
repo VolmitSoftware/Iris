@@ -10,7 +10,7 @@ public final class PaperRegistryIsolation implements TestRule {
         return new Statement() {
             @Override
             public void evaluate() throws Throwable {
-                try (PaperRegistryScope scope = PaperRegistryScope.open()) {
+                try (PaperRegistryScope _ = PaperRegistryScope.open()) {
                     base.evaluate();
                 }
             }

@@ -431,7 +431,8 @@ public class IrisEntitySpawnTest {
             IrisPosition first = new IrisPosition(7, 79, 9);
             IrisPosition second = new IrisPosition(3, 79, 5);
             when(mantle.findMarkers(0, 0, MarkerMatter.CAVE_FLOOR))
-                    .thenReturn(new KList<>(first, second), new KList<>(second, first));
+                    .thenReturn(new KList<>(first, second))
+                    .thenReturn(new KList<>(second, first));
             fixture.platform.when(() -> BukkitPlatform.toLocation(any(IrisPosition.class), eq(fixture.world)))
                     .thenAnswer(invocation -> {
                         IrisPosition position = invocation.getArgument(0);

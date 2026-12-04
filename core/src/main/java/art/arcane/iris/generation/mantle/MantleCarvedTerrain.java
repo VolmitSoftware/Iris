@@ -78,7 +78,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
         this.planner = plans.isEmpty() ? null : subterrain;
         this.features = plans;
         this.terrain3D = complex.hasTerrain3D();
-        this.chunks = new MantleChunk[9];
+        this.chunks = newChunkArray(9);
         this.existing = new boolean[9];
         this.columns = terrain3D ? new Terrain3DColumn[SPAN * SPAN] : null;
         this.columnsKnown = terrain3D ? new boolean[SPAN * SPAN] : null;
@@ -231,5 +231,11 @@ final class MantleCarvedTerrain implements CarvedTerrain {
             throw new IllegalStateException("Cave pool read at " + x + "," + z + " leaves the neighbourhood of chunk " + chunkX + "," + chunkZ);
         }
         return localZ * SPAN + localX;
+    }
+
+    // Java cannot create arrays of a generic type, so the raw array is cast once here.
+    @SuppressWarnings("unchecked")
+    private static MantleChunk<Matter>[] newChunkArray(int size) {
+        return (MantleChunk<Matter>[]) new MantleChunk<?>[size];
     }
 }

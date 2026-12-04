@@ -59,9 +59,9 @@ public class BukkitChunkGeneratorCloseTest {
         CloseFixture fixture = new CloseFixture();
         IrisWorldManager manager = mock(IrisWorldManager.class);
         when(fixture.engine.getWorldManager()).thenReturn(manager);
-        when(manager.flushPendingBlockDropsAsync()).thenReturn(
-                CompletableFuture.failedFuture(new IllegalStateException("Drop scheduling unavailable")),
-                CompletableFuture.completedFuture(null));
+        when(manager.flushPendingBlockDropsAsync())
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("Drop scheduling unavailable")))
+                .thenReturn(CompletableFuture.completedFuture(null));
 
         CompletableFuture<Void> failed = fixture.generator.closeAsync();
 

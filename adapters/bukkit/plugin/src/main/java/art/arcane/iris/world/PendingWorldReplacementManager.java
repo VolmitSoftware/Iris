@@ -135,11 +135,11 @@ public final class PendingWorldReplacementManager implements Listener {
                 ? OptionalLong.empty()
                 : OptionalLong.of(requestedSeed.longValue());
         LifecycleOperationCoordinator coordinator = LifecycleOperationCoordinator.get();
-        try (LifecycleOperationCoordinator.Lease ignored = coordinator.acquire(
+        try (LifecycleOperationCoordinator.Lease _ = coordinator.acquire(
                 LifecycleOperationCoordinator.Domain.WORLD_MUTATION,
                 LifecycleOperationCoordinator.OperationKind.WORLD_REPLACE,
                 requiredWorldKey.toString()
-        ); StagingAdmission ignoredAdmission = admitStaging(requiredWorldKey);
+        ); StagingAdmission _ = admitStaging(requiredWorldKey);
              WorldReplacementProgress progress = WorldReplacementProgress.start(
                 requiredSender, requiredWorldKey.toString())) {
             synchronized (this) {

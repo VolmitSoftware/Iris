@@ -263,7 +263,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
     }
 
     private boolean sendHelpIfRequested(CommandSender sender, String[] args) {
-        try (LanguageAudience.Scope audience = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
+        try (LanguageAudience.Scope _ = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
             Optional<DirectorHelpPage> request = DirectorMiniMenu.resolveHelp(getDirector(), Arrays.asList(args));
             if (request.isEmpty()) {
                 return false;
@@ -282,7 +282,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
     private DirectorExecutionResult runDirector(CommandSender sender, String label, String[] args) {
         dispatchSenders.set(sender);
         DirectorContext.touch(new VolmitSender(sender));
-        try (LanguageAudience.Scope audience = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
+        try (LanguageAudience.Scope _ = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
             return getDirector().execute(new DirectorInvocation(new BukkitDirectorSender(sender), label, Arrays.asList(args)));
         } catch (Throwable e) {
             Iris.warn("Director command execution failed: " + e.getClass().getSimpleName() + " " + e.getMessage());
@@ -295,7 +295,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
 
     private List<String> runDirectorTab(CommandSender sender, String alias, String[] args) {
         DirectorContext.touch(new VolmitSender(sender));
-        try (LanguageAudience.Scope audience = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
+        try (LanguageAudience.Scope _ = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
             return getDirector().tabComplete(new DirectorInvocation(new BukkitDirectorSender(sender), alias, Arrays.asList(args)));
         } catch (Throwable e) {
             Iris.warn("Director tab completion failed: " + e.getClass().getSimpleName() + " " + e.getMessage());

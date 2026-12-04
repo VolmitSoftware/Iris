@@ -43,7 +43,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 
 @Sliced
-public class EntityMatter extends RawMatter<MatterEntityGroup> {
+public final class EntityMatter extends RawMatter<MatterEntityGroup> {
     public static final MatterEntityGroup EMPTY = new MatterEntityGroup();
     private transient KMap<IrisPosition, KList<Entity>> entityCache = new KMap<>();
 
@@ -104,6 +104,8 @@ public class EntityMatter extends RawMatter<MatterEntityGroup> {
      * @param <W> the type
      * @return true if we read
      */
+    // The guard above proved W is a World, which is the type this reader is registered for.
+    @SuppressWarnings("unchecked")
     @Override
     public synchronized <W> boolean readFrom(W w, int x, int y, int z) {
         if (!(w instanceof World)) {

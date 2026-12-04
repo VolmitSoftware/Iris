@@ -42,7 +42,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class TreeFellerSVC implements IrisService, IrisTreeFellerService {
+public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
     private static final String PERMISSION = "iris.treefeller";
 
     private final AtomicBoolean serviceEnabled = new AtomicBoolean();

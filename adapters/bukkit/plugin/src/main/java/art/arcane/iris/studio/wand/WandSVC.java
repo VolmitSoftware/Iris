@@ -262,6 +262,8 @@ public class WandSVC implements IrisService {
      *
      * @return The stack
      */
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public static ItemStack createDust() {
         ItemStack is = new ItemStack(Material.GLOWSTONE_DUST);
         is.addUnsafeEnchantment(Enchantment.FIRE_ASPECT, 1);
@@ -299,6 +301,8 @@ public class WandSVC implements IrisService {
      * @param b Location B
      * @return A new wand
      */
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public static ItemStack createWand(Location a, Location b) {
         ItemStack is = new ItemStack(Material.BLAZE_ROD);
         is.addUnsafeEnchantment(Enchantment.FIRE_ASPECT, 1);
@@ -316,6 +320,8 @@ public class WandSVC implements IrisService {
         return is;
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public static Location[] getCuboidFromItem(ItemStack is) {
         if (is == null) {
             return new Location[]{null, null};
@@ -350,6 +356,8 @@ public class WandSVC implements IrisService {
      * @param is The itemstack
      * @return True if it is
      */
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public static boolean isWand(ItemStack is) {
         if (is == null) {
             return false;

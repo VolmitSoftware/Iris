@@ -5,6 +5,7 @@ import art.arcane.iris.diagnostics.splash.IrisSplashRenderer;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.localization.ConsoleGlyphs;
+import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
 import org.bukkit.Bukkit;
 
 import java.util.List;
@@ -48,7 +49,7 @@ public enum Mode {
     }
 
     public String composeSplash(List<List<IrisSplashComposer.Detail>> detailRows) {
-        String version = BukkitPlatform.plugin().getDescription().getVersion();
+        String version = PluginVersion.of(BukkitPlatform.plugin());
         String[] splash = IrisSplashRenderer.render(this::splashTone);
         String[] info = IrisSplashComposer.composeInfo(version, getServerVersion(), infoStyle(), detailRows);
         return IrisSplashComposer.compose(splash, info);

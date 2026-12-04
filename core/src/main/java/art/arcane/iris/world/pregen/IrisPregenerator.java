@@ -30,6 +30,7 @@ import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.Position2;
+import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.scheduling.Looper;
@@ -330,7 +331,7 @@ public class IrisPregenerator {
         shutdownStep("ticker", ticker::interrupt);
         shutdownStep("progress", this::publishFinalProgress);
         shutdownStep("mantle", () -> {
-            Mantle mantle = getMantle();
+            Mantle<Matter> mantle = getMantle();
             if (mantle != null) {
                 reclaimTectonicPlates(mantle);
             }
@@ -355,7 +356,7 @@ public class IrisPregenerator {
         }
     }
 
-    private void reclaimTectonicPlates(Mantle mantle) {
+    private void reclaimTectonicPlates(Mantle<Matter> mantle) {
         int loadedBefore = mantle.getLoadedRegionCount();
         if (loadedBefore <= 0) {
             return;
@@ -471,7 +472,7 @@ public class IrisPregenerator {
                 listener.onSaving();
                 generator.save();
                 try {
-                    Mantle mantle = getMantle();
+                    Mantle<Matter> mantle = getMantle();
                     if (mantle != null) {
                         mantle.trim(0, 0);
                     }
@@ -496,7 +497,7 @@ public class IrisPregenerator {
         }
 
         try {
-            Mantle mantle = getMantle();
+            Mantle<Matter> mantle = getMantle();
             if (mantle != null) {
                 mantle.saveOldestIdleTectonicPlate();
             }
@@ -643,7 +644,7 @@ public class IrisPregenerator {
         return paused.get();
     }
 
-    public Mantle getMantle() {
+    public Mantle<Matter> getMantle() {
         return generator.getMantle();
     }
 }

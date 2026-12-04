@@ -22,6 +22,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.Strictness;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.volmlib.util.collection.KMap;
@@ -50,7 +51,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TileData implements Cloneable {
-    private static final Gson gson = new GsonBuilder().disableHtmlEscaping().setLenient().setObjectToNumberStrategy(com.google.gson.ToNumberPolicy.LONG_OR_DOUBLE).create();
+    private static final Gson gson = new GsonBuilder().disableHtmlEscaping().setStrictness(Strictness.LENIENT).setObjectToNumberStrategy(com.google.gson.ToNumberPolicy.LONG_OR_DOUBLE).create();
     /**
      * Memoized {@link #resolveMaterial()}. Pasting one tile resolves its material at least twice
      * ({@link #isApplicable(BlockData)} then {@link #toBukkit(Block)}), and matchMaterial normalizes the string and
@@ -161,13 +162,19 @@ public class TileData implements Cloneable {
             Material resolved = Material.matchMaterial(in.readUTF());
             if (resolved == null)
                 throw new IOException("Not a modern tile record");
-            return new TileData(materialKey(resolved), gson.fromJson(in.readUTF(), KMap.class));
+            return new TileData(materialKey(resolved), readProperties(in.readUTF()));
         } catch (Throwable e) {
             in.reset();
             return new LegacyTileData(in);
         } finally {
             in.mark(0);
         }
+    }
+
+    // Gson reads the stored properties as an untyped map; the writer only ever stores string keys.
+    @SuppressWarnings("unchecked")
+    private static KMap<String, Object> readProperties(String json) {
+        return gson.fromJson(json, KMap.class);
     }
 
     /**

@@ -333,10 +333,10 @@ public class SchemaBuilderParityTest {
 
     private static IrisData structureSchemaData() {
         IrisData data = mock(IrisData.class);
-        ResourceLoader<IrisStructure> structureLoader = mock(ResourceLoader.class);
-        ResourceLoader<IrisJigsawPiece> pieceLoader = mock(ResourceLoader.class);
-        ResourceLoader<IrisExpression> expressionLoader = mock(ResourceLoader.class);
-        ResourceLoader<IrisBlockData> blockLoader = mock(ResourceLoader.class);
+        ResourceLoader<IrisStructure> structureLoader = mock();
+        ResourceLoader<IrisJigsawPiece> pieceLoader = mock();
+        ResourceLoader<IrisExpression> expressionLoader = mock();
+        ResourceLoader<IrisBlockData> blockLoader = mock();
         KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> loaders = new KMap<>();
         loaders.put(IrisExpression.class, expressionLoader);
         when(data.getStructureLoader()).thenReturn(structureLoader);

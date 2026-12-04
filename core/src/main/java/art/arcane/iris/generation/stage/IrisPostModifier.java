@@ -37,7 +37,7 @@ import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
-public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
+public final class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
     private static final BoundBlockState AIR = BoundBlockState.of("AIR");
 
     private final RNG rng;

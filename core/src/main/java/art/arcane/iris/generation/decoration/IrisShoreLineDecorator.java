@@ -27,7 +27,7 @@ import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
-public class IrisShoreLineDecorator extends IrisEngineDecorator {
+public final class IrisShoreLineDecorator extends IrisEngineDecorator {
     private final RNG partRNG;
 
     public IrisShoreLineDecorator(Engine engine) {

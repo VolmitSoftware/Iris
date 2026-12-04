@@ -14,7 +14,7 @@ import org.bukkit.event.world.WorldUnloadEvent;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class ChunkTickets implements Listener {
+public final class ChunkTickets implements Listener {
     // Concurrent + self-healing: mutated from event handlers and read from command threads,
     // and a holder dropped by an aborted unload must recreate on next use, not NPE forever.
     private final Map<World, TicketHolder> holders = new ConcurrentHashMap<>();

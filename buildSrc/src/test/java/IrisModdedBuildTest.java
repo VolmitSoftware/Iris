@@ -21,7 +21,7 @@ public class IrisModdedBuildTest {
     @Test
     public void capturesTheCompleteTargetConfiguration() throws Exception {
         Project project = ProjectBuilder.builder().withProjectDir(temporary.newFolder()).build();
-        IrisModdedBuild task = project.getTasks().create("verifyFabric", IrisModdedBuild.class);
+        IrisModdedBuild task = project.getTasks().register("verifyFabric", IrisModdedBuild.class).get();
         task.getLabel().set("Fabric 26.3");
         task.getWorkingDirectory().set(project.getLayout().getProjectDirectory());
         task.getCommandLine().set(List.of("gradlew", "assemble", "test"));

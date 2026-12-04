@@ -50,7 +50,7 @@ public final class OfflineRegionPublicationTest {
             Path data = Files.writeString(nested.resolve("data"), "checkpoint");
             Path target = output.resolve("native-terrain-checkpoint");
             List<Path> forced = new ArrayList<>();
-            try (MockedStatic<FileChannel> ignored = mockStatic(FileChannel.class, invocation -> {
+            try (MockedStatic<FileChannel> _ = mockStatic(FileChannel.class, invocation -> {
                 if (invocation.getMethod().getParameterCount() != 2) {
                     return invocation.callRealMethod();
                 }

@@ -343,7 +343,7 @@ public class IrisDecorator {
         if (arr.length == 1) {
             return arr[0];
         }
-        return arr[Math.abs((int) getVarianceGenerator(rng, runtime).fit(0, arr.length - 1, z, x))];
+        return arr[Math.abs(getVarianceGenerator(rng, runtime).fit(0, arr.length - 1, z, x))];
     }
 
     public NativeBlockState pickBlockDataTop(RNG rng, PackRuntime runtime, double x, double z) {
@@ -354,7 +354,7 @@ public class IrisDecorator {
         if (arr.length == 1) {
             return arr[0];
         }
-        return arr[Math.abs((int) getVarianceGenerator(rng, runtime).fit(0, arr.length - 1, z, x))];
+        return arr[Math.abs(getVarianceGenerator(rng, runtime).fit(0, arr.length - 1, z, x))];
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")

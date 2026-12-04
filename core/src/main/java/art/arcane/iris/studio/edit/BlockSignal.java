@@ -35,6 +35,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class BlockSignal {
     public static final AtomicInteger active = new AtomicInteger(0);
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public BlockSignal(Block block, int ticks) {
         // Count only after the entity actually exists, and release unconditionally: a refused
         // Folia schedule or a spawn failure must not inflate the throttle counter forever.
@@ -101,6 +103,8 @@ public class BlockSignal {
         of(world, x, y, z, 100);
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public static Runnable forever(Block block) {
         Location tg = block.getLocation().clone().add(0.5, 0, 0.5).clone();
         FallingBlock e = block.getWorld().spawnFallingBlock(tg.clone(), block.getBlockData());

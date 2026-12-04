@@ -397,7 +397,7 @@ public class BukkitWorldReconcilerTest {
     private static World world(NamespacedKey worldKey) {
         return (World) Proxy.newProxyInstance(
                 BukkitWorldReconcilerTest.class.getClassLoader(),
-                new Class[]{World.class},
+                new Class<?>[]{World.class},
                 (proxy, method, arguments) -> switch (method.getName()) {
                     case "getKey" -> worldKey;
                     case "getName" -> worldKey.getKey();

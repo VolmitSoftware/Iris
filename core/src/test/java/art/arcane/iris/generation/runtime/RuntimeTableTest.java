@@ -23,6 +23,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
@@ -51,9 +52,9 @@ public class RuntimeTableTest {
 
     @Test
     public void builderMayResolveOtherEntriesOfTheSameTable() {
-        RuntimeTable<Integer, Integer>[] holder = new RuntimeTable[1];
-        holder[0] = new RuntimeTable<>(depth -> depth == 0 ? 0 : holder[0].get(depth - 1) + 1);
+        AtomicReference<RuntimeTable<Integer, Integer>> holder = new AtomicReference<>();
+        holder.set(new RuntimeTable<>(depth -> depth == 0 ? 0 : holder.get().get(depth - 1) + 1));
 
-        assertEquals(Integer.valueOf(3), holder[0].get(3));
+        assertEquals(Integer.valueOf(3), holder.get().get(3));
     }
 }

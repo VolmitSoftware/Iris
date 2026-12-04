@@ -33,7 +33,7 @@ import art.arcane.iris.generation.stage.IrisPerfectionModifier;
 import art.arcane.iris.generation.stage.IrisPostModifier;
 import art.arcane.iris.generation.context.ChunkContext;
 
-public class ModeOverworld extends IrisEngineMode implements EngineMode {
+public final class ModeOverworld extends IrisEngineMode implements EngineMode {
     public ModeOverworld(Engine engine) {
         super(engine);
         IrisTerrainNormalActuator terrain = new IrisTerrainNormalActuator(getEngine());

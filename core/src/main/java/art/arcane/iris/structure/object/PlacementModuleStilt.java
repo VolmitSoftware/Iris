@@ -340,8 +340,8 @@ public final class PlacementModuleStilt implements PlacementModule {
                 double exactX = exact[index * 3];
                 double exactY = exact[index * 3 + 1];
                 double exactZ = exact[index * 3 + 2];
-                xx += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + x, exactY + y, exactZ + z);
-                zz += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + z, exactY + y, exactX + x);
+                xx = (int) (xx + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + x, exactY + y, exactZ + z));
+                zz = (int) (zz + surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + z, exactY + y, exactX + x));
             }
 
             if (cave) {
@@ -434,7 +434,7 @@ public final class PlacementModuleStilt implements PlacementModule {
                     int totalDepth = (lowest + y) - lowerBound;
                     double depthRatio = totalDepth > 0 ? (double) depth / totalDepth : 0;
                     if (depthRatio > 0.4) {
-                        long hash = ((long) (xx * 341873128712L) ^ ((long) j * 132897987541L) ^ ((long) zz * 735791245321L));
+                        long hash = ((xx * 341873128712L) ^ ((long) j * 132897987541L) ^ ((long) zz * 735791245321L));
                         double skipChance = (depthRatio - 0.4) / 0.6;
                         if ((Math.abs(hash) % 1000) / 1000.0 < skipChance * 0.7) {
                             continue;

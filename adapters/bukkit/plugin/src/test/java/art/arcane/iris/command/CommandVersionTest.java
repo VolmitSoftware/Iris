@@ -24,6 +24,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 public class CommandVersionTest {
+    // PluginVersion reads the Paper-deprecated plugin description, so the test stubs it.
+    @SuppressWarnings("deprecation")
     @Test
     public void nestedVersionAndHiddenShortcutUseTheSameInstalledVersion() {
         Iris previousPlugin = Iris.instance;
@@ -35,7 +37,7 @@ public class CommandVersionTest {
         when(invocationSender.getName()).thenReturn("Console");
         DirectorContextRegistry contexts = new DirectorContextRegistry();
         contexts.register(CommandSender.class, (invocation, arguments) -> sender);
-        try (MockedStatic<Iris> iris = mockStatic(Iris.class);
+        try (MockedStatic<Iris> _ = mockStatic(Iris.class);
              MockedStatic<ComponentMessenger> messages = mockStatic(ComponentMessenger.class)) {
             DirectorRuntimeEngine engine = DirectorEngineFactory.create(new CommandIris(),
                     DirectorEngineOptions.builder().contexts(contexts).build());

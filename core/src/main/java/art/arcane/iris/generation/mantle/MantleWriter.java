@@ -68,7 +68,7 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import static art.arcane.iris.generation.mantle.EngineMantle.AIR;
 
 @Data
-public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
+public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     private static final int OBJECT_COMPONENT_PRIORITY = 2;
     private static final BooleanSupplier ALWAYS = () -> true;
     private static final BooleanSupplier NEVER = () -> false;
@@ -734,7 +734,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                 return;
             }
         } else {
-            slice = (MatterSlice<Object>) matter.slice(type);
+            slice = matter.slice(type);
         }
         slice.set(x & 15, y & 15, z & 15, value);
     }

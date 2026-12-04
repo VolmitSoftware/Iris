@@ -31,6 +31,7 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.iris.world.task.J;
+import art.arcane.volmlib.util.matter.Matter;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Chunk;
 import org.bukkit.World;
@@ -380,7 +381,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     }
 
     @Override
-    public Mantle getMantle() {
+    public Mantle<Matter> getMantle() {
         if (IrisToolbelt.isIrisWorld(world)) {
             return IrisToolbelt.access(world).getEngine().getMantle().getMantle();
         }

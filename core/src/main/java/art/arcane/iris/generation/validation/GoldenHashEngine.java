@@ -28,6 +28,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.ChunkSpiral;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.matter.Matter;
 
 import java.io.File;
 import java.io.IOException;
@@ -185,7 +186,7 @@ public final class GoldenHashEngine {
     }
 
     private boolean resetMantleFull() {
-        Mantle mantle = engine.getMantle().getMantle();
+        Mantle<Matter> mantle = engine.getMantle().getMantle();
         try {
             // resetStorage invalidates the IOWorker channel cache before unlinking; deleting
             // behind cached channels sent every post-reset plate write to an unlinked inode.

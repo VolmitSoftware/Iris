@@ -16,6 +16,8 @@ import javax.inject.Inject;
 import java.util.Map;
 
 public abstract class IrisModdedBuild extends DefaultTask {
+    // Gradle implements the abstract property getters, so setting a convention here is the documented pattern.
+    @SuppressWarnings("this-escape")
     public IrisModdedBuild() {
         getEnvironment().convention(Map.of());
     }

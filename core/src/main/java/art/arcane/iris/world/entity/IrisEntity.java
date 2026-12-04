@@ -273,6 +273,8 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
                 at.getBlockX(), at.getBlockY(), at.getBlockZ()));
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public Entity spawn(Engine gen, Location at, RNG rng) {
         if (!Chunks.isSafe(at)) {
             return null;

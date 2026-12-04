@@ -41,7 +41,7 @@ public class ItemAdderDataProviderTest {
         try (MockedStatic<ItemsAdder> api = mockStatic(ItemsAdder.class);
              MockedStatic<CustomStack> items = mockStatic(CustomStack.class);
              MockedStatic<CustomBlock> blocks = mockStatic(CustomBlock.class)) {
-            api.when(ItemsAdder::areItemsLoaded).thenReturn(false);
+            stubItemsLoaded(api, false);
             provider.init();
             assertFalse(provider.isReady());
 
@@ -62,7 +62,7 @@ public class ItemAdderDataProviderTest {
         try (MockedStatic<ItemsAdder> api = mockStatic(ItemsAdder.class);
              MockedStatic<CustomStack> items = mockStatic(CustomStack.class);
              MockedStatic<CustomBlock> blocks = mockStatic(CustomBlock.class)) {
-            api.when(ItemsAdder::areItemsLoaded).thenReturn(false);
+            stubItemsLoaded(api, false);
 
             provider.init();
 
@@ -88,7 +88,7 @@ public class ItemAdderDataProviderTest {
         try (MockedStatic<ItemsAdder> api = mockStatic(ItemsAdder.class);
              MockedStatic<CustomStack> items = mockStatic(CustomStack.class);
              MockedStatic<CustomBlock> blocks = mockStatic(CustomBlock.class)) {
-            api.when(ItemsAdder::areItemsLoaded).thenReturn(true);
+            stubItemsLoaded(api, true);
             items.when(CustomStack::getNamespacedIdsInRegistry).thenReturn(Set.of("rocks:ruby_ore", "rocks:ruby_sword"));
             blocks.when(CustomBlock::getNamespacedIdsInRegistry).thenReturn(Set.of("rocks:ruby_ore"));
 
@@ -108,7 +108,7 @@ public class ItemAdderDataProviderTest {
         try (MockedStatic<ItemsAdder> api = mockStatic(ItemsAdder.class);
              MockedStatic<CustomStack> items = mockStatic(CustomStack.class);
              MockedStatic<CustomBlock> blocks = mockStatic(CustomBlock.class)) {
-            api.when(ItemsAdder::areItemsLoaded).thenReturn(true);
+            stubItemsLoaded(api, true);
             items.when(CustomStack::getNamespacedIdsInRegistry).thenReturn(Set.of("rocks:ruby_ore"));
             blocks.when(CustomBlock::getNamespacedIdsInRegistry).thenReturn(Set.of("rocks:ruby_ore"));
             provider.init();
@@ -186,5 +186,11 @@ public class ItemAdderDataProviderTest {
 
             blocks.verifyNoInteractions();
         }
+    }
+
+    // ItemsAdder exposes no other query for whether its items have loaded.
+    @SuppressWarnings("deprecation")
+    private static void stubItemsLoaded(MockedStatic<ItemsAdder> api, boolean loaded) {
+        api.when(ItemsAdder::areItemsLoaded).thenReturn(loaded);
     }
 }

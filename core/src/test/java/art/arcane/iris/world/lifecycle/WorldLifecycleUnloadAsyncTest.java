@@ -116,7 +116,7 @@ public class WorldLifecycleUnloadAsyncTest {
         ArrayList<Runnable> timeouts = new ArrayList<>();
         Executor captureTimeout = timeouts::add;
 
-        try (MockedStatic<CompletableFuture> futures = mockStatic(CompletableFuture.class, CALLS_REAL_METHODS)) {
+        try (MockedStatic<?> futures = mockStatic(CompletableFuture.class, CALLS_REAL_METHODS)) {
             futures.when(() -> CompletableFuture.delayedExecutor(120L, TimeUnit.SECONDS))
                     .thenReturn(captureTimeout);
 
@@ -170,7 +170,7 @@ public class WorldLifecycleUnloadAsyncTest {
         ArrayList<Runnable> timeouts = new ArrayList<>();
         Executor captureTimeout = timeouts::add;
 
-        try (MockedStatic<CompletableFuture> futures = mockStatic(CompletableFuture.class, CALLS_REAL_METHODS);
+        try (MockedStatic<?> futures = mockStatic(CompletableFuture.class, CALLS_REAL_METHODS);
              MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
              MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
             futures.when(() -> CompletableFuture.delayedExecutor(120L, TimeUnit.SECONDS))

@@ -68,7 +68,7 @@ public class IrisCursorResolverTest {
     }
 
     private static Engine engine(IrisBiome biome, IrisRegion region, IrisBiome cave, int height, int minHeight, IrisDimension dimension) {
-        return (Engine) Proxy.newProxyInstance(Engine.class.getClassLoader(), new Class[]{Engine.class}, (proxy, method, args) -> switch (method.getName()) {
+        return (Engine) Proxy.newProxyInstance(Engine.class.getClassLoader(), new Class<?>[]{Engine.class}, (proxy, method, args) -> switch (method.getName()) {
             case "getSurfaceBiome" -> biome;
             case "getRegion" -> region;
             case "getCaveBiome" -> cave;

@@ -98,6 +98,8 @@ public class IrisEngineEntryHydrologyTest {
         }
     }
 
+    // Mockito's class matcher yields the raw Callable type.
+    @SuppressWarnings("unchecked")
     @Test
     public void closedBackgroundAdmissionAndSchedulerFailureAcquireNoLease() throws Exception {
         EngineBackgroundTasks tasks = new EngineBackgroundTasks();

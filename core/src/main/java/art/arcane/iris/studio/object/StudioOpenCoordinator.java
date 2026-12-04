@@ -116,7 +116,7 @@ public final class StudioOpenCoordinator {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio world is not loaded."));
         }
-        Location entry = WorldRuntimeControlService.get().resolveEntryAnchor(world, provider);
+        Location entry = WorldRuntimeControlService.resolveEntryAnchor(world, provider);
         if (entry == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio entry point could not be resolved."));

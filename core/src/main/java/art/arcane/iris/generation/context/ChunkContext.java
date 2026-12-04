@@ -19,7 +19,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 
 import java.util.concurrent.CompletableFuture;
 
-public class ChunkContext {
+public final class ChunkContext {
     private boolean naturalTerrain = true;
     private Hunk<NativeBiome> terrainBiomes;
     private FloatingBiomeOverlay floatingBiomes;

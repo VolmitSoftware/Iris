@@ -34,7 +34,7 @@ import java.lang.reflect.InaccessibleObjectException;
 import java.lang.reflect.Modifier;
 import java.util.Map;
 
-public class SchemaBuilder {
+public final class SchemaBuilder {
     static final String SYMBOL_LIMIT__N = "*";
     static final String SYMBOL_TYPE__N = "";
     final KMap<String, JSONObject> definitions;

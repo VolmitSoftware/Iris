@@ -251,7 +251,7 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
             }
             int supportY = x < 2 ? groundY - 33 : 12;
             for (int y = supportY; y < groundY; y++) {
-                assertTrue("Missing foundation at " + x + "," + y, state(blocks, x, y, 0).isSolid());
+                assertTrue("Missing foundation at " + x + "," + y, legacySolid(state(blocks, x, y, 0)));
             }
             if (x < 2) {
                 for (int y = 13; y < supportY; y++) {
@@ -535,7 +535,7 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
         assertEquals(81, piece.getBoundingBox().minY());
         assertTrue(piece.attemptVanillaAlignment());
         assertEquals(81, piece.getBoundingBox().minY());
-        assertTrue(state(blocks, footprint.maxX(), 80, footprint.maxZ()).isSolid());
+        assertTrue(legacySolid(state(blocks, footprint.maxX(), 80, footprint.maxZ())));
         assertTrue(state(blocks, footprint.maxX(), 81, footprint.maxZ()).isAir());
     }
 
@@ -625,7 +625,7 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
         for (NativeStructureTemplateOccupancy.LowestCell cell : pathGround.values()) {
             assertEquals(64, cell.y());
             chunk.setBlockState(new BlockPos(cell.x(), cell.y(), cell.z()), cell.occupancy().state(), 2);
-            assertTrue(chunk.getBlockState(new BlockPos(cell.x(), 63, cell.z())).isSolid());
+            assertTrue(legacySolid(chunk.getBlockState(new BlockPos(cell.x(), 63, cell.z()))));
             assertTrue(chunk.getBlockState(new BlockPos(cell.x(), 65, cell.z())).isAir());
             assertTrue(chunk.getBlockState(new BlockPos(cell.x(), 66, cell.z())).isAir());
             assertEquals(64, chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, cell.x(), cell.z()));
@@ -681,18 +681,18 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
         for (NativeStructureTemplateOccupancy.LowestCell cell : pathGround.values()) {
             write(chunk, cell.x(), cell.y(), cell.z(), cell.occupancy().state());
             assertTrue(cell.y() > 64 && cell.y() < 72);
-            assertTrue(chunk.getBlockState(new BlockPos(cell.x(), cell.y() - 1, cell.z())).isSolid());
+            assertTrue(legacySolid(chunk.getBlockState(new BlockPos(cell.x(), cell.y() - 1, cell.z()))));
             assertTrue(chunk.getBlockState(new BlockPos(cell.x(), cell.y() + 1, cell.z())).isAir());
         }
         int roadY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 4, 0);
         for (int y = roadY - 32; y < roadY; y++) {
-            assertTrue("Missing road support at " + y, chunk.getBlockState(new BlockPos(4, y, 0)).isSolid());
+            assertTrue("Missing road support at " + y, legacySolid(chunk.getBlockState(new BlockPos(4, y, 0))));
         }
         assertTrue(chunk.getBlockState(new BlockPos(4, roadY - 33, 0)).isAir());
         int adjacentY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 5, 0);
         for (int y = adjacentY - 32; y < adjacentY; y++) {
             assertTrue("Missing ground between road cells at " + y,
-                    chunk.getBlockState(new BlockPos(5, y, 0)).isSolid());
+                    legacySolid(chunk.getBlockState(new BlockPos(5, y, 0))));
         }
         assertEquals(Blocks.WATER.defaultBlockState(), chunk.getBlockState(new BlockPos(6, 50, 0)));
         assertTrue(chunk.getBlockState(new BlockPos(6, 49, 0)).isAir());
@@ -733,7 +733,7 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
                 int supportY = originalFoundation ? 63 : 20;
                 for (int y = supportY; y <= groundY; y++) {
                     assertTrue("Disconnected village ground at " + x + "," + y + "," + z,
-                            state(blocks, x, y, z).isSolid());
+                            legacySolid(state(blocks, x, y, z)));
                 }
                 if (originalFoundation) {
                     for (int y = 21; y < supportY; y++) {
@@ -3074,6 +3074,8 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
         section.setBlockState(x, y & 15, z, state, false);
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     private static PalettedContainerFactory containerFactory() {
         Strategy<BlockState> blockStates = Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY);
         BlockState air = Blocks.AIR.defaultBlockState();
@@ -3100,5 +3102,11 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
 
     private static BlockState state(Map<BlockPos, BlockState> blocks, int x, int y, int z) {
         return blocks.getOrDefault(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+    }
+
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
+    private static boolean legacySolid(BlockState state) {
+        return state.isSolid();
     }
 }

@@ -107,7 +107,7 @@ public class CraftEngineStaleRecordTest {
             furniture.when(() -> CraftEngineFurniture.byId(Key.of("test:chair"))).thenReturn(chairDefinition);
             BukkitFurniture placed = mock(BukkitFurniture.class);
             Entity entity = mock(Entity.class);
-            when(placed.baseEntity()).thenReturn(entity);
+            when(placed.bukkitEntity()).thenReturn(entity);
             when(entity.getUniqueId()).thenReturn(UUID.randomUUID());
             furniture.when(() -> CraftEngineFurniture.place(any(Location.class), eq(chairDefinition), eq("alpha"), eq(false)))
                     .thenReturn(placed);

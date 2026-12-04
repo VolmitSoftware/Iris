@@ -79,7 +79,7 @@ public class CraftEngineDataProviderTest {
         when(replacement.getUniqueId()).thenReturn(UUID.randomUUID());
         when(chunk.getEntities()).thenReturn(new Entity[]{replacement, original});
         BukkitFurniture placed = mock(BukkitFurniture.class);
-        when(placed.baseEntity()).thenReturn(original);
+        when(placed.bukkitEntity()).thenReturn(original);
         CraftEngineDataProvider provider = new CraftEngineDataProvider();
         try (MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class)) {

@@ -141,7 +141,7 @@ public final class TransitionProbe {
         require(!request.bindings().terrain.containsKey(key), "Probe scheduled a duplicate chunk");
         GenerationHistoryRuntimeRouter router = request.engine().getGenerationHistoryRuntimeRouter().orElseThrow();
         try (GenerationHistoryRuntimeRouter.RuntimeRoute route = router.openRoute(request.x(), request.z());
-             GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope scope = route.openRuntimeScope()) {
+             GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope _ = route.openRuntimeScope()) {
             TransitionGenerationPlan plan = route.transitionPlan();
             boolean band = plan != null && plan.hasTransitionAtChunk(request.x(), request.z());
             require(band == request.band(), "Unexpected transition membership at " + request.x() + "," + request.z());

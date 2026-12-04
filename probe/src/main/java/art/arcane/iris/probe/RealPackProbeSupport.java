@@ -371,7 +371,7 @@ public final class RealPackProbeSupport {
         }
 
         @Override
-        public void close() throws Exception {
+        public void close() throws IOException {
             if (closed) {
                 return;
             }
@@ -393,7 +393,7 @@ public final class RealPackProbeSupport {
                 failure = appendFailure(failure, cleanupFailure);
             }
             if (failure != null) {
-                throwAsException(failure);
+                throwCloseFailure(failure);
             }
         }
 
@@ -433,7 +433,7 @@ public final class RealPackProbeSupport {
         }
 
         @Override
-        public void close() throws Exception {
+        public void close() throws IOException {
             if (closed) {
                 return;
             }
@@ -450,7 +450,7 @@ public final class RealPackProbeSupport {
             }
             workspace.releaseSession();
             if (failure != null) {
-                throwAsException(failure);
+                throwCloseFailure(failure);
             }
             if (retainedWorld != null) {
                 Files.move(engine.getTarget().getWorld().worldFolder().toPath(), retainedWorld,
@@ -553,6 +553,9 @@ public final class RealPackProbeSupport {
         void prepare(IrisData data, IrisDimension dimension);
 
         GenerationHistory createHistory(HistoryRequest request) throws IOException;
+
+        @Override
+        void close() throws IOException;
     }
 
     record HistoryRequest(Path worldRoot, IrisData data, IrisDimension dimension, long seed) {
@@ -646,6 +649,19 @@ public final class RealPackProbeSupport {
             throw exception;
         }
         throw new IllegalStateException(failure);
+    }
+
+    private static void throwCloseFailure(Throwable failure) throws IOException {
+        if (failure instanceof IOException ioFailure) {
+            throw ioFailure;
+        }
+        if (failure instanceof RuntimeException runtimeFailure) {
+            throw runtimeFailure;
+        }
+        if (failure instanceof Error error) {
+            throw error;
+        }
+        throw new IOException(failure);
     }
 
     private static String causeKey(Throwable failure) {

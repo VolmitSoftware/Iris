@@ -43,7 +43,7 @@ import lombok.Getter;
 
 import java.util.function.Predicate;
 
-public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockState> {
+public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockState> {
     private static final Predicate<NativeBlockState> PREDICATE_SOLID = (s) -> s != null && !B.isAirOrFluid(s);
     private final RNG rng;
     @Getter

@@ -42,7 +42,7 @@ public final class RealPackProbeSupportBarrierTest {
         assertNotNull(resource);
         IrisServices.register(String.class, "unrelated");
         try {
-            try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(
+            try (RealPackProbeSupport.Workspace _ = RealPackProbeSupport.openWorkspace(
                     new File(resource.toURI()), "cohesion", "[workspace-cleanup]")) {
                 assertNotNull(IrisServices.getOrNull(EngineEffectsProvider.class));
             }

@@ -32,6 +32,8 @@ public final class JigsawStudioToolCodec {
         return tool;
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     public void bind(ItemStack tool, JigsawStudioToolPayload payload) {
         ItemStack item = Objects.requireNonNull(tool, "Jigsaw Studio tool item");
         JigsawStudioToolPayload binding = requireCurrentSchema(payload);

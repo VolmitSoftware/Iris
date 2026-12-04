@@ -16,7 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredListener;
 import org.junit.Test;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -27,7 +27,7 @@ public class JigsawStudioToolInteractionTest {
     public void airClickReachesTheToolDespiteBukkitsDefaultCancellation() throws Exception {
         Fixture fixture = fixture();
         PlayerInteractEvent event = event(fixture.player(), Action.RIGHT_CLICK_AIR, null);
-        assertTrue(event.isCancelled());
+        assertEquals(Event.Result.DENY, event.useInteractedBlock());
 
         dispatch(fixture.listener(), event);
 

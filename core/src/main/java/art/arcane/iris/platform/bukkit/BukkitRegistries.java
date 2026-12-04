@@ -96,6 +96,8 @@ public final class BukkitRegistries implements PlatformRegistries {
         return BukkitBlockState.of(BukkitBlockResolution.toDeepSlateOre((BlockData) block.nativeHandle(), (BlockData) ore.nativeHandle()));
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     @Override
     public NativeBiome biome(String key) {
         NamespacedKey namespacedKey = NamespacedKey.fromString(key);
@@ -133,6 +135,8 @@ public final class BukkitRegistries implements PlatformRegistries {
         return keys;
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     @Override
     public List<String> biomeKeys() {
         List<String> keys = new ArrayList<>();
@@ -194,6 +198,8 @@ public final class BukkitRegistries implements PlatformRegistries {
         return keys;
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     @Override
     public List<String> enchantmentKeys() {
         List<String> keys = new ArrayList<>();

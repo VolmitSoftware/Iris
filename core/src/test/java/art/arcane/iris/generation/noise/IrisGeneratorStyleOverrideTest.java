@@ -36,7 +36,7 @@ public class IrisGeneratorStyleOverrideTest {
     @Test
     public void expressionBackedRangeSamplesTheAuthoredExpressionInsteadOfTheMidpoint() {
         IrisData data = mock(IrisData.class);
-        ResourceLoader<IrisExpression> expressions = mock(ResourceLoader.class);
+        ResourceLoader<IrisExpression> expressions = mock();
         when(data.getExpressionLoader()).thenReturn(expressions);
         when(expressions.load("height")).thenReturn(new IrisExpression().setExpression("x / 4 + 0.125"));
         IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.FLAT).setExpression("height");
@@ -55,8 +55,8 @@ public class IrisGeneratorStyleOverrideTest {
     @Test
     public void imageBackedRangeSamplesPixelsInsteadOfTheMidpoint() {
         IrisData data = mock(IrisData.class);
-        ResourceLoader<IrisImageMap> maps = mock(ResourceLoader.class);
-        ResourceLoader<IrisImage> images = mock(ResourceLoader.class);
+        ResourceLoader<IrisImageMap> maps = mock();
+        ResourceLoader<IrisImage> images = mock();
         when(data.getImageMapLoader()).thenReturn(maps);
         when(data.getImageLoader()).thenReturn(images);
         BufferedImage pixels = new BufferedImage(2, 1, BufferedImage.TYPE_BYTE_GRAY);

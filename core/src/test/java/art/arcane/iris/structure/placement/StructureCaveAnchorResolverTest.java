@@ -152,6 +152,8 @@ public class StructureCaveAnchorResolverTest {
         verify(engine, never()).getHeight(anyInt(), anyInt(), eq(true));
     }
 
+    // Mockito's class matcher yields the raw Mantle type.
+    @SuppressWarnings("unchecked")
     @Test
     public void anchorFluidReadsOverlayOnlyOnceAfterGeometry() {
         Engine engine = engineWithFloorAnchor(new MatterCavern(true, "", (byte) 0), 0);
@@ -180,6 +182,8 @@ public class StructureCaveAnchorResolverTest {
         }
     }
 
+    // Mockito's class matcher yields the raw Mantle type.
+    @SuppressWarnings("unchecked")
     @Test
     public void protectedHydrologyRejectsBeforeReadingAnchorCavernAgain() {
         Engine engine = engineWithFloorAnchor(new MatterCavern(true, "", (byte) 0), 0);

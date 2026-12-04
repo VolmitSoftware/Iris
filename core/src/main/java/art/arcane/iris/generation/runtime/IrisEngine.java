@@ -248,6 +248,8 @@ public class IrisEngine implements Engine {
                 transitionPlan);
     }
 
+    // The engine hands itself to its collaborators while it is built; they only keep the reference.
+    @SuppressWarnings("this-escape")
     public IrisEngine(
             EngineTarget target,
             InitializationMode initializationMode,

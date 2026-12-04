@@ -17,6 +17,8 @@ public final class AttachSignal {
     private AttachSignal() {
     }
 
+    // Restoring the JVM's signal handler needs a native sigaction call; the restricted downcall is the point.
+    @SuppressWarnings("restricted")
     public static boolean restoreJvmHandler() {
         if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
             return false;

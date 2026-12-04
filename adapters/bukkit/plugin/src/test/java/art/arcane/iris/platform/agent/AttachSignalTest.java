@@ -24,6 +24,7 @@ public class AttachSignalTest {
     private static MethodHandle sigaction;
 
     @BeforeClass
+    @SuppressWarnings("restricted")
     public static void linkSigaction() {
         assumeFalse(System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win"));
         sigaction = Linker.nativeLinker().downcallHandle(

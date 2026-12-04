@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.protocol;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.platform.bukkit.plugin.PluginVersion;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -225,6 +226,6 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
     }
 
     private static String brand() {
-        return "Iris " + Iris.instance.getDescription().getVersion() + " (Bukkit)";
+        return "Iris " + PluginVersion.of(Iris.instance) + " (Bukkit)";
     }
 }

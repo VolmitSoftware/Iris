@@ -19,6 +19,7 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.matter.Matter;
 
 import java.util.List;
 
@@ -101,5 +102,5 @@ public interface PregeneratorMethod {
         return 0;
     }
 
-    Mantle getMantle();
+    Mantle<Matter> getMantle();
 }

@@ -187,7 +187,7 @@ public class IrisShutdownMaintenanceTest {
 
     @Test
     public void unavailableAgentStopsLifecycleInitialization() throws Exception {
-        try (Fixture fixture = new Fixture(); MockedStatic<Agent> agent = mockStatic(Agent.class)) {
+        try (Fixture fixture = new Fixture(); MockedStatic<Agent> _ = mockStatic(Agent.class)) {
             when(fixture.binding.supportsIrisWorldGeneration()).thenReturn(true);
             InvocationTargetException failure = assertThrows(InvocationTargetException.class,
                     () -> invoke(fixture.runtime, "initializeShutdownProtection"));
@@ -200,10 +200,10 @@ public class IrisShutdownMaintenanceTest {
     public void worldHookTeardownFailureReleasesProtectionAfterServicesAndWorkersStop() throws Exception {
         try (Fixture fixture = new Fixture();
              MockedStatic<Iris> iris = mockStatic(Iris.class);
-             MockedStatic<IrisRuntimeStatics> statics = mockStatic(IrisRuntimeStatics.class);
+             MockedStatic<IrisRuntimeStatics> _ = mockStatic(IrisRuntimeStatics.class);
              MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class);
              MockedStatic<BukkitPlatform> bukkitPlatform = mockStatic(BukkitPlatform.class);
-             MockedStatic<SlimJar> providers = mockStatic(SlimJar.class)) {
+             MockedStatic<SlimJar> _ = mockStatic(SlimJar.class)) {
             IrisService service = mock(IrisService.class);
             IllegalStateException failure = new IllegalStateException("world hook teardown failed");
             fixture.nms.when(INMS::isBound).thenReturn(true);
@@ -250,9 +250,9 @@ public class IrisShutdownMaintenanceTest {
         });
         try (Fixture fixture = new Fixture();
              MockedStatic<Iris> iris = mockStatic(Iris.class);
-             MockedStatic<IrisRuntimeStatics> statics = mockStatic(IrisRuntimeStatics.class);
-             MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class);
-             MockedStatic<BukkitPlatform> bukkitPlatform = mockStatic(BukkitPlatform.class)) {
+             MockedStatic<IrisRuntimeStatics> _ = mockStatic(IrisRuntimeStatics.class);
+             MockedStatic<IrisPlatforms> _ = mockStatic(IrisPlatforms.class);
+             MockedStatic<BukkitPlatform> _ = mockStatic(BukkitPlatform.class)) {
             assertTrue(started.await(5, TimeUnit.SECONDS));
             IrisService service = mock(IrisService.class);
             IllegalStateException failure = new IllegalStateException("service teardown failed");
@@ -287,9 +287,9 @@ public class IrisShutdownMaintenanceTest {
         });
         try (Fixture fixture = new Fixture();
              MockedStatic<Iris> iris = mockStatic(Iris.class);
-             MockedStatic<IrisRuntimeStatics> statics = mockStatic(IrisRuntimeStatics.class);
-             MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class);
-             MockedStatic<BukkitPlatform> bukkitPlatform = mockStatic(BukkitPlatform.class)) {
+             MockedStatic<IrisRuntimeStatics> _ = mockStatic(IrisRuntimeStatics.class);
+             MockedStatic<IrisPlatforms> _ = mockStatic(IrisPlatforms.class);
+             MockedStatic<BukkitPlatform> _ = mockStatic(BukkitPlatform.class)) {
             assertTrue(started.await(5, TimeUnit.SECONDS));
             IllegalStateException failure = new IllegalStateException("post-shutdown callback failed");
             AtomicBoolean cleanupAttempted = new AtomicBoolean();
@@ -322,7 +322,7 @@ public class IrisShutdownMaintenanceTest {
 
     @Test
     public void incompleteDrainRetainsServicesWorkersAndClassLoader() throws Exception {
-        try (Fixture fixture = new Fixture(); MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+        try (Fixture fixture = new Fixture(); MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             IrisService service = mock(IrisService.class);
             setField(fixture.runtime, "services", new KMap<Class<? extends IrisService>, IrisService>());
             setField(fixture.runtime, "enabledServices", List.of(service));

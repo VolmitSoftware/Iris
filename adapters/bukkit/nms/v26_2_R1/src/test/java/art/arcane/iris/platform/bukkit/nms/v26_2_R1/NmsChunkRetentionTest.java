@@ -65,7 +65,7 @@ public class NmsChunkRetentionTest {
                 .thenReturn(true);
 
         assertTrue(binding.retainChunk(world, 3, -4));
-        ArgumentCaptor<TicketType> type = ArgumentCaptor.forClass(TicketType.class);
+        ArgumentCaptor<TicketType<?>> type = ArgumentCaptor.captor();
         verify(manager).addTicketAtLevel(type.capture(), eq(3), eq(-4), eq(ChunkHolderManager.MAX_TICKET_LEVEL), isNull());
         assertEquals(TicketType.NO_TIMEOUT, type.getValue().timeout());
         assertTrue(type.getValue().doesLoad());
@@ -76,7 +76,7 @@ public class NmsChunkRetentionTest {
         verify(manager).removeTicketAtLevel(same(type.getValue()), eq(3), eq(-4), eq(ChunkHolderManager.MAX_TICKET_LEVEL), isNull());
 
         binding.retainChunk(world, 3, -4);
-        ArgumentCaptor<TicketType> again = ArgumentCaptor.forClass(TicketType.class);
+        ArgumentCaptor<TicketType<?>> again = ArgumentCaptor.captor();
         verify(manager, times(2)).addTicketAtLevel(again.capture(), eq(3), eq(-4),
                 eq(ChunkHolderManager.MAX_TICKET_LEVEL), isNull());
         assertSame(type.getValue(), again.getValue());

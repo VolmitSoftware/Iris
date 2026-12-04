@@ -30,7 +30,7 @@ import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 
 
-public class IrisPackBenchmarking {
+public final class IrisPackBenchmarking {
     private static final ThreadLocal<IrisPackBenchmarking> instance = new ThreadLocal<>();
     private final PrecisionStopwatch stopwatch = new PrecisionStopwatch();
     private final IrisDimension dimension;

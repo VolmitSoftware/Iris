@@ -70,7 +70,7 @@ public class PregenSilentFailureContractTest {
         String backpressure = read("art/arcane/iris/world/pregen/PregenMantleBackpressure.java");
 
         assertTrue(method(backpressure, "private boolean isCancelled()").contains("PregenDiagnostics.probeFailed("));
-        assertTrue(method(backpressure, "private Mantle resolveMantle()").contains("PregenDiagnostics.probeFailed("));
+        assertTrue(method(backpressure, "private Mantle<Matter> resolveMantle()").contains("PregenDiagnostics.probeFailed("));
     }
 
     @Test

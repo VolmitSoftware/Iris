@@ -60,7 +60,7 @@ public class FailedEnableLockTest {
         IllegalStateException failure = new IllegalStateException("service graph exploded");
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             assertTrue(FailedEnableLock.engage(failure, true, false));
 
             String denial = IrisStartupValidation.denialReason().orElseThrow();
@@ -75,8 +75,7 @@ public class FailedEnableLockTest {
             bukkit.verify(Bukkit::shutdown, never());
         }
 
-        AsyncPlayerPreLoginEvent login = new AsyncPlayerPreLoginEvent(
-                "LockedTest", InetAddress.getLoopbackAddress(), UUID.randomUUID(), false, mock(PlayerProfile.class));
+        AsyncPlayerPreLoginEvent login = lockedLoginEvent();
         new IrisStartupAdmissionListener().onAsyncPlayerPreLogin(login);
         assertEquals(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, login.getLoginResult());
     }
@@ -85,7 +84,7 @@ public class FailedEnableLockTest {
     public void enableFailureWithoutIrisWorldsLeavesIrisToBeDisabled() {
         IrisStartupValidation.begin();
 
-        try (MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+        try (MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             assertFalse(FailedEnableLock.engage(new IllegalStateException("service graph exploded"), false, false));
         }
 
@@ -145,7 +144,7 @@ public class FailedEnableLockTest {
         IrisPlatforms.bind(mock(IrisPlatform.class));
         Iris plugin = plugin();
 
-        try (EnableFixture fixture = new EnableFixture(false)) {
+        try (EnableFixture _ = new EnableFixture(false)) {
             IllegalStateException failure = assertThrows(IllegalStateException.class, plugin::onEnable);
             assertTrue(failure.getMessage(), failure.getMessage().contains("already bound"));
             Field failed = IrisRuntime.class.getDeclaredField("enableFailed");
@@ -159,7 +158,7 @@ public class FailedEnableLockTest {
         Iris plugin = plugin();
         set(IrisRuntime.class, plugin.runtime(), "pendingWorldReplacements", mock(PendingWorldReplacementManager.class));
 
-        try (EnableFixture fixture = new EnableFixture(true);
+        try (EnableFixture _ = new EnableFixture(true);
              MockedStatic<INMS> nms = mockStatic(INMS.class);
              MockedStatic<J> scheduler = mockStatic(J.class)) {
             nms.when(INMS::isBound).thenReturn(false);
@@ -243,5 +242,12 @@ public class FailedEnableLockTest {
             iris.close();
             bukkit.close();
         }
+    }
+
+    // Paper offers no supported way to build a login event with a profile outside a running server.
+    @SuppressWarnings("removal")
+    private static AsyncPlayerPreLoginEvent lockedLoginEvent() {
+        return new AsyncPlayerPreLoginEvent(
+                "LockedTest", InetAddress.getLoopbackAddress(), UUID.randomUUID(), false, mock(PlayerProfile.class));
     }
 }

@@ -50,7 +50,7 @@ public final class ProbeWorkspaceCleanupTest {
         CountDownLatch metadataWritten = new CountDownLatch(1);
         ExecutorService writer = Executors.newSingleThreadExecutor();
         AtomicInteger attempts = new AtomicInteger();
-        try (MockedStatic<Files> files = mockStatic(Files.class, invocation -> {
+        try (MockedStatic<Files> _ = mockStatic(Files.class, invocation -> {
             if (invocation.getMethod().getName().equals("deleteIfExists") && nested.equals(invocation.getArgument(0))) {
                 if (attempts.incrementAndGet() == 1) {
                     deletingDirectory.countDown();
@@ -81,7 +81,7 @@ public final class ProbeWorkspaceCleanupTest {
     public void stopsRescanningWhenTheDirectoryKeepsChanging() throws Exception {
         Path root = temporaryFolder.newFolder("continuing-writes").toPath();
         AtomicInteger attempts = new AtomicInteger();
-        try (MockedStatic<Files> files = mockStatic(Files.class, invocation -> {
+        try (MockedStatic<Files> _ = mockStatic(Files.class, invocation -> {
             if (invocation.getMethod().getName().equals("deleteIfExists") && root.equals(invocation.getArgument(0))) {
                 attempts.incrementAndGet();
                 Files.writeString(root.resolve("late-file"), "content");
@@ -100,7 +100,7 @@ public final class ProbeWorkspaceCleanupTest {
         Path root = temporaryFolder.newFolder("denied").toPath();
         AccessDeniedException failure = new AccessDeniedException(root.toString());
         AtomicInteger attempts = new AtomicInteger();
-        try (MockedStatic<Files> files = mockStatic(Files.class, invocation -> {
+        try (MockedStatic<Files> _ = mockStatic(Files.class, invocation -> {
             if (invocation.getMethod().getName().equals("deleteIfExists") && root.equals(invocation.getArgument(0))) {
                 attempts.incrementAndGet();
                 throw failure;

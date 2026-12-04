@@ -90,6 +90,8 @@ public class BoardSVC implements IrisService, BoardProvider {
         }
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     private void cleanupLeakedMainScoreboard() {
         try {
             if (Bukkit.getScoreboardManager() == null) {

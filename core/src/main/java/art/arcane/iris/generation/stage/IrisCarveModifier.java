@@ -78,7 +78,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import java.util.HashMap;
 import java.util.Map;
 
-public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> {
+public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> {
     private static final byte LIQUID_FLUID = 1;
     private static final ThreadLocal<IrisCarveScratch> SCRATCH = ThreadLocal.withInitial(IrisCarveScratch::new);
     private static final int CAVE_BIOME_BLEND_RADIUS = 3;

@@ -40,7 +40,7 @@ public final class WorldgenStageBenchTest {
             Files.createDirectories(target.getParent());
             Files.write(target, file.getValue());
         }
-        try (PaperRegistryScope scope = PaperRegistryScope.open()) {
+        try (PaperRegistryScope _ = PaperRegistryScope.open()) {
             loaded = HeadlessNativeRegistries.load(directory);
         }
     }

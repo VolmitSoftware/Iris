@@ -89,6 +89,8 @@ public class IrisEnchantment {
      * Resolves the authored key against the live enchantment registry. Accepts a bare path
      * ({@code sharpness}) or a full namespaced key ({@code mymod:vorpal}) - parity with the modded resolver.
      */
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     private Enchantment resolve() {
         String raw = getEnchantment();
         if (raw == null || raw.isBlank()) {

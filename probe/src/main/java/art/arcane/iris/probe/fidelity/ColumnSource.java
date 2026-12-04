@@ -1,5 +1,7 @@
 package art.arcane.iris.probe.fidelity;
 
+import java.io.IOException;
+
 public interface ColumnSource extends AutoCloseable {
     String label();
 
@@ -8,4 +10,7 @@ public interface ColumnSource extends AutoCloseable {
     int maxY();
 
     FidelityColumn column(int x, int z) throws Exception;
+
+    @Override
+    void close() throws IOException;
 }

@@ -1165,7 +1165,7 @@ public final class TerrainBoundarySignatureStore {
             }
             Long2ObjectOpenHashMap<long[]> indexed = new Long2ObjectOpenHashMap<>(mutable.size());
             for (Map.Entry<Long, LongArrayList> entry : mutable.long2ObjectEntrySet()) {
-                indexed.put(entry.getKey(), entry.getValue().toLongArray());
+                indexed.put(entry.getKey().longValue(), entry.getValue().toLongArray());
             }
             return indexed;
         }

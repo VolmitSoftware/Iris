@@ -221,6 +221,8 @@ public class IrisLoot {
         return new ItemStack(getType(), Math.max(1, LootResolver.inclusive(rng, getMinAmount(), getMaxAmount())));
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     private ItemMeta applyProperties(ItemStack is, RNG rng, boolean debug, IrisLootTable table) {
         ItemMeta m = is.getItemMeta();
         if (m == null) {

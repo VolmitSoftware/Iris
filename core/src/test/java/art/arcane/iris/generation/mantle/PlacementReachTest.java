@@ -72,7 +72,7 @@ public class PlacementReachTest {
         when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
 
-        ProceduralStream<NativeBlockState> rock = mock(ProceduralStream.class, withSettings().stubOnly());
+        ProceduralStream<NativeBlockState> rock = mock(withSettings().stubOnly());
         IrisComplex complex = mock(IrisComplex.class, withSettings().stubOnly());
         when(complex.getRockStream()).thenReturn(rock);
         engine = mock(Engine.class, withSettings().stubOnly());

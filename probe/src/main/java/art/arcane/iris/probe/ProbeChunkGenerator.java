@@ -101,7 +101,7 @@ final class ProbeChunkGenerator {
         }
         try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope = router.openCoordinateScope(blockX, blockZ);
              GenerationSessionLease lease = engine.acquireGenerationLease("probe_terrain_stage");
-             IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+             IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
             engine.generate(blockX, blockZ, blocks, biomes, multicore);
             historyScope.claimGeneratedSemantics();
         }

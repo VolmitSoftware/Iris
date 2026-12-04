@@ -33,6 +33,8 @@ public class ItemAdderDataProvider extends ExternalDataProvider implements Liste
         super("ItemsAdder");
     }
 
+    // ItemsAdder exposes no other query for whether its items have loaded.
+    @SuppressWarnings("deprecation")
     @Override
     public void init() {
         if (ItemsAdder.areItemsLoaded()) {

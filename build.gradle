@@ -703,6 +703,27 @@ allprojects {
         } // CraftEngine
     }
 
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs.addAll([
+            '-Xlint:all', '-Werror',
+            // Lombok is the only annotation processor, so javac reports every other annotation as unclaimed.
+            '-Xlint:-processing',
+            // byte-buddy-agent and compile-only plugin APIs reference annotation types that are not on our classpath.
+            '-Xlint:-classfile',
+            // Swing components and exceptions inherit Serializable, but Iris never uses Java serialization.
+            '-Xlint:-serial',
+        ])
+        if (sharedRuntimeProjects.contains(project.path)) {
+            // Scope-guard resources (leases, mocks, scopes) are unreferenced by design. Naming them `_` needs
+            // Java 22, and these projects still compile for the Java 21 runtime lane.
+            options.compilerArgs.add('-Xlint:-try')
+        }
+        if (java21Runtime) {
+            // Java 21 only ships the Vector API as an incubator module, and javac warns on every compile that uses it.
+            options.compilerArgs.add('-Xlint:-incubating')
+        }
+    }
+
     /**
      * We need parameter meta for the decree command system
      */
@@ -844,6 +865,10 @@ project(':adapters:bukkit:nms:v26_3_R1') {
     }
     sourceSets.test.compileClasspath += sourceSets.offline.output
     sourceSets.test.runtimeClasspath += sourceSets.offline.output
+    tasks.named('compileOfflineJava', JavaCompile).configure {
+        // The unpacked VolmLib headless-native sources carry redundant casts that are not ours to change.
+        options.compilerArgs.add('-Xlint:-cast')
+    }
     tasks.named('test').configure {
         String exportProbePack = providers.gradleProperty('iris.exportProbePack').orNull
         if (exportProbePack != null) {

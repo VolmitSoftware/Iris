@@ -34,11 +34,11 @@ public class IrisReflectiveAPI {
         IrisToolbelt.setMantleData(world, x, y, z, data);
     }
 
-    public static void deleteMantleData(World world, int x, int y, int z, Class c) {
+    public static void deleteMantleData(World world, int x, int y, int z, Class<?> c) {
         IrisToolbelt.deleteMantleData(world, x, y, z, c);
     }
 
-    public static Object getMantleData(World world, int x, int y, int z, Class c) {
+    public static Object getMantleData(World world, int x, int y, int z, Class<?> c) {
         return IrisToolbelt.getMantleData(world, x, y, z, c);
     }
 }

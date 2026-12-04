@@ -20,6 +20,8 @@ public final class NativeBlockTags {
     private NativeBlockTags() {
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     public static void bindHeightmapFixtures() {
         originalTags = new HashMap<>();
         for (HolderSet.Named<Block> tag : BuiltInRegistries.BLOCK.getTags().toList()) {

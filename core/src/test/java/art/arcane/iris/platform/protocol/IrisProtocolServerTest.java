@@ -631,7 +631,7 @@ public class IrisProtocolServerTest {
         cave.setLoadKey(caveKey);
         IrisDimension dimension = new IrisDimension();
         dimension.setLoadKey(dimensionKey);
-        return (Engine) Proxy.newProxyInstance(Engine.class.getClassLoader(), new Class[]{Engine.class}, (proxy, method, args) -> switch (method.getName()) {
+        return (Engine) Proxy.newProxyInstance(Engine.class.getClassLoader(), new Class<?>[]{Engine.class}, (proxy, method, args) -> switch (method.getName()) {
             case "getSurfaceBiome" -> biome;
             case "getRegion" -> region;
             case "getCaveBiome" -> cave;

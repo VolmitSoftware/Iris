@@ -110,7 +110,7 @@ public class ServerConfigurator {
             }
         } else {
             Throwable failure = J.attemptCatch(() -> timeoutConfiguration().restore(
-                    "settings.timeout-time", serverConfigurationOption("spigot-settings"), Bukkit.spigot().getConfig()));
+                    "settings.timeout-time", serverConfigurationOption("spigot-settings"), spigotConfiguration()));
             if (failure != null) {
                 IrisLogging.reportError("Unable to restore the Spigot timeout setting.", failure);
             }
@@ -254,7 +254,13 @@ public class ServerConfigurator {
     }
 
     private static void increaseKeepAliveSpigot() throws IOException, ReflectiveOperationException {
-        increaseKeepAliveSpigot(serverConfigurationOption("spigot-settings"), Bukkit.spigot().getConfig(), timeoutConfiguration());
+        increaseKeepAliveSpigot(serverConfigurationOption("spigot-settings"), spigotConfiguration(), timeoutConfiguration());
+    }
+
+    // Paper marks Server.Spigot for removal, but it is the only way to reach spigot.yml on Spigot itself.
+    @SuppressWarnings("removal")
+    private static YamlConfiguration spigotConfiguration() {
+        return Bukkit.spigot().getConfig();
     }
 
     static void increaseKeepAliveSpigot(Path file, YamlConfiguration configuration, ServerTimeoutConfiguration timeouts) throws IOException {

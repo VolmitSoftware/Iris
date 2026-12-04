@@ -67,7 +67,7 @@ public class IrisPapiLifecycleTest {
         Iris iris = plugin(false);
         Plugin placeholders = namedPlugin("PlaceholderAPI");
 
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
+        try (MockedStatic<Bukkit> _ = mockStatic(Bukkit.class);
              MockedStatic<IrisPapiInstaller> installer = mockStatic(IrisPapiInstaller.class)) {
             iris.onPlaceholderApiEnable(new PluginEnableEvent(placeholders));
             installer.verifyNoInteractions();
@@ -78,7 +78,7 @@ public class IrisPapiLifecycleTest {
     public void unrelatedEnableEventsDoNotRegisterPlaceholders() throws Exception {
         Iris iris = plugin(true);
 
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
+        try (MockedStatic<Bukkit> _ = mockStatic(Bukkit.class);
              MockedStatic<IrisPapiInstaller> installer = mockStatic(IrisPapiInstaller.class)) {
             iris.onPlaceholderApiEnable(new PluginEnableEvent(namedPlugin("Unrelated")));
             installer.verifyNoInteractions();

@@ -111,6 +111,8 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     private volatile boolean firstAccessOverflowed;
     private final Options options;
 
+    // The cache calls loadRaw only on lookups, and subclasses finish their own wiring before the first lookup.
+    @SuppressWarnings("this-escape")
     public ResourceLoader(
             File root,
             IrisData manager,

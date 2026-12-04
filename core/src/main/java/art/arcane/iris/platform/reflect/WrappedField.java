@@ -23,6 +23,8 @@ public class WrappedField<C, T> {
         return get(null);
     }
 
+    // Reflection returns Object; the caller declares the field type it wraps.
+    @SuppressWarnings("unchecked")
     public T get(C instance) {
         if (field == null) {
             return null;

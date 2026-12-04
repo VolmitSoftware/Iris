@@ -60,8 +60,8 @@ public final class PlacementModulePaint implements PlacementModule {
             int worldX = x + (int) Math.round(offset.getX());
             int worldZ = z + (int) Math.round(offset.getZ());
             if (warp != null) {
-                worldX += warp.fitDouble(-half, half, offset.getX() + x, offset.getY() + y, offset.getZ() + z);
-                worldZ += warp.fitDouble(-half, half, offset.getZ() + z, offset.getY() + y, offset.getX() + x);
+                worldX = (int) (worldX + warp.fitDouble(-half, half, offset.getX() + x, offset.getY() + y, offset.getZ() + z));
+                worldZ = (int) (worldZ + warp.fitDouble(-half, half, offset.getZ() + z, offset.getY() + y, offset.getX() + x));
             }
             offsets.add(new IrisBlockVector(worldX - x, 0, worldZ - z));
         }

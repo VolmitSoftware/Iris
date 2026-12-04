@@ -61,19 +61,14 @@ import java.util.stream.StreamSupport;
 public class NMSBinding1X implements INMSBinding {
     private static final boolean supportsCustomHeight = testCustomHeight();
 
-    @SuppressWarnings("ConstantConditions")
     private static boolean testCustomHeight() {
         try {
-            if (World.class.getDeclaredMethod("getMaxHeight") != null && World.class.getDeclaredMethod("getMinHeight") != null)
-                ;
-            {
-                return true;
-            }
+            World.class.getDeclaredMethod("getMaxHeight");
+            World.class.getDeclaredMethod("getMinHeight");
+            return true;
         } catch (Throwable ignored) {
-
+            return false;
         }
-
-        return false;
     }
 
     @Override
@@ -226,6 +221,8 @@ public class NMSBinding1X implements INMSBinding {
 
 
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     @Override
     public KList<Biome> getBiomes() {
         KList<Biome> biomes = new KList<>();
@@ -265,6 +262,8 @@ public class NMSBinding1X implements INMSBinding {
         return DataVersion.UNSUPPORTED;
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     @Override
     public int getBiomeId(Biome biome) {
         List<Biome> biomes = StreamSupport.stream(Registry.BIOME.spliterator(), false).toList();

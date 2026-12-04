@@ -35,6 +35,8 @@ public class StudioBootstrapActivationTest {
         verifyActivation(true);
     }
 
+    // Mockito's class matcher yields the raw Supplier type.
+    @SuppressWarnings("unchecked")
     private void verifyActivation(boolean fail) throws Exception {
         BukkitChunkGenerator provider = mock(BukkitChunkGenerator.class);
         World world = mock(World.class);

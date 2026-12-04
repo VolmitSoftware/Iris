@@ -55,7 +55,7 @@ import java.util.concurrent.TimeUnit;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class IrisWorldManager extends EngineAssignedWorldManager {
+public final class IrisWorldManager extends EngineAssignedWorldManager {
     private static final long CLOSE_AWAIT_MS = 3_000;
 
     private final Looper looper;

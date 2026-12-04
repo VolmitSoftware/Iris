@@ -205,7 +205,11 @@ public class EngineBukkitOpsStaleRecordTest {
 
     @SafeVarargs
     private static MantleChunk<Matter> customRecords(Placed<Identifier>... records) {
-        return records(Identifier.class, records);
+        List<Placed<Identifier>> placed = new ArrayList<>(records.length);
+        for (Placed<Identifier> record : records) {
+            placed.add(record);
+        }
+        return records(Identifier.class, placed);
     }
 
     @SafeVarargs
@@ -214,12 +218,11 @@ public class EngineBukkitOpsStaleRecordTest {
         for (Placed<TileData> record : records) {
             wrapped.add(new Placed<>(record.x(), record.y(), record.z(), new TileWrapper(record.value())));
         }
-        return records(TileWrapper.class, wrapped.toArray(Placed[]::new));
+        return records(TileWrapper.class, wrapped);
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> MantleChunk<Matter> records(Class<T> type, Placed<T>[] records) {
-        MantleChunk<Matter> chunk = mock(MantleChunk.class);
+    private static <T> MantleChunk<Matter> records(Class<T> type, List<Placed<T>> records) {
+        MantleChunk<Matter> chunk = mock();
         for (Placed<T> record : records) {
             when(chunk.get(record.x(), record.y(), record.z(), type)).thenReturn(record.value());
         }

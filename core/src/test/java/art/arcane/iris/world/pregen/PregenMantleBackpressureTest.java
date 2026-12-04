@@ -2,6 +2,7 @@ package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.testsupport.Await;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.matter.Matter;
 import org.junit.Test;
 
 import java.time.Duration;
@@ -28,7 +29,7 @@ public class PregenMantleBackpressureTest {
     @Test
     public void aDisabledPlateCapNeverAsksForAMantle() {
         AtomicInteger supplierCalls = new AtomicInteger();
-        Supplier<Mantle> supplier = () -> {
+        Supplier<Mantle<Matter>> supplier = () -> {
             supplierCalls.incrementAndGet();
             return null;
         };
@@ -52,7 +53,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void residencyAtTheConfiguredPlateCapIsNotTrimmed() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(4);
 
         backpressure(() -> mantle, 4, 1_000L, () -> {
@@ -65,7 +66,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void residencyOverTheConfiguredPlateCapEvictsLeastRecentlyUsedPlatesUntilItFits() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         AtomicInteger resident = new AtomicInteger(7);
         when(mantle.getLoadedRegionCount()).thenAnswer(invocation -> resident.get());
         when(mantle.saveOldestIdleTectonicPlate()).thenAnswer(invocation -> {
@@ -84,7 +85,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void residencyWithinTheEvictionOvershootDoesNotWaitForTheEvictor() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(5);
         List<Runnable> queued = new ArrayList<>();
         AtomicInteger timeouts = new AtomicInteger();
@@ -101,7 +102,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void aSecondRequestWhileTheEvictorRunsDoesNotQueueAnotherEvictor() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(5);
         List<Runnable> queued = new ArrayList<>();
         PregenMantleBackpressure backpressure = new PregenMantleBackpressure(() -> mantle, 4, 5, 1_000L, () -> {
@@ -118,7 +119,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void idleDirtyPlatesArePersistedUntilTheConfiguredCapIsMetEvenPastTheDeadline() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         AtomicInteger resident = new AtomicInteger(7);
         AtomicInteger timeouts = new AtomicInteger();
         when(mantle.getLoadedRegionCount()).thenAnswer(invocation -> resident.get());
@@ -136,7 +137,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void anEvictionFailureEndsTheWaitInsteadOfSpinning() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(20);
         doThrow(new IllegalStateException("mantle is gone")).when(mantle).saveOldestIdleTectonicPlate();
         AtomicInteger timeouts = new AtomicInteger();
@@ -149,7 +150,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void pinnedResidencyReportsTheTimeoutOnceAndAllowsTheDependencyWorkingSet() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(20);
         AtomicInteger timeouts = new AtomicInteger();
 
@@ -161,7 +162,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void cancellationStopsTheWaitWithoutReportingATimeout() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(20);
         AtomicInteger timeouts = new AtomicInteger();
         PregenMantleBackpressure backpressure = new PregenMantleBackpressure(
@@ -175,7 +176,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void aFailingCancellationProbeIsTreatedAsRunning() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(20);
         AtomicInteger timeouts = new AtomicInteger();
         PregenMantleBackpressure backpressure = new PregenMantleBackpressure(
@@ -190,7 +191,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void signalledProgressReleasesTheWaitAheadOfThePollInterval() throws Exception {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(20, 20, 20, 3);
         PregenMantleBackpressure backpressure = new PregenMantleBackpressure(
                 () -> mantle, 4, 600_000, 600_000L, () -> {
@@ -210,7 +211,7 @@ public class PregenMantleBackpressureTest {
     @Test
     public void heapPressurePersistsIdlePlatesBeforeGcEvenBelowOrWithoutACountCap() {
         for (int cap : new int[]{0, 9, 16, 96}) {
-            Mantle mantle = mock(Mantle.class);
+            Mantle<Matter> mantle = mock();
             when(mantle.getLoadedRegionCount()).thenReturn(9);
             List<String> actions = new ArrayList<>();
             AtomicBoolean pressured = new AtomicBoolean(true);
@@ -236,7 +237,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void heapHeadroomDoesNotEvictRecentlyUsedPlatesWithoutPressure() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         AtomicInteger collections = new AtomicInteger();
 
         backpressure(() -> mantle, 16, 1_000L, () -> {
@@ -250,7 +251,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void pinnedPlatesKeepWaitingPastTheDeadlineUntilHeapPressureClears() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         when(mantle.getLoadedRegionCount()).thenReturn(9);
         when(mantle.saveOldestIdleTectonicPlate()).thenReturn(false);
         AtomicInteger collections = new AtomicInteger();
@@ -272,7 +273,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void failedPressureEvictionKeepsWaitingForHeapHeadroom() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         doThrow(new IllegalStateException("plate write failed")).when(mantle).saveOldestIdleTectonicPlate();
         AtomicInteger collections = new AtomicInteger();
         AtomicInteger timeouts = new AtomicInteger();
@@ -338,7 +339,7 @@ public class PregenMantleBackpressureTest {
 
     @Test
     public void cancelledHeapPressureDoesNotEvictOrCollect() {
-        Mantle mantle = mock(Mantle.class);
+        Mantle<Matter> mantle = mock();
         AtomicInteger collections = new AtomicInteger();
         AtomicInteger timeouts = new AtomicInteger();
         PregenMantleBackpressure backpressure = new PregenMantleBackpressure(
@@ -354,7 +355,7 @@ public class PregenMantleBackpressureTest {
     }
 
     private static PregenMantleBackpressure backpressure(
-            Supplier<Mantle> mantleSupplier,
+            Supplier<Mantle<Matter>> mantleSupplier,
             int maxResidentTectonicPlates,
             long timeoutMs,
             Runnable onBudgetTimeout

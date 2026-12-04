@@ -100,8 +100,8 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
                 int yy = y + (int) Math.round(i.getY());
                 if (projection != null) {
                     if (surfaceWarp != null) {
-                        xx += surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getX() + x, i.getY() + y, i.getZ() + z);
-                        zz += surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getZ() + z, i.getY() + y, i.getX() + x);
+                        xx = (int) (xx + surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getX() + x, i.getY() + y, i.getZ() + z));
+                        zz = (int) (zz + surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getZ() + z, i.getY() + y, i.getX() + x));
                     }
                     int surface = projection.surfaceY(xx, zz);
                     if (surface == IrisPaintSurfaceProjection.MISSING) {

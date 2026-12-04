@@ -39,6 +39,7 @@ import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.volmlib.util.format.MemoryMonitor;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.iris.world.task.J;
+import art.arcane.volmlib.util.matter.Matter;
 
 import java.awt.Color;
 import java.awt.EventQueue;
@@ -54,7 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-public class PregeneratorJob implements PregenListener, PregenRenderSource {
+public final class PregeneratorJob implements PregenListener, PregenRenderSource {
     // Must exceed the worker's own worst-case teardown budget (AsyncPregenMethod close:
     // 60s permit drain + 120s flush + plate reclaim), or a routine drain trips the deadline
     // and aborts the engine shutdown sequence mid-teardown.
@@ -361,7 +362,7 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
         return worldIdentity.equals(engine.getWorld().identity());
     }
 
-    public Mantle getMantle() {
+    public Mantle<Matter> getMantle() {
         return pregenerator.getMantle();
     }
 

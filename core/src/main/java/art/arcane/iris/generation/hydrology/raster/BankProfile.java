@@ -27,7 +27,7 @@ final class BankProfile {
             case TERRACED -> u >= 1D ? ground : surface + Math.floor(Math.max(rise, cone) / TERRACE) * TERRACE;
             case CLIFF -> surface + rise;
         };
-        return (int) Math.clamp((long) Math.floor(height), surface, ground);
+        return Math.clamp((long) Math.floor(height), surface, ground);
     }
 
     static int levee(IrisBankStyle style, int surface, int ground, double u, double noise, int maxFill) {
@@ -38,6 +38,6 @@ final class BankProfile {
             case TERRACED -> u >= 1D ? ground : crest - Math.floor(fall / TERRACE) * TERRACE;
             case CLIFF -> crest - fall;
         };
-        return (int) Math.clamp((long) Math.ceil(height), ground, ground + maxFill);
+        return Math.clamp((long) Math.ceil(height), ground, ground + maxFill);
     }
 }

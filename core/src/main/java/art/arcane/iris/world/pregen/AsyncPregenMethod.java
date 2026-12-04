@@ -35,6 +35,7 @@ import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.world.task.J;
+import art.arcane.volmlib.util.matter.Matter;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Chunk;
 import org.bukkit.World;
@@ -57,7 +58,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
-public class AsyncPregenMethod implements PregeneratorMethod {
+public final class AsyncPregenMethod implements PregeneratorMethod {
     // THREAD_COUNT records the pool's original size while boosted; BOOST_HOLDERS counts live
     // jobs holding the boost. Pairing them per instance stops a dying job (whose close can
     // land minutes after its replacement started) from shrinking the pool under the live job.
@@ -116,7 +117,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final AtomicReference<GenerationFailure> generationFailure = new AtomicReference<>();
     private final AtomicBoolean holdsWorkerBoost = new AtomicBoolean();
     private volatile Engine metricsEngine;
-    private volatile Mantle cachedMantle;
+    private volatile Mantle<Matter> cachedMantle;
     private volatile PregenChunkRetention retention;
     private final PregenMantleBackpressure backpressure;
 
@@ -833,13 +834,13 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private Mantle resolveMantle() {
-        Mantle cached = cachedMantle;
+    private Mantle<Matter> resolveMantle() {
+        Mantle<Matter> cached = cachedMantle;
         if (cached != null) {
             return cached;
         }
 
-        Mantle resolved = getMantle();
+        Mantle<Matter> resolved = getMantle();
         if (resolved != null) {
             cachedMantle = resolved;
         }
@@ -1117,7 +1118,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     @Override
-    public Mantle getMantle() {
+    public Mantle<Matter> getMantle() {
         if (IrisToolbelt.isIrisWorld(world)) {
             return IrisToolbelt.access(world).getEngine().getMantle().getMantle();
         }

@@ -284,6 +284,8 @@ public class WorldgenTerrainHeightmapsTest {
         section.setBlockState(x, y & 15, z, state, false);
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     private static PalettedContainerFactory containerFactory() {
         Strategy<BlockState> blockStates = Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY);
         BlockState air = Blocks.AIR.defaultBlockState();

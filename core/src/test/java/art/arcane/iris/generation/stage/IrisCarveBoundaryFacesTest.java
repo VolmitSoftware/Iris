@@ -37,7 +37,7 @@ public class IrisCarveBoundaryFacesTest {
     @Test
     @SuppressWarnings("unchecked")
     public void borderSnapshotsPreserveCornerOrderAndNeverNestChunkLocks() throws Exception {
-        MantleChunk<Matter>[] chunks = new MantleChunk[5];
+        MantleChunk<Matter>[] chunks = (MantleChunk<Matter>[]) new MantleChunk<?>[5];
         Matter[][] matter = new Matter[5][2];
         MatterCavern[] values = new MatterCavern[5];
         for (int side = 0; side < chunks.length; side++) {

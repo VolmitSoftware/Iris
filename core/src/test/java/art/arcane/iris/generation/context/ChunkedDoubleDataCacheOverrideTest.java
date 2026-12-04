@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 public class ChunkedDoubleDataCacheOverrideTest {
     @Test
     public void reconciledHeightOverridesCachedAndUncachedStreams() {
-        ProceduralStream<Double> stream = mock(ProceduralStream.class);
+        ProceduralStream<Double> stream = mock();
         when(stream.getDouble(17D, 34D)).thenReturn(400D);
         for (boolean cached : new boolean[]{true, false}) {
             ChunkedDoubleDataCache cache = new ChunkedDoubleDataCache(stream, 16, 32, cached);

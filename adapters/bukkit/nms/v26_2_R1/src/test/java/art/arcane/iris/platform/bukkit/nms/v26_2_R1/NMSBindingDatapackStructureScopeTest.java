@@ -31,6 +31,7 @@ import org.junit.BeforeClass;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -192,6 +193,8 @@ public class NMSBindingDatapackStructureScopeTest {
         assertEquals(27, ((RandomSpreadStructurePlacement) complexes.value().placement()).spacing());
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     @Test
     public void frequencyOnlyPassLeavesUnrelatedCustomPlacementUntouched() {
         Holder<StructureSet> exclusionTarget = structureSetHolder(
@@ -214,6 +217,8 @@ public class NMSBindingDatapackStructureScopeTest {
         assertSame(custom, selection.structureSets().getFirst());
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     @Test
     public void frequencyOnlyPassRebindsDependentExclusionTarget() {
         Holder<StructureSet> target = structureSetHolder(
@@ -253,6 +258,8 @@ public class NMSBindingDatapackStructureScopeTest {
                 scaledTarget.value().placement()).spacing());
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     @Test
     public void frequencyOnlyPassRebindsAffectedExclusionCycle() {
         MutableStructureSetHolder first = new MutableStructureSetHolder("example:first");
@@ -320,6 +327,8 @@ public class NMSBindingDatapackStructureScopeTest {
         assertEquals(26, ((RandomSpreadStructurePlacement) placement).spacing());
     }
 
+    // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+    @SuppressWarnings("deprecation")
     @Test
     public void excludedManagedSetCannotSuppressAnAllowedSetThroughExclusionZone() {
         Holder<StructureSet> managedSet = structureSetHolder(
@@ -365,6 +374,7 @@ public class NMSBindingDatapackStructureScopeTest {
         return new KeyedHolder<>(ResourceKey.create(Registries.STRUCTURE, Identifier.parse(key)), null);
     }
 
+    @SafeVarargs
     private static Holder<StructureSet> structureSetHolder(
             String key,
             Holder<Structure>... structures
@@ -375,14 +385,16 @@ public class NMSBindingDatapackStructureScopeTest {
                 structures);
     }
 
+    @SafeVarargs
     private static Holder<StructureSet> structureSetHolder(
             String key,
             StructurePlacement placement,
             Holder<Structure>... structures
     ) {
-        List<StructureSet.StructureSelectionEntry> entries = Stream.of(structures)
-                .map(structure -> new StructureSet.StructureSelectionEntry(structure, 1))
-                .toList();
+        List<StructureSet.StructureSelectionEntry> entries = new ArrayList<>(structures.length);
+        for (Holder<Structure> structure : structures) {
+            entries.add(new StructureSet.StructureSelectionEntry(structure, 1));
+        }
         StructureSet value = new StructureSet(entries, placement);
         return new KeyedHolder<>(
                 ResourceKey.create(Registries.STRUCTURE_SET, Identifier.parse(key)),
@@ -441,6 +453,7 @@ public class NMSBindingDatapackStructureScopeTest {
         }
 
         @Override
+        @Deprecated
         public boolean is(Holder<T> holder) {
             return holder == this;
         }
@@ -477,6 +490,8 @@ public class NMSBindingDatapackStructureScopeTest {
     }
 
     private static final class UnsupportedPlacement extends StructurePlacement {
+        // Vanilla still uses this Mojang-deprecated API and offers no replacement; the test mirrors it.
+        @SuppressWarnings("deprecation")
         private UnsupportedPlacement(Optional<ExclusionZone> exclusionZone) {
             super(Vec3i.ZERO, FrequencyReductionMethod.DEFAULT, 1F, 1, exclusionZone);
         }

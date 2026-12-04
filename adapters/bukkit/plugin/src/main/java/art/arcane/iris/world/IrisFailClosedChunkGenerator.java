@@ -84,6 +84,7 @@ final class IrisFailClosedChunkGenerator extends ChunkGenerator {
     }
 
     @Override
+    @Deprecated
     public ChunkData generateChunkData(@NotNull World world, @NotNull Random random, int x, int z, @NotNull BiomeGrid biome) {
         throw refusal();
     }
@@ -134,6 +135,7 @@ final class IrisFailClosedChunkGenerator extends ChunkGenerator {
     }
 
     @Override
+    @Deprecated
     public boolean shouldGenerateBedrock() {
         return false;
     }

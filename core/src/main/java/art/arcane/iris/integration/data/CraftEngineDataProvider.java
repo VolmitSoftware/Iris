@@ -188,7 +188,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
         if (placed == null) {
             throw missing(blockId, "Failed to place CraftEngine furniture.");
         }
-        return placed.baseEntity().getUniqueId().toString();
+        return placed.bukkitEntity().getUniqueId().toString();
     }
 
     @Override

@@ -102,6 +102,8 @@ public class RegistryUtil {
 
     }
 
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
     @Nullable
     private static <T extends Keyed> Registry<T> getRegistry(@NotNull Class<T> type) {
         RegistryLookup lookup = registryLookup.aquire(() -> {

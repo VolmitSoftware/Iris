@@ -159,7 +159,7 @@ public final class CapabilitySnapshot {
                 || containsIgnoreCase(bukkitName, "canvas")
                 || containsIgnoreCase(bukkitVersion, "canvas")
                 || containsIgnoreCase(serverClassName, "canvas")) {
-            return regionizedRuntime ? ServerFamily.CANVAS : ServerFamily.CANVAS;
+            return ServerFamily.CANVAS;
         }
 
         if (containsIgnoreCase(bukkitName, "purpur")

@@ -685,10 +685,7 @@ public final class IrisStructureAdoptionService {
                 }
                 directoryEntries.put(directory, entries);
                 for (String relativePath : entries) {
-                    int maximum = relativePath.startsWith(MANIFESTS + "/")
-                            ? limits.maxJsonBytes()
-                            : limits.maxJsonBytes();
-                    HashedResource resource = hashResource(relativePath, maximum);
+                    HashedResource resource = hashResource(relativePath, limits.maxJsonBytes());
                     globalHashes.put(relativePath, resource.contentHash());
                     inspectedBytes = Math.addExact(inspectedBytes, resource.size());
                     if (inspectedBytes > limits.maxTotalBytes()) {

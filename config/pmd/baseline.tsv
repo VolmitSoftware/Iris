@@ -452,7 +452,6 @@ NcssCount	core/src/main/java/art/arcane/iris/generation/validation/GoldenHashEng
 ExcessiveParameterList	core/src/main/java/art/arcane/iris/generation/validation/GoldenHashScanner.java	GoldenHashScanner#GoldenHashScanner	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/integration/ExternalDataSVC.java	ExternalDataSVC#parseState(Identifier)	17
 EmptyCatchBlock	core/src/main/java/art/arcane/iris/integration/MultiverseCoreLink.java	MultiverseCoreLink#describeFailure	1
-AvoidCatchingThrowable	core/src/main/java/art/arcane/iris/integration/data/MMOItemsDataProvider.java	MMOItemsDataProvider#getItemStack	1
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/localization/IrisLanguage.java	IrisLanguage#IrisLanguage	323
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/localization/IrisLanguage.java	IrisLanguage#translateColors(String)	22
 CyclomaticComplexity	core/src/main/java/art/arcane/iris/localization/IrisLanguageGuide.java	IrisLanguageGuide#replaceHeader(String, String, String)	19

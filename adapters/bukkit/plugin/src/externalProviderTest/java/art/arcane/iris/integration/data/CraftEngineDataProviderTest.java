@@ -81,7 +81,7 @@ public class CraftEngineDataProviderTest {
         BukkitFurniture placed = mock(BukkitFurniture.class);
         when(placed.bukkitEntity()).thenReturn(original);
         CraftEngineDataProvider provider = new CraftEngineDataProvider();
-        try (MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
+        try (MockedStatic<CraftEngineBlocks> _ = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class)) {
             furniture.when(() -> CraftEngineFurniture.byId(Key.of("test:chair"))).thenReturn(definition);
             furniture.when(() -> CraftEngineFurniture.place(any(Location.class), eq(definition), eq("alpha"), eq(false)))
@@ -113,7 +113,7 @@ public class CraftEngineDataProviderTest {
         Plugin plugin = mock(Plugin.class);
         doReturn(plugin).when(provider).getPlugin();
         when(plugin.isEnabled()).thenReturn(true);
-        try (MockedStatic<BukkitCraftEngine> engine = mockStatic(BukkitCraftEngine.class);
+        try (MockedStatic<BukkitCraftEngine> _ = mockStatic(BukkitCraftEngine.class);
              MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class);
              MockedStatic<CraftEngineItems> items = mockStatic(CraftEngineItems.class)) {
@@ -300,8 +300,8 @@ public class CraftEngineDataProviderTest {
         ImmutableBlockState state = blockState(mock(BlockDefinition.class), "test:lamp[lit=true]");
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
-             MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class);
-             MockedStatic<CraftEngineItems> items = mockStatic(CraftEngineItems.class)) {
+             MockedStatic<CraftEngineFurniture> _ = mockStatic(CraftEngineFurniture.class);
+             MockedStatic<CraftEngineItems> _ = mockStatic(CraftEngineItems.class)) {
             bukkit.when(() -> Bukkit.createBlockData("craftengine:custom_12")).thenReturn(data);
             blocks.when(() -> CraftEngineBlocks.getCustomBlockState(data)).thenReturn(state);
             blocks.when(() -> CraftEngineBlocks.getBukkitBlockData(state)).thenReturn(data);
@@ -342,8 +342,8 @@ public class CraftEngineDataProviderTest {
 
     @Test
     public void missingBlockAndFurnitureCannotBePlaced() {
-        try (MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
-             MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class)) {
+        try (MockedStatic<CraftEngineBlocks> _ = mockStatic(CraftEngineBlocks.class);
+             MockedStatic<CraftEngineFurniture> _ = mockStatic(CraftEngineFurniture.class)) {
             assertThrows(MissingResourceException.class, () -> new CraftEngineDataProvider().processUpdate(
                     mock(Engine.class), mock(Block.class), new Identifier("test", "missing")));
         }
@@ -355,9 +355,9 @@ public class CraftEngineDataProviderTest {
         FurnitureDefinition definition = furnitureDefinition();
         Identifier id = new Identifier("test", "chair");
         BlockData air = mock(BlockData.class);
-        try (MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
+        try (MockedStatic<CraftEngineBlocks> _ = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class);
-             MockedStatic<RegistryUtil> registry = materialRegistry();
+             MockedStatic<RegistryUtil> _ = materialRegistry();
              MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class)) {
             furniture.when(() -> CraftEngineFurniture.byId(Key.of("test:chair"))).thenReturn(definition);
             resolution.when(BukkitBlockResolution::getAir).thenReturn(air);
@@ -391,7 +391,7 @@ public class CraftEngineDataProviderTest {
         when(block.getZ()).thenReturn(-9);
         when(block.getLocation()).thenAnswer(invocation -> new Location(null, 7, 80, -9));
         Identifier id = new Identifier("test", "chair[randomYaw=true,randomPitch=true,variant=beta]");
-        try (MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
+        try (MockedStatic<CraftEngineBlocks> _ = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class)) {
             furniture.when(() -> CraftEngineFurniture.byId(Key.of("test:chair"))).thenReturn(definition);
             Location[] observed = new Location[2];
@@ -451,7 +451,7 @@ public class CraftEngineDataProviderTest {
     public void directFurniturePlacementDoesNotSpawnEntities() {
         FurnitureDefinition definition = furnitureDefinition();
         Block block = mock(Block.class);
-        try (MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
+        try (MockedStatic<CraftEngineBlocks> _ = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class)) {
             furniture.when(() -> CraftEngineFurniture.byId(Key.of("test:chair"))).thenReturn(definition);
 

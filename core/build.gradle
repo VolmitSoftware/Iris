@@ -118,23 +118,7 @@ dependencies {
     compileOnly(libs.lwjgl.jawt)
 
     // Third Party Integrations
-    compileOnly(libs.nexo)
-    compileOnly(libs.oraxen) {
-        transitive = false
-    }
-    compileOnly(libs.itemsadder)
-    compileOnly(libs.score)
-    compileOnly(libs.mmoitems)
-    compileOnly(libs.mythiclib)
-    compileOnly(libs.eco)
-    compileOnly(libs.mythic)
-    compileOnly(libs.mythicCrucible)
-    compileOnly(libs.kgenerators) {
-        transitive = false
-    }
     compileOnly(libs.multiverseCore)
-    compileOnly(libs.craftengine.core)
-    compileOnly(libs.craftengine.bukkit)
 
     // Shaded
     implementation('de.crazydev22.slimjar.helper:spigot:2.1.9')
@@ -183,7 +167,6 @@ dependencies {
     testRuntimeOnly(libs.paper.api)
     testImplementation(libs.multiverseCore)
     testImplementation(libs.annotations)
-    testImplementation(libs.mythic)
     testRuntimeOnly(libs.lwjgl)
     testRuntimeOnly(libs.lwjgl.opengl)
     testRuntimeOnly(libs.lwjgl.egl)
@@ -568,41 +551,6 @@ sourceSets {
             srcDir(generateTemplates.map { it.outputs })
         }
     }
-    externalProviderTest {
-        compileClasspath += sourceSets.test.compileClasspath + sourceSets.main.output
-        runtimeClasspath += sourceSets.test.runtimeClasspath + sourceSets.main.output
-    }
-}
-
-dependencies {
-    externalProviderTestImplementation(libs.craftengine.core) {
-        transitive = false
-    }
-    externalProviderTestImplementation(libs.craftengine.bukkit) {
-        transitive = false
-    }
-    externalProviderTestImplementation('net.momirealms:sparrow-nbt:0.22')
-    externalProviderTestImplementation('net.momirealms:sparrow-util:0.121')
-    externalProviderTestImplementation('net.momirealms:sparrow-reflection:0.33')
-    externalProviderTestImplementation('net.momirealms:sparrow-yaml:1.0.18')
-    externalProviderTestImplementation('net.momirealms:antigrieflib:1.0.17')
-    externalProviderTestImplementation('org.incendo:cloud-core:2.0.0')
-    externalProviderTestImplementation(libs.oraxen) {
-        transitive = false
-    }
-    externalProviderTestImplementation(libs.itemsadder) {
-        transitive = false
-    }
-}
-
-tasks.register('externalProviderTest', Test) {
-    testClassesDirs = sourceSets.externalProviderTest.output.classesDirs
-    classpath = sourceSets.externalProviderTest.runtimeClasspath
-    jvmArgs('--add-modules', 'jdk.incubator.vector')
-}
-
-tasks.named('check').configure {
-    dependsOn('externalProviderTest')
 }
 
 Closure<Void> registerPurityRatchet = { String taskName, String label, String forbiddenPackage, String allowlistName ->

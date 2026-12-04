@@ -170,7 +170,7 @@ public class ItemAdderDataProviderTest {
     public void missingPlacementReportsFailure() {
         Block block = mock(Block.class);
         when(block.getLocation()).thenReturn(new Location(null, 7, 81, -6));
-        try (MockedStatic<CustomBlock> blocks = mockStatic(CustomBlock.class)) {
+        try (MockedStatic<CustomBlock> _ = mockStatic(CustomBlock.class)) {
             assertThrows(MissingResourceException.class, () -> new ItemAdderDataProvider().processUpdate(
                     mock(Engine.class), block, new Identifier("rocks", "unknown")));
         }

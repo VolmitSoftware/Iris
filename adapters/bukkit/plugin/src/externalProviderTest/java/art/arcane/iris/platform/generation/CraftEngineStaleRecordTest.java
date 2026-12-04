@@ -89,11 +89,11 @@ public class CraftEngineStaleRecordTest {
         block(chunk, 3, Material.COBBLESTONE);
         block(chunk, 4, Material.COBBLESTONE);
 
-        try (MockedStatic<BukkitCraftEngine> craftEngine = mockStatic(BukkitCraftEngine.class);
+        try (MockedStatic<BukkitCraftEngine> _ = mockStatic(BukkitCraftEngine.class);
              MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class);
              MockedStatic<CraftEngineItems> items = mockStatic(CraftEngineItems.class);
-             MockedStatic<RegistryUtil> registry = materialRegistry();
+             MockedStatic<RegistryUtil> _ = materialRegistry();
              MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
              MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
             resolution.when(BukkitBlockResolution::getAir).thenReturn(air);

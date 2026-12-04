@@ -43,7 +43,7 @@ public class OraxenDataProviderTest {
     @Test
     public void missingBlockDoesNotProduceCarrierData() {
         OraxenDataProvider provider = new OraxenDataProvider();
-        try (MockedStatic<OraxenBlocks> blocks = mockStatic(OraxenBlocks.class)) {
+        try (MockedStatic<OraxenBlocks> _ = mockStatic(OraxenBlocks.class)) {
             assertThrows(MissingResourceException.class,
                     () -> provider.getBlockData(new Identifier("oraxen", "unknown"), new KMap<>()));
         }

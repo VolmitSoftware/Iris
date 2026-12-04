@@ -17,8 +17,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collection;
 import java.util.List;
 import java.util.MissingResourceException;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.function.Supplier;
 
 public class MMOItemsDataProvider extends ExternalDataProvider {
@@ -50,43 +50,35 @@ public class MMOItemsDataProvider extends ExternalDataProvider {
         String[] parts = itemId.namespace().split("_", 2);
         if (parts.length != 2)
             throw new MissingResourceException("Failed to find ItemData!", itemId.namespace(), itemId.key());
-        CompletableFuture<ItemStack> future = new CompletableFuture<>();
-        Runnable run = () -> {
-            try {
-                Type type = api().getTypes().get(parts[1]);
-                int level = -1;
-                ItemTier tier = null;
-
-                if (customNbt != null) {
-                    level = (int) customNbt.getOrDefault("level", -1);
-                    tier = api().getTiers().get(String.valueOf(customNbt.get("tier")));
-                }
-
-                ItemStack itemStack;
-                if (type == null) {
-                    future.complete(null);
-                    return;
-                }
-
-                if (level != -1 && tier != null) {
-                    itemStack = api().getItem(type, itemId.key(), level, tier);
-                } else {
-                    itemStack = api().getItem(type, itemId.key());
-                }
-                future.complete(itemStack);
-            } catch (Throwable e) {
-                future.completeExceptionally(e);
-            }
-        };
-        if (Bukkit.isPrimaryThread()) run.run();
-        else J.s(run);
+        FutureTask<ItemStack> lookup = new FutureTask<>(() -> createItem(parts[1], itemId.key(), customNbt));
+        if (Bukkit.isPrimaryThread()) lookup.run();
+        else J.s(lookup);
         ItemStack item = null;
         try {
-            item = future.get();
+            item = lookup.get();
         } catch (InterruptedException | ExecutionException ignored) {}
         if (item == null)
             throw new MissingResourceException("Failed to find ItemData!", itemId.namespace(), itemId.key());
         return item;
+    }
+
+    private ItemStack createItem(String typeId, String itemKey, KMap<String, Object> customNbt) {
+        Type type = api().getTypes().get(typeId);
+        int level = -1;
+        ItemTier tier = null;
+
+        if (customNbt != null) {
+            level = (int) customNbt.getOrDefault("level", -1);
+            tier = api().getTiers().get(String.valueOf(customNbt.get("tier")));
+        }
+
+        if (type == null) {
+            return null;
+        }
+        if (level != -1 && tier != null) {
+            return api().getItem(type, itemKey, level, tier);
+        }
+        return api().getItem(type, itemKey);
     }
 
     @Override

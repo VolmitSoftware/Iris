@@ -1,7 +1,8 @@
 package art.arcane.iris.studio.jigsaw;
 
 
-import org.bukkit.ChatColor;
+import art.arcane.iris.localization.C;
+
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -42,7 +43,7 @@ public final class JigsawStudioToolCodec {
             throw new IllegalStateException("Jigsaw Studio tool stick has no item metadata");
         }
         write(meta.getPersistentDataContainer(), binding);
-        meta.setDisplayName(ChatColor.AQUA + "Jigsaw Studio: " + binding.action().displayName());
+        meta.setDisplayName(C.AQUA + "Jigsaw Studio: " + binding.action().displayName());
         meta.setLore(lore(binding));
         if (!item.setItemMeta(meta)) {
             throw new IllegalStateException("Jigsaw Studio tool metadata was rejected");
@@ -128,28 +129,28 @@ public final class JigsawStudioToolCodec {
     private static List<String> lore(JigsawStudioToolPayload payload) {
         List<String> lore = new ArrayList<>();
         if (!payload.workcellId().isEmpty()) {
-            lore.add(ChatColor.GRAY + "Workcell: " + payload.workcellId());
+            lore.add(C.GRAY + "Workcell: " + payload.workcellId());
         }
         if (!payload.pieceKey().isEmpty()) {
-            lore.add(ChatColor.GRAY + "Variant: " + payload.pieceKey());
+            lore.add(C.GRAY + "Variant: " + payload.pieceKey());
         }
         if (!payload.poolKey().isEmpty()) {
-            lore.add(ChatColor.GRAY + "Pool: " + payload.poolKey()
+            lore.add(C.GRAY + "Pool: " + payload.poolKey()
                     + (payload.entryIndex() < 0 ? "" : " [" + payload.entryIndex() + "]"));
         }
         if (payload.amount() != 0) {
-            lore.add(ChatColor.GRAY + "Amount: " + payload.amount());
+            lore.add(C.GRAY + "Amount: " + payload.amount());
         }
         if (payload.action() == JigsawStudioToolAction.CONNECTOR_TOOL) {
-            lore.add(ChatColor.YELLOW + "Right-click: place, select, or move a connector");
-            lore.add(ChatColor.YELLOW + "Left-click: remove a connector");
-            lore.add(ChatColor.GRAY + "Faces out of the clicked face; sneak to face into it");
-            lore.add(ChatColor.GRAY + "Planar: right-click a side to seat its socket");
+            lore.add(C.YELLOW + "Right-click: place, select, or move a connector");
+            lore.add(C.YELLOW + "Left-click: remove a connector");
+            lore.add(C.GRAY + "Faces out of the clicked face; sneak to face into it");
+            lore.add(C.GRAY + "Planar: right-click a side to seat its socket");
             return List.copyOf(lore);
         }
         lore.add(payload.action().destructive()
-                ? ChatColor.RED + "Right-click twice to confirm"
-                : ChatColor.YELLOW + "Right-click to use");
+                ? C.RED + "Right-click twice to confirm"
+                : C.YELLOW + "Right-click to use");
         return List.copyOf(lore);
     }
 }

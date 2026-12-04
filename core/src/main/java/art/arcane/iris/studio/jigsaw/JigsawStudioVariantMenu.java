@@ -1,9 +1,9 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.localization.C;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.RuleField;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -39,7 +39,7 @@ final class JigsawStudioVariantMenu {
         window.batch(() -> {
             window.clearElements();
 
-            UIElement back = element("variant-settings-back", Material.ARROW, ChatColor.YELLOW + "Back to Details");
+            UIElement back = element("variant-settings-back", Material.ARROW, C.YELLOW + "Back to Details");
             back.onLeftClick(clicked -> controller.openDetails(
                     window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), 0));
             window.setElement(-4, 0, back);
@@ -47,10 +47,10 @@ final class JigsawStudioVariantMenu {
             UIElement identity = element(
                     "variant-settings-identity",
                     Material.COMPARATOR,
-                    ChatColor.GOLD + safe(variant.displayName()) + " Rules");
-            identity.addLore(ChatColor.DARK_GRAY + safe(variant.pieceKey()));
-            identity.addLore(ChatColor.GRAY + "Theme memberships: " + themes(variant.themes()));
-            identity.addLore(ChatColor.GRAY + "Use Duplicate All Enabled Cells as Family for coherent sets.");
+                    C.GOLD + safe(variant.displayName()) + " Rules");
+            identity.addLore(C.DARK_GRAY + safe(variant.pieceKey()));
+            identity.addLore(C.GRAY + "Theme memberships: " + themes(variant.themes()));
+            identity.addLore(C.GRAY + "Use Duplicate All Enabled Cells as Family for coherent sets.");
             window.setElement(0, 0, identity);
             window.setElement(4, 0, evaluationElement(state.evaluation()));
 
@@ -59,11 +59,11 @@ final class JigsawStudioVariantMenu {
                         "variant-settings-unavailable",
                         Material.BARRIER,
                         state.irisExtended()
-                                ? ChatColor.RED + "Load an Owned Variant First"
-                                : ChatColor.GRAY + "Iris Metadata Unavailable");
+                                ? C.RED + "Load an Owned Variant First"
+                                : C.GRAY + "Iris Metadata Unavailable");
                 unavailable.addLore(state.irisExtended()
-                        ? ChatColor.GRAY + "Rules and themes can only change for the loaded owned variant."
-                        : ChatColor.GRAY + "Vanilla-portable pieces use vanilla placement behavior.");
+                        ? C.GRAY + "Rules and themes can only change for the loaded owned variant."
+                        : C.GRAY + "Vanilla-portable pieces use vanilla placement behavior.");
                 window.setElement(0, 2, unavailable);
             } else {
                 window.setElement(-4, 1, ruleElement(
@@ -79,10 +79,10 @@ final class JigsawStudioVariantMenu {
                         "rule-terminal",
                         variant.rules().terminal() ? Material.REDSTONE_TORCH : Material.LEVER,
                         variant.rules().terminal()
-                                ? ChatColor.GREEN + "Terminal Piece: Yes"
-                                : ChatColor.YELLOW + "Terminal Piece: No");
-                terminal.addLore(ChatColor.GRAY + "Terminal pieces consume a connector without expanding.");
-                terminal.addLore(ChatColor.YELLOW + "Left-click to toggle");
+                                ? C.GREEN + "Terminal Piece: Yes"
+                                : C.YELLOW + "Terminal Piece: No");
+                terminal.addLore(C.GRAY + "Terminal pieces consume a connector without expanding.");
+                terminal.addLore(C.YELLOW + "Left-click to toggle");
                 terminal.onLeftClick(clicked -> controller.updateVariantRules(
                         window.getViewer(),
                         state.requestId(),
@@ -94,7 +94,7 @@ final class JigsawStudioVariantMenu {
                 addVariantThemeMemberships(window, state, workcell, variant, page);
             }
 
-            UIElement footerBack = element("variant-rules-footer-back", Material.ARROW, ChatColor.YELLOW + "Back");
+            UIElement footerBack = element("variant-rules-footer-back", Material.ARROW, C.YELLOW + "Back");
             footerBack.onLeftClick(clicked -> controller.openDetails(
                     window.getViewer(), state.requestId(), workcell.stableId(), variant.pieceKey(), 0));
             window.setElement(-4, 5, footerBack);
@@ -104,7 +104,7 @@ final class JigsawStudioVariantMenu {
                 UIElement previous = element(
                         "variant-theme-previous",
                         Material.ARROW,
-                        ChatColor.YELLOW + "Previous Page");
+                        C.YELLOW + "Previous Page");
                 previous.onLeftClick(clicked -> controller.refreshVariantSettings(
                         window.getViewer(),
                         state.requestId(),
@@ -116,14 +116,14 @@ final class JigsawStudioVariantMenu {
             UIElement indicator = element(
                     "variant-theme-page",
                     Material.BOOK,
-                    ChatColor.WHITE + "Theme Page " + (page + 1) + "/" + pageCount);
-            indicator.addLore(ChatColor.GRAY + "" + state.themeSets().size() + " declared themes");
+                    C.WHITE + "Theme Page " + (page + 1) + "/" + pageCount);
+            indicator.addLore(C.GRAY + "" + state.themeSets().size() + " declared themes");
             window.setElement(0, 5, indicator);
             if (page + 1 < pageCount) {
                 UIElement next = element(
                         "variant-theme-next",
                         Material.ARROW,
-                        ChatColor.YELLOW + "Next Page");
+                        C.YELLOW + "Next Page");
                 next.onLeftClick(clicked -> controller.refreshVariantSettings(
                         window.getViewer(),
                         state.requestId(),
@@ -147,24 +147,24 @@ final class JigsawStudioVariantMenu {
         UIElement element = element(
                 "rule-" + field.name().toLowerCase(Locale.ROOT),
                 field.material(),
-                ChatColor.AQUA + field.displayName() + ": " + field.displayValue(value));
+                C.AQUA + field.displayName() + ": " + field.displayValue(value));
         boolean unlimitedMaximum = field == RuleField.MAXIMUM_PLACEMENTS && value == 0;
         if (unlimitedMaximum) {
-            element.addLore(ChatColor.GRAY + "Increase is already unlimited.");
+            element.addLore(C.GRAY + "Increase is already unlimited.");
         } else {
-            element.addLore(ChatColor.GREEN + "Left-click: +1");
-            element.addLore(ChatColor.GREEN + "Shift-left: +" + field.shiftStep());
+            element.addLore(C.GREEN + "Left-click: +1");
+            element.addLore(C.GREEN + "Shift-left: +" + field.shiftStep());
             element.onLeftClick(clicked -> controller.adjustVariantRule(
                     window.getViewer(), state.requestId(), workcell, variant, field, 1));
             element.onShiftLeftClick(clicked -> controller.adjustVariantRule(
                     window.getViewer(), state.requestId(), workcell, variant, field, field.shiftStep()));
         }
         element.addLore(unlimitedMaximum
-                ? ChatColor.YELLOW + "Right-click: set 512"
-                : ChatColor.YELLOW + "Right-click: -1");
+                ? C.YELLOW + "Right-click: set 512"
+                : C.YELLOW + "Right-click: -1");
         element.addLore(unlimitedMaximum
-                ? ChatColor.YELLOW + "Shift-right: set 497"
-                : ChatColor.YELLOW + "Shift-right: -" + field.shiftStep());
+                ? C.YELLOW + "Shift-right: set 497"
+                : C.YELLOW + "Shift-right: -" + field.shiftStep());
         element.onRightClick(clicked -> controller.adjustVariantRule(
                 window.getViewer(), state.requestId(), workcell, variant, field, -1));
         element.onShiftRightClick(clicked -> controller.adjustVariantRule(
@@ -185,8 +185,8 @@ final class JigsawStudioVariantMenu {
             UIElement empty = element(
                     "variant-no-themes",
                     Material.GRAY_DYE,
-                    ChatColor.GRAY + "Available to Every Theme");
-            empty.addLore(ChatColor.GRAY + "Create a coherent theme set from Structure Rules first.");
+                    C.GRAY + "Available to Every Theme");
+            empty.addLore(C.GRAY + "Create a coherent theme set from Structure Rules first.");
             window.setElement(0, 3, empty);
             return;
         }
@@ -198,13 +198,13 @@ final class JigsawStudioVariantMenu {
             UIElement element = element(
                     "variant-theme-" + index,
                     member ? Material.LIME_DYE : Material.GRAY_DYE,
-                    (member ? ChatColor.GREEN : ChatColor.GRAY) + safe(themeSet.key()))
+                    (member ? C.GREEN : C.GRAY) + safe(themeSet.key()))
                     .setEnchanted(member);
             element.addLore(member
-                    ? ChatColor.GREEN + "This variant belongs to the theme."
-                    : ChatColor.GRAY + "This variant does not belong to the theme.");
-            element.addLore(ChatColor.GRAY + "Only variants in the selected family are eligible.");
-            element.addLore(ChatColor.YELLOW + "Left-click to toggle membership");
+                    ? C.GREEN + "This variant belongs to the theme."
+                    : C.GRAY + "This variant does not belong to the theme.");
+            element.addLore(C.GRAY + "Only variants in the selected family are eligible.");
+            element.addLore(C.YELLOW + "Left-click to toggle membership");
             element.onLeftClick(clicked -> controller.toggleVariantTheme(
                     window.getViewer(), state.requestId(), workcell, variant, themeSet.key()));
             window.setElement(position, row, element);

@@ -1,7 +1,8 @@
 package art.arcane.iris.studio.jigsaw;
 
 
-import org.bukkit.ChatColor;
+import art.arcane.iris.localization.C;
+
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -71,9 +72,9 @@ public class JigsawStudioToolCodecTest {
                 "village/start");
         verify(data).set(JigsawStudioToolCodec.ENTRY_INDEX_KEY, PersistentDataType.INTEGER, 3);
         verify(data).set(JigsawStudioToolCodec.AMOUNT_KEY, PersistentDataType.INTEGER, -1);
-        verify(meta).setDisplayName(ChatColor.AQUA + "Jigsaw Studio: Adjust Variant Weight");
-        verify(meta).setLore(argThat(lore -> lore.contains(ChatColor.GRAY + "Amount: -1")
-                && lore.contains(ChatColor.YELLOW + "Right-click to use")));
+        verify(meta).setDisplayName(C.AQUA + "Jigsaw Studio: Adjust Variant Weight");
+        verify(meta).setLore(argThat(lore -> lore.contains(C.GRAY + "Amount: -1")
+                && lore.contains(C.YELLOW + "Right-click to use")));
         verify(tool).setItemMeta(meta);
     }
 

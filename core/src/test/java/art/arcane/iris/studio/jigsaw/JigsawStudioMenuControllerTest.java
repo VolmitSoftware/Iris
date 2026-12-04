@@ -1,11 +1,11 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.localization.C;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.task.J;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -82,7 +82,7 @@ public class JigsawStudioMenuControllerTest {
                 false,
                 List.of(active));
 
-        assertEquals(ChatColor.GREEN + "Autosaved", JigsawStudioMenuFormat.workcellStatus(fresh));
+        assertEquals(C.GREEN + "Autosaved", JigsawStudioMenuFormat.workcellStatus(fresh));
     }
 
     @Test

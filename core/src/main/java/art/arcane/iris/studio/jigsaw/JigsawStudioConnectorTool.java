@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.localization.C;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.pack.value.IrisPosition;
@@ -34,7 +35,6 @@ import art.arcane.volmlib.util.hud.HudPriority;
 import art.arcane.volmlib.util.hud.HudSegment;
 import art.arcane.volmlib.util.hud.HudSlot;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -96,7 +96,7 @@ final class JigsawStudioConnectorTool {
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !studio.generator().getRequest().requestId().equals(payload.requestId())) {
-            actionBar(player, ChatColor.RED + "This Connector Tool belongs to a different or closed Jigsaw Studio.");
+            actionBar(player, C.RED + "This Connector Tool belongs to a different or closed Jigsaw Studio.");
             return false;
         }
         if (!authorizeOwner(player, studio)) {
@@ -107,7 +107,7 @@ final class JigsawStudioConnectorTool {
         }
         Resolution resolution = resolve(player, studio, primary, blockClick(clicked, face));
         if (resolution.click().isEmpty()) {
-            actionBar(player, ChatColor.YELLOW + resolution.failure());
+            actionBar(player, C.YELLOW + resolution.failure());
             return false;
         }
         process(player, studio, resolution.click().get(), 0);
@@ -220,7 +220,7 @@ final class JigsawStudioConnectorTool {
 
     private void process(Player player, ActiveStudio studio, ToolClick click, int attempt) {
         if (!service.isCurrentRequest(studio, click.requestId())) {
-            actionBar(player, ChatColor.RED + "This Jigsaw Studio session is no longer active.");
+            actionBar(player, C.RED + "This Jigsaw Studio session is no longer active.");
             return;
         }
         JigsawStudioSession session = studio.generator().getSession();
@@ -229,7 +229,7 @@ final class JigsawStudioConnectorTool {
         if (variant == null
                 || !variant.pieceKey().equals(click.pieceKey())
                 || session.workcellSnapshot(workcell.stableId()).loadGeneration() != click.loadGeneration()) {
-            actionBar(player, ChatColor.YELLOW + "The workcell changed before the connector edit ran; click again.");
+            actionBar(player, C.YELLOW + "The workcell changed before the connector edit ran; click again.");
             return;
         }
         JigsawStudioSession.WorkcellSnapshot snapshot = session.workcellSnapshot(workcell.stableId());
@@ -240,7 +240,7 @@ final class JigsawStudioConnectorTool {
         JigsawStudioSaveLifecycle.BayReadiness readiness = studio.population(workcell).readiness();
         if (!readiness.ready()) {
             if (!readiness.failure().isEmpty()) {
-                actionBar(player, ChatColor.RED + workcell.displayName() + " is not editable: " + readiness.failure());
+                actionBar(player, C.RED + workcell.displayName() + " is not editable: " + readiness.failure());
                 return;
             }
             queue(player, studio, click, attempt, "Waiting for " + workcell.displayName() + " to finish loading...");
@@ -248,7 +248,7 @@ final class JigsawStudioConnectorTool {
         }
         JigsawStudioGenerator.RenderedBay rendered = studio.generator().renderBay(workcell);
         if (!rendered.valid()) {
-            actionBar(player, ChatColor.RED + workcell.displayName() + " cannot be edited: " + rendered.failure());
+            actionBar(player, C.RED + workcell.displayName() + " cannot be edited: " + rendered.failure());
             return;
         }
         Map<LocalPosition, IrisDirection> connectors = displayedConnectors(rendered);
@@ -272,17 +272,17 @@ final class JigsawStudioConnectorTool {
             case SELECT -> {
                 selections.put(player.getUniqueId(), new Selection(
                         click.requestId(), click.workcellId(), click.pieceKey(), decision.position()));
-                actionBar(player, ChatColor.AQUA + "Selected the connector at "
+                actionBar(player, C.AQUA + "Selected the connector at "
                         + JigsawStudioConnectorPlacement.describe(decision.position()) + " facing "
                         + directionName(connectors.get(decision.position()))
-                        + ChatColor.GRAY + ". Right-click a new spot to move it, the same block to deselect, or left-click to remove it.");
+                        + C.GRAY + ". Right-click a new spot to move it, the same block to deselect, or left-click to remove it.");
             }
             case DESELECT, CLEAR_SELECTION -> {
                 selections.remove(player.getUniqueId());
-                actionBar(player, ChatColor.GRAY + "Connector deselected.");
+                actionBar(player, C.GRAY + "Connector deselected.");
             }
-            case REFUSE -> actionBar(player, ChatColor.RED + decision.message());
-            case NONE -> actionBar(player, ChatColor.GRAY + decision.message());
+            case REFUSE -> actionBar(player, C.RED + decision.message());
+            case NONE -> actionBar(player, C.GRAY + decision.message());
             case ADD, MOVE, REORIENT, REMOVE, RESEAT -> write(
                     player,
                     studio,
@@ -307,7 +307,7 @@ final class JigsawStudioConnectorTool {
             return;
         }
         if (reservation.status() == JigsawStudioMaterializer.ConnectorEditStatus.BLOCKED) {
-            actionBar(player, ChatColor.RED + reservation.message());
+            actionBar(player, C.RED + reservation.message());
             return;
         }
         UUID requestId = edit.click().requestId();
@@ -452,12 +452,12 @@ final class JigsawStudioConnectorTool {
                         + edit.click().workcellId(), failure);
             }
             message(player, "Connector edit failed: " + failureMessage(failure));
-            actionBar(player, ChatColor.RED + "Connector edit failed: " + failureMessage(failure));
+            actionBar(player, C.RED + "Connector edit failed: " + failureMessage(failure));
             return;
         }
         if (!commit.changed()) {
             service.materializer.finishConnectorEdit(requestId);
-            actionBar(player, ChatColor.GRAY + commit.summary());
+            actionBar(player, C.GRAY + commit.summary());
             return;
         }
         if (!service.isCurrentRequest(studio, requestId)) {
@@ -601,7 +601,7 @@ final class JigsawStudioConnectorTool {
                     + ". Visit the whole workcell and use Reset Connector Blocks.");
             return;
         }
-        actionBar(player, ChatColor.GREEN + commit.summary());
+        actionBar(player, C.GREEN + commit.summary());
         player.playSound(player.getLocation(), "minecraft:block.note_block.hat", 0.6F, 1.4F);
     }
 
@@ -619,14 +619,14 @@ final class JigsawStudioConnectorTool {
         int nextAttempt = attempt + 1;
         if (nextAttempt > MAX_QUEUED_ATTEMPTS) {
             pendingClicks.remove(player.getUniqueId());
-            actionBar(player, ChatColor.RED + "The connector edit was cancelled: " + reason);
+            actionBar(player, C.RED + "The connector edit was cancelled: " + reason);
             return;
         }
         PendingClick pending = new PendingClick(click, nextAttempt);
         PendingClick previous = pendingClicks.put(player.getUniqueId(), pending);
         service.autosaveScheduler.expediteAutosaves(click.requestId());
         if (previous == null || attempt == 0) {
-            actionBar(player, ChatColor.GRAY + reason);
+            actionBar(player, C.GRAY + reason);
         }
         boolean scheduled = J.runEntity(
                 player,

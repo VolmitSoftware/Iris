@@ -1,9 +1,9 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.localization.C;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
@@ -63,18 +63,18 @@ final class JigsawStudioMainMenu {
                 "duplicate-family",
                 available ? Material.PURPLE_DYE : Material.GRAY_DYE,
                 available
-                        ? ChatColor.LIGHT_PURPLE + "Duplicate All Enabled Cells as Family"
-                        : ChatColor.GRAY + "Duplicate All Enabled Cells as Family");
-        family.addLore(ChatColor.GRAY + "Copies each enabled cell's loaded variant into one coherent family.");
-        family.addLore(ChatColor.GRAY + "New family: " + safe(nextThemeKey));
+                        ? C.LIGHT_PURPLE + "Duplicate All Enabled Cells as Family"
+                        : C.GRAY + "Duplicate All Enabled Cells as Family");
+        family.addLore(C.GRAY + "Copies each enabled cell's loaded variant into one coherent family.");
+        family.addLore(C.GRAY + "New family: " + safe(nextThemeKey));
         if (available) {
-            family.addLore(ChatColor.YELLOW + "Left-click to duplicate the complete family atomically");
+            family.addLore(C.YELLOW + "Left-click to duplicate the complete family atomically");
             family.onLeftClick(clicked -> controller.duplicateActiveFamily(
                     window.getViewer(), state.requestId(), nextThemeKey));
         } else if (!state.irisExtended()) {
-            family.addLore(ChatColor.GRAY + "Coherent families require Iris compatibility.");
+            family.addLore(C.GRAY + "Coherent families require Iris compatibility.");
         } else {
-            family.addLore(ChatColor.GRAY + "Load an owned variant in every enabled workcell first.");
+            family.addLore(C.GRAY + "Load an owned variant in every enabled workcell first.");
         }
         window.setElement(3, 0, family);
     }
@@ -89,14 +89,14 @@ final class JigsawStudioMainMenu {
                 state.irisExtended()
                         ? state.requireCaps() ? Material.IRON_BARS : Material.TRIPWIRE_HOOK
                         : Material.BARRIER,
-                ChatColor.LIGHT_PURPLE + "Structure Rules");
-        structure.addLore(ChatColor.GRAY + "Mandatory caps: " + yesNo(state.requireCaps()));
-        structure.addLore(ChatColor.GRAY + "Theme sets: " + state.themeSets().size());
-        structure.addLore(ChatColor.GRAY + "Compatibility: " + compatibilityName(state.compatibilityTarget()));
-        structure.addLore(ChatColor.YELLOW + "Left-click for themes and rules");
+                C.LIGHT_PURPLE + "Structure Rules");
+        structure.addLore(C.GRAY + "Mandatory caps: " + yesNo(state.requireCaps()));
+        structure.addLore(C.GRAY + "Theme sets: " + state.themeSets().size());
+        structure.addLore(C.GRAY + "Compatibility: " + compatibilityName(state.compatibilityTarget()));
+        structure.addLore(C.YELLOW + "Left-click for themes and rules");
         structure.addLore(state.irisExtended()
-                ? ChatColor.YELLOW + "Right-click to toggle mandatory caps"
-                : ChatColor.GRAY + "Mandatory caps and themes require Iris compatibility");
+                ? C.YELLOW + "Right-click to toggle mandatory caps"
+                : C.GRAY + "Mandatory caps and themes require Iris compatibility");
         structure.onLeftClick(clicked -> controller.openStructureSettings(
                 window.getViewer(), state.requestId(), selectedWorkcellId, 0));
         if (state.irisExtended()) {
@@ -127,8 +127,8 @@ final class JigsawStudioMainMenu {
         }
         if (row.previousTarget() >= 0) {
             JigsawStudioMenuState.Workcell target = workcells.get(row.previousTarget());
-            UIElement previous = element("workcells-previous", Material.ARROW, ChatColor.YELLOW + "Previous Workcells");
-            previous.addLore(ChatColor.GRAY + "Workcells " + (row.previousTarget() + 1) + "-"
+            UIElement previous = element("workcells-previous", Material.ARROW, C.YELLOW + "Previous Workcells");
+            previous.addLore(C.GRAY + "Workcells " + (row.previousTarget() + 1) + "-"
                     + (row.previousTarget() + WORKCELLS_PER_PAGE) + " of " + workcells.size());
             previous.onLeftClick(clicked -> controller.refreshMain(
                     window.getViewer(), state.requestId(), target.stableId(), 0));
@@ -136,8 +136,8 @@ final class JigsawStudioMainMenu {
         }
         if (row.nextTarget() >= 0) {
             JigsawStudioMenuState.Workcell target = workcells.get(row.nextTarget());
-            UIElement next = element("workcells-next", Material.ARROW, ChatColor.YELLOW + "Next Workcells");
-            next.addLore(ChatColor.GRAY + "Workcells " + (row.nextTarget() + 1) + "-"
+            UIElement next = element("workcells-next", Material.ARROW, C.YELLOW + "Next Workcells");
+            next.addLore(C.GRAY + "Workcells " + (row.nextTarget() + 1) + "-"
                     + Math.min(workcells.size(), row.nextTarget() + WORKCELLS_PER_PAGE)
                     + " of " + workcells.size());
             next.onLeftClick(clicked -> controller.refreshMain(
@@ -178,27 +178,27 @@ final class JigsawStudioMainMenu {
         UIElement element = element(
                 "workcell-" + index,
                 workcellMaterial(workcell, selected),
-                (selected ? ChatColor.AQUA : workcell.enabled() ? ChatColor.WHITE : ChatColor.GRAY)
+                (selected ? C.AQUA : workcell.enabled() ? C.WHITE : C.GRAY)
                         + safe(workcell.displayName()))
                 .setEnchanted(selected);
         element.addLore(workcell.enabled()
-                ? ChatColor.GREEN + "Enabled"
-                : ChatColor.RED + "Disabled for assembly and export");
+                ? C.GREEN + "Enabled"
+                : C.RED + "Disabled for assembly and export");
         if (!workcell.canonicalName().equals(workcell.displayName())) {
-            element.addLore(ChatColor.GRAY + "Solver role: " + safe(workcell.canonicalName()));
+            element.addLore(C.GRAY + "Solver role: " + safe(workcell.canonicalName()));
         }
-        element.addLore(ChatColor.GRAY + "Capacity: " + dimensions(workcell.capacity()));
-        element.addLore(ChatColor.GRAY + "Variants: " + workcell.variants().size());
+        element.addLore(C.GRAY + "Capacity: " + dimensions(workcell.capacity()));
+        element.addLore(C.GRAY + "Variants: " + workcell.variants().size());
         JigsawStudioMenuState.Variant active = workcell.activeVariant();
-        element.addLore(ChatColor.GRAY + "Loaded: "
+        element.addLore(C.GRAY + "Loaded: "
                 + (active == null ? "None" : safe(active.displayName())));
         element.addLore(workcellStatus(workcell));
-        element.addLore(ChatColor.GRAY + "Connector blocks: "
+        element.addLore(C.GRAY + "Connector blocks: "
                 + (workcell.connectorsVisible() ? "Visible" : "Hidden"));
-        element.addLore(ChatColor.YELLOW + "Left-click to select and teleport");
-        element.addLore(ChatColor.YELLOW + "Right-click for workcell settings");
+        element.addLore(C.YELLOW + "Left-click to select and teleport");
+        element.addLore(C.YELLOW + "Right-click for workcell settings");
         if (workcell.dirty() && !workcell.saving()) {
-            element.addLore(ChatColor.GOLD + "Shift-left: Flush Autosave Now");
+            element.addLore(C.GOLD + "Shift-left: Flush Autosave Now");
             element.onShiftLeftClick(clicked -> controller.flushNow(
                     window.getViewer(), state.requestId(), workcell.stableId()));
         }
@@ -225,8 +225,8 @@ final class JigsawStudioMainMenu {
         List<JigsawStudioMenuState.Variant> variants = page(
                 workcell.variants(), page, VARIANTS_PER_PAGE);
         if (variants.isEmpty()) {
-            UIElement empty = element("no-variants", Material.BARRIER, ChatColor.RED + "No variants");
-            empty.addLore(ChatColor.GRAY + "Create a variant to begin authoring this workcell.");
+            UIElement empty = element("no-variants", Material.BARRIER, C.RED + "No variants");
+            empty.addLore(C.GRAY + "Create a variant to begin authoring this workcell.");
             window.setElement(0, 2, empty);
             return;
         }
@@ -238,25 +238,25 @@ final class JigsawStudioMainMenu {
             UIElement element = element(
                     "variant-" + index,
                     variantMaterial(variant),
-                    (variant.active() ? ChatColor.GREEN : ChatColor.WHITE)
+                    (variant.active() ? C.GREEN : C.WHITE)
                             + safe(variant.displayName())
-                            + (variant.active() ? ChatColor.AQUA + " [Loaded]" : ""))
+                            + (variant.active() ? C.AQUA + " [Loaded]" : ""))
                     .setEnchanted(variant.active());
-            element.addLore(ChatColor.DARK_GRAY + safe(variant.pieceKey()));
+            element.addLore(C.DARK_GRAY + safe(variant.pieceKey()));
             element.addLore(variant.owned()
-                    ? ChatColor.GREEN + "Owned"
-                    : ChatColor.GRAY + "Read-only");
-            element.addLore(ChatColor.GRAY + "Rotation: " + (variant.rotatable() ? "Enabled" : "Disabled"));
-            element.addLore(ChatColor.GRAY + "Size: " + variant.dimensions()
+                    ? C.GREEN + "Owned"
+                    : C.GRAY + "Read-only");
+            element.addLore(C.GRAY + "Rotation: " + (variant.rotatable() ? "Enabled" : "Disabled"));
+            element.addLore(C.GRAY + "Size: " + variant.dimensions()
                     .map(JigsawStudioMenuFormat::dimensions)
                     .orElse("Object missing"));
-            element.addLore(ChatColor.GRAY + "Themes: " + themes(variant.themes()));
-            element.addLore(ChatColor.GRAY + "Pool entries: " + variant.memberships().size());
+            element.addLore(C.GRAY + "Themes: " + themes(variant.themes()));
+            element.addLore(C.GRAY + "Pool entries: " + variant.memberships().size());
             element.addLore(variant.active()
-                    ? ChatColor.YELLOW + "Loaded; right-click for details"
-                    : ChatColor.YELLOW + "Left-click to load");
+                    ? C.YELLOW + "Loaded; right-click for details"
+                    : C.YELLOW + "Left-click to load");
             if (!variant.active()) {
-                element.addLore(ChatColor.YELLOW + "Right-click for details or deletion");
+                element.addLore(C.YELLOW + "Right-click for details or deletion");
             }
             element.onLeftClick(clicked -> controller.switchVariant(
                     window.getViewer(),
@@ -282,8 +282,8 @@ final class JigsawStudioMainMenu {
             JigsawStudioMenuState.Workcell workcell,
             int page
     ) {
-        UIElement create = element("create", Material.NETHER_STAR, ChatColor.GREEN + "New Blank Variant");
-        create.addLore(ChatColor.GRAY + "Create an empty owned variant with this cell's current size.");
+        UIElement create = element("create", Material.NETHER_STAR, C.GREEN + "New Blank Variant");
+        create.addLore(C.GRAY + "Create an empty owned variant with this cell's current size.");
         create.onLeftClick(clicked -> controller.createVariant(
                 window.getViewer(), state.requestId(), workcell.stableId(), false));
         window.setElement(-4, 5, create);
@@ -294,43 +294,43 @@ final class JigsawStudioMainMenu {
                 "duplicate",
                 duplicateAvailable ? Material.PAPER : Material.GRAY_DYE,
                 duplicateAvailable
-                        ? ChatColor.AQUA + "Duplicate This Cell's Variant"
+                        ? C.AQUA + "Duplicate This Cell's Variant"
                         : active == null
-                        ? ChatColor.GRAY + "Duplicate This Cell's Variant"
-                        : ChatColor.GRAY + "Duplicate This Cell's Variant");
+                        ? C.GRAY + "Duplicate This Cell's Variant"
+                        : C.GRAY + "Duplicate This Cell's Variant");
         duplicate.addLore(duplicateAvailable
-                ? ChatColor.GRAY + "Clone the loaded variant into an owned variant."
+                ? C.GRAY + "Clone the loaded variant into an owned variant."
                 : active == null
-                        ? ChatColor.GRAY + "Load a variant before duplicating it."
-                        : ChatColor.GRAY + "Adopt the read-only graph before duplicating it.");
+                        ? C.GRAY + "Load a variant before duplicating it."
+                        : C.GRAY + "Adopt the read-only graph before duplicating it.");
         if (duplicateAvailable) {
             duplicate.onLeftClick(clicked -> controller.createVariant(
                     window.getViewer(), state.requestId(), workcell.stableId(), true));
         }
         window.setElement(-3, 5, duplicate);
 
-        UIElement settings = element("settings", Material.CRAFTING_TABLE, ChatColor.GOLD + "Workcell Settings");
-        settings.addLore(ChatColor.GRAY + "Enabled: " + yesNo(workcell.enabled()));
-        settings.addLore(ChatColor.GRAY + "Capacity: " + dimensions(workcell.capacity()));
+        UIElement settings = element("settings", Material.CRAFTING_TABLE, C.GOLD + "Workcell Settings");
+        settings.addLore(C.GRAY + "Enabled: " + yesNo(workcell.enabled()));
+        settings.addLore(C.GRAY + "Capacity: " + dimensions(workcell.capacity()));
         settings.onLeftClick(clicked -> controller.openWorkcellSettings(
                 window.getViewer(), state.requestId(), workcell.stableId()));
         window.setElement(-2, 5, settings);
 
         int pageCount = pageCount(workcell.variants().size(), VARIANTS_PER_PAGE);
         if (page > 0) {
-            UIElement previous = element("previous", Material.ARROW, ChatColor.YELLOW + "Previous Page");
+            UIElement previous = element("previous", Material.ARROW, C.YELLOW + "Previous Page");
             previous.onLeftClick(clicked -> controller.refreshMain(
                     window.getViewer(), state.requestId(), workcell.stableId(), page - 1));
             window.setElement(-1, 5, previous);
         }
 
-        UIElement pageIndicator = element("page", Material.BOOK, ChatColor.WHITE + "Page "
+        UIElement pageIndicator = element("page", Material.BOOK, C.WHITE + "Page "
                 + (page + 1) + "/" + pageCount);
-        pageIndicator.addLore(ChatColor.GRAY + "" + workcell.variants().size() + " variants");
+        pageIndicator.addLore(C.GRAY + "" + workcell.variants().size() + " variants");
         window.setElement(0, 5, pageIndicator);
 
         if (page + 1 < pageCount) {
-            UIElement next = element("next", Material.ARROW, ChatColor.YELLOW + "Next Page");
+            UIElement next = element("next", Material.ARROW, C.YELLOW + "Next Page");
             next.onLeftClick(clicked -> controller.refreshMain(
                     window.getViewer(), state.requestId(), workcell.stableId(), page + 1));
             window.setElement(1, 5, next);
@@ -338,13 +338,13 @@ final class JigsawStudioMainMenu {
 
         window.setElement(2, 5, evaluationElement(state.evaluation()));
 
-        UIElement preview = element("preview", Material.ENDER_EYE, ChatColor.LIGHT_PURPLE + "Go to Preview");
-        preview.addLore(ChatColor.GRAY + "Open the deterministic assembly preview.");
+        UIElement preview = element("preview", Material.ENDER_EYE, C.LIGHT_PURPLE + "Go to Preview");
+        preview.addLore(C.GRAY + "Open the deterministic assembly preview.");
         preview.onLeftClick(clicked -> controller.goToPreview(window.getViewer(), state.requestId()));
         window.setElement(3, 5, preview);
 
-        UIElement toolbox = element("toolbox", Material.STICK, ChatColor.AQUA + "Toolbox");
-        toolbox.addLore(ChatColor.GRAY + "Take named sticks bound to this Studio session.");
+        UIElement toolbox = element("toolbox", Material.STICK, C.AQUA + "Toolbox");
+        toolbox.addLore(C.GRAY + "Take named sticks bound to this Studio session.");
         toolbox.onLeftClick(clicked -> controller.openToolbox(
                 window.getViewer(), state.requestId(), workcell.stableId(), 0));
         window.setElement(4, 5, toolbox);

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.bukkit;
 
+import art.arcane.iris.localization.C;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBoardContext;
 
 import art.arcane.iris.localization.BukkitUiMessages;
@@ -42,7 +43,6 @@ import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -101,7 +101,7 @@ public class BoardSVC implements IrisService, BoardProvider {
             }
 
             Objective objective = main.getObjective("board");
-            if (objective == null || !"Iris".equalsIgnoreCase(ChatColor.stripColor(objective.getDisplayName()))) {
+            if (objective == null || !"Iris".equalsIgnoreCase(C.stripColor(objective.getDisplayName()))) {
                 return;
             }
 

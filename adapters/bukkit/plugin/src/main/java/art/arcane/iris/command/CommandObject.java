@@ -60,7 +60,6 @@ import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.math.DirectionBasis;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
@@ -353,8 +352,8 @@ public class CommandObject implements DirectorExecutor {
             String string = " - " + mat.toString() + "*" + amount;
             if (data.getAsString(true).contains("[")) {
                 string = string + " --> [" + data.getAsString(true).split("\\[")[1]
-                        .replaceAll("true", ChatColor.GREEN + "true" + ChatColor.GRAY)
-                        .replaceAll("false", ChatColor.RED + "false" + ChatColor.GRAY) + "*" + dataAmount;
+                        .replaceAll("true", C.GREEN + "true" + C.GRAY)
+                        .replaceAll("false", C.RED + "false" + C.GRAY) + "*" + dataAmount;
             }
 
             sender().sendMessage(string);

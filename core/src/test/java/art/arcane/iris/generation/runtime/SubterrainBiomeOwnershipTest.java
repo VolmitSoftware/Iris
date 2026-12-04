@@ -15,6 +15,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -30,7 +31,7 @@ public class SubterrainBiomeOwnershipTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("basin").setBiome("basin-biome").setProbability(1);
         SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region"));
         SubterrainPlan plan = planner.plansForBounds(0, 0, 512, 512).getFirst();
-        Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        Engine engine = withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS));
         IrisComplex complex = mock(IrisComplex.class);
         IrisData data = mock(IrisData.class);
         @SuppressWarnings("unchecked")

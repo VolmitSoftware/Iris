@@ -20,6 +20,14 @@ final class TerrainReadContext {
                 && context.getChunkContext().isNaturalTerrain();
     }
 
+    /**
+     * Whether a column answers from natural terrain: the main thread never waits for a hydrology plan, so it reads the
+     * terrain without planned water where none is ready.
+     */
+    static boolean answersFromNaturalTerrain(EnginePlatformHooks hooks, IrisComplex complex, int x, int z) {
+        return hooks.isMainThread() && !complex.isHydrologyPlanned(x, z);
+    }
+
     static boolean readsReadyTerrainOnly(Engine engine, IrisComplex complex) {
         if (!engine.getPlatformHooks().isMainThread()) {
             return false;

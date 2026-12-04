@@ -33,7 +33,6 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -115,7 +114,6 @@ public class BukkitChunkGeneratorEntryMulticoreTest {
             when(chunk.getMaxHeight()).thenReturn(16);
             when(engine.getPlatformHooks()).thenReturn(hooks);
             when(engine.acquireGenerationLease("bukkit_terrain_stage")).thenReturn(GenerationSessionLease.noop());
-            doCallRealMethod().when(engine).shouldGenerateMulticore();
             IrisDimension dimension = mock(IrisDimension.class);
             when(dimension.getLoadKey()).thenReturn("entry-multicore-test");
             when(dimension.getStudioMode()).thenReturn(StudioMode.NORMAL);

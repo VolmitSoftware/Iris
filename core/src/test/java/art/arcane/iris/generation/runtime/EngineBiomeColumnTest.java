@@ -145,6 +145,10 @@ public class EngineBiomeColumnTest {
                     case "getDimension" -> dimension;
                     case "getWorld" -> world;
                     case "getPackRuntime" -> null;
+                    case "answersFromNaturalTerrain" -> TerrainReadContext.answersFromNaturalTerrain(PLATFORM_HOOKS, complex,
+                            (int) arguments[0], (int) arguments[1]);
+                    case "getSubterrainCell" -> PlannedSubterrainCells.cellAt((Engine) proxy,
+                            (int) arguments[0], (int) arguments[1], (int) arguments[2]);
                     default -> InvocationHandler.invokeDefault(proxy, method, arguments);
                 });
     }

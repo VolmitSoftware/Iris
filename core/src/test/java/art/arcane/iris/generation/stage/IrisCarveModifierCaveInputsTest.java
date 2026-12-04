@@ -25,6 +25,7 @@ import org.junit.Test;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -195,7 +196,7 @@ public class IrisCarveModifierCaveInputsTest {
         private final IrisContext.Scope scope;
         private final ChunkContext context = mock(ChunkContext.class);
         private final IrisEngine engine = mock(IrisEngine.class);
-        private final Engine scalar = mock(Engine.class, CALLS_REAL_METHODS);
+        private final Engine scalar = withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS));
         private final IrisComplex complex = mock(IrisComplex.class);
         private final IrisDimension dimension = new IrisDimension();
         private final IrisData data = mock(IrisData.class);

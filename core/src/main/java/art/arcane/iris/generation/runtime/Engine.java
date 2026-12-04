@@ -18,20 +18,16 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.generation.subterrain.SubterrainCell;
-import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
 
 
 
-import art.arcane.iris.studio.render.RenderType;
 import art.arcane.iris.studio.render.Renderer;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.pack.value.IrisColor;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -43,7 +39,6 @@ import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.volmlib.util.math.M;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 
 import java.awt.Color;
@@ -55,37 +50,11 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     /** The runtime objects this engine derived from its pack, or null while no runtime is active. */
     PackRuntime getPackRuntime();
 
-    @Override
-    default boolean isAdditionalTerrainOwned(int x, int y, int z) {
-        DimensionStackContext stack = getDimensionStackContext();
-        if (stack != null && stack.getLayout(x, z).isHostFeatureProtectedY(y)) {
-            return true;
-        }
-        UpperDimensionContext upper = getUpperContext();
-        return upper != null && y >= upper.getEffectiveSurfaceY(x, z) && y < getHeight();
-    }
-
     EngineMode getMode();
 
     EnginePlatformHooks getPlatformHooks();
 
     EngineEnvironment getEnvironment();
-
-    /**
-     * Whether chunk generation may fan its stages and mantle components out across the burst pool.
-     * Live worlds generate inline so players keep their cores; a pregeneration owns the machine and
-     * spreads the work, and the engine service setting forces the same for every world.
-     */
-    static boolean generateMulticore(boolean forceMulticoreWrite, boolean pregeneratorActive) {
-        return forceMulticoreWrite || pregeneratorActive;
-    }
-
-    default boolean shouldGenerateMulticore() {
-        return generateMulticore(
-                getEnvironment().currentSettings().getPerformance().getEngineSVC().isForceMulticoreWrite(),
-                getPlatformHooks().isPregeneratorActive(this)
-        );
-    }
 
     /**
      * World-space native structure piece bounds overlapping the given XZ rect. The answer is a pure function of the
@@ -153,38 +122,11 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     }
 
     @BlockCoordinates
-    default Color draw(double x, double z) {
-        return drawBiomeEnvironment((int) x, (int) z, getSurfaceBiomeEnvironment((int) x, (int) z));
-    }
-
-    @BlockCoordinates
     default Color drawForPreview(int x, int z) throws InterruptedException {
         return draw(x, z);
     }
 
-    @BlockCoordinates
-    default Color drawBiomeEnvironment(int x, int z, BiomeEnvironment environment) {
-        IrisRegion region = environment.region();
-        IrisBiome biome = environment.biome();
-        int height = getHeight(x, z);
-        double heightFactor = M.lerpInverse(0, getTarget().getHeight(), height);
-        Color irc = region.getColor(environment::data, RenderType.BIOME);
-        Color ibc = biome.getColor(this, RenderType.BIOME);
-        Color rc = irc != null ? irc : Color.GREEN.darker();
-        Color bc = ibc != null ? ibc : biome.isAquatic() ? Color.BLUE : Color.YELLOW;
-
-        return IrisColor.blend(rc, bc, bc, Color.getHSBColor(0, 0, (float) heightFactor));
-    }
-
     void generateMatter(int x, int z, boolean multicore, ChunkContext context);
-
-    @BlockCoordinates
-    @Override
-    default SubterrainCell getSubterrainCell(int x, int y, int z) {
-        IrisComplex complex = getComplex();
-        SubterrainPlanner planner = complex == null ? null : SubterrainChunkCells.activePlanner(complex, getDimension());
-        return planner == null ? SubterrainCell.OUTSIDE : planner.sample(x, y + getWorld().minHeight(), z);
-    }
 
     @BlockCoordinates
     @Override
@@ -227,11 +169,6 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
             int surfaceY
     ) {
         return EngineVolumeBiomes.caveBiome(this, x, y, z, state, surfaceBiome, surfaceY);
-    }
-
-    @Override
-    default boolean answersFromNaturalTerrain(int x, int z) {
-        return getPlatformHooks().isMainThread() && !getComplex().isHydrologyPlanned(x, z);
     }
 
     @BlockCoordinates

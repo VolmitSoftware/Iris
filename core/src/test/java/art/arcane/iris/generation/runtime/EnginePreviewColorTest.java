@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 public class EnginePreviewColorTest {
     @Test
     public void previewUsesOneSurfaceEnvironmentAndItsHistoricalRegionDefinitions() {
-        Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        IrisEngine engine = mock(IrisEngine.class, CALLS_REAL_METHODS);
         IrisData data = mock(IrisData.class);
         IrisRegion region = mock(IrisRegion.class);
         IrisBiome biome = mock(IrisBiome.class);

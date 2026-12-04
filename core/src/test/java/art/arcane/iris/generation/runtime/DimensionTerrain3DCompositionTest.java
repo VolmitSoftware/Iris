@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -275,7 +276,7 @@ public class DimensionTerrain3DCompositionTest {
 
     @Test
     public void composedSupportRespectsUpperAndStackOwnershipAboveRootTerrain() {
-        Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        Engine engine = withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS));
         IrisComplex complex = mock(IrisComplex.class);
         doReturn(complex).when(engine).getComplex();
         doReturn(64).when(engine).getHeight();
@@ -302,7 +303,7 @@ public class DimensionTerrain3DCompositionTest {
 
     @Test
     public void stackedHostKeepsOutdoorLedgesInTheSurfaceBiome() {
-        Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        Engine engine = withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS));
         IrisComplex complex = mock(IrisComplex.class);
         doReturn(complex).when(engine).getComplex();
         doReturn(new IrisDimension()).when(engine).getDimension();

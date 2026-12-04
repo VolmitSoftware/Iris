@@ -13,6 +13,7 @@ import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.PlannedSubterrainCells;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.SeedManager;
@@ -368,6 +369,9 @@ public class MantleCarvedTerrainTest {
                         case "getPlatformHooks" -> hooks;
                         case "getData" -> null;
                         case "getPackRuntime" -> null;
+                        case "answersFromNaturalTerrain" -> false;
+                        case "getSubterrainCell" -> PlannedSubterrainCells.cellAt((Engine) proxy,
+                                (int) arguments[0], (int) arguments[1], (int) arguments[2]);
                         default -> InvocationHandler.invokeDefault(proxy, method, arguments);
                     });
         }

@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
@@ -378,7 +379,7 @@ public class IrisDimensionCarvingResolverParityTest {
         Fixture replacement = createMixedDepthFixture();
         AtomicReference<IrisDimension> dimension = new AtomicReference<>(first.engine.getDimension());
         AtomicReference<IrisData> data = new AtomicReference<>(first.engine.getData());
-        Engine engine = mock(Engine.class, withSettings().defaultAnswer(CALLS_REAL_METHODS).mockMaker(MockMakers.PROXY));
+        Engine engine = withPlannedSubterrain(mock(Engine.class, withSettings().defaultAnswer(CALLS_REAL_METHODS).mockMaker(MockMakers.PROXY)));
         doAnswer((InvocationOnMock invocation) -> dimension.get()).when(engine).getDimension();
         doAnswer((InvocationOnMock invocation) -> data.get()).when(engine).getData();
 
@@ -625,7 +626,7 @@ public class IrisDimensionCarvingResolverParityTest {
         doReturn(carvingEntries).when(dimension).getCarving();
         doReturn(index).when(dimension).getCarvingEntryIndex();
 
-        Engine engine = mock(Engine.class, withSettings().defaultAnswer(CALLS_REAL_METHODS).mockMaker(MockMakers.PROXY));
+        Engine engine = withPlannedSubterrain(mock(Engine.class, withSettings().defaultAnswer(CALLS_REAL_METHODS).mockMaker(MockMakers.PROXY)));
         doReturn(dimension).when(engine).getDimension();
         doReturn(data).when(engine).getData();
         doReturn(new SeedManager(913_531_771L)).when(engine).getSeedManager();
@@ -713,7 +714,7 @@ public class IrisDimensionCarvingResolverParityTest {
         doReturn(carvingEntries).when(dimension).getCarving();
         doReturn(index).when(dimension).getCarvingEntryIndex();
 
-        Engine engine = mock(Engine.class, withSettings().defaultAnswer(CALLS_REAL_METHODS).mockMaker(MockMakers.PROXY));
+        Engine engine = withPlannedSubterrain(mock(Engine.class, withSettings().defaultAnswer(CALLS_REAL_METHODS).mockMaker(MockMakers.PROXY)));
         doReturn(dimension).when(engine).getDimension();
         doReturn(data).when(engine).getData();
         doReturn(new SeedManager(4_627_991_643L)).when(engine).getSeedManager();

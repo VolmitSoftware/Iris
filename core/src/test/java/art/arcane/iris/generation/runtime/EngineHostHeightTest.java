@@ -17,6 +17,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -84,7 +85,7 @@ public class EngineHostHeightTest {
 
     @Test
     public void yAwareRegionUsesTheOwningStackLayer() {
-        Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        Engine engine = withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS));
         DimensionStackContext stack = mock(DimensionStackContext.class);
         DimensionStackLayout.Layer layer = mock(DimensionStackLayout.Layer.class);
         DimensionStackLayout layout = mock(DimensionStackLayout.class);
@@ -99,7 +100,7 @@ public class EngineHostHeightTest {
 
     @Test
     public void stackQueryConsumersUseCacheAwareLayouts() {
-        Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        Engine engine = withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS));
         DimensionStackContext stack = mock(DimensionStackContext.class);
         DimensionStackLayout layout = mock(DimensionStackLayout.class);
         DimensionStackLayout.Layer bottom = mock(DimensionStackLayout.Layer.class);

@@ -50,6 +50,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
+import art.arcane.iris.generation.runtime.MulticoreGeneration;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
@@ -1365,7 +1366,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                      GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_terrain_stage");
                     IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
                     engine.generate(x << 4, z << 4, blocks, biomes,
-                            initialEntryPending || studioEntryBootstrapActive.get() || engine.shouldGenerateMulticore());
+                            initialEntryPending || studioEntryBootstrapActive.get() || MulticoreGeneration.appliesTo(engine));
                     ChunkDataOutput.apply(d, blocks);
                     if (historyScope != null) {
                         historyScope.claimGeneratedSemantics();

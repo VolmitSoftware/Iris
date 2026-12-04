@@ -98,5 +98,6 @@ record GenerationRuntime(
     }
 
     record BiomeMaxes(double objectDensity, double layerDensity, double decoratorDensity) {
+        static final BiomeMaxes NONE = new BiomeMaxes(0D, 0D, 0D);
     }
 }

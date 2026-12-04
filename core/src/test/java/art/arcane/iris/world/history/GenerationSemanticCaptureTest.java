@@ -59,6 +59,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
@@ -182,7 +183,7 @@ public final class GenerationSemanticCaptureTest {
             when(layout.surfaceLayer()).thenReturn(layer);
             return layout;
         });
-        Engine scalar = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
+        Engine scalar = withLiveEnvironment(withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS)));
         doReturn(complex).when(scalar).getComplex();
         doReturn(dimension).when(scalar).getDimension();
         doReturn(stack).when(scalar).getDimensionStackContext();

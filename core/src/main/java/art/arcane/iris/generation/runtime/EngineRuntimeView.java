@@ -194,7 +194,8 @@ final class EngineRuntimeView {
 
     GenerationRuntime.BiomeMaxes biomeMaxes() {
         GenerationRuntime current = selected();
-        return current == null ? null : current.biomeMaxes();
+        GenerationRuntime.BiomeMaxes maxes = current == null ? null : current.biomeMaxes();
+        return maxes == null ? GenerationRuntime.BiomeMaxes.NONE : maxes;
     }
 
     int cacheId() {

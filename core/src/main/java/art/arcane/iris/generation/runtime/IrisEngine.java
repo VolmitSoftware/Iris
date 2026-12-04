@@ -348,12 +348,12 @@ public class IrisEngine implements Engine {
     public Color drawForPreview(int x, int z) throws InterruptedException {
         try (GenerationSessionLease lease = acquireGenerationLease("pregen_preview")) {
             if (!usesSavedBiomeEnvironment()) {
-                return Engine.super.draw(x, z);
+                return draw(x, z);
             }
             return generationHistory.router().biomes().readSurfaceBiome(x, z, saved -> saved
                     .map(environment -> drawBiomeEnvironment(x, z, environment))
                     .orElseGet(() -> generationHistory.read(x, z, "draw a pregeneration preview",
-                            () -> Engine.super.draw(x, z))));
+                            () -> draw(x, z))));
         } catch (GenerationSessionException failure) {
             throw new IllegalStateException("Pregeneration preview was rejected by the Iris lifecycle.", failure);
         }
@@ -435,6 +435,27 @@ public class IrisEngine implements Engine {
     @Override
     public SubterrainCell getSubterrainCell(int x, int y, int z) {
         return subterrain.cell(x, y, z);
+    }
+
+    @Override
+    public boolean isAdditionalTerrainOwned(int x, int y, int z) {
+        return AdditionalTerrain.owns(this, x, y, z);
+    }
+
+    @Override
+    public boolean answersFromNaturalTerrain(int x, int z) {
+        return TerrainReadContext.answersFromNaturalTerrain(getPlatformHooks(), getComplex(), x, z);
+    }
+
+    @BlockCoordinates
+    @Override
+    public Color draw(double x, double z) {
+        return drawBiomeEnvironment((int) x, (int) z, getSurfaceBiomeEnvironment((int) x, (int) z));
+    }
+
+    @BlockCoordinates
+    Color drawBiomeEnvironment(int x, int z, BiomeEnvironment environment) {
+        return BiomeEnvironmentColors.preview(environment, getHeight(x, z), getTarget().getHeight(), this);
     }
 
     @ChunkCoordinates
@@ -887,20 +908,17 @@ public class IrisEngine implements Engine {
 
     @Override
     public double getMaxBiomeObjectDensity() {
-        GenerationRuntime.BiomeMaxes maxes = runtimeView.biomeMaxes();
-        return maxes == null ? 0D : maxes.objectDensity();
+        return runtimeView.biomeMaxes().objectDensity();
     }
 
     @Override
     public double getMaxBiomeLayerDensity() {
-        GenerationRuntime.BiomeMaxes maxes = runtimeView.biomeMaxes();
-        return maxes == null ? 0D : maxes.layerDensity();
+        return runtimeView.biomeMaxes().layerDensity();
     }
 
     @Override
     public double getMaxBiomeDecoratorDensity() {
-        GenerationRuntime.BiomeMaxes maxes = runtimeView.biomeMaxes();
-        return maxes == null ? 0D : maxes.decoratorDensity();
+        return runtimeView.biomeMaxes().decoratorDensity();
     }
 
     @Override

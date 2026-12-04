@@ -28,6 +28,7 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Method;
 import java.util.List;
 
+import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -43,7 +44,7 @@ import static org.mockito.Mockito.when;
 public class WorldEntitySpawnerUndergroundOwnershipTest {
     @Test
     public void cavePoolUsesActualCandidateBiomeAndPlacesInsideItsVolume() throws Exception {
-        Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
+        Engine engine = withPlannedSubterrain(mock(Engine.class, CALLS_REAL_METHODS));
         IrisWorldManager manager = mock(IrisWorldManager.class);
         when(manager.getEngine()).thenReturn(engine);
         doReturn(IrisWorld.builder().minHeight(-64).maxHeight(320).build()).when(engine).getWorld();

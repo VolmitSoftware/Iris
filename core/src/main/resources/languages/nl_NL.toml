@@ -277,6 +277,7 @@
 
 [iris.director.commanddebug]
 description = "Diagnosehulpmiddelen voor Iris"
+"director.info" = "Build- en systeemgegevens tonen"
 
 [iris.director.commandiris]
 "director.debugdump" = "Maak een diagnostisch rapport en upload het desgewenst"

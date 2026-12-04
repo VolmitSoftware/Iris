@@ -282,6 +282,7 @@
 
 [iris.director.commanddebug]
 description = "Инструменты диагностики Iris"
+"director.info" = "Вывести сведения о сборке и системе"
 
 [iris.director.commandiris]
 "director.debugdump" = "Создать диагностический отчёт и при желании загрузить его"

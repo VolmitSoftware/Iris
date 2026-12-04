@@ -277,6 +277,7 @@
 
 [iris.director.commanddebug]
 description = "Strumenti di diagnostica Iris"
+"director.info" = "Mostra le informazioni su build e sistema"
 
 [iris.director.commandiris]
 "director.debugdump" = "Crea un rapporto diagnostico e caricalo facoltativamente"

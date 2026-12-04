@@ -282,6 +282,7 @@
 
 [iris.director.commanddebug]
 description = "כלי אבחון של Iris"
+"director.info" = "הצגת נתוני הבנייה והמערכת"
 
 [iris.director.commandiris]
 "director.debugdump" = "יצירת דוח אבחון והעלאתו לפי בחירה"

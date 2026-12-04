@@ -280,6 +280,7 @@
 
 [iris.director.commanddebug]
 description = "Công cụ chẩn đoán Iris"
+"director.info" = "In thông tin bản dựng và hệ thống"
 
 [iris.director.commandiris]
 "director.debugdump" = "Tạo báo cáo chẩn đoán và tải lên nếu muốn"

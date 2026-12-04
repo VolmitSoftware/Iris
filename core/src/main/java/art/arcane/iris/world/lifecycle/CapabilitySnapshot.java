@@ -15,6 +15,7 @@ import org.bukkit.plugin.ServicesManager;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Optional;
 
 public final class CapabilitySnapshot {
     private static final String WORLDS_PROVIDER_CLASS = "net.thenextlvl.worlds.api.WorldsProvider";
@@ -131,12 +132,13 @@ public final class CapabilitySnapshot {
                 + ", chunkAsync=" + (chunkAtAsyncMethod != null);
     }
 
-    private static ServerFamily detectServerFamily(Server server, boolean regionizedRuntime) {
+    static ServerFamily detectServerFamily(Server server, boolean regionizedRuntime) {
         boolean foliaScheduler = regionizedRuntime || J.isFolia();
+        boolean canvasRuntime = hasCanvasRuntime(NativeAdapters.find(NativeServerDiagnostics.class));
         if (server == null) {
-            return detectServerFamily("", "", "", hasCanvasRuntime(), foliaScheduler);
+            return detectServerFamily("", "", "", canvasRuntime, foliaScheduler);
         }
-        return detectServerFamily(server.getName(), server.getVersion(), server.getClass().getName(), hasCanvasRuntime(), foliaScheduler);
+        return detectServerFamily(server.getName(), server.getVersion(), server.getClass().getName(), canvasRuntime, foliaScheduler);
     }
 
     /** Branding wins over runtime hints, checked from the most specific fork down; the scheduler only decides when nothing is branded. */
@@ -168,9 +170,8 @@ public final class CapabilitySnapshot {
                 || containsIgnoreCase(className, lowerCaseMarker);
     }
 
-    private static boolean hasCanvasRuntime() {
-        return NativeAdapters.find(NativeServerDiagnostics.class)
-                .map(diagnostics -> diagnostics.isCanvas(CapabilitySnapshot.class.getClassLoader())).orElse(false);
+    static boolean hasCanvasRuntime(Optional<NativeServerDiagnostics> diagnostics) {
+        return diagnostics.map(found -> found.isCanvas(CapabilitySnapshot.class.getClassLoader())).orElse(false);
     }
 
     private static boolean containsIgnoreCase(String value, String lowerCaseMarker) {

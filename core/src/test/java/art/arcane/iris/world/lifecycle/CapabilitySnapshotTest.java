@@ -78,6 +78,37 @@ public class CapabilitySnapshotTest {
     }
 
     @Test
+    public void liveServerIsReadThroughItsNameAndVersion() {
+        org.bukkit.Server server = mock(org.bukkit.Server.class);
+        when(server.getName()).thenReturn("Paper");
+        when(server.getVersion()).thenReturn("git-Paper-1");
+
+        assertEquals(ServerFamily.PAPER, CapabilitySnapshot.detectServerFamily(server, false));
+        assertEquals(ServerFamily.FOLIA, CapabilitySnapshot.detectServerFamily(null, true));
+        assertEquals(ServerFamily.UNKNOWN, CapabilitySnapshot.detectServerFamily(null, false));
+    }
+
+    @Test
+    public void foliaSchedulerMarksAnUnbrandedServerAsFolia() {
+        try (org.mockito.MockedStatic<art.arcane.iris.world.task.J> scheduler = org.mockito.Mockito.mockStatic(art.arcane.iris.world.task.J.class)) {
+            scheduler.when(art.arcane.iris.world.task.J::isFolia).thenReturn(true);
+
+            assertEquals(ServerFamily.FOLIA, CapabilitySnapshot.detectServerFamily(null, false));
+        }
+    }
+
+    @Test
+    public void canvasRuntimeComesFromTheNativeDiagnostics() {
+        art.arcane.volmlib.nativelib.server.NativeServerDiagnostics canvas = mock(art.arcane.volmlib.nativelib.server.NativeServerDiagnostics.class);
+        when(canvas.isCanvas(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        art.arcane.volmlib.nativelib.server.NativeServerDiagnostics paper = mock(art.arcane.volmlib.nativelib.server.NativeServerDiagnostics.class);
+
+        assertTrue(CapabilitySnapshot.hasCanvasRuntime(java.util.Optional.of(canvas)));
+        assertFalse(CapabilitySnapshot.hasCanvasRuntime(java.util.Optional.of(paper)));
+        assertFalse(CapabilitySnapshot.hasCanvasRuntime(java.util.Optional.empty()));
+    }
+
+    @Test
     public void chunkAtAsyncResolvesTheIntIntBooleanOverload() throws Exception {
         Method method = CapabilitySnapshot.resolveChunkAtAsync();
 

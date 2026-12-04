@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
@@ -328,6 +329,43 @@ public class IrisDecorantActuatorColumnTest {
         assertEquals(64, water.getValue().head(5, 6));
         assertEquals(0.25D, water.getValue().slope(5, 6), 0D);
         assertSame(decorators, water.getValue().decorators(5, 6));
+    }
+
+    @Test
+    public void caveColumnNeverDecoratesTheBottomLayer() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        decorant.output.set(0, 0, 0, DecorantFixture.stone());
+        decorant.output.set(0, SURFACE_Y, 0, null);
+
+        decorant.actuator.decorateCaveColumn(decorant.output, mock(IrisBiome.class), 0, 0, CHUNK_X, CHUNK_Z, 10);
+
+        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void caveColumnDecoratesOnlyFloorsWithAirAbove() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        IrisBiome cave = mock(IrisBiome.class);
+        decorant.output.set(0, 30, 0, DecorantFixture.stone());
+        decorant.output.set(0, 31, 0, DecorantFixture.stone());
+
+        decorant.actuator.decorateCaveColumn(decorant.output, cave, 0, 0, CHUNK_X, CHUNK_Z, SURFACE_Y);
+
+        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(cave), eq(31), eq(28));
+        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), eq(30), anyInt());
+    }
+
+    @Test
+    public void caveColumnTallerThanTheChunkStartsAtTheTop() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        IrisBiome cave = mock(IrisBiome.class);
+        decorant.output.set(0, SURFACE_Y, 0, null);
+        decorant.output.set(0, 30, 0, DecorantFixture.stone());
+
+        decorant.actuator.decorateCaveColumn(decorant.output, cave, 0, 0, CHUNK_X, CHUNK_Z, WORLD_HEIGHT + 50);
+
+        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), same(decorant.output), same(cave), eq(30),
+                eq(WORLD_HEIGHT - 1 - 30));
     }
 
     @Test

@@ -20,8 +20,6 @@ package art.arcane.iris.pack.loading;
 
 import com.google.common.util.concurrent.AtomicDouble;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 import art.arcane.iris.pack.PackValidator;
@@ -136,7 +134,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         loadCache = new KCache<>(this::loadRaw, options.cacheSize());
         IrisLogging.debug("Loader<" + C.GREEN + resourceTypeName + C.LIGHT_PURPLE + "> created in " + C.RED + "IDM/" + manager.getId() + C.LIGHT_PURPLE + " on " + C.GRAY + manager.getDataFolder().getPath());
         if (options.registerPreservation()) {
-            IrisServices.get(PreservationRegistry.class).registerCache(this);
+            manager.getEnvironment().requirePreservation().registerCache(this);
         }
     }
 
@@ -146,7 +144,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
      * the rest of the JVM after a hot reload, breaking every studio workspace refresh. Each
      * created pool is registered with the CURRENT cycle's preservation registry.
      */
-    private static synchronized ExecutorService schemaBuildExecutor() {
+    private static synchronized ExecutorService schemaBuildExecutor(PackEnvironment environment) {
         ExecutorService current = schemaBuildExecutor;
         if (current == null || current.isShutdown()) {
             schemaBuildQueue.clear();
@@ -157,7 +155,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
                 return thread;
             });
             schemaBuildExecutor = current;
-            PreservationRegistry preservation = IrisServices.getOrNull(PreservationRegistry.class);
+            PreservationRegistry preservation = environment.preservationOrNull();
             if (preservation != null) {
                 preservation.register(current);
             }
@@ -197,7 +195,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         String schemaPath = a.getAbsolutePath();
         if (schemaBuildQueue.add(schemaPath)) {
             try {
-                schemaBuildExecutor().execute(() -> {
+                schemaBuildExecutor(manager.getEnvironment()).execute(() -> {
                     try {
                         IO.writeAll(a, new SchemaBuilder(objectClass, manager).construct().toString(4));
                     } catch (Exception e) {
@@ -579,7 +577,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
                 Integer.toString(engine.getDimension().getVersion()),
                 Objects.requireNonNullElse(engine.getDimension().getLoadKey(), ""));
         String loaderIdentity = digestIdentity(getFolderName());
-        return IrisPlatforms.get().dataFile(
+        return engine.getEnvironment().platform().get().dataFile(
                 "prefetch",
                 "v2",
                 dimensionIdentity,
@@ -819,9 +817,9 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             }
         }
 
-        public static Options runtime() {
+        public static Options runtime(IrisSettings settings) {
             return new Options(
-                    IrisSettings.get().getPerformance().getResourceLoaderCacheSize(),
+                    settings.getPerformance().getResourceLoaderCacheSize(),
                     true,
                     false
             );

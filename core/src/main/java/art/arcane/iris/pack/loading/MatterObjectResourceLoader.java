@@ -19,7 +19,6 @@
 package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.structure.object.matter.IrisMatterObject;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.data.KCache;
@@ -32,7 +31,7 @@ import java.util.HashSet;
 public final class MatterObjectResourceLoader extends ResourceLoader<IrisMatterObject> {
     public MatterObjectResourceLoader(File root, IrisData idm, String folderName, String resourceTypeName, Options options) {
         super(root, idm, folderName, resourceTypeName, IrisMatterObject.class, options);
-        loadCache = new KCache<>(this::loadRaw, IrisSettings.get().getPerformance().getObjectLoaderCacheSize());
+        loadCache = new KCache<>(this::loadRaw, idm.getEnvironment().currentSettings().getPerformance().getObjectLoaderCacheSize());
     }
 
     public boolean supportsSchemas() {

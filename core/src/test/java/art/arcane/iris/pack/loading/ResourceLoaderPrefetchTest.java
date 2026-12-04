@@ -6,11 +6,11 @@ import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformSource;
+import art.arcane.iris.testsupport.TestEngineEnvironment;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
-import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPOutputStream;
 
+import static art.arcane.iris.testsupport.TestEngineEnvironment.withEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -42,8 +43,6 @@ public class ResourceLoaderPrefetchTest {
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
-    private IrisPlatform previousPlatform;
-    private IrisSettings previousSettings;
     private File platformRoot;
     private File packRoot;
     private IrisData manager;
@@ -51,9 +50,6 @@ public class ResourceLoaderPrefetchTest {
 
     @Before
     public void setUp() throws Exception {
-        previousPlatform = IrisPlatforms.isBound() ? IrisPlatforms.get() : null;
-        previousSettings = IrisSettings.settings;
-        IrisPlatforms.unbind();
         platformRoot = temporaryFolder.newFolder("platform");
         packRoot = temporaryFolder.newFolder("pack");
         IrisPlatform platform = mock(IrisPlatform.class, Answers.CALLS_REAL_METHODS);
@@ -65,28 +61,20 @@ public class ResourceLoaderPrefetchTest {
             }
             return file;
         });
-        IrisPlatforms.bind(platform);
-        IrisSettings.settings = new IrisSettings();
+        IrisSettings settings = new IrisSettings();
 
         manager = mock(IrisData.class);
+        when(manager.getEnvironment()).thenReturn(
+                new PackEnvironment(() -> settings, PlatformSource.of(platform), () -> null));
         when(manager.getId()).thenReturn(7);
         when(manager.getDataFolder()).thenReturn(packRoot);
 
         IrisDimension dimension = new IrisDimension();
         dimension.setLoadKey("overworld");
         dimension.setVersion(9);
-        engine = mock(Engine.class);
+        engine = withEnvironment(mock(Engine.class), TestEngineEnvironment.of(settings, platform));
         when(engine.getSeedManager()).thenReturn(new SeedManager(42L));
         when(engine.getDimension()).thenReturn(dimension);
-    }
-
-    @After
-    public void tearDown() {
-        IrisSettings.settings = previousSettings;
-        IrisPlatforms.unbind();
-        if (previousPlatform != null) {
-            IrisPlatforms.bind(previousPlatform);
-        }
     }
 
     @Test

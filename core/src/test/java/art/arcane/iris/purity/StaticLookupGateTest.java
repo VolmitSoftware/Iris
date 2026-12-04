@@ -29,23 +29,30 @@ import static org.junit.Assert.assertTrue;
  */
 public class StaticLookupGateTest {
     private static final List<String> CLEANED_PACKAGES = List.of(
-            "art/arcane/iris/generation/");
+            "art/arcane/iris/generation/",
+            "art/arcane/iris/pack/loading/");
 
-    private static final Map<String, Set<Lookup>> EXCEPTIONS = Map.of(
+    private static final Map<String, Set<Lookup>> EXCEPTIONS = Map.ofEntries(
             // The shared worker pools are created when the class loads, before any engine exists, and size
             // themselves from the live settings for the life of the process.
-            "art/arcane/iris/generation/concurrent/MultiBurst", EnumSet.of(Lookup.SETTINGS),
+            Map.entry("art/arcane/iris/generation/concurrent/MultiBurst", EnumSet.of(Lookup.SETTINGS)),
             // The kernel set is chosen once per process, when the class loads.
-            "art/arcane/iris/generation/simd/SimdSupport", EnumSet.of(Lookup.SETTINGS),
+            Map.entry("art/arcane/iris/generation/simd/SimdSupport", EnumSet.of(Lookup.SETTINGS)),
             // Static block-state facades used from pack types; they cache per bound platform and follow rebinds.
-            "art/arcane/iris/generation/block/B", EnumSet.of(Lookup.PLATFORM),
-            "art/arcane/iris/generation/block/BoundBlockState", EnumSet.of(Lookup.PLATFORM),
+            Map.entry("art/arcane/iris/generation/block/B", EnumSet.of(Lookup.PLATFORM)),
+            Map.entry("art/arcane/iris/generation/block/BoundBlockState", EnumSet.of(Lookup.PLATFORM)),
             // Bukkit-only edges: loot tables, block tags and chunk data exist only through the server.
-            "art/arcane/iris/generation/block/LegacyTileData", EnumSet.of(Lookup.BUKKIT),
-            "art/arcane/iris/generation/chunk/LinkedTerrainChunk", EnumSet.of(Lookup.BUKKIT),
+            Map.entry("art/arcane/iris/generation/block/LegacyTileData", EnumSet.of(Lookup.BUKKIT)),
+            Map.entry("art/arcane/iris/generation/chunk/LinkedTerrainChunk", EnumSet.of(Lookup.BUKKIT)),
             // Bukkit world services that walk the server's loaded worlds rather than serving one engine.
-            "art/arcane/iris/generation/runtime/GlobalCacheSVC", EnumSet.of(Lookup.BUKKIT, Lookup.TOOLBELT),
-            "art/arcane/iris/generation/runtime/WorldEntitySpawner", EnumSet.of(Lookup.TOOLBELT));
+            Map.entry("art/arcane/iris/generation/runtime/GlobalCacheSVC", EnumSet.of(Lookup.BUKKIT, Lookup.TOOLBELT)),
+            Map.entry("art/arcane/iris/generation/runtime/WorldEntitySpawner", EnumSet.of(Lookup.TOOLBELT)),
+            // The one bridge from pack loading to the running process; every pack reads through it on use.
+            Map.entry("art/arcane/iris/pack/loading/PackEnvironment", EnumSet.of(Lookup.SETTINGS, Lookup.PLATFORM, Lookup.SERVICES)),
+            // loadAny searches every installed pack when the caller has no pack of its own to start from.
+            Map.entry("art/arcane/iris/pack/loading/IrisData", EnumSet.of(Lookup.PLATFORM)),
+            // One report for the whole process that holds its lines until a platform is bound to show them.
+            Map.entry("art/arcane/iris/pack/loading/UnknownFieldReport", EnumSet.of(Lookup.PLATFORM)));
 
     private static final int MINIMUM_SCANNED_CLASSES = 500;
 

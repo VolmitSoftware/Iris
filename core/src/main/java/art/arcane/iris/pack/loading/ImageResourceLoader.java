@@ -19,7 +19,6 @@
 package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.image.IrisImageMapCompiler;
 import art.arcane.iris.generation.image.IrisImage;
 import art.arcane.volmlib.util.collection.KSet;
@@ -41,7 +40,7 @@ public final class ImageResourceLoader extends ResourceLoader<IrisImage> {
     public ImageResourceLoader(File root, IrisData idm, String folderName, String resourceTypeName, Options options) {
         super(root, idm, folderName, resourceTypeName, IrisImage.class, options);
         int cacheSize = options.registerPreservation()
-                ? IrisSettings.get().getPerformance().getObjectLoaderCacheSize()
+                ? idm.getEnvironment().currentSettings().getPerformance().getObjectLoaderCacheSize()
                 : options.cacheSize();
         loadCache = new KCache<>(this::loadRaw, cacheSize);
     }

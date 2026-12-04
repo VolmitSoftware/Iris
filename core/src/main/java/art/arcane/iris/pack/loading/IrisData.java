@@ -134,6 +134,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private transient volatile ContentGate contentGate;
     private final int id;
     private final boolean datapackCompiler;
+    private final transient PackEnvironment environment;
     private volatile boolean closed = false;
     private ResourceLoader<IrisBiome> biomeLoader;
     private ResourceLoader<IrisLootTable> lootLoader;
@@ -193,6 +194,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         this.dataFolder = dataFolder;
         this.id = RNG.r.imax();
         this.datapackCompiler = datapackCompiler;
+        this.environment = PackEnvironment.live();
         if (datapackCompiler) {
             hotloadedDatapackCompiler();
         } else {
@@ -717,7 +719,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             ResourceLoader<T> r = null;
             ResourceLoader.Options options = datapackCompiler
                     ? ResourceLoader.Options.datapackCompiler()
-                    : ResourceLoader.Options.runtime();
+                    : ResourceLoader.Options.runtime(environment.currentSettings());
             if (registrant.equals(IrisObject.class)) {
                 r = (ResourceLoader<T>) new ObjectResourceLoader(dataFolder, this, rr.getFolderName(),
                         rr.getTypeName(), options);

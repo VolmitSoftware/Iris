@@ -640,10 +640,6 @@ CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompile
 CyclomaticComplexity	art.arcane.iris.structure.graph.IrisObjectFrameReader	IrisObjectFrameReader#readBounds(byte[], String)	22
 ExcessiveParameterList	art.arcane.iris.structure.graph.IrisObjectFrameReader	IrisObjectFrameReader#requirePosition	1
 CyclomaticComplexity	art.arcane.iris.structure.graph.PlanarJigsawWorkcellResolver	PlanarJigsawWorkcellResolver#resolve(IrisStructure)	15
-CyclomaticComplexity	art.arcane.iris.structure.graph.StructureGraphCompiler	StructureGraphCompiler.CompilationState#CompilationState	278
-CyclomaticComplexity	art.arcane.iris.structure.graph.StructureGraphCompiler	StructureGraphCompiler.CompilationState#analyzeThemeReachability(String, String)	24
-CyclomaticComplexity	art.arcane.iris.structure.graph.StructureGraphCompiler	StructureGraphCompiler.CompilationState#scanConnectors(String, IrisJigsawPiece, IrisObject)	16
-CyclomaticComplexity	art.arcane.iris.structure.graph.StructureGraphCompiler	StructureGraphCompiler.CompilationState#validateRequiredCaps()	15
 CyclomaticComplexity	art.arcane.iris.structure.jigsaw.IrisJigsawPool	IrisJigsawPool#evaluateCompat(ContentGate)	20
 ExcessiveParameterList	art.arcane.iris.structure.nativegen.NativeStructureOwnershipRecord	NativeStructureOwnershipRecord#create	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObject	IrisObject#place	2

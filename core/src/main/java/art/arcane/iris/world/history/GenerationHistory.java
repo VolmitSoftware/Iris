@@ -2,21 +2,14 @@ package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.runtime.GenerationClosedException;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
-import art.arcane.iris.world.storage.Durability;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -159,7 +152,7 @@ public final class GenerationHistory {
         GenerationEpoch.DimensionContract dimensionContract = creation.dimensionContract();
         GenerationRegistryContract registryContract = creation.registryContract();
         GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(dimensionRoot);
-        requireSafeStatePaths(paths);
+        HistoryDirectories.requireSafeStatePaths(paths);
         if (Files.exists(paths.manifest(), LinkOption.NOFOLLOW_LINKS)
                 || Files.isSymbolicLink(paths.manifest())) {
             throw new FileAlreadyExistsException(paths.manifest().toString());
@@ -171,7 +164,7 @@ public final class GenerationHistory {
                     + paths.ownershipRoot());
         }
 
-        GenerationEpoch epoch = epoch(
+        GenerationEpoch epoch = HistoryEpochs.create(
                 packFingerprint,
                 worldSeed,
                 dimensionContract,
@@ -179,7 +172,7 @@ public final class GenerationHistory {
                 version,
                 kernels
         );
-        requireSourceFingerprint(packSource, epoch.packFingerprint(), epoch.packFingerprintVersion());
+        HistoryEpochs.requireSourceFingerprint(packSource, epoch.packFingerprint(), epoch.packFingerprintVersion());
         GenerationPackRepository packs = new GenerationPackRepository(paths.dimensionRoot());
         Path publishedPack = packs.publish(
                 epoch.epochId(),
@@ -187,7 +180,7 @@ public final class GenerationHistory {
                 epoch.packFingerprintVersion(),
                 packSource
         );
-        forceEpochPublication(paths, epoch.epochId());
+        HistoryDirectories.forceEpochPublication(paths, epoch.epochId());
         GenerationSemanticIndex.initialize(paths.dimensionRoot());
         GenerationHistoryStore store = GenerationHistoryStore.initialize(paths.generationRoot(), epoch);
         return new GenerationHistory(paths, packs, store, ownership, kernels,
@@ -200,7 +193,7 @@ public final class GenerationHistory {
 
     public static PackInspection inspectPacks(Path dimensionRoot) throws IOException {
         GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(dimensionRoot);
-        requireSafeStatePaths(paths);
+        HistoryDirectories.requireSafeStatePaths(paths);
         GenerationManifest manifest = GenerationHistoryStore.open(paths.generationRoot()).manifest();
         for (GenerationEpoch epoch : manifest.epochs()) {
             GenerationPackFingerprint.requireSupported(epoch.packFingerprintVersion());
@@ -229,7 +222,7 @@ public final class GenerationHistory {
             GenerationKernelRegistry kernels
     ) throws IOException {
         GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(dimensionRoot);
-        requireSafeStatePaths(paths);
+        HistoryDirectories.requireSafeStatePaths(paths);
         GenerationPackRepository packs = new GenerationPackRepository(paths.dimensionRoot());
         GenerationHistoryStore store = GenerationHistoryStore.open(paths.generationRoot());
         ChunkGenerationOwnership ownership = ChunkGenerationOwnership.load(paths.ownershipRoot());
@@ -238,7 +231,7 @@ public final class GenerationHistory {
 
     public static Optional<GenerationHistory> openIfPresent(Path dimensionRoot) throws IOException {
         GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(dimensionRoot);
-        requireSafeStatePaths(paths);
+        HistoryDirectories.requireSafeStatePaths(paths);
         if (!Files.exists(paths.generationRoot(), LinkOption.NOFOLLOW_LINKS)
                 && !Files.isSymbolicLink(paths.generationRoot())) {
             return Optional.empty();
@@ -265,8 +258,8 @@ public final class GenerationHistory {
             GenerationRegistryContract registryContract
     ) throws IOException {
         GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(dimensionRoot);
-        requireSafeStatePaths(paths);
-        GenerationEpoch expectedEpoch = epoch(
+        HistoryDirectories.requireSafeStatePaths(paths);
+        GenerationEpoch expectedEpoch = HistoryEpochs.create(
                 packFingerprint,
                 worldSeed,
                 dimensionContract,
@@ -285,8 +278,8 @@ public final class GenerationHistory {
             if (!legacyExists) {
                 throw new NoSuchFileException(paths.legacyPackRoot().toString());
             }
-            requireSafeLegacyPack(paths.legacyPackRoot());
-            requireSourceFingerprint(
+            HistoryDirectories.requireSafeLegacyPack(paths.legacyPackRoot());
+            HistoryEpochs.requireSourceFingerprint(
                     paths.legacyPackRoot(),
                     expectedEpoch.packFingerprint(),
                     expectedEpoch.packFingerprintVersion()
@@ -304,8 +297,8 @@ public final class GenerationHistory {
 
         requireInitialAdoptionState(history, expectedEpoch);
         if (legacyExists) {
-            requireSafeLegacyPack(paths.legacyPackRoot());
-            requireSourceFingerprint(
+            HistoryDirectories.requireSafeLegacyPack(paths.legacyPackRoot());
+            HistoryEpochs.requireSourceFingerprint(
                     paths.legacyPackRoot(),
                     expectedEpoch.packFingerprint(),
                     expectedEpoch.packFingerprintVersion()
@@ -315,14 +308,14 @@ public final class GenerationHistory {
                     expectedEpoch.packFingerprint(),
                     expectedEpoch.packFingerprintVersion()
             );
-            forceEpochPublication(paths, expectedEpoch.epochId());
+            HistoryDirectories.forceEpochPublication(paths, expectedEpoch.epochId());
         }
-        migrateLegacyMantle(paths, history.activeActivation().activationId());
+        HistoryDirectories.migrateLegacyMantle(paths, history.activeActivation().activationId());
         if (!legacyExists) {
             return history;
         }
         AtomicDirectoryPublisher.deleteTree(paths.legacyPackRoot());
-        forceDirectory(paths.irisRoot());
+        HistoryDirectories.forceDirectory(paths.irisRoot());
         return history;
     }
 
@@ -371,7 +364,7 @@ public final class GenerationHistory {
             int transitionWidthBlocks,
             GenerationKernelRegistry.Version version
     ) throws IOException {
-        GenerationEpoch candidate = epoch(
+        GenerationEpoch candidate = HistoryEpochs.create(
                 packFingerprint,
                 packFingerprintVersion,
                 store.activeEpoch().worldSeed(),
@@ -407,7 +400,7 @@ public final class GenerationHistory {
         }
 
         if (store.activeEpoch().equals(candidate)) {
-            requireSourceFingerprint(
+            HistoryEpochs.requireSourceFingerprint(
                     packSource,
                     candidate.packFingerprint(),
                     candidate.packFingerprintVersion()
@@ -420,7 +413,7 @@ public final class GenerationHistory {
             return store.activeActivation();
         }
 
-        requireSourceFingerprint(
+        HistoryEpochs.requireSourceFingerprint(
                 packSource,
                 candidate.packFingerprint(),
                 candidate.packFingerprintVersion()
@@ -431,7 +424,7 @@ public final class GenerationHistory {
                 candidate.packFingerprintVersion(),
                 packSource
         );
-        forceEpochPublication(paths, candidate.epochId());
+        HistoryDirectories.forceEpochPublication(paths, candidate.epochId());
         return store.preparePendingActivation(candidate, transitionWidthBlocks);
     }
 
@@ -538,7 +531,7 @@ public final class GenerationHistory {
         long outgoingActivationId = store.activeActivation().activationId();
         ownership.assignUnassigned(inventory, outgoingActivationId);
         ownership.persist();
-        requireExplicitOwnership(inventory);
+        HistoryConsistency.requireExplicitOwnership(ownership, inventory);
         long pendingActivationId = pending.get().activationId();
         return Optional.of(new PreparedPromotion(pendingActivationId, boundaries.publishOwnership(pendingActivationId, ownership)));
     }
@@ -919,12 +912,7 @@ public final class GenerationHistory {
     }
 
     public GenerationActivation resolveActivation(int chunkX, int chunkZ) {
-        long activationId = ownership.resolve(
-                chunkX,
-                chunkZ,
-                store.activeActivation().activationId()
-        );
-        return requireActivation(activationId);
+        return HistoryConsistency.resolveActivation(store, ownership, chunkX, chunkZ);
     }
 
     public synchronized GenerationEpoch resolveEpoch(int chunkX, int chunkZ) {
@@ -957,7 +945,7 @@ public final class GenerationHistory {
             snapshot = terrainSignatures.load(activationId);
             terrainSignatureCache.put(activationId, snapshot);
         }
-        requireTransitionSnapshotIdentities(activation, boundary(activationId), snapshot);
+        HistoryConsistency.requireTransitionSnapshotIdentities(activation, boundary(activationId), snapshot);
         return snapshot;
     }
 
@@ -981,7 +969,7 @@ public final class GenerationHistory {
         GenerationActivation parent = requireActivation(activation.parentActivationId());
         GenerationBoundary boundary = boundary(activationId);
         TerrainBoundarySignatureStore.Snapshot terrainSnapshot = terrainSignatures(activationId);
-        requireTransitionSnapshotIdentities(activation, boundary, terrainSnapshot);
+        HistoryConsistency.requireTransitionSnapshotIdentities(activation, boundary, terrainSnapshot);
         TransitionGenerationPlan plan = new TransitionGenerationPlan(
                 new TransitionGenerationPlan.Specification(
                         activation.activationId(),
@@ -1004,7 +992,7 @@ public final class GenerationHistory {
     }
 
     private void validateReferencedState(Optional<FreshPublication> publication, boolean validateSemantics) throws IOException {
-        validateRuntimeVersions();
+        HistoryConsistency.requireSupportedPackFingerprints(store.manifest());
         GenerationEpoch active = store.activeEpoch();
         if (publication.isEmpty()
                 || !publication.get().epoch().equals(active)
@@ -1016,187 +1004,36 @@ public final class GenerationHistory {
             packs.requireExactPack(pending.epochId(), pending.packFingerprint(), pending.packFingerprintVersion());
         }
         for (GenerationActivation activation : store.manifest().activations()) {
-            requireSafeDirectoryIfPresent(paths.activationRoot(activation.activationId()));
-            requireSafeDirectoryIfPresent(paths.activationMantleRoot(activation.activationId()));
+            HistoryDirectories.requireSafeDirectoryIfPresent(paths.activationRoot(activation.activationId()));
+            HistoryDirectories.requireSafeDirectoryIfPresent(paths.activationMantleRoot(activation.activationId()));
             if (activation.parentActivationId() != null
                     && activation.activationId() <= store.activeActivation().activationId()) {
                 GenerationBoundary boundary = boundary(activation.activationId());
                 TerrainBoundarySignatureStore.Snapshot terrainSnapshot = terrainSignatures(
                         activation.activationId()
                 );
-                requireTransitionSnapshotIdentities(activation, boundary, terrainSnapshot);
+                HistoryConsistency.requireTransitionSnapshotIdentities(activation, boundary, terrainSnapshot);
             }
         }
         validateOwnershipReferences();
         if (validateSemantics) {
-            validateSemanticReferences();
-        }
-    }
-
-    private static void requireTransitionSnapshotIdentities(
-            GenerationActivation activation,
-            GenerationBoundary boundary,
-            TerrainBoundarySignatureStore.Snapshot terrainSnapshot
-    ) throws IOException {
-        GenerationTransition transition = activation.transition();
-        if (transition == null || !transition.isComplete()) {
-            throw new IOException("Generation activation " + activation.activationId()
-                    + " has an incomplete transition recipe.");
-        }
-        if (!transition.boundaryIdentity().equals(boundary.identity())) {
-            throw new IOException("Generation boundary identity does not match activation "
-                    + activation.activationId() + ".");
-        }
-        if (!transition.terrainSignatureIdentity().equals(terrainSnapshot.identity())) {
-            throw new IOException("Terrain signature identity does not match activation "
-                    + activation.activationId() + ".");
-        }
-    }
-
-    private void validateRuntimeVersions() throws IOException {
-        for (GenerationEpoch epoch : store.manifest().epochs()) {
-            GenerationPackFingerprint.requireSupported(epoch.packFingerprintVersion());
+            HistoryConsistency.requireSemanticsMatchOwnership(semantics, store, ownership);
         }
     }
 
     private void validateOwnershipReferences() throws IOException {
-        long activeActivationId = store.activeActivation().activationId();
         GenerationActivation active = store.activeActivation();
-        GenerationBoundary expectedBoundary = active.isInitial() ? null : boundary(activeActivationId);
-        boolean pendingCutover = store.pendingActivation().isPresent();
-        int[] assignedCount = new int[1];
-        ownership.forEachAssignment((chunkX, chunkZ, activationId) -> {
-            assignedCount[0] = Math.addExact(assignedCount[0], 1);
-            if (store.activation(activationId).isEmpty()) {
-                throw new IOException("Chunk " + chunkX + "," + chunkZ
-                        + " references missing generation activation " + activationId + ".");
-            }
-            if (activationId > activeActivationId) {
-                throw new IOException("Chunk " + chunkX + "," + chunkZ
-                        + " references unpublished generation activation " + activationId + ".");
-            }
-            if (expectedBoundary != null && expectedBoundary.isHistoricalChunk(chunkX, chunkZ)) {
-                return;
-            }
-            if (!pendingCutover) {
-                throw new IOException("Generation ownership contains chunk " + chunkX + "," + chunkZ
-                        + " outside the active immutable boundary.");
-            }
-            if (activationId != activeActivationId) {
-                throw new IOException("Pending generation cutover contains an invalid outgoing claim for chunk "
-                        + chunkX + "," + chunkZ + ": expected activation "
-                        + activeActivationId + " but found " + activationId + ".");
-            }
-        });
-
-        int expectedCount = expectedBoundary == null ? 0 : expectedBoundary.historicalChunkCount();
-        if (!pendingCutover && assignedCount[0] != expectedCount) {
-            throw ownershipCoverageMismatch(expectedCount, assignedCount[0]);
-        }
-        if (expectedBoundary == null) {
-            return;
-        }
-        expectedBoundary.forEachHistoricalChunk((chunkX, chunkZ) -> {
-            if (!ownership.isExplicitlyAssigned(chunkX, chunkZ)) {
-                throw new IOException("Generation ownership is missing historical chunk "
-                        + chunkX + "," + chunkZ + ".");
-            }
-        });
-    }
-
-    private static IOException ownershipCoverageMismatch(int expectedCount, int actualCount) {
-        return new IOException("Generation ownership coverage mismatch: expected "
-                + expectedCount + " historical chunks but found " + actualCount + ".");
-    }
-
-    private void validateSemanticReferences() throws IOException {
-        semantics.forEachRecord(record -> {
-            if (store.activation(record.activationId()).isEmpty()) {
-                throw new IOException("Chunk " + record.chunkX() + "," + record.chunkZ()
-                        + " records semantics for missing generation activation "
-                        + record.activationId() + ".");
-            }
-            GenerationActivation expected = resolveActivation(record.chunkX(), record.chunkZ());
-            if (record.activationId() != expected.activationId()) {
-                throw new IOException("Chunk " + record.chunkX() + "," + record.chunkZ()
-                        + " records semantics for activation " + record.activationId()
-                        + " but ownership resolves activation " + expected.activationId() + ".");
-            }
-        });
-    }
-
-    private void requireExplicitOwnership(WorldChunkInventory inventory) throws IOException {
-        boolean[] missing = new boolean[1];
-        long[] firstMissing = new long[1];
-        inventory.forEach((chunkX, chunkZ) -> {
-            if (!missing[0] && !ownership.isExplicitlyAssigned(chunkX, chunkZ)) {
-                missing[0] = true;
-                firstMissing[0] = ChunkGenerationOwnership.packChunk(chunkX, chunkZ);
-            }
-        });
-        if (!missing[0]) {
-            return;
-        }
-        long first = firstMissing[0];
-        throw new IOException("Generated chunk " + ChunkGenerationOwnership.chunkX(first)
-                + "," + ChunkGenerationOwnership.chunkZ(first)
-                + " was not durably assigned before generation activation promotion.");
+        GenerationBoundary activeBoundary = active.isInitial() ? null : boundary(active.activationId());
+        HistoryConsistency.requireOwnershipMatchesBoundary(store, ownership, activeBoundary);
     }
 
     private GenerationActivation requireActivation(long activationId) {
-        return store.activation(activationId).orElseThrow(() -> new IllegalStateException(
-                "Generation ownership references missing activation " + activationId + "."
-        ));
+        return HistoryConsistency.requireActivation(store, activationId);
     }
 
     private GenerationEpoch requireEpoch(String epochId) {
         return store.epoch(epochId).orElseThrow(() -> new IllegalStateException(
                 "Generation activation references missing epoch " + epochId + "."
-        ));
-    }
-
-    private static GenerationEpoch epoch(
-            String packFingerprint,
-            long worldSeed,
-            GenerationEpoch.DimensionContract dimensionContract,
-            GenerationRegistryContract registryContract,
-            GenerationKernelRegistry.Version version,
-            GenerationKernelRegistry kernels
-    ) throws IOException {
-        return epoch(
-                packFingerprint,
-                GenerationPackFingerprint.CURRENT_VERSION,
-                worldSeed,
-                dimensionContract,
-                registryContract,
-                version,
-                kernels
-        );
-    }
-
-    private static GenerationEpoch epoch(
-            String packFingerprint,
-            int packFingerprintVersion,
-            long worldSeed,
-            GenerationEpoch.DimensionContract dimensionContract,
-            GenerationRegistryContract registryContract,
-            GenerationKernelRegistry.Version version,
-            GenerationKernelRegistry kernels
-    ) throws IOException {
-        GenerationKernelRegistry.Version requiredVersion = Objects.requireNonNull(version, "version");
-        String implementationFingerprint = Objects.requireNonNull(kernels, "kernels")
-                .select(requiredVersion)
-                .implementationFingerprint();
-        return GenerationEpoch.create(new GenerationEpoch.Spec(
-                packFingerprint,
-                packFingerprintVersion,
-                worldSeed,
-                requiredVersion.seedDerivationVersion(),
-                requiredVersion.generatorAbi(),
-                requiredVersion.rngVersion(),
-                implementationFingerprint,
-                Objects.requireNonNull(dimensionContract, "dimensionContract"),
-                Objects.requireNonNull(registryContract, "registryContract")
         ));
     }
 
@@ -1210,156 +1047,6 @@ public final class GenerationHistory {
                 || manifest.pendingActivation().isPresent()
                 || !manifest.activeEpoch().equals(expectedEpoch)) {
             throw new IOException("Legacy pack adoption does not match the initialized generation history.");
-        }
-    }
-
-    private static void requireSourceFingerprint(
-            Path source,
-            String expected,
-            int packFingerprintVersion
-    ) throws IOException {
-        Path requiredSource = Objects.requireNonNull(source, "packSource")
-                .toAbsolutePath()
-                .normalize();
-        String actual = GenerationPackFingerprint.compute(requiredSource, packFingerprintVersion);
-        if (!expected.equals(actual)) {
-            throw new IOException("Generation pack fingerprint mismatch at " + requiredSource
-                    + ": expected " + expected + " but found " + actual + ".");
-        }
-    }
-
-    private static void requireSafeLegacyPack(Path legacyPack) throws IOException {
-        if (!Files.exists(legacyPack, LinkOption.NOFOLLOW_LINKS)) {
-            throw new NoSuchFileException(legacyPack.toString());
-        }
-        BasicFileAttributes attributes = Files.readAttributes(
-                legacyPack,
-                BasicFileAttributes.class,
-                LinkOption.NOFOLLOW_LINKS
-        );
-        if (!attributes.isDirectory() || attributes.isSymbolicLink()) {
-            throw new IOException("Legacy Iris pack is not a safe directory: " + legacyPack);
-        }
-    }
-
-    private static void requireSafeStatePaths(GenerationHistoryPaths paths) throws IOException {
-        requireSafeDirectoryIfPresent(paths.dimensionRoot());
-        requireSafeDirectoryIfPresent(paths.irisRoot());
-        requireSafeDirectoryIfPresent(paths.generationRoot());
-        requireSafeDirectoryIfPresent(paths.epochsRoot());
-        requireSafeDirectoryIfPresent(paths.activationsRoot());
-        requireSafeDirectoryIfPresent(paths.ownershipRoot());
-    }
-
-    private static void migrateLegacyMantle(
-            GenerationHistoryPaths paths,
-            long activationId
-    ) throws IOException {
-        Path source = paths.legacyMantleRoot();
-        Path target = paths.activationMantleRoot(activationId);
-        boolean sourceExists = Files.exists(source, LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(source);
-        boolean targetExists = Files.exists(target, LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(target);
-        if (!sourceExists && !targetExists) {
-            return;
-        }
-
-        requireSafeMantleRootIfPresent(source, "Legacy");
-        requireSafeMantleRootIfPresent(target, "Activation");
-        if (sourceExists && targetExists) {
-            String conflict = Files.isSameFile(source, target) ? "alias" : "conflict";
-            throw new IOException("Legacy and activation Iris mantle roots " + conflict + ": "
-                    + source + " and " + target + ".");
-        }
-        if (targetExists) {
-            forceMantleMigration(paths, target.getParent());
-            return;
-        }
-
-        Path activationRoot = target.getParent();
-        Files.createDirectories(activationRoot);
-        requireSafeDirectoryIfPresent(paths.activationsRoot());
-        requireSafeDirectoryIfPresent(activationRoot);
-        try {
-            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException exception) {
-            throw new IOException("Legacy Iris mantle cannot be migrated atomically from "
-                    + source + " to " + target + ".", exception);
-        }
-        forceMantleMigration(paths, activationRoot);
-    }
-
-    private static void requireSafeMantleRootIfPresent(Path root, String label) throws IOException {
-        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(root)) {
-            return;
-        }
-        BasicFileAttributes attributes = Files.readAttributes(
-                root,
-                BasicFileAttributes.class,
-                LinkOption.NOFOLLOW_LINKS
-        );
-        if (!attributes.isDirectory() || attributes.isSymbolicLink()) {
-            throw new IOException(label + " Iris mantle root is not a safe directory: " + root);
-        }
-    }
-
-    private static void forceMantleMigration(
-            GenerationHistoryPaths paths,
-            Path activationRoot
-    ) throws IOException {
-        forceDirectory(activationRoot);
-        forceDirectory(paths.activationsRoot());
-        forceDirectory(paths.generationRoot());
-        forceDirectory(paths.dimensionRoot());
-    }
-
-    private static void requireSafeDirectoryIfPresent(Path directory) throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)
-                && !Files.isSymbolicLink(directory)) {
-            return;
-        }
-        BasicFileAttributes attributes = Files.readAttributes(
-                directory,
-                BasicFileAttributes.class,
-                LinkOption.NOFOLLOW_LINKS
-        );
-        if (!attributes.isDirectory() || attributes.isSymbolicLink()) {
-            throw new IOException("Generation history path is not a safe directory: " + directory);
-        }
-    }
-
-    private static void forceEpochPublication(
-            GenerationHistoryPaths paths,
-            String epochId
-    ) throws IOException {
-        Path epochRoot = paths.epochRoot(epochId);
-        if (!Files.isDirectory(epochRoot, LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(epochRoot)) {
-            throw new IOException("Generation epoch is not a safe directory: " + epochRoot);
-        }
-        if (File.separatorChar != '\\') {
-            if (Durability.enabled()) {
-                GenerationPackRepository.forceDirectoryTree(epochRoot, GenerationHistory::forceDirectory);
-            }
-            forceDirectory(paths.epochsRoot());
-            forceDirectory(paths.generationRoot());
-        }
-    }
-
-    private static void forceDirectory(Path directory) throws IOException {
-        if (!Durability.enabled()) {
-            return;
-        }
-
-        if (File.separatorChar == '\\') {
-            return;
-        }
-        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
-            Durability.force(channel);
-        } catch (UnsupportedOperationException exception) {
-            throw new IOException("Generation history directory cannot be durability-synced: "
-                    + directory, exception);
         }
     }
 

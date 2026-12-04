@@ -897,7 +897,6 @@ CyclomaticComplexity	art.arcane.iris.world.history.GenerationBoundaryStore	Gener
 NcssCount	art.arcane.iris.world.history.GenerationBoundaryStore	GenerationBoundaryStore#load(long)	71
 CyclomaticComplexity	art.arcane.iris.world.history.GenerationBuildRevision	GenerationBuildRevision#requireCanonicalEntries(String)	32
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistory	GenerationHistory#openStage	1
-CyclomaticComplexity	art.arcane.iris.world.history.GenerationHistory	GenerationHistory#GenerationHistory	232
 ExcessiveParameterList	art.arcane.iris.world.history.GenerationHistory	GenerationHistory#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRouter	GenerationHistoryRuntimeRouter#GenerationHistoryRuntimeRouter	1
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRouter	GenerationHistoryRuntimeRouter#attachAndPromotePending	1

@@ -175,7 +175,7 @@ public final class TreePlausibilizeBatch {
                             MessageArgument.trusted("total", targets.size())
                     ));
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 out.accept(output(
                         RuntimeUiMessages.TREE_FAILED,
                         false,

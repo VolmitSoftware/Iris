@@ -77,7 +77,7 @@ public class IrisCodeWorkspace {
         Thread launcherThread = new Thread(() -> {
             try {
                 Desktop.getDesktop().open(workspace);
-            } catch (Throwable e) {
+            } catch (Exception | LinkageError e) {
                 IrisLogging.reportError(e);
             }
         }, "Iris-VSCode-Launcher");
@@ -103,7 +103,7 @@ public class IrisCodeWorkspace {
         String rendered;
         try {
             rendered = createCodeWorkspaceConfig(immediateSchemas).toString(4);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             IrisLogging.warn("Could not generate the code workspace config for " + ws.getAbsolutePath() + "; leaving the existing workspace file untouched.");
             return false;
@@ -112,13 +112,13 @@ public class IrisCodeWorkspace {
         try {
             writeIfChanged(ws, rendered);
             return true;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             IrisLogging.warn("Project invalid: " + ws.getAbsolutePath() + " Re-creating. You may loose some vs-code workspace settings! But not your actual project!");
             ws.delete();
             try {
                 IO.writeAll(ws, rendered);
-            } catch (Throwable e1) {
+            } catch (Exception e1) {
                 IrisLogging.reportError(e1);
             }
         }
@@ -195,12 +195,12 @@ public class IrisCodeWorkspace {
                     J.attemptAsync(() -> {
                         try {
                             IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, snippetData).construct().toString(4));
-                        } catch (Throwable e) {
+                        } catch (Exception e) {
                             IrisLogging.reportError(e);
                         }
                     });
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 if (immediateSchemas) {
                     throw new IllegalStateException("Could not write snippet schema for " + snippetClass.getName(), e);
                 }
@@ -218,7 +218,7 @@ public class IrisCodeWorkspace {
 
         try {
             updateIntelliJSchemaMappings(schemas);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             IrisLogging.warn("Could not update IntelliJ schema mappings for " + project.getPath().getAbsolutePath() + "; VSCode workspace generation will continue.");
         }

@@ -283,7 +283,7 @@ public class ObjectStudioGenerator extends EnginedStudioGenerator {
 
             try {
                 ObjectStudioSaveService.get().register(engine, this);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
 

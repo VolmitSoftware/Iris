@@ -166,7 +166,7 @@ public class ObjectStudioSaveService implements IrisService {
                 }
                 restored++;
             }
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             IrisLogging.reportError("Failed to restore Object Studio tile data in " + chunk.getWorld().getName()
                     + " at chunk " + chunk.getX() + "," + chunk.getZ() + ".", failure);
         } finally {
@@ -206,7 +206,7 @@ public class ObjectStudioSaveService implements IrisService {
         J.runRegion(world, cell.chunkMinX(), cell.chunkMinZ(), () -> {
             try {
                 captureAndSave(studio, world, cell, player);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
             }
         });
@@ -346,7 +346,7 @@ public class ObjectStudioSaveService implements IrisService {
                 if (notify != null) {
                     J.runEntity(notify, () -> send(notify, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_SAVED, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key())))));
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
                 if (notify != null) {
                     J.runEntity(notify, () -> send(notify, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_SAVE_FAILED, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key())), MessageArgument.untrusted("error", String.valueOf(e.getMessage())))));
@@ -379,7 +379,7 @@ public class ObjectStudioSaveService implements IrisService {
                 h = 31 * h + b;
             }
             return h;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return System.nanoTime();
         }

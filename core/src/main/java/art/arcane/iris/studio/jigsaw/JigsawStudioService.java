@@ -213,7 +213,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
                 })) {
                     message(player, "The preview completed after the player session ended.");
                 }
-            } catch (Throwable exception) {
+            } catch (Exception exception) {
                 IrisLogging.reportError(exception);
                 message(player, "Preview assembly failed: " + failureMessage(exception));
             }

@@ -375,7 +375,7 @@ final class JigsawStudioAutosaveScheduler {
                     scheduleAutosave(ticket, AUTOSAVE_RETRY_TICKS);
                 }
             }, AUTOSAVE_RETRY_TICKS);
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             IrisLogging.reportError(exception);
         }
     }

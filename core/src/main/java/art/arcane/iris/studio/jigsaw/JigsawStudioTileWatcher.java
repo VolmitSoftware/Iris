@@ -79,7 +79,7 @@ final class JigsawStudioTileWatcher {
         KMap<String, Object> snapshot;
         try {
             snapshot = BukkitPlatform.serializeTile(block.getLocation());
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             IrisLogging.reportError(exception);
             return;
         }

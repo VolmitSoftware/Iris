@@ -382,7 +382,7 @@ final class VisionRenderController implements AutoCloseable {
         } catch (CancellationException ignored) {
             cancelled = true;
             cache.discardWork(key);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.debug("Vision tile render failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
         } finally {
             release(key, cancelled);
@@ -449,7 +449,7 @@ final class VisionRenderController implements AutoCloseable {
             });
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.debug("Vision probe failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
         }
     }

@@ -50,7 +50,7 @@ final class XwaylandWindowManagerHint {
             if (LibC.INSTANCE.setenv(NON_REPARENTING_VARIABLE, "1", KEEP_EXISTING_VALUE) != 0) {
                 warnUnapplied();
             }
-        } catch (Throwable e) {
+        } catch (RuntimeException | LinkageError e) {
             IrisLogging.reportError(e);
             warnUnapplied();
         }

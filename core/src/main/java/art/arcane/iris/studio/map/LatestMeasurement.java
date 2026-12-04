@@ -84,7 +84,7 @@ final class LatestMeasurement<T> {
     private static <T> T measureSafely(Supplier<T> measurement) {
         try {
             return measurement.get();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.reportError(error);
             return null;
         }

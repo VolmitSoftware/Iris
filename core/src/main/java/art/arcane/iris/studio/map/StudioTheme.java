@@ -144,7 +144,7 @@ public final class StudioTheme {
         try {
             applyLookAndFeel(darkFor(mode()));
             pixelScale = UIScale.getUserScaleFactor();
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             IrisLogging.reportError(error);
             IrisLogging.warn("Could not apply the Iris studio theme, the studio windows will use Java's default look.");
         }

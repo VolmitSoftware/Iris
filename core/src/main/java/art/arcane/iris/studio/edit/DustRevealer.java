@@ -99,7 +99,7 @@ public class DustRevealer {
                     }
                 }
             }
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
 
@@ -273,7 +273,7 @@ public class DustRevealer {
                     MessageArgument.untrusted("biome", INMS.get().getTrueBiomeBaseKey(block.getLocation())),
                     MessageArgument.trusted("id", INMS.get().getBiomeId(block.getLocation()))
             ), false));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
 
@@ -316,7 +316,7 @@ public class DustRevealer {
                                 MessageArgument.trusted("y", relativeY + dy + minHeight)
                         );
                     }
-                } catch (Throwable ignored) {
+                } catch (RuntimeException ignored) {
                 }
             }
             if (relativeY - dy >= 0) {
@@ -329,7 +329,7 @@ public class DustRevealer {
                                 MessageArgument.trusted("y", relativeY - dy + minHeight)
                         );
                     }
-                } catch (Throwable ignored) {
+                } catch (RuntimeException ignored) {
                 }
             }
         }
@@ -342,7 +342,7 @@ public class DustRevealer {
         }
         try {
             return biome.getKey().getKey();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
             return biome.toString();
         }
     }
@@ -352,7 +352,7 @@ public class DustRevealer {
             return supplier.get();
         } catch (SavedBiomeUnavailableException unavailable) {
             throw unavailable;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return null;
         }
@@ -368,7 +368,7 @@ public class DustRevealer {
                     .clickEvent(ClickEvent.copyToClipboard(payload))
                     .hoverEvent(HoverEvent.showText(Component.text(IrisLanguage.text(RuntimeUiMessages.DUST_COPY_HOVER))));
             sender.sendComponent(button);
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }

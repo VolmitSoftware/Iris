@@ -226,7 +226,7 @@ public class IrisPackageCompiler {
                     ggg.set(0);
                     sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.IRIS_PROJECT_WROTE_ANOTHER_OBJECTS, MessageArgument.untrusted("g", String.valueOf(g))));
                 }
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 missingObjects.set(missingObjects.get() + 1);
                 IrisLogging.reportError(e);
             }
@@ -330,7 +330,7 @@ public class IrisPackageCompiler {
 
             sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.IRIS_PROJECT_PACKAGE_COMPILED));
             return p;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
         sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.IRIS_PROJECT_FAILED));

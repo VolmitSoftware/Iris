@@ -666,7 +666,7 @@ final class MapCanvas extends JPanel {
             }
             renderHover(canvas);
             renderNotifications(canvas);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.debug("Vision paint failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
         } finally {
             canvas.dispose();
@@ -1139,7 +1139,7 @@ final class MapCanvas extends JPanel {
             overlay = MapHost.overlayFor(reacquired, openerId);
             contentRevision++;
             return true;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.debug("Vision engine reacquisition failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
             return false;
         }
@@ -1171,7 +1171,7 @@ final class MapCanvas extends JPanel {
             if (active) {
                 repaint();
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IrisLogging.debug("Vision marker refresh failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
         }
     }

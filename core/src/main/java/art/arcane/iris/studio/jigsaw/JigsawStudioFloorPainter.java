@@ -114,7 +114,7 @@ final class JigsawStudioFloorPainter {
         }
         try {
             paintFloorChunk(studio.world(), studio.generator(), workcell, chunkX, chunkZ);
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             IrisLogging.reportError("Jigsaw Studio could not refresh the connector floor of workcell "
                     + workcellId + " in chunk " + chunkX + "," + chunkZ, exception);
         }

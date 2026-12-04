@@ -111,6 +111,8 @@ import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.spi.TaskBoundary;
 public class StudioSVC implements IrisService {
     public static final String WORKSPACE_NAME = "packs";
     private static final long DOWNLOAD_SHUTDOWN_POLL_SECONDS = 15L;
@@ -314,7 +316,7 @@ public class StudioSVC implements IrisService {
                 ServerConfigurator.restart("An Iris generation epoch update is pending activation.");
             }
             return new GenerationPublication(installed, history);
-        } catch (Throwable failure) {
+        } catch (Exception failure) {
             IrisLogging.reportError("Failed to publish generation history for dimension '"
                     + dimensionKey + "' into " + dimensionRoot.getPath(), failure);
             sender.sendMessage(IrisLanguage.text(
@@ -1702,22 +1704,9 @@ public class StudioSVC implements IrisService {
         Throwable cleanupFailure = null;
         IrisData loadedData = IrisData.getLoaded(target).orElse(null);
         if (loadedData != null) {
-            try {
-                loadedData.close();
-            } catch (Throwable closeFailure) {
-                cleanupFailure = closeFailure;
-            }
+            cleanupFailure = CleanupFailures.run(null, loadedData::close);
         }
-        try {
-            AtomicDirectoryPublisher.deleteTree(target.toPath());
-        } catch (Throwable deleteFailure) {
-            if (cleanupFailure == null) {
-                cleanupFailure = deleteFailure;
-            } else if (cleanupFailure != deleteFailure) {
-                cleanupFailure.addSuppressed(deleteFailure);
-            }
-        }
-        return cleanupFailure;
+        return CleanupFailures.run(cleanupFailure, () -> AtomicDirectoryPublisher.deleteTree(target.toPath()));
     }
 
     private static void sendBusy(VolmitSender sender, LifecycleOperationCoordinator.BusyException busy) {
@@ -1734,11 +1723,7 @@ public class StudioSVC implements IrisService {
     }
 
     private static void closeLease(LifecycleOperationCoordinator.Lease lease) {
-        try {
-            lease.close();
-        } catch (Throwable e) {
-            IrisLogging.reportError("Lifecycle idle callback failed after a studio pack operation.", e);
-        }
+        TaskBoundary.run("Lifecycle idle callback failed after a studio pack operation.", lease::close);
     }
 
     private static String errorDetail(Throwable failure) {

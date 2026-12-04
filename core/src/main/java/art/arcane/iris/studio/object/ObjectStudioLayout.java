@@ -99,7 +99,7 @@ public final class ObjectStudioLayout {
             IrisBlockVector size;
             try {
                 size = IrisObject.sampleSize(file);
-            } catch (Throwable e) {
+            } catch (Exception e) {
                 IrisLogging.reportError(e);
                 continue;
             }
@@ -187,7 +187,7 @@ public final class ObjectStudioLayout {
                 return new ObjectStudioLayout(storedPadding, storedCap, stored);
             }
             return null;
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
             return null;
         }
@@ -219,7 +219,7 @@ public final class ObjectStudioLayout {
             }
             root.put("cells", arr);
             Files.writeString(file.toPath(), root.toString(2));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             IrisLogging.reportError(e);
         }
     }

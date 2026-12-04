@@ -119,7 +119,7 @@ public final class GuiHost {
                 return;
             }
             desktop.setQuitHandler((event, response) -> closeDesktopWindowsAndCancelQuit(response));
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             IrisLogging.reportError(error);
             IrisLogging.info("Unable to install the Iris desktop quit guard; use the server stop command instead of macOS Quit");
         }

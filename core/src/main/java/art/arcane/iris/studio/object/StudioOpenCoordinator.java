@@ -669,7 +669,7 @@ public final class StudioOpenCoordinator {
                 if (cleanupResult.failureCause() != null) {
                     IrisLogging.reportError("Stale studio world cleanup failed for \"" + staleWorldName + "\".", cleanupResult.failureCause());
                 }
-            } catch (Throwable failure) {
+            } catch (Exception failure) {
                 IrisLogging.reportError("Stale studio world cleanup failed for \"" + staleWorldName + "\".", unwrapFailure(failure));
             }
         }

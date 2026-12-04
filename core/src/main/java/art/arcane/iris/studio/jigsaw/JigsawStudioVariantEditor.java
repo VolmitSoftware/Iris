@@ -519,7 +519,7 @@ final class JigsawStudioVariantEditor {
                     + result.removedResourceCount() + " owned resource(s).");
             IrisLogging.debug("Jigsaw Studio project deleted: structure=%s resources=%d",
                     request.structureKey(), result.removedResourceCount());
-        } catch (Throwable exception) {
+        } catch (Exception exception) {
             IrisLogging.reportError(exception);
             message(player, "Studio closed, but the project was not deleted: "
                     + failureMessage(exception) + ". Its files remain recoverable on disk.");

@@ -635,7 +635,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private static boolean shadesConsole() {
-        return IrisSettings.get().getGeneral().isUseConsoleCustomColors();
+        return IrisPlatforms.isBound() && IrisSettings.get().getGeneral().isUseConsoleCustomColors();
     }
 
     private static void logShaded(Level level, String prefixedLine) {

@@ -23,13 +23,11 @@ import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.world.storage.matter.TileWrapper;
-import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -55,30 +53,26 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
 
 import java.util.LinkedHashMap;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import static art.arcane.iris.generation.mantle.EngineMantle.AIR;
 
 @Data
 public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     private static final int OBJECT_COMPONENT_PRIORITY = 2;
-    private static final BooleanSupplier ALWAYS = () -> true;
-    private static final BooleanSupplier NEVER = () -> false;
 
     private final EngineMantle engineMantle;
     private final Mantle<Matter> mantle;
     private final int radius;
     private final int x;
     private final int z;
-    private final int windowSide;
-    private final AtomicReferenceArray<MantleChunk<Matter>> window;
+    @Getter(AccessLevel.NONE)
+    private final MantleChunkWindow window;
     private final TransitionGenerationPlan transitionGenerationPlan;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
@@ -97,6 +91,11 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TerrainAccess terrainAccess;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private final CarvedColumns carvedColumns;
 
     public MantleWriter(EngineMantle engineMantle, Mantle<Matter> mantle, int x, int z, int radius, boolean multicore) {
         this(engineMantle, mantle, x, z, radius, radius * 2, multicore);
@@ -124,6 +123,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         }
         // try-with-resources never calls close() when the initializer throws, so a failed
         // prefetch must release the permits already pinned into the window here.
+        boolean prefetched = false;
         try {
             mantle.getChunks(
                     x - prefetchRadius,
@@ -131,11 +131,13 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                     z - prefetchRadius,
                     z + prefetchRadius,
                     parallelism,
-                    this::storePrefetchedChunk
+                    window::store
             );
-        } catch (Throwable e) {
-            close();
-            throw e;
+            prefetched = true;
+        } finally {
+            if (!prefetched) {
+                close();
+            }
         }
     }
 
@@ -147,10 +149,8 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         this.z = z;
         IrisComplex complex = engineMantle.getComplex();
         this.transitionGenerationPlan = complex == null ? null : complex.getTransitionGenerationPlan();
-        // Every coordinate acquireChunk accepts lives in this window, so a flat array replaces the
-        // boxed per-block map lookup on the placement and carve hot paths.
-        this.windowSide = (this.radius * 2) + 1;
-        this.window = new AtomicReferenceArray<>(windowSide * windowSide);
+        this.window = new MantleChunkWindow(mantle, x, z, accessRadius);
+        this.carvedColumns = new CarvedColumns(engineMantle, mantle, this::acquireChunk);
     }
 
     /**
@@ -160,7 +160,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     static MantleWriter around(EngineMantle engineMantle, Mantle<Matter> mantle, MantleChunk<Matter> chunk,
                                int chunkX, int chunkZ, int radius) {
         MantleWriter writer = new MantleWriter(engineMantle, mantle, chunkX, chunkZ, radius);
-        writer.window.set(writer.windowIndex(chunkX, chunkZ), chunk.use());
+        writer.window.pin(chunkX, chunkZ, chunk);
         return writer;
     }
 
@@ -479,7 +479,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             if (matter == null) {
                 return null;
             }
-            return prerequisiteValue(matter, x, y, z, type);
+            return PreObjectJournal.prerequisiteValue(matter, x, y, z, type);
         }
     }
 
@@ -502,60 +502,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     }
 
     public byte[] getPrerequisiteCarvedColumn(int x, int z, int height) {
-        int cappedHeight = Math.min(Math.max(height, 0), mantle.getWorldHeight());
-        byte[] carvedColumn = new byte[cappedHeight];
-        if (cappedHeight <= 0) {
-            return carvedColumn;
-        }
-
-        Terrain3DColumn transformed = engineMantle.getComplex().transformedColumn(x, z);
-        Terrain3DColumn terrainColumn = transformed == null ? engineMantle.getComplex().terrainColumn(x, z) : null;
-        if (terrainColumn != null) {
-            int maximumY = Math.min(cappedHeight, terrainColumn.topY());
-            for (int y = Math.max(0, terrainColumn.minY()); y < maximumY; y++) {
-                if (!terrainColumn.isSolid(y)
-                        && !engineMantle.getEngine().isAdditionalTerrainOwned(x, y, z)) {
-                    carvedColumn[y] = 1;
-                }
-            }
-        }
-
-        MantleChunk<Matter> chunk = acquireChunk(x >> 4, z >> 4);
-        SubterrainCell[] subterrain = subterrainColumn(x, z, cappedHeight);
-        if (chunk == null) {
-            for (int y = 0; y < cappedHeight; y++) {
-                carvedColumn[y] = carvedByte(transformed, y, null, subterrain, carvedColumn[y] != 0, false);
-            }
-            return carvedColumn;
-        }
-
-        synchronized (chunk) {
-            MatterSlice<PreObjectMatterCell> journalSlice = null;
-            MatterSlice<MatterCavern> cavernSlice = null;
-            MatterSlice<HydrologyCaveCell> hydrologySlice = null;
-            for (int y = 0; y < cappedHeight; y++) {
-                int localY = y & 15;
-                if (localY == 0) {
-                    Matter matter = chunk.exists(y >> 4) ? chunk.get(y >> 4) : null;
-                    journalSlice = matter == null ? null : matter.getSlice(PreObjectMatterCell.class);
-                    cavernSlice = matter == null ? null : matter.getSlice(MatterCavern.class);
-                    hydrologySlice = matter == null ? null : matter.getSlice(HydrologyCaveCell.class);
-                }
-                PreObjectMatterCell cell = journalSlice == null
-                        ? null
-                        : journalSlice.get(x & 15, localY, z & 15);
-                HydrologyCaveCell hydrology = cell != null && cell.hydrologyCaptured()
-                        ? cell.hydrology()
-                        : hydrologySlice == null
-                        ? null
-                        : hydrologySlice.get(x & 15, localY, z & 15);
-                MatterCavern cavern = cell != null && cell.cavernCaptured()
-                        ? cell.cavern()
-                        : cavernSlice == null ? null : cavernSlice.get(x & 15, localY, z & 15);
-                carvedColumn[y] = carvedByte(transformed, y, hydrology, subterrain, carvedColumn[y] != 0, cavern != null);
-            }
-        }
-        return carvedColumn;
+        return carvedColumns.beforeObjects(x, z, height);
     }
 
     void restoreData(int x, int y, int z, Class<?> type, Object value) {
@@ -571,7 +518,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         synchronized (chunk) {
             Matter matter = chunk.get(y >> 4);
             if (matter != null) {
-                restoreRaw(matter, x, y, z, type, value);
+                PreObjectJournal.restoreRaw(matter, x, y, z, type, value);
             }
         }
     }
@@ -661,131 +608,31 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     private void capturePreObjectOriginal(Matter matter, int x, int y, int z, Class<?> type) {
         Integer priority = activeComponentPriority.get();
-        if (priority == null || priority < OBJECT_COMPONENT_PRIORITY || !isPreObjectType(type)) {
+        if (priority == null || priority < OBJECT_COMPONENT_PRIORITY) {
             return;
         }
-
-        int localX = x & 15;
-        int localY = y & 15;
-        int localZ = z & 15;
-        MatterSlice<PreObjectMatterCell> journal = matter.slice(PreObjectMatterCell.class);
-        PreObjectMatterCell current = journal.get(localX, localY, localZ);
-        if (current != null && current.captures(type)) {
-            return;
-        }
-        Object original = rawValue(matter, localX, localY, localZ, type);
-        PreObjectMatterCell updated;
-        if (type == NativeBlockState.class) {
-            updated = current == null
-                    ? PreObjectMatterCell.block((NativeBlockState) original)
-                    : current.captureBlock((NativeBlockState) original);
-        } else if (type == String.class) {
-            updated = current == null
-                    ? PreObjectMatterCell.string((String) original)
-                    : current.captureString((String) original);
-        } else {
-            updated = current == null
-                    ? PreObjectMatterCell.cavern((MatterCavern) original)
-                    : current.captureCavern((MatterCavern) original);
-        }
-        journal.set(localX, localY, localZ, updated);
+        PreObjectJournal.captureOriginal(matter, x, y, z, type);
     }
-
-    private static boolean isPreObjectType(Class<?> type) {
-        return type == NativeBlockState.class || type == String.class || type == MatterCavern.class;
-    }
-
-    private static PreObjectMatterCell preObjectCell(Matter matter, int x, int y, int z) {
-        if (matter == null) {
-            return null;
-        }
-        MatterSlice<PreObjectMatterCell> slice = matter.getSlice(PreObjectMatterCell.class);
-        return slice == null ? null : slice.get(x & 15, y & 15, z & 15);
-    }
-
-    private static <T> T prerequisiteValue(Matter matter, int x, int y, int z, Class<T> type) {
-        if (isPreObjectType(type) || type == HydrologyCaveCell.class) {
-            PreObjectMatterCell cell = preObjectCell(matter, x, y, z);
-            if (cell != null && cell.captures(type)) {
-                return cell.original(type);
-            }
-        }
-        MatterSlice<T> slice = matter.getSlice(type);
-        return slice == null ? null : slice.get(x & 15, y & 15, z & 15);
-    }
-
-    private static Object rawValue(Matter matter, int x, int y, int z, Class<?> type) {
-        MatterSlice<?> slice = matter.getSlice(type);
-        return slice == null ? null : slice.get(x, y, z);
-    }
-
     private boolean allowsWrite(int blockX, int blockZ) {
         return transitionGenerationPlan == null
                 || !transitionGenerationPlan.isHistoricalBlock(blockX, blockZ);
     }
 
-    @SuppressWarnings("unchecked")
-    private static void restoreRaw(Matter matter, int x, int y, int z, Class<?> type, Object value) {
-        MatterSlice<Object> slice;
-        if (value == null) {
-            slice = (MatterSlice<Object>) matter.getSlice(type);
-            if (slice == null) {
-                return;
-            }
-        } else {
-            slice = matter.slice(type);
-        }
-        slice.set(x & 15, y & 15, z & 15, value);
-    }
-
     @ChunkCoordinates
     public MantleChunk<Matter> acquireChunk(int cx, int cz) {
-        int index = windowIndex(cx, cz);
+        int index = window.index(cx, cz);
         if (index < 0) {
             IrisLogging.debug("Mantle Writer Accessed chunk out of bounds" + cx + "," + cz);
             return null;
         }
 
-        MantleChunk<Matter> chunk = window.get(index);
-        while (chunk == null) {
-            // Losing this race must release our own use, never the winner's: the winner is already
-            // writing through the chunk it published.
-            MantleChunk<Matter> acquired = mantle.useChunk(cx, cz);
-            if (window.compareAndSet(index, null, acquired)) {
-                chunk = acquired;
-            } else {
-                acquired.release();
-                chunk = window.get(index);
-            }
-        }
+        MantleChunk<Matter> chunk = window.use(index, cx, cz);
         TerrainAccess access = terrainAccess;
         if (access != null && !access.ready[index]) {
             access.ensure(chunk, cx, cz);
             access.ready[index] = true;
         }
         return chunk;
-    }
-
-    @ChunkCoordinates
-    private int windowIndex(int cx, int cz) {
-        int localX = cx - x + radius;
-        int localZ = cz - z + radius;
-        if (localX < 0 || localX >= windowSide || localZ < 0 || localZ >= windowSide) {
-            return -1;
-        }
-        return (localX * windowSide) + localZ;
-    }
-
-    @ChunkCoordinates
-    private void storePrefetchedChunk(int cx, int cz, MantleChunk<Matter> chunk) {
-        int index = windowIndex(cx, cz);
-        if (index < 0) {
-            return;
-        }
-
-        if (!window.compareAndSet(index, null, chunk.use())) {
-            chunk.release();
-        }
     }
 
     @Override
@@ -845,43 +692,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
 
     public byte[] getCarvedColumn(int x, int z, int height) {
-        int cappedHeight = Math.min(Math.max(height, 0), mantle.getWorldHeight());
-        byte[] carvedColumn = new byte[cappedHeight];
-        if (cappedHeight <= 0) {
-            return carvedColumn;
-        }
-
-        Terrain3DColumn transformed = engineMantle.getComplex().transformedColumn(x, z);
-        Terrain3DColumn terrainColumn = transformed == null ? engineMantle.getComplex().terrainColumn(x, z) : null;
-        if (terrainColumn != null) {
-            int maximumY = Math.min(cappedHeight, terrainColumn.topY());
-            for (int y = terrainColumn.minY(); y < maximumY; y++) {
-                if (!terrainColumn.isSolid(y) && !engineMantle.getEngine().isAdditionalTerrainOwned(x, y, z)) {
-                    carvedColumn[y] = 1;
-                }
-            }
-        }
-
-        MantleChunk<Matter> chunk = acquireChunk(x >> 4, z >> 4);
-        SubterrainCell[] subterrain = subterrainColumn(x, z, cappedHeight);
-        int localX = x & 15;
-        int localZ = z & 15;
-        MatterSlice<MatterCavern> cavernSlice = null;
-        MatterSlice<HydrologyCaveCell> hydrologySlice = null;
-        for (int y = 0; y < cappedHeight; y++) {
-            int localY = y & 15;
-            if (localY == 0) {
-                Matter matter = chunk == null || !chunk.exists(y >> 4) ? null : chunk.get(y >> 4);
-                cavernSlice = matter == null ? null : matter.getSlice(MatterCavern.class);
-                hydrologySlice = matter == null || !matter.hasSlice(HydrologyCaveCell.class)
-                        ? null
-                        : matter.getSlice(HydrologyCaveCell.class);
-            }
-            HydrologyCaveCell hydrology = hydrologySlice == null ? null : hydrologySlice.get(localX, localY, localZ);
-            boolean cavern = cavernSlice != null && cavernSlice.get(localX, localY, localZ) != null;
-            carvedColumn[y] = carvedByte(transformed, y, hydrology, subterrain, carvedColumn[y] != 0, cavern);
-        }
-        return carvedColumn;
+        return carvedColumns.current(x, z, height);
     }
 
     @Override
@@ -921,15 +732,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     @Override
     public void close() {
-        for (int index = 0; index < window.length(); index++) {
-            if (window.get(index) == null) {
-                continue;
-            }
-            MantleChunk<Matter> chunk = window.getAndSet(index, null);
-            if (chunk != null) {
-                chunk.release();
-            }
-        }
+        window.releaseAll();
     }
 
     private final class TerrainAccess {
@@ -937,7 +740,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         private final int[] reaches;
         private final ChunkContext context;
         private final IrisComplex complex;
-        private final boolean[] ready = new boolean[window.length()];
+        private final boolean[] ready = new boolean[window.size()];
 
         private TerrainAccess(MantleComponent[] components, ChunkContext context, IrisComplex complex) {
             this.components = components;
@@ -1015,24 +818,6 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     private static int chunkReach(int blocks) {
         return blocks > 0 ? Math.ceilDiv(blocks, 16) : 0;
-    }
-
-    private SubterrainCell[] subterrainColumn(int x, int z, int height) {
-        Engine engine = getEngine();
-        if (engine.subterrainAbsentInChunk(x >> 4, z >> 4)) {
-            return null;
-        }
-        SubterrainCell[] cells = new SubterrainCell[height];
-        for (int y = 0; y < height; y++) {
-            cells[y] = engine.getSubterrainCell(x, y, z);
-        }
-        return cells;
-    }
-
-    private static byte carvedByte(Terrain3DColumn transformed, int y, HydrologyCaveCell hydrology, SubterrainCell[] subterrain,
-                                   boolean naturalOpening, boolean cavern) {
-        return CarveOwnership.carved(transformed, y, hydrology, subterrain == null ? null : subterrain[y],
-                naturalOpening ? ALWAYS : NEVER, cavern ? ALWAYS : NEVER) ? (byte) 1 : 0;
     }
 
     private record ObjectWater(ObjectHydrologyVeto veto, ObjectWaterRule rule) {

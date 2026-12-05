@@ -112,9 +112,6 @@ CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.PriorityFlood	Pri
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache	HydrologyPlanCache#runNext	1
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache	HydrologyPlanCache.Shelf#obtain	1
 UnusedPrivateField	art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache	HydrologyPlanCache.Job#order	1
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.HydrologySettings	HydrologySettings#HydrologySettings	248
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.HydrologySettings	HydrologySettings#delta(IrisHydrologyTier, float, String)	16
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.HydrologySettings	HydrologySettings#requireDecorator(IrisDecorator, String)	18
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.InlandHollows	InlandHollows#basin(Hollow, float, float)	16
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.TrunkRouter	TrunkRouter#search(DemGrid, boolean[], int, int, int, int, int, int, float)	15
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.plan.TrunkRouter	TrunkRouter#search	1

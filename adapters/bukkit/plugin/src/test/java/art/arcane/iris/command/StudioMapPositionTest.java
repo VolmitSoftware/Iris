@@ -7,7 +7,7 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -38,7 +38,7 @@ public class StudioMapPositionTest {
         World world = mock(World.class);
         Player player = mock(Player.class);
         VolmitSender sender = mock(VolmitSender.class);
-        PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+        PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
         Engine engine = mock(Engine.class);
         UUID playerId = UUID.randomUUID();
         UUID worldId = UUID.randomUUID();
@@ -66,12 +66,9 @@ public class StudioMapPositionTest {
             }
         };
         try (MockedStatic<GuiHost> host = mockStatic(GuiHost.class);
-             MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
              MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<MapWindow> windows = mockStatic(MapWindow.class)) {
             host.when(GuiHost::isAvailable).thenReturn(true);
-            toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
-            toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
             scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class), eq(0), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         task.set(invocation.getArgument(1));

@@ -22,13 +22,13 @@ import art.arcane.iris.command.specialhandlers.PackFolderHandler;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackResourceCleanup;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.WorldPackPublishing;
@@ -63,6 +63,16 @@ import art.arcane.iris.localization.BukkitRuntimeMessages;
 public class CommandPack implements DirectorExecutor {
     private static final int PATH_REPORT_LIMIT = 10;
     private static final Pattern LEADING_COLOR = Pattern.compile("^§[0-9a-fk-or]");
+
+    private final PackValidation validation;
+
+    public CommandPack() {
+        this(PackValidation.LIVE);
+    }
+
+    CommandPack(PackValidation validation) {
+        this.validation = validation;
+    }
 
     @Director(name = "update-world", description = "Stage an installed pack for a world and request a clean restart", descriptionKey = "iris.director.commanddeveloper.director.stage_world_generation_update")
     public void updateWorld(
@@ -375,10 +385,10 @@ public class CommandPack implements DirectorExecutor {
                 throw new IllegalStateException("Pack content is currently being changed.");
             }
             contentFingerprint = PackFingerprints.computePackTreeFingerprint(packFolder);
-            contextFingerprint = PackValidationCache.contextFingerprint();
-            result = PackValidator.validate(packFolder);
+            contextFingerprint = validation.contextFingerprint();
+            result = validation.validate(packFolder);
             if (!contentFingerprint.equals(PackFingerprints.computePackTreeFingerprint(packFolder))
-                    || !contextFingerprint.equals(PackValidationCache.contextFingerprint())) {
+                    || !contextFingerprint.equals(validation.contextFingerprint())) {
                 throw new IllegalStateException("Pack content or validation context changed during validation.");
             }
         } catch (Throwable e) {
@@ -405,13 +415,13 @@ public class CommandPack implements DirectorExecutor {
 
     private void persistValidationCache(File packsRoot) {
         try {
-            String contextFingerprint = PackValidationCache.contextFingerprint();
+            String contextFingerprint = validation.contextFingerprint();
             PackFingerprints.PackContentSnapshot snapshot = PackFingerprints.computePackContentSnapshot(packsRoot);
             List<File> packDirectories = PackDirectoryResolver.listVisiblePackDirectories(packsRoot);
             List<PackValidationResult> results = new ArrayList<>(packDirectories.size());
             for (File packDirectory : packDirectories) {
                 PackValidationResult result = PackValidationRegistry.getMatching(
-                        packDirectory.toPath(), snapshot.packContents().get(packDirectory.getName()));
+                        packDirectory.toPath(), snapshot.packContents().get(packDirectory.getName()), contextFingerprint);
                 if (result == null) {
                     Iris.warn("Pack validation cache not written: \"" + packDirectory.getName()
                             + "\" has no validation matching its current content. Run /iris pack validate to refresh it.");
@@ -420,14 +430,14 @@ public class CommandPack implements DirectorExecutor {
                 results.add(result);
             }
             if (!snapshot.content().equals(PackFingerprints.computePackContentSnapshot(packsRoot).content())
-                    || !contextFingerprint.equals(PackValidationCache.contextFingerprint())) {
+                    || !contextFingerprint.equals(validation.contextFingerprint())) {
                 Iris.warn("Pack validation cache not written because pack content or validation context changed.");
                 return;
             }
             for (int index = 0; index < packDirectories.size(); index++) {
                 File packDirectory = packDirectories.get(index);
                 if (PackValidationRegistry.getMatching(packDirectory.toPath(),
-                        snapshot.packContents().get(packDirectory.getName())) != results.get(index)) {
+                        snapshot.packContents().get(packDirectory.getName()), contextFingerprint) != results.get(index)) {
                     Iris.warn("Pack validation cache not written because validation changed during persistence.");
                     return;
                 }

@@ -1,23 +1,20 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.same;
+import static org.junit.Assert.assertSame;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,79 +34,59 @@ public class WorldTeleportWarmupTest {
         when(event.getTo()).thenReturn(destination);
         when(event.getCause()).thenReturn(cause);
 
-        try (MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
-            platform.when(() -> BukkitPlatform.teleportAsync(same(player), any(Location.class), eq(cause)))
-                    .thenAnswer(invocation -> {
-                        capturedDestination.set(invocation.getArgument(1, Location.class));
-                        return result;
-                    });
+        new WorldTeleportWarmup((target, to, reason) -> {
+            assertSame(player, target);
+            assertEquals(cause, reason);
+            capturedDestination.set(to);
+            return result;
+        }).teleportAsync(event);
 
-            new WorldTeleportWarmup().teleportAsync(event);
-
-            verify(event).setCancelled(true);
-            assertEquals(destination, capturedDestination.get());
-            assertNotSame(destination, capturedDestination.get());
-        }
+        verify(event).setCancelled(true);
+        assertEquals(destination, capturedDestination.get());
+        assertNotSame(destination, capturedDestination.get());
     }
 
     @Test
     public void missingDestinationLeavesTeleportUntouched() {
         PlayerTeleportEvent event = mock(PlayerTeleportEvent.class);
         when(event.getTo()).thenReturn(null);
+        AtomicBoolean teleported = new AtomicBoolean();
 
-        try (MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
-            new WorldTeleportWarmup().teleportAsync(event);
+        new WorldTeleportWarmup((target, to, reason) -> {
+            teleported.set(true);
+            return CompletableFuture.completedFuture(true);
+        }).teleportAsync(event);
 
-            verify(event, never()).setCancelled(true);
-            platform.verifyNoInteractions();
-        }
+        verify(event, never()).setCancelled(true);
+        assertFalse(teleported.get());
     }
 
     @Test
     public void falseNativeSettlementDoesNotThrowFromCompletion() {
-        World world = mock(World.class);
-        Player player = mock(Player.class);
-        PlayerTeleportEvent event = mock(PlayerTeleportEvent.class);
-        Location destination = new Location(world, 0.5D, 80D, 0.5D);
-        when(event.getPlayer()).thenReturn(player);
-        when(event.getTo()).thenReturn(destination);
-        when(event.getCause()).thenReturn(PlayerTeleportEvent.TeleportCause.COMMAND);
-        when(player.getName()).thenReturn("Player");
+        PlayerTeleportEvent event = commandTeleport();
 
-        try (MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
-            platform.when(() -> BukkitPlatform.teleportAsync(
-                            same(player),
-                            any(Location.class),
-                            eq(PlayerTeleportEvent.TeleportCause.COMMAND)))
-                    .thenReturn(CompletableFuture.completedFuture(false));
+        new WorldTeleportWarmup((target, to, reason) -> CompletableFuture.completedFuture(false)).teleportAsync(event);
 
-            new WorldTeleportWarmup().teleportAsync(event);
-
-            verify(event).setCancelled(true);
-        }
+        verify(event).setCancelled(true);
     }
 
     @Test
     public void missingNativeFutureDoesNotThrowAfterCancellation() {
+        PlayerTeleportEvent event = commandTeleport();
+
+        new WorldTeleportWarmup((target, to, reason) -> null).teleportAsync(event);
+
+        verify(event).setCancelled(true);
+    }
+
+    private static PlayerTeleportEvent commandTeleport() {
         World world = mock(World.class);
         Player player = mock(Player.class);
         PlayerTeleportEvent event = mock(PlayerTeleportEvent.class);
-        Location destination = new Location(world, 0.5D, 80D, 0.5D);
         when(event.getPlayer()).thenReturn(player);
-        when(event.getTo()).thenReturn(destination);
+        when(event.getTo()).thenReturn(new Location(world, 0.5D, 80D, 0.5D));
         when(event.getCause()).thenReturn(PlayerTeleportEvent.TeleportCause.COMMAND);
         when(player.getName()).thenReturn("Player");
-
-        try (MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
-            platform.when(() -> BukkitPlatform.teleportAsync(
-                            same(player),
-                            any(Location.class),
-                            eq(PlayerTeleportEvent.TeleportCause.COMMAND)))
-                    .thenReturn(null);
-
-            new WorldTeleportWarmup().teleportAsync(event);
-
-            verify(event).setCancelled(true);
-        }
+        return event;
     }
 }

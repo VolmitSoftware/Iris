@@ -30,6 +30,7 @@ import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.validation.CompatRegistry;
+import art.arcane.iris.studio.BlockPluginReadiness;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -55,7 +56,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
-public class ExternalDataSVC implements IrisService {
+public class ExternalDataSVC implements IrisService, BlockPluginReadiness {
     private static final String PROVIDER_PACKAGE = "art.arcane.iris.integration.data.";
     private static final List<ProviderDefinition> BUILT_IN_PROVIDERS = List.of(
             new ProviderDefinition("CraftEngine", PROVIDER_PACKAGE + "CraftEngineDataProvider"),
@@ -111,13 +112,13 @@ public class ExternalDataSVC implements IrisService {
         return contentRevision.get();
     }
 
-    /** Whether {@code validation} misses blocks of a provider that has not registered its blocks yet. */
+    @Override
     public boolean awaitsBlocksFor(PackValidationResult validation) {
         return validation != null && validation.getCompatFindings().stream()
                 .anyMatch(finding -> finding.registry() == CompatRegistry.BLOCK && hasPendingBlockProvider(finding.key()));
     }
 
-    /** Whether a plugin now provides a block that {@code validation} reported missing, so the result predates that plugin. */
+    @Override
     public boolean providesBlocksMissingFrom(PackValidationResult validation) {
         return validation != null && validation.getCompatFindings().stream()
                 .filter(finding -> finding.registry() == CompatRegistry.BLOCK)

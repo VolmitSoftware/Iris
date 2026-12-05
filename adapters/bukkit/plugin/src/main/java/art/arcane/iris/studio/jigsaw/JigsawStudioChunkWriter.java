@@ -1,14 +1,8 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.CapturedConnector;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.ChunkCaptureArea;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.LocalPosition;
-import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.BayReadiness;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
-import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
-import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -25,14 +19,13 @@ import org.bukkit.block.data.type.Jigsaw;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
-import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.inversePosition;
+import static art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata.markerNbt;
+import static art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata.markerNbtMatches;
+import static art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata.nbtContains;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.chunkKey;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.failureMessage;
 
@@ -244,7 +237,7 @@ final class JigsawStudioChunkWriter {
         long key = chunkKey(chunkX, chunkZ);
         boolean verificationRequired = false;
         for (JigsawStudioBay bay : studio.generator().getLayout().bays()) {
-            BayPopulation population = studio.population(bay);
+            JigsawStudioBayPopulation population = studio.population(bay);
             if (!population.needsApplication(key) && !population.needsVerification(key)) {
                 continue;
             }
@@ -414,233 +407,6 @@ final class JigsawStudioChunkWriter {
                 throw new IOException("the active NMS binding did not preserve jigsaw marker NBT at "
                         + target.getX() + "," + target.getY() + "," + target.getZ());
             }
-        }
-    }
-
-    static KMap<String, Object> markerNbt(IrisJigsawConnector connector) {
-        IrisJigsawConnector activeConnector = Objects.requireNonNull(connector, "Jigsaw Studio connector");
-        KMap<String, Object> nbt = new KMap<>();
-        nbt.put("name", studioIdentifier(activeConnector.getName()));
-        nbt.put("target", studioIdentifier(activeConnector.getTargetName()));
-        nbt.put("pool", JigsawStudioMarkerKeyCodec.encodePool(activeConnector.getPool()));
-        nbt.put("final_state", activeConnector.getFinalState());
-        nbt.put("joint", activeConnector.getJoint().name().toLowerCase(Locale.ROOT));
-        nbt.put("selection_priority", activeConnector.getSelectionPriority());
-        nbt.put("placement_priority", activeConnector.getPlacementPriority());
-        return nbt;
-    }
-
-    private static boolean markerNbtMatches(
-            Map<String, Object> expected,
-            Map<String, Object> hydrated
-    ) {
-        if (hydrated == null) {
-            return false;
-        }
-        for (Map.Entry<String, Object> entry : expected.entrySet()) {
-            Object actual = hydrated.get(entry.getKey());
-            if (entry.getValue() instanceof Number expectedNumber) {
-                if (!(actual instanceof Number actualNumber)
-                        || expectedNumber.longValue() != actualNumber.longValue()) {
-                    return false;
-                }
-            } else if (!Objects.equals(entry.getValue(), actual)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean nbtContains(Object expected, Object actual) {
-        if (expected instanceof Number expectedNumber) {
-            if (!(actual instanceof Number actualNumber)) {
-                return false;
-            }
-            if (isIntegral(expectedNumber) && isIntegral(actualNumber)) {
-                return expectedNumber.longValue() == actualNumber.longValue();
-            }
-            return Double.compare(expectedNumber.doubleValue(), actualNumber.doubleValue()) == 0;
-        }
-        if (expected instanceof Map<?, ?> expectedMap) {
-            if (!(actual instanceof Map<?, ?> actualMap)) {
-                return false;
-            }
-            for (Map.Entry<?, ?> entry : expectedMap.entrySet()) {
-                if (!actualMap.containsKey(entry.getKey())
-                        || !nbtContains(entry.getValue(), actualMap.get(entry.getKey()))) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        if (expected instanceof List<?> expectedList) {
-            if (!(actual instanceof List<?> actualList) || expectedList.size() != actualList.size()) {
-                return false;
-            }
-            for (int index = 0; index < expectedList.size(); index++) {
-                if (!nbtContains(expectedList.get(index), actualList.get(index))) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        return Objects.equals(expected, actual);
-    }
-
-    private static boolean isIntegral(Number number) {
-        return number instanceof Byte
-                || number instanceof Short
-                || number instanceof Integer
-                || number instanceof Long;
-    }
-
-    static void restoreCapturedMetadata(
-            IrisJigsawConnector captured,
-            IrisJigsawPiece sourcePiece
-    ) {
-        IrisJigsawConnector activeCaptured = Objects.requireNonNull(captured, "Captured jigsaw connector");
-        IrisJigsawConnector original = connectorAt(sourcePiece, activeCaptured.getPosition());
-        if (original == null) {
-            return;
-        }
-        activeCaptured.setName(restoreIdentifier(activeCaptured.getName(), original.getName()));
-        activeCaptured.setTargetName(restoreIdentifier(
-                activeCaptured.getTargetName(),
-                original.getTargetName()));
-        activeCaptured.setChannel(original.getChannel() == null ? "" : original.getChannel());
-    }
-
-    static void restoreCapturedMetadataForDisplay(
-            IrisJigsawConnector captured,
-            IrisJigsawPiece sourcePiece,
-            JigsawStudioCellDimensions displayDimensions,
-            int displayRotationQuarterTurns
-    ) {
-        if (Math.floorMod(displayRotationQuarterTurns, 4) == 0) {
-            restoreCapturedMetadata(captured, sourcePiece);
-            return;
-        }
-        int quarterTurns = Math.floorMod(displayRotationQuarterTurns, 4);
-        int sourceWidth = (quarterTurns & 1) == 0
-                ? displayDimensions.width()
-                : displayDimensions.depth();
-        int sourceDepth = (quarterTurns & 1) == 0
-                ? displayDimensions.depth()
-                : displayDimensions.width();
-        LocalPosition position = inversePosition(
-                captured.getPosition().getX(),
-                captured.getPosition().getY(),
-                captured.getPosition().getZ(),
-                sourceWidth,
-                sourceDepth,
-                quarterTurns);
-        IrisObjectRotation inverseRotation = IrisObjectRotation.of(0, 90.0D * quarterTurns, 0);
-        IrisJigsawConnector sourceOriented = CapturedConnector.from(captured).toConnector()
-                .setPosition(new IrisPosition(position.x(), position.y(), position.z()))
-                .setDirection(inverseRotation.rotate(captured.getDirection()))
-                .setTop(inverseRotation.rotate(captured.getTop()));
-        restoreCapturedMetadata(sourceOriented, sourcePiece);
-        captured.setName(sourceOriented.getName());
-        captured.setTargetName(sourceOriented.getTargetName());
-        captured.setChannel(sourceOriented.getChannel());
-    }
-
-    private static IrisJigsawConnector connectorAt(IrisJigsawPiece piece, IrisPosition position) {
-        if (piece == null || piece.getConnectors() == null || position == null) {
-            return null;
-        }
-        for (IrisJigsawConnector connector : piece.getConnectors()) {
-            if (connector != null && position.equals(connector.getPosition())) {
-                return connector;
-            }
-        }
-        return null;
-    }
-
-    private static String restoreIdentifier(String captured, String original) {
-        if (original != null && studioIdentifier(original).equals(captured)) {
-            return original;
-        }
-        return captured;
-    }
-
-    private static String studioIdentifier(String value) {
-        String normalized = Objects.requireNonNull(value, "Jigsaw Studio marker identifier").trim();
-        return normalized.indexOf(':') < 0 ? "iris:" + normalized : normalized;
-    }
-
-    static final class BayPopulation {
-        private final Set<Long> requiredChunks;
-        private final Set<Long> generatedChunks = ConcurrentHashMap.newKeySet();
-        private final Set<Long> appliedChunks = ConcurrentHashMap.newKeySet();
-        private final Set<Long> hydratedChunks = ConcurrentHashMap.newKeySet();
-        private volatile String failure;
-
-        BayPopulation(Set<Long> requiredChunks, String failure) {
-            this.requiredChunks = Set.copyOf(requiredChunks);
-            this.failure = failure == null ? "" : failure;
-        }
-
-        boolean markGenerated(long chunk) {
-            if (!requiredChunks.contains(chunk)) {
-                return false;
-            }
-            generatedChunks.add(chunk);
-            return !hydratedChunks.contains(chunk) && failure.isEmpty();
-        }
-
-        boolean needsApplication(long chunk) {
-            return failure.isEmpty()
-                    && requiredChunks.contains(chunk)
-                    && generatedChunks.contains(chunk)
-                    && !appliedChunks.contains(chunk);
-        }
-
-        boolean needsVerification(long chunk) {
-            return failure.isEmpty()
-                    && requiredChunks.contains(chunk)
-                    && generatedChunks.contains(chunk)
-                    && appliedChunks.contains(chunk)
-                    && !hydratedChunks.contains(chunk);
-        }
-
-        void markApplied(long chunk) {
-            if (requiredChunks.contains(chunk)) {
-                appliedChunks.add(chunk);
-            }
-        }
-
-        void markHydrated(long chunk) {
-            if (requiredChunks.contains(chunk)) {
-                hydratedChunks.add(chunk);
-            }
-        }
-
-        void markFullyReady() {
-            generatedChunks.addAll(requiredChunks);
-            appliedChunks.addAll(requiredChunks);
-            hydratedChunks.addAll(requiredChunks);
-        }
-
-        synchronized boolean fail(String reason) {
-            if (!failure.isEmpty()) {
-                return false;
-            }
-            failure = reason == null || reason.isBlank() ? "unknown hydration failure" : reason;
-            return true;
-        }
-
-        BayReadiness readiness() {
-            boolean ready = failure.isEmpty()
-                    && !requiredChunks.isEmpty()
-                    && generatedChunks.containsAll(requiredChunks)
-                    && hydratedChunks.containsAll(requiredChunks);
-            return new BayReadiness(
-                    ready,
-                    failure,
-                    requiredChunks.size(),
-                    generatedChunks.size(),
-                    hydratedChunks.size());
         }
     }
 }

@@ -171,7 +171,7 @@ final class WorldPackInstallation {
         publication = AtomicDirectoryPublisher.publish(stage, target);
         stage = null;
         String copiedFingerprint = PackFingerprints.computePackTreeFingerprint(target.toFile());
-        PackValidationResult publishedValidation = PublishedPackValidation.stageCopyValidation(
+        PackValidationResult publishedValidation = PublishedPackValidation.LIVE.stageCopyValidation(
                 target, source, copiedFingerprint, validationMutation);
         if (!publishedValidation.isLoadable()) {
             throw new BrokenPackException(target.toString(), publishedValidation.getBlockingErrors());

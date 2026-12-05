@@ -2,6 +2,7 @@ package art.arcane.iris.modded.command;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.PackDownloadMessages;
+import art.arcane.iris.studio.PackMutationLeases;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.pack.PackDownloader;
 import com.mojang.brigadier.CommandDispatcher;
@@ -156,11 +157,11 @@ public class IrisModdedCommandParityTest {
 
         assertEquals(
                 IrisLanguage.plain(PackDownloadMessages.IN_PROGRESS),
-                IrisModdedCommands.downloadBusyMessage(packDownload)
+                PackMutationLeases.busyMessage(packDownload)
         );
         assertEquals(
                 "Iris pack changes are busy with world_create for 'iris_world'. Try again when it completes.",
-                IrisModdedCommands.downloadBusyMessage(worldCreation)
+                PackMutationLeases.busyMessage(worldCreation)
         );
     }
 

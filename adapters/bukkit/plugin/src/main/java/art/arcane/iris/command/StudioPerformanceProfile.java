@@ -259,8 +259,8 @@ final class StudioPerformanceProfile {
         if (studioService != null && studioService.isProjectOpen()) {
             IrisProject activeProject = studioService.getActiveProject();
             if (activeProject != null) {
-                PlatformChunkGenerator activeProvider = activeProject.getActiveProvider();
-                if (isGeneratorDimension(activeProvider, dimension)) {
+                if (activeProject.getActiveProvider() instanceof PlatformChunkGenerator activeProvider
+                        && isGeneratorDimension(activeProvider, dimension)) {
                     return activeProvider;
                 }
             }

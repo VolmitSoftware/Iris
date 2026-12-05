@@ -56,7 +56,7 @@ public class JigsawStudioCaptureFinalStateTest {
         when(world.getBlockAt(0, 64, 0)).thenReturn(block);
         JigsawStudioCapture.ChunkCaptureArea area = JigsawStudioCapture.chunkIntersections(bounds).getFirst();
 
-        JigsawStudioCapture.ChunkSnapshot snapshot = JigsawStudioCapture.captureChunkIntersection(
+        JigsawStudioCapture.ChunkSnapshot snapshot = JigsawStudioWorldCapture.captureChunkIntersection(
                 world, bounds, piece, new IrisObject(1, 1, 1), area, 0, false);
         JigsawStudioCapture.Capture capture = JigsawStudioCapture.aggregateSnapshots(
                 bounds, List.of(area), List.of(snapshot));

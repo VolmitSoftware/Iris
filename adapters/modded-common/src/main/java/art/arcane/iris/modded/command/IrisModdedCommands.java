@@ -27,6 +27,8 @@ import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.pack.PackDownloadExecution;
+import art.arcane.iris.studio.PackDownloadAdmission;
+import art.arcane.iris.studio.PackMutationLeases;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
@@ -60,20 +62,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.TimeUnit;
 
 import art.arcane.volmlib.util.localization.MessageArgument;
 
 public final class IrisModdedCommands {
-    private static final long DOWNLOAD_SHUTDOWN_POLL_SECONDS = 15L;
-    private static final Object DOWNLOAD_MONITOR = new Object();
+    private static final PackDownloadAdmission DOWNLOADS = new PackDownloadAdmission();
 
     static final SuggestionProvider<NativeCommandSource> PACK_NAMES = ModdedCommandSuggestions.PACK_NAMES;
-    private static PackDownloadExecution activeDownload;
-    private static boolean downloadAdmissionOpen;
 
     private IrisModdedCommands() {
     }
@@ -86,40 +85,11 @@ public final class IrisModdedCommands {
     }
 
     public static void openDownloadAdmission() {
-        synchronized (DOWNLOAD_MONITOR) {
-            downloadAdmissionOpen = true;
-        }
+        DOWNLOADS.open();
     }
 
     public static void shutdownDownloads() {
-        PackDownloadExecution execution;
-        synchronized (DOWNLOAD_MONITOR) {
-            downloadAdmissionOpen = false;
-            execution = activeDownload;
-        }
-        if (execution == null) {
-            return;
-        }
-
-        execution.cancel();
-        boolean interrupted = false;
-        boolean warned = false;
-        while (!execution.isComplete()) {
-            try {
-                if (!execution.await(DOWNLOAD_SHUTDOWN_POLL_SECONDS, TimeUnit.SECONDS) && !warned) {
-                    warned = true;
-                    ModdedIrisLog.warn(execution.isPublishing()
-                            ? "Waiting for atomic pack publication to finish before Iris shutdown."
-                            : "Waiting for the active pack download to cancel before Iris shutdown.");
-                }
-            } catch (InterruptedException exception) {
-                interrupted = true;
-                execution.cancel();
-            }
-        }
-        if (interrupted) {
-            Thread.currentThread().interrupt();
-        }
+        DOWNLOADS.quiesceForShutdown();
     }
 
     static int tp(NativeCommandSource source, NativeWorld level, NativeProtocolPlayer target) {
@@ -337,62 +307,16 @@ public final class IrisModdedCommands {
         String downloadSource = request.pack() == null ? "direct ZIP URL" : "built-in stable release";
         ModdedScheduler scheduler = ModdedEngineBootstrap.schedulerOrNull();
         if (scheduler == null) {
-            fail(source, IrisLanguage.plain(
-                    ModdedCommandMessages.IRIS_MODDED_COMMANDS_PACK_DOWNLOAD_FAILED_SEE_CONSOLE,
-                    MessageArgument.untrusted("pack", target),
-                    MessageArgument.untrusted("downloadSource", downloadSource)));
+            failDownload(source, target, downloadSource);
             return 0;
         }
-        PackDownloadExecution execution;
-        synchronized (DOWNLOAD_MONITOR) {
-            if (!downloadAdmissionOpen) {
-                fail(source, IrisLanguage.plain(
-                        ModdedCommandMessages.IRIS_MODDED_COMMANDS_PACK_DOWNLOAD_FAILED_SEE_CONSOLE,
-                        MessageArgument.untrusted("pack", target),
-                        MessageArgument.untrusted("downloadSource", downloadSource)));
-                return 0;
-            }
-
-            LifecycleOperationCoordinator.Lease lease;
-            try {
-                lease = LifecycleOperationCoordinator.get().acquire(
-                        LifecycleOperationCoordinator.Domain.PACK_MUTATION,
-                        LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD,
-                        target
-                );
-            } catch (LifecycleOperationCoordinator.BusyException error) {
-                fail(source, downloadBusyMessage(error.currentOperation()));
-                return 0;
-            }
-
-            execution = new PackDownloadExecution(
-                    lease,
-                    cancellation -> executeDownload(source, request, target, downloadSource, cancellation)
-            );
-            PackDownloadExecution trackedExecution = execution;
-            execution.onCompletion(() -> clearActiveDownload(trackedExecution));
-            activeDownload = execution;
-            boolean accepted;
-            try {
-                accepted = scheduler.asyncIfRunning(execution, execution::cancel);
-            } catch (Exception error) {
-                execution.cancel();
-                ModdedIrisLog.error("Iris pack download dispatch failed for {}", target, error);
-                fail(source, IrisLanguage.plain(
-                        ModdedCommandMessages.IRIS_MODDED_COMMANDS_PACK_DOWNLOAD_FAILED_SEE_CONSOLE,
-                        MessageArgument.untrusted("pack", target),
-                        MessageArgument.untrusted("downloadSource", downloadSource)));
-                return 0;
-            }
-            if (!accepted) {
-                execution.cancel();
-                ModdedIrisLog.error("Iris pack download dispatch rejected for {} because the scheduler is shut down", target);
-                fail(source, IrisLanguage.plain(
-                        ModdedCommandMessages.IRIS_MODDED_COMMANDS_PACK_DOWNLOAD_FAILED_SEE_CONSOLE,
-                        MessageArgument.untrusted("pack", target),
-                        MessageArgument.untrusted("downloadSource", downloadSource)));
-                return 0;
-            }
+        Optional<PackDownloadExecution> admitted = DOWNLOADS.admit(
+                () -> failDownload(source, target, downloadSource),
+                () -> acquireDownloadLease(source, target).map(lease -> new PackDownloadExecution(
+                        lease,
+                        cancellation -> executeDownload(source, request, target, downloadSource, cancellation))));
+        if (admitted.isEmpty() || !dispatchDownload(scheduler, admitted.get(), source, target, downloadSource)) {
+            return 0;
         }
 
         ok(source, IrisLanguage.plain(
@@ -400,6 +324,54 @@ public final class IrisModdedCommands {
                 MessageArgument.untrusted("pack", target),
                 MessageArgument.untrusted("downloadSource", downloadSource)));
         return 1;
+    }
+
+    private static Optional<LifecycleOperationCoordinator.Lease> acquireDownloadLease(
+            NativeCommandSource source,
+            String target
+    ) {
+        try {
+            return Optional.of(LifecycleOperationCoordinator.get().acquire(
+                    LifecycleOperationCoordinator.Domain.PACK_MUTATION,
+                    LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD,
+                    target
+            ));
+        } catch (LifecycleOperationCoordinator.BusyException error) {
+            fail(source, PackMutationLeases.busyMessage(error.currentOperation()));
+            return Optional.empty();
+        }
+    }
+
+    private static boolean dispatchDownload(
+            ModdedScheduler scheduler,
+            PackDownloadExecution execution,
+            NativeCommandSource source,
+            String target,
+            String downloadSource
+    ) {
+        boolean accepted;
+        try {
+            accepted = scheduler.asyncIfRunning(execution, execution::cancel);
+        } catch (Exception error) {
+            execution.cancel();
+            ModdedIrisLog.error("Iris pack download dispatch failed for {}", target, error);
+            failDownload(source, target, downloadSource);
+            return false;
+        }
+        if (!accepted) {
+            execution.cancel();
+            ModdedIrisLog.error("Iris pack download dispatch rejected for {} because the scheduler is shut down", target);
+            failDownload(source, target, downloadSource);
+            return false;
+        }
+        return true;
+    }
+
+    private static void failDownload(NativeCommandSource source, String target, String downloadSource) {
+        fail(source, IrisLanguage.plain(
+                ModdedCommandMessages.IRIS_MODDED_COMMANDS_PACK_DOWNLOAD_FAILED_SEE_CONSOLE,
+                MessageArgument.untrusted("pack", target),
+                MessageArgument.untrusted("downloadSource", downloadSource)));
     }
 
     private static void executeDownload(
@@ -457,15 +429,6 @@ public final class IrisModdedCommands {
         source.server().execute(feedback);
     }
 
-    static String downloadBusyMessage(LifecycleOperationCoordinator.ActiveOperation operation) {
-        if (operation.domain() == LifecycleOperationCoordinator.Domain.PACK_MUTATION
-                && operation.kind() == LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD) {
-            return IrisLanguage.plain(PackDownloadMessages.IN_PROGRESS);
-        }
-        return "Iris pack changes are busy with " + operation.kind().name().toLowerCase(Locale.ROOT)
-                + " for '" + operation.target() + "'. Try again when it completes.";
-    }
-
     static String downloadCompletionMessage(PackDownloader.PackInstallResult result) {
         if (result == null || !result.changed()) {
             return null;
@@ -479,14 +442,6 @@ public final class IrisModdedCommands {
         return request.pack() == null
                 ? IrisLanguage.plain(PackDownloadMessages.PROGRESS_SOURCE_REMOTE)
                 : request.pack();
-    }
-
-    private static void clearActiveDownload(PackDownloadExecution execution) {
-        synchronized (DOWNLOAD_MONITOR) {
-            if (activeDownload == execution) {
-                activeDownload = null;
-            }
-        }
     }
 
     static DownloadRequest parseDownloadRequest(String rawRequest) {

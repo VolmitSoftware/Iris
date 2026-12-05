@@ -1,7 +1,7 @@
 package art.arcane.iris.world.tree;
 
 import art.arcane.iris.integration.ExternalDataSVC;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
@@ -19,7 +19,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -37,7 +36,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -102,7 +100,7 @@ public class TreeSVCLifecycleTest {
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
         private final IrisDimension dimension = new IrisDimension();
-        private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+        private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
         private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
         private final AtomicInteger biomeReads = new AtomicInteger();
 
@@ -136,11 +134,7 @@ public class TreeSVCLifecycleTest {
         }
 
         private void grow(StructureGrowEvent event) {
-            try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
-                toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
-                toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
-                service.on(event);
-            }
+            service.on(event);
         }
     }
 }

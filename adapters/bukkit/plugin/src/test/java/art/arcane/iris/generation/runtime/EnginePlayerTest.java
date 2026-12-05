@@ -1,22 +1,20 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.testsupport.BukkitWorlds;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,19 +46,17 @@ public class EnginePlayerTest {
                 .thenThrow(new SavedBiomeUnavailableException("Loading", true))
                 .thenReturn(environment);
 
-        try (MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class)) {
-            binding.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
-            EnginePlayer sampled = new EnginePlayer(engine, player);
-            assertTrue(sampled.sample());
-            assertNull(sampled.getLastLocation());
-            assertNull(sampled.getEnvironment());
-            assertFalse(sampled.sample());
-            assertSame(environment, sampled.getEnvironment());
-            assertSame(environment.biome(), sampled.getBiome());
-            assertSame(environment.region(), sampled.getRegion());
-            assertFalse(sampled.sample());
-            verify(engine, times(2)).getBiomeEnvironment(19, 144, -3);
-        }
+        BukkitWorlds.bind(irisWorld, world);
+        EnginePlayer sampled = new EnginePlayer(engine, player);
+        assertTrue(sampled.sample());
+        assertNull(sampled.getLastLocation());
+        assertNull(sampled.getEnvironment());
+        assertFalse(sampled.sample());
+        assertSame(environment, sampled.getEnvironment());
+        assertSame(environment.biome(), sampled.getBiome());
+        assertSame(environment.region(), sampled.getRegion());
+        assertFalse(sampled.sample());
+        verify(engine, times(2)).getBiomeEnvironment(19, 144, -3);
     }
 
 }

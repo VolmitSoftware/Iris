@@ -186,7 +186,7 @@ final class ObjectVariantGallery extends JPanel {
         if (closed) {
             return;
         }
-        if (LoadingAnimation.isDue(waitingSinceMillis)) {
+        if (LoadingAnimation.isDue(waitingSinceMillis, System.currentTimeMillis())) {
             cards.stream().filter(VariantCard::isWaiting).forEach(VariantCard::repaint);
         }
     }
@@ -362,7 +362,7 @@ final class ObjectVariantGallery extends JPanel {
                 faded.drawImage(thumbnail, padding, padding, size, size, null);
                 faded.dispose();
             }
-            if (isWaiting() && LoadingAnimation.isDue(waitingSinceMillis)) {
+            if (isWaiting() && LoadingAnimation.isDue(waitingSinceMillis, System.currentTimeMillis())) {
                 long shownMillis = System.currentTimeMillis() - waitingSinceMillis - LoadingAnimation.SHOW_AFTER_MILLIS;
                 LoadingAnimation.paint(canvas, padding + size / 2D, padding + size / 2D, size / (double) THUMBNAIL_SIZE_PER_LOADING_BLOCK,
                         shownMillis - (long) index * LOADING_WAVE_STEP_MILLIS);

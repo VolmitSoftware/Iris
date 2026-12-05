@@ -6,14 +6,12 @@ import org.junit.Rule;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.io.File;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -24,7 +22,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class InstalledDatapackVerifierTest {
@@ -38,11 +35,7 @@ public class InstalledDatapackVerifierTest {
 
         AtomicInteger notices = new AtomicInteger();
 
-        try (MockedStatic<INMS> nms = mockStatic(INMS.class)) {
-            nms.when(INMS::get).thenReturn(fixture.binding());
-
-            assertTrue(verifier(notices::incrementAndGet).restartRequiredAfterCompile(Stream.of(fixture.data())));
-        }
+        assertTrue(verifier(fixture, notices::incrementAndGet).restartRequiredAfterCompile(Stream.of(fixture.data())));
         assertEquals(List.of(
                 new LogCapture.Line(LogLevel.DEBUG, "Checking Pack: " + packPath),
                 new LogCapture.Line(LogLevel.WARN, InstalledDatapackVerifier.POST_COMPILE_RESTART_WARNING)), logs.lines());
@@ -54,12 +47,8 @@ public class InstalledDatapackVerifierTest {
         VerificationFixture fixture = missingRegistryFixture();
         String dimensionPath = new File("packs/overworld/dimensions/overworld.json").getPath();
 
-        try (MockedStatic<INMS> nms = mockStatic(INMS.class)) {
-            nms.when(INMS::get).thenReturn(fixture.binding());
-
-            assertFalse(verifier(() -> {
-            }).verifyInstalled(fixture.dimension()));
-        }
+        assertFalse(verifier(fixture, () -> {
+        }).verifyInstalled(fixture.dimension()));
         assertEquals(List.of(
                 new LogCapture.Line(LogLevel.WARN, "The Biome overworld:missing is not registered on the server."),
                 new LogCapture.Line(LogLevel.WARN,
@@ -70,9 +59,10 @@ public class InstalledDatapackVerifierTest {
                 logs.lines());
     }
 
-    private static InstalledDatapackVerifier verifier(InstalledDatapackVerifier.RestartNotice notice) {
+    private static InstalledDatapackVerifier verifier(VerificationFixture fixture,
+                                                      InstalledDatapackVerifier.RestartNotice notice) {
         DatapackEnvironment environment = TestDatapacks.unboundEnvironment();
-        return new InstalledDatapackVerifier(environment.packs(), environment.locations(), notice);
+        return new InstalledDatapackVerifier(environment.packs(), environment.locations(), notice, fixture::binding);
     }
 
     @SuppressWarnings("unchecked")

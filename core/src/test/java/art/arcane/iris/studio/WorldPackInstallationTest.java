@@ -5,7 +5,6 @@ import art.arcane.iris.pack.PackFingerprints;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.BrokenPackException;
-import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.generation.cache.PreservationRegistry;
@@ -33,6 +32,8 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
 public class WorldPackInstallationTest {
+    private static final String CONTEXT = "context";
+
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
@@ -112,7 +113,7 @@ public class WorldPackInstallationTest {
                 "source", List.of(), List.of(), 23L);
         PackValidationResult staleTargetValidation = new PackValidationResult(
                 "pack", List.of(), List.of("stale target"), 11L);
-        PackValidationRegistry.publish(sourcePack, sourceValidation, sourceFingerprint, PackValidationCache.contextFingerprint());
+        PackValidationRegistry.publish(sourcePack, sourceValidation, sourceFingerprint, CONTEXT, CONTEXT);
         PackValidationRegistry.publish(target, staleTargetValidation);
         assertSame(staleTargetValidation, PackValidationRegistry.requireLoadable(target));
 
@@ -129,7 +130,8 @@ public class WorldPackInstallationTest {
 
             PackValidationResult staged = validationMutation.stageMatchingCopy(
                     sourcePack,
-                    copiedFingerprint);
+                    copiedFingerprint,
+                    CONTEXT);
 
             assertSame(sourceValidation, staged);
             assertNull(PackValidationRegistry.get(target));

@@ -1,6 +1,7 @@
 package art.arcane.iris;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -70,7 +71,8 @@ public class FailedEnableLockTest {
             String denial = IrisStartupValidation.denialReason().orElseThrow();
             assertTrue(denial, denial.contains("service graph exploded"));
 
-            ChunkGenerator generator = new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live())
+            ChunkGenerator generator = new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
+                    PackValidation.LIVE)
                     .resolveDefaultWorldGenerator("world", "overworld");
             assertNotNull("a null generator is the vanilla generator", generator);
             IllegalStateException refusal = assertThrows(IllegalStateException.class,

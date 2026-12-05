@@ -1,7 +1,7 @@
 package art.arcane.iris.studio.view;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
+import art.arcane.iris.testsupport.BukkitWorlds;
 import art.arcane.iris.world.IrisWorld;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -28,7 +28,7 @@ public class BukkitOpenerPositionTest {
     @Test
     public void playerMarkersAreCapturedOnTheirEntitySchedulers() {
         try (Harness harness = new Harness()) {
-            harness.binding.when(() -> BukkitWorldBinding.players(harness.target)).thenReturn(List.of(harness.player));
+            when(harness.world.getPlayers()).thenReturn(List.of(harness.player));
             when(harness.player.getName()).thenReturn("Explorer");
             assertTrue(harness.overlay.players().isEmpty());
 
@@ -110,7 +110,6 @@ public class BukkitOpenerPositionTest {
         private final List<OpenerPosition> results = new ArrayList<>();
         private final RegionScheduler scheduler = mock(RegionScheduler.class);
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-        private final MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class);
         private final BukkitVisionOverlay overlay = new BukkitVisionOverlay(engine, opener, scheduler);
         private Runnable task;
         private Runnable retired;
@@ -126,7 +125,7 @@ public class BukkitOpenerPositionTest {
                 return new Location(world, 18.5D, 72D, -4.25D);
             });
             bukkit.when(() -> Bukkit.getPlayer(opener)).thenReturn(player);
-            binding.when(() -> BukkitWorldBinding.world(target)).thenReturn(world);
+            BukkitWorlds.bind(target, world);
             when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(0, Runnable.class).run();
                 return true;
@@ -157,7 +156,6 @@ public class BukkitOpenerPositionTest {
 
         @Override
         public void close() {
-            binding.close();
             bukkit.close();
         }
     }

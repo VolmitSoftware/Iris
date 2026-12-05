@@ -73,8 +73,8 @@ final class JigsawStudioEvaluator {
 
     private void publishEvaluation(ActiveStudio studio, UUID requestId, long generation) {
         JigsawStudioGraphEvaluation previous = evaluations.get(requestId);
-        JigsawStudioPreviewRenderer.PreviewBounds previousBounds = previous == null
-                ? JigsawStudioPreviewRenderer.PreviewBounds.empty()
+        JigsawStudioPreviewPlanner.PreviewBounds previousBounds = previous == null
+                ? JigsawStudioPreviewPlanner.PreviewBounds.empty()
                 : previous.previewBounds();
         evaluations.put(requestId, new JigsawStudioGraphEvaluation(
                 requestId,
@@ -154,11 +154,11 @@ final class JigsawStudioEvaluator {
                             assembly.detail().isEmpty()
                                     ? "Seed 1337 intentionally generated no structure"
                                     : assembly.detail(),
-                            JigsawStudioPreviewRenderer.PreviewBounds.empty()),
-                    JigsawStudioPreviewRenderer.PreviewPlan.empty());
+                            JigsawStudioPreviewPlanner.PreviewBounds.empty()),
+                    JigsawStudioPreviewPlanner.PreviewPlan.empty());
         }
         List<PlacedStructurePiece> aligned = alignPreviewPieces(assembly.pieces(), mode);
-        JigsawStudioPreviewRenderer.PreviewPlan plan = JigsawStudioPreviewRenderer.plan(aligned);
+        JigsawStudioPreviewPlanner.PreviewPlan plan = JigsawStudioPreviewPlanner.plan(aligned);
         StructureGraphDiagnostic firstWarning = firstDiagnostic(
                 compilation,
                 StructureGraphDiagnostic.Severity.WARNING);
@@ -235,8 +235,8 @@ final class JigsawStudioEvaluator {
                         "",
                         0,
                         detail,
-                        JigsawStudioPreviewRenderer.PreviewBounds.empty()),
-                JigsawStudioPreviewRenderer.PreviewPlan.empty());
+                        JigsawStudioPreviewPlanner.PreviewBounds.empty()),
+                JigsawStudioPreviewPlanner.PreviewPlan.empty());
     }
 
     private static StructureGraphDiagnostic firstDiagnostic(
@@ -297,7 +297,7 @@ final class JigsawStudioEvaluator {
 
     private record EvaluationComputation(
             JigsawStudioGraphEvaluation evaluation,
-            JigsawStudioPreviewRenderer.PreviewPlan plan
+            JigsawStudioPreviewPlanner.PreviewPlan plan
     ) {
         private EvaluationComputation {
             Objects.requireNonNull(evaluation, "Jigsaw Studio graph evaluation");

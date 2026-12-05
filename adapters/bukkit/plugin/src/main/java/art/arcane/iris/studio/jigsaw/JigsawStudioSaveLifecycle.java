@@ -347,7 +347,7 @@ final class JigsawStudioSaveLifecycle {
                     + "' is read-only. Adopt or clone its graph before editing it.");
             return SaveAttempt.DEFERRED;
         }
-        BayReadiness readiness = studio.population(bay).readiness();
+        JigsawStudioBayReadiness readiness = studio.population(bay).readiness();
         if (!readiness.ready()) {
             service.report(player, report, readinessMessage(bay, readiness));
             return readiness.failure().isEmpty() ? SaveAttempt.RETRY : SaveAttempt.DEFERRED;
@@ -470,7 +470,7 @@ final class JigsawStudioSaveLifecycle {
                 && studio.generator().getSession().isSaveCurrent(identity);
     }
 
-    private static String readinessMessage(JigsawStudioBay bay, BayReadiness readiness) {
+    private static String readinessMessage(JigsawStudioBay bay, JigsawStudioBayReadiness readiness) {
         if (!readiness.failure().isEmpty()) {
             return "Bay '" + bay.stableId() + "' is invalid and cannot be saved: " + readiness.failure();
         }
@@ -478,15 +478,6 @@ final class JigsawStudioSaveLifecycle {
                 + readiness.generatedChunks() + "/" + readiness.requiredChunks() + " chunk(s) populated, "
                 + readiness.hydratedChunks() + "/" + readiness.requiredChunks()
                 + " chunk(s) hydrated. Visit the whole bay and wait for its markers to finish loading.";
-    }
-
-    record BayReadiness(
-            boolean ready,
-            String failure,
-            int requiredChunks,
-            int generatedChunks,
-            int hydratedChunks
-    ) {
     }
 
     enum SaveStart {

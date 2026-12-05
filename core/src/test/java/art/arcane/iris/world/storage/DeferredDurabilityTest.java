@@ -3,7 +3,6 @@ package art.arcane.iris.world.storage;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,7 +25,6 @@ import static org.junit.Assume.assumeTrue;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 
 public class DeferredDurabilityTest {
     private static final long NEVER_MILLIS = TimeUnit.HOURS.toMillis(1L);
@@ -38,33 +36,29 @@ public class DeferredDurabilityTest {
     public void syncForcesEachWrittenFileOnceAndThenNothing() throws Exception {
         Path first = temporaryFolder.newFile().toPath();
         Path second = temporaryFolder.newFile().toPath();
+        Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
         DeferredDurability durability = new DeferredDurability(NEVER_MILLIS, failure -> {
             throw new AssertionError(failure);
-        });
+        }, countingForces(forces, null));
         durability.written(first);
         durability.written(second);
         durability.written(first);
-        Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
-        try (MockedStatic<FileChannel> ignored = countingForces(forces, null)) {
-            durability.sync();
-            assertEquals(Map.of(first, 1, second, 1), snapshot(forces));
-            durability.sync();
-            assertEquals(Map.of(first, 1, second, 1), snapshot(forces));
-        }
+        durability.sync();
+        assertEquals(Map.of(first, 1, second, 1), snapshot(forces));
+        durability.sync();
+        assertEquals(Map.of(first, 1, second, 1), snapshot(forces));
     }
 
     @Test
     public void syncForcesLinkedDirectories() throws Exception {
         assumeTrue(File.separatorChar != '\\');
         Path directory = temporaryFolder.newFolder().toPath();
+        Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
         DeferredDurability durability = new DeferredDurability(NEVER_MILLIS, failure -> {
             throw new AssertionError(failure);
-        });
+        }, countingForces(forces, null));
         durability.linked(directory);
-        Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
-        try (MockedStatic<FileChannel> ignored = countingForces(forces, null)) {
-            durability.sync();
-        }
+        durability.sync();
         assertEquals(Map.of(directory, 1), snapshot(forces));
     }
 
@@ -74,15 +68,13 @@ public class DeferredDurabilityTest {
         String previous = System.getProperty(Durability.MODE_PROPERTY);
         System.setProperty(Durability.MODE_PROPERTY, "relaxed");
         try {
+            Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
             DeferredDurability durability = new DeferredDurability(NEVER_MILLIS, failure -> {
                 throw new AssertionError(failure);
-            });
+            }, countingForces(forces, null));
             durability.written(file);
             durability.linked(file.getParent());
-            Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
-            try (MockedStatic<FileChannel> ignored = countingForces(forces, null)) {
-                durability.sync();
-            }
+            durability.sync();
             assertTrue(forces.isEmpty());
         } finally {
             if (previous == null) {
@@ -97,18 +89,16 @@ public class DeferredDurabilityTest {
     public void replacedFilesAreSkippedAndFailuresReachTheSyncCaller() throws Exception {
         Path removed = temporaryFolder.newFile().toPath();
         Path failing = temporaryFolder.newFile().toPath();
-        DeferredDurability durability = new DeferredDurability(NEVER_MILLIS, failure -> {
-            throw new AssertionError(failure);
-        });
+        IOException failure = new IOException("force failed");
+        Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
+        DeferredDurability durability = new DeferredDurability(NEVER_MILLIS, unexpected -> {
+            throw new AssertionError(unexpected);
+        }, countingForces(forces, path -> path.equals(failing) ? failure : null));
         durability.written(removed);
         durability.written(failing);
         Files.delete(removed);
-        IOException failure = new IOException("force failed");
-        Map<Path, AtomicInteger> forces = new ConcurrentHashMap<>();
-        try (MockedStatic<FileChannel> ignored = countingForces(forces, path -> path.equals(failing) ? failure : null)) {
-            assertSame(failure, assertThrows(IOException.class, durability::sync));
-            durability.sync();
-        }
+        assertSame(failure, assertThrows(IOException.class, durability::sync));
+        durability.sync();
         assertEquals(Map.of(failing, 1), snapshot(forces));
     }
 
@@ -133,13 +123,10 @@ public class DeferredDurabilityTest {
         return values;
     }
 
-    private static MockedStatic<FileChannel> countingForces(Map<Path, AtomicInteger> forces, FailurePlan failures) {
-        return mockStatic(FileChannel.class, invocation -> {
-            FileChannel source = (FileChannel) invocation.callRealMethod();
-            if (invocation.getMethod().getParameterCount() != 2) {
-                return source;
-            }
-            Path path = invocation.getArgument(0);
+    private static DeferredDurability.ChannelOpener countingForces(Map<Path, AtomicInteger> forces,
+                                                                   FailurePlan failures) {
+        return (path, mode) -> {
+            FileChannel source = FileChannel.open(path, mode);
             FileChannel intercepted = mock(FileChannel.class, delegatesTo(source));
             doAnswer(force -> {
                 forces.computeIfAbsent(path, ignored -> new AtomicInteger()).incrementAndGet();
@@ -151,7 +138,7 @@ public class DeferredDurabilityTest {
                 return null;
             }).when(intercepted).force(true);
             return intercepted;
-        });
+        };
     }
 
     @FunctionalInterface

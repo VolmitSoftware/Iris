@@ -1,12 +1,10 @@
 package art.arcane.iris.generation.chunk;
 
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.Arrays;
 
@@ -16,7 +14,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,10 +26,7 @@ public class ChunkDataOutputTest {
         INMSBinding binding = mock(INMSBinding.class);
         when(binding.applyChunkDataBlocks(chunk, blocks)).thenReturn(true);
 
-        try (MockedStatic<INMS> nms = mockStatic(INMS.class)) {
-            nms.when(INMS::get).thenReturn(binding);
-            ChunkDataOutput.apply(chunk, blocks);
-        }
+        ChunkDataOutput.apply(chunk, blocks, binding);
 
         verify(binding).applyChunkDataBlocks(chunk, blocks);
         verify(chunk, never()).setRegion(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(BlockData.class));
@@ -68,10 +62,7 @@ public class ChunkDataOutputTest {
             return null;
         }).when(chunk).setRegion(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(BlockData.class));
 
-        try (MockedStatic<INMS> nms = mockStatic(INMS.class)) {
-            nms.when(INMS::get).thenReturn(mock(INMSBinding.class));
-            ChunkDataOutput.apply(chunk, blocks);
-        }
+        ChunkDataOutput.apply(chunk, blocks, mock(INMSBinding.class));
 
         for (int y = -256; y < 512; y++) {
             BlockData expected = y >= 33 && y <= 54 ? caveAir : y >= 55 && y <= 75 ? coal : dirt;

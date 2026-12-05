@@ -15,8 +15,8 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.testsupport.PlatformBinding;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.data.Cuboid;
@@ -29,7 +29,6 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.junit.Rule;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.List;
 import art.arcane.iris.world.task.RegionScheduler;
@@ -40,7 +39,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -82,7 +80,7 @@ public class TreeSVCSaplingTest {
     private static final class Fixture {
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
-        private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+        private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
         private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
         private final Cuboid saplings = mock(Cuboid.class);
         private final Block block = mock(Block.class);
@@ -150,11 +148,7 @@ public class TreeSVCSaplingTest {
         }
 
         private void grow(StructureGrowEvent event) {
-            try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
-                toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
-                toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
-                service.on(event);
-            }
+            service.on(event);
         }
     }
 }

@@ -24,7 +24,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -36,6 +35,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -44,9 +44,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.mockStatic;
 
 public class PackValidationRegistryTest {
+    private static final String CONTEXT = "context";
+
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -139,17 +140,11 @@ public class PackValidationRegistryTest {
         Path mismatchedTarget = temporaryFolder.newFolder("copy-mismatched-target").toPath();
         PackValidationResult result = new PackValidationResult(
                 "source", List.of(), List.of("source warning"), 7L);
-        PackValidationRegistry.publish(sourceRoot, result, "fingerprint-a", PackValidationCache.contextFingerprint());
+        PackValidationRegistry.publish(sourceRoot, result, "fingerprint-a", CONTEXT, CONTEXT);
 
-        assertSame(result, PackValidationRegistry.publishMatchingCopy(
-                sourceRoot,
-                matchingTarget,
-                "fingerprint-a"));
+        assertSame(result, PackValidationRegistry.publishMatchingCopy(sourceRoot, matchingTarget, "fingerprint-a", CONTEXT));
         assertSame(result, PackValidationRegistry.requireLoadable(matchingTarget));
-        assertNull(PackValidationRegistry.publishMatchingCopy(
-                sourceRoot,
-                mismatchedTarget,
-                "fingerprint-b"));
+        assertNull(PackValidationRegistry.publishMatchingCopy(sourceRoot, mismatchedTarget, "fingerprint-b", CONTEXT));
         assertNull(PackValidationRegistry.get(mismatchedTarget));
     }
 
@@ -157,21 +152,21 @@ public class PackValidationRegistryTest {
     public void matchingLookupRetainsRootGenerationAndRejectsMutation() throws Exception {
         Path packRoot = temporaryFolder.newFolder("matching-source").toPath();
         PackValidationResult validation = new PackValidationResult("source", List.of(), List.of(), 11L);
-        PackValidationRegistry.publish(packRoot, validation, "fingerprint-a", PackValidationCache.contextFingerprint());
+        PackValidationRegistry.publish(packRoot, validation, "fingerprint-a", CONTEXT, CONTEXT);
         PackValidationRegistry.ValidationTicket ticket = PackValidationRegistry.tryBeginValidation(packRoot);
 
-        assertSame(validation, PackValidationRegistry.getMatching(packRoot, "fingerprint-a"));
-        assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-b"));
+        assertSame(validation, PackValidationRegistry.getMatching(packRoot, "fingerprint-a", CONTEXT));
+        assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-b", CONTEXT));
         assertTrue(PackValidationRegistry.publishIfCurrent(ticket, validation));
-        assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-a"));
+        assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-a", CONTEXT));
 
-        PackValidationRegistry.publish(packRoot, validation, "fingerprint-a", PackValidationCache.contextFingerprint());
+        PackValidationRegistry.publish(packRoot, validation, "fingerprint-a", CONTEXT, CONTEXT);
         try (PackValidationRegistry.RootMutation mutation = PackValidationRegistry.beginRootMutation(packRoot)) {
-            assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-a"));
+            assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-a", CONTEXT));
             mutation.stage(validation);
             mutation.commit();
         }
-        assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-a"));
+        assertNull(PackValidationRegistry.getMatching(packRoot, "fingerprint-a", CONTEXT));
     }
 
     @Test
@@ -179,16 +174,12 @@ public class PackValidationRegistryTest {
         Path source = temporaryFolder.newFolder("context-source").toPath();
         Path target = temporaryFolder.newFolder("context-copy").toPath();
         PackValidationResult validation = new PackValidationResult("source", List.of(), List.of(), 13L);
-        try (MockedStatic<PackValidationCache> context = mockStatic(PackValidationCache.class)) {
-            context.when(PackValidationCache::contextFingerprint).thenReturn("original-context");
-            PackValidationRegistry.publish(source, validation, "fingerprint-a", PackValidationCache.contextFingerprint());
-            assertSame(validation, PackValidationRegistry.getMatching(source, "fingerprint-a"));
+        PackValidationRegistry.publish(source, validation, "fingerprint-a", "original-context", "original-context");
+        assertSame(validation, PackValidationRegistry.getMatching(source, "fingerprint-a", "original-context"));
 
-            context.when(PackValidationCache::contextFingerprint).thenReturn("changed-context");
-            assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a"));
-            assertNull(PackValidationRegistry.publishMatchingCopy(source, target, "fingerprint-a"));
-            assertNull(PackValidationRegistry.get(target));
-        }
+        assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a", "changed-context"));
+        assertNull(PackValidationRegistry.publishMatchingCopy(source, target, "fingerprint-a", "changed-context"));
+        assertNull(PackValidationRegistry.get(target));
     }
 
     @Test
@@ -196,19 +187,12 @@ public class PackValidationRegistryTest {
         Path source = temporaryFolder.newFolder("changed-context-publication").toPath();
         Path target = temporaryFolder.newFolder("changed-context-publication-copy").toPath();
         PackValidationResult validation = new PackValidationResult("source", List.of(), List.of(), 19L);
-        try (MockedStatic<PackValidationCache> context = mockStatic(PackValidationCache.class)) {
-            context.when(PackValidationCache::contextFingerprint).thenReturn("original-context");
-            String validatedContext = PackValidationCache.contextFingerprint();
-            context.when(PackValidationCache::contextFingerprint).thenReturn("changed-context");
+        PackValidationRegistry.publish(source, validation, "fingerprint-a", "original-context", "changed-context");
 
-            PackValidationRegistry.publish(source, validation, "fingerprint-a", validatedContext);
-
-            assertSame(validation, PackValidationRegistry.get(source));
-            assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a"));
-            assertNull(PackValidationRegistry.publishMatchingCopy(source, target, "fingerprint-a"));
-            context.when(PackValidationCache::contextFingerprint).thenReturn("original-context");
-            assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a"));
-        }
+        assertSame(validation, PackValidationRegistry.get(source));
+        assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a", "changed-context"));
+        assertNull(PackValidationRegistry.publishMatchingCopy(source, target, "fingerprint-a", "changed-context"));
+        assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a", "original-context"));
     }
 
     @Test
@@ -216,15 +200,14 @@ public class PackValidationRegistryTest {
         Path source = temporaryFolder.newFolder("interleaved-context-mutation").toPath();
         PackValidationResult validation = new PackValidationResult("source", List.of(), List.of(), 17L);
         AtomicReference<PackValidationRegistry.RootMutation> mutation = new AtomicReference<>();
-        try (MockedStatic<PackValidationCache> context = mockStatic(PackValidationCache.class)) {
-            context.when(PackValidationCache::contextFingerprint).thenReturn("context");
-            PackValidationRegistry.publish(source, validation, "fingerprint-a", PackValidationCache.contextFingerprint());
-            context.when(PackValidationCache::contextFingerprint).thenAnswer(invocation -> {
-                mutation.set(PackValidationRegistry.beginRootMutation(source));
-                return "context";
-            });
+        Supplier<String> mutatingContext = () -> {
+            mutation.set(PackValidationRegistry.beginRootMutation(source));
+            return CONTEXT;
+        };
+        try {
+            PackValidationRegistry.publish(source, validation, "fingerprint-a", CONTEXT, CONTEXT);
 
-            assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a"));
+            assertNull(PackValidationRegistry.getMatching(source, "fingerprint-a", mutatingContext.get()));
             assertNotNull(mutation.get());
             assertNull(PackValidationRegistry.get(source));
         } finally {
@@ -240,14 +223,11 @@ public class PackValidationRegistryTest {
         Path targetRoot = temporaryFolder.newFolder("republished-target").toPath();
         PackValidationResult initial = new PackValidationResult("source", List.of(), List.of(), 3L);
         PackValidationResult replacement = new PackValidationResult("source", List.of(), List.of(), 5L);
-        PackValidationRegistry.publish(sourceRoot, initial, "old-fingerprint", PackValidationCache.contextFingerprint());
+        PackValidationRegistry.publish(sourceRoot, initial, "old-fingerprint", CONTEXT, CONTEXT);
 
         PackValidationRegistry.publish(sourceRoot, replacement);
 
-        assertNull(PackValidationRegistry.publishMatchingCopy(
-                sourceRoot,
-                targetRoot,
-                "old-fingerprint"));
+        assertNull(PackValidationRegistry.publishMatchingCopy(sourceRoot, targetRoot, "old-fingerprint", CONTEXT));
         assertSame(replacement, PackValidationRegistry.requireLoadable(sourceRoot));
         assertNull(PackValidationRegistry.get(targetRoot));
     }

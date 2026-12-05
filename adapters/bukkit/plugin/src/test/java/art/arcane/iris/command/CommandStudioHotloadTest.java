@@ -3,9 +3,9 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import org.junit.Test;
@@ -63,7 +63,7 @@ public class CommandStudioHotloadTest {
         when(generator.hotloadAsync()).thenReturn(pending);
 
         try (MockedStatic<Iris> iris = mockStatic(Iris.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logging = LogCapture.open()) {
             iris.when(() -> Iris.service(StudioSVC.class)).thenReturn(studio);
             LanguageAudience.run(audience, () -> new TestCommand(sender).hotload());
             assertNull(LanguageAudience.current());
@@ -75,7 +75,7 @@ public class CommandStudioHotloadTest {
                 pending.complete(null);
             } else {
                 pending.completeExceptionally(failure);
-                logging.verify(() -> IrisLogging.reportError(failure));
+                assertTrue(logging.reported(failure));
             }
             assertEquals(2, sender.messages.size());
             assertTrue(sender.messages.getLast(), sender.messages.getLast().contains(expected));

@@ -5,7 +5,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
+import art.arcane.iris.studio.StudioOpenCoordinator;
 import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBay;
 import art.arcane.iris.studio.jigsaw.JigsawStudioGraphMapper;

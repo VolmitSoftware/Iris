@@ -4,7 +4,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import io.lumine.mythic.api.adapters.AbstractLocation;
 import io.lumine.mythic.api.config.MythicLineConfig;
@@ -62,10 +62,10 @@ public class MythicMobsDataProviderTest {
         for (Query query : Query.values()) {
             try (Fixture fixture = new Fixture()) {
                 ILocationCondition condition = fixture.condition(query);
-                fixture.toolbelt.when(() -> IrisToolbelt.access(fixture.world)).thenReturn(null);
+                when(fixture.world.getGenerator()).thenReturn(null);
                 assertFalse(condition.check(fixture.target));
 
-                fixture.toolbelt.when(() -> IrisToolbelt.access(fixture.world)).thenReturn(fixture.generator);
+                IrisWorldGenerators.attach(fixture.world, fixture.generator);
                 when(fixture.generator.getEngine()).thenReturn(null);
                 assertFalse(condition.check(fixture.target));
             }
@@ -131,12 +131,11 @@ public class MythicMobsDataProviderTest {
 
     private static final class Fixture implements AutoCloseable {
         private final World world = mock(World.class);
-        private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+        private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
         private final Engine engine = mock(Engine.class);
         private final IrisBiome biome = mock(IrisBiome.class);
         private final IrisRegion region = mock(IrisRegion.class);
         private final AbstractLocation target = mock(AbstractLocation.class);
-        private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
         private final MockedStatic<MythicBukkit> mythic = mockStatic(MythicBukkit.class);
         private RuntimeException failure;
 
@@ -150,7 +149,6 @@ public class MythicMobsDataProviderTest {
             when(target.getBlockX()).thenReturn(12);
             when(target.getBlockY()).thenReturn(70);
             when(target.getBlockZ()).thenReturn(-18);
-            toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
             when(generator.getEngine()).thenReturn(engine);
             when(engine.getMinHeight()).thenReturn(-64);
             when(biome.getLoadKey()).thenReturn("matching");
@@ -186,7 +184,6 @@ public class MythicMobsDataProviderTest {
         @Override
         public void close() {
             mythic.close();
-            toolbelt.close();
         }
     }
 }

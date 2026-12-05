@@ -237,7 +237,7 @@ final class JigsawStudioConnectorTool {
             queue(player, studio, click, attempt, "Saving your latest edits before changing connectors...");
             return;
         }
-        JigsawStudioSaveLifecycle.BayReadiness readiness = studio.population(workcell).readiness();
+        JigsawStudioBayReadiness readiness = studio.population(workcell).readiness();
         if (!readiness.ready()) {
             if (!readiness.failure().isEmpty()) {
                 actionBar(player, LegacyChatColor.RED + workcell.displayName() + " is not editable: " + readiness.failure());

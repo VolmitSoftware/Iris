@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.BayPopulation;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.VariantReloadRequest;
 import art.arcane.iris.structure.authoring.StructureWriteResult;
 import art.arcane.iris.generation.runtime.Engine;
@@ -76,6 +76,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     final JigsawStudioTileWatcher tileWatcher;
     private final Menus.Factory menus;
     private final RegionScheduler scheduler;
+    private final VolmitPlugin plugin;
     final JigsawStudioVisualization visualization;
     final JigsawStudioFloorPainter floorPainter;
     final JigsawStudioConnectorTool connectorTool;
@@ -86,9 +87,10 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         return service == null ? IrisServices.get(JigsawStudioService.class) : service;
     }
 
-    public JigsawStudioService(Menus.Factory menus, RegionScheduler scheduler) {
+    public JigsawStudioService(Menus.Factory menus, RegionScheduler scheduler, VolmitPlugin plugin) {
         this.menus = Objects.requireNonNull(menus, "Jigsaw Studio menus");
         this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
+        this.plugin = Objects.requireNonNull(plugin, "Jigsaw Studio plugin");
         previewRenderer = new JigsawStudioPreviewRenderer(scheduler);
         registry = new JigsawStudioRegistry(this, scheduler);
         saveLifecycle = new JigsawStudioSaveLifecycle(this, scheduler);
@@ -136,8 +138,8 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     public void onEnable() {
         disableStarted.set(false);
         enabled = true;
-        toolbelt.menuController = menus.create(BukkitPlatform.volmitPlugin(), this, scheduler);
-        BukkitPlatform.volmitPlugin().registerListener(protectionListener);
+        toolbelt.menuController = menus.create(plugin, this, scheduler);
+        plugin.registerListener(protectionListener);
         INSTANCE = this;
     }
 
@@ -288,7 +290,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
             return false;
         }
         UUID requestId = studio.generator().getRequest().requestId();
-        JigsawStudioPreviewRenderer.PreviewBounds bounds = previewRenderer.bounds(requestId);
+        JigsawStudioPreviewPlanner.PreviewBounds bounds = previewRenderer.bounds(requestId);
         if (bounds == null || bounds.isEmpty()) {
             JigsawStudioGraphEvaluation evaluation = evaluator.evaluations.get(requestId);
             message(player, evaluation == null
@@ -355,7 +357,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     }
 
     static long chunkKey(int chunkX, int chunkZ) {
-        return ((long) chunkX << 32) ^ (chunkZ & 0xffffffffL);
+        return JigsawStudioCapture.chunkKey(chunkX, chunkZ);
     }
 
     void reloadSessionLayout(ActiveStudio studio) throws IOException {
@@ -737,7 +739,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
             World world,
             Engine engine,
             JigsawStudioGenerator generator,
-            ConcurrentHashMap<String, BayPopulation> populations,
+            ConcurrentHashMap<String, JigsawStudioBayPopulation> populations,
             Set<Long> hydrationsInProgress,
             AtomicLong evaluationGeneration
     ) {
@@ -751,22 +753,22 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
             Objects.requireNonNull(evaluationGeneration, "Jigsaw Studio evaluation generation");
         }
 
-        BayPopulation population(JigsawStudioBay bay) {
+        JigsawStudioBayPopulation population(JigsawStudioBay bay) {
             return populations.computeIfAbsent(bay.stableId(), key -> {
                 JigsawStudioGenerator.RenderedBay rendered = generator.renderBay(bay);
-                return new BayPopulation(
+                return new JigsawStudioBayPopulation(
                         requiredChunks(bay, rendered),
                         rendered.valid() ? "" : rendered.failure());
             });
         }
 
-        BayPopulation replacePopulation(
+        JigsawStudioBayPopulation replacePopulation(
                 JigsawStudioBay bay,
                 JigsawStudioGenerator.RenderedBay rendered,
                 String failure,
                 boolean ready
         ) {
-            BayPopulation replacement = new BayPopulation(
+            JigsawStudioBayPopulation replacement = new JigsawStudioBayPopulation(
                     requiredChunks(bay, rendered),
                     failure);
             if (ready) {

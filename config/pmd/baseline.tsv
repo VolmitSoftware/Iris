@@ -587,6 +587,11 @@ ExcessiveParameterList	art.arcane.iris.structure.placement.LootResolver	LootReso
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#addCenterAnchor	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#anchorsInColumn	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#centerAnchorsInColumn	1
+AvoidCatchingThrowable	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#closeWorldCoordinated	2
+AvoidCatchingThrowable	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen	2
+AvoidCatchingThrowable	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#queueStartupCleanup	1
+CyclomaticComplexity	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	23
+NcssCount	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	73
 ExcessiveParameterList	art.arcane.iris.studio.generation.JigsawStudioGenerator	JigsawStudioGenerator#JigsawStudioGenerator	1
 ExcessiveParameterList	art.arcane.iris.studio.generation.JigsawStudioGenerator	JigsawStudioGenerator#paintRectangle	1
 ExcessiveParameterList	art.arcane.iris.studio.generation.ObjectStudioGenerator	ObjectStudioGenerator#placeSlice	1
@@ -597,7 +602,6 @@ ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioActivation	Jigs
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	JigsawStudioAutosaveScheduler#drainAutosaveSynchronously	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	JigsawStudioAutosaveScheduler#drainAutosaveSynchronously(AutosaveTicket)	15
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	39
-CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#captureChunkIntersection(World, JigsawStudioBounds, IrisJigsawPiece, IrisObject, ChunkCaptureArea, int, boolean)	21
 NcssCount	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	70
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#assembleAndPersist	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#captureChunk	1
@@ -606,7 +610,6 @@ CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	
 ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#scheduleCapture	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#hydrateChunk	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#applyRenderedBayChunk(World, JigsawStudioBay, RenderedBay, int, int, boolean)	20
-CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#nbtContains(Object, Object)	15
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#verifyRenderedBayChunk(World, JigsawStudioBay, RenderedBay, int, int, boolean)	23
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioConnectorTool	JigsawStudioConnectorTool#completeEdit	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioConnectorTool	JigsawStudioConnectorTool#restoreWorld	1
@@ -624,6 +627,7 @@ CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioGraphEditor	Jigsa
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	JigsawStudioGraphMutations#completeGraphMutation	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	JigsawStudioGraphMutations#scheduleGraphMutation	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	JigsawStudioGraphMutations#scheduleLiveRelayout	1
+CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata	JigsawStudioMarkerMetadata#nbtContains(Object, Object)	15
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#materializeCandidateChunk	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#materializeRollbackChunk	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#scheduleConnectorRepair	1
@@ -654,6 +658,7 @@ ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioVisualization	J
 ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioVisualization	JigsawStudioVisualization#drawLine	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioWorkcellEditor	JigsawStudioWorkcellEditor#setConnectorBlocksVisible(Player, String, boolean)	21
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioWorkcellEditor	JigsawStudioWorkcellEditor#updateThemeSetWeight(Player, String, int)	18
+CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioWorldCapture	JigsawStudioWorldCapture#captureChunkIntersection(World, JigsawStudioBounds, IrisJigsawPiece, IrisObject, ChunkCaptureArea, int, boolean)	21
 ExcessiveParameterList	art.arcane.iris.studio.map.EntityBlockShapes	EntityBlockShapes#polygon	1
 CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapExplorer	ImageMapExplorer#readDefinition()	16
 CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapStudioModel	ImageMapStudioModel#warnings(IrisImageMap, int, int, IrisWorldBoundary)	19
@@ -668,11 +673,6 @@ UnusedPrivateField	art.arcane.iris.studio.map.RegionNavigator	RegionNavigator#on
 ExcessiveParameterList	art.arcane.iris.studio.map.components.MapTile	MapTile#MapTile	1
 CyclomaticComplexity	art.arcane.iris.studio.object.ObjectStudioLayout	ObjectStudioLayout#load(File, Map<String, IrisData>, int)	17
 CyclomaticComplexity	art.arcane.iris.studio.object.ObjectStudioSaveService	ObjectStudioSaveService#captureAndSave(ActiveStudio, World, GridCell, Player)	19
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#closeWorldCoordinated	2
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen	2
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#queueStartupCleanup	1
-CyclomaticComplexity	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	30
-NcssCount	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	89
 CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizeBatch	TreePlausibilizeBatch#run(List<Target>, boolean, int, IrisData, Consumer<Output>)	15
 CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizer	TreePlausibilizer.Workspace#directConnect(List<Long>)	25
 AvoidCatchingThrowable	art.arcane.iris.studio.view.BukkitVisionOverlay	BukkitVisionOverlay#delegateTeleport	1

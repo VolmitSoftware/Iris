@@ -1,5 +1,6 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy.SlotKind;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
 import art.arcane.iris.world.lifecycle.WorldReplacementJournal.Phase;
@@ -10,7 +11,6 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -20,14 +20,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class PendingWorldReplacementThreadAffinityTest {
     @Test
     public void runtimeStateIsCapturedIntoAnImmutableDetachedSnapshot() {
         World world = mock(World.class);
-        PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+        PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
         EngineTarget target = mock(EngineTarget.class);
         IrisDimension dimension = mock(IrisDimension.class);
         when(world.getKey()).thenReturn(NamespacedKey.minecraft("the_nether"));
@@ -39,11 +38,7 @@ public class PendingWorldReplacementThreadAffinityTest {
         when(dimension.getEnvironment()).thenReturn(IrisEnvironment.NETHER);
 
         PublishedWorldRuntimeState runtimeState;
-        try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
-            toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
-            toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
-            runtimeState = PublishedWorldRuntimeState.capture(world);
-        }
+        runtimeState = PublishedWorldRuntimeState.capture(world);
 
         assertEquals(WorldSlotKey.minecraft("the_nether"), runtimeState.worldKey());
         assertTrue(runtimeState.irisWorld());

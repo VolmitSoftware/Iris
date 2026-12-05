@@ -21,32 +21,25 @@ package art.arcane.iris.platform.generation;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.Hotloadable;
 import art.arcane.iris.pack.loading.DataProvider;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import art.arcane.iris.studio.StudioWorldRuntime;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-public interface PlatformChunkGenerator extends Hotloadable, DataProvider {
-    @Nullable
-    Engine getEngine();
-
+public interface PlatformChunkGenerator extends Hotloadable, DataProvider, StudioWorldRuntime {
     @Override
     default IrisData getData() {
         return getTarget().getData();
     }
 
-    @NotNull
-    EngineTarget getTarget();
-
     void close();
 
     CompletableFuture<Void> hotloadAsync();
 
+    @Override
     default CompletableFuture<Void> closeAsync() {
         close();
         return CompletableFuture.completedFuture(null);
@@ -67,8 +60,6 @@ public interface PlatformChunkGenerator extends Hotloadable, DataProvider {
         });
     }
 
-    CompletableFuture<Void> quiesceStudioUpdatesAsync();
-
     default void quiesceForServerShutdown() {
     }
 
@@ -81,8 +72,6 @@ public interface PlatformChunkGenerator extends Hotloadable, DataProvider {
     CompletableFuture<Integer> getSpawnChunks();
 
     void beginInitialEntry(boolean playerEntry);
-
-    void completeInitialEntry();
 
     default CompletableFuture<Void> getInitialSpawnReady() {
         return CompletableFuture.completedFuture(null);

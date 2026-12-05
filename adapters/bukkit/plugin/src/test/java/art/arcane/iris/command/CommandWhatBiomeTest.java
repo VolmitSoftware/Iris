@@ -3,7 +3,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -37,7 +37,7 @@ public class CommandWhatBiomeTest {
         Player player = mock(Player.class);
         World world = mock(World.class);
         Engine engine = mock(Engine.class);
-        PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+        PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
         IrisBiome biome = mock(IrisBiome.class);
         AtomicReference<Runnable> scheduled = new AtomicReference<>();
         when(sender.player()).thenReturn(player);
@@ -49,13 +49,11 @@ public class CommandWhatBiomeTest {
         when(engine.getBiome(19, 134, -3)).thenReturn(biome);
         when(biome.getLoadKey()).thenReturn("retained-flat");
         try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
-             MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
              MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
             scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
                 scheduled.set(invocation.getArgument(1));
                 return true;
             });
-            toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
             language.when(() -> IrisLanguage.plain(RuntimeUiMessages.STATUS_UNREGISTERED)).thenReturn("unregistered");
             language.when(() -> IrisLanguage.text(eq(BukkitCommandMessagesExtended.COMMAND_WHAT_IBIOME),
                     any(MessageArgument.class), any(MessageArgument.class))).thenReturn("Iris biome: retained-flat");

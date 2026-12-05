@@ -1,6 +1,5 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.BayPopulation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
@@ -179,7 +178,7 @@ final class JigsawStudioRegistry {
         long chunkKey = JigsawStudioService.chunkKey(chunkX, chunkZ);
         boolean relevant = false;
         for (JigsawStudioBay bay : studio.generator().getLayout().bays()) {
-            BayPopulation population = studio.population(bay);
+            JigsawStudioBayPopulation population = studio.population(bay);
             if (population.markGenerated(chunkKey)) {
                 relevant = true;
             }

@@ -4,18 +4,14 @@ import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.World;
 import org.junit.Test;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.clearInvocations;
@@ -24,51 +20,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class JigsawStudioPreviewRendererTest {
-    @Test
-    public void planUsesPlacedPieceCenterAndExactBlockState() throws Exception {
-        NativeBlockState stone = mock(NativeBlockState.class);
-        when(stone.key()).thenReturn("minecraft:stone");
-        IrisObject object = new IrisObject(3, 3, 3);
-        object.setUnsigned(2, 1, 0, stone);
-        PlacedStructurePiece piece = piece(object, 100, 70, -40, IrisObjectRotation.of(0, 0, 0));
-
-        JigsawStudioPreviewRenderer.PreviewPlan plan = JigsawStudioPreviewRenderer.plan(List.of(piece));
-
-        assertEquals(1, plan.blocks().size());
-        assertEquals(
-                "minecraft:stone",
-                plan.blocks().get(new JigsawStudioPreviewRenderer.BlockPosition(101, 70, -41)));
-        assertEquals(99, plan.bounds().minimumX());
-        assertEquals(101, plan.bounds().maximumX());
-        assertEquals(-41, plan.bounds().minimumZ());
-        assertEquals(-39, plan.bounds().maximumZ());
-    }
-
-    @Test
-    public void structureVoidRemovesAPreviouslyAuthoredPreviewCell() throws Exception {
-        NativeBlockState stone = mock(NativeBlockState.class);
-        when(stone.key()).thenReturn("minecraft:stone");
-        NativeBlockState structureVoid = mock(NativeBlockState.class);
-        when(structureVoid.key()).thenReturn("minecraft:structure_void");
-        IrisObject object = new IrisObject(1, 1, 1);
-        object.setUnsigned(0, 0, 0, stone);
-        object.setUnsigned(0, 0, 0, structureVoid);
-
-        JigsawStudioPreviewRenderer.PreviewPlan plan = JigsawStudioPreviewRenderer.plan(List.of(
-                piece(object, 0, 65, 0, IrisObjectRotation.of(0, 0, 0))));
-
-        assertTrue(plan.blocks().isEmpty());
-        assertFalse(plan.bounds().isEmpty());
-    }
-
-    @Test
-    public void emptyAssemblyProducesAnEmptyPlan() throws Exception {
-        JigsawStudioPreviewRenderer.PreviewPlan plan = JigsawStudioPreviewRenderer.plan(List.of());
-
-        assertTrue(plan.blocks().isEmpty());
-        assertTrue(plan.bounds().isEmpty());
-    }
-
     @Test
     public void spatialPreviewFloatsAboveThePlanarEditingFloor() {
         PlacedStructurePiece source = piece(
@@ -92,23 +43,6 @@ public class JigsawStudioPreviewRendererTest {
     }
 
     @Test
-    public void uncertainPositionIsReappliedWhenSuccessivePlansMatch() {
-        JigsawStudioPreviewRenderer.BlockPosition position =
-                new JigsawStudioPreviewRenderer.BlockPosition(4, 70, 9);
-
-        assertTrue(JigsawStudioPreviewRenderer.requiresUpdate(
-                position,
-                Map.of(position, "minecraft:stone"),
-                Map.of(position, "minecraft:stone"),
-                Set.of(position)));
-        assertFalse(JigsawStudioPreviewRenderer.requiresUpdate(
-                position,
-                Map.of(position, "minecraft:stone"),
-                Map.of(position, "minecraft:stone"),
-                Set.of()));
-    }
-
-    @Test
     public void forgettingARequestDropsTrackingWithoutWorldCleanup() {
         World world = mock(World.class);
         UUID worldId = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -119,7 +53,7 @@ public class JigsawStudioPreviewRendererTest {
                 world,
                 requestId,
                 1L,
-                JigsawStudioPreviewRenderer.PreviewPlan.empty(),
+                JigsawStudioPreviewPlanner.PreviewPlan.empty(),
                 ignored -> {
                 });
         assertTrue(renderer.bounds(requestId).isEmpty());

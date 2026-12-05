@@ -2,6 +2,7 @@ package art.arcane.iris.platform.bukkit;
 
 import org.junit.Before;
 import org.junit.Rule;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBoardContext;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBoardState;
@@ -9,7 +10,6 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioBoardState;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMode;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.BiomeEnvironment;
 import art.arcane.iris.generation.runtime.Engine;
@@ -157,7 +157,7 @@ public class BoardSVCSavedBiomeTest {
             fixture.service.updatePlayer(fixture.player);
             assertTrue(fixture.lines().contains("Previous biome"));
             World previous = fixture.world;
-            fixture.world = world("second-studio");
+            fixture.world = fixture.studioWorld("second-studio");
             fixture.location = new Location(fixture.world, 8, 96, 8);
             fixture.biomeFailure = new SavedBiomeUnavailableException("Saved biome is loading", true);
 
@@ -286,7 +286,6 @@ public class BoardSVCSavedBiomeTest {
 
     private static final class Fixture implements AutoCloseable {
         private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-        private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
         private final MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
         private final MockedConstruction<Board> boards = mockConstruction(Board.class,
                 (board, context) -> when(board.ownsScoreboardAssignment()).thenReturn(true));
@@ -294,7 +293,8 @@ public class BoardSVCSavedBiomeTest {
         private final Player player = mock(Player.class);
         private final Engine engine = mock(Engine.class);
         private final ArrayDeque<Runnable> ticks = new ArrayDeque<>();
-        private World world = world("first-studio");
+        private final PlatformChunkGenerator generator = IrisWorldGenerators.generator();
+        private World world = studioWorld("first-studio");
         private Location location = new Location(world, 8, 96, 8);
         private BiomeEnvironment environment = environment("Ready region", "Ready biome");
         private SavedBiomeUnavailableException biomeFailure;
@@ -314,10 +314,8 @@ public class BoardSVCSavedBiomeTest {
             });
             scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class), eq(20), any(Runnable.class)))
                     .thenAnswer(invocation -> ticks.add(invocation.getArgument(1, Runnable.class)));
-            PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
             when(generator.isStudio()).thenReturn(true);
             when(generator.getEngine()).thenReturn(engine);
-            toolbelt.when(() -> IrisToolbelt.access(any(World.class))).thenReturn(generator);
             when(engine.getGeneratedPerSecond()).thenReturn(10D);
             EngineMantle mantle = mock(EngineMantle.class);
             when(engine.getMantle()).thenReturn(mantle);
@@ -325,6 +323,12 @@ public class BoardSVCSavedBiomeTest {
             doAnswer(invocation -> sampledEnvironment()).when(engine).getBiomeOrMantleEnvironment(anyInt(), anyInt(), anyInt());
             doAnswer(invocation -> sampledEnvironment().region()).when(engine).getRegion(anyInt(), anyInt(), anyInt());
             doAnswer(invocation -> sampledEnvironment().biome()).when(engine).getBiomeOrMantle(anyInt(), anyInt(), anyInt());
+        }
+
+        private World studioWorld(String name) {
+            World studio = world(name);
+            IrisWorldGenerators.attach(studio, generator);
+            return studio;
         }
 
         private BiomeEnvironment sampledEnvironment() {
@@ -347,7 +351,6 @@ public class BoardSVCSavedBiomeTest {
         public void close() {
             boards.close();
             settings.close();
-            toolbelt.close();
             scheduling.close();
         }
     }

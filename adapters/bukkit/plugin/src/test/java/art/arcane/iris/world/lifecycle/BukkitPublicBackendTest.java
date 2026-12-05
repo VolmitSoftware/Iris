@@ -1,6 +1,5 @@
 package art.arcane.iris.world.lifecycle;
 
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
@@ -41,7 +40,7 @@ public class BukkitPublicBackendTest {
                 worldName, worldKey, World.Environment.NORMAL, generator, biomeProvider,
                 WorldType.NORMAL, true, false, 123L, false, false, WorldLifecycleCaller.CREATE);
         BukkitPublicBackend backend = new BukkitPublicBackend(
-                CapabilitySnapshotFixtures.forTesting(ServerFamily.PAPER, false, false, false));
+                CapabilitySnapshotFixtures.forTesting(ServerFamily.PAPER, false, false, false), () -> binding);
 
         doAnswer(invocation -> {
             assertSame(generator, WorldLifecycleStaging.peekStemGenerator(worldName));
@@ -49,10 +48,8 @@ public class BukkitPublicBackendTest {
         }).when(binding).ensureServerLevelInjection();
 
         try (MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
-             MockedStatic<INMS> nms = mockStatic(INMS.class);
              MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             identity.when(() -> WorldIdentity.resolve(worldKey)).thenReturn(Optional.empty());
-            nms.when(INMS::get).thenReturn(binding);
 
             CompletableFuture<World> result = backend.create(request);
 

@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.pack.PackValidationCache;
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
@@ -25,12 +25,23 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
             EpochTransition transition,
             boolean studio
     ) {
+        return capture(target, platformSource, PackValidation.LIVE, kernel, transition, studio);
+    }
+
+    static PreparedHydrologyCacheIdentity capture(
+            EngineTarget target,
+            PlatformSource platformSource,
+            PackValidation validation,
+            GenerationKernelRegistry.RuntimeKernel kernel,
+            EpochTransition transition,
+            boolean studio
+    ) {
         IrisPlatform platform = platformSource.getOrNull();
         if (platform == null) {
             return null;
         }
         try {
-            String context = PackValidationCache.contextFingerprint();
+            String context = validation.contextFingerprint();
             if (context.isBlank()) {
                 return null;
             }
@@ -104,7 +115,13 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
 
     void enableIfUnchanged(EngineTarget target, PlatformSource platform, GenerationKernelRegistry.RuntimeKernel kernel,
                            EpochTransition transition, IrisComplex complex, boolean studio) {
-        if (!equals(capture(target, platform, kernel, transition, studio))) {
+        enableIfUnchanged(target, platform, PackValidation.LIVE, kernel, transition, complex, studio);
+    }
+
+    void enableIfUnchanged(EngineTarget target, PlatformSource platform, PackValidation validation,
+                           GenerationKernelRegistry.RuntimeKernel kernel, EpochTransition transition,
+                           IrisComplex complex, boolean studio) {
+        if (!equals(capture(target, platform, validation, kernel, transition, studio))) {
             IrisLogging.warn("Generation inputs changed during compilation; prepared hydrology caching is disabled.");
             return;
         }

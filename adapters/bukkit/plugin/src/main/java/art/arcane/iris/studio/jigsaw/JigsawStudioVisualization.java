@@ -61,9 +61,9 @@ final class JigsawStudioVisualization {
             service.message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
-        List<JigsawStudioPreviewRenderer.PreviewBounds> bounds = new ArrayList<>(pieces.size());
+        List<JigsawStudioPreviewPlanner.PreviewBounds> bounds = new ArrayList<>(pieces.size());
         for (PlacedStructurePiece piece : pieces) {
-            bounds.add(new JigsawStudioPreviewRenderer.PreviewBounds(
+            bounds.add(new JigsawStudioPreviewPlanner.PreviewBounds(
                     piece.getMinX(),
                     piece.getMinY(),
                     piece.getMinZ(),
@@ -197,7 +197,7 @@ final class JigsawStudioVisualization {
         drawBounds(
                 player,
                 playerLocation,
-                new JigsawStudioPreviewRenderer.PreviewBounds(
+                new JigsawStudioPreviewPlanner.PreviewBounds(
                         cell.x(), cell.y(), cell.z(), cell.x(), cell.y(), cell.z()),
                 color,
                 0.75F,
@@ -216,7 +216,7 @@ final class JigsawStudioVisualization {
         if (evaluation == null || evaluation.previewBounds().isEmpty()) {
             return;
         }
-        JigsawStudioPreviewRenderer.PreviewBounds preview = evaluation.previewBounds();
+        JigsawStudioPreviewPlanner.PreviewBounds preview = evaluation.previewBounds();
         Color color = switch (evaluation.state()) {
             case VALID -> ASSEMBLY_PREVIEW_COLOR;
             case PENDING, WARNING, STALE -> LIVE_PREVIEW_WARNING_COLOR;
@@ -246,7 +246,7 @@ final class JigsawStudioVisualization {
             assemblyPreviews.remove(player.getUniqueId(), preview);
             return;
         }
-        for (JigsawStudioPreviewRenderer.PreviewBounds bounds : preview.bounds()) {
+        for (JigsawStudioPreviewPlanner.PreviewBounds bounds : preview.bounds()) {
             drawBounds(player, playerLocation, bounds, ASSEMBLY_PREVIEW_COLOR, 0.85F, 2.0D, budget);
             if (budget.empty()) {
                 return;
@@ -339,7 +339,7 @@ final class JigsawStudioVisualization {
             double step,
             ParticleBudget budget
     ) {
-        drawBounds(player, playerLocation, new JigsawStudioPreviewRenderer.PreviewBounds(
+        drawBounds(player, playerLocation, new JigsawStudioPreviewPlanner.PreviewBounds(
                 bounds.originX(), bounds.originY(), bounds.originZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ()),
                 color, size, step, budget);
     }
@@ -347,7 +347,7 @@ final class JigsawStudioVisualization {
     private static void drawBounds(
             Player player,
             Location playerLocation,
-            JigsawStudioPreviewRenderer.PreviewBounds bounds,
+            JigsawStudioPreviewPlanner.PreviewBounds bounds,
             Color color,
             float size,
             double step,
@@ -427,7 +427,7 @@ final class JigsawStudioVisualization {
     private record AssemblyPreview(
             UUID worldId,
             long expiresAtMillis,
-            List<JigsawStudioPreviewRenderer.PreviewBounds> bounds
+            List<JigsawStudioPreviewPlanner.PreviewBounds> bounds
     ) {
         AssemblyPreview {
             Objects.requireNonNull(worldId, "Jigsaw Studio preview world");

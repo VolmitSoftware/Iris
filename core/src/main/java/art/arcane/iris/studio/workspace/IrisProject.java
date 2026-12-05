@@ -19,7 +19,7 @@
 package art.arcane.iris.studio.workspace;
 
 import art.arcane.iris.studio.StudioOpenKind;
-import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.studio.StudioWorldRuntime;
 import art.arcane.volmlib.util.collection.KList;
 import lombok.Data;
 
@@ -30,7 +30,7 @@ import java.io.File;
 public class IrisProject {
     private File path;
     private String name;
-    private PlatformChunkGenerator activeProvider;
+    private StudioWorldRuntime activeProvider;
     private StudioOpenKind activeOpenKind;
 
     public IrisProject(File path) {

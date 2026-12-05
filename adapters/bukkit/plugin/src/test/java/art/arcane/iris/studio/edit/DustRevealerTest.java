@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.edit;
 
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.Engine;
@@ -9,7 +10,6 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Material;
@@ -106,7 +106,6 @@ public class DustRevealerTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
         private final LogCapture logs = LogCapture.open();
         private final MockedStatic<INMS> nativeAccess = mockStatic(INMS.class);
         private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
@@ -116,9 +115,8 @@ public class DustRevealerTest {
         private final VolmitSender sender = mock(VolmitSender.class);
 
         private Fixture() {
-            PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+            PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
             when(generator.getEngine()).thenReturn(engine);
-            toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
             INMSBinding binding = mock(INMSBinding.class);
             when(binding.getTrueBiomeBaseKey(any())).thenReturn("minecraft:plains");
             nativeAccess.when(INMS::get).thenReturn(binding);
@@ -143,7 +141,6 @@ public class DustRevealerTest {
             scheduling.close();
             nativeAccess.close();
             logs.close();
-            toolbelt.close();
         }
     }
 }

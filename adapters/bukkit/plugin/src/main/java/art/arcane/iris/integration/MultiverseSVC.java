@@ -18,10 +18,10 @@
 
 package art.arcane.iris.integration;
 
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
@@ -38,7 +38,12 @@ import org.bukkit.event.server.PluginEnableEvent;
  * directly as well.
  */
 public class MultiverseSVC implements IrisService {
+    private final VolmitPlugin plugin;
     private Listener guard;
+
+    public MultiverseSVC(VolmitPlugin plugin) {
+        this.plugin = plugin;
+    }
 
     @Override
     public void onEnable() {
@@ -81,7 +86,7 @@ public class MultiverseSVC implements IrisService {
         }
         try {
             Listener listener = new MultiverseGuardListener(link);
-            BukkitPlatform.volmitPlugin().registerListener(listener);
+            plugin.registerListener(listener);
             guard = listener;
         } catch (RuntimeException | LinkageError failure) {
             // A Multiverse whose world events Iris cannot bind to is a Multiverse Iris must not touch.
@@ -99,7 +104,7 @@ public class MultiverseSVC implements IrisService {
         }
         guard = null;
         try {
-            BukkitPlatform.volmitPlugin().unregisterListener(listener);
+            plugin.unregisterListener(listener);
         } catch (RuntimeException | LinkageError alreadyUnregistered) {
             // Shutdown ordering already unregisters every handler.
             IrisLogging.debug("Multiverse guard listener was already unregistered: "

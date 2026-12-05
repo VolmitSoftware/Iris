@@ -180,11 +180,11 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         when(generator.getLayout()).thenAnswer(invocation -> session.layout());
         World world = mock(World.class);
         when(world.getUID()).thenReturn(worldId);
-        ConcurrentHashMap<String, JigsawStudioChunkWriter.BayPopulation> populations = new ConcurrentHashMap<>();
-        JigsawStudioChunkWriter.BayPopulation endPopulation =
-                new JigsawStudioChunkWriter.BayPopulation(Set.of(0L), "");
-        JigsawStudioChunkWriter.BayPopulation straightPopulation =
-                new JigsawStudioChunkWriter.BayPopulation(Set.of(0L), "");
+        ConcurrentHashMap<String, JigsawStudioBayPopulation> populations = new ConcurrentHashMap<>();
+        JigsawStudioBayPopulation endPopulation =
+                new JigsawStudioBayPopulation(Set.of(0L), "");
+        JigsawStudioBayPopulation straightPopulation =
+                new JigsawStudioBayPopulation(Set.of(0L), "");
         endPopulation.markFullyReady();
         straightPopulation.markFullyReady();
         populations.put(initialEnd.stableId(), endPopulation);
@@ -299,10 +299,10 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         RegionScheduler scheduler = mock(RegionScheduler.class);
         when(scheduler.isOwnedByCurrentRegion(player)).thenReturn(true);
         JigsawStudioService service = JigsawStudioTestServices.withoutMenus(scheduler);
-        ConcurrentHashMap<String, JigsawStudioChunkWriter.BayPopulation> populations = new ConcurrentHashMap<>();
+        ConcurrentHashMap<String, JigsawStudioBayPopulation> populations = new ConcurrentHashMap<>();
         populations.put(
                 bay.stableId(),
-                new JigsawStudioChunkWriter.BayPopulation(Set.of(0L), "workcell hydration failed"));
+                new JigsawStudioBayPopulation(Set.of(0L), "workcell hydration failed"));
         Class<?> studioType = Class.forName(JigsawStudioService.class.getName() + "$ActiveStudio");
         Constructor<?> studioConstructor = studioType.getDeclaredConstructor(
                 UUID.class,
@@ -362,13 +362,13 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
 
         populations.put(
                 bay.stableId(),
-                new JigsawStudioChunkWriter.BayPopulation(Set.of(0L), ""));
+                new JigsawStudioBayPopulation(Set.of(0L), ""));
         assertFalse(service.flushAutosave(player, bay.stableId()));
         assertEquals(1, autosaves.size());
         assertTrue(session.isDirtyCurrent(identity));
 
-        JigsawStudioChunkWriter.BayPopulation ready =
-                new JigsawStudioChunkWriter.BayPopulation(Set.of(0L), "");
+        JigsawStudioBayPopulation ready =
+                new JigsawStudioBayPopulation(Set.of(0L), "");
         ready.markFullyReady();
         populations.put(bay.stableId(), ready);
         JigsawStudioSession.SaveIdentity inProgress = session.beginSave(bay.stableId())

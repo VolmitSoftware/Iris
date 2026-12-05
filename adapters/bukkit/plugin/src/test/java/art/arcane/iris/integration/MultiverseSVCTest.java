@@ -1,6 +1,5 @@
 package art.arcane.iris.integration;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
@@ -109,11 +108,9 @@ public class MultiverseSVCTest {
     }
 
     private static void run(VolmitPlugin plugin, java.util.function.Consumer<MultiverseSVC> body) {
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
-            platform.when(BukkitPlatform::volmitPlugin).thenReturn(plugin);
-            body.accept(new MultiverseSVC());
+            body.accept(new MultiverseSVC(plugin));
         }
     }
 }

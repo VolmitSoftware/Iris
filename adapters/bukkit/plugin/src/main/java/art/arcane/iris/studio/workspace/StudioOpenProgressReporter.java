@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.IrisLanguage;
@@ -35,10 +36,22 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 @SuppressWarnings("ALL")
-final class StudioOpenProgressReporter {
+public final class StudioOpenProgressReporter {
     private static final long CONSOLE_HEARTBEAT_MILLIS = 10_000L;
 
     private StudioOpenProgressReporter() {
+    }
+
+    public static void follow(
+            ProgressFeedback viewer,
+            AtomicReference<String> stage,
+            AtomicReference<Double> progress,
+            AtomicBoolean complete,
+            AtomicBoolean failed
+    ) {
+        if (viewer instanceof VolmitSender sender) {
+            startStudioOpenReporter(sender, stage, progress, complete, failed);
+        }
     }
 
     static void startStudioOpenReporter(VolmitSender sender, AtomicReference<String> stage, AtomicReference<Double> progress, AtomicBoolean complete, AtomicBoolean failed) {

@@ -2,10 +2,9 @@ package art.arcane.iris.modded;
 
 import art.arcane.iris.modded.command.ModdedPackCommands;
 import art.arcane.iris.pack.BrokenPackException;
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.PackValidationRegistry;
-import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.testsupport.LogCapture;
 import org.junit.After;
 import org.junit.Before;
@@ -25,26 +24,27 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 public class ModdedPackValidationPublicationTest {
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     private final AtomicReference<String> context = new AtomicReference<>("context");
-    private MockedStatic<PackValidationCache> cache;
+    private final PackValidation validation = mock(PackValidation.class);
 
     @Before
     public void pinValidationContext() {
-        cache = mockStatic(PackValidationCache.class);
-        cache.when(PackValidationCache::contextFingerprint).thenAnswer(ignored -> context.get());
+        when(validation.contextFingerprint()).thenAnswer(ignored -> context.get());
     }
 
     @After
     public void clearValidation() {
-        cache.close();
         PackValidationRegistry.clear();
     }
 
@@ -52,12 +52,10 @@ public class ModdedPackValidationPublicationTest {
     public void repeatedSnapshotValidationParsesUnchangedPackOnce() throws Exception {
         File root = temporaryFolder.newFolder("snapshot");
         PackValidationResult result = loadable(root);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenReturn(result);
-            assertSame(result, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null));
-            assertSame(result, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null));
-            validator.verify(() -> PackValidator.validate(root), times(1));
-        }
+        when(validation.validate(root)).thenReturn(result);
+        assertSame(result, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null, validation));
+        assertSame(result, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null, validation));
+        verify(validation, times(1)).validate(root);
     }
 
     @Test
@@ -67,17 +65,15 @@ public class ModdedPackValidationPublicationTest {
         Files.writeString(content.toPath(), "valid");
         FileTime timestamp = Files.getLastModifiedTime(content.toPath());
         PackValidationResult broken = new PackValidationResult(root.getName(), List.of("invalid"), List.of(), 1L);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenReturn(loadable(root), broken);
-            ModdedGenerationHistoryStorage.validatePack(root.toPath(), null);
-            Files.writeString(content.toPath(), "wrong");
-            Files.setLastModifiedTime(content.toPath(), timestamp);
-            assertThrows(BrokenPackException.class,
-                    () -> ModdedGenerationHistoryStorage.validatePack(root.toPath(), null));
-            assertThrows(BrokenPackException.class,
-                    () -> ModdedGenerationHistoryStorage.validatePack(root.toPath(), null));
-            validator.verify(() -> PackValidator.validate(root), times(2));
-        }
+        when(validation.validate(root)).thenReturn(loadable(root), broken);
+        ModdedGenerationHistoryStorage.validatePack(root.toPath(), null, validation);
+        Files.writeString(content.toPath(), "wrong");
+        Files.setLastModifiedTime(content.toPath(), timestamp);
+        assertThrows(BrokenPackException.class,
+                () -> ModdedGenerationHistoryStorage.validatePack(root.toPath(), null, validation));
+        assertThrows(BrokenPackException.class,
+                () -> ModdedGenerationHistoryStorage.validatePack(root.toPath(), null, validation));
+        verify(validation, times(2)).validate(root);
     }
 
     @Test
@@ -86,13 +82,11 @@ public class ModdedPackValidationPublicationTest {
         context.set("first");
         PackValidationResult first = loadable(root);
         PackValidationResult second = loadable(root);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenReturn(first, second);
-            assertSame(first, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null));
-            context.set("second");
-            assertSame(second, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null));
-            validator.verify(() -> PackValidator.validate(root), times(2));
-        }
+        when(validation.validate(root)).thenReturn(first, second);
+        assertSame(first, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null, validation));
+        context.set("second");
+        assertSame(second, ModdedGenerationHistoryStorage.validatePack(root.toPath(), null, validation));
+        verify(validation, times(2)).validate(root);
     }
 
     @Test
@@ -100,14 +94,12 @@ public class ModdedPackValidationPublicationTest {
         File root = temporaryFolder.newFolder("terrain");
         File equivalent = new File(root, ".");
         PackValidationResult result = loadable(root);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(equivalent)).thenReturn(result);
+        when(validation.validate(equivalent)).thenReturn(result);
 
-            assertSame(result, ModdedStartup.validatePack(equivalent));
+        assertSame(result, ModdedStartup.validatePack(equivalent, validation));
 
-            assertSame(result, PackValidationRegistry.requireLoadable(root.toPath()));
-            assertSame(result, PackValidationRegistry.requireLoadable(root.getName()));
-        }
+        assertSame(result, PackValidationRegistry.requireLoadable(root.toPath()));
+        assertSame(result, PackValidationRegistry.requireLoadable(root.getName()));
     }
 
     @Test
@@ -115,14 +107,13 @@ public class ModdedPackValidationPublicationTest {
         File root = temporaryFolder.newFolder("terrain");
         PackValidationRegistry.publish(loadable(root));
         PackValidationResult replacement = loadable(root);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
-             MockedStatic<ModdedPackCommands> commands = mockStatic(ModdedPackCommands.class)) {
+        try (MockedStatic<ModdedPackCommands> commands = mockStatic(ModdedPackCommands.class)) {
             commands.when(ModdedPackCommands::packsRoot).thenReturn(root.getParentFile());
-            validator.when(() -> PackValidator.validate(root)).thenReturn(replacement);
+            when(validation.validate(root)).thenReturn(replacement);
 
-            assertSame(replacement, ModdedStartup.requirePackForWorldCreation(root.getName()));
+            assertSame(replacement, ModdedStartup.requirePackForWorldCreation(root.getName(), validation));
 
-            validator.verify(() -> PackValidator.validate(root));
+            verify(validation).validate(root);
             assertSame(replacement, PackValidationRegistry.requireLoadable(root.toPath()));
         }
     }
@@ -135,17 +126,16 @@ public class ModdedPackValidationPublicationTest {
         PackValidationResult original = loadable(root);
         PackValidationResult broken = new PackValidationResult(root.getName(), List.of("invalid"), List.of(),
                 System.currentTimeMillis());
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
-             MockedStatic<ModdedPackCommands> commands = mockStatic(ModdedPackCommands.class)) {
+        try (MockedStatic<ModdedPackCommands> commands = mockStatic(ModdedPackCommands.class)) {
             commands.when(ModdedPackCommands::packsRoot).thenReturn(root.getParentFile());
-            validator.when(() -> PackValidator.validate(root)).thenReturn(original, broken);
-            ModdedStartup.validatePack(root);
+            when(validation.validate(root)).thenReturn(original, broken);
+            ModdedStartup.validatePack(root, validation);
             Files.writeString(content.toPath(), "wrong");
             Files.setLastModifiedTime(content.toPath(), FileTime.fromMillis(1L));
             Files.setLastModifiedTime(root.toPath(), FileTime.fromMillis(1L));
 
             assertThrows(BrokenPackException.class,
-                    () -> ModdedStartup.requirePackForWorldCreation(root.getName()));
+                    () -> ModdedStartup.requirePackForWorldCreation(root.getName(), validation));
         }
     }
 
@@ -154,46 +144,41 @@ public class ModdedPackValidationPublicationTest {
         File root = temporaryFolder.newFolder("terrain");
         File content = new File(root, "dimension.json");
         Files.writeString(content.toPath(), "original");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenAnswer(invocation -> {
-                Files.writeString(content.toPath(), "changed");
-                return loadable(root);
-            });
+        when(validation.validate(root)).thenAnswer(invocation -> {
+            Files.writeString(content.toPath(), "changed");
+            return loadable(root);
+        });
 
-            assertThrows(BrokenPackException.class, () -> ModdedStartup.validatePack(root));
-            assertNull(PackValidationRegistry.get(root.toPath()));
-        }
+        assertThrows(BrokenPackException.class, () -> ModdedStartup.validatePack(root, validation));
+        assertNull(PackValidationRegistry.get(root.toPath()));
     }
 
     @Test
     public void mutationDuringValidationPreventsStalePublication() throws Exception {
         File root = temporaryFolder.newFolder("terrain");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenAnswer(invocation -> {
-                try (PackValidationRegistry.RootMutation mutation = PackValidationRegistry.beginRootMutation(root.toPath())) {
-                    return loadable(root);
-                }
-            });
-
-            try {
-                ModdedStartup.validatePack(root);
-                fail("Changed pack must reject stale validation");
-            } catch (BrokenPackException expected) {
-                assertNull(PackValidationRegistry.get(root.toPath()));
-                assertNull(PackValidationRegistry.get(root.getName()));
+        when(validation.validate(root)).thenAnswer(invocation -> {
+            try (PackValidationRegistry.RootMutation mutation = PackValidationRegistry.beginRootMutation(root.toPath())) {
+                return loadable(root);
             }
+        });
+
+        try {
+            ModdedStartup.validatePack(root, validation);
+            fail("Changed pack must reject stale validation");
+        } catch (BrokenPackException expected) {
+            assertNull(PackValidationRegistry.get(root.toPath()));
+            assertNull(PackValidationRegistry.get(root.getName()));
         }
     }
 
     @Test
     public void validationFailurePublishesBlockedRoot() throws Exception {
         File root = temporaryFolder.newFolder("terrain");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
-             LogCapture logs = LogCapture.open()) {
+        try (LogCapture logs = LogCapture.open()) {
             IllegalStateException invalid = new IllegalStateException("Invalid terrain");
-            validator.when(() -> PackValidator.validate(root)).thenThrow(invalid);
+            when(validation.validate(root)).thenThrow(invalid);
 
-            PackValidationResult result = ModdedStartup.validatePack(root);
+            PackValidationResult result = ModdedStartup.validatePack(root, validation);
 
             assertFalse(result.isLoadable());
             assertSame(result, PackValidationRegistry.get(root.toPath()));
@@ -209,15 +194,13 @@ public class ModdedPackValidationPublicationTest {
         File snapshot = temporaryFolder.newFolder("epoch", "pack");
         Files.writeString(new File(snapshot, "dimension.json").toPath(), "terrain");
         PackValidationResult sourceResult = loadable(source);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(source)).thenReturn(sourceResult);
-            ModdedStartup.validatePack(source);
+        when(validation.validate(source)).thenReturn(sourceResult);
+        ModdedStartup.validatePack(source, validation);
 
-            assertSame(sourceResult, ModdedGenerationHistoryStorage.validatePack(snapshot.toPath(), source.toPath()));
+        assertSame(sourceResult, ModdedGenerationHistoryStorage.validatePack(snapshot.toPath(), source.toPath(), validation));
 
-            validator.verify(() -> PackValidator.validate(snapshot), never());
-            assertSame(sourceResult, PackValidationRegistry.requireLoadable(snapshot.toPath()));
-        }
+        verify(validation, never()).validate(snapshot);
+        assertSame(sourceResult, PackValidationRegistry.requireLoadable(snapshot.toPath()));
     }
 
     @Test
@@ -227,15 +210,13 @@ public class ModdedPackValidationPublicationTest {
         File snapshot = temporaryFolder.newFolder("epoch", "pack");
         Files.writeString(new File(snapshot, "dimension.json").toPath(), "older terrain");
         PackValidationResult snapshotResult = loadable(snapshot);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(source)).thenReturn(loadable(source));
-            validator.when(() -> PackValidator.validate(snapshot)).thenReturn(snapshotResult);
-            ModdedStartup.validatePack(source);
+        when(validation.validate(source)).thenReturn(loadable(source));
+        when(validation.validate(snapshot)).thenReturn(snapshotResult);
+        ModdedStartup.validatePack(source, validation);
 
-            assertSame(snapshotResult, ModdedGenerationHistoryStorage.validatePack(snapshot.toPath(), source.toPath()));
+        assertSame(snapshotResult, ModdedGenerationHistoryStorage.validatePack(snapshot.toPath(), source.toPath(), validation));
 
-            validator.verify(() -> PackValidator.validate(snapshot), times(1));
-        }
+        verify(validation, times(1)).validate(snapshot);
     }
 
     private static PackValidationResult loadable(File root) {

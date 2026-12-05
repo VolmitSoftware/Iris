@@ -67,13 +67,13 @@ public final class PackValidationRegistry {
             Path packRoot,
             PackValidationResult result,
             String contentFingerprint,
-            String validatedContextFingerprint
+            String validatedContextFingerprint,
+            String currentContextFingerprint
     ) {
         if (packRoot == null || result == null || contentFingerprint == null || contentFingerprint.isBlank()) {
             return;
         }
-        if (validatedContextFingerprint == null
-                || !validatedContextFingerprint.equals(PackValidationCache.contextFingerprint())) {
+        if (validatedContextFingerprint == null || !validatedContextFingerprint.equals(currentContextFingerprint)) {
             publish(packRoot, result);
             return;
         }
@@ -84,13 +84,15 @@ public final class PackValidationRegistry {
     public static PackValidationResult publishMatchingCopy(
             Path sourceRoot,
             Path targetRoot,
-            String copiedContentFingerprint
+            String copiedContentFingerprint,
+            String currentContextFingerprint
     ) {
         if (sourceRoot == null || targetRoot == null
                 || copiedContentFingerprint == null || copiedContentFingerprint.isBlank()) {
             return null;
         }
-        RootValidation sourceValidation = matchingValidation(sourceRoot, copiedContentFingerprint);
+        RootValidation sourceValidation = matchingValidation(sourceRoot, copiedContentFingerprint,
+                currentContextFingerprint);
         if (sourceValidation == null) {
             return null;
         }
@@ -169,11 +171,12 @@ public final class PackValidationRegistry {
                 : state.validation().result();
     }
 
-    public static PackValidationResult getMatching(Path packRoot, String contentFingerprint) {
+    public static PackValidationResult getMatching(Path packRoot, String contentFingerprint,
+                                                   String currentContextFingerprint) {
         if (packRoot == null || contentFingerprint == null || contentFingerprint.isBlank()) {
             return null;
         }
-        RootValidation validation = matchingValidation(packRoot, contentFingerprint);
+        RootValidation validation = matchingValidation(packRoot, contentFingerprint, currentContextFingerprint);
         return validation == null ? null : validation.result();
     }
 
@@ -281,14 +284,15 @@ public final class PackValidationRegistry {
         });
     }
 
-    private static RootValidation matchingValidation(Path sourceRoot, String copiedContentFingerprint) {
+    private static RootValidation matchingValidation(Path sourceRoot, String copiedContentFingerprint,
+                                                     String currentContextFingerprint) {
         Path normalizedSource = normalize(sourceRoot);
         RootState sourceState = ROOT_STATES.get(normalizedSource);
         if (sourceState == null
                 || sourceState.mutating()
                 || sourceState.validation() == null
                 || !copiedContentFingerprint.equals(sourceState.validation().contentFingerprint())
-                || !sourceState.validation().contextFingerprint().equals(PackValidationCache.contextFingerprint())) {
+                || !sourceState.validation().contextFingerprint().equals(currentContextFingerprint)) {
             return null;
         }
         return ROOT_STATES.get(normalizedSource) == sourceState ? sourceState.validation() : null;
@@ -320,10 +324,12 @@ public final class PackValidationRegistry {
 
         public synchronized PackValidationResult stageMatchingCopy(
                 Path sourceRoot,
-                String copiedContentFingerprint
+                String copiedContentFingerprint,
+                String currentContextFingerprint
         ) {
             requireOpen();
-            RootValidation matching = matchingValidation(sourceRoot, copiedContentFingerprint);
+            RootValidation matching = matchingValidation(sourceRoot, copiedContentFingerprint,
+                    currentContextFingerprint);
             if (matching == null) {
                 return null;
             }

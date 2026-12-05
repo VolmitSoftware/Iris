@@ -170,7 +170,6 @@ public class PackageLayeringGateTest {
             Map.entry("studio.object -> platform.bukkit", 2),
             Map.entry("studio.view -> platform.protocol", 1),
             Map.entry("studio.workspace -> platform.bukkit", 1),
-            Map.entry("studio.workspace -> platform.generation", 1),
             Map.entry("world -> pack", 2),
             Map.entry("world -> platform.bootstrap", 1),
             Map.entry("world.entity -> command", 2),

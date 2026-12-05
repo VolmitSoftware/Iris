@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.iris.platform.ClasspathVanillaDataSource;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
@@ -183,10 +184,31 @@ public final class BukkitPlatform implements IrisPlatform {
     }
 
     public static void showProgressLane(Player player, String laneId, String title, double progress, long staleMillis) {
+        showProgressLane(player, laneId, title, progress, ProgressLaneStyle.STEADY, staleMillis);
+    }
+
+    public static void showProgressLane(
+            Player player,
+            String laneId,
+            String title,
+            double progress,
+            ProgressLaneStyle style,
+            long staleMillis
+    ) {
         if (!IrisSettings.get().getGeneral().isProgressBossBar()) {
             return;
         }
-        hudLanes().show(player, laneId, title, progress, BarColor.BLUE, BarStyle.SOLID, staleMillis);
+        BarStyle barStyle = style == ProgressLaneStyle.PULSING ? BarStyle.SEGMENTED_20 : BarStyle.SOLID;
+        hudLanes().show(player, laneId, title, progress, barColor(style), barStyle, staleMillis);
+    }
+
+    private static BarColor barColor(ProgressLaneStyle style) {
+        return switch (style) {
+            case PULSING, STEADY -> BarColor.BLUE;
+            case SUCCESS -> BarColor.GREEN;
+            case WARNING -> BarColor.YELLOW;
+            case FAILURE -> BarColor.RED;
+        };
     }
 
     public static void hostConsoleSender(Supplier<VolmitSender> supplier) {

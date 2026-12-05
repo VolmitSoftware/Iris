@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.chunk;
 
 import art.arcane.iris.generation.block.IrisCustomData;
-import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator.ChunkData;
@@ -28,8 +28,8 @@ public final class ChunkDataOutput {
     private ChunkDataOutput() {
     }
 
-    public static void apply(ChunkData target, SectionBuffer blocks) {
-        if (INMS.get().applyChunkDataBlocks(target, blocks)) {
+    public static void apply(ChunkData target, SectionBuffer blocks, INMSBinding nativeWriter) {
+        if (nativeWriter.applyChunkDataBlocks(target, blocks)) {
             return;
         }
 

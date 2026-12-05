@@ -18,8 +18,10 @@ import art.arcane.iris.spi.IrisLogging;
 
 import java.nio.file.Path;
 import art.arcane.iris.generation.transition.EpochTransition;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationBuildRevision;
 
-final class GenerationKernelV1 implements GenerationKernelRegistry.RuntimeFactory {
+public final class GenerationKernelV1 implements GenerationKernelRegistry.RuntimeFactory {
     static final String IMPLEMENTATION_FINGERPRINT =
             GenerationBuildRevision.requireFingerprint(1, GenerationKernelV1.class);
 

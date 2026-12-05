@@ -15,7 +15,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.testsupport.PlatformBinding;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationAdmission;

@@ -7,7 +7,7 @@ import art.arcane.iris.generation.runtime.IrisEngine.BiomeEnvironmentBinding;
 import art.arcane.iris.generation.runtime.IrisEngine.GenerationRuntimeBinding;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 
 import java.util.concurrent.CompletableFuture;
 import art.arcane.iris.generation.transition.EpochTransition;

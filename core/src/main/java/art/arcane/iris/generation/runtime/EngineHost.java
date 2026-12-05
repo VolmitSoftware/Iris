@@ -12,7 +12,7 @@ import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 import art.arcane.iris.structure.placement.StructureReachability;
 import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
 
 import java.io.IOException;

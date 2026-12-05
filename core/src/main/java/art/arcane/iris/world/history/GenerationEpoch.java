@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 
 public final class GenerationEpoch {
     public static final int SEED_DERIVATION_VERSION_ONE = 1;

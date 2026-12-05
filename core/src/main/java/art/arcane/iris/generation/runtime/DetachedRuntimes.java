@@ -2,7 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.runtime.IrisEngine.GenerationRuntimeBinding;
 import art.arcane.iris.spi.CleanupFailures;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 
 import java.nio.file.Path;
 import java.util.Objects;

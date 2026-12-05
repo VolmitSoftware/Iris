@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.kernel;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-final class GenerationBuildRevision {
+public final class GenerationBuildRevision {
     private static final int MAXIMUM_BYTES = 8 * 1024 * 1024;
     private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern POSITIVE_VERSION = Pattern.compile("[1-9][0-9]{0,8}");
@@ -20,7 +20,7 @@ final class GenerationBuildRevision {
     private GenerationBuildRevision() {
     }
 
-    static String requireFingerprint(int abi, Class<?> factory) {
+    public static String requireFingerprint(int abi, Class<?> factory) {
         Descriptor descriptor = load(abi);
         if (!descriptor.factoryClass().equals(factory.getName())) {
             throw new IllegalStateException("Generation ABI " + abi + " declares factory " + descriptor.factoryClass() + ".");

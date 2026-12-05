@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import org.junit.Test;

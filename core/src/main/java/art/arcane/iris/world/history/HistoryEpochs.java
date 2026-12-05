@@ -3,6 +3,7 @@ package art.arcane.iris.world.history;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 
 /** Builds the epoch a pack and kernel version would publish, and checks a pack source against its fingerprint. */
 final class HistoryEpochs {

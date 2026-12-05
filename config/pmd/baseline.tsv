@@ -737,7 +737,7 @@ AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRou
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRouter	GenerationHistoryRuntimeRouter#openStage	1
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRouter	GenerationHistoryRuntimeRouter.RuntimeRoute#openRuntimeScope	1
 CyclomaticComplexity	art.arcane.iris.world.history.GenerationHistoryStore	GenerationHistoryStore#readManifest(Path)	18
-CyclomaticComplexity	art.arcane.iris.world.history.GenerationKernelCatalog	GenerationKernelCatalog#parse(byte[])	23
+CyclomaticComplexity	art.arcane.iris.generation.kernel.GenerationKernelCatalog	GenerationKernelCatalog#parse(byte[])	23
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationKernelV1	GenerationKernelV1#createMode	2
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationPackFingerprint	GenerationPackFingerprint#readBatch	1
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationPackRepository	GenerationPackRepository.FileTask#compute	1

@@ -6,7 +6,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import org.mockito.MockedConstruction;
 import java.lang.reflect.Method;

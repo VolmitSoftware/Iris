@@ -5,6 +5,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import java.io.IOException;
 import java.nio.file.Path;
 import art.arcane.iris.generation.transition.EpochTransition;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 
 /** Checks that a runtime binding executes exactly the kernel, mantle and transition plan its activation recorded. */
 final class GenerationRuntimeContract {

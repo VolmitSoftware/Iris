@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.terrain.IrisDimension;
 

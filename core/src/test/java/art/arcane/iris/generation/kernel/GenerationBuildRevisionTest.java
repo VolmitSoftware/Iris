@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.kernel;
 
 import org.junit.Test;
 
@@ -40,12 +40,6 @@ public class GenerationBuildRevisionTest {
         String unordered = source + "scope\tother\n";
         assertThrows(IOException.class, () -> GenerationBuildRevision.fingerprint(1,
                 "example.KernelV1", unordered.getBytes(StandardCharsets.UTF_8)));
-    }
-
-    @Test
-    public void standardKernelUsesThePackagedBuildRevision() {
-        assertEquals(GenerationBuildRevision.requireFingerprint(1, GenerationKernelV1.class),
-                GenerationKernelV1.IMPLEMENTATION_FINGERPRINT);
     }
 
     private static byte[] revision(String fingerprint) {

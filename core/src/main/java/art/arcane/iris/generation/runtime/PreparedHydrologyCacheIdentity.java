@@ -5,7 +5,7 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
+import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 
 import java.io.File;

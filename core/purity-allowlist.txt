@@ -23,7 +23,6 @@ art/arcane/iris/platform/bootstrap/SlimJar.java
 art/arcane/iris/platform/bukkit/BukkitBiome.java
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java
 art/arcane/iris/platform/bukkit/BukkitBlockState.java
-art/arcane/iris/platform/bukkit/BukkitEnvironment.java
 art/arcane/iris/platform/bukkit/BukkitPlatform.java
 art/arcane/iris/platform/bukkit/BukkitWorld.java
 art/arcane/iris/platform/bukkit/BukkitWorldBinding.java
@@ -53,7 +52,6 @@ art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/studio/generation/ObjectStudioGenerator.java
 art/arcane/iris/studio/object/ObjectStudioSaveService.java
 art/arcane/iris/world/IrisWorldStorage.java
-art/arcane/iris/world/IrisWorlds.java
 art/arcane/iris/world/RuntimeSchedulerModeResolver.java
 art/arcane/iris/world/entity/EntityRiseStamp.java
 art/arcane/iris/world/entity/IrisAttributeModifier.java
@@ -69,7 +67,6 @@ art/arcane/iris/world/loot/IrisLoot.java
 art/arcane/iris/world/loot/IrisLootTable.java
 art/arcane/iris/world/loot/IrisVanillaLootTable.java
 art/arcane/iris/world/loot/LootInventoryScramble.java
-art/arcane/iris/world/runtime/WorldRuntimeControl.java
 art/arcane/iris/world/storage/matter/EntityMatter.java
 art/arcane/iris/world/storage/matter/IrisMatterSupport.java
 art/arcane/iris/world/storage/matter/TileMatter.java

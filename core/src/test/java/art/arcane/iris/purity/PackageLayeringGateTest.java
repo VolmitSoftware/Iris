@@ -146,7 +146,7 @@ public class PackageLayeringGateTest {
             Map.entry("structure.object -> generation.stream", 2),
             Map.entry("structure.object -> generation.terrain", 10),
             Map.entry("structure.object -> integration", 1),
-            Map.entry("structure.object -> platform.bukkit", 2),
+            Map.entry("structure.object -> platform.bukkit", 1),
             Map.entry("structure.object -> world.entity", 2),
             Map.entry("structure.object -> world.history", 1),
             Map.entry("structure.object -> world.loot", 3),

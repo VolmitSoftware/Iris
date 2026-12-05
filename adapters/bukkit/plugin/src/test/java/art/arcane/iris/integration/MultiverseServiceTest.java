@@ -22,7 +22,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class MultiverseSVCTest {
+public class MultiverseServiceTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
@@ -107,10 +107,10 @@ public class MultiverseSVCTest {
         return plugin;
     }
 
-    private static void run(VolmitPlugin plugin, java.util.function.Consumer<MultiverseSVC> body) {
+    private static void run(VolmitPlugin plugin, java.util.function.Consumer<MultiverseService> body) {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
-            body.accept(new MultiverseSVC(plugin));
+            body.accept(new MultiverseService(plugin));
         }
     }
 }

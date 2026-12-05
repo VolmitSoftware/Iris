@@ -53,7 +53,7 @@ import art.arcane.iris.integration.IrisPapiInstaller;
 import art.arcane.iris.integration.IrisPapiListener;
 import art.arcane.iris.integration.IrisPapiState;
 import art.arcane.iris.integration.MultiverseCoreLink;
-import art.arcane.iris.integration.MultiverseSVC;
+import art.arcane.iris.integration.MultiverseService;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
@@ -313,7 +313,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new WandSVC(),
                 new BoardSVC(settings),
                 new IrisIntegrationService(plugin, scheduler, engines),
-                new MultiverseSVC(plugin),
+                new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventSVC(),
                 new CommandService(settings)

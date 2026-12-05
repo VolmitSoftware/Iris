@@ -37,11 +37,11 @@ import org.bukkit.event.server.PluginEnableEvent;
  * plugin event is the live path; a reload or a plugin manager can invert that, so enablement is checked
  * directly as well.
  */
-public class MultiverseSVC implements IrisService {
+public class MultiverseService implements IrisService {
     private final VolmitPlugin plugin;
     private Listener guard;
 
-    public MultiverseSVC(VolmitPlugin plugin) {
+    public MultiverseService(VolmitPlugin plugin) {
         this.plugin = plugin;
     }
 

@@ -146,9 +146,6 @@ art/arcane/iris/pack/datapack/LoadedDatapackRuntime.java	NMS	2
 art/arcane/iris/pack/datapack/export/compile/object/ObjectStage.java	SETTINGS	1
 art/arcane/iris/pack/loading/IrisData.java	PLATFORMS	1
 art/arcane/iris/pack/loading/IrisData.java	SCHEDULER	1
-art/arcane/iris/pack/loading/PackEnvironment.java	PLATFORMS	1
-art/arcane/iris/pack/loading/PackEnvironment.java	SERVICES	1
-art/arcane/iris/pack/loading/PackEnvironment.java	SETTINGS	1
 art/arcane/iris/pack/loading/ResourceLoader.java	SCHEDULER	2
 art/arcane/iris/pack/loading/UnknownFieldReport.java	PLATFORMS	1
 art/arcane/iris/pack/validation/ContentGate.java	PLATFORMS	1

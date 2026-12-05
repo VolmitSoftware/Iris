@@ -20,8 +20,7 @@ package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.cache.PreservationRegistry;
-import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.spi.PlatformSource;
 
 import java.util.Objects;
@@ -42,8 +41,7 @@ public record PackEnvironment(Supplier<IrisSettings> settings, PlatformSource pl
     }
 
     public static PackEnvironment live() {
-        return new PackEnvironment(IrisSettings::get, IrisPlatforms.live(),
-                () -> IrisServices.getOrNull(PreservationRegistry.class));
+        return LiveEngineEnvironment.packEnvironment();
     }
 
     public IrisSettings currentSettings() {

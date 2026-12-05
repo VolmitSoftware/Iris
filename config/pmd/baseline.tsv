@@ -736,8 +736,6 @@ ExcessiveParameterList	art.arcane.iris.studio.view.PregeneratorJob	PregeneratorJ
 CyclomaticComplexity	art.arcane.iris.studio.wand.WandSVC	WandSVC#draw(Location[], Player)	19
 CyclomaticComplexity	art.arcane.iris.studio.workspace.ImageMapStudioExporter	ImageMapStudioExporter.AtomicFileSet#close()	16
 NcssCount	art.arcane.iris.studio.workspace.IrisCodeWorkspace	IrisCodeWorkspace#createCodeWorkspaceConfig(boolean)	63
-CyclomaticComplexity	art.arcane.iris.studio.workspace.IrisPackageCompiler	IrisPackageCompiler#compilePackage(IrisData, VolmitSender, boolean, boolean)	49
-NcssCount	art.arcane.iris.studio.workspace.IrisPackageCompiler	IrisPackageCompiler#compilePackage(IrisData, VolmitSender, boolean, boolean)	155
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#checkForBukkitWorlds	4
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#guardCreateCompletion	1
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadConfiguredWorld	2

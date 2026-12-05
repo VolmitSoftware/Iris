@@ -37,7 +37,6 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -120,9 +119,7 @@ public class EngineShutdownDrainTest {
         GenerationSessionLease activeGeneration = sessions.acquire("chunk_generate");
         try (ExecutorService worker = Executors.newSingleThreadExecutor()) {
             Future<?> closing = worker.submit(() -> {
-                try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-                    fixture.shutdown.close();
-                }
+                fixture.shutdown.close();
             });
             try {
                 assertTrue(draining.await(5, TimeUnit.SECONDS));
@@ -179,7 +176,7 @@ public class EngineShutdownDrainTest {
             return null;
         }).when(fixture.complex).close();
 
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
+        try {
             fixture.shutdown.close();
             assertTrue(fixture.lifecycle.isClosed());
             assertThrows(IllegalStateException.class, () -> fixture.engine.openGenerationRuntimeScope(binding));
@@ -204,7 +201,7 @@ public class EngineShutdownDrainTest {
             return null;
         }).when(fixture.complex).close();
 
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
+        try {
             fixture.shutdown.close();
             concurrentClose.get(5, TimeUnit.SECONDS).get(5, TimeUnit.SECONDS);
             verify(fixture.complex).close();
@@ -240,9 +237,7 @@ public class EngineShutdownDrainTest {
                     new IrisEngine.GenerationRuntimeBinding(fixture.engine, detached)));
             assertTrue(retirementStarted.await(5, TimeUnit.SECONDS));
             Future<?> shutdown = workers.submit(() -> {
-                try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-                    fixture.shutdown.close();
-                }
+                fixture.shutdown.close();
             });
             assertTrue(backgroundDrained.await(5, TimeUnit.SECONDS));
             assertFalse(shutdown.isDone());
@@ -273,9 +268,7 @@ public class EngineShutdownDrainTest {
                 new IrisEngine.GenerationRuntimeBinding(fixture.engine, detached)));
         assertTrue(fixture.runtimes.isDetached(detached));
         verify(detached.target(), never()).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         verify(detached.complex(), times(2)).close();
         verify(detached.target()).close();
         assertTrue(fixture.lifecycle.isClosed());
@@ -291,9 +284,7 @@ public class EngineShutdownDrainTest {
         }, () -> rings);
         rings.completeExceptionally(new IllegalStateException("Ring worker failed"));
 
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
 
         verify(fixture.history).closeAttached();
         verify(fixture.mantle).close();
@@ -327,9 +318,7 @@ public class EngineShutdownDrainTest {
             return null;
         }).when(fixture.history).closeAttached();
 
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         assertTrue(fixture.lifecycle.isClosed());
     }
 
@@ -346,9 +335,7 @@ public class EngineShutdownDrainTest {
             return null;
         }).when(fixture.history).closeAttached();
 
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
 
         InOrder shutdownOrder = inOrder(fixture.manager, fixture.history, fixture.sessions);
         shutdownOrder.verify(fixture.manager).close();
@@ -368,9 +355,7 @@ public class EngineShutdownDrainTest {
         verify(fixture.mantle, never()).close();
         assertFalse(fixture.lifecycle.isClosed());
 
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
 
         verify(fixture.manager, times(2)).close();
         verify(fixture.history).closeAttached();
@@ -385,9 +370,7 @@ public class EngineShutdownDrainTest {
         try (GenerationHistory.GenerationStage ignored = history.openStage(2, 3)) {
         }
         assertThrows(IllegalStateException.class, () -> history.prepareCurrentGenerator(32));
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         assertTrue(fixture.lifecycle.isClosed());
         GenerationHistory reopened = GenerationHistory.open(history.paths().dimensionRoot());
         reopened.prepareCurrentGenerator(32);
@@ -403,13 +386,11 @@ public class EngineShutdownDrainTest {
         try (GenerationHistory.GenerationStage ignored = history.openStage(2, 3)) {
         }
         doThrow(new IllegalStateException("Planner still active")).when(fixture.complex).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            assertThrows(IllegalStateException.class, fixture.shutdown::close);
-            GenerationHistory premature = GenerationHistory.open(history.paths().dimensionRoot());
-            assertThrows(IllegalStateException.class, () -> premature.prepareCurrentGenerator(32));
-            doNothing().when(fixture.complex).close();
-            fixture.shutdown.close();
-        }
+        assertThrows(IllegalStateException.class, fixture.shutdown::close);
+        GenerationHistory premature = GenerationHistory.open(history.paths().dimensionRoot());
+        assertThrows(IllegalStateException.class, () -> premature.prepareCurrentGenerator(32));
+        doNothing().when(fixture.complex).close();
+        fixture.shutdown.close();
         GenerationHistory reopened = GenerationHistory.open(history.paths().dimensionRoot());
         reopened.prepareCurrentGenerator(32);
     }
@@ -419,8 +400,7 @@ public class EngineShutdownDrainTest {
         GenerationHistory history = history();
         ShutdownFixture first = new ShutdownFixture();
         ShutdownFixture replacement = new ShutdownFixture();
-        try (GenerationAdmission.RuntimeLease startup = history.retainRuntime();
-             MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
+        try (GenerationAdmission.RuntimeLease startup = history.retainRuntime()) {
             first.attachHistory(history);
             first.shutdown.close();
             history.prepareCurrentGenerator(32);
@@ -428,9 +408,7 @@ public class EngineShutdownDrainTest {
         }
         try (GenerationHistory.GenerationStage ignored = history.openStage(2, 3)) {
         }
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            replacement.shutdown.close();
-        }
+        replacement.shutdown.close();
         GenerationHistory.open(history.paths().dimensionRoot()).prepareCurrentGenerator(32);
     }
 
@@ -448,9 +426,7 @@ public class EngineShutdownDrainTest {
                 GenerationPackFingerprint.compute(replacementPack, GenerationPackFingerprint.CURRENT_VERSION),
                 history.activeEpoch().dimensionContract(), GenerationRegistryContract.empty(), 32);
         assertThrows(IllegalStateException.class, () -> history.prepareCurrentGenerator(32));
-        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         GenerationHistory reopened = GenerationHistory.open(history.paths().dimensionRoot());
         reopened.prepareCurrentGenerator(32);
         assertEquals(2L, reopened.activeActivation().activationId());
@@ -582,16 +558,14 @@ public class EngineShutdownDrainTest {
         assertTrue(fixture.teardown.retainsData(detachedTarget.getData()));
         assertTrue(fixture.teardown.closeDetachedTarget(detachedTarget, null) instanceof IllegalStateException);
         verify(detachedTarget, never()).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            assertThrows(IllegalStateException.class, fixture.shutdown::close);
-            verify(fixture.target, never()).close();
-            verifyNoInteractions(assembly.mantle);
-            doAnswer(invocation -> {
-                assertSame(assembly, fixture.threadState.assembly());
-                return null;
-            }).when(assembly.complex).close();
-            fixture.shutdown.close();
-        }
+        assertThrows(IllegalStateException.class, fixture.shutdown::close);
+        verify(fixture.target, never()).close();
+        verifyNoInteractions(assembly.mantle);
+        doAnswer(invocation -> {
+            assertSame(assembly, fixture.threadState.assembly());
+            return null;
+        }).when(assembly.complex).close();
+        fixture.shutdown.close();
 
         assertNull(fixture.threadState.assembly());
         assertFalse(assembly.ownsMantle);
@@ -621,9 +595,7 @@ public class EngineShutdownDrainTest {
         assertTrue(fixture.teardown.retainsData(fixture.target.getData()));
         verify(fixture.mantle, never()).close();
         doNothing().when(fixture.complex).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         assertNull(fixture.runtimes.active());
         assertTrue(fixture.lifecycle.isClosed());
         verify(fixture.target).close();
@@ -643,9 +615,7 @@ public class EngineShutdownDrainTest {
         assertSame(fixture.runtime, fixture.runtimes.active());
         verify(fixture.manager, never()).close();
         verifyNoInteractions(fixture.complex, fixture.mantle);
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         assertNull(fixture.runtimes.active());
         assertTrue(fixture.lifecycle.isClosed());
     }
@@ -669,9 +639,7 @@ public class EngineShutdownDrainTest {
         verifyNoInteractions(fixture.mantle);
         doNothing().when(fixture.complex).close();
         doNothing().when(nextMode).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         assertFalse(fixture.teardown.retainsData(nextTarget.getData()));
         verify(nextTarget).close();
         verify(fixture.target).close();
@@ -686,14 +654,12 @@ public class EngineShutdownDrainTest {
         doThrow(new GenerationSessionException("Generation still active", false)).doNothing().when(fixture.sessions)
                 .sealAndAwait("failed initialization", 0L, true);
         IllegalStateException original = new IllegalStateException("Construction failed");
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.cleanupFailedConstruction(original);
-            assertSame(fixture.runtime, fixture.runtimes.active());
-            assertFalse(fixture.lifecycle.isClosed());
-            verifyNoInteractions(fixture.complex, fixture.mantle);
-            verify(fixture.target, never()).close();
-            fixture.shutdown.cleanupFailedConstruction(original);
-        }
+        fixture.shutdown.cleanupFailedConstruction(original);
+        assertSame(fixture.runtime, fixture.runtimes.active());
+        assertFalse(fixture.lifecycle.isClosed());
+        verifyNoInteractions(fixture.complex, fixture.mantle);
+        verify(fixture.target, never()).close();
+        fixture.shutdown.cleanupFailedConstruction(original);
         assertNull(fixture.runtimes.active());
         assertTrue(fixture.lifecycle.isClosed());
         verify(fixture.mantle).close();
@@ -713,14 +679,12 @@ public class EngineShutdownDrainTest {
         assertSame(fixture.runtime, fixture.runtimes.active());
         assertSame(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
         doNothing().when(fixture.complex).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            assertThrows(IllegalStateException.class, fixture.shutdown::close);
-            verify(replacement, times(2)).close();
-            verify(fixture.mantle, never()).close();
-            verify(fixture.target, never()).close();
-            doNothing().when(replacement).close();
-            fixture.shutdown.close();
-        }
+        assertThrows(IllegalStateException.class, fixture.shutdown::close);
+        verify(replacement, times(2)).close();
+        verify(fixture.mantle, never()).close();
+        verify(fixture.target, never()).close();
+        doNothing().when(replacement).close();
+        fixture.shutdown.close();
         assertTrue(fixture.lifecycle.isClosed());
         verify(replacement, times(3)).close();
         verify(fixture.mantle).close();
@@ -746,9 +710,7 @@ public class EngineShutdownDrainTest {
         verify(fixture.sessions, never()).activateNextSession();
         verify(fixture.complex, never()).close();
         doNothing().when(replacement).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         assertTrue(fixture.lifecycle.isClosed());
         verify(replacement, times(2)).close();
         verify(fixture.mantle).close();
@@ -835,9 +797,7 @@ public class EngineShutdownDrainTest {
         assertTrue(fixture.lifecycle.isClosing());
         verify(fixture.complex).close();
         verify(replacement, never()).close();
-        try (MockedStatic<NativeStructureOwnershipStore> ignored = mockStatic(NativeStructureOwnershipStore.class)) {
-            fixture.shutdown.close();
-        }
+        fixture.shutdown.close();
         assertTrue(fixture.lifecycle.isClosed());
         verify(replacement).close();
     }

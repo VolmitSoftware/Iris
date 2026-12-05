@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.testsupport.BukkitWorlds;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
@@ -9,7 +10,6 @@ import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -23,7 +23,6 @@ import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.ArrayDeque;
 import java.util.Collection;
@@ -45,7 +44,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -280,7 +278,6 @@ public class WorldBlockDropRouterTest {
         private final Queue<Runnable> markers = new ArrayDeque<>();
         private final FakeScheduler scheduler = new FakeScheduler().runAsyncOn(markers::add);
         private final WorldBlockDropRouter router = new WorldBlockDropRouter(manager, scheduler);
-        private final MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class);
         private final LogCapture logs = LogCapture.open();
 
         private Fixture() {
@@ -296,7 +293,7 @@ public class WorldBlockDropRouterTest {
             when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.empty());
             when(engine.getBiomeEnvironmentAsync(16, 136, 32)).thenAnswer(invocation -> environment);
             when(engine.openBiomeEnvironmentScope(any(BiomeEnvironment.class))).thenReturn(() -> {});
-            binding.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
+            BukkitWorlds.bind(irisWorld, world);
             when(world.getUID()).thenReturn(new UUID(0L, 1L));
             when(block.getWorld()).thenReturn(world);
             when(block.getLocation()).thenReturn(location);
@@ -336,7 +333,6 @@ public class WorldBlockDropRouterTest {
         @Override
         public void close() {
             logs.close();
-            binding.close();
         }
     }
 }

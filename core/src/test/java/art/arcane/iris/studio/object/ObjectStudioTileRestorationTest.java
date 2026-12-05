@@ -2,24 +2,22 @@ package art.arcane.iris.studio.object;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
+import art.arcane.iris.testsupport.BukkitWorlds;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.ChunkTiles;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.PlacedTile;
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -61,11 +59,9 @@ public class ObjectStudioTileRestorationTest {
         when(secondBlock.getBlockData()).thenReturn(secondState);
         when(second.isApplicable(secondState)).thenReturn(true);
         when(second.toBukkitTry(secondBlock)).thenReturn(false, true);
-        try (MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class)) {
-            binding.when(() -> BukkitWorldBinding.world(fixture.irisWorld())).thenReturn(fixture.world());
-            fixture.service().queueTiles(fixture.engine(), new ChunkTiles(-2, 3, List.of(
-                    new PlacedTile(14, 161, 1, fixture.tile()), new PlacedTile(15, 161, 1, second))));
-        }
+        BukkitWorlds.bind(fixture.irisWorld(), fixture.world());
+        fixture.service().queueTiles(fixture.engine(), new ChunkTiles(-2, 3, List.of(
+                new PlacedTile(14, 161, 1, fixture.tile()), new PlacedTile(15, 161, 1, second))));
 
         fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), true));
         fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), false));
@@ -87,11 +83,9 @@ public class ObjectStudioTileRestorationTest {
     }
 
     private static void queue(Fixture fixture) {
-        try (MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class)) {
-            binding.when(() -> BukkitWorldBinding.world(fixture.irisWorld())).thenReturn(fixture.world());
-            fixture.service().queueTiles(fixture.engine(), new ChunkTiles(-2, 3,
-                    List.of(new PlacedTile(14, 161, 1, fixture.tile()))));
-        }
+        BukkitWorlds.bind(fixture.irisWorld(), fixture.world());
+        fixture.service().queueTiles(fixture.engine(), new ChunkTiles(-2, 3,
+                List.of(new PlacedTile(14, 161, 1, fixture.tile()))));
     }
 
     private static Fixture fixture() {

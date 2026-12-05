@@ -2,9 +2,9 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.testsupport.BukkitWorlds;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.Await;
@@ -300,10 +300,9 @@ public class WorldEntitySpawnerLifecycleTest {
         private Future<Boolean> count() {
             return caller.submit(() -> {
                 settings.getWorld().setTargetSpawnEntitiesPerChunk(0.0D);
-                try (MockedStatic<BukkitWorldBinding> bindings = mockStatic(BukkitWorldBinding.class);
-                     MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class);
+                try (MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class);
                      MockedStatic<PregeneratorJob> _ = mockStatic(PregeneratorJob.class)) {
-                    bindings.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
+                    BukkitWorlds.bind(irisWorld, world);
                     when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                         queued.add(invocation.getArgument(0));
                         return true;

@@ -18,13 +18,15 @@ import static org.mockito.Mockito.mock;
 /**
  * Records what the code under test logs and reports through {@code IrisLogging}. The facade hands every line and
  * every error report to the bound platform, so the capture binds a mock platform that records both and unbinds it
- * when the test ends, either as a rule ({@link #install()}) or for one block ({@link #open()}). A test that needs
- * more from the platform stubs {@link #platform()}.
+ * when the test ends, either as a rule ({@link #install()}) or for one block ({@link #open()}). A block opened while
+ * another platform is bound, as in a loader's test run, sets that platform aside and binds it again on close. A test
+ * that needs more from the platform stubs {@link #platform()}.
  */
 public final class LogCapture implements TestRule, AutoCloseable {
     private final List<Line> lines = new CopyOnWriteArrayList<>();
     private final List<Report> reports = new CopyOnWriteArrayList<>();
     private IrisPlatform platform;
+    private IrisPlatform displaced;
 
     private LogCapture() {
     }
@@ -34,11 +36,9 @@ public final class LogCapture implements TestRule, AutoCloseable {
     }
 
     public static LogCapture open() {
-        if (IrisPlatforms.isBound()) {
-            throw new IllegalStateException("A platform is already bound; capture its log calls instead");
-        }
-
         LogCapture capture = new LogCapture();
+        capture.displaced = IrisPlatforms.getOrNull();
+        IrisPlatforms.unbind();
         capture.bindRecordingPlatform();
         return capture;
     }
@@ -96,6 +96,16 @@ public final class LogCapture implements TestRule, AutoCloseable {
     @Override
     public void close() {
         release();
+        restoreDisplacedPlatform();
+    }
+
+    private void restoreDisplacedPlatform() {
+        if (displaced == null) {
+            return;
+        }
+
+        IrisPlatforms.bind(displaced);
+        displaced = null;
     }
 
     @Override

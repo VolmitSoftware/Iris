@@ -410,7 +410,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new TreeFellerSVC(),
                 new EntityRiseSVC(),
                 new WandSVC(),
-                new BoardSVC(scheduler, IrisSettings::get),
+                new BoardSVC(),
                 new IrisIntegrationService(plugin, scheduler),
                 new MultiverseSVC(),
                 new IrisProtocolService(plugin, scheduler),

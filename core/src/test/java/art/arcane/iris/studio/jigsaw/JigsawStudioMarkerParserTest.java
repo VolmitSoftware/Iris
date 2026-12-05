@@ -7,6 +7,7 @@ import org.bukkit.block.Orientation;
 import org.junit.Test;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
@@ -30,6 +31,12 @@ public class JigsawStudioMarkerParserTest {
     }
 
     @Test
+    public void rejectsAnUnknownOrientation() {
+        assertThrows(IllegalArgumentException.class,
+                () -> JigsawStudioMarkerParser.parse(markerNbt(), "sideways", 0, 0, 0));
+    }
+
+    @Test
     public void parsesMarkerMetadataAndSignedPriorities() {
         Map<String, Object> nbt = markerNbt();
         nbt.put("channel", "castle/door");
@@ -37,7 +44,7 @@ public class JigsawStudioMarkerParserTest {
         nbt.put("placement_priority", 17L);
 
         IrisJigsawConnector connector = JigsawStudioMarkerParser.parse(
-                nbt, Orientation.NORTH_UP, 3, 5, 7);
+                nbt, "north_up", 3, 5, 7);
 
         assertEquals(3, connector.getPosition().getX());
         assertEquals(5, connector.getPosition().getY());
@@ -57,7 +64,7 @@ public class JigsawStudioMarkerParserTest {
     @Test
     public void defaultsMissingOptionalMetadata() {
         IrisJigsawConnector connector = JigsawStudioMarkerParser.parse(
-                markerNbt(), Orientation.SOUTH_UP, 0, 0, 0);
+                markerNbt(), "south_up", 0, 0, 0);
 
         assertEquals("", connector.getChannel());
         assertEquals(0, connector.getSelectionPriority());
@@ -70,7 +77,7 @@ public class JigsawStudioMarkerParserTest {
         nbt.remove("pool");
 
         assertThrows(IllegalArgumentException.class,
-                () -> JigsawStudioMarkerParser.parse(nbt, Orientation.NORTH_UP, 0, 0, 0));
+                () -> JigsawStudioMarkerParser.parse(nbt, "north_up", 0, 0, 0));
     }
 
     @Test
@@ -79,7 +86,7 @@ public class JigsawStudioMarkerParserTest {
         nbt.put("pool", "minecraft:fort/pool");
 
         assertThrows(IllegalArgumentException.class,
-                () -> JigsawStudioMarkerParser.parse(nbt, Orientation.NORTH_UP, 0, 0, 0));
+                () -> JigsawStudioMarkerParser.parse(nbt, "north_up", 0, 0, 0));
     }
 
     private static Map<String, Object> markerNbt() {
@@ -97,7 +104,8 @@ public class JigsawStudioMarkerParserTest {
             IrisDirection expectedFront,
             IrisDirection expectedTop
     ) {
-        JigsawStudioMarkerParser.Directions directions = JigsawStudioMarkerParser.directions(orientation);
+        JigsawStudioMarkerParser.Directions directions =
+                JigsawStudioMarkerParser.directions(orientation.name().toLowerCase(Locale.ROOT));
         assertEquals(expectedFront, directions.front());
         assertEquals(expectedTop, directions.top());
     }

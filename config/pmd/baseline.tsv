@@ -622,7 +622,6 @@ CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	
 ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#scheduleCapture	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#hydrateChunk	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#applyRenderedBayChunk(World, JigsawStudioBay, RenderedBay, int, int, boolean)	20
-CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#nbtContains(Object, Object)	15
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter	JigsawStudioChunkWriter#verifyRenderedBayChunk(World, JigsawStudioBay, RenderedBay, int, int, boolean)	23
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioConnectorTool	JigsawStudioConnectorTool#completeEdit	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioConnectorTool	JigsawStudioConnectorTool#restoreWorld	1
@@ -640,6 +639,7 @@ CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioGraphEditor	Jigsa
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	JigsawStudioGraphMutations#completeGraphMutation	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	JigsawStudioGraphMutations#scheduleGraphMutation	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	JigsawStudioGraphMutations#scheduleLiveRelayout	1
+CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata	JigsawStudioMarkerMetadata#nbtContains(Object, Object)	15
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#materializeCandidateChunk	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#materializeRollbackChunk	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	JigsawStudioMaterializer#scheduleConnectorRepair	1

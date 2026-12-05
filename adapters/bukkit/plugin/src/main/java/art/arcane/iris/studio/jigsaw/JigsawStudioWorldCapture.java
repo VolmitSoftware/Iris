@@ -23,12 +23,13 @@ import org.bukkit.block.data.type.Jigsaw;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.displayedSourceConnectors;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.inversePosition;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.restoreCapturedMetadataForDisplay;
+import static art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata.restoreCapturedMetadataForDisplay;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.failureMessage;
 
 /** Reads a bay's blocks, tile entities and jigsaw markers from the Bukkit world into capture snapshots. */
@@ -115,7 +116,8 @@ final class JigsawStudioWorldCapture {
                         }
                         IrisJigsawConnector connector;
                         try {
-                            connector = JigsawStudioMarkerParser.parse(nbt, jigsaw.getOrientation(), x, y, z);
+                            connector = JigsawStudioMarkerParser.parse(
+                                    nbt, jigsaw.getOrientation().name().toLowerCase(Locale.ROOT), x, y, z);
                         } catch (IllegalArgumentException exception) {
                             throw new IOException("Invalid jigsaw marker at "
                                     + block.getX() + "," + block.getY() + "," + block.getZ()

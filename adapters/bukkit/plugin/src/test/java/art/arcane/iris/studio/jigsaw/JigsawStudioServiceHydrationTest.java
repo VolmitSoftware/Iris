@@ -44,7 +44,7 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
         IrisJigsawPiece piece = new IrisJigsawPiece().setConnectors(new KList<>());
         piece.getConnectors().add(source);
 
-        KMap<String, Object> nbt = JigsawStudioChunkWriter.markerNbt(source);
+        KMap<String, Object> nbt = JigsawStudioMarkerMetadata.markerNbt(source);
         assertEquals("iris:fort/start", nbt.get("pool"));
         assertEquals("iris:door", nbt.get("name"));
         assertEquals(-4, nbt.get("selection_priority"));
@@ -55,7 +55,7 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
                 .setPool("fort/start")
                 .setName("iris:door")
                 .setTargetName("iris:door");
-        JigsawStudioChunkWriter.restoreCapturedMetadata(captured, piece);
+        JigsawStudioMarkerMetadata.restoreCapturedMetadata(captured, piece);
 
         assertEquals("fort/start", captured.getPool());
         assertEquals("door", captured.getName());

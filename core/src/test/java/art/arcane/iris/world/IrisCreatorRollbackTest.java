@@ -74,7 +74,7 @@ public class IrisCreatorRollbackTest {
             identity.when(() -> WorldIdentity.resolve(key)).thenReturn(Optional.empty());
             registry.when(IrisWorlds::get).thenReturn(worlds);
             services.when(() -> IrisServices.get(WorldDeletionQueue.class)).thenReturn(queue);
-            new WorldCreationRollback(key, key.getKey(), failure).undo(null, generator, storage.toFile(), false);
+            new IrisCreator.WorldCreationRollback(key, key.getKey(), failure).undo(null, generator, storage.toFile(), false);
         }
         verify(generator).closeAsync();
         verify(worlds).remove(key.toString());

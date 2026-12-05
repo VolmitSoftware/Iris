@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 
 public final class SavedBiomeCapture {
     private SavedBiomeCapture() {

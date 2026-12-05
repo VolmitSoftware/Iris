@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
-import art.arcane.iris.world.history.FloatingBiomeOverlay;
+import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.iris.generation.biome.IrisBiome;

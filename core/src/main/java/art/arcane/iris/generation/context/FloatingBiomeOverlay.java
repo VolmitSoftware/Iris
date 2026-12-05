@@ -1,16 +1,18 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.context;
 
 import java.util.Objects;
 import java.util.function.IntBinaryOperator;
 
 public final class FloatingBiomeOverlay {
+    public static final int MAXIMUM_HEIGHT = 65_536;
+
     private final int height;
     private final int quartHeight;
     private final Identity[] volume;
     private final Surface[] surfaces = new Surface[256];
 
     public FloatingBiomeOverlay(int height) {
-        if (height <= 0 || height > SavedBiomeChunk.MAXIMUM_HEIGHT) {
+        if (height <= 0 || height > MAXIMUM_HEIGHT) {
             throw new IllegalArgumentException("Invalid floating biome height: " + height);
         }
         this.height = height;

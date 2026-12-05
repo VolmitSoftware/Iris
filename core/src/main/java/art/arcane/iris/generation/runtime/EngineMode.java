@@ -27,7 +27,7 @@ import art.arcane.iris.generation.mantle.ObjectContinuationPersistence;
 import art.arcane.iris.generation.stage.IrisDimensionStackActuator;
 import art.arcane.iris.generation.stage.IrisTransitionGeometryActuator;
 import art.arcane.iris.spi.FailurePropagation;
-import art.arcane.iris.world.history.FloatingBiomeOverlay;
+import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;

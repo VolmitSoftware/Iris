@@ -4,9 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 
 public final class SavedBiomeChunk {
-    public static final int MAXIMUM_HEIGHT = 65_536;
+    public static final int MAXIMUM_HEIGHT = FloatingBiomeOverlay.MAXIMUM_HEIGHT;
     public static final long MAXIMUM_ESTIMATED_BYTES = 64L * 1024L * 1024L;
     private static final int COLUMN_COUNT = 256;
 

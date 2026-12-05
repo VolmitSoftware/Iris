@@ -52,7 +52,7 @@ import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
-import art.arcane.iris.world.history.FloatingBiomeOverlay;
+import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 import java.util.Optional;
 
 import java.util.IdentityHashMap;

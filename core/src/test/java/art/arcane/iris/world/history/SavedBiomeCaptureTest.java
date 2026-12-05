@@ -17,6 +17,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import org.junit.Test;
 import org.mockito.MockMakers;
+import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;

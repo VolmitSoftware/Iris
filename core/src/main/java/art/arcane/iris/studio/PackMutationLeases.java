@@ -29,7 +29,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /** Takes the pack-mutation lease for a Studio pack operation, telling the sender when another operation holds it. */
-final class PackMutationLeases {
+public final class PackMutationLeases {
     private PackMutationLeases() {
     }
 
@@ -54,7 +54,7 @@ final class PackMutationLeases {
         TaskBoundary.run("Lifecycle idle callback failed after a studio pack operation.", lease::close);
     }
 
-    static String busyMessage(LifecycleOperationCoordinator.ActiveOperation operation) {
+    public static String busyMessage(LifecycleOperationCoordinator.ActiveOperation operation) {
         if (operation.domain() == LifecycleOperationCoordinator.Domain.PACK_MUTATION
                 && operation.kind() == LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD) {
             return IrisLanguage.plain(PackDownloadMessages.IN_PROGRESS);

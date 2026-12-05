@@ -28,6 +28,7 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.pack.PackDownloadExecution;
 import art.arcane.iris.studio.PackDownloadAdmission;
+import art.arcane.iris.studio.PackMutationLeases;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
@@ -336,7 +337,7 @@ public final class IrisModdedCommands {
                     target
             ));
         } catch (LifecycleOperationCoordinator.BusyException error) {
-            fail(source, downloadBusyMessage(error.currentOperation()));
+            fail(source, PackMutationLeases.busyMessage(error.currentOperation()));
             return Optional.empty();
         }
     }
@@ -426,15 +427,6 @@ public final class IrisModdedCommands {
 
     private static void dispatchDownloadFeedback(NativeCommandSource source, Runnable feedback) {
         source.server().execute(feedback);
-    }
-
-    static String downloadBusyMessage(LifecycleOperationCoordinator.ActiveOperation operation) {
-        if (operation.domain() == LifecycleOperationCoordinator.Domain.PACK_MUTATION
-                && operation.kind() == LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD) {
-            return IrisLanguage.plain(PackDownloadMessages.IN_PROGRESS);
-        }
-        return "Iris pack changes are busy with " + operation.kind().name().toLowerCase(Locale.ROOT)
-                + " for '" + operation.target() + "'. Try again when it completes.";
     }
 
     static String downloadCompletionMessage(PackDownloader.PackInstallResult result) {

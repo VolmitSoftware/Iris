@@ -26,7 +26,6 @@ import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -36,7 +35,9 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisPackageCompiler;
+import art.arcane.iris.studio.jigsaw.JigsawStudioCloseGuard;
 import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.studio.workspace.StudioOpenProgressReporter;
 import art.arcane.iris.studio.workspace.StudioProjectWorlds;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -51,37 +52,36 @@ import org.bukkit.entity.Player;
 import java.io.File;
 import java.util.LinkedHashSet;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class StudioSVC implements IrisService, StudioProjects {
     public static final String WORKSPACE_NAME = "packs";
     private static final long DEFAULT_STUDIO_SEED = 1337L;
-    private static final String SERVER_STUDIO = "server";
 
-    private final StudioTransitionQueue<String> studioTransitions = new StudioTransitionQueue<>();
-    private final StudioProjectSession session = new StudioProjectSession(
-            name -> new File(workspaceFolder(), name),
-            new StudioProjectWorlds(new StudioOpenCoordinator(
-                    new BukkitStudioWorlds(), Scheduler::aBukkit, LiveScheduler.get())));
+    private final ServerStudio studio;
     private final StudioPackDownloads downloads;
     private final StudioProjectCreator creator;
-    private final StudioOpenAdmission admission;
     private final Supplier<IrisSettings> irisSettings;
 
     public StudioSVC(Supplier<IrisSettings> irisSettings, DatapackServices datapacks) {
         this.irisSettings = irisSettings;
-        downloads = new StudioPackDownloads(StudioSVC::workspaceFolder, session::hasActiveProject, datapacks.runtime());
+        studio = new ServerStudio(
+                name -> new File(workspaceFolder(), name),
+                new StudioProjectWorlds(
+                        new StudioOpenCoordinator(new BukkitStudioWorlds(), Scheduler::aBukkit, LiveScheduler.get()),
+                        StudioOpenProgressReporter::follow),
+                new JigsawStudioCloseGuard(),
+                new StudioOpenAdmission(
+                        IrisToolbelt::getDimension,
+                        datapacks.runtime(),
+                        () -> IrisServices.getOrNull(ExternalDataSVC.class)),
+                LiveScheduler.get());
+        downloads = new StudioPackDownloads(StudioSVC::workspaceFolder, studio::hasActiveProject, datapacks.runtime());
         creator = new StudioProjectCreator(StudioSVC::workspaceFolder, datapacks.installer());
-        admission = new StudioOpenAdmission(
-                IrisToolbelt::getDimension,
-                datapacks.runtime(),
-                () -> IrisServices.getOrNull(ExternalDataSVC.class));
     }
+
 
     public static void gateDownloadsOnStaleTempCleanup(CompletableFuture<Void> cleanup) {
         StudioPackDownloads.gateOnStaleTempCleanup(cleanup);
@@ -111,8 +111,7 @@ public class StudioSVC implements IrisService, StudioProjects {
     public void onDisable() {
         quiesceDownloadsForShutdown();
         IrisLogging.debug("Studio Mode Active: Closing Projects");
-        LinkedHashSet<String> worldNamesToDelete = StudioWorldShutdown.closeStudioWorlds(session.activeProject());
-        session.forget();
+        LinkedHashSet<String> worldNamesToDelete = StudioWorldShutdown.closeStudioWorlds(studio.releaseForShutdown());
         StudioWorldShutdown.scheduleDeletion(worldNamesToDelete);
     }
 
@@ -130,17 +129,16 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     @Override
     public boolean isProjectOpen() {
-        return session.isProjectOpen();
+        return studio.isProjectOpen();
     }
 
     @Override
     public IrisProject getActiveProject() {
-        return session.activeProject();
+        return studio.getActiveProject();
     }
 
     public CompletableFuture<Boolean> teleportToActiveProject(Player player) {
-        UUID target = Objects.requireNonNull(player, "Studio teleport player").getUniqueId();
-        return studioTransitions.submit(SERVER_STUDIO, () -> session.teleport(target));
+        return studio.teleport(Objects.requireNonNull(player, "Studio teleport player").getUniqueId());
     }
 
     public void open(VolmitSender sender, String dimm) {
@@ -175,32 +173,7 @@ public class StudioSVC implements IrisService, StudioProjects {
             StudioOpenKind openKind,
             Consumer<World> onDone
     ) throws IrisException {
-        StudioOpenRequest request = new StudioOpenRequest(
-                seed, dimm, openKind, onBukkitWorld(onDone), System.nanoTime());
-        Optional<CompletableFuture<Void>> blockPluginWait = admission.waitForBlockPlugins(sender, dimm);
-        if (blockPluginWait.isPresent()) {
-            blockPluginWait.get().thenRun(() -> Scheduler.s(() -> openAdmitted(sender, request)));
-            return;
-        }
-        openAdmitted(sender, request);
-    }
-
-    private void openAdmitted(VolmitSender sender, StudioOpenRequest request) {
-        if (admission.reportRefusal(sender, request.dimension(), request.openKind()) != null) {
-            return;
-        }
-        admission.announceOpen(sender, request.dimension(), request.seed());
-        Objects.requireNonNull(request.openKind(), "Studio open kind");
-        studioTransitions.submit(SERVER_STUDIO, () -> session.replace(sender, request))
-                .whenComplete((ignored, throwable) -> {
-                    if (throwable == null) {
-                        return;
-                    }
-                    IrisLogging.reportError("Failed to replace the active studio project with \""
-                            + request.dimension() + "\".", throwable);
-                    StudioProjectSession.sendErrorOnPrimaryThread(sender,
-                            BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2, throwable);
-                });
+        studio.open(sender, seed, dimm, openKind, onBukkitWorld(onDone));
     }
 
     public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openTracked(
@@ -211,32 +184,7 @@ public class StudioSVC implements IrisService, StudioProjects {
             Runnable beforeOpen,
             Consumer<World> onDone
     ) {
-        StudioOpenRequest request = new StudioOpenRequest(
-                seed, dimension, openKind, onBukkitWorld(onDone), System.nanoTime());
-        Optional<CompletableFuture<Void>> blockPluginWait = admission.waitForBlockPlugins(sender, dimension);
-        if (blockPluginWait.isPresent()) {
-            return blockPluginWait.get()
-                    .thenCompose(ignored -> Scheduler.sfut(() -> openTrackedAdmitted(sender, request, beforeOpen)))
-                    .thenCompose(Function.identity());
-        }
-        return openTrackedAdmitted(sender, request, beforeOpen);
-    }
-
-    private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openTrackedAdmitted(
-            VolmitSender sender,
-            StudioOpenRequest request,
-            Runnable beforeOpen
-    ) {
-        BrokenPackException failure = admission.reportRefusal(sender, request.dimension(), request.openKind());
-        if (failure != null) {
-            return CompletableFuture.failedFuture(failure);
-        }
-        return studioTransitions.submit(SERVER_STUDIO, () -> {
-            Objects.requireNonNull(request.openKind(), "Studio open kind");
-            Runnable requiredBeforeOpen = Objects.requireNonNull(beforeOpen, "Studio before-open callback");
-            Objects.requireNonNull(request.onDone(), "Studio open completion callback");
-            return session.replaceTracked(sender, request, requiredBeforeOpen);
-        });
+        return studio.openTracked(sender, seed, dimension, openKind, beforeOpen, onBukkitWorld(onDone));
     }
 
     private static Consumer<NativeWorld> onBukkitWorld(Consumer<World> onDone) {
@@ -245,7 +193,7 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     @Override
     public CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close() {
-        return studioTransitions.submit(SERVER_STUDIO, session::close);
+        return studio.close();
     }
 
     public void openVSCode(String dim) {
@@ -254,7 +202,7 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     public void updateWorkspace() {
         if (isProjectOpen()) {
-            new IrisCodeWorkspace(session.activeProject()).updateWorkspace();
+            new IrisCodeWorkspace(studio.getActiveProject()).updateWorkspace();
         }
     }
 

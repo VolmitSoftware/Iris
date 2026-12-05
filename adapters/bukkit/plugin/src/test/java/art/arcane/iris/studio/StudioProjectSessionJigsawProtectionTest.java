@@ -1,6 +1,9 @@
 package art.arcane.iris.studio;
 
+import art.arcane.iris.studio.jigsaw.JigsawStudioCloseGuard;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
+import art.arcane.iris.localization.PlayerIdentity;
+import art.arcane.iris.world.task.TaskScheduler;
 import art.arcane.iris.studio.jigsaw.JigsawStudioTestServices;
 
 import art.arcane.iris.pack.loading.IrisData;
@@ -22,6 +25,7 @@ import org.mockito.MockedStatic;
 import org.bukkit.entity.Player;
 
 import java.io.File;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -65,7 +69,8 @@ public class StudioProjectSessionJigsawProtectionTest {
         IrisProject project = mock(IrisProject.class);
         when(project.getName()).thenReturn("overworld");
         StudioProjectWorlds projectWorlds = mock(StudioProjectWorlds.class);
-        StudioProjectSession session = new StudioProjectSession(File::new, projectWorlds);
+        StudioProjectSession session = new StudioProjectSession(
+                File::new, projectWorlds, new JigsawStudioCloseGuard(), mock(TaskScheduler.class));
         session.adopt(project);
 
         CompletionException blocked = assertThrows(CompletionException.class, () -> session.close().join());
@@ -90,7 +95,8 @@ public class StudioProjectSessionJigsawProtectionTest {
         when(project.getName()).thenReturn("ordinary");
         StudioOpenCoordinator.StudioCloseResult closeResult = successfulClose();
         StudioProjectWorlds projectWorlds = mock(StudioProjectWorlds.class);
-        StudioProjectSession session = new StudioProjectSession(File::new, projectWorlds);
+        StudioProjectSession session = new StudioProjectSession(
+                File::new, projectWorlds, new JigsawStudioCloseGuard(), mock(TaskScheduler.class));
         session.adopt(project);
 
         when(projectWorlds.close(project)).thenReturn(CompletableFuture.completedFuture(closeResult));
@@ -111,8 +117,10 @@ public class StudioProjectSessionJigsawProtectionTest {
         VolmitSender sender = mock(VolmitSender.class);
         when(sender.isPlayer()).thenReturn(true);
         when(sender.player()).thenReturn(player);
+        when(sender.viewer()).thenReturn(Optional.of(new PlayerIdentity(OWNER, "owner")));
         StudioProjectWorlds projectWorlds = mock(StudioProjectWorlds.class);
-        StudioProjectSession session = new StudioProjectSession(File::new, projectWorlds);
+        StudioProjectSession session = new StudioProjectSession(
+                File::new, projectWorlds, new JigsawStudioCloseGuard(), mock(TaskScheduler.class));
         session.adopt(project);
 
         when(projectWorlds.close(project)).thenReturn(CompletableFuture.completedFuture(closeResult));

@@ -19,19 +19,20 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.PlayerIdentity;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
-import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.StudioProjectWorlds;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.TaskScheduler;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.MessageKey;
 
 import java.io.File;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -45,11 +46,20 @@ final class StudioProjectSession {
 
     private final Function<String, File> projectFolders;
     private final StudioProjectWorlds projectWorlds;
+    private final StudioCloseGuard closeGuard;
+    private final TaskScheduler scheduler;
     private volatile IrisProject activeProject;
 
-    StudioProjectSession(Function<String, File> projectFolders, StudioProjectWorlds projectWorlds) {
+    StudioProjectSession(
+            Function<String, File> projectFolders,
+            StudioProjectWorlds projectWorlds,
+            StudioCloseGuard closeGuard,
+            TaskScheduler scheduler
+    ) {
         this.projectFolders = projectFolders;
         this.projectWorlds = projectWorlds;
+        this.closeGuard = closeGuard;
+        this.scheduler = scheduler;
     }
 
     IrisProject activeProject() {
@@ -82,7 +92,7 @@ final class StudioProjectSession {
         return projectWorlds.teleport(project, playerId);
     }
 
-    CompletableFuture<Void> replace(VolmitSender sender, StudioOpenRequest request) {
+    CompletableFuture<Void> replace(ProgressFeedback sender, StudioOpenRequest request) {
         return closeForReplacement(sender)
                 .handle((closeResult, closeThrowable) -> closedForReplacement(
                         sender, request.dimension(), closeResult, closeThrowable))
@@ -92,7 +102,7 @@ final class StudioProjectSession {
     }
 
     CompletableFuture<StudioOpenCoordinator.StudioOpenResult> replaceTracked(
-            VolmitSender sender,
+            ProgressFeedback sender,
             StudioOpenRequest request,
             Runnable beforeOpen
     ) {
@@ -106,18 +116,20 @@ final class StudioProjectSession {
         });
     }
 
-    CompletableFuture<StudioOpenCoordinator.StudioCloseResult> closeForReplacement(VolmitSender sender) {
+    CompletableFuture<StudioOpenCoordinator.StudioCloseResult> closeForReplacement(ProgressFeedback sender) {
         IrisProject project = activeProject;
         if (project == null) {
             return close();
         }
-        JigsawStudioActivation.Request request = JigsawStudioActivation.getRequest(project.getName());
-        if (request == null || !sender.isPlayer()) {
+        Optional<UUID> ownerId = sender.viewer().map(PlayerIdentity::id);
+        if (ownerId.isEmpty()) {
             return close();
         }
-        UUID ownerId = sender.player().getUniqueId();
-        return JigsawStudioService.get()
-                .awaitCloseForReplacement(request.requestId(), ownerId)
+        Optional<CompletableFuture<Void>> ownerClose = closeGuard.awaitReplacementClose(project.getName(), ownerId.get());
+        if (ownerClose.isEmpty()) {
+            return close();
+        }
+        return ownerClose.get()
                 .thenCompose(ignored -> {
                     if (activeProject != project) {
                         return CompletableFuture.failedFuture(new IllegalStateException(
@@ -132,9 +144,9 @@ final class StudioProjectSession {
         if (project == null) {
             return CompletableFuture.completedFuture(StudioOpenCoordinator.StudioCloseResult.nothingToClose());
         }
-        String protectionFailure = jigsawCloseProtectionFailure(project);
-        if (protectionFailure != null) {
-            return CompletableFuture.failedFuture(new IllegalStateException(protectionFailure));
+        Optional<String> closeRefusal = closeGuard.closeRefusal(project.getName());
+        if (closeRefusal.isPresent()) {
+            return CompletableFuture.failedFuture(new IllegalStateException(closeRefusal.get()));
         }
         IrisLogging.debug("Closing Active Project");
         return projectWorlds.close(project).whenComplete((result, throwable) -> {
@@ -147,16 +159,8 @@ final class StudioProjectSession {
         });
     }
 
-    private static String jigsawCloseProtectionFailure(IrisProject project) {
-        JigsawStudioActivation.Request jigsawRequest = JigsawStudioActivation.getRequest(project.getName());
-        if (jigsawRequest == null) {
-            return null;
-        }
-        return JigsawStudioService.get().closeProtectionFailure(jigsawRequest.requestId());
-    }
-
-    private static boolean closedForReplacement(
-            VolmitSender sender,
+    private boolean closedForReplacement(
+            ProgressFeedback sender,
             String dimension,
             StudioOpenCoordinator.StudioCloseResult closeResult,
             Throwable closeThrowable
@@ -183,12 +187,12 @@ final class StudioProjectSession {
         return closeResult.failureCause();
     }
 
-    private CompletableFuture<Void> open(VolmitSender sender, StudioOpenRequest request) {
+    private CompletableFuture<Void> open(ProgressFeedback sender, StudioOpenRequest request) {
         return openTracked(sender, request).handle((result, throwable) -> null);
     }
 
     private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openTracked(
-            VolmitSender sender,
+            ProgressFeedback sender,
             StudioOpenRequest request
     ) {
         IrisProject project = new IrisProject(projectFolders.apply(request.dimension()));
@@ -214,8 +218,8 @@ final class StudioProjectSession {
         }
     }
 
-    static void sendErrorOnPrimaryThread(VolmitSender sender, MessageKey message, Throwable failure) {
-        Scheduler.s(() -> sender.sendError(IrisLanguage.text(
+    void sendErrorOnPrimaryThread(FeedbackSink sender, MessageKey message, Throwable failure) {
+        scheduler.runOnServerThread(() -> sender.sendError(IrisLanguage.text(
                 message,
                 MessageArgument.untrusted("error", String.valueOf(FailureDetail.of(failure))))));
     }

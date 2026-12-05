@@ -2,7 +2,7 @@ package art.arcane.iris.studio.workspace;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioOpenCoordinator;
 import art.arcane.iris.studio.StudioOpenKind;
@@ -18,14 +18,16 @@ import java.util.function.Consumer;
 /** Opens and closes the world of a Studio project through the open coordinator, reporting the open to the sender. */
 public final class StudioProjectWorlds {
     private final StudioOpenCoordinator coordinator;
+    private final StudioOpenProgressDisplay progressDisplay;
 
-    public StudioProjectWorlds(StudioOpenCoordinator coordinator) {
+    public StudioProjectWorlds(StudioOpenCoordinator coordinator, StudioOpenProgressDisplay progressDisplay) {
         this.coordinator = coordinator;
+        this.progressDisplay = progressDisplay;
     }
 
     public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> open(
             IrisProject project,
-            VolmitSender sender,
+            ProgressFeedback sender,
             long seed,
             StudioOpenKind openKind,
             Consumer<NativeWorld> onDone,
@@ -58,7 +60,7 @@ public final class StudioProjectWorlds {
 
     private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openInternal(
             IrisProject project,
-            VolmitSender sender,
+            ProgressFeedback sender,
             long seed,
             StudioOpenKind openKind,
             Consumer<NativeWorld> onDone,
@@ -84,7 +86,7 @@ public final class StudioProjectWorlds {
                         requestedAtNanos
                 )
         );
-        StudioOpenProgressReporter.startStudioOpenReporter(sender, stage, progress, complete, failed);
+        progressDisplay.follow(sender, stage, progress, complete, failed);
         future.whenComplete((result, throwable) -> {
             try {
                 if (throwable != null) {

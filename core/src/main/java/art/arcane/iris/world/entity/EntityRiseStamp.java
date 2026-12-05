@@ -18,25 +18,20 @@
 
 package art.arcane.iris.world.entity;
 
-import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
-public class EntityRiseSVC implements IrisService {
+/**
+ * Records the state an entity had before it was frozen to rise out of the ground, so an entity stranded mid-rise by a
+ * restart gets it back when its chunk loads again.
+ */
+public final class EntityRiseStamp {
     private static final NamespacedKey RISE_STAMP = new NamespacedKey("iris", "rise_restore");
 
-    @Override
-    public void onEnable() {
-    }
-
-    @Override
-    public void onDisable() {
+    private EntityRiseStamp() {
     }
 
     public static void stamp(Entity entity, boolean invulnerable, boolean ai, boolean collidable) {
@@ -57,14 +52,7 @@ public class EntityRiseSVC implements IrisService {
         entity.getPersistentDataContainer().remove(RISE_STAMP);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void on(EntitiesLoadEvent e) {
-        for (Entity entity : e.getEntities()) {
-            restoreStranded(entity);
-        }
-    }
-
-    private static void restoreStranded(Entity entity) {
+    public static void restoreStranded(Entity entity) {
         PersistentDataContainer container = entity.getPersistentDataContainer();
         Byte flags = container.get(RISE_STAMP, PersistentDataType.BYTE);
         if (flags == null) {

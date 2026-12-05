@@ -439,7 +439,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
         boolean originalAi = living.hasAI();
         boolean originalCollidable = living.isCollidable();
         int originalNoDamageTicks = living.getNoDamageTicks();
-        EntityRiseSVC.stamp(entity, originalInvulnerable, originalAi, originalCollidable);
+        EntityRiseStamp.stamp(entity, originalInvulnerable, originalAi, originalCollidable);
         entity.setInvulnerable(true);
         living.setAI(false);
         living.setCollidable(false);
@@ -487,7 +487,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
         living.setCollidable(collidable);
         living.setAI(ai);
         entity.setInvulnerable(invulnerable);
-        EntityRiseSVC.clearStamp(entity);
+        EntityRiseStamp.clearStamp(entity);
     }
 
     private Entity doSpawn(Location at) {

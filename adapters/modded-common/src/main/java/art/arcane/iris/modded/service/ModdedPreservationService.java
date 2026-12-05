@@ -20,8 +20,8 @@ package art.arcane.iris.modded.service;
 
 import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.runtime.MeteredCache;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.MeteredCache;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 
 import java.lang.ref.WeakReference;
 import java.util.List;

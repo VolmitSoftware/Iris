@@ -19,8 +19,8 @@
 package art.arcane.iris.probe;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.runtime.MeteredCache;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.MeteredCache;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.loot.IrisLoot;

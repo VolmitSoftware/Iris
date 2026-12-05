@@ -2,7 +2,7 @@ package art.arcane.iris.generation.stream;
 
 import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
 

@@ -4,7 +4,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.runtime.EngineEffectsProvider;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.IrisRuntimeState;

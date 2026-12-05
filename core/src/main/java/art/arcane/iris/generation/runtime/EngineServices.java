@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 
 /**
  * The adapter-provided collaborators an engine works with.

@@ -18,8 +18,8 @@
 
 package art.arcane.iris.testsupport;
 
-import art.arcane.iris.generation.runtime.MeteredCache;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.MeteredCache;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package art.arcane.iris.generation.runtime;
+package art.arcane.iris.generation.cache;
 
 public interface MeteredCache {
     long getSize();

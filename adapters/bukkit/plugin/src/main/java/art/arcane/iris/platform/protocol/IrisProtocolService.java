@@ -18,7 +18,7 @@
 
 package art.arcane.iris.platform.protocol;
 
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.world.IrisToolbelt;

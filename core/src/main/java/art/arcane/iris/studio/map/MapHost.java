@@ -19,7 +19,7 @@
 package art.arcane.iris.studio.map;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.GuiOverlay;

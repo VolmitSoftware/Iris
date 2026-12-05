@@ -1,6 +1,6 @@
 package art.arcane.iris.world.pregen;
 
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.util.data.Varint;

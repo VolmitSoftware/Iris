@@ -46,6 +46,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.generation.cache.MeteredCache;
 
 public final class IrisEngineSVC implements IrisService {
     private static final long MAINTENANCE_PERIOD_MILLIS = 2_000L;

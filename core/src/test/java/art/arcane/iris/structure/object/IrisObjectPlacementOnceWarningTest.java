@@ -1,6 +1,6 @@
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.CapturedLog;

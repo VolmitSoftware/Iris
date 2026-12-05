@@ -3,7 +3,7 @@ package art.arcane.iris.studio;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackValidationRegistry;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisServices;

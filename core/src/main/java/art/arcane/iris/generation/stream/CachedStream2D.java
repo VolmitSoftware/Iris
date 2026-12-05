@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.stream;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.MeteredCache;
+import art.arcane.iris.generation.cache.MeteredCache;
 import art.arcane.volmlib.util.cache.ChunkCache2D;
 import art.arcane.volmlib.util.cache.WorldCache2D;
 import art.arcane.volmlib.util.stream.BasicStream;

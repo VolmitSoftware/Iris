@@ -43,7 +43,7 @@ import art.arcane.iris.generation.runtime.GlobalCacheSVC;
 import art.arcane.iris.generation.runtime.IrisEngineEffects;
 import art.arcane.iris.generation.runtime.IrisEngineSVC;
 import art.arcane.iris.generation.runtime.IrisWorldManager;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.generation.runtime.PreservationSVC;
 import art.arcane.iris.generation.simd.SimdSupport;
 import art.arcane.iris.integration.ExternalDataSVC;

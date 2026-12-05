@@ -20,7 +20,7 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.IrisEnvironment;
 import art.arcane.iris.spi.IrisPlatform;

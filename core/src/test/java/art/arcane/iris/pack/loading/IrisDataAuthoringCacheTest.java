@@ -2,7 +2,7 @@ package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.pack.validation.ContentGate;

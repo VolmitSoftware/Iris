@@ -15,6 +15,7 @@ import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.TextKey;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.iris.generation.cache.MeteredCache;
 final class IrisEngineStatus {
     private IrisEngineStatus() {
     }

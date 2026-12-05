@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.transition.TransitionSpecification;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.Mockito.mockStatic;
 

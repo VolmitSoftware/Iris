@@ -34,6 +34,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import art.arcane.iris.generation.cache.MeteredCache;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 
 public class PreservationSVC implements IrisService, PreservationRegistry {
     private static final long SHUTDOWN_TIMEOUT_MILLIS = 10_000L;

@@ -17,6 +17,7 @@ import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
 
 import java.io.IOException;
 import art.arcane.iris.generation.transition.EpochTransition;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 
 /**
  * One engine's touch points outside itself: the platform hooks and services of its environment and the

@@ -1,8 +1,8 @@
 package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.MeteredCache;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.MeteredCache;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.generation.context.IrisContext;

@@ -19,7 +19,7 @@
 package art.arcane.iris.platform.protocol;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.protocol.IrisProtocol;
 

@@ -31,18 +31,22 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /** The custom biome holders and their vanilla spawn biomes, built once per engine runtime. */
 final class BukkitRuntimeBiomes<H, V> {
     private final NativeBiomeRegistry<H, V> registry;
     private final BukkitBiomeCatalog<H, V> catalog;
     private final H fallback;
+    private final Function<IrisBiome, H> vanillaDerivativeHolder;
     private final ConcurrentHashMap<Integer, State<H, V>> states = new ConcurrentHashMap<>();
 
-    BukkitRuntimeBiomes(NativeBiomeRegistry<H, V> registry, BukkitBiomeCatalog<H, V> catalog, H fallback) {
+    BukkitRuntimeBiomes(NativeBiomeRegistry<H, V> registry, BukkitBiomeCatalog<H, V> catalog, H fallback,
+                        Function<IrisBiome, H> vanillaDerivativeHolder) {
         this.registry = registry;
         this.catalog = catalog;
         this.fallback = fallback;
+        this.vanillaDerivativeHolder = vanillaDerivativeHolder;
     }
 
     State<H, V> current(Engine engine) {
@@ -112,7 +116,7 @@ final class BukkitRuntimeBiomes<H, V> {
             if (!irisBiome.isCustom()) {
                 continue;
             }
-            H vanillaHolder = registry.lookup(irisBiome.getVanillaDerivative());
+            H vanillaHolder = vanillaDerivativeHolder.apply(irisBiome);
             if (vanillaHolder != null) {
                 addSpawnBiomes(spawnBiomes, engine, ownedBiome, vanillaHolder);
             }

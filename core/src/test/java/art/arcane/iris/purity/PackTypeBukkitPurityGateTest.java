@@ -1,6 +1,7 @@
 package art.arcane.iris.purity;
 
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.volmlib.util.cache.AtomicCache;
 import org.junit.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -346,26 +347,25 @@ public class PackTypeBukkitPurityGateTest {
      * Second negative control, for the generic-signature half of
      * {@link #packTypeFieldsAndSupertypesDeclareNoBukkit()}. Every pack type currently passes that check, so a
      * parser regression that stopped reading the {@code Signature} attribute would look exactly like success.
-     * {@code IrisBiome#derivativeResolved} is the reference case: descriptor erased to a bare AtomicCache, type
-     * argument {@code org.bukkit.block.Biome}, exempt from the check only because it is transient - which is what
-     * every resolved-value cache in a pack type looks like.
+     * {@link ResolvedBiomeCache#resolved} is the reference case: descriptor erased to a bare AtomicCache, type
+     * argument {@code org.bukkit.block.Biome}, exempt from the check only because it is transient - which is what a
+     * resolved-value cache in a pack type looks like.
      */
     @Test
     public void theGenericSignatureScanSeesWhatTheDescriptorErased() throws Exception {
         byte[] bytes = BukkitHidingClassLoader.readClassBytes(getClass().getClassLoader(),
-                "art.arcane.iris.generation.biome.IrisBiome");
-        assertNotNull("no class bytes for IrisBiome", bytes);
+                ResolvedBiomeCache.class.getName());
+        assertNotNull("no class bytes for " + ResolvedBiomeCache.class.getName(), bytes);
 
         ClassFileFacts.DeclaredField cache = null;
         for (ClassFileFacts.DeclaredField field : ClassFileFacts.read(bytes).fields()) {
-            if (field.name().equals("derivativeResolved")) {
+            if (field.name().equals("resolved")) {
                 cache = field;
                 break;
             }
         }
 
-        assertNotNull("IrisBiome#derivativeResolved is the reference case for the generic-signature scan - "
-                + "if it was renamed, point this test at another AtomicCache of a Bukkit type", cache);
+        assertNotNull("ResolvedBiomeCache#resolved is the reference case for the generic-signature scan", cache);
         assertFalse("the erased descriptor cannot name the Bukkit type argument, which is the whole reason the "
                 + "signature is read: " + cache.descriptor(), cache.descriptor().contains(BUKKIT_INTERNAL_PREFIX));
         assertNotNull("no Signature attribute was read for a generic field - the scan is vacuous", cache.signature());
@@ -547,5 +547,10 @@ public class PackTypeBukkitPurityGateTest {
                             entry.substring(0, entry.length() - ".class".length()).replace('/', '.')));
         }
         return names;
+    }
+
+    /** The shape of a pack type's resolved-value cache, kept here so the negative control outlives the real ones. */
+    private static final class ResolvedBiomeCache {
+        private final transient AtomicCache<org.bukkit.block.Biome> resolved = new AtomicCache<>();
     }
 }

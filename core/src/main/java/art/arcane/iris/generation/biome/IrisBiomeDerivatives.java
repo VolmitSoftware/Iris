@@ -19,11 +19,10 @@
 package art.arcane.iris.generation.biome;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
-import org.bukkit.NamespacedKey;
-import org.bukkit.block.Biome;
+
+import java.util.function.Function;
 
 /**
  * Vanilla derivative and biome scatter resolution for {@link IrisBiome}. IrisBiome is Gson
@@ -68,80 +67,37 @@ final class IrisBiomeDerivatives {
         return key != null && (key.endsWith("beach") || key.endsWith("shore"));
     }
 
-    static KList<Biome> resolveBiomeKeys(KList<String> keys) {
-        KList<Biome> resolved = new KList<>();
-        for (String key : keys) {
-            resolved.add(resolveBiomeKey(key));
-        }
-        return resolved;
+    static <B> B resolveVanillaDerivative(String derivative, String vanillaDerivative, Function<String, B> platformBiome) {
+        B vanilla = vanillaDerivative == null ? null : platformBiome.apply(vanillaDerivative);
+        return vanilla == null ? platformBiome.apply(derivative) : vanilla;
     }
 
-    static Biome resolveBiomeKey(String key) {
-        if (key == null) {
-            return null;
-        }
-        NamespacedKey namespacedKey = NamespacedKey.fromString(key);
-        return namespacedKey == null ? null : RegistryUtil.lookup(Biome.class).get(namespacedKey);
-    }
-
-    static Biome getSkyBiome(IrisBiome biome, RNG rng, Engine engine, double x, double y, double z) {
+    static String getAuthoredSkyBiome(IrisBiome biome, RNG rng, Engine engine, double x, double y, double z) {
         KList<String> biomeSkyScatter = biome.getBiomeSkyScatter();
 
-        if (biomeSkyScatter.size() == 1) {
-            return biome.getBiomeSkyScatterResolved().get(0);
-        }
-
         if (biomeSkyScatter.isEmpty()) {
-            return getGroundBiome(biome, rng, engine, x, y, z);
+            return getAuthoredGroundBiome(biome, rng, engine, x, y, z);
         }
 
-        return biome.getBiomeSkyScatterResolved().get(biome.getBiomeGenerator(rng, engine).fit(0, biomeSkyScatter.size() - 1, x, y, z));
+        return pickScatterEntry(biome, biomeSkyScatter, rng, engine, x, y, z);
     }
 
-    static Biome getGroundBiome(IrisBiome biome, RNG rng, Engine engine, double x, double y, double z) {
+    static String getAuthoredGroundBiome(IrisBiome biome, RNG rng, Engine engine, double x, double y, double z) {
         KList<String> biomeScatter = biome.getBiomeScatter();
 
         if (biomeScatter.isEmpty()) {
             return biome.getDerivative();
         }
 
-        if (biomeScatter.size() == 1) {
-            return biome.getBiomeScatterResolved().get(0);
-        }
-
-        return biome.getBiomeGenerator(rng, engine).fit(biome.getBiomeScatterResolved(), x, y, z);
+        return pickScatterEntry(biome, biomeScatter, rng, engine, x, y, z);
     }
 
     static String getSkyBiomeKey(IrisBiome biome, RNG rng, Engine engine, double x, double y, double z) {
-        KList<String> biomeSkyScatter = biome.getBiomeSkyScatter();
-        String logicalKey;
-
-        if (biomeSkyScatter.size() == 1) {
-            logicalKey = namespacedBiomeKey(biomeSkyScatter.get(0));
-        } else if (biomeSkyScatter.isEmpty()) {
-            return getGroundBiomeKey(biome, rng, engine, x, y, z);
-        } else {
-            logicalKey = namespacedBiomeKey(biomeSkyScatter.get(
-                    biome.getBiomeGenerator(rng, engine).fit(0, biomeSkyScatter.size() - 1, x, y, z)
-            ));
-        }
-        return physicalBiomeKey(engine, logicalKey);
+        return physicalBiomeKey(engine, namespacedBiomeKey(getAuthoredSkyBiome(biome, rng, engine, x, y, z)));
     }
 
     static String getGroundBiomeKey(IrisBiome biome, RNG rng, Engine engine, double x, double y, double z) {
-        KList<String> biomeScatter = biome.getBiomeScatter();
-        String logicalKey;
-
-        if (biomeScatter.isEmpty()) {
-            logicalKey = biome.getDerivativeKey();
-        } else if (biomeScatter.size() == 1) {
-            logicalKey = namespacedBiomeKey(biomeScatter.get(0));
-        } else {
-            logicalKey = namespacedBiomeKey(biomeScatter.get(
-                    biome.getBiomeGenerator(rng, engine).fit(0, biomeScatter.size() - 1, x, y, z)
-            ));
-        }
-        return physicalBiomeKey(engine, logicalKey);
+        return physicalBiomeKey(engine, namespacedBiomeKey(getAuthoredGroundBiome(biome, rng, engine, x, y, z)));
     }
 
     static KList<String> getVisibleBiomeKeys(IrisBiome biome, Engine engine) {
@@ -166,6 +122,15 @@ final class IrisBiomeDerivatives {
         }
 
         return customDerivitives.get(biome.getBiomeGenerator(rng, engine).fit(0, customDerivitives.size() - 1, x, y, z));
+    }
+
+    private static String pickScatterEntry(IrisBiome biome, KList<String> scatter, RNG rng, Engine engine,
+                                           double x, double y, double z) {
+        if (scatter.size() == 1) {
+            return scatter.get(0);
+        }
+
+        return scatter.get(biome.getBiomeGenerator(rng, engine).fit(0, scatter.size() - 1, x, y, z));
     }
 
     private static String physicalBiomeKey(Engine engine, String logicalKey) {

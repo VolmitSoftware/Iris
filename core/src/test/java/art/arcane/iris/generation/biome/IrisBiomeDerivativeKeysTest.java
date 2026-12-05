@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.biome;
 
+import art.arcane.iris.platform.bukkit.nms.BukkitBiomePolicy;
 import art.arcane.iris.platform.registry.KeyedRegistry;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.testsupport.BukkitTestServer;
@@ -34,9 +35,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 
 /**
- * Pins which vanilla biome the Bukkit-typed derivative and scatter lookups pick today, next to the key the
- * string lookups pick, for every vanilla biome and the spellings packs use. The Bukkit side resolves keys
- * through the Bukkit biome registry, faked here with one stand-in per vanilla key, so no server is needed.
+ * Pins which vanilla biome the Bukkit policy resolves for the derivative and scatter entries a biome picks, next to
+ * the key the string lookups pick, for every vanilla biome and the spellings packs use. The Bukkit side resolves the
+ * authored spelling through the Bukkit biome registry, faked here with one stand-in per vanilla key, so no server is
+ * needed.
  */
 public class IrisBiomeDerivativeKeysTest {
     private static final int GRID_STEPS = 16;
@@ -75,13 +77,13 @@ public class IrisBiomeDerivativeKeysTest {
             for (String spelling : List.of(key.getKey(), key.toString())) {
                 IrisBiome biome = new IrisBiome().setDerivative(spelling);
 
-                assertEquals(spelling, key.toString(), keyOf(biome.getDerivative()));
+                assertEquals(spelling, key.toString(), keyOf(bukkitBiome(biome.getDerivative())));
                 assertEquals(spelling, key.toString(), biome.getDerivativeKey());
-                assertEquals(spelling, key.toString(), keyOf(biome.getGroundBiome(null, null, 0, 0, 0)));
+                assertEquals(spelling, key.toString(), keyOf(bukkitBiome(biome.getAuthoredGroundBiome(null, null, 0, 0, 0))));
                 assertEquals(spelling, key.toString(), biome.getGroundBiomeKey(null, null, 0, 0, 0));
-                assertEquals(spelling, key.toString(), keyOf(biome.getSkyBiome(null, null, 0, 0, 0)));
+                assertEquals(spelling, key.toString(), keyOf(bukkitBiome(biome.getAuthoredSkyBiome(null, null, 0, 0, 0))));
                 assertEquals(spelling, key.toString(), biome.getSkyBiomeKey(null, null, 0, 0, 0));
-                assertEquals(spelling, key.toString(), keyOf(biome.getVanillaDerivative()));
+                assertEquals(spelling, key.toString(), keyOf(biome.resolveVanillaDerivative(BukkitBiomePolicy::authoredVanillaBiome)));
                 assertEquals(spelling, key.toString(), biome.getVanillaDerivativeKey());
             }
         }
@@ -93,9 +95,9 @@ public class IrisBiomeDerivativeKeysTest {
             IrisBiome biome = new IrisBiome().setDerivative("minecraft:plains")
                     .setBiomeScatter(new KList<>(key.getKey())).setBiomeSkyScatter(new KList<>(key.toString()));
 
-            assertEquals(key.toString(), keyOf(biome.getGroundBiome(null, null, 0, 0, 0)));
+            assertEquals(key.toString(), keyOf(bukkitBiome(biome.getAuthoredGroundBiome(null, null, 0, 0, 0))));
             assertEquals(key.toString(), biome.getGroundBiomeKey(null, null, 0, 0, 0));
-            assertEquals(key.toString(), keyOf(biome.getSkyBiome(null, null, 0, 0, 0)));
+            assertEquals(key.toString(), keyOf(bukkitBiome(biome.getAuthoredSkyBiome(null, null, 0, 0, 0))));
             assertEquals(key.toString(), biome.getSkyBiomeKey(null, null, 0, 0, 0));
         }
     }
@@ -104,8 +106,16 @@ public class IrisBiomeDerivativeKeysTest {
     public void aVanillaDerivativeOverridesTheDerivativeEitherWay() {
         IrisBiome biome = new IrisBiome().setDerivative("plains").setVanillaDerivative("minecraft:desert");
 
-        assertEquals("minecraft:desert", keyOf(biome.getVanillaDerivative()));
+        assertEquals("minecraft:desert", keyOf(biome.resolveVanillaDerivative(BukkitBiomePolicy::authoredVanillaBiome)));
         assertEquals("minecraft:desert", biome.getVanillaDerivativeKey());
+    }
+
+    @Test
+    public void aVanillaDerivativeTheBukkitRegistryRejectsFallsBackToTheDerivativeOnBukkitOnly() {
+        IrisBiome biome = new IrisBiome().setDerivative("minecraft:desert").setVanillaDerivative("PLAINS");
+
+        assertEquals("minecraft:desert", keyOf(biome.resolveVanillaDerivative(BukkitBiomePolicy::authoredVanillaBiome)));
+        assertEquals("minecraft:PLAINS", biome.getVanillaDerivativeKey());
     }
 
     @Test
@@ -122,8 +132,8 @@ public class IrisBiomeDerivativeKeysTest {
             double z = (step / GRID_STEPS) * GRID_SPACING_BLOCKS - 300D;
             String ground = biome.getGroundBiomeKey(null, null, x, 40D, z);
 
-            assertEquals(ground, keyOf(biome.getGroundBiome(null, null, x, 40D, z)));
-            assertEquals(biome.getSkyBiomeKey(null, null, x, 90D, z), keyOf(biome.getSkyBiome(null, null, x, 90D, z)));
+            assertEquals(ground, keyOf(bukkitBiome(biome.getAuthoredGroundBiome(null, null, x, 40D, z))));
+            assertEquals(biome.getSkyBiomeKey(null, null, x, 90D, z), keyOf(bukkitBiome(biome.getAuthoredSkyBiome(null, null, x, 90D, z))));
             groundPicks.add(ground);
         }
         assertTrue("the grid must cross several scatter entries to mean anything: " + groundPicks, groundPicks.size() > 3);
@@ -135,7 +145,7 @@ public class IrisBiomeDerivativeKeysTest {
         Map<String, String> keyPicks = new LinkedHashMap<>();
         for (String spelling : List.of("PLAINS", "Minecraft:Plains", " plains", "plains ", "minecraft:not_a_biome", "custom:plains")) {
             IrisBiome biome = new IrisBiome().setDerivative(spelling);
-            bukkitPicks.put(spelling, keyOf(biome.getGroundBiome(null, null, 0, 0, 0)));
+            bukkitPicks.put(spelling, keyOf(bukkitBiome(biome.getAuthoredGroundBiome(null, null, 0, 0, 0))));
             keyPicks.put(spelling, biome.getGroundBiomeKey(null, null, 0, 0, 0));
         }
 
@@ -166,6 +176,10 @@ public class IrisBiomeDerivativeKeysTest {
                     case "toString" -> key.toString();
                     default -> null;
                 });
+    }
+
+    private static Biome bukkitBiome(String authoredBiome) {
+        return BukkitBiomePolicy.authoredVanillaBiome(authoredBiome);
     }
 
     private String keyOf(Biome biome) {

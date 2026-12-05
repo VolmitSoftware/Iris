@@ -19,7 +19,7 @@ art/arcane/iris/command/CommandDebug.java	PLUGIN_INSTANCE	1
 art/arcane/iris/command/CommandDeveloper.java	PLUGIN_INSTANCE	3
 art/arcane/iris/command/CommandFind.java	PLATFORMS	1
 art/arcane/iris/command/CommandIris.java	PLUGIN_INSTANCE	2
-art/arcane/iris/command/CommandIris.java	TOOLBELT	9
+art/arcane/iris/command/CommandIris.java	TOOLBELT	8
 art/arcane/iris/command/CommandJigsaw.java	PLATFORMS	1
 art/arcane/iris/command/CommandJigsawExports.java	PLATFORMS	1
 art/arcane/iris/command/CommandJigsawExports.java	SCHEDULER	1
@@ -131,7 +131,7 @@ art/arcane/iris/pack/IrisConverter.java	PLATFORMS	1
 art/arcane/iris/pack/IrisConverter.java	SCHEDULER	2
 art/arcane/iris/pack/IrisPackBenchmarking.java	PLATFORMS	1
 art/arcane/iris/pack/IrisPackBenchmarking.java	SCHEDULER	2
-art/arcane/iris/pack/IrisPackBenchmarking.java	TOOLBELT	7
+art/arcane/iris/pack/IrisPackBenchmarking.java	TOOLBELT	6
 art/arcane/iris/pack/PackDimensionValidator.java	PLATFORMS	2
 art/arcane/iris/pack/PackDownloader.java	PLATFORMS	2
 art/arcane/iris/pack/PackImageMapValidator.java	PLATFORMS	2
@@ -208,7 +208,7 @@ art/arcane/iris/structure/object/IrisObject.java	SERVICES	2
 art/arcane/iris/studio/BukkitStudioWorlds.java	NMS	1
 art/arcane/iris/studio/BukkitStudioWorlds.java	SCHEDULER	7
 art/arcane/iris/studio/BukkitStudioWorlds.java	SERVICES	2
-art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	6
+art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	5
 art/arcane/iris/studio/GenerationHistoryPublisher.java	PLATFORMS	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SCHEDULER	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SERVICES	1

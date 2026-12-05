@@ -1,5 +1,6 @@
 package art.arcane.iris.pack;
 
+import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 
 
@@ -140,7 +141,7 @@ public final class IrisPackBenchmarking implements PregenBenchmark {
 
     private void createBenchmark() {
         try {
-            IrisToolbelt.createWorld()
+            new IrisCreator()
                     .dimension(dimension.getLoadKey())
                     .name("benchmark")
                     .seed(1337)

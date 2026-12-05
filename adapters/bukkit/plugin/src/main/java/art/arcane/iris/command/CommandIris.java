@@ -27,6 +27,7 @@ import art.arcane.iris.world.BukkitWorldReconciler;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.PendingWorldReplacementManager;
@@ -221,7 +222,7 @@ public class CommandIris implements DirectorExecutor {
         }
 
         try {
-            IrisToolbelt.createWorld()
+            new IrisCreator()
                     .dimension(resolvedType)
                     .name(worldName)
                     .seed(seed)

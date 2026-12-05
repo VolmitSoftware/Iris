@@ -13,6 +13,7 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.IrisWorldStorage;
@@ -60,7 +61,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
 
     @Override
     public NativeWorld createWorld(StudioWorldCreation creation) throws IrisException {
-        World world = IrisToolbelt.createWorld()
+        World world = new IrisCreator()
                 .seed(creation.seed())
                 .sender(requestingSender(creation.requester()))
                 .studio(true)

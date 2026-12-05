@@ -148,36 +148,101 @@ public final class GeneratorProgram {
     }
 
     private void fillSurfaceHeights(TerrainBatchScratch scratch, double[] xs, double[] zs, int count, double[] out) {
-        int[] northWest = scratch.indices(count);
-        int[] northEast = scratch.indices(count);
-        int[] southWest = scratch.indices(count);
-        int[] southEast = scratch.indices(count);
-        double[] fractionX = scratch.buffer(count);
-        double[] fractionZ = scratch.buffer(count);
-        scratch.clearLattice(count * 4);
-        int detailed = 0;
-        double previousX = Double.NaN;
-        double previousZ = Double.NaN;
-        int cellNorthWest = -1;
-        int cellNorthEast = -1;
-        int cellSouthWest = -1;
-        int cellSouthEast = -1;
+        SurfaceCells cells = SurfaceCells.allocate(scratch, count);
         for (int index = 0; index < count; index++) {
-            double lowerX = Math.floor(xs[index] / SURFACE_GRID) * SURFACE_GRID;
-            double lowerZ = Math.floor(zs[index] / SURFACE_GRID) * SURFACE_GRID;
-            double dx = (xs[index] - lowerX) / SURFACE_GRID;
-            double dz = (zs[index] - lowerZ) / SURFACE_GRID;
+            cells.locate(scratch, index, xs[index], zs[index]);
+        }
+        int nodes = scratch.latticeCount();
+        double[] lattice = scratch.buffer(nodes);
+        resolveLattice(scratch, nodes, lattice);
+        if (surfaceDetail != 0D && cells.detailed > 0) {
+            sampleSurfaceDetail(scratch, xs, zs, count, cells);
+        }
+        for (int index = 0; index < count; index++) {
+            out[index] = cells.interpolate(index, lattice, surfaceDetail);
+        }
+    }
+
+    private void sampleSurfaceDetail(TerrainBatchScratch scratch, double[] xs, double[] zs, int count, SurfaceCells cells) {
+        double[] detailX = scratch.buffer(cells.detailed);
+        double[] detailZ = scratch.buffer(cells.detailed);
+        cells.detail = scratch.buffer(cells.detailed);
+        cells.detailIndex = scratch.indices(count);
+        int cursor = 0;
+        for (int index = 0; index < count; index++) {
+            if (cells.fractionX[index] != 0D || cells.fractionZ[index] != 0D) {
+                detailX[cursor] = xs[index];
+                detailZ[cursor] = zs[index];
+                cells.detailIndex[index] = cursor++;
+            }
+        }
+        sample(scratch, detailX, detailZ, cells.detailed, cells.detail);
+    }
+
+    private static final class SurfaceCells {
+        private final int[] northWest;
+        private final int[] northEast;
+        private final int[] southWest;
+        private final int[] southEast;
+        private final double[] fractionX;
+        private final double[] fractionZ;
+        private int detailed;
+        private double[] detail;
+        private int[] detailIndex;
+        private double previousX = Double.NaN;
+        private double previousZ = Double.NaN;
+        private int cellNorthWest = -1;
+        private int cellNorthEast = -1;
+        private int cellSouthWest = -1;
+        private int cellSouthEast = -1;
+
+        private SurfaceCells(TerrainBatchScratch scratch, int count) {
+            northWest = scratch.indices(count);
+            northEast = scratch.indices(count);
+            southWest = scratch.indices(count);
+            southEast = scratch.indices(count);
+            fractionX = scratch.buffer(count);
+            fractionZ = scratch.buffer(count);
+        }
+
+        static SurfaceCells allocate(TerrainBatchScratch scratch, int count) {
+            SurfaceCells cells = new SurfaceCells(scratch, count);
+            scratch.clearLattice(count * 4);
+            return cells;
+        }
+
+        void locate(TerrainBatchScratch scratch, int index, double x, double z) {
+            double lowerX = Math.floor(x / SURFACE_GRID) * SURFACE_GRID;
+            double lowerZ = Math.floor(z / SURFACE_GRID) * SURFACE_GRID;
+            double dx = (x - lowerX) / SURFACE_GRID;
+            double dz = (z - lowerZ) / SURFACE_GRID;
             fractionX[index] = dx;
             fractionZ[index] = dz;
-            if (Double.doubleToRawLongBits(lowerX) != Double.doubleToRawLongBits(previousX)
-                    || Double.doubleToRawLongBits(lowerZ) != Double.doubleToRawLongBits(previousZ)) {
-                previousX = lowerX;
-                previousZ = lowerZ;
-                cellNorthWest = scratch.lattice(lowerX, lowerZ);
-                cellNorthEast = -1;
-                cellSouthWest = -1;
-                cellSouthEast = -1;
+            enterCell(scratch, lowerX, lowerZ);
+            resolveNeighbours(scratch, lowerX, lowerZ, dx, dz);
+            northWest[index] = cellNorthWest;
+            northEast[index] = dx == 0D ? -1 : cellNorthEast;
+            southWest[index] = dz == 0D ? -1 : cellSouthWest;
+            southEast[index] = dx == 0D || dz == 0D ? -1 : cellSouthEast;
+            if (dx != 0D || dz != 0D) {
+                detailed++;
             }
+        }
+
+        private void enterCell(TerrainBatchScratch scratch, double lowerX, double lowerZ) {
+            if (Double.doubleToRawLongBits(lowerX) == Double.doubleToRawLongBits(previousX)
+                    && Double.doubleToRawLongBits(lowerZ) == Double.doubleToRawLongBits(previousZ)) {
+                return;
+            }
+            previousX = lowerX;
+            previousZ = lowerZ;
+            cellNorthWest = scratch.lattice(lowerX, lowerZ);
+            cellNorthEast = -1;
+            cellSouthWest = -1;
+            cellSouthEast = -1;
+        }
+
+        private void resolveNeighbours(TerrainBatchScratch scratch, double lowerX, double lowerZ, double dx, double dz) {
             if (dx != 0D && cellNorthEast < 0) {
                 cellNorthEast = scratch.lattice(lowerX + SURFACE_GRID, lowerZ);
             }
@@ -187,41 +252,14 @@ public final class GeneratorProgram {
             if (dx != 0D && dz != 0D && cellSouthEast < 0) {
                 cellSouthEast = scratch.lattice(lowerX + SURFACE_GRID, lowerZ + SURFACE_GRID);
             }
-            northWest[index] = cellNorthWest;
-            northEast[index] = dx == 0D ? -1 : cellNorthEast;
-            southWest[index] = dz == 0D ? -1 : cellSouthWest;
-            southEast[index] = dx == 0D || dz == 0D ? -1 : cellSouthEast;
-            if (dx != 0D || dz != 0D) {
-                detailed++;
-            }
         }
-        int nodes = scratch.latticeCount();
-        double[] lattice = scratch.buffer(nodes);
-        resolveLattice(scratch, nodes, lattice);
-        double[] detail = null;
-        int[] detailIndex = null;
-        if (surfaceDetail != 0D && detailed > 0) {
-            double[] detailX = scratch.buffer(detailed);
-            double[] detailZ = scratch.buffer(detailed);
-            detail = scratch.buffer(detailed);
-            detailIndex = scratch.indices(count);
-            int cursor = 0;
-            for (int index = 0; index < count; index++) {
-                if (fractionX[index] != 0D || fractionZ[index] != 0D) {
-                    detailX[cursor] = xs[index];
-                    detailZ[cursor] = zs[index];
-                    detailIndex[index] = cursor++;
-                }
-            }
-            sample(scratch, detailX, detailZ, detailed, detail);
-        }
-        for (int index = 0; index < count; index++) {
+
+        double interpolate(int index, double[] lattice, double surfaceDetail) {
             double dx = fractionX[index];
             double dz = fractionZ[index];
             double nw = lattice[northWest[index]];
             if (dx == 0D && dz == 0D) {
-                out[index] = nw;
-                continue;
+                return nw;
             }
             double north = dx == 0D ? nw : IrisInterpolation.lerp(nw, lattice[northEast[index]], dx);
             double smooth = north;
@@ -230,7 +268,7 @@ public final class GeneratorProgram {
                 double south = dx == 0D ? sw : IrisInterpolation.lerp(sw, lattice[southEast[index]], dx);
                 smooth = IrisInterpolation.lerp(north, south, dz);
             }
-            out[index] = surfaceDetail == 0D ? smooth : smooth + (detail[detailIndex[index]] - smooth) * surfaceDetail;
+            return surfaceDetail == 0D ? smooth : smooth + (detail[detailIndex[index]] - smooth) * surfaceDetail;
         }
     }
 

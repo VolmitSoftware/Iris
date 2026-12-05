@@ -61,7 +61,6 @@ UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileDa
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.LootableHandler#fromBukkit(BlockState, Material)	1
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.SignHandler#fromBukkit(BlockState, Material)	1
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.SpawnerHandler#fromBukkit(BlockState, Material)	1
-UnusedPrivateMethod	art.arcane.iris.generation.geometry.VectorMap	VectorMap.Key#resolve(int, int, int)	1
 CyclomaticComplexity	art.arcane.iris.generation.cache.ConcurrentClockCache	ConcurrentClockCache#putIfAbsent(long, V)	15
 ExcessiveParameterList	art.arcane.iris.generation.context.ChunkContext	ChunkContext#ChunkContext	1
 ExcessiveParameterList	art.arcane.iris.generation.decoration.coral.CoralGenerator	CoralGenerator#placeWavy	1
@@ -89,6 +88,7 @@ CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeFunctions	Tr
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeProfiles	TreeProfiles#fractions(IrisTreeProfile)	16
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeProfiles	TreeProfiles#radiusScale(IrisTreeProfile)	16
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeSupport	TreeSupport#ensureLeavesSupported(TreeBlockCanvas, int)	16
+UnusedPrivateMethod	art.arcane.iris.generation.geometry.VectorMap	VectorMap.Key#resolve(int, int, int)	1
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.HydrologyFeatureSearch	HydrologyFeatureSearch#disabledReason(HydrologySettings, HydrologyFeatureType)	21
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource	IrisHydrologyTerrainSource.Slice#run	1
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.BasinExtractor	BasinExtractor#basins(DemGrid, float[], float, float)	19
@@ -138,6 +138,7 @@ CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisI
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#validateType(IrisImageMap, IrisImage, List<String>)	25
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapRuntime	IrisImageMapRuntime#compileBinding(IrisImageMapBinding, IrisData, IrisDimension, Set<IrisRegion>, Set<IrisBiome>)	22
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapRuntime	IrisImageMapRuntime#validateApplication(String, IrisImageMapApplication, IrisImageMapType, List<IrisImageMapMask>)	15
+CyclomaticComplexity	art.arcane.iris.generation.kernel.GenerationKernelCatalog	GenerationKernelCatalog#parse(byte[])	23
 CyclomaticComplexity	art.arcane.iris.generation.locator.BiomeLocator	BiomeLocator#forBiome(Engine, String, int)	18
 CyclomaticComplexity	art.arcane.iris.generation.locator.BiomeLocator	BiomeLocator#landingScoped(Engine, NativeWorld, SubterrainPosition, Optional<ReadSession>)	15
 CyclomaticComplexity	art.arcane.iris.generation.locator.BiomeLocator	BiomeLocator#positionScoped(Engine, Position2, Optional<ReadSession>)	29
@@ -178,8 +179,6 @@ CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectHydrologyVeto	Objec
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectSourcePlan	ObjectSourcePlan#ObjectSourcePlan(MutationLog, int, List<PlacementRange>)	15
 ExcessiveParameterList	art.arcane.iris.generation.mantle.ObjectSourcePlan	ObjectSourcePlan#crossingPlacement	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.SurfaceFluidBoundaryPlan	SurfaceFluidBoundaryPlan#fill(int[], double[], boolean[], double[], int, int, long[])	18
-CyclomaticComplexity	art.arcane.iris.generation.noise.GeneratorProgram	GeneratorProgram#fillSurfaceHeights(TerrainBatchScratch, double[], double[], int, double[])	29
-NcssCount	art.arcane.iris.generation.noise.GeneratorProgram	GeneratorProgram#fillSurfaceHeights(TerrainBatchScratch, double[], double[], int, double[])	72
 CyclomaticComplexity	art.arcane.iris.generation.noise.IrisGeneratorStyle	IrisGeneratorStyle#createNoCache(RNG, PackRuntime, int, int, boolean)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.DetachedRuntimes	DetachedRuntimes#buildDetachedGenerationRuntime	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedActuator	EngineAssignedActuator#actuate	1
@@ -737,7 +736,6 @@ AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRou
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRouter	GenerationHistoryRuntimeRouter#openStage	1
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistoryRuntimeRouter	GenerationHistoryRuntimeRouter.RuntimeRoute#openRuntimeScope	1
 CyclomaticComplexity	art.arcane.iris.world.history.GenerationHistoryStore	GenerationHistoryStore#readManifest(Path)	18
-CyclomaticComplexity	art.arcane.iris.generation.kernel.GenerationKernelCatalog	GenerationKernelCatalog#parse(byte[])	23
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationKernelV1	GenerationKernelV1#createMode	2
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationPackFingerprint	GenerationPackFingerprint#readBatch	1
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationPackRepository	GenerationPackRepository.FileTask#compute	1

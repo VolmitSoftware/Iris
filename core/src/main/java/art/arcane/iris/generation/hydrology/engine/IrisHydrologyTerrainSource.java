@@ -13,6 +13,7 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -142,14 +143,8 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
                 failure.addSuppressed(failed);
             }
         }
-        if (failure instanceof RuntimeException runtime) {
-            throw runtime;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
         if (failure != null) {
-            throw new IllegalStateException("Hydrology terrain sampling failed.", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Hydrology terrain sampling failed.", checked));
         }
     }
 

@@ -22,6 +22,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -218,13 +219,7 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
     }
 
     private RuntimeException propagate(Throwable failure) {
-        if (failure instanceof RuntimeException runtimeException) {
-            return runtimeException;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        return new IllegalStateException(failure);
+        return FailurePropagation.unchecked(failure, IllegalStateException::new);
     }
 
     protected boolean runManagerTask(String operation, Runnable task) {

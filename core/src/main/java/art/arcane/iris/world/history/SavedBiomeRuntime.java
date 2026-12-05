@@ -12,6 +12,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.RegionSelection;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.spi.IrisLogging;
@@ -79,13 +80,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
             prepared = queryAsync(Math.floorDiv(blockX, 16), Math.floorDiv(blockZ, 16)).get();
         } catch (ExecutionException failure) {
             Throwable cause = failure.getCause();
-            if (cause instanceof RuntimeException runtimeFailure) {
-                throw runtimeFailure;
-            }
-            if (cause instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException("Unable to prepare a saved biome preview.", cause);
+            throw FailurePropagation.unchecked(cause, checked -> new IllegalStateException("Unable to prepare a saved biome preview.", checked));
         }
         consumption.readLock().lockInterruptibly();
         try {

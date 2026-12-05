@@ -21,30 +21,19 @@ package art.arcane.iris.platform.generation;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.terrain.IrisDimensionContractException;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
-import java.util.function.Function;
 
 /** How a generator's failures reach its caller, and which of them an engine teardown explains. */
 final class GeneratorFailures {
     private GeneratorFailures() {
     }
 
-    /** Errors are thrown from here, unchecked failures come back as they are, and checked ones are wrapped. */
-    static RuntimeException unchecked(Throwable failure, Function<Throwable, RuntimeException> wrapChecked) {
-        if (failure instanceof RuntimeException runtimeFailure) {
-            return runtimeFailure;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        return wrapChecked.apply(failure);
-    }
-
     static RuntimeException engineSetupFailure(Throwable failure) {
-        return unchecked(failure, checked -> new IllegalStateException("Unable to attach Iris generation history.", checked));
+        return FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Unable to attach Iris generation history.", checked));
     }
 
     static boolean isEngineTeardown(@Nullable Engine engine, Throwable failure) {

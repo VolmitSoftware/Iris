@@ -19,6 +19,7 @@
 package art.arcane.iris.modded;
 
 import art.arcane.iris.platform.LiveEngineEnvironment;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeDimensionRuntime;
@@ -224,14 +225,8 @@ public final class ModdedWorldEngines {
             engine.getPlatformHooks().applyWorldBoundary(engine);
         } catch (Throwable failure) {
             CleanupFailures.run(failure, () -> close(engine));
-            if (failure instanceof Error fatal) {
-                throw fatal;
-            }
-            if (failure instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            throw new IllegalStateException("Failed to apply Iris world boundary for '"
-                    + level.name() + "'.", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Failed to apply Iris world boundary for '"
+                    + level.name() + "'.", checked));
         }
     }
 

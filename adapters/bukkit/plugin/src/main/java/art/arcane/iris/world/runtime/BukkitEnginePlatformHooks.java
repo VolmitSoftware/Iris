@@ -21,6 +21,7 @@ package art.arcane.iris.world.runtime;
 import art.arcane.iris.api.world.IrisWorldPhase;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
@@ -250,12 +251,6 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     }
 
     private static RuntimeException propagateBoundaryFailure(String message, Throwable error) {
-        if (error instanceof Error fatal) {
-            throw fatal;
-        }
-        if (error instanceof RuntimeException runtimeException) {
-            return runtimeException;
-        }
-        return new IllegalStateException(message, error);
+        return FailurePropagation.unchecked(error, checked -> new IllegalStateException(message, checked));
     }
 }

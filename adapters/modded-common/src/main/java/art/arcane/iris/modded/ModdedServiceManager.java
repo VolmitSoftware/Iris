@@ -20,6 +20,7 @@ package art.arcane.iris.modded;
 
 import art.arcane.iris.modded.service.ModdedService;
 import art.arcane.iris.modded.service.ModdedTickableService;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.TaskBoundary;
@@ -139,13 +140,7 @@ public final class ModdedServiceManager {
 
     private RuntimeException serviceFailure(ModdedService service, Throwable failure) {
         ModdedIrisLog.error("Iris service onEnable failed for {}", service.getClass().getName(), failure);
-        if (failure instanceof RuntimeException runtimeException) {
-            return runtimeException;
-        }
-        if (failure instanceof Error fatalError) {
-            throw fatalError;
-        }
-        return new IllegalStateException("Iris service failed to enable: " + service.getClass().getName(), failure);
+        return FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Iris service failed to enable: " + service.getClass().getName(), checked));
     }
 
 }

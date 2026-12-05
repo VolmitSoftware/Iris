@@ -5,6 +5,7 @@ import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.runtime.RuntimeInjection;
@@ -236,13 +237,7 @@ public final class WorldLifecycleService {
             return Boolean.TRUE.equals(unloadAsync(world, save).join());
         } catch (CompletionException e) {
             Throwable cause = WorldLifecycleSupport.unwrap(e);
-            if (cause instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            if (cause instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException(cause);
+            throw FailurePropagation.unchecked(cause, IllegalStateException::new);
         }
     }
 

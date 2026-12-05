@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureInjectionPolicy;
 import art.arcane.volmlib.nativelib.terrain.StructureFrequencyControl;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureReferencePolicy;
@@ -212,7 +213,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         } catch (Throwable error) {
             NativeStructureVolumeIndex.uninstall(replacement);
             CleanupFailures.run(error, () -> ModdedWorldEngines.closeUnregistered(replacement));
-            throw ModdedGenerationFailures.unchecked(error, checked ->
+            throw FailurePropagation.unchecked(error, checked ->
                     new IllegalStateException("Iris generator '" + dimensionKey + "' failed to replace its engine", checked));
         }
         this.boundLevel = level;
@@ -467,7 +468,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
                 return created;
             } catch (Throwable error) {
                 recordBindFailure(level, error);
-                throw ModdedGenerationFailures.unchecked(error, checked ->
+                throw FailurePropagation.unchecked(error, checked ->
                         new IllegalStateException("Iris generator '" + dimensionKey + "' failed to bind", checked));
             }
         }

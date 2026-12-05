@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.plan;
 
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.raster.ReachIndex;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
 
 import java.io.UncheckedIOException;
@@ -652,13 +653,7 @@ public final class HydrologyPlanCache {
             throw cancelled;
         } catch (ExecutionException failure) {
             Throwable cause = unwrap(failure.getCause());
-            if (cause instanceof RuntimeException runtime) {
-                throw runtime;
-            }
-            if (cause instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException("Hydrology planning failed.", cause);
+            throw FailurePropagation.unchecked(cause, checked -> new IllegalStateException("Hydrology planning failed.", checked));
         }
     }
 

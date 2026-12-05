@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
@@ -40,13 +41,7 @@ public abstract class EngineAssignedActuator<T> extends EngineAssignedComponent 
             // generation failure path abort the chunk instead of persisting it.
             IrisLogging.error("Actuator Failure: " + getName());
             IrisLogging.reportError(e);
-            if (e instanceof Error error) {
-                throw error;
-            }
-            if (e instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            throw new IllegalStateException("Actuator Failure: " + getName(), e);
+            throw FailurePropagation.unchecked(e, checked -> new IllegalStateException("Actuator Failure: " + getName(), checked));
         }
     }
 }

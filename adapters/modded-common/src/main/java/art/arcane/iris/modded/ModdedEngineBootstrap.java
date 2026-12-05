@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeServerSpawn;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
@@ -527,13 +528,7 @@ public final class ModdedEngineBootstrap {
                 createdServices.rollback(failure);
                 rollback.restore(failure);
                 ModdedIrisLog.error("Iris modded platform binding failed", failure);
-                if (failure instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                if (failure instanceof Error fatalError) {
-                    throw fatalError;
-                }
-                throw new IllegalStateException("Iris modded platform binding failed", failure);
+                throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Iris modded platform binding failed", checked));
             }
         }
     }

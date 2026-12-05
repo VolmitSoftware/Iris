@@ -19,6 +19,7 @@
 package art.arcane.iris;
 
 import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.spi.FailurePropagation;
 import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisTerrainService;
 import art.arcane.iris.command.CommandSVC;
@@ -346,13 +347,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 Bukkit.getPluginManager().callEvent(e);
             } catch (Throwable ex) {
                 IrisLogging.reportError("Event dispatch failed for \"" + e.getEventName() + "\".", ex);
-                if (ex instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                if (ex instanceof Error error) {
-                    throw error;
-                }
-                throw new IllegalStateException(ex);
+                throw FailurePropagation.unchecked(ex, IllegalStateException::new);
             }
         };
         if (!e.isAsynchronous()) {

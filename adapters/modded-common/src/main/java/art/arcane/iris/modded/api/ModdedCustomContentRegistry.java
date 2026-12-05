@@ -22,6 +22,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.modded.ModdedIrisLog;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockPlacement;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockResolver;
@@ -169,13 +170,7 @@ public final class ModdedCustomContentRegistry {
                     () -> restore(previousProviders, previousCustomBlocks, previousDiscoveryComplete));
             ModdedIrisLog.warn("Iris custom content provider discovery failed at {}",
                     providerIdentity(failingProvider), failure);
-            if (failure instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            if (failure instanceof Error fatalError) {
-                throw fatalError;
-            }
-            throw new IllegalStateException("Iris custom content provider discovery failed", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Iris custom content provider discovery failed", checked));
         } finally {
             discoveryBatch = null;
         }

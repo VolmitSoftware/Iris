@@ -26,6 +26,7 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.mantle.ObjectContinuationPersistence;
 import art.arcane.iris.generation.stage.IrisDimensionStackActuator;
 import art.arcane.iris.generation.stage.IrisTransitionGeometryActuator;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.world.history.FloatingBiomeOverlay;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.SavedTerrainChunk;
@@ -90,13 +91,7 @@ public interface EngineMode extends Staged {
                         failure.compareAndSet(null, t);
                         // Rethrow so the inline (multicore=false) path still aborts out of
                         // queue() on the first failure, exactly as before.
-                        if (t instanceof Error error) {
-                            throw error;
-                        }
-                        if (t instanceof RuntimeException runtimeException) {
-                            throw runtimeException;
-                        }
-                        throw new IllegalStateException(t);
+                        throw FailurePropagation.unchecked(t, IllegalStateException::new);
                     }
                 });
             }
@@ -105,13 +100,7 @@ public interface EngineMode extends Staged {
 
             Throwable t = failure.get();
             if (t != null) {
-                if (t instanceof Error error) {
-                    throw error;
-                }
-                if (t instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                throw new IllegalStateException("Burst stage failure during chunk generation", t);
+                throw FailurePropagation.unchecked(t, checked -> new IllegalStateException("Burst stage failure during chunk generation", checked));
             }
         };
     }
@@ -153,24 +142,12 @@ public interface EngineMode extends Staged {
             } catch (java.util.concurrent.CompletionException e) {
                 if (inlineFailure == null) {
                     Throwable cause = e.getCause() == null ? e : e.getCause();
-                    if (cause instanceof Error error) {
-                        throw error;
-                    }
-                    if (cause instanceof RuntimeException runtimeException) {
-                        throw runtimeException;
-                    }
-                    throw new IllegalStateException("Burst stage failure during chunk generation", cause);
+                    throw FailurePropagation.unchecked(cause, checked -> new IllegalStateException("Burst stage failure during chunk generation", checked));
                 }
                 inlineFailure.addSuppressed(e);
             }
             if (inlineFailure != null) {
-                if (inlineFailure instanceof Error error) {
-                    throw error;
-                }
-                if (inlineFailure instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                throw new IllegalStateException("Inline stage failure during chunk generation", inlineFailure);
+                throw FailurePropagation.unchecked(inlineFailure, checked -> new IllegalStateException("Inline stage failure during chunk generation", checked));
             }
         };
     }

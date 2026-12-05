@@ -47,29 +47,29 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
-public class IrisTerrainSVCTest {
+public class BukkitTerrainServiceTest {
     private static final IrisColumnQuery SMALL = IrisColumnQuery.rect(
             0, 0, 15, 15, 4, EnumSet.of(IrisColumnField.SURFACE_HEIGHT, IrisColumnField.SURFACE_KIND));
 
     @Test
     public void theServiceImplementsBothContracts() throws NoSuchMethodException {
-        assertTrue(IrisService.class.isAssignableFrom(IrisTerrainSVC.class));
-        assertTrue(IrisTerrainService.class.isAssignableFrom(IrisTerrainSVC.class));
-        IrisTerrainSVC.class.getDeclaredConstructor(Supplier.class);
+        assertTrue(IrisService.class.isAssignableFrom(BukkitTerrainService.class));
+        assertTrue(IrisTerrainService.class.isAssignableFrom(BukkitTerrainService.class));
+        BukkitTerrainService.class.getDeclaredConstructor(Supplier.class);
     }
 
     @Test
     public void aQueryIsOnlyAnswerableWhileEnabledAndAgainstARealWorld() {
-        assertTrue(IrisTerrainSVC.answerable(true, true));
+        assertTrue(BukkitTerrainService.answerable(true, true));
         assertFalse("a disabled service must never resolve a generator",
-                IrisTerrainSVC.answerable(false, true));
-        assertFalse(IrisTerrainSVC.answerable(true, false));
-        assertFalse(IrisTerrainSVC.answerable(false, false));
+                BukkitTerrainService.answerable(false, true));
+        assertFalse(BukkitTerrainService.answerable(true, false));
+        assertFalse(BukkitTerrainService.answerable(false, false));
     }
 
     @Test
     public void aServiceThatIsNotEnabledAnswersAbsenceInsteadOfThrowing() {
-        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
+        BukkitTerrainService service = new BukkitTerrainService(IrisSettings::new);
 
         assertFalse(service.isIrisWorld(null));
         assertTrue(service.worldInfo(null).isEmpty());
@@ -98,7 +98,7 @@ public class IrisTerrainSVCTest {
 
     @Test
     public void anUnanswerableSampleNeverTouchesTheSink() {
-        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
+        BukkitTerrainService service = new BukkitTerrainService(IrisSettings::new);
         AtomicInteger sinkCalls = new AtomicInteger();
 
         boolean answered = service.sampleColumns(null, SMALL, sample -> sinkCalls.incrementAndGet());
@@ -109,7 +109,7 @@ public class IrisTerrainSVCTest {
 
     @Test
     public void nullArgumentsAreRefusedRatherThanDereferenced() {
-        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
+        BukkitTerrainService service = new BukkitTerrainService(IrisSettings::new);
 
         assertFalse(service.sampleColumns(null, null, null));
         assertFalse(service.sampleColumns(null, SMALL, null));
@@ -118,20 +118,20 @@ public class IrisTerrainSVCTest {
     @Test
     public void waterRolesMapToThePublicRiverFields() {
         for (WaterRole role : WaterRole.values()) {
-            assertEquals(role.name(), role.wet() ? IrisRiverState.WET : IrisRiverState.NONE, IrisTerrainSVC.riverState(role));
+            assertEquals(role.name(), role.wet() ? IrisRiverState.WET : IrisRiverState.NONE, BukkitTerrainService.riverState(role));
             double distance = switch (role) {
                 case NONE -> IrisColumnSample.UNAVAILABLE_RIVER_DISTANCE;
                 case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET -> 0D;
                 case SHORE, POND_SHORE -> 1D;
                 case BANK, DAM -> 2D;
             };
-            assertEquals(role.name(), distance, IrisTerrainSVC.riverDistance(role), 0D);
+            assertEquals(role.name(), distance, BukkitTerrainService.riverDistance(role), 0D);
             int flow = switch (role) {
                 case NONE, SHORE, POND_SHORE, BANK, DAM -> IrisColumnSample.UNAVAILABLE_RIVER_FLOW;
                 case CHANNEL, MOUTH, CASCADE, WATERFALL -> 1;
                 case POND, INLET -> 0;
             };
-            assertEquals(role.name(), flow, IrisTerrainSVC.riverFlow(role));
+            assertEquals(role.name(), flow, BukkitTerrainService.riverFlow(role));
         }
     }
 
@@ -180,7 +180,7 @@ public class IrisTerrainSVCTest {
     @Test
     public void surfaceHeightIsUnavailableUntilTheColumnIsPlanned() throws Exception {
         World world = world(engine(blockX -> blockX >= 16));
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
 
         assertEquals(OptionalInt.empty(), service.surfaceHeight(world, 16, 0));
         assertEquals(OptionalInt.of(-4), service.surfaceHeight(world, 0, 0));
@@ -189,7 +189,7 @@ public class IrisTerrainSVCTest {
     @Test
     public void surfaceKindIsUnknownUntilTheColumnIsPlanned() throws Exception {
         World world = world(engine(blockX -> blockX >= 16));
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
 
         assertEquals(IrisSurfaceKind.UNKNOWN, service.surfaceKind(world, 16, 0));
         assertEquals(IrisSurfaceKind.LAND, service.surfaceKind(world, 0, 0));
@@ -198,7 +198,7 @@ public class IrisTerrainSVCTest {
     @Test
     public void surfaceBiomeReadsAreEmptyUntilTheColumnIsPlanned() throws Exception {
         World world = world(engine(blockX -> blockX >= 16));
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
 
         assertTrue(service.surfaceBiomeKey(world, 16, 0).isEmpty());
         assertTrue(service.surfaceBiomeName(world, 16, 0).isEmpty());
@@ -211,7 +211,7 @@ public class IrisTerrainSVCTest {
     @Test
     public void biomeKeyIsEmptyUntilTheColumnIsPlanned() throws Exception {
         World world = world(engine(blockX -> blockX >= 16));
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
 
         assertTrue(service.biomeKey(world, 16, 64, 0).isEmpty());
         assertEquals(Optional.of("plains"), service.biomeKey(world, 0, 64, 0));
@@ -220,7 +220,7 @@ public class IrisTerrainSVCTest {
     @Test
     public void regionReadsAreEmptyUntilTheColumnIsPlanned() throws Exception {
         World world = world(engine(blockX -> blockX >= 16));
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
 
         assertTrue(service.regionKey(world, 16, 0).isEmpty());
         assertTrue(service.regionName(world, 16, 0).isEmpty());
@@ -232,7 +232,7 @@ public class IrisTerrainSVCTest {
     public void pendingBiomeMetadataReturnsAbsenceAndResolvesOnRetryWithoutLogging() throws Exception {
         Engine engine = mock(Engine.class);
         World world = world(engine);
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
         IrisBiome biome = mock(IrisBiome.class);
         when(biome.getLoadKey()).thenReturn("desert/dunes");
         BiomeEnvironment environment = new BiomeEnvironment(1L, biome, mock(IrisRegion.class),
@@ -252,7 +252,7 @@ public class IrisTerrainSVCTest {
     public void pendingReadsDoNotConsumeTheFirstRealFailureReport() throws Exception {
         Engine engine = mock(Engine.class);
         World world = world(engine);
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
         SavedBiomeUnavailableException failure = new SavedBiomeUnavailableException(
                 "Saved biome data could not be read", new IllegalStateException("Invalid saved data"));
         when(engine.getSurfaceBiomeEnvironment(-17, 32))
@@ -271,7 +271,7 @@ public class IrisTerrainSVCTest {
     public void biomeAndRegionReadsTreatLoadingAsTemporaryAbsence() throws Exception {
         Engine engine = mock(Engine.class);
         World world = world(engine);
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
         SavedBiomeUnavailableException pending = new SavedBiomeUnavailableException("Loading saved biomes", true);
         when(engine.getSurfaceBiome(0, 0)).thenThrow(pending);
         when(engine.getBiome(0, 64, 0)).thenThrow(pending);
@@ -291,7 +291,7 @@ public class IrisTerrainSVCTest {
     public void aLoadingReadWithASuppressedFailureIsStillReported() throws Exception {
         Engine engine = mock(Engine.class);
         World world = world(engine);
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
         SavedBiomeUnavailableException failure = new SavedBiomeUnavailableException("Loading saved biomes", true);
         failure.addSuppressed(new IllegalStateException("Failed to release saved definitions"));
         when(engine.getSurfaceBiomeEnvironment(0, 0)).thenThrow(failure);
@@ -306,7 +306,7 @@ public class IrisTerrainSVCTest {
     public void pendingBatchReadDoesNotHideSubsequentSinkFailures() throws Exception {
         Engine engine = mock(Engine.class);
         World world = world(engine);
-        IrisTerrainSVC service = enabledService();
+        BukkitTerrainService service = enabledService();
         IrisColumnQuery query = IrisColumnQuery.rect(0, 0, 0, 0, 1, EnumSet.of(IrisColumnField.BIOME_KEY));
         when(engine.getDimension()).thenReturn(mock(IrisDimension.class));
         when(engine.getSurfaceBiome(0, 0))
@@ -412,9 +412,9 @@ public class IrisTerrainSVCTest {
         return world;
     }
 
-    private static IrisTerrainSVC enabledService() throws ReflectiveOperationException {
-        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
-        Field enabled = IrisTerrainSVC.class.getDeclaredField("serviceEnabled");
+    private static BukkitTerrainService enabledService() throws ReflectiveOperationException {
+        BukkitTerrainService service = new BukkitTerrainService(IrisSettings::new);
+        Field enabled = BukkitTerrainService.class.getDeclaredField("serviceEnabled");
         enabled.setAccessible(true);
         ((AtomicBoolean) enabled.get(service)).set(true);
         return service;

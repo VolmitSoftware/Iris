@@ -39,7 +39,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class IrisTerrainSVC implements IrisService, IrisTerrainService {
+public class BukkitTerrainService implements IrisService, IrisTerrainService {
     private static final long FAULT_REPORT_INTERVAL_MILLIS = 60_000L;
 
     private final AtomicBoolean serviceEnabled = new AtomicBoolean();
@@ -47,7 +47,7 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
     private final IrisApiFaultGuard sinkFaults = new IrisApiFaultGuard(FAULT_REPORT_INTERVAL_MILLIS);
     private final Supplier<IrisSettings> irisSettings;
 
-    public IrisTerrainSVC(Supplier<IrisSettings> irisSettings) {
+    public BukkitTerrainService(Supplier<IrisSettings> irisSettings) {
         this.irisSettings = irisSettings;
     }
 

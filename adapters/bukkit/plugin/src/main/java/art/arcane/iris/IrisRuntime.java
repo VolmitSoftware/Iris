@@ -91,7 +91,7 @@ import art.arcane.iris.platform.bukkit.BukkitStructureHooks;
 import art.arcane.iris.platform.bukkit.BukkitServerRestart;
 import art.arcane.iris.platform.bukkit.BukkitServerTimeouts;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
-import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
+import art.arcane.iris.platform.bukkit.api.BukkitTerrainService;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.NmsBindingSelection;
@@ -323,7 +323,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 studio,
                 new DatapackStructureScopeService(datapacks.ingest()),
                 engines,
-                new IrisTerrainSVC(settings),
+                new BukkitTerrainService(settings),
                 new TreeService(scheduler, externalData),
                 new TreeFellerService(settings),
                 new EntityRiseService(),

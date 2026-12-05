@@ -24,13 +24,12 @@ import art.arcane.iris.generation.decoration.IrisSurface;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.api.ModdedCustomContentRegistry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.entity.EntityEquipmentSlot;
 import art.arcane.iris.world.entity.IrisAttributeModifier;
 import art.arcane.iris.world.entity.IrisEffect;
 import art.arcane.iris.world.entity.IrisEntity;
-import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityRuntime;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemStack;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemContext;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeSpawnedEntity;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
@@ -39,8 +38,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class ModdedEntitySpawner {
-    private static final int PASSENGER_RNG_BASE = 234858;
-    private static final int LEASH_RNG_SEED = 234548;
     private static final int PLAYER_EFFECT_RADIUS = 32;
     private static final int RISE_MAX_MOVES = 101;
     private static final String COLOR_CODES = "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx";
@@ -115,7 +112,7 @@ public final class ModdedEntitySpawner {
         if (entity.mob()) {
             entity.configureMob(irisEntity);
             if (irisEntity.getLeashHolder() != null) {
-                NativeSpawnedEntity holder = spawn(engine, irisEntity.getLeashHolder(), level, blockX, blockY, blockZ, rng.nextParallelRNG(LEASH_RNG_SEED));
+                NativeSpawnedEntity holder = spawn(engine, irisEntity.getLeashHolder(), level, blockX, blockY, blockZ, irisEntity.leashHolderRng(rng));
                 if (holder != null) {
                     entity.leashTo(holder);
                 }
@@ -138,7 +135,7 @@ public final class ModdedEntitySpawner {
     private static void applyPassengers(Engine engine, IrisEntity irisEntity, NativeSpawnedEntity entity, NativeEntityRuntime level, int blockX, int blockY, int blockZ, RNG rng) {
         int index = 0;
         for (IrisEntity passengerEntity : irisEntity.getPassengers()) {
-            NativeSpawnedEntity passenger = spawn(engine, passengerEntity, level, blockX, blockY, blockZ, rng.nextParallelRNG(PASSENGER_RNG_BASE + index++));
+            NativeSpawnedEntity passenger = spawn(engine, passengerEntity, level, blockX, blockY, blockZ, irisEntity.passengerRng(rng, index++));
             if (passenger != null) {
                 passenger.ride(entity);
             }
@@ -166,20 +163,20 @@ public final class ModdedEntitySpawner {
     }
 
     private static void applyEquipment(IrisEntity irisEntity, NativeSpawnedEntity living, NativeEntityRuntime level, RNG rng) {
-        setSlot(living, NativeSpawnedEntity.Equipment.HEAD, irisEntity.getHelmet(), level, rng);
-        setSlot(living, NativeSpawnedEntity.Equipment.CHEST, irisEntity.getChestplate(), level, rng);
-        setSlot(living, NativeSpawnedEntity.Equipment.LEGS, irisEntity.getLeggings(), level, rng);
-        setSlot(living, NativeSpawnedEntity.Equipment.FEET, irisEntity.getBoots(), level, rng);
-        setSlot(living, NativeSpawnedEntity.Equipment.MAINHAND, irisEntity.getMainHand(), level, rng);
-        setSlot(living, NativeSpawnedEntity.Equipment.OFFHAND, irisEntity.getOffHand(), level, rng);
+        NativeItemContext context = ModdedItemTranslator.context(level.world());
+        irisEntity.rollEquipment(rng, (slot, recipe) ->
+                living.equip(nativeSlot(slot), ModdedItemTranslator.stack(recipe.loot(), recipe.random(), context)));
     }
 
-    private static void setSlot(NativeSpawnedEntity living, NativeSpawnedEntity.Equipment slot, IrisLoot loot, NativeEntityRuntime level, RNG rng) {
-        if (loot == null || !LootResolver.oneIn(rng, loot.getRarity())) {
-            return;
-        }
-        NativeItemStack nativeStack = ModdedItemTranslator.stack(loot, rng, ModdedItemTranslator.context(level.world()));
-        living.equip(slot, nativeStack);
+    private static NativeSpawnedEntity.Equipment nativeSlot(EntityEquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> NativeSpawnedEntity.Equipment.HEAD;
+            case CHEST -> NativeSpawnedEntity.Equipment.CHEST;
+            case LEGS -> NativeSpawnedEntity.Equipment.LEGS;
+            case FEET -> NativeSpawnedEntity.Equipment.FEET;
+            case MAIN_HAND -> NativeSpawnedEntity.Equipment.MAINHAND;
+            case OFF_HAND -> NativeSpawnedEntity.Equipment.OFFHAND;
+        };
     }
 
     static boolean isAreaClearForSpawn(NativeEntityRuntime level, IrisEntity irisEntity, int blockX, int blockY, int blockZ) {

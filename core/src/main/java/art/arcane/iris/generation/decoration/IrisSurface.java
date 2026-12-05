@@ -41,4 +41,17 @@ public enum IrisSurface {
     public boolean isFluid() {
         return this == WATER || this == LAVA;
     }
+
+    public boolean accepts(SpawnGround ground) {
+        if (ground.solid()) {
+            return this == LAND || this == OVERWORLD || (this == ANIMAL && ground.animalGround());
+        }
+        if (ground.lava()) {
+            return this == LAVA;
+        }
+        if (ground.water()) {
+            return this == WATER || this == OVERWORLD;
+        }
+        return false;
+    }
 }

@@ -28,18 +28,22 @@ import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformRegistries;
+import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.IrisItemRecipe;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootReference;
 import art.arcane.volmlib.nativelib.entity.NativeEntityOptions;
 import art.arcane.volmlib.nativelib.entity.NativeEntityType;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.volmlib.util.math.RNG;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.util.Locale;
+import java.util.function.BiConsumer;
 
 @SuppressWarnings("ALL")
 @Accessors(chain = true)
@@ -49,6 +53,9 @@ import java.util.Locale;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
+    private static final int PASSENGER_SEED = 234858;
+    private static final int LEASH_HOLDER_SEED = 234548;
+
     @Required
     @RegistryListEntityType
     @Description("The namespaced key of the entity type to spawn, such as minecraft:zombie or alexsmobs:grizzly_bear. To spawn a mob from another plugin or provider, set this type to unknown and define the special type.")
@@ -164,6 +171,39 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
 
     public boolean isSpecialType() {
         return specialType != null && !specialType.equals("");
+    }
+
+    /**
+     * The RNG of the passenger at {@code index}, derived from this entity's spawn RNG.
+     */
+    public RNG passengerRng(RNG spawnRng, int index) {
+        return spawnRng.nextParallelRNG(PASSENGER_SEED + index);
+    }
+
+    /**
+     * The RNG of the leash holder, derived from this entity's spawn RNG.
+     */
+    public RNG leashHolderRng(RNG spawnRng) {
+        return spawnRng.nextParallelRNG(LEASH_HOLDER_SEED);
+    }
+
+    /**
+     * Rolls each configured equipment item's rarity, slot by slot, and hands every item that passes to the
+     * platform, which builds it with the same RNG before the next slot rolls.
+     */
+    public void rollEquipment(RNG spawnRng, BiConsumer<EntityEquipmentSlot, IrisItemRecipe> equip) {
+        rollSlot(spawnRng, EntityEquipmentSlot.HEAD, helmet, equip);
+        rollSlot(spawnRng, EntityEquipmentSlot.CHEST, chestplate, equip);
+        rollSlot(spawnRng, EntityEquipmentSlot.LEGS, leggings, equip);
+        rollSlot(spawnRng, EntityEquipmentSlot.FEET, boots, equip);
+        rollSlot(spawnRng, EntityEquipmentSlot.MAIN_HAND, mainHand, equip);
+        rollSlot(spawnRng, EntityEquipmentSlot.OFF_HAND, offHand, equip);
+    }
+
+    private static void rollSlot(RNG spawnRng, EntityEquipmentSlot slot, IrisLoot item, BiConsumer<EntityEquipmentSlot, IrisItemRecipe> equip) {
+        if (item != null && LootResolver.oneIn(spawnRng, item.getRarity())) {
+            equip.accept(slot, new IrisItemRecipe(item, spawnRng));
+        }
     }
 
     @Override

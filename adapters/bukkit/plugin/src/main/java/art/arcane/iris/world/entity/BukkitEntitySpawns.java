@@ -17,6 +17,7 @@
  */package art.arcane.iris.world.entity;
 
 import art.arcane.iris.generation.decoration.IrisSurface;
+import art.arcane.iris.generation.decoration.SpawnGround;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.pack.value.IrisPosition;
@@ -41,14 +42,18 @@ import org.bukkit.block.data.Waterlogged;
 import org.bukkit.entity.Entity;
 
 import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Places the entities of a pack {@link IrisEntitySpawn} entry into a Bukkit world: picks the positions, checks
  * the surface, light and room for each, then spawns through {@link BukkitEntities}.
  */
 public class BukkitEntitySpawns {
-    private static final int CAVE_COLUMN_ATTEMPTS = 8;
-    private static final int CAVE_VERTICAL_ATTEMPTS = 128;
+    private static final Set<Material> ANIMAL_GROUND = EnumSet.of(Material.GRASS_BLOCK, Material.DIRT, Material.DIRT_PATH,
+            Material.COARSE_DIRT, Material.ROOTED_DIRT, Material.PODZOL, Material.MYCELIUM, Material.SNOW_BLOCK);
+    private static final Set<Material> UNDERWATER = EnumSet.of(Material.WATER, Material.SEAGRASS, Material.TALL_SEAGRASS,
+            Material.KELP_PLANT, Material.KELP);
 
     public int spawn(IrisEntitySpawn entry, Engine gen, Chunk chunk, RNG rng, int remainingCapacity, SpawnContext context) {
         if (remainingCapacity <= 0) {
@@ -171,33 +176,32 @@ public class BukkitEntitySpawns {
     }
 
     private static Location scanCaveColumns(Chunk chunk, RNG rng, IrisSurface surface) {
-        boolean fluid = surface.isFluid();
         World world = chunk.getWorld();
-        int minimumY = world.getMinHeight() + 1;
-        for (int attempt = 0; attempt < CAVE_COLUMN_ATTEMPTS; attempt++) {
-            int localX = rng.i(1, 15);
-            int localZ = rng.i(1, 15);
-            int worldX = (chunk.getX() << 4) + localX;
-            int worldZ = (chunk.getZ() << 4) + localZ;
-            int maximumY = Math.min(world.getMaxHeight() - 3,
-                    world.getHighestBlockYAt(worldX, worldZ, HeightMap.OCEAN_FLOOR) - 1);
-            if (maximumY < minimumY) {
-                continue;
+        IrisPosition found = CaveSpawnScan.find(chunk.getX(), chunk.getZ(), rng, new CaveSpawnScan.Columns() {
+            @Override
+            public int minHeight() {
+                return world.getMinHeight();
             }
-            int span = maximumY - minimumY + 1;
-            int startY = LootResolver.inclusive(rng, minimumY, maximumY);
-            int samples = Math.min(span, CAVE_VERTICAL_ATTEMPTS);
-            for (int sample = 0; sample < samples; sample++) {
-                int y = minimumY + Math.floorMod(startY - minimumY - sample, span);
-                Block block = chunk.getBlock(localX, y, localZ);
-                if (fluid ? surfaceMatches(surface, block) : isAir(block.getType())
-                        && chunk.getBlock(localX, y - 1, localZ).isSolid()
-                        && isAir(chunk.getBlock(localX, y + 1, localZ).getType())) {
-                    return new Location(world, worldX, y, worldZ);
-                }
+
+            @Override
+            public int maxHeight() {
+                return world.getMaxHeight();
             }
-        }
-        return null;
+
+            @Override
+            public int floorHeight(int x, int z) {
+                return world.getHighestBlockYAt(x, z, HeightMap.OCEAN_FLOOR);
+            }
+
+            @Override
+            public boolean fits(int x, int y, int z) {
+                Block block = chunk.getBlock(x & 15, y, z & 15);
+                return surface.isFluid() ? surfaceMatches(surface, block) : isAir(block.getType())
+                        && chunk.getBlock(x & 15, y - 1, z & 15).isSolid()
+                        && isAir(chunk.getBlock(x & 15, y + 1, z & 15).getType());
+            }
+        });
+        return found == null ? null : new Location(world, found.getX(), found.getY(), found.getZ());
     }
 
     static Location selectCaveSpawnLocation(KList<IrisPosition> markers, World world, RNG rng) {
@@ -247,22 +251,30 @@ public class BukkitEntitySpawns {
      * Whether the block is a surface the given spawn surface accepts.
      */
     public static boolean surfaceMatches(IrisSurface surface, Block state) {
-        Material type = state.getType();
-        if (state.isSolid()) {
-            return surface == IrisSurface.LAND || surface == IrisSurface.OVERWORLD || (surface == IrisSurface.ANIMAL
-                    && (type == Material.GRASS_BLOCK || type == Material.DIRT
-                    || type == Material.DIRT_PATH || type == Material.COARSE_DIRT
-                    || type == Material.ROOTED_DIRT || type == Material.PODZOL
-                    || type == Material.MYCELIUM || type == Material.SNOW_BLOCK));
-        }
-        if (type == Material.LAVA) return surface == IrisSurface.LAVA;
-        if (type == Material.WATER || type == Material.SEAGRASS
-                || type == Material.TALL_SEAGRASS || type == Material.KELP_PLANT
-                || type == Material.KELP ||
-                (state.getBlockData() instanceof Waterlogged waterlogged && waterlogged.isWaterlogged()))
-            return surface == IrisSurface.WATER || surface == IrisSurface.OVERWORLD;
+        return surface.accepts(new BukkitSpawnGround(state));
+    }
 
-        return false;
+    private record BukkitSpawnGround(Block block) implements SpawnGround {
+        @Override
+        public boolean solid() {
+            return block.isSolid();
+        }
+
+        @Override
+        public boolean animalGround() {
+            return ANIMAL_GROUND.contains(block.getType());
+        }
+
+        @Override
+        public boolean lava() {
+            return block.getType() == Material.LAVA;
+        }
+
+        @Override
+        public boolean water() {
+            return UNDERWATER.contains(block.getType())
+                    || block.getBlockData() instanceof Waterlogged waterlogged && waterlogged.isWaterlogged();
+        }
     }
 
     private static boolean isAir(Material material) {

@@ -28,10 +28,8 @@ import art.arcane.iris.platform.bukkit.plugin.Chunks;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.world.loot.BukkitLoot;
 import art.arcane.iris.world.loot.InventorySlotType;
-import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.loot.LootInventoryScramble;
 import art.arcane.iris.world.task.Scheduler;
@@ -54,6 +52,7 @@ import org.bukkit.entity.Panda;
 import org.bukkit.entity.Panda.Gene;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootContext;
@@ -67,7 +66,6 @@ import java.util.Random;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 
 import static art.arcane.iris.platform.registry.Particles.ITEM;
 
@@ -75,8 +73,6 @@ import static art.arcane.iris.platform.registry.Particles.ITEM;
  * Spawns a pack {@link IrisEntity} into a Bukkit world and applies its settings to the spawned entity.
  */
 public final class BukkitEntities {
-    private static final int PASSENGER_SEED = 234858;
-    private static final int LEASH_HOLDER_SEED = 234548;
     private static final int RISE_DEPTH_BLOCKS = 5;
     private static final int RISE_MAXIMUM_TICKS = 100;
     private static final double RISE_STEP_BLOCKS = 0.1;
@@ -213,7 +209,7 @@ public final class BukkitEntities {
     private static void spawnPassengers(IrisEntity options, Engine gen, Entity vehicle, Location at, RNG rng) {
         int passengerIndex = 0;
         for (IrisEntity passengerType : options.getPassengers()) {
-            Entity passenger = spawn(passengerType, gen, at, rng.nextParallelRNG(PASSENGER_SEED + passengerIndex++));
+            Entity passenger = spawn(passengerType, gen, at, options.passengerRng(rng, passengerIndex++));
             if (passenger == null) {
                 continue;
             }
@@ -238,19 +234,20 @@ public final class BukkitEntities {
         living.setAI(options.isAi());
         living.setCanPickupItems(options.isPickupItems());
         if (options.getLeashHolder() != null) {
-            living.setLeashHolder(spawn(options.getLeashHolder(), gen, at, rng.nextParallelRNG(LEASH_HOLDER_SEED)));
+            living.setLeashHolder(spawn(options.getLeashHolder(), gen, at, options.leashHolderRng(rng)));
         }
-        equipIfRolled(gen, rng, options.getHelmet(), item -> living.getEquipment().setHelmet(item));
-        equipIfRolled(gen, rng, options.getChestplate(), item -> living.getEquipment().setChestplate(item));
-        equipIfRolled(gen, rng, options.getLeggings(), item -> living.getEquipment().setLeggings(item));
-        equipIfRolled(gen, rng, options.getBoots(), item -> living.getEquipment().setBoots(item));
-        equipIfRolled(gen, rng, options.getMainHand(), item -> living.getEquipment().setItemInMainHand(item));
-        equipIfRolled(gen, rng, options.getOffHand(), item -> living.getEquipment().setItemInOffHand(item));
+        options.rollEquipment(rng, (slot, recipe) -> equip(living, slot, BukkitLoot.item(recipe.loot(), gen.isStudio(), recipe.random())));
     }
 
-    private static void equipIfRolled(Engine gen, RNG rng, IrisLoot loot, Consumer<ItemStack> slot) {
-        if (loot != null && LootResolver.oneIn(rng, loot.getRarity())) {
-            slot.accept(BukkitLoot.item(loot, gen.isStudio(), rng));
+    private static void equip(LivingEntity living, EntityEquipmentSlot slot, ItemStack item) {
+        EntityEquipment equipment = living.getEquipment();
+        switch (slot) {
+            case HEAD -> equipment.setHelmet(item);
+            case CHEST -> equipment.setChestplate(item);
+            case LEGS -> equipment.setLeggings(item);
+            case FEET -> equipment.setBoots(item);
+            case MAIN_HAND -> equipment.setItemInMainHand(item);
+            case OFF_HAND -> equipment.setItemInOffHand(item);
         }
     }
 

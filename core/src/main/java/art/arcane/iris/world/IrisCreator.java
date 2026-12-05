@@ -41,9 +41,7 @@ import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.pregen.PregenTask;
-import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.PackValidationRegistry;
-import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -70,7 +68,6 @@ import org.bukkit.entity.Player;
 import java.io.IOException;
 import java.io.File;
 import java.nio.file.Files;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
@@ -98,7 +95,6 @@ public class IrisCreator {
     private static final long MULTIVERSE_REGISTRATION_TIMEOUT_SECONDS = 30L;
     private static final long INITIAL_SPAWN_TIMEOUT_SECONDS = 600L;
     private static final long WORLD_ENTRY_TELEPORT_TIMEOUT_SECONDS = 60L;
-    private static final long ROLLBACK_PHASE_TIMEOUT_SECONDS = 120L;
     private static final int PLAYER_PROGRESS_INTERVAL_TICKS = 4;
     private static final int CONSOLE_PROGRESS_INTERVAL_TICKS = 20;
 
@@ -240,8 +236,8 @@ public class IrisCreator {
         try {
             return createWorld(worldKey, resolvedDimension, roots.dimensionRoot(), creationReporter, state);
         } catch (Throwable failure) {
-            rollbackWorldCreation(worldKey, state.world, state.stagedGenerator, roots.storageRoot(),
-                    state.bukkitRegistered, failure);
+            new WorldCreationRollback(worldKey, name, failure)
+                    .undo(state.world, state.stagedGenerator, roots.storageRoot(), state.bukkitRegistered);
             if (failure instanceof IrisException irisException) {
                 throw irisException;
             }
@@ -815,144 +811,7 @@ public class IrisCreator {
         return false;
     }
 
-    private void rollbackWorldCreation(
-            NamespacedKey worldKey,
-            World createdWorld,
-            PlatformChunkGenerator stagedGenerator,
-            File storageRoot,
-            boolean bukkitRegistered,
-            Throwable failure
-    ) {
-        World activeWorld = createdWorld == null ? WorldIdentity.resolve(worldKey).orElse(null) : createdWorld;
-        boolean safeToDelete = activeWorld != null || !containsTimeout(failure);
-        if (activeWorld == null && stagedGenerator != null) {
-            // The world never materialized, so no unload path will ever close the staged
-            // generator; without this it stays registered on WorldInitEvent and attaches a
-            // second engine when a same-name world is created later.
-            try {
-                stagedGenerator.closeAsync().get(ROLLBACK_PHASE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            } catch (Throwable rollbackFailure) {
-                Throwable cause = unwrapFailure(rollbackFailure);
-                failure.addSuppressed(cause);
-                safeToDelete = false;
-                if (cause instanceof TimeoutException) {
-                    ServerConfigurator.restart("World creation rollback timed out for \"" + name + "\".");
-                }
-            }
-        }
-        if (activeWorld != null) {
-            boolean maintenanceEntered = false;
-            try {
-                PlatformChunkGenerator generator = IrisToolbelt.access(activeWorld);
-                boolean evacuated = Boolean.TRUE.equals(IrisToolbelt.evacuateAsync(activeWorld)
-                        .get(ROLLBACK_PHASE_TIMEOUT_SECONDS, TimeUnit.SECONDS));
-                if (evacuated) {
-                    // Maintenance that forbids mantle stages refuses every chunk, and Folia treats a refused chunk
-                    // as a chunk system failure, so it starts only once no player is left to request one.
-                    IrisToolbelt.beginWorldMaintenance(activeWorld, "world-create-rollback", true);
-                    maintenanceEntered = true;
-                } else {
-                    safeToDelete = false;
-                    failure.addSuppressed(new IllegalStateException(
-                            "Rollback could not evacuate world \"" + name + "\"."));
-                }
-                boolean unloaded = safeToDelete && Boolean.TRUE.equals(WorldLifecycleService.get()
-                        .unloadAsync(activeWorld, true)
-                        .get(ROLLBACK_PHASE_TIMEOUT_SECONDS, TimeUnit.SECONDS));
-                if (!unloaded) {
-                    safeToDelete = false;
-                    failure.addSuppressed(new IllegalStateException("Rollback could not unload world \"" + name + "\"."));
-                }
-                if (safeToDelete && generator != null) {
-                    generator.closeAsync().get(ROLLBACK_PHASE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-                }
-                // A staged generator the world never bound (e.g. the creation failed after a
-                // retry re-staged a fresh one) has no unload path either.
-                if (stagedGenerator != null && stagedGenerator != generator) {
-                    stagedGenerator.closeAsync().get(ROLLBACK_PHASE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-                }
-            } catch (Throwable rollbackFailure) {
-                Throwable cause = unwrapFailure(rollbackFailure);
-                failure.addSuppressed(cause);
-                safeToDelete = false;
-                if (cause instanceof TimeoutException) {
-                    ServerConfigurator.restart("World creation rollback timed out for \"" + name + "\".");
-                }
-            } finally {
-                if (maintenanceEntered) {
-                    IrisToolbelt.endWorldMaintenance(activeWorld, "world-create-rollback", true);
-                }
-            }
-        }
-
-        if (bukkitRegistered) {
-            try {
-                CompletableFuture<Boolean> multiverseRemoval = Scheduler.sfut(
-                        () -> IrisServices.get(MultiverseCoreLink.class).removeFromConfig(
-                                IrisWorldStorage.configuredWorldName(
-                                        worldKey,
-                                        IrisWorldStorage.levelRoot().getName()
-                                )
-                        )
-                );
-                if (multiverseRemoval == null) {
-                    throw new IllegalStateException("Failed to schedule Multiverse rollback for \"" + name + "\".");
-                }
-                try {
-                    multiverseRemoval.get(30L, TimeUnit.SECONDS);
-                } catch (TimeoutException e) {
-                    ServerConfigurator.restart("Multiverse rollback timed out for \"" + name + "\".");
-                    throw e;
-                }
-            } catch (Throwable rollbackFailure) {
-                failure.addSuppressed(rollbackFailure);
-            }
-            try {
-                BukkitWorldConfiguration.remove(
-                        BUKKIT_YML,
-                        IrisWorldStorage.configuredWorldName(worldKey, IrisWorldStorage.levelRoot().getName())
-                );
-            } catch (Throwable rollbackFailure) {
-                failure.addSuppressed(rollbackFailure);
-            }
-        }
-        try {
-            IrisWorlds.get().remove(worldKey.toString());
-        } catch (Throwable rollbackFailure) {
-            failure.addSuppressed(rollbackFailure);
-        }
-        if (!safeToDelete) {
-            queueRollbackDeletion(name, failure);
-            return;
-        }
-        try {
-            AtomicDirectoryPublisher.deleteTree(storageRoot.toPath());
-        } catch (Throwable rollbackFailure) {
-            failure.addSuppressed(rollbackFailure);
-            queueRollbackDeletion(name, failure);
-        }
-    }
-
-    private void queueRollbackDeletion(String worldName, Throwable failure) {
-        try {
-            IrisServices.get(WorldDeletionQueue.class).queueExactForStartupDeletion(List.of(worldName));
-        } catch (Throwable queueFailure) {
-            failure.addSuppressed(queueFailure);
-        }
-    }
-
-    private static boolean containsTimeout(Throwable throwable) {
-        Throwable cursor = throwable;
-        while (cursor != null) {
-            if (cursor instanceof TimeoutException) {
-                return true;
-            }
-            cursor = cursor.getCause();
-        }
-        return false;
-    }
-
-    private static Throwable unwrapFailure(Throwable throwable) {
+    static Throwable unwrapFailure(Throwable throwable) {
         Throwable cursor = throwable;
         while (cursor instanceof CompletionException || cursor instanceof ExecutionException) {
             if (cursor.getCause() == null) {

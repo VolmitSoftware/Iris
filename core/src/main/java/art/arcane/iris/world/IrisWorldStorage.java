@@ -134,6 +134,19 @@ public final class IrisWorldStorage {
     public static NamespacedKey replacementKeyFromName(String requestedName, String levelName) {
         String requested = Objects.requireNonNull(requestedName, "requestedName").trim();
         String configuredLevelName = Objects.requireNonNull(levelName, "levelName").trim();
+        requireSafeWorldName(requested, configuredLevelName);
+        String normalized = requested.toLowerCase(Locale.ENGLISH);
+        if (normalized.contains(":")) {
+            return explicitWorldKey(normalized, requestedName);
+        }
+        String configuredIrisPrefix = configuredLevelName + "_" + IRIS_NAMESPACE + "_";
+        if (requested.startsWith(configuredIrisPrefix)) {
+            return keyFromConfiguredWorldName(requested, configuredLevelName);
+        }
+        return keyFromSlotName(requested, configuredLevelName, normalized);
+    }
+
+    private static void requireSafeWorldName(String requested, String configuredLevelName) {
         if (requested.isEmpty()) {
             throw new IllegalArgumentException("World name cannot be empty.");
         }
@@ -143,25 +156,24 @@ public final class IrisWorldStorage {
         if (requested.contains("/") || requested.contains("\\") || requested.contains("..")) {
             throw new IllegalArgumentException("World name must be a safe single path segment.");
         }
+    }
 
-        String normalized = requested.toLowerCase(Locale.ENGLISH);
-        if (normalized.contains(":")) {
-            int separator = normalized.indexOf(':');
-            if (separator == 0
-                    || separator == normalized.length() - 1
-                    || separator != normalized.lastIndexOf(':')) {
-                throw new IllegalArgumentException("World identifier is invalid: " + requestedName);
-            }
-            NamespacedKey explicit = NamespacedKey.fromString(normalized);
-            if (explicit == null) {
-                throw new IllegalArgumentException("World identifier is invalid: " + requestedName);
-            }
-            return explicit;
+    private static NamespacedKey explicitWorldKey(String normalized, String requestedName) {
+        int separator = normalized.indexOf(':');
+        if (separator == 0
+                || separator == normalized.length() - 1
+                || separator != normalized.lastIndexOf(':')) {
+            throw new IllegalArgumentException("World identifier is invalid: " + requestedName);
         }
-        String configuredIrisPrefix = configuredLevelName + "_" + IRIS_NAMESPACE + "_";
-        if (requested.startsWith(configuredIrisPrefix)) {
-            return keyFromConfiguredWorldName(requested, configuredLevelName);
+        NamespacedKey explicit = NamespacedKey.fromString(normalized);
+        if (explicit == null) {
+            throw new IllegalArgumentException("World identifier is invalid: " + requestedName);
         }
+        return explicit;
+    }
+
+    /** A vanilla slot by its level folder name or a common alias; any other name is an Iris world. */
+    private static NamespacedKey keyFromSlotName(String requested, String configuredLevelName, String normalized) {
         if (requested.equalsIgnoreCase(configuredLevelName)) {
             return NamespacedKey.minecraft("overworld");
         }

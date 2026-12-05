@@ -6,15 +6,12 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.NamespacedKey;
-import org.bukkit.World;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.mockito.MockedStatic;
 
-import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -77,11 +74,7 @@ public class IrisCreatorRollbackTest {
             identity.when(() -> WorldIdentity.resolve(key)).thenReturn(Optional.empty());
             registry.when(IrisWorlds::get).thenReturn(worlds);
             services.when(() -> IrisServices.get(WorldDeletionQueue.class)).thenReturn(queue);
-            IrisCreator creator = new IrisCreator().name(key.getKey());
-            Method method = IrisCreator.class.getDeclaredMethod("rollbackWorldCreation", NamespacedKey.class,
-                    World.class, PlatformChunkGenerator.class, File.class, boolean.class, Throwable.class);
-            method.setAccessible(true);
-            method.invoke(creator, key, null, generator, storage.toFile(), false, failure);
+            new WorldCreationRollback(key, key.getKey(), failure).undo(null, generator, storage.toFile(), false);
         }
         verify(generator).closeAsync();
         verify(worlds).remove(key.toString());

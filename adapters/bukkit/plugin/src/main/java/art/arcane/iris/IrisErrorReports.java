@@ -124,6 +124,6 @@ final class IrisErrorReports {
             inner.printStackTrace(System.err);
         }
 
-        Iris.reportError(error);
+        report(error);
     }
 }

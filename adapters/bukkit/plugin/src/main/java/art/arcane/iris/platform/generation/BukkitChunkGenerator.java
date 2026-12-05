@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.generation;
 
 
+import art.arcane.iris.spi.FailurePropagation;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.HeightMap;
@@ -308,7 +309,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             initialSpawnReady.completeExceptionally(e);
             IrisLogging.reportError(e);
             IrisLogging.error("Failed to initialize Iris generator for " + world.getName());
-            throw GeneratorFailures.unchecked(e, checked ->
+            throw FailurePropagation.unchecked(e, checked ->
                     new IllegalStateException("Failed to initialize Iris for world '" + world.getName() + "'", checked));
         }
         spawnChunks.complete(INMS.get().getSpawnChunkCount(world));
@@ -647,7 +648,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
         if (failure == null) {
             return;
         }
-        throw GeneratorFailures.unchecked(failure, checked ->
+        throw FailurePropagation.unchecked(failure, checked ->
                 new IllegalStateException("Iris initialization previously failed for world '" + world.name() + "'", checked));
     }
 

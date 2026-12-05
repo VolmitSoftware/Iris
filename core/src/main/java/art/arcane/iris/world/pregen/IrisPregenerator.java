@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisMessage;
@@ -470,14 +471,12 @@ public class IrisPregenerator {
             if (saveLatch.flip()) {
                 listener.onSaving();
                 generator.save();
-                try {
+                CleanupFailures.report(() -> {
                     Mantle<Matter> mantle = getMantle();
                     if (mantle != null) {
                         mantle.trim(0, 0);
                     }
-                } catch (Throwable e) {
-                    IrisLogging.reportError(e);
-                }
+                });
             }
 
             generatedRegions.add(pos);
@@ -489,20 +488,14 @@ public class IrisPregenerator {
             return;
         }
 
-        try {
-            generator.reclaimMemory();
-        } catch (Throwable e) {
-            IrisLogging.reportError("Pregen could not reclaim completed server chunks under memory pressure.", e);
-        }
+        CleanupFailures.report("Pregen could not reclaim completed server chunks under memory pressure.", generator::reclaimMemory);
 
-        try {
+        CleanupFailures.report(() -> {
             Mantle<Matter> mantle = getMantle();
             if (mantle != null) {
                 mantle.saveOldestIdleTectonicPlate();
             }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
+        });
 
         MantleHeapPressure.requestPanicReclaim();
     }

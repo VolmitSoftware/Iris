@@ -29,6 +29,7 @@ import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.world.IrisToolbelt;
@@ -381,7 +382,7 @@ public class CommandPack implements DirectorExecutor {
                 throw new IllegalStateException("Pack content or validation context changed during validation.");
             }
         } catch (Throwable e) {
-            Iris.reportError("Pack validation failed for '" + packFolder.getName() + "'", e);
+            IrisLogging.reportError("Pack validation failed for '" + packFolder.getName() + "'", e);
             String detail = e.getMessage() == null || e.getMessage().isBlank()
                     ? e.getClass().getSimpleName()
                     : e.getMessage();
@@ -437,7 +438,7 @@ public class CommandPack implements DirectorExecutor {
                     contextFingerprint,
                     results);
         } catch (IOException | RuntimeException e) {
-            Iris.reportError("Could not persist refreshed pack-validation results", e);
+            IrisLogging.reportError("Could not persist refreshed pack-validation results", e);
         }
     }
 

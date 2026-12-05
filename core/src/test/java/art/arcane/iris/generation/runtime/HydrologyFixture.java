@@ -11,6 +11,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.testsupport.FakeHydrology;
+import art.arcane.iris.testsupport.HydrologyPlanning;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.TransitionDisplacementField;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
@@ -181,6 +182,7 @@ final class HydrologyFixture implements AutoCloseable {
                 extra.close();
             }
             complex.close();
+            HydrologyPlanning.awaitStopped(complex.getHydrologyRuntime());
             data.close();
         } finally {
             imageRuntimes.close();

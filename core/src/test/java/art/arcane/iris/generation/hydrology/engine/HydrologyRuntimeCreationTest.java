@@ -3,9 +3,11 @@ package art.arcane.iris.generation.hydrology.engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
+import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureQuery;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
+import art.arcane.iris.generation.hydrology.raster.ChannelFluids;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -17,6 +19,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.testsupport.FakeHydrology;
+import art.arcane.iris.testsupport.HydrologyPlanning;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
@@ -29,6 +32,7 @@ import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
@@ -158,7 +162,7 @@ public class HydrologyRuntimeCreationTest extends HydrologyRuntimeSupport {
         try {
             return runtime.caveFluidPolicies();
         } finally {
-            runtime.close();
+            HydrologyPlanning.closeAndAwaitStopped(runtime);
         }
     }
 
@@ -230,7 +234,7 @@ public class HydrologyRuntimeCreationTest extends HydrologyRuntimeSupport {
                 assertFalse(raster.provisional());
                 assertSame(raster, runtime.rasterSnapshot(40, -12));
             } finally {
-                runtime.close();
+                HydrologyPlanning.closeAndAwaitStopped(runtime);
             }
             assertTrue(planFiles(root.resolve(scope), "w-") >= 9);
             assertTrue(planFiles(root.resolve(scope), "r-") >= 4);
@@ -252,7 +256,7 @@ public class HydrologyRuntimeCreationTest extends HydrologyRuntimeSupport {
                 verify(environment.platform).log(eq(LogLevel.WARN),
                         argThat((String message) -> message.contains("fixture-world") && message.contains("stay in memory")));
             } finally {
-                runtime.close();
+                HydrologyPlanning.closeAndAwaitStopped(runtime);
             }
         }
         FakePlanners planners = new FakePlanners(settings(1, true));
@@ -275,10 +279,24 @@ public class HydrologyRuntimeCreationTest extends HydrologyRuntimeSupport {
                         any(UncheckedIOException.class));
                 assertFalse(runtime.raster(40, -12).provisional());
             } finally {
-                runtime.close();
+                HydrologyPlanning.closeAndAwaitStopped(runtime);
             }
             assertTrue(Files.isRegularFile(worldFolder.resolve("iris")));
         }
+    }
+
+    @Test
+    public void closingTheRuntimeStopsItsTerrainSampling() {
+        FakePlanners planners = new FakePlanners(settings());
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool(planners, 1), () -> false);
+        AtomicBoolean samplingStopped = new AtomicBoolean();
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, ChannelFluids.TIER, () -> false,
+                planners.ticker::get, new HydrologyRuntime.EngineWiring(HydrologyBinding.UNBOUND, () -> samplingStopped.set(true),
+                identity -> null, false));
+
+        runtime.close();
+
+        assertTrue(samplingStopped.get());
     }
 
     private static Engine engine(EngineFixture fixture, Path worldFolder) {

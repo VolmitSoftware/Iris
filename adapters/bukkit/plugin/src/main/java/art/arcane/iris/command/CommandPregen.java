@@ -20,6 +20,7 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.localization.IrisMessages;
 import art.arcane.iris.Iris;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.world.IrisToolbelt;
@@ -88,7 +89,7 @@ public class CommandPregen implements DirectorExecutor {
             }
         } catch (Exception e) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_PREGEN_FAILED_START_PREGENERATION_SEE_CONSOLE_DETAILS));
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
     }
 

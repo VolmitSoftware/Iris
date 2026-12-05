@@ -23,10 +23,12 @@ public class BukkitPlatformErrorReportingTest {
     public void contextualReportEmitsOneCompleteTraceThroughTheHost() {
         ArrayList<LogEntry> messages = new ArrayList<>();
         ArrayList<Throwable> reported = new ArrayList<>();
+        ArrayList<ContextualReport> contextualReports = new ArrayList<>();
         BukkitPlatform.hostBridge(new BukkitPlatform.HostBridge(
                 (level, message) -> messages.add(new LogEntry(level, message)), null,
-                failure -> {
-                    reported.add(failure);
+                reported::add,
+                (context, failure) -> {
+                    contextualReports.add(new ContextualReport(context, failure));
                     failure.printStackTrace(System.err);
                 }, null, null, null, null, null, null, null));
         IllegalStateException failure = new IllegalStateException("raster failure",
@@ -41,8 +43,9 @@ public class BukkitPlatformErrorReportingTest {
             System.setErr(previousError);
         }
 
-        assertEquals(List.of(new LogEntry(LogLevel.ERROR, "Generation failed")), messages);
-        assertEquals(List.of(failure), reported);
+        assertEquals(List.of(new ContextualReport("Generation failed", failure)), contextualReports);
+        assertEquals("the host reports the context line itself", List.of(), messages);
+        assertEquals("the host does not get a second, context-free report", List.of(), reported);
         String trace = output.toString(StandardCharsets.UTF_8);
         assertEquals(1L, trace.lines().filter(line -> line.contains("raster failure")).count());
         assertEquals(1L, trace.lines().filter(line -> line.contains("Caused by:")).count());
@@ -50,5 +53,8 @@ public class BukkitPlatformErrorReportingTest {
     }
 
     private record LogEntry(LogLevel level, String message) {
+    }
+
+    private record ContextualReport(String context, Throwable failure) {
     }
 }

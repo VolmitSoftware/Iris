@@ -5,6 +5,7 @@ import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -129,13 +130,7 @@ final class EngineHotloader {
                     rollBackUnpublishedHotload(e, previousRuntime, replacementData);
                 }
                 host.broadcastStudioHotload(true, e.getClass().getSimpleName() + ": " + e.getMessage());
-                if (e instanceof Error error) {
-                    throw error;
-                }
-                if (e instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                throw new IllegalStateException("Iris hotload failed.", e);
+                throw FailurePropagation.unchecked(e, checked -> new IllegalStateException("Iris hotload failed.", checked));
             }
         }
     }

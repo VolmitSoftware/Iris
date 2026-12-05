@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.wand;
 
+import art.arcane.iris.spi.IrisLogging;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -186,7 +187,7 @@ public class WandSVC implements IrisService {
 
             return s;
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
 
         return null;
@@ -207,7 +208,7 @@ public class WandSVC implements IrisService {
 
             return WorldMatter.createMatter(p.getName(), f[0], f[1]);
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
 
         return null;
@@ -229,7 +230,7 @@ public class WandSVC implements IrisService {
             if (world == null) return null;
             return new Location(world, Integer.parseInt(g[0]), Integer.parseInt(g[1]), Integer.parseInt(g[2]));
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             return null;
         }
     }
@@ -423,7 +424,7 @@ public class WandSVC implements IrisService {
                 Scheduler.runEntity(player, () -> tick(player));
             }
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
     }
 
@@ -440,7 +441,7 @@ public class WandSVC implements IrisService {
             }
             new WandSelection(new Cuboid(selection[0], selection[1]), p).draw();
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
     }
 
@@ -589,7 +590,7 @@ public class WandSVC implements IrisService {
                 }
             }
         } catch (Exception xx) {
-            Iris.reportError(xx);
+            IrisLogging.reportError(xx);
         }
     }
 

@@ -11,6 +11,7 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.history.GenerationSemanticQueries;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.annotations.Director;
@@ -124,7 +125,7 @@ public class CommandFindHydrologyTest {
 
             verify(fixture.sender, never()).sendMessage("teleported");
             verify(fixture.sender).sendMessage(contains("Could not teleport"));
-            fixture.logging.verify(() -> Iris.reportError(any(String.class), eq(failure)));
+            fixture.logging.verify(() -> IrisLogging.reportError(any(String.class), eq(failure)));
         }
     }
 
@@ -211,7 +212,7 @@ public class CommandFindHydrologyTest {
             fixture.command.river("river", false);
             fixture.search.get().run();
 
-            fixture.logging.verify(() -> Iris.reportError(any(String.class), eq(failure)));
+            fixture.logging.verify(() -> IrisLogging.reportError(any(String.class), eq(failure)));
             verify(fixture.sender).sendMessage(contains("Could not search for river: LinkageError - sender gone"));
         }
     }
@@ -251,7 +252,7 @@ public class CommandFindHydrologyTest {
 
             verify(fixture.sender).sendMessage(contains("Could not search for lake: IllegalStateException - window planner exploded"));
             verify(fixture.sender, never()).sendMessage(contains("No lake found"));
-            fixture.logging.verify(() -> Iris.reportError(any(String.class), eq(failure)));
+            fixture.logging.verify(() -> IrisLogging.reportError(any(String.class), eq(failure)));
         }
     }
 
@@ -270,7 +271,8 @@ public class CommandFindHydrologyTest {
         private final MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
         private final MockedStatic<GenerationSemanticQueries> queries = mockStatic(GenerationSemanticQueries.class, CALLS_REAL_METHODS);
         private final MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class, invocation -> "teleported");
-        private final MockedStatic<Iris> logging = mockStatic(Iris.class);
+        private final MockedStatic<Iris> iris = mockStatic(Iris.class);
+        private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
 
         private Fixture() {
             doReturn(engine).when(command).engine();
@@ -312,6 +314,7 @@ public class CommandFindHydrologyTest {
         @Override
         public void close() {
             logging.close();
+            iris.close();
             language.close();
             queries.close();
             platform.close();

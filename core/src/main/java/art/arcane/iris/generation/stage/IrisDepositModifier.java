@@ -34,6 +34,7 @@ import art.arcane.iris.generation.decoration.IrisDepositPlacementScope;
 import art.arcane.iris.generation.decoration.IrisDepositVariant;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -141,14 +142,8 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
             }
             burst.complete();
             Throwable failure = preparation.takeFailure(null);
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            if (failure instanceof RuntimeException exception) {
-                throw exception;
-            }
             if (failure != null) {
-                throw new IllegalStateException("Deposit preparation failed", failure);
+                throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Deposit preparation failed", checked));
             }
             try (IrisContext.Scope chunkScope = IrisContext.open(getEngine(), context.getGenerationSessionId(), context)) {
                 for (PreparedDeposit[] slice : prepared) {

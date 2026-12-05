@@ -19,6 +19,7 @@
 package art.arcane.iris.modded.service;
 
 import art.arcane.iris.modded.ModdedIrisLog;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.WorldMaintenance;
@@ -438,13 +439,7 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
     }
 
     private static RuntimeException propagateBoundaryFailure(String message, Throwable error) {
-        if (error instanceof Error fatal) {
-            throw fatal;
-        }
-        if (error instanceof RuntimeException runtimeException) {
-            return runtimeException;
-        }
-        return new IllegalStateException(message, error);
+        return FailurePropagation.unchecked(error, checked -> new IllegalStateException(message, checked));
     }
 
     private void writeWorkspace(Engine engine, String operation) {

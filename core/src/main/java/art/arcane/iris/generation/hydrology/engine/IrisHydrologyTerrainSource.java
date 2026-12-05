@@ -13,6 +13,7 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -46,6 +47,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     private final HydrologySettings.Climate climate;
     private final CNG wetness;
     private final ConcurrentHashMap<PolicyKey, Policy> policies = new ConcurrentHashMap<>();
+    private volatile boolean stopped;
 
     public IrisHydrologyTerrainSource(IrisComplex complex, IrisDimension dimension, HydrologySettings settings, ExecutorService pool,
                                       int parallelism, HydrologyBinding binding) {
@@ -77,6 +79,14 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         } else {
             sampleParallel(xs, zs, out, baseOnly, slices);
         }
+    }
+
+    /**
+     * Refuses every later sample, so plans still running when their runtime closes unwind at their next sample instead of reading
+     * an engine that is being torn down.
+     */
+    public void stop() {
+        stopped = true;
     }
 
     public double naturalSurface(int x, int z) {
@@ -133,20 +143,16 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
                 failure.addSuppressed(failed);
             }
         }
-        if (failure instanceof RuntimeException runtime) {
-            throw runtime;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
         if (failure != null) {
-            throw new IllegalStateException("Hydrology terrain sampling failed.", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Hydrology terrain sampling failed.", checked));
         }
     }
 
     private void sampleRange(int[] xs, int[] zs, HydrologySampleBuffer out, boolean baseOnly, int from, int to) {
+        requireSampling();
         double[] heights = new double[to - from];
         try (HydrologyBinding.Scope ignored = binding.open()) {
+            requireSampling();
             ChunkBakeCache.enterSparse();
             try {
                 complex.sampleHydrologyHeights(xs, zs, from, to, baseOnly, heights);
@@ -156,6 +162,12 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
             } finally {
                 ChunkBakeCache.exitSparse();
             }
+        }
+    }
+
+    private void requireSampling() {
+        if (stopped) {
+            throw new CancellationException("Hydrology terrain sampling stopped because its runtime closed.");
         }
     }
 

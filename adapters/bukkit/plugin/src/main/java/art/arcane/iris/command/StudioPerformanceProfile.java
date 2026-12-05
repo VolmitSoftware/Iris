@@ -32,6 +32,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.IrisToolbelt;
@@ -85,7 +86,7 @@ final class StudioPerformanceProfile {
         try {
             IO.writeAll(report, fileText.toString("\n"));
         } catch (IOException e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
 
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_DONE, MessageArgument.untrusted("value", report.getPath())));

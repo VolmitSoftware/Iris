@@ -19,6 +19,7 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -77,7 +78,7 @@ public class CommandEdit implements DirectorExecutor {
             Desktop.getDesktop().open(biome.getLoadFile());
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_OPENING_VSCODE, MessageArgument.untrusted("value", biome.getTypeName()), MessageArgument.untrusted("value2", biome.getLoadFile().getName().split("\\Q.\\E")[0])));
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST));
         }
     }
@@ -95,7 +96,7 @@ public class CommandEdit implements DirectorExecutor {
             Desktop.getDesktop().open(region.getLoadFile());
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_OPENING_VSCODE_2, MessageArgument.untrusted("value", region.getTypeName()), MessageArgument.untrusted("value2", region.getLoadFile().getName().split("\\Q.\\E")[0])));
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST_2));
         }
     }
@@ -113,7 +114,7 @@ public class CommandEdit implements DirectorExecutor {
             Desktop.getDesktop().open(dimension.getLoadFile());
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_OPENING_VSCODE_3, MessageArgument.untrusted("value", dimension.getTypeName()), MessageArgument.untrusted("value2", dimension.getLoadFile().getName().split("\\Q.\\E")[0])));
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST_3));
         }
     }

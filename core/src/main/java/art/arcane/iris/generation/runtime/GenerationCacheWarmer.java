@@ -22,6 +22,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.generation.decoration.IrisEngineDecorator;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
@@ -190,14 +191,8 @@ public final class GenerationCacheWarmer {
                 Thread.currentThread().interrupt();
             }
         }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        if (failure instanceof RuntimeException exception) {
-            throw exception;
-        }
         if (failure != null) {
-            throw new IllegalStateException("Procedural generation cache warming failed.", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Procedural generation cache warming failed.", checked));
         }
     }
 

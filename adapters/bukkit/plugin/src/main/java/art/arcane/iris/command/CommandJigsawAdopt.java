@@ -3,6 +3,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.command.specialhandlers.IrisStructureHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.authoring.StructureKey;
 import art.arcane.iris.structure.authoring.StructureOwnershipManifest;
 import art.arcane.iris.structure.authoring.StructureTransactionWriter;
@@ -85,7 +86,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
                     targetKey,
                     adoptionStrategy));
         } catch (RuntimeException exception) {
-            Iris.reportError("Failed to schedule Jigsaw adoption inspection for '"
+            IrisLogging.reportError("Failed to schedule Jigsaw adoption inspection for '"
                     + sourceKey + "'.", exception);
             CommandJigsaw.sendError(commandSender, "Jigsaw adoption inspection could not be scheduled: "
                     + exception.getMessage());
@@ -136,7 +137,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
             Scheduler.a(() -> runAdoptionApply(targetPlayer, commandSender, parsedPlanId, binding));
         } catch (RuntimeException exception) {
             ADOPTION_PLANS.putIfAbsent(parsedPlanId, binding);
-            Iris.reportError("Failed to schedule Jigsaw adoption plan '" + parsedPlanId + "'.", exception);
+            IrisLogging.reportError("Failed to schedule Jigsaw adoption plan '" + parsedPlanId + "'.", exception);
             CommandJigsaw.sendError(commandSender, "Jigsaw adoption could not be scheduled: " + exception.getMessage());
         }
     }
@@ -169,7 +170,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         } catch (Throwable throwable) {
             result = null;
             failure = throwable;
-            Iris.reportError("Failed to apply Jigsaw adoption plan '" + planId + "'.", throwable);
+            IrisLogging.reportError("Failed to apply Jigsaw adoption plan '" + planId + "'.", throwable);
         }
         IrisStructureAdoptionResult completedResult = result;
         Throwable completedFailure = failure;
@@ -205,7 +206,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
                     inputKind));
         } catch (Throwable throwable) {
             failure = throwable;
-            Iris.reportError("Failed to inspect Jigsaw adoption source '" + sourceKey + "'.", throwable);
+            IrisLogging.reportError("Failed to inspect Jigsaw adoption source '" + sourceKey + "'.", throwable);
         }
         IrisStructureAdoptionService completedService = service;
         IrisStructureAdoptionPlan completedPlan = plan;

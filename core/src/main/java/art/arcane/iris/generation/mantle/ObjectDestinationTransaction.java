@@ -8,6 +8,7 @@ import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
@@ -163,13 +164,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
             }
         } catch (Throwable failure) {
             journal.rollback(failure);
-            if (failure instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException("Object destination publication failed", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Object destination publication failed", checked));
         }
     }
 

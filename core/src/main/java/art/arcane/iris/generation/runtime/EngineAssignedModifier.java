@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
@@ -41,15 +42,7 @@ public abstract class EngineAssignedModifier<T> extends EngineAssignedComponent 
 
             // A failed modifier leaves a half-written chunk. Never continue as if it succeeded,
             // let the chunk generation failure path handle it.
-            if (e instanceof Error error) {
-                throw error;
-            }
-
-            if (e instanceof RuntimeException runtime) {
-                throw runtime;
-            }
-
-            throw new IllegalStateException("Modifier Failure: " + getName(), e);
+            throw FailurePropagation.unchecked(e, checked -> new IllegalStateException("Modifier Failure: " + getName(), checked));
         }
     }
 }

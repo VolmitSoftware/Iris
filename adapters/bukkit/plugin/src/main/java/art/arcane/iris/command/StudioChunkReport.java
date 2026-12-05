@@ -26,6 +26,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.volmlib.util.collection.KList;
@@ -87,7 +88,7 @@ final class StudioChunkReport {
 
             sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_REPORTED, MessageArgument.untrusted("value", ff.getPath())));
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
     }
 
@@ -115,7 +116,7 @@ final class StudioChunkReport {
                 }
             }
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
         return size;
     }
@@ -125,7 +126,7 @@ final class StudioChunkReport {
             FileTime creationTime = (FileTime) Files.getAttribute(world.getWorldFolder().toPath(), "creationTime");
             return hrf(Duration.of(M.ms() - creationTime.toMillis(), ChronoUnit.MILLIS));
         } catch (IOException e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             return "No idea...";
         }
     }
@@ -214,7 +215,7 @@ final class StudioChunkReport {
                     nn3 = i + ": size=[" + sz.getBlockX() + "," + sz.getBlockY() + "," + sz.getBlockZ() + "] location=[" + ff.getPath() + "]";
                     stop.add(i);
                 } catch (Exception e) {
-                    Iris.reportError(e);
+                    IrisLogging.reportError(e);
                 }
 
                 String n3 = nn3;

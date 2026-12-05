@@ -21,6 +21,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
@@ -377,7 +378,7 @@ public class CommandStudio implements DirectorExecutor {
         try {
             EngineBukkitOps.addItems(engine(), true, inv, tables, InventorySlotType.STORAGE, player().getWorld(), player().getLocation().getBlockX(), player().getLocation().getBlockY(), player().getLocation().getBlockZ());
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
             return;
         }
@@ -406,7 +407,7 @@ public class CommandStudio implements DirectorExecutor {
                             location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
                 } catch (RuntimeException | Error failure) {
                     Scheduler.csr(ta.get());
-                    Iris.reportError(failure);
+                    IrisLogging.reportError(failure);
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE,
                             MessageArgument.untrusted("value", String.valueOf(failure.getMessage()))));
                 }
@@ -500,7 +501,7 @@ public class CommandStudio implements DirectorExecutor {
                                     (double) entry.getValue().get() / totalTasks)));
                     sender.sendReport(report.build());
                     } catch (Throwable e) {
-                        Iris.reportError(e);
+                        IrisLogging.reportError(e);
                         sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_REGIONS_SCAN_FAILED,
                                 MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
                     } finally {
@@ -595,7 +596,7 @@ public class CommandStudio implements DirectorExecutor {
 
     private void sendHotloadResult(VolmitSender commandSender, Throwable failure) {
         if (failure != null) {
-            Iris.reportError(failure);
+            IrisLogging.reportError(failure);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_HOTLOAD_FAILED,
                     MessageArgument.untrusted("value", String.valueOf(failure.getMessage()))));
             return;
@@ -642,7 +643,7 @@ public class CommandStudio implements DirectorExecutor {
         studioService.teleportToActiveProject(player)
                 .whenComplete((teleported, failure) -> {
                     if (failure != null) {
-                        Iris.reportError("Studio teleport failed for player \"" + player.getName() + "\".", failure);
+                        IrisLogging.reportError("Studio teleport failed for player \"" + player.getName() + "\".", failure);
                         return;
                     }
                 });
@@ -691,7 +692,7 @@ public class CommandStudio implements DirectorExecutor {
                     int cz = l.getChunk().getZ();
                     new Spiraler(3, 3, (x, z) -> chunks.addIfMissing(world.getChunkAt(x + cx, z + cz))).drain();
                 } catch (Exception e) {
-                    Iris.reportError(e);
+                    IrisLogging.reportError(e);
                 }
 
                 new Spiraler(3, 3, (x, z) -> chunks.addIfMissing(world.getChunkAt(x + bx, z + bz))).drain();
@@ -762,7 +763,7 @@ public class CommandStudio implements DirectorExecutor {
             try {
                 files.add(clean);
             } catch (Exception e) {
-                Iris.reportError(e);
+                IrisLogging.reportError(e);
                 Iris.error("Failed to beautify " + clean.getAbsolutePath() + " You may have errors in your json!");
             }
         }

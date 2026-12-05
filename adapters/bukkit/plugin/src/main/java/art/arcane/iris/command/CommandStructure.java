@@ -21,6 +21,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.command.specialhandlers.IrisStructureHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.StructureCaptureImporter;
 import art.arcane.iris.structure.StructureImporter;
@@ -195,7 +196,7 @@ public class CommandStructure implements DirectorExecutor {
             } catch (Exception error) {
                 sendVerificationReport(commandSender, target, ChatReport.of(ChatReport.Tone.ERROR,
                         "Structure verification could not resolve native biome reachability").build());
-                Iris.reportError("Could not resolve native structure biome reachability for verification.", error);
+                IrisLogging.reportError("Could not resolve native structure biome reachability for verification.", error);
                 return;
             }
         }
@@ -229,7 +230,7 @@ public class CommandStructure implements DirectorExecutor {
                 } catch (Exception error) {
                     errors++;
                     problems.add(verifyLine(LegacyChatColor.RED, keyName, error.getClass().getSimpleName()));
-                    Iris.reportError("Could not verify Iris-placed structure '" + keyName + "'.", error);
+                    IrisLogging.reportError("Could not verify Iris-placed structure '" + keyName + "'.", error);
                 }
                 continue;
             }

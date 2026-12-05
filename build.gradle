@@ -829,7 +829,9 @@ tasks.named('check').configure {
 // Line and branch coverage for core. `./gradlew :core:jacocoTestReport` runs the core tests with the JaCoCo agent and
 // writes core/build/reports/jacoco/test/html and jacocoTestReport.xml. `:core:coverageFloorCheck` fails when the
 // report falls below config/coverage/core-floor.properties, and `:core:coverageFloorRaise` records higher values.
-// The agent more than doubles the suite time, so tests only record coverage in builds that ask for the report.
+// The agent more than doubles the suite time, so tests only record coverage in builds that ask for the report, and it
+// only instruments Iris classes: the report covers nothing else, and instrumenting the VolmLib noise loops the
+// generation tests spend their time in made the agent several times slower than it needs to be.
 project(':core') {
     apply plugin: 'jacoco'
     jacoco {
@@ -861,7 +863,10 @@ project(':core') {
     }
     gradle.taskGraph.whenReady { TaskExecutionGraph graph ->
         boolean coverageRequested = graph.hasTask(coverageReport.get())
-        tasks.withType(Test).configureEach { Test task -> task.jacoco.enabled = coverageRequested }
+        tasks.withType(Test).configureEach { Test task ->
+            task.jacoco.enabled = coverageRequested
+            task.jacoco.includes = ['art.arcane.iris.*']
+        }
     }
 }
 

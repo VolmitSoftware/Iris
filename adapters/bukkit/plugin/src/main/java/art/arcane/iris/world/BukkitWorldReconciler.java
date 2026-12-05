@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.spi.CleanupFailures;
@@ -85,7 +86,7 @@ public final class BukkitWorldReconciler {
         NamespacedKey worldKey;
         try {
             worldKey = IrisWorldStorage.managedKeyFromName(worldName);
-        } catch (Throwable failure) {
+        } catch (RuntimeException failure) {
             return CompletableFuture.completedFuture(LoadResult.validationFailure(worldName, failure));
         }
 
@@ -130,8 +131,8 @@ public final class BukkitWorldReconciler {
         Map<String, String> configuredWorlds;
         try {
             configuredWorlds = backend.configuredWorlds();
-        } catch (Throwable failure) {
-            Iris.reportError("Failed while reading staged Bukkit worlds.", failure);
+        } catch (RuntimeException failure) {
+            IrisLogging.reportError("Failed while reading staged Bukkit worlds.", failure);
             return CompletableFuture.completedFuture(new BatchResult(List.of(), failure));
         }
 
@@ -141,8 +142,8 @@ public final class BukkitWorldReconciler {
             boolean selected;
             try {
                 selected = requiredFilter.test(worldName);
-            } catch (Throwable failure) {
-                Iris.reportError("Failed while filtering staged Bukkit world \"" + worldName + "\".", failure);
+            } catch (RuntimeException failure) {
+                IrisLogging.reportError("Failed while filtering staged Bukkit world \"" + worldName + "\".", failure);
                 return CompletableFuture.completedFuture(new BatchResult(List.of(), failure));
             }
             if (!selected) {
@@ -151,7 +152,7 @@ public final class BukkitWorldReconciler {
             NamespacedKey worldKey;
             try {
                 worldKey = backend.worldKeyFromConfiguration(worldName);
-            } catch (Throwable failure) {
+            } catch (RuntimeException failure) {
                 chain = chain.thenApply(results -> {
                     results.add(LoadResult.validationFailure(worldName, failure));
                     return results;
@@ -162,7 +163,7 @@ public final class BukkitWorldReconciler {
             Long seed;
             try {
                 seed = backend.configuredSeed(worldName);
-            } catch (Throwable failure) {
+            } catch (RuntimeException failure) {
                 chain = chain.thenApply(results -> {
                     results.add(LoadResult.configurationFailure(worldKey, failure));
                     return results;
@@ -425,7 +426,7 @@ public final class BukkitWorldReconciler {
             Iris.error(result.message());
             Throwable failure = result.failure();
             if (failure != null) {
-                Iris.reportError("Failed to reconcile staged world \"" + result.worldKey() + "\".", failure);
+                IrisLogging.reportError("Failed to reconcile staged world \"" + result.worldKey() + "\".", failure);
             }
         }
     }

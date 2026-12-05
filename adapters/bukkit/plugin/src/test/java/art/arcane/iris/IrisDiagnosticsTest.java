@@ -3,6 +3,7 @@ package art.arcane.iris;
 import art.arcane.iris.diagnostics.splash.IrisSplashPackScanner;
 import art.arcane.iris.command.CommandSVC;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.spi.IrisLogging;
 import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -38,7 +39,7 @@ public class IrisDiagnosticsTest {
         PrintStream originalErr = System.err;
         System.setErr(new PrintStream(output, true, StandardCharsets.UTF_8));
         try {
-            Iris.reportError("Runtime world creation failed.", new IllegalStateException("outer", new IllegalArgumentException("inner")));
+            IrisErrorReports.report("Runtime world creation failed.", new IllegalStateException("outer", new IllegalArgumentException("inner")));
         } finally {
             System.setErr(originalErr);
         }
@@ -69,7 +70,7 @@ public class IrisDiagnosticsTest {
             System.setErr(new PrintStream(output, true, StandardCharsets.UTF_8));
             List<IrisSplashPackScanner.SplashPackMetadata> packs;
             try {
-                packs = IrisSplashPackScanner.collect(root.toFile(), Iris::reportError);
+                packs = IrisSplashPackScanner.collect(root.toFile(), IrisLogging::reportError);
             } finally {
                 System.setErr(originalErr);
             }

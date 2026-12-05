@@ -128,7 +128,7 @@ public class MatterGeneratorConcurrencyTest {
         for (int z = -4; z < -4 + MatterGenerator.COMPONENT_SUBMISSION_LIMIT; z++) {
             MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(
                     fixture.mantle, -4, z, ReservedFlag.OBJECT);
-            MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
+            MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key, ComponentTaskPoll.WALL_CLOCK);
             assertTrue(task.start());
             assertNull(MatterGenerator.IN_FLIGHT_COMPONENTS.putIfAbsent(key, task));
             shared.add(task);
@@ -510,10 +510,10 @@ public class MatterGeneratorConcurrencyTest {
         IrisEngine.GenerationRuntimeBinding foreign = mock(IrisEngine.GenerationRuntimeBinding.class);
         AtomicInteger runs = new AtomicInteger();
         MatterGenerator.MatterComponentTask bound = new MatterGenerator.MatterComponentTask(
-                new MatterGenerator.MatterTaskKey(fixture.mantle, 0, 0, ReservedFlag.OBJECT));
+                new MatterGenerator.MatterTaskKey(fixture.mantle, 0, 0, ReservedFlag.OBJECT), ComponentTaskPoll.WALL_CLOCK);
         bound.queue(runs::incrementAndGet, own);
         MatterGenerator.MatterComponentTask unbound = new MatterGenerator.MatterComponentTask(
-                new MatterGenerator.MatterTaskKey(fixture.mantle, 1, 0, ReservedFlag.OBJECT));
+                new MatterGenerator.MatterTaskKey(fixture.mantle, 1, 0, ReservedFlag.OBJECT), ComponentTaskPoll.WALL_CLOCK);
         unbound.queue(runs::incrementAndGet, null);
 
         bound.runIfQueued(foreign);
@@ -696,21 +696,22 @@ public class MatterGeneratorConcurrencyTest {
 
     @Test
     public void slowRunningComponentRetainsWriterAndSharedClaimAndCompletesSuccessfully() throws Exception {
+        SteppedComponentTaskPoll poll = new SteppedComponentTaskPoll();
         GeneratorFixture fixture = new GeneratorFixture(true);
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         CountDownLatch writersAcquired = new CountDownLatch(2);
-        CountDownLatch warned = new CountDownLatch(1);
-        CountDownLatch polls = new CountDownLatch(6);
+        AtomicInteger polls = new AtomicInteger();
         AtomicInteger warnings = new AtomicInteger();
         AtomicReference<String> diagnostic = new AtomicReference<>();
         doAnswer(invocation -> {
             warnings.incrementAndGet();
             diagnostic.set(invocation.getArgument(1));
-            warned.countDown();
             return null;
         }).when(PLATFORM.platform()).log(eq(LogLevel.WARN), startsWith("Mantle component OBJECT at 0,0 is still pending"));
         AtomicInteger runs = new AtomicInteger();
+        AtomicReference<Thread> componentWorker = new AtomicReference<>();
+        AtomicReference<Thread> firstCaller = new AtomicReference<>();
         MantleChunk<Matter> chunk = fixture.mantle.getChunk(0, 0);
         when(chunk.use()).thenAnswer(invocation -> {
             writersAcquired.countDown();
@@ -720,20 +721,29 @@ public class MatterGeneratorConcurrencyTest {
             @Override
             public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
                 runs.incrementAndGet();
+                componentWorker.set(Thread.currentThread());
                 started.countDown();
                 await(release);
                 verify(chunk, never()).release();
             }
         };
-        TestMatterGenerator generator = fixture.generator(List.of(new MantlePass(List.of(component), 0, 0)));
-        CompletableFuture<Void> first = CompletableFuture.runAsync(
-                () -> generator.generateMatter(0, 0, true, fixture.context));
+        TestMatterGenerator generator = fixture.generator(List.of(new MantlePass(List.of(component), 0, 0)), poll);
+        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> {
+            firstCaller.set(Thread.currentThread());
+            generator.generateMatter(0, 0, true, fixture.context);
+        });
         await(started);
+        // The first caller races the dispatcher for its own queued component. When it loses, it waits on the
+        // task, and its wait proves it already handed the task its real submission, which the mock replaces.
+        boolean firstCallerWaits = componentWorker.get() != firstCaller.get();
+        if (firstCallerWaits) {
+            poll.awaitWaiters(1);
+        }
         MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(fixture.mantle, 0, 0, ReservedFlag.OBJECT);
         MatterGenerator.MatterComponentTask task = MatterGenerator.IN_FLIGHT_COMPONENTS.get(key);
         Future<?> submission = mock(Future.class);
         when(submission.isDone()).thenAnswer(invocation -> {
-            polls.countDown();
+            polls.incrementAndGet();
             return false;
         });
         task.setSubmission(submission);
@@ -743,17 +753,22 @@ public class MatterGeneratorConcurrencyTest {
         });
         CompletableFuture<Void> timeout = CompletableFuture.runAsync(() -> task.await(0L));
         CompletableFuture<Void> otherTimeout = CompletableFuture.runAsync(() -> task.await(0L));
+        int waiters = firstCallerWaits ? 4 : 3;
         try {
             await(writersAcquired);
-            await(warned);
-            await(polls);
+            poll.awaitWaiters(waiters);
+            poll.advance();
+            poll.awaitWaiters(waiters);
+            poll.advance();
+            poll.awaitWaiters(waiters);
+            assertEquals(2 * waiters, polls.get());
             assertSame(task, MatterGenerator.IN_FLIGHT_COMPONENTS.get(key));
             assertFalse(first.isDone());
             assertFalse(second.isDone());
             assertFalse(timeout.isDone());
             assertFalse(otherTimeout.isDone());
             assertEquals(1, warnings.get());
-            assertTrue(diagnostic.get().contains("Worker="));
+            assertTrue(diagnostic.get().contains("Worker=" + componentWorker.get().getName()));
             assertTrue(diagnostic.get().contains("runningForMs="));
             assertTrue(diagnostic.get().contains("\n\tat "));
             verify(submission, never()).cancel(anyBoolean());
@@ -773,21 +788,22 @@ public class MatterGeneratorConcurrencyTest {
     @Test
     public void slowQueuedComponentCanStartAndCompleteSuccessfully() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture();
+        SteppedComponentTaskPoll poll = new SteppedComponentTaskPoll();
         MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(fixture.mantle, 1, 0, ReservedFlag.OBJECT);
-        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
+        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key, poll);
         MatterGenerator.IN_FLIGHT_COMPONENTS.put(key, task);
         Future<?> submission = mock(Future.class);
         task.setSubmission(submission);
-        CountDownLatch warned = new CountDownLatch(1);
         AtomicReference<String> diagnostic = new AtomicReference<>();
         doAnswer(invocation -> {
             diagnostic.set(invocation.getArgument(1));
-            warned.countDown();
             return null;
         }).when(PLATFORM.platform()).log(eq(LogLevel.WARN), startsWith("Mantle component OBJECT at 1,0 is still pending"));
         CompletableFuture<Void> completion = CompletableFuture.runAsync(() -> task.await(0L));
         try {
-            await(warned);
+            poll.awaitWaiters(1);
+            poll.advance();
+            poll.awaitWaiters(1);
             assertTrue(diagnostic.get().contains("Task is queued"));
             assertFalse(completion.isDone());
             assertSame(task, MatterGenerator.IN_FLIGHT_COMPONENTS.get(key));
@@ -803,18 +819,22 @@ public class MatterGeneratorConcurrencyTest {
     @Test
     public void slowComponentPreservesItsActualFailure() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture();
+        SteppedComponentTaskPoll poll = new SteppedComponentTaskPoll();
         MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(fixture.mantle, 2, 0, ReservedFlag.OBJECT);
-        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
-        CountDownLatch warned = new CountDownLatch(1);
+        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key, poll);
+        AtomicInteger warnings = new AtomicInteger();
         doAnswer(invocation -> {
-            warned.countDown();
+            warnings.incrementAndGet();
             return null;
         }).when(PLATFORM.platform()).log(eq(LogLevel.WARN), startsWith("Mantle component OBJECT at 2,0 is still pending"));
         IllegalStateException failure = new IllegalStateException("Object generation failed");
         assertTrue(task.start());
         CompletableFuture<Void> completion = CompletableFuture.runAsync(() -> task.await(0L));
         try {
-            await(warned);
+            poll.awaitWaiters(1);
+            poll.advance();
+            poll.awaitWaiters(1);
+            assertEquals(1, warnings.get());
             assertFalse(completion.isDone());
         } finally {
             task.finish(failure);
@@ -828,7 +848,7 @@ public class MatterGeneratorConcurrencyTest {
     public void droppedQueuedSubmissionCannotRunAfterTheBarrier() {
         GeneratorFixture fixture = new GeneratorFixture();
         MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(fixture.mantle, 0, 0, ReservedFlag.OBJECT);
-        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
+        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key, ComponentTaskPoll.WALL_CLOCK);
         MatterGenerator.IN_FLIGHT_COMPONENTS.put(key, task);
         Future<?> submission = mock(Future.class);
         when(submission.isDone()).thenReturn(true);
@@ -845,11 +865,12 @@ public class MatterGeneratorConcurrencyTest {
     @Test
     public void componentStartedByAHelperIsNotDroppedWhenItsSubmissionFinishesFirst() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture();
+        SteppedComponentTaskPoll poll = new SteppedComponentTaskPoll();
         MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(fixture.mantle, 3, 0, ReservedFlag.OBJECT);
-        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
+        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key, poll);
         CountDownLatch running = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        CountDownLatch polls = new CountDownLatch(2);
+        AtomicInteger polls = new AtomicInteger();
         task.queue(() -> {
             if (task.start()) {
                 running.countDown();
@@ -859,7 +880,7 @@ public class MatterGeneratorConcurrencyTest {
         }, null);
         Future<?> submission = mock(Future.class);
         when(submission.isDone()).thenAnswer(invocation -> {
-            polls.countDown();
+            polls.incrementAndGet();
             return true;
         });
         task.setSubmission(submission);
@@ -868,7 +889,12 @@ public class MatterGeneratorConcurrencyTest {
         CompletableFuture<Void> waiter = CompletableFuture.runAsync(
                 () -> task.await(MatterGenerator.COMPONENT_TASK_TIMEOUT_MS));
         try {
-            await(polls);
+            poll.awaitWaiters(1);
+            poll.advance();
+            poll.awaitWaiters(1);
+            poll.advance();
+            poll.awaitWaiters(1);
+            assertEquals(2, polls.get());
             assertFalse(waiter.isDone());
         } finally {
             release.countDown();
@@ -882,7 +908,7 @@ public class MatterGeneratorConcurrencyTest {
     public void interruptedWaiterDrainsRunningTaskAndRestoresInterrupt() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture();
         MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(fixture.mantle, 0, 0, ReservedFlag.OBJECT);
-        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
+        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key, ComponentTaskPoll.WALL_CLOCK);
         assertTrue(task.start());
         CountDownLatch waiting = new CountDownLatch(1);
         AtomicBoolean restored = new AtomicBoolean();
@@ -915,7 +941,7 @@ public class MatterGeneratorConcurrencyTest {
         RecordingComponent component = new RecordingComponent(ReservedFlag.OBJECT, 0, 0);
         TestMatterGenerator generator = fixture.generator(List.of(new MantlePass(List.of(component), 0, 0)));
         MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(fixture.mantle, 0, 0, ReservedFlag.OBJECT);
-        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
+        MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key, ComponentTaskPoll.WALL_CLOCK);
         task.finish(failure);
         MatterGenerator.IN_FLIGHT_COMPONENTS.put(key, task);
         try {
@@ -1059,7 +1085,11 @@ public class MatterGeneratorConcurrencyTest {
         }
 
         private TestMatterGenerator generator(List<MantlePass> passes) {
-            return new TestMatterGenerator(engine, mantle, passes);
+            return generator(passes, ComponentTaskPoll.WALL_CLOCK);
+        }
+
+        private TestMatterGenerator generator(List<MantlePass> passes, ComponentTaskPoll poll) {
+            return new TestMatterGenerator(engine, mantle, passes, poll);
         }
 
         @SuppressWarnings("unchecked")
@@ -1128,11 +1158,18 @@ public class MatterGeneratorConcurrencyTest {
         private final Engine engine;
         private final Mantle<Matter> mantle;
         private final List<MantlePass> passes;
+        private final ComponentTaskPoll poll;
 
-        private TestMatterGenerator(Engine engine, Mantle<Matter> mantle, List<MantlePass> passes) {
+        private TestMatterGenerator(Engine engine, Mantle<Matter> mantle, List<MantlePass> passes, ComponentTaskPoll poll) {
             this.engine = engine;
             this.mantle = mantle;
             this.passes = passes;
+            this.poll = poll;
+        }
+
+        @Override
+        public ComponentTaskPoll getComponentTaskPoll() {
+            return poll;
         }
 
         @Override

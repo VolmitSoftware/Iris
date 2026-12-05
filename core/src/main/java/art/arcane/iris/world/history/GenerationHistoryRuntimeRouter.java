@@ -1,6 +1,7 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.runtime.ThreadSlots;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationRoute;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 
@@ -745,14 +746,8 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             failure = CleanupFailures.run(failure, lease::close);
             failure = CleanupFailures.run(failure, router.activity::leaveRouteOperation);
             participation.close();
-            if (failure instanceof RuntimeException runtimeFailure) {
-                throw runtimeFailure;
-            }
-            if (failure instanceof Error error) {
-                throw error;
-            }
             if (failure != null) {
-                throw new IllegalStateException("Failed to close generation-history runtime route.", failure);
+                throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Failed to close generation-history runtime route.", checked));
             }
         }
 
@@ -799,14 +794,8 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 failure = CleanupFailures.run(failure, route.router.activity::leaveRuntimeScope);
                 failure = CleanupFailures.run(failure, route::releaseRuntimeScope);
                 participation.close();
-                if (failure instanceof RuntimeException runtimeFailure) {
-                    throw runtimeFailure;
-                }
-                if (failure instanceof Error error) {
-                    throw error;
-                }
                 if (failure != null) {
-                    throw new IllegalStateException("Failed to close generation-history runtime scope.", failure);
+                    throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Failed to close generation-history runtime scope.", checked));
                 }
             }
         }
@@ -863,14 +852,8 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             Throwable failure = CleanupFailures.run(null, runtimeScope::close);
             failure = CleanupFailures.run(failure, route::close);
             closed = true;
-            if (failure instanceof RuntimeException runtimeFailure) {
-                throw runtimeFailure;
-            }
-            if (failure instanceof Error error) {
-                throw error;
-            }
             if (failure != null) {
-                throw new IllegalStateException("Failed to close generation-history stage.", failure);
+                throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Failed to close generation-history stage.", checked));
             }
         }
     }

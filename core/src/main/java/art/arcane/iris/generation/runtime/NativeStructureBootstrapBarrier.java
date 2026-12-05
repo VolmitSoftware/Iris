@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.FailurePropagation;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -35,13 +36,7 @@ final class NativeStructureBootstrapBarrier {
         } catch (Throwable failure) {
             poisoned = bridge;
             bridge.completeExceptionally(failure);
-            if (failure instanceof RuntimeException runtimeFailure) {
-                throw runtimeFailure;
-            }
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException("Native structure bootstrap could not start.", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Native structure bootstrap could not start.", checked));
         }
     }
 

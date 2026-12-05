@@ -15,6 +15,7 @@ import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.testsupport.HydrologyPlanning;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.mockito.MockedStatic;
@@ -123,9 +124,13 @@ final class EngineFixture implements AutoCloseable {
 
     @Override
     public void close() {
-        complex.close();
-        data.close();
-        Mockito.framework().clearInlineMock(engine);
+        try {
+            complex.close();
+            HydrologyPlanning.awaitStopped(complex.getHydrologyRuntime());
+        } finally {
+            data.close();
+            Mockito.framework().clearInlineMock(engine);
+        }
     }
 
     static final class Environment implements AutoCloseable {

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeDatapackSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldPaths;
 
@@ -173,13 +174,7 @@ public final class ModdedForcedDatapack {
                 return write();
             } catch (Throwable e) {
                 ModdedIrisLog.error("Iris failed to generate the forced startup datapack", e);
-                if (e instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                if (e instanceof Error fatalError) {
-                    throw fatalError;
-                }
-                throw new IllegalStateException("Iris failed to generate the forced startup datapack", e);
+                throw FailurePropagation.unchecked(e, checked -> new IllegalStateException("Iris failed to generate the forced startup datapack", checked));
             }
         }
     }

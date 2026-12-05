@@ -12,13 +12,11 @@ AvoidCatchingThrowable	art.arcane.iris.IrisConsole	IrisConsole#msg	2
 AvoidCatchingThrowable	art.arcane.iris.IrisErrorReports	IrisErrorReports#report	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#awaitServerShutdownBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#callEvent	1
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#drainWorldGenerators	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#enable	1
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#finishTerminalCleanup	3
+AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#finishTerminalCleanup	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#later	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#onEnable	1
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#quiesceRuntimeForServerShutdown	2
-AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#teardownRuntime	4
+AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#teardownRuntime	1
 NcssCount	art.arcane.iris.IrisRuntime	IrisRuntime#enable()	77
 CyclomaticComplexity	art.arcane.iris.client.IrisPregenHud	IrisPregenHud#render(ClientGraphics)	18
 CyclomaticComplexity	art.arcane.iris.client.IrisTileCodec	IrisTileCodec#decode(byte[])	15
@@ -93,7 +91,6 @@ CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeProfiles	Tre
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeSupport	TreeSupport#ensureLeavesSupported(TreeBlockCanvas, int)	16
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.HydrologyFeatureSearch	HydrologyFeatureSearch#disabledReason(HydrologySettings, HydrologyFeatureType)	21
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource	IrisHydrologyTerrainSource.Slice#run	1
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource	IrisHydrologyTerrainSource#sampleParallel(int[], int[], HydrologySampleBuffer, boolean, int)	15
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.BasinExtractor	BasinExtractor#basins(DemGrid, float[], float, float)	19
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.Breacher	Breacher#route(DemGrid, int, float, BitSet, IntPredicate)	16
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.ChannelHeads	ChannelHeads#keep(DemGrid, float[], int[], BitSet, float, IntPredicate, IntPredicate)	15
@@ -177,7 +174,6 @@ ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterG
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentWithContext	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectContinuationBundle	ObjectContinuationBundle.Fragment#decode()	25
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction#commitFenced	1
-CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction#commitFenced()	18
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectHydrologyVeto	ObjectHydrologyVeto#keeps(int, int, int, boolean, ObjectWaterRule)	18
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectSourcePlan	ObjectSourcePlan#ObjectSourcePlan(MutationLog, int, List<PlacementRange>)	15
 ExcessiveParameterList	art.arcane.iris.generation.mantle.ObjectSourcePlan	ObjectSourcePlan#crossingPlacement	1
@@ -190,7 +186,6 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedActuator
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedModifier	EngineAssignedModifier#modify	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedWorldManager	EngineAssignedWorldManager#start	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineBackgroundTasks	EngineBackgroundTasks#scheduleTrackedTask	1
-AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineComponent	EngineComponent#close	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineDataStore	EngineDataStore#savePrefetchOnce	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadComplex	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineHotloader	EngineHotloader#hotloadSilently	1
@@ -204,7 +199,7 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	E
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineRuntimeBuilder	EngineRuntimeBuilder#schedulePackHash	2
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineShutdownSequence	EngineShutdownSequence#cleanupFailedConstruction	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.GenerationCacheWarm	GenerationCacheWarm#warmGenerationCaches	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.GenerationCacheWarmer	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	20
+CyclomaticComplexity	art.arcane.iris.generation.runtime.GenerationCacheWarmer	GenerationCacheWarmer#warmProcedural(List<ProceduralWarmTask>, IrisData)	16
 ExcessiveParameterList	art.arcane.iris.generation.runtime.GenerationFailures	GenerationFailures#skipWarning	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#IrisEngine	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.IrisEngine	IrisEngine#generate	1
@@ -243,14 +238,14 @@ CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisD
 UnusedPrivateField	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#rng	1
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits	1
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#scopedDepositTask	1
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	28
+CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	24
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#prepareClump(IrisDepositGenerator, DepositPlan, int, boolean, boolean, boolean, State, boolean, int, int, int, HeightMap, ChunkContext, int)	32
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier.ClumpPlacement#place(int, int, int, NativeBlockState, RNG)	25
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generate	2
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#prepare	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#prepareClump	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#resolveDepositVariant	1
-NcssCount	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	64
+NcssCount	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	60
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDimensionStackActuator	IrisDimensionStackActuator#renderLayer(int, int, int, int, Hunk<NativeBlockState>, Layer, MetadataCleaner)	31
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#decorateColumns(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	33
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generatePaletteLayers(IrisDimension, KList<IrisBiomePaletteLayer>, double, double, RNG, int, PackRuntime, IrisComplex)	19
@@ -297,7 +292,7 @@ AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimen
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#stagePersistentUpdate	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#levelUnloaded	1
-NcssCount	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind()	66
+NcssCount	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind()	60
 ExcessiveParameterList	art.arcane.iris.modded.ModdedEntitySpawner	ModdedEntitySpawner#applyConfig	1
 ExcessiveParameterList	art.arcane.iris.modded.ModdedEntitySpawner	ModdedEntitySpawner#applyPassengers	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#regenerate	1
@@ -694,7 +689,6 @@ CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizeBatch	TreePlaus
 CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizer	TreePlausibilizer.Workspace#directConnect(List<Long>)	25
 AvoidCatchingThrowable	art.arcane.iris.studio.view.BukkitVisionOverlay	BukkitVisionOverlay#delegateTeleport	1
 AvoidCatchingThrowable	art.arcane.iris.studio.view.BukkitVisionOverlay	BukkitVisionOverlay#startTeleport	1
-AvoidCatchingThrowable	art.arcane.iris.studio.view.GuiHost	GuiHost#shutdown	1
 CyclomaticComplexity	art.arcane.iris.studio.view.PregenRenderer	PregenRenderer#updateStatus(PregenRenderSnapshot)	35
 AvoidCatchingThrowable	art.arcane.iris.studio.view.PregeneratorJob	PregeneratorJob#PregeneratorJob	1
 AvoidCatchingThrowable	art.arcane.iris.studio.view.PregeneratorJob	PregeneratorJob#runWorker	1
@@ -702,20 +696,17 @@ ExcessiveParameterList	art.arcane.iris.studio.view.PregeneratorJob	PregeneratorJ
 CyclomaticComplexity	art.arcane.iris.studio.wand.WandSVC	WandSVC#draw(Location[], Player)	19
 CyclomaticComplexity	art.arcane.iris.studio.workspace.ImageMapStudioExporter	ImageMapStudioExporter.AtomicFileSet#close()	16
 NcssCount	art.arcane.iris.studio.workspace.IrisCodeWorkspace	IrisCodeWorkspace#createCodeWorkspaceConfig(boolean)	63
-AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#checkForBukkitWorlds	4
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadConfiguredWorld	2
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWithLease	4
-AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWorld	2
+AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWorld	1
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#reconcile	2
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#verifyLoadedWorld	1
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler.BukkitBackend#createWorld	2
-AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#awaitTeleportFailure	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#createReserved	1
 CyclomaticComplexity	art.arcane.iris.world.IrisCreator	IrisCreator#create()	24
 AvoidCatchingThrowable	art.arcane.iris.world.IrisFailClosedChunkGenerator	IrisFailClosedChunkGenerator#refused	1
 CyclomaticComplexity	art.arcane.iris.world.IrisWorldBoundary	IrisWorldBoundary#validate()	20
-AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#refusalKey	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#refuseWorld	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#resolveDefaultWorldGenerator	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#validatePacks	1
@@ -781,7 +772,7 @@ AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitWorldRemovalBackend
 ExcessiveParameterList	art.arcane.iris.world.lifecycle.CapabilitySnapshot	CapabilitySnapshot#CapabilitySnapshot	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#completeAndRelease	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#phase	1
-AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#remove	2
+AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#remove	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.PaperLikeRuntimeBackend	PaperLikeRuntimeBackend#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#unloadSettledAsync	1
@@ -794,15 +785,12 @@ CyclomaticComplexity	art.arcane.iris.world.loot.IrisLoot	IrisLoot#applyPropertie
 ExcessiveParameterList	art.arcane.iris.world.loot.IrisLoot	IrisLoot#get	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#requestChunkAsync	1
 ExcessiveParameterList	art.arcane.iris.world.pregen.CachedPregenMethod	CachedPregenMethod#onTick	1
-AvoidCatchingThrowable	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#reclaimHeapPressure	2
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#shutdownStep	1
-AvoidCatchingThrowable	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#visitRegion	1
 ExcessiveParameterList	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#onTick	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.MedievalPregenMethod	MedievalPregenMethod#generateChunk	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.MedievalPregenMethod	MedievalPregenMethod#generateChunkDirectAsync	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.MedievalPregenMethod	MedievalPregenMethod#loadChunk	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.MedievalPregenMethod	MedievalPregenMethod#scheduleChunkLoad	1
-AvoidCatchingThrowable	art.arcane.iris.world.pregen.MedievalPregenMethod	MedievalPregenMethod#syncGenerationHistory	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.PregenCacheImpl	PregenCacheImpl#writePlate	1
 ExcessiveParameterList	art.arcane.iris.world.pregen.PregenListener	PregenListener#onTick	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.PregenMantleBackpressure	PregenMantleBackpressure#awaitHeapHeadroom	1

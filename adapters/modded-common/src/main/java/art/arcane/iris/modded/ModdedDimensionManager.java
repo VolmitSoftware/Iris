@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldTeleport;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
@@ -310,14 +311,8 @@ public final class ModdedDimensionManager {
                 return result;
             } catch (Throwable failure) {
                 CleanupFailures.run(failure, () -> ModdedDimensionRegistryStore.put(server, previous));
-                if (failure instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                if (failure instanceof Error fatalError) {
-                    throw fatalError;
-                }
-                throw new IllegalStateException("Iris generation update staging failed for "
-                        + dimensionId + ".", failure);
+                throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Iris generation update staging failed for "
+                        + dimensionId + ".", checked));
             }
         }
     }
@@ -458,13 +453,7 @@ public final class ModdedDimensionManager {
     }
 
     private static RuntimeException rethrow(String dimensionId, Throwable error) {
-        if (error instanceof RuntimeException runtimeException) {
-            return runtimeException;
-        }
-        if (error instanceof Error fatalError) {
-            throw fatalError;
-        }
-        return new IllegalStateException("Iris runtime dimension injection failed for " + dimensionId, error);
+        return FailurePropagation.unchecked(error, checked -> new IllegalStateException("Iris runtime dimension injection failed for " + dimensionId, checked));
     }
 
     private static void rollbackInjection(NativeModdedServer server, NativeDimensionRuntime serverAccess,

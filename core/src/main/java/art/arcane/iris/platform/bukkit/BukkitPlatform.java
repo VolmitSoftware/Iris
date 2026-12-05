@@ -77,6 +77,7 @@ public final class BukkitPlatform implements IrisPlatform {
             java.util.function.BiConsumer<LogLevel, String> logSink,
             java.util.function.Consumer<String> msgSink,
             java.util.function.Consumer<Throwable> errorSink,
+            java.util.function.BiConsumer<String, Throwable> contextualErrorSink,
             java.util.function.Consumer<Object> eventSink,
             Supplier<File> dataFolder,
             java.util.function.Function<String[], File> dataFile,
@@ -423,9 +424,12 @@ public final class BukkitPlatform implements IrisPlatform {
         bridge().errorSink().accept(error);
     }
 
+    /**
+     * The host reports the context line and the failure together, so the line follows the trace to wherever the host sends it,
+     * the raw error stream included once a server stop has deferred teardown.
+     */
     @Override
     public void reportError(String context, Throwable error) {
-        log(LogLevel.ERROR, context == null || context.isBlank() ? "Unhandled Iris failure." : context);
-        reportError(error);
+        bridge().contextualErrorSink().accept(context, error);
     }
 }

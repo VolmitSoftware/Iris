@@ -2,6 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDrain;
 import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationAdmission;
@@ -271,12 +272,6 @@ final class EngineShutdownSequence {
     }
 
     static RuntimeException propagate(Throwable throwable) {
-        if (throwable instanceof RuntimeException runtimeException) {
-            return runtimeException;
-        }
-        if (throwable instanceof Error error) {
-            throw error;
-        }
-        return new IllegalStateException(throwable);
+        return FailurePropagation.unchecked(throwable, IllegalStateException::new);
     }
 }

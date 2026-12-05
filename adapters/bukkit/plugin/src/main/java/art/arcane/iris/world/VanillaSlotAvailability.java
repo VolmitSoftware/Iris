@@ -19,6 +19,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy.SlotKind;
 import art.arcane.iris.world.task.Scheduler;
 import java.io.IOException;
@@ -47,7 +48,7 @@ final class VanillaSlotAvailability {
                     Iris.instance.getServer().getAllowEnd()
             );
         } catch (Exception failure) {
-            Iris.reportError("Could not capture vanilla-slot availability at startup;"
+            IrisLogging.reportError("Could not capture vanilla-slot availability at startup;"
                     + " world replacement staging will resolve it on demand.", failure);
         }
     }

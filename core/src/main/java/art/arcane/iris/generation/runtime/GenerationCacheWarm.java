@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.math.M;
 
@@ -65,13 +66,7 @@ final class GenerationCacheWarm {
             ready.complete(null);
         } catch (Throwable failure) {
             ready.completeExceptionally(failure);
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            if (failure instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            throw new IllegalStateException("Generation cache warming failed.", failure);
+            throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Generation cache warming failed.", checked));
         } finally {
             IrisLogging.debug("[IrisEngine timing] cache warm total=" + (M.ms() - startedAtMillis) + "ms");
             diagnostics.logStudioInitializationPhase(WARM_PHASE, phaseStartedAtNanos, false);

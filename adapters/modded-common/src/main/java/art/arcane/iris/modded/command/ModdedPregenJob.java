@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded.command;
 
+import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
@@ -225,13 +226,7 @@ public final class ModdedPregenJob {
     }
 
     private static RuntimeException propagate(Throwable failure) {
-        if (failure instanceof RuntimeException runtimeException) {
-            return runtimeException;
-        }
-        if (failure instanceof Error fatalError) {
-            throw fatalError;
-        }
-        return new IllegalStateException("Iris modded pregenerator shutdown failed", failure);
+        return FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Iris modded pregenerator shutdown failed", checked));
     }
 
     public record PregenOptions(int radiusBlocks, int centerBlockX, int centerBlockZ,

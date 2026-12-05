@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.configuration.IrisSettings;
@@ -38,7 +39,6 @@ import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -90,12 +90,21 @@ public final class IrisWorldGeneratorResolver {
 
     private final VolmitPlugin plugin;
     private final RegionScheduler scheduler;
+    private final Supplier<IrisSettings> settings;
+    private final PlatformSource platform;
     private final AtomicBoolean externalContentRefreshQueued = new AtomicBoolean();
     private final AtomicBoolean externalContentRefreshRequested = new AtomicBoolean();
     private final Map<Path, PendingSnapshot> pendingSnapshots = new ConcurrentHashMap<>();
     private final WorldRefusalReporter refusals = new WorldRefusalReporter();
 
-    public IrisWorldGeneratorResolver(VolmitPlugin plugin, RegionScheduler scheduler) {
+    public IrisWorldGeneratorResolver(
+            VolmitPlugin plugin,
+            RegionScheduler scheduler,
+            Supplier<IrisSettings> settings,
+            PlatformSource platform
+    ) {
+        this.settings = settings;
+        this.platform = platform;
         this.plugin = plugin;
         this.scheduler = scheduler;
     }
@@ -186,7 +195,7 @@ public final class IrisWorldGeneratorResolver {
             PackValidationRegistry.clear();
         }
         List<String> packNames = packDirs.stream().map(File::getName).sorted().toList();
-        Path cacheFile = IrisPlatforms.get().dataFile("cache", "pack-validation.json").toPath();
+        Path cacheFile = platform.get().dataFile("cache", "pack-validation.json").toPath();
         PackFingerprints.PackContentSnapshot contentSnapshot =
                 new PackFingerprints.PackContentSnapshot("", Map.of());
         String contextFingerprint = "";
@@ -236,7 +245,7 @@ public final class IrisWorldGeneratorResolver {
             if (packDirectory != null && packFingerprint != null && !packFingerprint.isBlank()) {
                 PackValidationRegistry.publish(packDirectory.toPath(), result, packFingerprint, contextFingerprint);
             }
-            String minecraftVersion = IrisPlatforms.isBound() ? IrisPlatforms.get().minecraftVersion() : null;
+            String minecraftVersion = platform.isBound() ? platform.get().minecraftVersion() : null;
             if (!result.isLoadable()) {
                 if (hasPendingExternalContent(result, IrisServices.getOrNull(ExternalDataSVC.class))
                         && packDirectory != null
@@ -352,7 +361,7 @@ public final class IrisWorldGeneratorResolver {
     }
 
     @Nullable
-    public static IrisDimension loadDimension(@NonNull String worldName, @NonNull String id) {
+    public IrisDimension loadDimension(@NonNull String worldName, @NonNull String id) {
         File levelRoot = IrisWorldStorage.levelRoot();
         NamespacedKey worldKey = configuredWorldKey(worldName, levelRoot.getName(), levelRoot);
         String configuredWorldName = IrisWorldStorage.configuredWorldName(worldKey, levelRoot.getName());
@@ -374,7 +383,7 @@ public final class IrisWorldGeneratorResolver {
         }
         if (dimension == null) dimension = IrisData.loadAnyDimension(id, null);
         if (dimension == null) {
-            File packsRoot = IrisPlatforms.get().packsFolderNoCreate();
+            File packsRoot = platform.get().packsFolderNoCreate();
             if (PackDownloader.isPackPresent(packsRoot, id)) {
                 Iris.error("Pack '" + id + "' exists at " + new File(packsRoot, id).getPath()
                         + " but its dimension failed to load; not redownloading. Fix or delete the pack folder.");
@@ -504,7 +513,7 @@ public final class IrisWorldGeneratorResolver {
             return startupLock;
         }
         Iris.debug("Default World Generator Called for " + worldName + " using ID: " + id);
-        String dimension = id == null || id.isEmpty() ? IrisSettings.get().getGenerator().getDefaultWorldType() : id;
+        String dimension = id == null || id.isEmpty() ? settings.get().getGenerator().getDefaultWorldType() : id;
         Iris.debug("Generator ID: " + dimension + " requested by bukkit/plugin");
 
         File levelRoot = IrisWorldStorage.levelRoot();
@@ -880,7 +889,7 @@ public final class IrisWorldGeneratorResolver {
 
     private static String dimensionTypeKey(IrisData data, IrisDimension dimension) {
         return dimension.dimensionTypeResourceKey(
-                IrisPlatforms.get().registries().generationRegistry(),
+                data.getEnvironment().platform().get().registries().generationRegistry(),
                 data.getDataFolder().getName()
         );
     }

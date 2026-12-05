@@ -222,7 +222,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     IrisRuntime(Iris plugin, RegionScheduler scheduler) {
         this.plugin = plugin;
         this.scheduler = scheduler;
-        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler);
+        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, IrisSettings::get, IrisPlatforms.live());
         worldReconciler = new BukkitWorldReconciler(generatorResolver);
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
         pendingWorldReplacements = new PendingWorldReplacementManager(plugin, scheduler);

@@ -735,7 +735,7 @@ public final class BukkitWorldReconciler {
                 configuredWorldName = configuredWorldName(worldKey);
                 Iris.info("Loading World: %s | Generator: %s", IrisWorldStorage.logicalName(worldKey), dimension);
                 generator = generatorResolver.requireWorldGenerator(configuredWorldName, dimension);
-                irisDimension = IrisWorldGeneratorResolver.loadDimension(configuredWorldName, dimension);
+                irisDimension = generatorResolver.loadDimension(configuredWorldName, dimension);
                 if (generator == null || irisDimension == null) {
                     throw new IllegalStateException("Could not resolve the Iris generator or dimension \"" + dimension + "\".");
                 }
@@ -853,7 +853,7 @@ public final class BukkitWorldReconciler {
         @Override
         public void requireDimensionLoadable(NamespacedKey worldKey, String dimension) {
             String configuredWorldName = configuredWorldName(worldKey);
-            IrisDimension irisDimension = IrisWorldGeneratorResolver.loadDimension(configuredWorldName, dimension);
+            IrisDimension irisDimension = generatorResolver.loadDimension(configuredWorldName, dimension);
             if (irisDimension == null) {
                 throw new IllegalStateException("Could not resolve the Iris dimension \"" + dimension + "\".");
             }

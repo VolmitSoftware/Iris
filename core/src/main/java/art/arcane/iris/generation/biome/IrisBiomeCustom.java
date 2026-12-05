@@ -151,8 +151,6 @@ public class IrisBiomeCustom {
         effects.put("water_fog_color", parseColor(getWaterFogColor()));
 
         if (ambientParticle != null) {
-            // Never touch IrisBiomeCustomParticle.getParticle() here: it returns a Bukkit Particle
-            // and this method also runs during modded datapack staging.
             String particleKey = ambientParticle.getParticleKey();
             if (particleKey == null) {
                 IrisLogging.warn("Custom biome " + getId() + " declares an ambientParticle with no particle key, skipping it");

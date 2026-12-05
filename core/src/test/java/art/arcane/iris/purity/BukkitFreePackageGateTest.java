@@ -67,8 +67,6 @@ public class BukkitFreePackageGateTest {
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("art/arcane/iris/command/IrisCommandRegistry", BUKKIT_SENDER),
             Map.entry("art/arcane/iris/generation/biome/IrisBiome", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/generation/biome/IrisBiomeCustomParticle", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/generation/biome/IrisBiomeCustomSpawn", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/biome/IrisBiomeDerivatives", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/block/BlockDataMergeSupport", BUKKIT_BLOCK_EDGE),
             Map.entry("art/arcane/iris/generation/block/IrisCustomData", BUKKIT_BLOCK_EDGE),

@@ -1,7 +1,5 @@
 art/arcane/iris/command/IrisCommandRegistry.java
 art/arcane/iris/generation/biome/IrisBiome.java
-art/arcane/iris/generation/biome/IrisBiomeCustomParticle.java
-art/arcane/iris/generation/biome/IrisBiomeCustomSpawn.java
 art/arcane/iris/generation/biome/IrisBiomeDerivatives.java
 art/arcane/iris/generation/block/BlockDataMergeSupport.java
 art/arcane/iris/generation/block/IrisCustomData.java

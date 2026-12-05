@@ -100,8 +100,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.biome.IrisBiome", "undergroundOreBandsCache", "filters and bands the biome's own ore list"),
             config("art.arcane.iris.generation.biome.IrisBiome", "undergroundOreCache", "filters and bands the biome's own ore list"),
             config("art.arcane.iris.generation.biome.IrisBiome", "vanillaDerivativeResolved", "platform biome resolved from the biome's own key"),
-            config("art.arcane.iris.generation.biome.IrisBiomeCustomParticle", "particleResolved", "platform particle resolved from its own key"),
-            config("art.arcane.iris.generation.biome.IrisBiomeCustomSpawn", "typeResolved", "platform entity type resolved from its own key"),
             config("art.arcane.iris.generation.biome.IrisBiomeGeneratorLink", "gen", "generator resolved through the pack's IrisData"),
             config("art.arcane.iris.generation.biome.IrisBiomePaletteLayer", "blockData", "block states parsed from the layer's own palette"),
             config("art.arcane.iris.generation.biome.IrisFloatingChildBiomes", "resolvedBiome", "child biome resolved through the pack's IrisData"),

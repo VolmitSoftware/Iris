@@ -18,20 +18,16 @@
 
 package art.arcane.iris.generation.biome;
 
-import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListEntityType;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
-import art.arcane.iris.platform.registry.RegistryUtil;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.bukkit.NamespacedKey;
-import org.bukkit.entity.EntityType;
 
 import java.util.Locale;
 
@@ -42,22 +38,10 @@ import java.util.Locale;
 @Description("A custom biome spawn")
 @Data
 public class IrisBiomeCustomSpawn {
-    private final transient AtomicCache<EntityType> typeResolved = new AtomicCache<>();
     @Required
     @RegistryListEntityType
     @Description("The biome's entity type")
     private String type = "minecraft:cow";
-
-    public EntityType getType() {
-        String typeKey = getTypeKey();
-        if (typeKey == null) {
-            return null;
-        }
-        return typeResolved.aquire(() -> {
-            NamespacedKey namespacedKey = NamespacedKey.fromString(typeKey);
-            return namespacedKey == null ? null : RegistryUtil.lookup(EntityType.class).get(namespacedKey);
-        });
-    }
 
     public String getTypeKey() {
         if (type == null || type.isBlank()) {

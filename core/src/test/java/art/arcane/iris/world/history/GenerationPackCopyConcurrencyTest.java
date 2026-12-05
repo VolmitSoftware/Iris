@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.testsupport.Await;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -25,6 +26,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -211,13 +213,16 @@ public class GenerationPackCopyConcurrencyTest {
                 completed.incrementAndGet();
             });
         };
+        AtomicReference<Thread> copier = new AtomicReference<>();
         try {
             Future<?> copy = caller.submit(() -> {
+                copier.set(Thread.currentThread());
                 GenerationPackRepository.copyPackTree(source, target, execution, 2);
                 return null;
             });
             assertTrue(started.await(5, TimeUnit.SECONDS));
             assertTrue(rejected.await(5, TimeUnit.SECONDS));
+            awaitCopierWaitingOnWorkers(copier.get());
             assertFalse(copy.isDone());
             release.countDown();
             ExecutionException actual = assertThrows(ExecutionException.class, () -> copy.get(5, TimeUnit.SECONDS));
@@ -294,6 +299,15 @@ public class GenerationPackCopyConcurrencyTest {
             Thread.currentThread().interrupt();
             throw new AssertionError(failure);
         }
+    }
+
+    /**
+     * The rejecting executor signals before the copier records the rejection. The copier parks on its accepted
+     * workers only after recording it, so a worker released from then on must see the copy as failed.
+     */
+    private static void awaitCopierWaitingOnWorkers(Thread copier) {
+        Await.until("the copier to wait on its accepted workers",
+                () -> LockSupport.getBlocker(copier) instanceof ForkJoinPool.ManagedBlocker);
     }
 
     private static void awaitUninterruptibly(CountDownLatch latch) {

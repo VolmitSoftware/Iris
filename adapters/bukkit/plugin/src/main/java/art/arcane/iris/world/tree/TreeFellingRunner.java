@@ -47,7 +47,7 @@ final class TreeFellingRunner {
     }
 
     void discover(FellingRun run) {
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             if (run.candidate.context().engine().isClosed()) {
                 finish(run);
                 return;

@@ -50,7 +50,7 @@ public class IrisCompat {
 
 
         if (!f.exists()) {
-            Scheduler.a(() -> {
+            Scheduler.runAsync(() -> {
                 try {
                     IO.writeAll(f, defa);
                 } catch (IOException e) {

@@ -375,7 +375,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     static void later(NastyRunnable object) {
         try {
-            Scheduler.a(() -> {
+            Scheduler.runAsyncLater(() -> {
                 try {
                     object.run();
                 } catch (Throwable e) {

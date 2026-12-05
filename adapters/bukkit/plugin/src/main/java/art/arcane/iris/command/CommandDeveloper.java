@@ -90,7 +90,7 @@ public class CommandDeveloper implements DirectorExecutor {
 
         VolmitSender sender = sender();
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_STARTED_CHUNKS, MessageArgument.untrusted("value", ((radius * 2 + 1) * (radius * 2 + 1)))));
-        Scheduler.a(() -> runGenhash(sender, world, radius, centerX, centerZ));
+        Scheduler.runAsync(() -> runGenhash(sender, world, radius, centerX, centerZ));
     }
 
     private void runGenhash(VolmitSender sender, World world, int radius, int centerX, int centerZ) {

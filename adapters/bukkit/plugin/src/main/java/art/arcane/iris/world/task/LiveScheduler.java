@@ -63,17 +63,17 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public void runAsync(Runnable task) {
-        Scheduler.a(task);
+        Scheduler.runAsync(task);
     }
 
     @Override
     public void runAsyncLater(Runnable task, int delayTicks) {
-        Scheduler.a(task, delayTicks);
+        Scheduler.runAsyncLater(task, delayTicks);
     }
 
     @Override
     public <T> Future<T> submitAsync(Callable<T> task) {
-        return Scheduler.a(task);
+        return Scheduler.submitAsync(task);
     }
 
     @Override

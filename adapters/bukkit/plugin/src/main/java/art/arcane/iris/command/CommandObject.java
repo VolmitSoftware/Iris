@@ -411,7 +411,7 @@ public class CommandObject implements DirectorExecutor {
 
         VolmitSender s = sender();
         List<TreePlausibilizeBatch.Target> queued = targets;
-        Scheduler.a(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
+        Scheduler.runAsync(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
                 s.sendMessage(output.headline()
                         ? LegacyChatColor.IRIS + output.text()
                         : LegacyChatColor.GRAY + "  " + output.text())));

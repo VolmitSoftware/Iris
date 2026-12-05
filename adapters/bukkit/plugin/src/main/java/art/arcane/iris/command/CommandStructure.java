@@ -176,7 +176,7 @@ public class CommandStructure implements DirectorExecutor {
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS, MessageArgument.untrusted("value", world.getName()), MessageArgument.untrusted("value2", center.getBlockX()), MessageArgument.untrusted("value3", center.getBlockZ()), MessageArgument.untrusted("searchRadius", searchRadius)));
         int centerX = center.getBlockX();
         int centerZ = center.getBlockZ();
-        Scheduler.a(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
+        Scheduler.runAsync(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
     }
 
     private void runVerification(Engine engine, KList<String> structureKeys, int centerX, int centerZ,

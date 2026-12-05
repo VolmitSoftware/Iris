@@ -488,7 +488,7 @@ public class CommandJigsaw implements DirectorExecutor {
         sender().sendMessage(LegacyChatColor.GRAY + "Exporting '" + operation.structureKey()
                 + "' in the background to " + destination + "...");
         try {
-            Scheduler.a(() -> CommandJigsawExports.runExport(operation));
+            Scheduler.runAsync(() -> CommandJigsawExports.runExport(operation));
         } catch (RuntimeException exception) {
             operation.lease().release();
             IrisLogging.reportError("Failed to schedule vanilla Jigsaw export for '"

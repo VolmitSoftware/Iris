@@ -249,7 +249,7 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     private void runOffPrimaryThread(Runnable work) {
         if (Scheduler.isPrimaryThread()) {
-            Scheduler.a(work);
+            Scheduler.runAsync(work);
             return;
         }
         work.run();

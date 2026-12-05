@@ -58,7 +58,7 @@ public class CommandDatapack implements DirectorExecutor {
     ) {
         VolmitSender sender = sender();
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DATAPACK_STARTING_DATAPACK_INGEST));
-        Scheduler.a(() -> IrisServices.get(DatapackIngestService.class).ingestAll(sender, restart));
+        Scheduler.submitAsync(() -> IrisServices.get(DatapackIngestService.class).ingestAll(sender, restart));
     }
 
     @Director(description = "List configured datapack imports and their installed versions", descriptionKey = "iris.director.commanddatapack.director.list_configured_datapack_imports_their_installed_versions", aliases = {"ls"})
@@ -125,7 +125,7 @@ public class CommandDatapack implements DirectorExecutor {
                 .replace(replace)
                 .exportRoot(IrisPlatforms.get().dataFolder("exports", "datapacks").toPath())
                 .build();
-        new DatapackExportAction(WorldgenExportServices.get(), Scheduler::a)
+        new DatapackExportAction(WorldgenExportServices.get(), Scheduler::runAsync)
                 .start(new BukkitCommandCaller(sender), request, result -> sender.sendReport(exportReport(result)));
     }
 

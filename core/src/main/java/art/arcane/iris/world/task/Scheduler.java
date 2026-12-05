@@ -69,8 +69,8 @@ public class Scheduler {
     static {
         SchedulerBridge.setSyncScheduler(Scheduler::runOnServerThread);
         SchedulerBridge.setDelayedSyncScheduler(Scheduler::runOnServerThreadLater);
-        SchedulerBridge.setAsyncScheduler(Scheduler::a);
-        SchedulerBridge.setDelayedAsyncScheduler(Scheduler::a);
+        SchedulerBridge.setAsyncScheduler(Scheduler::runAsync);
+        SchedulerBridge.setDelayedAsyncScheduler(Scheduler::runAsyncLater);
         SchedulerBridge.setSyncRepeatingScheduler(Scheduler::sr);
         SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::ar);
         SchedulerBridge.setCancelScheduler(Scheduler::car);
@@ -87,7 +87,7 @@ public class Scheduler {
         });
     }
 
-    public static void a(Runnable a) {
+    public static void runAsync(Runnable a) {
         MultiBurst.burst.lazy(TaskBoundary.guard(ASYNC_TASK_FAILURE, a));
     }
 
@@ -104,16 +104,16 @@ public class Scheduler {
         }
 
         if (!runAsyncImmediate(a)) {
-            a(a, 0);
+            runAsyncLater(a, 0);
         }
     }
 
-    public static <T> Future<T> a(Callable<T> a) {
+    public static <T> Future<T> submitAsync(Callable<T> a) {
         return MultiBurst.burst.lazySubmit(a);
     }
 
     public static void attemptAsync(NastyRunnable r) {
-        JSupport.attemptAsync(r::run, Scheduler::a);
+        JSupport.attemptAsync(r::run, Scheduler::runAsync);
     }
 
     public static boolean sleep(long ms) {
@@ -480,7 +480,7 @@ public class Scheduler {
     public static CompletableFuture<Void> afut(Runnable r) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
-        FutureCompletion.handOff(f, () -> Scheduler.a(() -> FutureCompletion.run(f, r::run)));
+        FutureCompletion.handOff(f, () -> Scheduler.runAsync(() -> FutureCompletion.run(f, r::run)));
 
         return f;
     }
@@ -507,7 +507,7 @@ public class Scheduler {
                 return;
             }
 
-            a(() -> {
+            runAsync(() -> {
                 if (sleep(ticksToMilliseconds(delay))) {
                     runOnServerThread(r);
                 }
@@ -585,7 +585,7 @@ public class Scheduler {
         };
     }
 
-    public static void a(Runnable r, int delay) {
+    public static void runAsyncLater(Runnable r, int delay) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 if (delay <= 0) {
@@ -603,13 +603,13 @@ public class Scheduler {
 
         if (delay <= 0) {
             if (!runAsyncImmediate(r)) {
-                a(r);
+                runAsync(r);
             }
             return;
         }
 
         if (!runAsyncDelayed(r, delay)) {
-            a(() -> {
+            runAsync(() -> {
                 if (sleep(ticksToMilliseconds(delay))) {
                     r.run();
                 }
@@ -646,12 +646,12 @@ public class Scheduler {
                 if (state.cancelled || !canSchedule()) {
                     REPEATING_CANCELLERS.remove(taskId);
                 } else {
-                    a(loop[0], safeInterval);
+                    runAsyncLater(loop[0], safeInterval);
                 }
             }
         };
 
-        a(loop[0], 1);
+        runAsyncLater(loop[0], 1);
         return taskId;
     }
 

@@ -331,7 +331,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     private CompletableFuture<?> generateChunkDirectAsync(int x, int z, PregenListener listener) {
         CompletableFuture<Void> future = new CompletableFuture<>();
 
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             try {
                 loadChunk(x, z, listener);
                 future.complete(null);

@@ -286,7 +286,7 @@ public class CommandFindHydrologyTest {
             when(player.isOnline()).thenReturn(true);
             when(world.getMinHeight()).thenReturn(-64);
             when(world.getMaxHeight()).thenReturn(320);
-            scheduler.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduler.when(() -> Scheduler.runAsync(any(Runnable.class))).thenAnswer(invocation -> {
                 search.set(invocation.getArgument(0));
                 return null;
             });

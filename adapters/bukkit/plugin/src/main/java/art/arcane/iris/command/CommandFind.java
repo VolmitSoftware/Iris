@@ -141,7 +141,7 @@ public class CommandFind implements DirectorExecutor {
         Location origin = target.getLocation();
         World world = origin.getWorld();
         commandSender.sendMessage(LegacyChatColor.GRAY + "Searching authored underground plans...");
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             try {
                 SubterrainLocator.Result found = GenerationSemanticQueries.nearestSubterrain(activeEngine, query,
                         origin.getBlockX(), origin.getBlockY(), origin.getBlockZ(), radius).orElse(null);
@@ -226,7 +226,7 @@ public class CommandFind implements DirectorExecutor {
         RiverRequest request = new RiverRequest(target, origin.getWorld(), commandSender, featureType, teleport);
         commandSender.sendMessage(LegacyChatColor.GRAY + GenerationSemanticQueries.riverSearchMessage(featureType,
                 GenerationSemanticQueries.RIVER_SEARCH_DISTANCE));
-        GenerationSemanticQueries.startRiverSearch(target.getUniqueId(), Scheduler::a, activeEngine, featureType, origin.getBlockX(),
+        GenerationSemanticQueries.startRiverSearch(target.getUniqueId(), Scheduler::runAsync, activeEngine, featureType, origin.getBlockX(),
                         origin.getBlockZ())
                 .whenComplete((search, failure) -> finishRiverSearch(request, search, failure));
     }
@@ -401,7 +401,7 @@ public class CommandFind implements DirectorExecutor {
         }
 
         String worldName = target.getWorld().getName();
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             try {
                 StructureExclusionReport report = includeManagedDatapackStructures(
                         snapshot, IrisServices.get(DatapackIngestService.class).installed());
@@ -756,7 +756,7 @@ public class CommandFind implements DirectorExecutor {
         int blockX = origin.getBlockX();
         int blockZ = origin.getBlockZ();
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_FIND_LOCATING_2, MessageArgument.untrusted("structure", structure)));
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             try {
                 IrisStructureLocator.LocateResult result =
                         GenerationSemanticQueries.nearestStructure(engine, structure, blockX, blockZ, 1024);

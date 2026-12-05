@@ -88,7 +88,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         } else {
             registerPaperCommand();
         }
-        Scheduler.a(this::getDirector);
+        Scheduler.submitAsync(this::getDirector);
     }
 
     @Override

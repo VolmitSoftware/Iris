@@ -56,7 +56,7 @@ final class EngineBackgroundTasks {
     private int activeDrains;
 
     EngineBackgroundTasks() {
-        this(Scheduler::a);
+        this(Scheduler::submitAsync);
     }
 
     EngineBackgroundTasks(AsyncSubmitter submitter) {
@@ -107,7 +107,7 @@ final class EngineBackgroundTasks {
                     return null;
                 } catch (Throwable exception) {
                     tracked.completion.completeExceptionally(exception);
-                    // J.a(Callable) routes through a future nobody reads; report here or the
+                    // Scheduler.submitAsync routes through a future nobody reads; report here or the
                     // failure is invisible.
                     IrisLogging.reportError(exception);
                     IrisLogging.error("Iris background task failed.");

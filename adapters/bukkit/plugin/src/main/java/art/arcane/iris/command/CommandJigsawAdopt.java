@@ -75,7 +75,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         commandSender.sendMessage(LegacyChatColor.GRAY + "Inspecting Jigsaw adoption source '" + sourceKey
                 + "' asynchronously...");
         try {
-            Scheduler.a(() -> runAdoptionInspect(
+            Scheduler.runAsync(() -> runAdoptionInspect(
                     targetPlayer,
                     commandSender,
                     ownerId,
@@ -134,7 +134,7 @@ public class CommandJigsawAdopt implements DirectorExecutor {
         commandSender.sendMessage(LegacyChatColor.GRAY + "Applying adoption plan '" + parsedPlanId
                 + "' asynchronously without overwrite...");
         try {
-            Scheduler.a(() -> runAdoptionApply(targetPlayer, commandSender, parsedPlanId, binding));
+            Scheduler.runAsync(() -> runAdoptionApply(targetPlayer, commandSender, parsedPlanId, binding));
         } catch (RuntimeException exception) {
             ADOPTION_PLANS.putIfAbsent(parsedPlanId, binding);
             IrisLogging.reportError("Failed to schedule Jigsaw adoption plan '" + parsedPlanId + "'.", exception);

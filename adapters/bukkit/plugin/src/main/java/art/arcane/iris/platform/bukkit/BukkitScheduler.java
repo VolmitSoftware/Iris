@@ -42,7 +42,7 @@ public final class BukkitScheduler implements PlatformScheduler {
 
     @Override
     public void async(Runnable task) {
-        Scheduler.a(task);
+        Scheduler.runAsync(task);
     }
 
     @Override

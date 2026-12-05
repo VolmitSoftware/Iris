@@ -156,7 +156,7 @@ public class DustRevealer {
                         RuntimeUiMessages.DUST_FOUND_OBJECT,
                         MessageArgument.untrusted("object", a)
                 ));
-                Scheduler.a(() -> reveal(access, world, new BlockPosition(block.getX(), block.getY(), block.getZ()), a));
+                Scheduler.runAsync(() -> reveal(access, world, new BlockPosition(block.getX(), block.getY(), block.getZ()), a));
             }
         }
     }

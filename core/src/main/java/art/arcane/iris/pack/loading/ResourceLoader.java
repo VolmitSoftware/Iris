@@ -345,7 +345,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             if (options.synchronousReporting()) {
                 summary.run();
             } else {
-                Scheduler.a(summary);
+                Scheduler.runAsync(summary);
             }
         }
 
@@ -361,7 +361,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         if (options.synchronousReporting()) {
             report.run();
         } else {
-            Scheduler.a(report);
+            Scheduler.runAsync(report);
         }
     }
 

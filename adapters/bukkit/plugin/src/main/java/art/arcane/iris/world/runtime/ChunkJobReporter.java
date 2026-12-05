@@ -215,7 +215,7 @@ public final class ChunkJobReporter {
                     MessageArgument.trusted("title", title),
                     MessageArgument.trusted("summary", summary)
             ));
-            Scheduler.a(() -> {
+            Scheduler.runAsyncLater(() -> {
                 bossBar.removeAll();
                 bossBar.setVisible(false);
             }, FINISH_LINGER_TICKS);

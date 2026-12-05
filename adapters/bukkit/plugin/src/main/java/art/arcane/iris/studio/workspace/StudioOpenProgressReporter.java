@@ -92,7 +92,7 @@ public final class StudioOpenProgressReporter {
                                 RuntimeProgressMessages.STUDIO_FAILED_PROGRESS,
                                 MessageArgument.trusted("percent", percent)
                         ));
-                        Scheduler.a(() -> {
+                        Scheduler.runAsyncLater(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);
@@ -111,7 +111,7 @@ public final class StudioOpenProgressReporter {
                         bossBar.setProgress(1.0D);
                         bossBar.setColor(org.bukkit.boss.BarColor.GREEN);
                         bossBar.setTitle(IrisLanguage.text(RuntimeProgressMessages.STUDIO_READY_PROGRESS));
-                        Scheduler.a(() -> {
+                        Scheduler.runAsyncLater(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);

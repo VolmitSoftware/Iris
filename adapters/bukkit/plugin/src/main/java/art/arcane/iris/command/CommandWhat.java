@@ -227,7 +227,7 @@ public class CommandWhat implements DirectorExecutor {
             }
             Engine engine = IrisToolbelt.access(world).getEngine();
 
-            Scheduler.a(() -> {
+            Scheduler.runAsync(() -> {
                 KList<Location> hits = new KList<>();
                 MatterMarker matterMarker = new MatterMarker(marker);
                 try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_what_markers");

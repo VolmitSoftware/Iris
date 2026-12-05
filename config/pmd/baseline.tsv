@@ -696,20 +696,17 @@ ExcessiveParameterList	art.arcane.iris.studio.view.PregeneratorJob	PregeneratorJ
 CyclomaticComplexity	art.arcane.iris.studio.wand.WandSVC	WandSVC#draw(Location[], Player)	19
 CyclomaticComplexity	art.arcane.iris.studio.workspace.ImageMapStudioExporter	ImageMapStudioExporter.AtomicFileSet#close()	16
 NcssCount	art.arcane.iris.studio.workspace.IrisCodeWorkspace	IrisCodeWorkspace#createCodeWorkspaceConfig(boolean)	63
-AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#checkForBukkitWorlds	4
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadConfiguredWorld	2
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWithLease	4
-AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWorld	2
+AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWorld	1
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#reconcile	2
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#verifyLoadedWorld	1
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler.BukkitBackend#createWorld	2
-AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#awaitTeleportFailure	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#createReserved	1
 CyclomaticComplexity	art.arcane.iris.world.IrisCreator	IrisCreator#create()	24
 AvoidCatchingThrowable	art.arcane.iris.world.IrisFailClosedChunkGenerator	IrisFailClosedChunkGenerator#refused	1
 CyclomaticComplexity	art.arcane.iris.world.IrisWorldBoundary	IrisWorldBoundary#validate()	20
-AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#refusalKey	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#refuseWorld	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#resolveDefaultWorldGenerator	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#validatePacks	1
@@ -775,7 +772,7 @@ AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitWorldRemovalBackend
 ExcessiveParameterList	art.arcane.iris.world.lifecycle.CapabilitySnapshot	CapabilitySnapshot#CapabilitySnapshot	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#completeAndRelease	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#phase	1
-AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#remove	2
+AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#remove	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.PaperLikeRuntimeBackend	PaperLikeRuntimeBackend#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#unloadSettledAsync	1

@@ -542,7 +542,7 @@ public final class IrisWorldGeneratorResolver {
     private static NamespacedKey refusalKey(String worldName) {
         try {
             return messageWorldKey(worldName, IrisWorldStorage.levelRoot().getName());
-        } catch (Throwable unresolved) {
+        } catch (RuntimeException unresolved) {
             return null;
         }
     }

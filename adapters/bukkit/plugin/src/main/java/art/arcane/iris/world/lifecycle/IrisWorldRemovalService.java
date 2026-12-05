@@ -73,7 +73,7 @@ public final class IrisWorldRemovalService {
             );
         } catch (LifecycleOperationCoordinator.BusyException exception) {
             return CompletableFuture.completedFuture(RemovalResult.busy(worldIdentifier, exception.currentOperation()));
-        } catch (Throwable failure) {
+        } catch (RuntimeException failure) {
             return CompletableFuture.completedFuture(RemovalResult.failure(
                     RemovalStatus.INTERNAL_FAILURE,
                     worldIdentifier,

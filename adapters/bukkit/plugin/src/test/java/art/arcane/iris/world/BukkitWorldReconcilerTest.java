@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -299,6 +300,29 @@ public class BukkitWorldReconcilerTest {
         } finally {
             removal.close();
         }
+    }
+
+    @Test
+    public void aFailingWorldFilterEndsTheBatchWithItsFailure() throws Exception {
+        BukkitWorldReconciler reconciler = new BukkitWorldReconciler(new FakeBackend(), coordinator());
+        IllegalStateException failure = new IllegalStateException("expected by the test");
+
+        BukkitWorldReconciler.BatchResult result = reconciler.checkForBukkitWorlds(worldName -> {
+            throw failure;
+        }).join();
+
+        assertTrue(result.results().isEmpty());
+        assertSame(failure, result.failure());
+    }
+
+    @Test
+    public void anErrorInTheWorldFilterPropagatesInsteadOfEndingTheBatch() throws Exception {
+        BukkitWorldReconciler reconciler = new BukkitWorldReconciler(new FakeBackend(), coordinator());
+        StackOverflowError failure = new StackOverflowError("expected by the test");
+
+        assertSame(failure, assertThrows(StackOverflowError.class, () -> reconciler.checkForBukkitWorlds(worldName -> {
+            throw failure;
+        })));
     }
 
     @Test

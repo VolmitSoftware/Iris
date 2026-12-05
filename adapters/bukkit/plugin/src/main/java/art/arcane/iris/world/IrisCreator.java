@@ -606,7 +606,7 @@ public class IrisCreator {
             return e;
         } catch (ExecutionException e) {
             return e.getCause() == null ? e : e.getCause();
-        } catch (Throwable e) {
+        } catch (RuntimeException e) {
             return e;
         }
     }

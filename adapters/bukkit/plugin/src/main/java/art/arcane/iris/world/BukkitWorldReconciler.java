@@ -86,7 +86,7 @@ public final class BukkitWorldReconciler {
         NamespacedKey worldKey;
         try {
             worldKey = IrisWorldStorage.managedKeyFromName(worldName);
-        } catch (Throwable failure) {
+        } catch (RuntimeException failure) {
             return CompletableFuture.completedFuture(LoadResult.validationFailure(worldName, failure));
         }
 
@@ -131,7 +131,7 @@ public final class BukkitWorldReconciler {
         Map<String, String> configuredWorlds;
         try {
             configuredWorlds = backend.configuredWorlds();
-        } catch (Throwable failure) {
+        } catch (RuntimeException failure) {
             IrisLogging.reportError("Failed while reading staged Bukkit worlds.", failure);
             return CompletableFuture.completedFuture(new BatchResult(List.of(), failure));
         }
@@ -142,7 +142,7 @@ public final class BukkitWorldReconciler {
             boolean selected;
             try {
                 selected = requiredFilter.test(worldName);
-            } catch (Throwable failure) {
+            } catch (RuntimeException failure) {
                 IrisLogging.reportError("Failed while filtering staged Bukkit world \"" + worldName + "\".", failure);
                 return CompletableFuture.completedFuture(new BatchResult(List.of(), failure));
             }
@@ -152,7 +152,7 @@ public final class BukkitWorldReconciler {
             NamespacedKey worldKey;
             try {
                 worldKey = backend.worldKeyFromConfiguration(worldName);
-            } catch (Throwable failure) {
+            } catch (RuntimeException failure) {
                 chain = chain.thenApply(results -> {
                     results.add(LoadResult.validationFailure(worldName, failure));
                     return results;
@@ -163,7 +163,7 @@ public final class BukkitWorldReconciler {
             Long seed;
             try {
                 seed = backend.configuredSeed(worldName);
-            } catch (Throwable failure) {
+            } catch (RuntimeException failure) {
                 chain = chain.thenApply(results -> {
                     results.add(LoadResult.configurationFailure(worldKey, failure));
                     return results;

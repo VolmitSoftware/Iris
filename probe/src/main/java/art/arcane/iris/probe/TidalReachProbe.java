@@ -542,41 +542,33 @@ public final class TidalReachProbe {
 
         private static int color(NativeBlockState state) {
             String key = IrisProceduralBlocks.materialKey(state);
-            if (key.contains("water")) {
-                return 0x3060c0;
+            for (BlockColour colour : BLOCK_COLOURS) {
+                for (String fragment : colour.fragments()) {
+                    if (key.contains(fragment)) {
+                        return colour.rgb();
+                    }
+                }
             }
-            if (key.contains("ice")) {
-                return 0xa0c0f0;
-            }
-            if (key.contains("grass_block") || key.contains("moss")) {
-                return 0x60a040;
-            }
-            if (key.contains("sand")) {
-                return 0xd8cc90;
-            }
-            if (key.contains("gravel")) {
-                return 0x908880;
-            }
-            if (key.contains("mud") || key.contains("clay")) {
-                return 0x706860;
-            }
-            if (key.contains("dirt") || key.contains("podzol") || key.contains("mycelium")) {
-                return 0x806040;
-            }
-            if (key.contains("leaves")) {
-                return 0x306820;
-            }
-            if (key.contains("log") || key.contains("wood")) {
-                return 0x604020;
-            }
-            if (key.contains("snow")) {
-                return 0xf0f0f0;
-            }
-            if (key.contains("stone") || key.contains("deepslate") || key.contains("andesite") || key.contains("diorite") || key.contains("granite") || key.contains("tuff")) {
-                return 0x888888;
-            }
-            return 0x70a050;
+            return OTHER_BLOCK_COLOUR;
         }
+
+        /** The first entry with a fragment the material key contains wins, so the order matters. */
+        private record BlockColour(int rgb, String... fragments) {
+        }
+
+        private static final int OTHER_BLOCK_COLOUR = 0x70a050;
+        private static final List<BlockColour> BLOCK_COLOURS = List.of(
+                new BlockColour(0x3060c0, "water"),
+                new BlockColour(0xa0c0f0, "ice"),
+                new BlockColour(0x60a040, "grass_block", "moss"),
+                new BlockColour(0xd8cc90, "sand"),
+                new BlockColour(0x908880, "gravel"),
+                new BlockColour(0x706860, "mud", "clay"),
+                new BlockColour(0x806040, "dirt", "podzol", "mycelium"),
+                new BlockColour(0x306820, "leaves"),
+                new BlockColour(0x604020, "log", "wood"),
+                new BlockColour(0xf0f0f0, "snow"),
+                new BlockColour(0x888888, "stone", "deepslate", "andesite", "diorite", "granite", "tuff"));
     }
 
     private static long[] scan(Reach arm, HydrologyPlanHarness.RasterCache rasters, Map<Long, Slab> slabs, int sea, HydrologyPlanHarness.Plans plans) {

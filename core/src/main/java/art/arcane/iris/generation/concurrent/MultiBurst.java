@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.concurrent;
 
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.parallel.MultiBurstSupport;
@@ -96,23 +97,13 @@ public class MultiBurst extends MultiBurstSupport {
 
     public <T> CompletableFuture<T> completeValueAsync(Callable<T> task) {
         CompletableFuture<T> completion = new CompletableFuture<>();
-        Future<?> submitted;
-        try {
-            submitted = service().submit(() -> {
-                try {
-                    completion.complete(task.call());
-                } catch (Throwable exception) {
-                    completion.completeExceptionally(exception);
+        FutureCompletion.handOff(completion, () -> {
+            Future<?> submitted = service().submit(() -> FutureCompletion.complete(completion, task::call));
+            completion.whenComplete((value, exception) -> {
+                if (completion.isCancelled()) {
+                    submitted.cancel(true);
                 }
             });
-        } catch (Throwable exception) {
-            completion.completeExceptionally(exception);
-            return completion;
-        }
-        completion.whenComplete((value, exception) -> {
-            if (completion.isCancelled()) {
-                submitted.cancel(true);
-            }
         });
         return completion;
     }

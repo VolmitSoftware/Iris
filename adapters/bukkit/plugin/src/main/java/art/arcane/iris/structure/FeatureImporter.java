@@ -31,6 +31,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.studio.tree.TreePlausibilizer;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.localization.LegacyChatColor;
@@ -686,16 +687,14 @@ public final class FeatureImporter {
             Supplier<CompletableFuture<Void>> phase,
             String phaseName
     ) {
-        try {
+        return FutureCompletion.start(() -> {
             CompletableFuture<Void> future = phase.get();
             if (future == null) {
                 return CompletableFuture.failedFuture(new IllegalStateException(
                         "Scratch world " + phaseName + " returned no completion future."));
             }
             return future;
-        } catch (Throwable failure) {
-            return CompletableFuture.failedFuture(failure);
-        }
+        });
     }
 
     private static boolean containsTimeout(Throwable throwable) {

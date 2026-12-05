@@ -6,6 +6,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler.CaptureTarget;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.CloseStart;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ExportStart;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Location;
@@ -152,15 +153,13 @@ final class JigsawStudioSaveLifecycle {
                                     : failure));
                     return;
                 }
-                try {
+                FutureCompletion.handOff(readiness, () -> {
                     scheduler.runOnServerThreadLater(() -> awaitCloseForReplacement(
                             requestId,
                             ownerId,
                             readiness,
                             waitedTicks + AUTOSAVE_RETRY_TICKS), AUTOSAVE_RETRY_TICKS);
-                } catch (Throwable exception) {
-                    readiness.completeExceptionally(exception);
-                }
+                });
             }
         }
     }

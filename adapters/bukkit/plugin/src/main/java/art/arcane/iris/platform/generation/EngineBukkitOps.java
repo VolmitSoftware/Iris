@@ -44,6 +44,7 @@ import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.localization.LegacyChatColor;
@@ -320,12 +321,7 @@ public final class EngineBukkitOps {
     private static void runScheduledMaterializationPasses(Chunk contextChunk, Runnable runnable) {
         CompletableFuture<Void> completion = new CompletableFuture<>();
         boolean scheduled = Scheduler.runRegion(contextChunk.getWorld(), contextChunk.getX(), contextChunk.getZ(), () -> {
-            try {
-                runnable.run();
-                completion.complete(null);
-            } catch (Throwable error) {
-                completion.completeExceptionally(error);
-            }
+            FutureCompletion.run(completion, runnable::run);
         });
 
         if (!scheduled) {
@@ -749,14 +745,14 @@ public final class EngineBukkitOps {
                 return;
             }
             boolean scheduled = Scheduler.runRegion(world, target.x() >> 4, target.z() >> 4, () -> {
-                try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_cave_landing");
-                     IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
-                    SubterrainPosition landing = locator.landing(engine, engine.getWorld().platformWorld(), target, read);
-                    destination.complete(landing == null ? null
-                            : new Location(world, landing.x() + 0.5, landing.y(), landing.z() + 0.5));
-                } catch (Throwable failure) {
-                    destination.completeExceptionally(failure);
-                }
+                FutureCompletion.handOff(destination, () -> {
+                    try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_cave_landing");
+                         IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
+                        SubterrainPosition landing = locator.landing(engine, engine.getWorld().platformWorld(), target, read);
+                        destination.complete(landing == null ? null
+                                : new Location(world, landing.x() + 0.5, landing.y(), landing.z() + 0.5));
+                    }
+                });
             });
             if (!scheduled) {
                 destination.completeExceptionally(new IllegalStateException("Could not schedule cave landing lookup"));

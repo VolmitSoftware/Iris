@@ -11,6 +11,7 @@ import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
@@ -534,11 +535,7 @@ public final class StudioOpenCoordinator {
     }
 
     private static CompletableFuture<Void> invokePhase(Supplier<CompletableFuture<Void>> phase) {
-        try {
-            return Objects.requireNonNull(phase.get(), "Studio close phase completion");
-        } catch (Throwable failure) {
-            return CompletableFuture.failedFuture(failure);
-        }
+        return FutureCompletion.start(() -> Objects.requireNonNull(phase.get(), "Studio close phase completion"));
     }
 
     static void warnOnSlowClose(CompletableFuture<Void> completion, String worldName, Executor warningExecutor) {

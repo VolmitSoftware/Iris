@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
@@ -60,12 +61,10 @@ public interface PlatformChunkGenerator extends Hotloadable, DataProvider {
         if (activeEngine == null) {
             return CompletableFuture.completedFuture(null);
         }
-        try {
+        return FutureCompletion.start(() -> {
             activeEngine.hotloadComplex();
             return CompletableFuture.completedFuture(null);
-        } catch (Throwable failure) {
-            return CompletableFuture.failedFuture(failure);
-        }
+        });
     }
 
     CompletableFuture<Void> quiesceStudioUpdatesAsync();

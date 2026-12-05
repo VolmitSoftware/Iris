@@ -1,5 +1,6 @@
 package art.arcane.iris.world.runtime;
 
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.CapabilityProbe;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
@@ -321,12 +322,8 @@ public final class WorldRuntimeControlService implements WorldRuntimeControl {
         int chunkZ = destination.getBlockZ() >> 4;
         CompletableFuture<Location> future = new CompletableFuture<>();
         boolean scheduled = scheduler.runRegion(world, chunkX, chunkZ, () -> {
-            try {
-                if (!future.isDone()) {
-                    future.complete(findTopSafeLocationWithTicket(world, destination, chunkX, chunkZ));
-                }
-            } catch (Throwable t) {
-                future.completeExceptionally(t);
+            if (!future.isDone()) {
+                FutureCompletion.complete(future, () -> findTopSafeLocationWithTicket(world, destination, chunkX, chunkZ));
             }
         });
         if (!scheduled) {
@@ -406,7 +403,7 @@ public final class WorldRuntimeControlService implements WorldRuntimeControl {
             modeRestore.restore();
         });
         boolean scheduled = scheduler.runEntity(player, () -> {
-            try {
+            FutureCompletion.handOff(future, () -> {
                 if (future.isDone()) {
                     return;
                 }
@@ -444,9 +441,7 @@ public final class WorldRuntimeControlService implements WorldRuntimeControl {
 
                     future.complete(false);
                 });
-            } catch (Throwable t) {
-                future.completeExceptionally(t);
-            }
+            });
         }, 0, () -> future.complete(false));
         if (!scheduled) {
             future.completeExceptionally(new IllegalStateException("Failed to schedule teleport for " + player.getName() + "."));

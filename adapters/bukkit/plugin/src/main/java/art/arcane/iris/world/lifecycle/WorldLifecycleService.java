@@ -5,6 +5,7 @@ import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.spi.IrisLogging;
@@ -93,12 +94,10 @@ public final class WorldLifecycleService {
 
     public static CompletableFuture<World> createWorldAsync(WorldCreator c, WorldLifecycleRequest request) {
         INMSBinding binding = INMS.get();
-        try {
+        return FutureCompletion.start(() -> {
             validateDimensionTypes(binding, c);
             return get().create(request);
-        } catch (Throwable e) {
-            return CompletableFuture.failedFuture(e);
-        }
+        });
     }
 
     private static void validateDimensionTypes(INMSBinding binding, WorldCreator c) {
@@ -178,15 +177,13 @@ public final class WorldLifecycleService {
             return CompletableFuture.failedFuture(e);
         }
 
-        CompletableFuture<Boolean> unloadFuture;
-        try {
-            unloadFuture = backend.unloadAsync(requiredWorld, save);
-            if (unloadFuture == null) {
+        CompletableFuture<Boolean> unloadFuture = FutureCompletion.start(() -> {
+            CompletableFuture<Boolean> unloading = backend.unloadAsync(requiredWorld, save);
+            if (unloading == null) {
                 throw new IllegalStateException("World lifecycle backend returned no unload completion future.");
             }
-        } catch (Throwable e) {
-            unloadFuture = CompletableFuture.failedFuture(e);
-        }
+            return unloading;
+        });
         unloadFuture.whenComplete((unloaded, throwable) ->
                 WorldUnloadBoundaryRegistry.complete(rawBoundary, unloaded, throwable));
 

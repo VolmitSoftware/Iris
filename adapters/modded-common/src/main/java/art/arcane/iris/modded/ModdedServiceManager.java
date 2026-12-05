@@ -121,11 +121,8 @@ public final class ModdedServiceManager {
     }
 
     private void tickService(ModdedTickableService service, NativeModdedServer server) {
-        try {
-            service.onServerTick(server);
-        } catch (Throwable error) {
-            TaskBoundary.report("Iris service tick failed for " + service.getClass().getName() + ".", error);
-        }
+        TaskBoundary.run("Iris service tick failed for " + service.getClass().getName() + ".",
+                () -> service.onServerTick(server));
     }
 
     private void disableAfterFailure(ModdedService service, Throwable failure) {

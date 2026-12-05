@@ -14,6 +14,7 @@ import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
@@ -308,7 +309,7 @@ final class BukkitWorldRemovalBackend implements RemovalBackend {
     private CompletableFuture<Void> teleport(Player player, World source, Location destination) {
         CompletableFuture<Void> result = new CompletableFuture<>();
         Runnable operation = () -> {
-            try {
+            FutureCompletion.handOff(result, () -> {
                 if (!WorldIdentity.key(player.getWorld()).equals(WorldIdentity.key(source))) {
                     result.complete(null);
                     return;
@@ -331,9 +332,7 @@ final class BukkitWorldRemovalBackend implements RemovalBackend {
                         result.complete(null);
                     }
                 });
-            } catch (Throwable failure) {
-                result.completeExceptionally(failure);
-            }
+            });
         };
         boolean scheduled = Scheduler.runEntity(player, operation, 0, () -> result.completeExceptionally(
                 new IllegalStateException("Player retired before evacuation: " + player.getName() + ".")
@@ -466,11 +465,7 @@ final class BukkitWorldRemovalBackend implements RemovalBackend {
     private static <T> CompletableFuture<T> onGlobal(Supplier<T> supplier) {
         CompletableFuture<T> result = new CompletableFuture<>();
         boolean scheduled = Scheduler.runGlobal(() -> {
-            try {
-                result.complete(supplier.get());
-            } catch (Throwable failure) {
-                result.completeExceptionally(failure);
-            }
+            FutureCompletion.complete(result, supplier::get);
         });
         if (!scheduled) {
             result.completeExceptionally(new IllegalStateException("Failed to schedule world removal on the global thread."));

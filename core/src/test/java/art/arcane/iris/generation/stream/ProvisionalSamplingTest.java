@@ -1,11 +1,10 @@
 package art.arcane.iris.generation.stream;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -18,7 +17,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 
 public class ProvisionalSamplingTest {
     @Test
@@ -73,8 +71,7 @@ public class ProvisionalSamplingTest {
 
     @Test
     public void provisionalValuesReachTheCallerWithoutBeingMemoized() {
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            services.when(() -> IrisServices.get(PreservationRegistry.class)).thenReturn(mock(PreservationRegistry.class));
+        try (RegisteredService<PreservationRegistry> _ = RegisteredService.of(PreservationRegistry.class, mock(PreservationRegistry.class))) {
             AtomicBoolean planned = new AtomicBoolean();
             AtomicInteger samples = new AtomicInteger();
             ProceduralStream<Double> source = ProceduralStream.ofDouble((x, z) -> {
@@ -99,8 +96,7 @@ public class ProvisionalSamplingTest {
 
     @Test
     public void derivedCachesInheritTheMarkAndFillChunksWithoutStoringIt() {
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            services.when(() -> IrisServices.get(PreservationRegistry.class)).thenReturn(mock(PreservationRegistry.class));
+        try (RegisteredService<PreservationRegistry> _ = RegisteredService.of(PreservationRegistry.class, mock(PreservationRegistry.class))) {
             AtomicBoolean planned = new AtomicBoolean();
             AtomicInteger samples = new AtomicInteger();
             ProceduralStream<Double> source = ProceduralStream.ofDouble((x, z) -> {

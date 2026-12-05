@@ -1,8 +1,8 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.NamespacedKey;
@@ -69,11 +69,10 @@ public class IrisCreatorRollbackTest {
         try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
              MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
              MockedStatic<IrisWorlds> registry = mockStatic(IrisWorlds.class);
-             MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
+             RegisteredService<WorldDeletionQueue> _ = RegisteredService.of(WorldDeletionQueue.class, queue)) {
             settings.when(IrisSettings::get).thenReturn(new IrisSettings());
             identity.when(() -> WorldIdentity.resolve(key)).thenReturn(Optional.empty());
             registry.when(IrisWorlds::get).thenReturn(worlds);
-            services.when(() -> IrisServices.get(WorldDeletionQueue.class)).thenReturn(queue);
             new IrisCreator.WorldCreationRollback(key, key.getKey(), failure).undo(null, generator, storage.toFile(), false);
         }
         verify(generator).closeAsync();

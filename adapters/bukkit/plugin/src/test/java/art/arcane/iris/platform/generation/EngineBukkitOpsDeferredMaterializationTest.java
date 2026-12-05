@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.integration.ExternalDataSVC;
@@ -11,7 +12,6 @@ import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -94,9 +94,8 @@ public class EngineBukkitOpsDeferredMaterializationTest {
         ExternalDataSVC provider = mock(ExternalDataSVC.class);
 
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
+             RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider)) {
             scheduling.when(Scheduler::isPrimaryThread).thenReturn(true);
-            services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(provider);
 
             EngineBukkitOps.updateChunk(engine, chunk, saved);
         }

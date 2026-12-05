@@ -1,9 +1,10 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.testsupport.TestEngineEnvironment;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.spi.IrisServices;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -111,7 +112,7 @@ public class EngineRuntimeBuilderStudioServiceTest {
         private final TestWorldManager previous;
         private final TestWorldManager replacement;
         private final EngineRuntimeBuilder builder;
-        private final MockedStatic<IrisServices> services;
+        private final EngineEnvironment environment = TestEngineEnvironment.of(mock(IrisPlatform.class));
 
         private Fixture() throws Exception {
             when(engine.getTarget()).thenReturn(target);
@@ -132,15 +133,14 @@ public class EngineRuntimeBuilderStudioServiceTest {
             runtimes.replaceActive(new EngineRuntime(mock(GenerationRuntime.class), previousEffects, previous));
             previous.start();
             builder = new EngineRuntimeBuilder(engine,
-                    new EngineHost(engine, engine.getEnvironment(), mock(EnginePlatformHooks.class), true),
+                    new EngineHost(engine, environment, mock(EnginePlatformHooks.class), true),
                     lifecycle, runtimes, new EngineThreadState(), mock(RuntimeTeardown.class));
             EngineEffectsProvider effectsProvider = mock(EngineEffectsProvider.class);
             EngineWorldManagerProvider managerProvider = mock(EngineWorldManagerProvider.class);
             when(effectsProvider.create(engine)).thenReturn(nextEffects);
             when(managerProvider.create(engine)).thenReturn(replacement);
-            services = mockStatic(IrisServices.class);
-            services.when(() -> IrisServices.get(EngineEffectsProvider.class)).thenReturn(effectsProvider);
-            services.when(() -> IrisServices.get(EngineWorldManagerProvider.class)).thenReturn(managerProvider);
+            when(environment.services().effectsProvider()).thenReturn(effectsProvider);
+            when(environment.services().worldManagerProvider()).thenReturn(managerProvider);
         }
 
         private void setField(String name, Object value) throws ReflectiveOperationException {
@@ -189,7 +189,6 @@ public class EngineRuntimeBuilderStudioServiceTest {
             previous.afterUnregister = null;
             previous.close();
             replacement.close();
-            services.close();
         }
     }
 

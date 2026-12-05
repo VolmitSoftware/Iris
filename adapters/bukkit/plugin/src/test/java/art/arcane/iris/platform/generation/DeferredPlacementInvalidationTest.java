@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
@@ -12,7 +13,6 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.structure.nativegen.ImportedFeaturePolicy;
@@ -36,7 +36,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.junit.ClassRule;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -52,7 +51,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -94,9 +92,7 @@ public class DeferredPlacementInvalidationTest {
             when(bukkitChunk.getBlock(3, 70, 5)).thenReturn(replacedBlock);
             when(bukkitChunk.getBlock(3, 76, 5)).thenReturn(keptBlock);
             ExternalDataSVC provider = mock(ExternalDataSVC.class);
-            try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-                services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(provider);
-
+            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider)) {
                 EngineBukkitOps.materializeCustomBlocks(engine, bukkitChunk, stored);
             }
 
@@ -152,9 +148,7 @@ public class DeferredPlacementInvalidationTest {
             when(carrier.getMaterial()).thenReturn(Material.FIRE);
             ExternalDataSVC provider = mock(ExternalDataSVC.class);
             when(provider.getBlockData(fire)).thenReturn(Optional.of(IrisCustomData.of(carrier, fire)));
-            try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-                services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(provider);
-
+            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider)) {
                 EngineBukkitOps.materializeCustomBlocks(engine, bukkitChunk, stored);
             }
 

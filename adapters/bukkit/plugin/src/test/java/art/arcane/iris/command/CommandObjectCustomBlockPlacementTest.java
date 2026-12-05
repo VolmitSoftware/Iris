@@ -1,9 +1,9 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.structure.object.IObjectPlacer;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.IrisCustomData;
 import org.bukkit.Material;
@@ -11,7 +11,6 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,7 +19,6 @@ import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,8 +41,7 @@ public class CommandObjectCustomBlockPlacementTest {
         when(external.captureBlockData(previous)).thenReturn(previousCustom);
         when(external.placeBlock(target, id)).thenReturn(true);
         Map<Block, BlockData> changes = new HashMap<>();
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            services.when(() -> IrisServices.getOrNull(ExternalDataSVC.class)).thenReturn(external);
+        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, external)) {
             IObjectPlacer placer = CommandObject.createPlacer(world, changes, null);
 
             placer.set(7, 80, -9, state);
@@ -68,9 +65,7 @@ public class CommandObjectCustomBlockPlacementTest {
         NativeBlockState state = mock(NativeBlockState.class);
         when(state.nativeHandle()).thenReturn(IrisCustomData.of(base, id));
         ExternalDataSVC external = mock(ExternalDataSVC.class);
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            services.when(() -> IrisServices.getOrNull(ExternalDataSVC.class)).thenReturn(external);
-
+        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, external)) {
             CommandObject.createPlacer(world, new HashMap<>(), null).set(7, 80, -9, state);
 
             verify(external).placeBlock(target, id);

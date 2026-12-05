@@ -1,7 +1,6 @@
 package art.arcane.iris.studio.view;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.pregen.CachedPregenMethod;
 import art.arcane.iris.world.pregen.PregenCache;
 import art.arcane.iris.world.pregen.PregenSavedChunkStatus;
@@ -9,7 +8,6 @@ import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.world.pregen.PregeneratorMethod;
 import art.arcane.volmlib.util.math.Position2;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import javax.swing.SwingUtilities;
 import java.awt.Color;
@@ -26,7 +24,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -58,9 +55,7 @@ public class PregenMapRetentionTest {
         PregeneratorMethod backend = mock(PregeneratorMethod.class);
         CachedPregenMethod cached = new CachedPregenMethod(new CachedPregenMethod.Configuration(
                 backend, cache, fixture.task, new PregenSavedChunkStatus((x, z) -> true)));
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            cached.generateRegion(-1, -1, fixture.job);
-        }
+        cached.generateRegion(-1, -1, fixture.job);
         verifyNoInteractions(backend);
         PregenMapPanel panel = panel(fixture.state);
         BufferedImage rendered = paint(panel, fixture.state);

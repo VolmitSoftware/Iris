@@ -42,7 +42,6 @@ import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
-import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGenerator;
@@ -790,9 +789,9 @@ public final class IrisComplex implements DataProvider {
         if (!transitionGenerationPlan.allowsNewFootprint(minimumX, minimumZ, maximumX, maximumZ)) {
             return false;
         }
-        GenerationHistoryRuntimeRouter router = terrainEngine instanceof IrisEngine irisEngine
-                ? irisEngine.getGenerationHistoryRuntimeRouter().orElse(null) : null;
-        return router == null || router.allowsObjectFootprint(transitionGenerationPlan,
+        GenerationHistoryRoute route = terrainEngine instanceof IrisEngine irisEngine
+                ? irisEngine.getGenerationHistoryRoute().orElse(null) : null;
+        return route == null || route.allowsObjectFootprint(transitionGenerationPlan,
                 new ObjectContinuationBundle.Bounds(minimumX, minimumZ, maximumX, maximumZ));
     }
 

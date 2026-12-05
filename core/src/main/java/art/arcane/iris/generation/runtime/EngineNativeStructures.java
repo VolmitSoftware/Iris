@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeMemo;
-import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
 
@@ -119,7 +119,7 @@ final class EngineNativeStructures {
     ) {
         int chunkMinimumX = chunkX << CHUNK_SHIFT;
         int chunkMinimumZ = chunkZ << CHUNK_SHIFT;
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored = readScopes.open(chunkMinimumX, chunkMinimumZ)) {
+        try (NativeGenerationScope ignored = readScopes.open(chunkMinimumX, chunkMinimumZ)) {
             KList<NativeStructureVolume> resolved = volumeMemo.volumes(
                     engine,
                     hooks,
@@ -144,7 +144,7 @@ final class EngineNativeStructures {
 
     @FunctionalInterface
     interface ChunkReadScopes {
-        GenerationHistoryRuntimeRouter.CoordinateScope open(int chunkMinimumX, int chunkMinimumZ);
+        NativeGenerationScope open(int chunkMinimumX, int chunkMinimumZ);
     }
 
     private record VolumeQuery(int minX, int minZ, int maxX, int maxZ) {

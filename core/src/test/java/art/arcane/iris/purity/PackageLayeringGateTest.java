@@ -78,7 +78,7 @@ public class PackageLayeringGateTest {
             Map.entry("generation.runtime -> studio.view", 1),
             Map.entry("generation.runtime -> world", 19),
             Map.entry("generation.runtime -> world.entity", 2),
-            Map.entry("generation.runtime -> world.history", 33),
+            Map.entry("generation.runtime -> world.history", 29),
             Map.entry("generation.runtime -> world.lifecycle", 1),
             Map.entry("generation.runtime -> world.pregen", 1),
             Map.entry("generation.runtime -> world.storage", 2),

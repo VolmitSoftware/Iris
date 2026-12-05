@@ -39,6 +39,10 @@ final class GenerationHistoryAttachment {
         return router;
     }
 
+    GenerationHistoryRoute route() {
+        return router;
+    }
+
     boolean isRoutingRequired() {
         return routingRequired;
     }

@@ -31,8 +31,10 @@ import java.util.Optional;
 import art.arcane.iris.generation.transition.EpochTransition;
 import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
+import art.arcane.iris.generation.runtime.GenerationHistoryRoute;
+import art.arcane.iris.generation.subterrain.SubterrainCell;
 
-public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
+public final class GenerationHistoryRuntimeRouter implements GenerationHistoryRoute, AutoCloseable {
     public static final int DEFAULT_TRANSITION_WIDTH_BLOCKS = 256;
 
     private final IrisEngine engine;
@@ -108,9 +110,21 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         }
     }
 
+    @Override
+    public List<Matter> decodedObjectContinuations(EpochTransition plan, int chunkX, int chunkZ) throws IOException {
+        List<ObjectContinuation> fragments = objectContinuations(plan, chunkX, chunkZ);
+        return fragments.isEmpty() ? List.of() : decodeObjectContinuations(fragments);
+    }
+
+    @Override
+    public Optional<SubterrainCell> savedSubterrainCell(int blockX, int worldY, int blockZ) {
+        return biomes.subterrainCell(blockX, worldY, blockZ);
+    }
+
     public record ObjectContinuation(long activationId, ObjectContinuationBundle.Fragment fragment) {
     }
 
+    @Override
     public boolean allowsObjectFootprint(EpochTransition plan, ObjectContinuationBundle.Bounds bounds) {
         return objectContinuations.allowsFootprint(TransitionGenerationPlan.backing(plan), bounds.minimumX(), bounds.minimumZ(), bounds.maximumX(), bounds.maximumZ());
     }
@@ -370,6 +384,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         return openCoordinateScope(blockX, blockZ);
     }
 
+    @Override
     public void recordNaturalTerrain(SavedTerrainChunk terrain) {
         SavedTerrainChunk captured = Objects.requireNonNull(terrain, "natural terrain");
         RuntimeRoute route = scopedRoute.get();
@@ -379,6 +394,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         route.naturalTerrain = captured;
     }
 
+    @Override
     public void recordFloatingBiomes(int chunkX, int chunkZ, FloatingBiomeOverlay overlay) {
         RuntimeRoute route = scopedRoute.get();
         if (route == null || route.chunkX() != chunkX || route.chunkZ() != chunkZ) {

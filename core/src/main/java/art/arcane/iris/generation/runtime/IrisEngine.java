@@ -731,6 +731,10 @@ public class IrisEngine implements Engine {
         return Optional.ofNullable(generationHistory.router());
     }
 
+    public Optional<GenerationHistoryRoute> getGenerationHistoryRoute() {
+        return Optional.ofNullable(generationHistory.route());
+    }
+
     public GenerationHistoryRuntimeRouter.CoordinateScope openGenerationHistoryCoordinateScope(
             int blockX,
             int blockZ

@@ -200,7 +200,7 @@ public final class EngineModeTerrainGenerationTest {
             when(engine.getHeight()).thenReturn(16);
             when(engine.getMinHeight()).thenReturn(0);
             when(engine.getMode()).thenReturn(mode);
-            when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
+            when(engine.getGenerationHistoryRoute()).thenReturn(Optional.of(router));
             EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
             when(engine.getPlatformHooks()).thenReturn(hooks);
             when(hooks.shouldDisableChunkContextCache(engine)).thenReturn(true);

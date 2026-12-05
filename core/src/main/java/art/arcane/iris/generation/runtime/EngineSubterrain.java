@@ -3,7 +3,6 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 
@@ -50,15 +49,15 @@ final class EngineSubterrain {
     }
 
     private Optional<SubterrainCell> savedCell(EngineThreadState.Frame frame, int x, int y, int z) {
-        GenerationHistoryRuntimeRouter router = generationHistory.router();
-        if (!outsideRuntimeScope(frame) || router == null) {
+        GenerationHistoryRoute route = generationHistory.route();
+        if (!outsideRuntimeScope(frame) || route == null) {
             return Optional.empty();
         }
-        return router.biomes().subterrainCell(x, y + runtimeView.targetIn(frame).getWorld().minHeight(), z);
+        return route.savedSubterrainCell(x, y + runtimeView.targetIn(frame).getWorld().minHeight(), z);
     }
 
     private boolean readsSavedHistory(EngineThreadState.Frame frame) {
-        return outsideRuntimeScope(frame) && generationHistory.router() != null;
+        return outsideRuntimeScope(frame) && generationHistory.route() != null;
     }
 
     private static boolean outsideRuntimeScope(EngineThreadState.Frame frame) {

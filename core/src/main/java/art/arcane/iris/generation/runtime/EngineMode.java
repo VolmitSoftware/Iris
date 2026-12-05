@@ -28,7 +28,6 @@ import art.arcane.iris.generation.stage.IrisDimensionStackActuator;
 import art.arcane.iris.generation.stage.IrisTransitionGeometryActuator;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.generation.context.FloatingBiomeOverlay;
-import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -212,17 +211,13 @@ public interface EngineMode extends Staged {
         if (!(getEngine() instanceof IrisEngine irisEngine)) {
             return List.of();
         }
-        GenerationHistoryRuntimeRouter router = irisEngine.getGenerationHistoryRuntimeRouter().orElse(null);
-        if (router == null) {
-            return List.of();
-        }
-        List<GenerationHistoryRuntimeRouter.ObjectContinuation> fragments = router.objectContinuations(
-                getComplex().getTransitionGenerationPlan(), x >> 4, z >> 4);
-        if (fragments.isEmpty()) {
+        GenerationHistoryRoute route = irisEngine.getGenerationHistoryRoute().orElse(null);
+        if (route == null) {
             return List.of();
         }
         try {
-            List<Matter> continuations = router.decodeObjectContinuations(fragments);
+            List<Matter> continuations = route.decodedObjectContinuations(
+                    getComplex().getTransitionGenerationPlan(), x >> 4, z >> 4);
             for (Matter continuation : continuations) {
                 if (continuation.getHeight() != getEngine().getHeight()) {
                     throw new IOException("Object continuation height does not match the world");
@@ -241,8 +236,8 @@ public interface EngineMode extends Staged {
         if (!(getEngine() instanceof IrisEngine irisEngine)) {
             return;
         }
-        GenerationHistoryRuntimeRouter router = irisEngine.getGenerationHistoryRuntimeRouter().orElse(null);
-        if (router == null) {
+        GenerationHistoryRoute route = irisEngine.getGenerationHistoryRoute().orElse(null);
+        if (route == null) {
             return;
         }
         FloatingBiomeOverlay floating = context.getFloatingBiomes();
@@ -260,8 +255,8 @@ public interface EngineMode extends Staged {
         try {
             SavedTerrainChunk terrain = IrisTransitionGeometryActuator.captureBoundary(
                     x, z, blocks, biomes, getEngine().getMinHeight(), context, getEngine().getEnvironment().platform());
-            router.recordNaturalTerrain(terrain);
-            router.recordFloatingBiomes(x >> 4, z >> 4, floating);
+            route.recordNaturalTerrain(terrain);
+            route.recordFloatingBiomes(x >> 4, z >> 4, floating);
         } catch (IOException failure) {
             throw new IllegalStateException("Unable to capture natural terrain at " + (x >> 4) + "," + (z >> 4), failure);
         }

@@ -9,14 +9,12 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
-import art.arcane.iris.modded.ModdedLootApplier;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldMaintenance;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.function.Consumer4;
@@ -140,21 +138,16 @@ public class ModdedChunkUpdateServiceTest {
         SavedBiomeUnavailableException loading = new SavedBiomeUnavailableException(
                 "Saved biome information is loading at chunk 0,0. Try again shortly.", true);
 
-        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
-            loot.when(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any())).thenAnswer((InvocationOnMock invocation) -> {
-                NativeBlockPoint position = invocation.getArgument(2);
-                if (position.x() == 2) {
-                    throw loading;
-                }
-                return null;
-            });
+        ModdedChunkUpdateService service = new ModdedChunkUpdateService((lootEngine, lootLevel, position, state, lootChunk) -> {
+            if (position.x() == 2) {
+                throw loading;
+            }
+        });
 
-            SavedBiomeUnavailableException thrown = assertThrows(SavedBiomeUnavailableException.class,
-                    () -> new ModdedChunkUpdateService().runUpdatePass(
-                            engine, new ModdedPlatformWorld(level), 0, 0, chunk));
+        SavedBiomeUnavailableException thrown = assertThrows(SavedBiomeUnavailableException.class,
+                () -> service.runUpdatePass(engine, new ModdedPlatformWorld(level), 0, 0, chunk));
 
-            assertSame(loading, thrown);
-        }
+        assertSame(loading, thrown);
         assertFalse(chunk.deleted());
         verify(chunk.slice).set(1, 5, 1, null);
         verify(chunk.slice, never()).set(2, 5, 2, null);
@@ -166,18 +159,13 @@ public class ModdedChunkUpdateServiceTest {
         Engine engine = updateEngine(chunk);
         NativeWorld level = chestLevel();
         AtomicInteger loadingAttempts = new AtomicInteger();
-        ModdedChunkUpdateService service = new ModdedChunkUpdateService();
+        ModdedChunkUpdateService service = new ModdedChunkUpdateService((lootEngine, lootLevel, position, state, lootChunk) -> {
+            if (position.x() == 2 && loadingAttempts.getAndIncrement() == 0) {
+                throw new SavedBiomeUnavailableException("Saved biome information is loading at chunk 0,0.", true);
+            }
+        });
 
-        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class);
-             LogCapture logs = LogCapture.open()) {
-            loot.when(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any())).thenAnswer((InvocationOnMock invocation) -> {
-                NativeBlockPoint position = invocation.getArgument(2);
-                if (position.x() == 2 && loadingAttempts.getAndIncrement() == 0) {
-                    throw new SavedBiomeUnavailableException("Saved biome information is loading at chunk 0,0.", true);
-                }
-                return null;
-            });
-
+        try (LogCapture logs = LogCapture.open()) {
             service.updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0);
 
             assertFalse(chunk.isFlagged(MantleFlag.ETCHED));
@@ -199,24 +187,19 @@ public class ModdedChunkUpdateServiceTest {
         NativeWorld level = chestLevel();
         String reason = "This chunk has no exact saved Iris biome assignment for generation 3.";
 
-        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
-            loot.when(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any())).thenAnswer((InvocationOnMock invocation) -> {
-                NativeBlockPoint position = invocation.getArgument(2);
-                if (position.x() == 2) {
-                    throw new SavedBiomeUnavailableException(reason, false);
-                }
-                return null;
-            });
+        ModdedChunkUpdateService service = new ModdedChunkUpdateService((lootEngine, lootLevel, position, state, lootChunk) -> {
+            if (position.x() == 2) {
+                throw new SavedBiomeUnavailableException(reason, false);
+            }
+        });
 
-            assertThrows(SavedBiomeUnavailableException.class,
-                    () -> new ModdedChunkUpdateService().updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0));
+        assertThrows(SavedBiomeUnavailableException.class,
+                () -> service.updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0));
 
-            assertFalse(chunk.isFlagged(MantleFlag.ETCHED));
-            assertFalse(chunk.isFlagged(MantleFlag.UPDATE));
-            assertFalse(chunk.deleted());
-            verify(chunk.slice, never()).set(2, 5, 2, null);
-
-        }
+        assertFalse(chunk.isFlagged(MantleFlag.ETCHED));
+        assertFalse(chunk.isFlagged(MantleFlag.UPDATE));
+        assertFalse(chunk.deleted());
+        verify(chunk.slice, never()).set(2, 5, 2, null);
     }
 
     @Test
@@ -225,30 +208,25 @@ public class ModdedChunkUpdateServiceTest {
         Engine engine = updateEngine(chunk);
         NativeWorld level = chestLevel();
         AtomicInteger attempts = new AtomicInteger();
-        ModdedChunkUpdateService service = new ModdedChunkUpdateService();
         IllegalStateException failure = new IllegalStateException("Loot provider unavailable");
-        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
-            loot.when(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any())).thenAnswer(invocation -> {
-                NativeBlockPoint position = invocation.getArgument(2);
-                if (position.x() == 2 && attempts.getAndIncrement() == 0) {
-                    throw failure;
-                }
-                return null;
-            });
+        ModdedChunkUpdateService service = new ModdedChunkUpdateService((lootEngine, lootLevel, position, state, lootChunk) -> {
+            if (position.x() == 2 && attempts.getAndIncrement() == 0) {
+                throw failure;
+            }
+        });
 
-            assertSame(failure, assertThrows(IllegalStateException.class,
-                    () -> service.updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0)));
-            assertFalse(chunk.isFlagged(MantleFlag.UPDATE));
-            assertFalse(chunk.isFlagged(MantleFlag.ETCHED));
-            assertFalse(chunk.deleted());
-            verify(chunk.slice, never()).set(2, 5, 2, null);
+        assertSame(failure, assertThrows(IllegalStateException.class,
+                () -> service.updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0)));
+        assertFalse(chunk.isFlagged(MantleFlag.UPDATE));
+        assertFalse(chunk.isFlagged(MantleFlag.ETCHED));
+        assertFalse(chunk.deleted());
+        verify(chunk.slice, never()).set(2, 5, 2, null);
 
-            service.updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0);
+        service.updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0);
 
-            assertTrue(chunk.isFlagged(MantleFlag.ETCHED));
-            assertTrue(chunk.deleted());
-            assertEquals(2, attempts.get());
-        }
+        assertTrue(chunk.isFlagged(MantleFlag.ETCHED));
+        assertTrue(chunk.deleted());
+        assertEquals(2, attempts.get());
     }
 
     @Test
@@ -270,7 +248,6 @@ public class ModdedChunkUpdateServiceTest {
         when(generator.engineIfBound()).thenReturn(engine);
 
         try (MockedStatic<NativeWorldGenerators> generators = mockStatic(NativeWorldGenerators.class);
-             MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class);
              LogCapture logs = LogCapture.open();
              MockedConstruction<NativeWorldMaintenance> maintenance = mockConstruction(NativeWorldMaintenance.class,
                      (NativeWorldMaintenance mocked, MockedConstruction.Context context) -> {
@@ -284,7 +261,8 @@ public class ModdedChunkUpdateServiceTest {
                      })) {
             generators.when(() -> NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class)).thenReturn(generator);
 
-            new ModdedChunkUpdateService().onServerTick(server);
+            new ModdedChunkUpdateService((lootEngine, lootLevel, position, state, lootChunk) -> {
+            }).onServerTick(server);
 
             assertFalse(failing.isFlagged(MantleFlag.ETCHED));
             assertTrue(healthy.isFlagged(MantleFlag.ETCHED));

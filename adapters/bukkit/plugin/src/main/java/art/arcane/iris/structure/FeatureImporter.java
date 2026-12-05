@@ -334,7 +334,7 @@ public final class FeatureImporter {
                     .environment(World.Environment.NORMAL)
                     .type(WorldType.FLAT)
                     .generateStructures(false);
-            createdWorld = Scheduler.sfut(() -> INMS.get().createWorldAsync(creator))
+            createdWorld = Scheduler.sfut(() -> WorldLifecycleService.createWorldAsync(creator))
                     .thenCompose(Function.identity())
                     .get(SCRATCH_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (createdWorld == null) {

@@ -20,12 +20,12 @@ package art.arcane.iris.world;
 
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
+import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
@@ -752,7 +752,7 @@ public final class BukkitWorldReconciler {
                 if (seed != null) {
                     creator.seed(seed);
                 }
-                return INMS.get().createWorldAsync(creator);
+                return WorldLifecycleService.createWorldAsync(creator);
             } catch (Throwable failure) {
                 return CompletableFuture.failedFuture(failure);
             }

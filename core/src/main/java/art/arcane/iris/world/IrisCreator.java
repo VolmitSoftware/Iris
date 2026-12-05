@@ -41,7 +41,6 @@ import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.localization.RuntimeProgressMessages;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.PackValidationRegistry;
@@ -387,7 +386,7 @@ public class IrisCreator {
         long nmsStartNanos = System.nanoTime();
         try {
             WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(wc, studio(), benchmark, lifecycleCaller());
-            World world = Scheduler.sfut(() -> INMS.get().createWorldAsync(wc, request))
+            World world = Scheduler.sfut(() -> WorldLifecycleService.createWorldAsync(wc, request))
                     .thenCompose(Function.identity())
                     .get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (!studio && !benchmark) {

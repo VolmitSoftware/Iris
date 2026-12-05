@@ -449,7 +449,6 @@ CyclomaticComplexity	art.arcane.iris.pack.value.IrisDirection	IrisDirection#getD
 AvoidCatchingThrowable	art.arcane.iris.platform.agent.AttachSignal	AttachSignal#restoreJvmHandler	1
 CyclomaticComplexity	art.arcane.iris.platform.bootstrap.WebCache	WebCache#transfer(String, String, Path, long, Duration, TransferProgressListener)	23
 CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitBlockState	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
-AvoidCatchingThrowable	art.arcane.iris.platform.bukkit.nms.INMSBinding	INMSBinding#createWorldAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#closeAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#completeSpawnLocation	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoise	1
@@ -821,6 +820,7 @@ AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	I
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#remove	2
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.PaperLikeRuntimeBackend	PaperLikeRuntimeBackend#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#create	1
+AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#createWorldAsync	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#unloadSettledAsync	2
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleSupport	WorldLifecycleSupport.IrisWorldRuntimeExecution#runGlobal	2
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	WorldReplacementBootstrap#republishAfterConfigurationFailure	1

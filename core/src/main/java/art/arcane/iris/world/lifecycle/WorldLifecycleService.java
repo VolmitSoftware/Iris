@@ -1,6 +1,9 @@
 package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisToolbelt;
@@ -8,6 +11,7 @@ import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.WorldCreator;
 
 import java.util.List;
 import java.util.Map;
@@ -78,6 +82,35 @@ public final class WorldLifecycleService {
 
     public CapabilitySnapshot capabilities() {
         return capabilities;
+    }
+
+    /** Creates the world once the bound native binding confirms it can generate an Iris generator's dimension. */
+    public static CompletableFuture<World> createWorldAsync(WorldCreator c) {
+        return createWorldAsync(c, WorldLifecycleRequest.fromCreator(c, false, false, WorldLifecycleCaller.CREATE));
+    }
+
+    public static CompletableFuture<World> createWorldAsync(WorldCreator c, WorldLifecycleRequest request) {
+        INMSBinding binding = INMS.get();
+        try {
+            validateDimensionTypes(binding, c);
+            return get().create(request);
+        } catch (Throwable e) {
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
+    private static void validateDimensionTypes(INMSBinding binding, WorldCreator c) {
+        if (!(c.generator() instanceof PlatformChunkGenerator generator)) {
+            return;
+        }
+        if (!binding.supportsIrisWorldGeneration()) {
+            throw new IllegalStateException("Iris world '" + c.name() + "' cannot be created with limited NMS binding "
+                    + binding.getClass().getSimpleName()
+                    + "; set general.disableNMS=false and use a supported Minecraft server runtime (26.1.2, 26.2 or 26.3)");
+        }
+        if (binding.missingDimensionTypes(generator.getTarget().getDimension().getDimensionTypeKey())) {
+            throw new IllegalStateException("Missing dimension types to create world");
+        }
     }
 
     public CompletableFuture<World> create(WorldLifecycleRequest request) {

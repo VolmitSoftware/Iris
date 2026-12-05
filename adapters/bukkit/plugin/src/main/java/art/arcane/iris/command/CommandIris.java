@@ -26,6 +26,8 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.BukkitWorldReconciler;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.PendingWorldReplacementManager;
@@ -110,9 +112,11 @@ public class CommandIris implements DirectorExecutor {
     private final ServerRestart serverRestart;
     private final RegionScheduler scheduler;
     private final Supplier<IrisSettings> settings;
+    private final GeneratedWorlds worlds;
 
     public CommandIris(Subcommands subcommands, StudioService studioService, LoadedDatapackRuntime datapackRuntime,
-                       ServerRestart serverRestart, RegionScheduler scheduler, Supplier<IrisSettings> settings) {
+                       ServerRestart serverRestart, RegionScheduler scheduler, Supplier<IrisSettings> settings, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.studioService = studioService;
         this.datapackRuntime = datapackRuntime;
         this.serverRestart = serverRestart;
@@ -218,7 +222,7 @@ public class CommandIris implements DirectorExecutor {
         }
 
         try {
-            IrisToolbelt.createWorld()
+            new IrisCreator()
                     .dimension(resolvedType)
                     .name(worldName)
                     .seed(seed)
@@ -383,7 +387,7 @@ public class CommandIris implements DirectorExecutor {
 
         for (World w : Bukkit.getServer().getWorlds()) {
             try {
-                Engine engine = IrisToolbelt.access(w).getEngine();
+                Engine engine = worlds.access(w).getEngine();
                 if (engine != null) {
                     IrisWorlds.add(w);
                 }
@@ -505,7 +509,7 @@ public class CommandIris implements DirectorExecutor {
 
     @Director(description = "Get metrics for your world", descriptionKey = "iris.director.commandiris.director.get_metrics_your_world", aliases = "measure", origin = DirectorOrigin.PLAYER)
     public void metrics() {
-        if (!IrisToolbelt.isIrisWorld(world())) {
+        if (!worlds.isIrisWorld(world())) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_YOU_MUST_BE_IRIS_WORLD));
             return;
         }
@@ -541,8 +545,8 @@ public class CommandIris implements DirectorExecutor {
             @Param(description = "The world to unload", descriptionKey = "iris.director.commandiris.param.world_unload")
             World world
     ) {
-        if (!IrisToolbelt.isIrisWorld(world)) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_THIS_IS_NOT_IRIS_WORLD_IRIS_WORLDS_2, MessageArgument.untrusted("value", String.join(", ", getServer().getWorlds().stream().filter(IrisToolbelt::isIrisWorld).map(World::getName).toList()))));
+        if (!worlds.isIrisWorld(world)) {
+            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_THIS_IS_NOT_IRIS_WORLD_IRIS_WORLDS_2, MessageArgument.untrusted("value", String.join(", ", getServer().getWorlds().stream().filter(worlds::isIrisWorld).map(World::getName).toList()))));
             return;
         }
         VolmitSender responseSender = sender();
@@ -558,7 +562,7 @@ public class CommandIris implements DirectorExecutor {
             responseSender.sendMessage(LegacyChatColor.YELLOW + e.getMessage());
             return;
         }
-        PlatformChunkGenerator generator = IrisToolbelt.access(world);
+        PlatformChunkGenerator generator = worlds.access(world);
         // Maintenance that forbids mantle stages refuses every chunk, and Folia treats a refused chunk as a chunk
         // system failure, so it starts only once no player is left to request one.
         AtomicBoolean maintenanceEntered = new AtomicBoolean(false);
@@ -573,7 +577,7 @@ public class CommandIris implements DirectorExecutor {
                         if (!Boolean.TRUE.equals(evacuated)) {
                             return CompletableFuture.completedFuture(false);
                         }
-                        IrisToolbelt.beginWorldMaintenance(world, "world-unload", true);
+                        worlds.beginMaintenance(world, "world-unload", true);
                         maintenanceEntered.set(true);
                         return WorldLifecycleService.get().unloadAsync(world, true);
                     })
@@ -590,7 +594,7 @@ public class CommandIris implements DirectorExecutor {
             guardUnloadCompletion(sequence, terminalTimeout, world.getName())
                     .whenComplete((unloaded, throwable) -> {
                         if (maintenanceEntered.get()) {
-                            IrisToolbelt.endWorldMaintenance(world, "world-unload", true);
+                            worlds.endMaintenance(world, "world-unload", true);
                         }
                         lease.close();
                         Runnable response = () -> reportUnloadResult(responseSender, world, unloaded, throwable);
@@ -601,7 +605,7 @@ public class CommandIris implements DirectorExecutor {
                     });
         } catch (Exception e) {
             if (maintenanceEntered.get()) {
-                IrisToolbelt.endWorldMaintenance(world, "world-unload", true);
+                worlds.endMaintenance(world, "world-unload", true);
             }
             lease.close();
             responseSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_FAILED_UNLOAD_WORLD_3, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
@@ -739,8 +743,8 @@ public class CommandIris implements DirectorExecutor {
             @Param(description = "Evacuate the world", descriptionKey = "iris.director.commandiris.param.evacuate_world")
             World world
     ) {
-        if (!IrisToolbelt.isIrisWorld(world)) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_THIS_IS_NOT_IRIS_WORLD_IRIS_WORLDS_3, MessageArgument.untrusted("value", String.join(", ", getServer().getWorlds().stream().filter(IrisToolbelt::isIrisWorld).map(World::getName).toList()))));
+        if (!worlds.isIrisWorld(world)) {
+            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_THIS_IS_NOT_IRIS_WORLD_IRIS_WORLDS_3, MessageArgument.untrusted("value", String.join(", ", getServer().getWorlds().stream().filter(worlds::isIrisWorld).map(World::getName).toList()))));
             return;
         }
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_EVACUATING_WORLD, MessageArgument.untrusted("value", world.getName())));
@@ -770,7 +774,7 @@ public class CommandIris implements DirectorExecutor {
         public KList<String> getPossibilities() {
             Set<String> options = new LinkedHashSet<>();
             for (World world : Bukkit.getWorlds()) {
-                if (!IrisToolbelt.isIrisWorld(world)) {
+                if (!GeneratedWorlds.live().isIrisWorld(world)) {
                     continue;
                 }
                 options.add(IrisWorldStorage.logicalName(world));

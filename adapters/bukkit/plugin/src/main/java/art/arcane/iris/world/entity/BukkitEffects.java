@@ -59,7 +59,7 @@ public final class BukkitEffects {
             return;
         }
 
-        Scheduler.runEntity(player, () -> play(effect, player));
+        runOnPlayer(player, () -> play(effect, player));
     }
 
     public static void apply(IrisEffect effect, Entity p, PackRuntime runtime) {
@@ -104,6 +104,10 @@ public final class BukkitEffects {
                     effect.isRandomAltY() ? RNG.r.d(-particleAltY, particleAltY) : particleAltY,
                     effect.isRandomAltZ() ? RNG.r.d(-particleAltZ, particleAltZ) : particleAltZ);
         }
+    }
+
+    private static void runOnPlayer(Player player, Runnable task) {
+        Scheduler.runEntity(player, task);
     }
 
     private static void play(IrisEffect effect, Player p) {
@@ -173,7 +177,7 @@ public final class BukkitEffects {
         }
         location.setY(world.getHighestBlockYAt(location.getBlockX(), location.getBlockZ(), HeightMap.OCEAN_FLOOR) + 1);
         location.add(RNG.r.d(), 0, RNG.r.d());
-        Scheduler.runEntity(player, () -> emitParticles(effect, player, particle, location));
+        runOnPlayer(player, () -> emitParticles(effect, player, particle, location));
     }
 
     private static void emitParticles(IrisEffect effect, Player player, Particle particle, Location location) {

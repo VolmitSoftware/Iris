@@ -38,6 +38,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCloseGuard;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.StudioOpenProgressReporter;
 import art.arcane.iris.studio.workspace.StudioProjectWorlds;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.task.LiveScheduler;
@@ -68,13 +69,13 @@ public class StudioService implements IrisService, StudioProjects {
     private final Supplier<IrisSettings> irisSettings;
 
     public StudioService(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
-                     ExternalDataService externalData) {
+                     ExternalDataService externalData, GeneratedWorlds worlds) {
         this.irisSettings = irisSettings;
         this.serverShutdown = serverShutdown;
         studio = new ServerStudio(
                 name -> new File(workspaceFolder(), name),
                 new StudioProjectWorlds(
-                        new StudioOpenCoordinator(new BukkitStudioWorlds(), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
+                        new StudioOpenCoordinator(new BukkitStudioWorlds(worlds), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
                         StudioOpenProgressReporter::follow),
                 new JigsawStudioCloseGuard(),
                 new StudioOpenAdmission(

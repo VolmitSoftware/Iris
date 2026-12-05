@@ -11,6 +11,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.data.Cuboid;
 import org.bukkit.Location;
 import org.bukkit.TreeType;
@@ -101,7 +102,7 @@ public class TreeServiceLifecycleTest {
         private final World world = mock(World.class);
         private final IrisDimension dimension = new IrisDimension();
         private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
-        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataService.class)));
+        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataService.class), new GeneratedWorlds(() -> null)));
         private final AtomicInteger biomeReads = new AtomicInteger();
 
         private Fixture() {

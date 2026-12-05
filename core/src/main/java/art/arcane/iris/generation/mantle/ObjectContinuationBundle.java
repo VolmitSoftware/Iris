@@ -141,57 +141,71 @@ public record ObjectContinuationBundle(List<Fragment> fragments) {
 
         public Matter decode() throws IOException {
             try (CountingDataInputStream input = CountingDataInputStream.wrap(new ByteArrayInputStream(payload))) {
-                int width = input.readInt();
-                int height = input.readInt();
-                int depth = input.readInt();
-                if (width != 16 || depth != 16 || height < 1 || height > 4096) {
-                    throw new IOException("Invalid object continuation dimensions");
-                }
-                Matter matter = new IrisMatter(width, height, depth);
+                Matter matter = readEmptyMatter(input);
                 int sliceCount = input.readUnsignedByte();
                 matter.getHeader().read(input);
                 HashSet<String> skippedRetired = new HashSet<>();
                 for (int index = 0; index < sliceCount; index++) {
-                    int size = input.readInt();
-                    long end = input.count() + size;
-                    if (size <= 0 || end > payload.length) {
-                        throw new IOException("Invalid object continuation slice size");
-                    }
-                    String identifier = input.readUTF();
-                    if (input.count() > end) {
-                        throw new IOException("Object continuation slice size mismatch: " + identifier);
-                    }
-                    Class<?> type = IrisMatter.getSliceType(identifier);
-                    if (type == null) {
-                        if (!RetiredMatterSlices.isRetired(identifier)) {
-                            throw new IOException("Unknown object continuation slice type: " + identifier);
-                        }
-                        if (!skippedRetired.add(identifier)) {
-                            throw new IOException("Duplicate object continuation slice type: " + identifier);
-                        }
-                        input.skipTo(end);
-                        IrisLogging.warnOnce("object-continuation:retired-slice:" + identifier,
-                                "Skipping retired object continuation slice %s written by an older Iris version", identifier);
-                        continue;
-                    }
-                    if (matter.hasSlice(type)) {
-                        throw new IOException("Duplicate object continuation slice type: " + identifier);
-                    }
-                    MatterSlice<?> slice = matter.createSlice(type, matter);
-                    if (slice == null) {
-                        throw new IOException("Unavailable object continuation codec: " + identifier);
-                    }
-                    slice.read(input);
-                    if (input.count() != end) {
-                        throw new IOException("Object continuation slice size mismatch: " + identifier);
-                    }
-                    matter.putSlice(type, slice);
+                    readSlice(input, matter, skippedRetired);
                 }
                 if (input.count() != payload.length) {
                     throw new IOException("Trailing object continuation bytes");
                 }
                 return matter;
             }
+        }
+
+        private static Matter readEmptyMatter(CountingDataInputStream input) throws IOException {
+            int width = input.readInt();
+            int height = input.readInt();
+            int depth = input.readInt();
+            if (width != 16 || depth != 16 || height < 1 || height > 4096) {
+                throw new IOException("Invalid object continuation dimensions");
+            }
+            return new IrisMatter(width, height, depth);
+        }
+
+        private void readSlice(CountingDataInputStream input, Matter matter, HashSet<String> skippedRetired)
+                throws IOException {
+            int size = input.readInt();
+            long end = input.count() + size;
+            if (size <= 0 || end > payload.length) {
+                throw new IOException("Invalid object continuation slice size");
+            }
+            String identifier = input.readUTF();
+            if (input.count() > end) {
+                throw new IOException("Object continuation slice size mismatch: " + identifier);
+            }
+            Class<?> type = IrisMatter.getSliceType(identifier);
+            if (type == null) {
+                skipRetiredSlice(input, identifier, end, skippedRetired);
+                return;
+            }
+            if (matter.hasSlice(type)) {
+                throw new IOException("Duplicate object continuation slice type: " + identifier);
+            }
+            MatterSlice<?> slice = matter.createSlice(type, matter);
+            if (slice == null) {
+                throw new IOException("Unavailable object continuation codec: " + identifier);
+            }
+            slice.read(input);
+            if (input.count() != end) {
+                throw new IOException("Object continuation slice size mismatch: " + identifier);
+            }
+            matter.putSlice(type, slice);
+        }
+
+        private static void skipRetiredSlice(CountingDataInputStream input, String identifier, long end,
+                                             HashSet<String> skippedRetired) throws IOException {
+            if (!RetiredMatterSlices.isRetired(identifier)) {
+                throw new IOException("Unknown object continuation slice type: " + identifier);
+            }
+            if (!skippedRetired.add(identifier)) {
+                throw new IOException("Duplicate object continuation slice type: " + identifier);
+            }
+            input.skipTo(end);
+            IrisLogging.warnOnce("object-continuation:retired-slice:" + identifier,
+                    "Skipping retired object continuation slice %s written by an older Iris version", identifier);
         }
     }
 }

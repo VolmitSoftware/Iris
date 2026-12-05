@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.placement;
 
+import java.util.function.IntConsumer;
 import art.arcane.iris.generation.runtime.EngineBiomeQueries;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.structure.object.PlacementWorld;
@@ -16,6 +17,14 @@ public interface StructureWorld extends PlacementWorld, EngineBiomeQueries {
     NativeWorld requirePlatformWorld(String needer);
 
     boolean isClosed();
+
+    /** Whether the calling thread is pinned to one generation runtime of this world. */
+    boolean hasGenerationRuntimeScope();
+
+    /** Tells the listener the id of every generation runtime this world retires, until it is removed. */
+    void addGenerationRuntimeRetirementListener(IntConsumer listener);
+
+    void removeGenerationRuntimeRetirementListener(IntConsumer listener);
 
     int getCacheID();
 }

@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.structure.placement.PlacedObject;
+import org.jetbrains.annotations.Nullable;
 import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -180,6 +182,11 @@ public interface Engine extends EngineWorldAccess, EnginePackAccess, EngineGener
     @Override
     default boolean hasWaterOrShore(int x, int z) {
         return getComplex().hasWaterOrShore(x, z);
+    }
+
+    @Override
+    default PlacedObject resolveObjectPlacementMarker(int x, int z, @Nullable String marker) {
+        return EngineObjectPlacements.super.resolveObjectPlacementMarker(x, z, marker);
     }
 
     @Override

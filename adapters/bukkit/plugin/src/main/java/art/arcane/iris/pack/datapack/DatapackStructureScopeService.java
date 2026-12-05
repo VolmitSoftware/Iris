@@ -1,9 +1,9 @@
 package art.arcane.iris.pack.datapack;
 
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.platform.bukkit.nms.DatapackStructureScopeResult;
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
@@ -22,9 +22,11 @@ import java.util.Set;
 
 public final class DatapackStructureScopeService implements IrisService {
     private final DatapackIngestService ingest;
+    private final GeneratedWorlds worlds;
     private DatapackStructureScopeIndex scopeIndex = DatapackStructureScopeIndex.create(null);
 
-    public DatapackStructureScopeService(DatapackIngestService ingest) {
+    public DatapackStructureScopeService(DatapackIngestService ingest, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.ingest = Objects.requireNonNull(ingest, "ingest");
     }
 
@@ -106,7 +108,7 @@ public final class DatapackStructureScopeService implements IrisService {
     }
 
     private IrisImportedStructureControl importedStructures(World world) {
-        PlatformChunkGenerator generator = IrisToolbelt.access(world);
+        PlatformChunkGenerator generator = worlds.access(world);
         if (generator == null || generator.getTarget() == null
                 || generator.getTarget().getDimension() == null) {
             return null;
@@ -115,7 +117,7 @@ public final class DatapackStructureScopeService implements IrisService {
     }
 
     private Set<String> declaredSources(World world) {
-        PlatformChunkGenerator generator = IrisToolbelt.access(world);
+        PlatformChunkGenerator generator = worlds.access(world);
         if (generator == null) {
             return Set.of();
         }

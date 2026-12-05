@@ -3,6 +3,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.MarkerSpawnScanner.PreparedMarkerSpawn;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -52,7 +53,7 @@ public class WorldEntitySpawnerBiomeTest {
                 .thenReturn(environment);
         settings.getWorld().setAmbientEntitySpawningSystem(true);
 
-        WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler());
+        WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null));
         spawner.prepareInitialSpawn(chunk, List.of());
         verify(maintenance, never()).runInitialSpawn(any(), anyInt(), anyInt(), any());
         spawner.prepareInitialSpawn(chunk, List.of());
@@ -83,7 +84,7 @@ public class WorldEntitySpawnerBiomeTest {
         PreparedMarkerSpawn marker = new PreparedMarkerSpawn(position, definitions, environment, null);
         settings.getWorld().setAmbientEntitySpawningSystem(false);
 
-        new WorldEntitySpawner(manager, new FakeScheduler(), entitySpawns).prepareInitialSpawn(chunk, List.of(marker));
+        new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null), entitySpawns).prepareInitialSpawn(chunk, List.of(marker));
         ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
         verify(manager.chunkMaintenance).runInitialSpawn(eq(world), eq(0), eq(0), callback.capture());
         doThrow(new SavedBiomeUnavailableException("Evicted", true)).when(engine)

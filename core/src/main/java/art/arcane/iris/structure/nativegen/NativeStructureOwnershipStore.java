@@ -245,7 +245,6 @@ public final class NativeStructureOwnershipStore {
     static final class MantleStorage implements Storage {
         private final StructureWorld engine;
         private final Map<PendingTarget, NativeStructureOwnershipBundle> pendingBundles;
-        private final IrisEngine retirementEngine;
         private final IntConsumer retirementListener;
 
         MantleStorage(StructureWorld engine) {
@@ -253,14 +252,8 @@ public final class NativeStructureOwnershipStore {
                     "Native structure ownership store requires an engine");
             this.engine = required;
             this.pendingBundles = new ConcurrentHashMap<>();
-            if (required instanceof IrisEngine irisEngine) {
-                this.retirementEngine = irisEngine;
-                this.retirementListener = this::flushRuntime;
-                irisEngine.addGenerationRuntimeRetirementListener(retirementListener);
-            } else {
-                this.retirementEngine = null;
-                this.retirementListener = null;
-            }
+            this.retirementListener = this::flushRuntime;
+            required.addGenerationRuntimeRetirementListener(retirementListener);
         }
 
         @Override
@@ -338,10 +331,7 @@ public final class NativeStructureOwnershipStore {
 
         @Override
         public void close() {
-            IrisEngine activeRetirementEngine = retirementEngine;
-            if (activeRetirementEngine != null) {
-                activeRetirementEngine.removeGenerationRuntimeRetirementListener(retirementListener);
-            }
+            engine.removeGenerationRuntimeRetirementListener(retirementListener);
         }
 
         private void flushRuntime(int runtimeId) {

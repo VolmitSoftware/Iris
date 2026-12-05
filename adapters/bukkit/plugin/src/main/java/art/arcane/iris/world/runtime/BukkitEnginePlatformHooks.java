@@ -22,6 +22,7 @@ import art.arcane.iris.api.world.IrisWorldPhase;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.spi.FailurePropagation;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
@@ -32,7 +33,6 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.SavedTerrainChunk;
@@ -58,13 +58,16 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     private final ExternalDataService externalData;
     private final DatapackIngestService datapackIngest;
     private final IrisDatapackInstaller datapackInstaller;
+    private final GeneratedWorlds worlds;
 
     public BukkitEnginePlatformHooks(
             RegionScheduler scheduler,
             ExternalDataService externalData,
             DatapackIngestService datapackIngest,
-            IrisDatapackInstaller datapackInstaller
+            IrisDatapackInstaller datapackInstaller,
+            GeneratedWorlds worlds
     ) {
+        this.worlds = worlds;
         this.scheduler = scheduler;
         this.externalData = externalData;
         this.datapackIngest = datapackIngest;
@@ -218,7 +221,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
             return false;
         }
         World world = BukkitWorldBinding.world(engine.getWorld());
-        return world != null && IrisToolbelt.isWorldMaintenanceBypassingMantleStages(world);
+        return world != null && worlds.isMaintenanceBypassingMantleStages(world);
     }
 
     static void applyWorldBoundary(WorldBorder worldBorder, IrisWorldBoundary boundary) {

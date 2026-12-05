@@ -6,6 +6,7 @@ import org.junit.Test;
 
 import java.util.UUID;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.world.GeneratedWorlds;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -43,7 +44,7 @@ public class BoardServiceStudioEligibilityTest {
 
     @Test
     public void playerToggleIsSessionScopedAndDefaultsVisible() {
-        BoardService service = new BoardService(IrisSettings::new);
+        BoardService service = new BoardService(IrisSettings::new, new GeneratedWorlds(() -> null));
         UUID playerId = UUID.randomUUID();
 
         assertTrue(service.isPlayerBoardEnabled(playerId));

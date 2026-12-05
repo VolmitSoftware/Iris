@@ -186,6 +186,14 @@ tasks.named('test').configure {
     jvmArgs('-XX:+ExitOnOutOfMemoryError')
     systemProperty('iris.generation.counters', 'true')
     inputs.files(minecraftGsonFloor).withPropertyName('minecraftGsonFloor')
+    // GlobalLookupLedgerTest reads the plugin and shared modded sources and its ledger; without these inputs a
+    // change there would leave the test up to date and unrun.
+    inputs.files(
+            rootProject.fileTree('adapters/bukkit/plugin/src/main/java'),
+            rootProject.fileTree('adapters/modded-common/src/main/java'),
+            rootProject.file('config/purity/global-lookups.tsv'))
+        .withPropertyName('globalLookupSources')
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     jvmArgumentProviders.add({ ["-Diris.minecraftGsonFloorJar=${minecraftGsonFloor.singleFile.absolutePath}".toString()] } as CommandLineArgumentProvider)
     String exportProbePack = providers.gradleProperty('iris.exportProbePack').orNull
     if (exportProbePack != null) {

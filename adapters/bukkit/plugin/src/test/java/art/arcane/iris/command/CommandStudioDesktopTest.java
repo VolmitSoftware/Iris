@@ -9,6 +9,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import art.arcane.iris.world.GeneratedWorlds;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -56,7 +57,7 @@ public class CommandStudioDesktopTest {
         private final VolmitSender sender;
 
         private TestCommand(VolmitSender sender, IrisSettings settings) {
-            super(null, null, null, () -> settings, null);
+            super(null, null, null, () -> settings, null, new GeneratedWorlds(() -> null));
             this.sender = sender;
         }
 

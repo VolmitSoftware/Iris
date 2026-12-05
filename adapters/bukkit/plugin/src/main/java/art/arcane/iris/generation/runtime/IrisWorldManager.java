@@ -24,6 +24,7 @@ import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
@@ -93,10 +94,10 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
     private KSet<Position2> injectBiomes = new KSet<>();
     volatile int loadedChunkCount = 0;
 
-    public IrisWorldManager(Engine engine, RegionScheduler scheduler) {
+    public IrisWorldManager(Engine engine, RegionScheduler scheduler, GeneratedWorlds worlds) {
         super(engine);
         this.scheduler = scheduler;
-        entitySpawner = new WorldEntitySpawner(this, scheduler);
+        entitySpawner = new WorldEntitySpawner(this, scheduler, worlds);
         chunkMaintenance = new WorldChunkMaintenance(this, scheduler);
         markerScanner = new MarkerSpawnScanner(this, scheduler);
         blockDropRouter = new WorldBlockDropRouter(this, scheduler);

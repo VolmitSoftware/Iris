@@ -145,7 +145,7 @@ public class PackageLayeringGateTest {
             Map.entry("structure.object -> generation.hydrology", 1),
             Map.entry("structure.object -> generation.mantle", 3),
             Map.entry("structure.object -> generation.noise", 12),
-            Map.entry("structure.object -> generation.runtime", 18),
+            Map.entry("structure.object -> generation.runtime", 17),
             Map.entry("structure.object -> generation.stream", 2),
             Map.entry("structure.object -> generation.terrain", 10),
             Map.entry("structure.object -> integration", 3),

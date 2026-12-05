@@ -98,6 +98,7 @@ import art.arcane.iris.platform.bukkit.nms.NmsBindingSelection;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.pregen.HybridPregenMethods;
 import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -244,6 +245,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private volatile ServerShutdownBoundary serverShutdownBoundary;
     private boolean shutdownProtectionInitialized;
     private ChunkTickets tickets;
+    private volatile StudioService openedStudio;
+    private final GeneratedWorlds worlds = new GeneratedWorlds(() -> openedStudio);
 
     IrisRuntime(Iris plugin) {
         this(plugin, LiveScheduler.get());
@@ -307,13 +310,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // engine/world services next, commands last.
         PreservationService preservation = new PreservationService();
         ExternalDataService externalData = new ExternalDataService();
-        IrisEngineService engines = new IrisEngineService(settings, preservation);
+        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData, worlds);
+        openedStudio = studio;
+        IrisEngineService engines = new IrisEngineService(settings, preservation, worlds);
         ObjectService objects = new ObjectService(scheduler, externalData);
-        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
-        BoardService board = new BoardService(settings);
+        BoardService board = new BoardService(settings, worlds);
         return List.of(
                 preservation,
-                new GlobalCacheService(settings),
+                new GlobalCacheService(settings, worlds),
                 new LogFilterService(),
                 externalData,
                 new EditService(),
@@ -321,38 +325,38 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
                 studio,
-                new DatapackStructureScopeService(datapacks.ingest()),
+                new DatapackStructureScopeService(datapacks.ingest(), worlds),
                 engines,
                 new BukkitTerrainService(settings),
-                new TreeService(scheduler, externalData),
+                new TreeService(scheduler, externalData, worlds),
                 new TreeFellerService(settings),
                 new EntityRiseService(),
                 new WandService(),
                 board,
                 new IrisIntegrationService(plugin, scheduler, engines),
-                new MultiverseService(plugin),
-                new IrisProtocolService(plugin, scheduler, preservation),
+                new MultiverseService(plugin, worlds),
+                new IrisProtocolService(plugin, scheduler, preservation, worlds),
                 new IrisApiEventService(),
-                new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines))
+                new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines, worlds))
         );
     }
 
     private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board,
-                                          ExternalDataService externalData, IrisEngineService engines) {
+                                          ExternalDataService externalData, IrisEngineService engines, GeneratedWorlds worlds) {
         return new CommandIris(new CommandIris.Subcommands(
-                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio)),
+                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio), worlds),
                 new CommandPregen(),
                 new CommandObject(studio, objects, externalData, scheduler),
-                new CommandStructure(scheduler, objects, externalData),
+                new CommandStructure(scheduler, objects, externalData, worlds),
                 new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
-                new CommandWhat(scheduler),
+                new CommandWhat(scheduler, worlds),
                 new CommandEdit(studio),
-                new CommandDeveloper(engines, datapacks.installer(), scheduler),
-                new CommandPack(PackValidation.LIVE, studio),
+                new CommandDeveloper(engines, datapacks.installer(), scheduler, worlds),
+                new CommandPack(PackValidation.LIVE, studio, worlds),
                 new CommandFind(datapacks.ingest(), scheduler),
                 new CommandDatapack(datapacks.ingest(), scheduler),
                 new CommandDebug(settings)
-        ), studio, datapacks.runtime(), datapacks.restart(), scheduler, settings);
+        ), studio, datapacks.runtime(), datapacks.restart(), scheduler, settings, worlds);
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */
@@ -517,9 +521,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
-                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer()));
+                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer(), worlds));
         IrisServices.register(EngineWorldManagerProvider.class,
-                (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
+                (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler, worlds));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
         IrisServices.register(ManagedWorldLoader.class, (ManagedWorldLoader) this::loadManagedWorld);
         SettingsHotloadWatch watch = new SettingsHotloadWatch(plugin.getDataFile("iris.json"));
@@ -1013,11 +1017,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
         });
 
         for (World world : Bukkit.getWorlds()) {
-            PlatformChunkGenerator generator = IrisToolbelt.access(world);
+            PlatformChunkGenerator generator = worlds.access(world);
             if (generator == null) {
                 continue;
             }
-            IrisToolbelt.beginWorldMaintenance(world, reason);
+            worlds.beginMaintenance(world, reason, false);
             if (!deferredShutdownGenerators.contains(generator)) {
                 deferredShutdownGenerators.add(generator);
             }
@@ -1125,7 +1129,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void preservePendingBlockDrops() {
         for (World world : Bukkit.getWorlds()) {
-            PlatformChunkGenerator generator = IrisToolbelt.access(world);
+            PlatformChunkGenerator generator = worlds.access(world);
             if (generator != null && generator.getEngine() != null
                     && generator.getEngine().getWorldManager() instanceof IrisWorldManager manager) {
                 manager.flushPendingBlockDropsAsync().whenComplete((ignored, failure) -> {
@@ -1144,7 +1148,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             generators.addAll(deferredShutdownGenerators);
         } else {
             for (World world : Bukkit.getWorlds()) {
-                PlatformChunkGenerator generator = IrisToolbelt.access(world);
+                PlatformChunkGenerator generator = worlds.access(world);
                 if (generator != null) {
                     irisWorlds.add(world);
                     generators.add(generator);
@@ -1158,7 +1162,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
 
         for (World world : irisWorlds) {
-            IrisToolbelt.beginWorldMaintenance(world, reason, true);
+            worlds.beginMaintenance(world, reason, true);
         }
 
         Scheduler.attempt(PregeneratorJob::shutdownInstance);

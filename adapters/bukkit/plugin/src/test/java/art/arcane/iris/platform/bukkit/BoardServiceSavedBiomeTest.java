@@ -15,6 +15,7 @@ import art.arcane.iris.generation.runtime.BiomeEnvironment;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
 import art.arcane.iris.generation.runtime.GenerationTransitionGate;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -289,7 +290,7 @@ public class BoardServiceSavedBiomeTest {
         private final MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
         private final MockedConstruction<Board> boards = mockConstruction(Board.class,
                 (board, context) -> when(board.ownsScoreboardAssignment()).thenReturn(true));
-        private final BoardService service = new BoardService(IrisSettings::new);
+        private final BoardService service = new BoardService(IrisSettings::new, new GeneratedWorlds(() -> null));
         private final Player player = mock(Player.class);
         private final Engine engine = mock(Engine.class);
         private final ArrayDeque<Runnable> ticks = new ArrayDeque<>();

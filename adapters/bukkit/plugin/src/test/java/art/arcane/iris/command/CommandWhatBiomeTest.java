@@ -9,6 +9,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -52,7 +53,7 @@ public class CommandWhatBiomeTest {
                     any(MessageArgument.class), any(MessageArgument.class))).thenReturn("Iris biome: retained-flat");
             DirectorContext.touch(sender);
             try {
-                new CommandWhat(scheduler).biome();
+                new CommandWhat(scheduler, new GeneratedWorlds(() -> null)).biome();
             } finally {
                 DirectorContext.remove();
             }

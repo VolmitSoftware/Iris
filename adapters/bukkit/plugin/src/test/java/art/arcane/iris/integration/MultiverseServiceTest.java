@@ -12,6 +12,7 @@ import org.junit.After;
 import org.junit.ClassRule;
 import org.junit.Test;
 import org.mockito.MockedStatic;
+import art.arcane.iris.world.GeneratedWorlds;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isA;
@@ -110,7 +111,7 @@ public class MultiverseServiceTest {
     private static void run(VolmitPlugin plugin, java.util.function.Consumer<MultiverseService> body) {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
-            body.accept(new MultiverseService(plugin));
+            body.accept(new MultiverseService(plugin, new GeneratedWorlds(() -> null)));
         }
     }
 }

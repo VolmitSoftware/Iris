@@ -35,7 +35,7 @@ import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.FeatureImporter;
 import art.arcane.iris.structure.StructureImporter;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.runtime.InPlaceChunkRegenerator;
 import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
@@ -100,11 +100,13 @@ public class CommandStudio implements DirectorExecutor {
     private final BoardService board;
     private final RegionScheduler scheduler;
     private final Supplier<IrisSettings> settings;
+    private final GeneratedWorlds worlds;
     private CommandEdit edit;
     //private CommandDeepSearch deepSearch;
 
     public CommandStudio(StudioService studio, BoardService board, RegionScheduler scheduler, Supplier<IrisSettings> settings,
-                         CommandEdit edit) {
+                         CommandEdit edit, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.studio = studio;
         this.board = board;
         this.scheduler = scheduler;
@@ -232,12 +234,12 @@ public class CommandStudio implements DirectorExecutor {
         Player player = player();
         VolmitSender commandSender = sender();
         World world = player.getWorld();
-        if (!IrisToolbelt.isIrisWorld(world)) {
+        if (!worlds.isIrisWorld(world)) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_YOU_MUST_BE_IRIS_WORLD_USE_REGEN));
             return;
         }
 
-        Engine engine = IrisToolbelt.access(world).getEngine();
+        Engine engine = worlds.access(world).getEngine();
         if (engine == null) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_ENGINE_ACCESS_THIS_WORLD_IS_NULL_GENERATE_NEARBY_CHUNKS_FIRST));
             return;
@@ -306,7 +308,7 @@ public class CommandStudio implements DirectorExecutor {
         Player target = player();
         VolmitSender commandSender = sender();
         if (!scheduler.runEntity(target, () -> {
-            PlatformChunkGenerator generator = IrisToolbelt.access(target.getWorld());
+            PlatformChunkGenerator generator = worlds.access(target.getWorld());
             if (generator == null || !generator.isStudio()) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD_TOGGLE_DEBUG_SCOREBOARD));
                 return;
@@ -368,7 +370,7 @@ public class CommandStudio implements DirectorExecutor {
         if (noGUI()) {
             return;
         }
-        if (!IrisToolbelt.isIrisWorld(world)) {
+        if (!worlds.isIrisWorld(world)) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD));
             return;
         }
@@ -540,7 +542,7 @@ public class CommandStudio implements DirectorExecutor {
     ) {
         if (noGUI()) return;
 
-        if (!IrisToolbelt.isIrisWorld(world)) {
+        if (!worlds.isIrisWorld(world)) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD));
             return;
         }
@@ -553,7 +555,7 @@ public class CommandStudio implements DirectorExecutor {
     private PaletteExplorerStart mapStartIn(World world, Player opener, UUID openerId) {
         Location center = opener != null && opener.getWorld().equals(world) ? opener.getLocation() : null;
         return new PaletteExplorerStart(
-                IrisToolbelt.access(world).getEngine(),
+                worlds.access(world).getEngine(),
                 world.getUID(),
                 openerId,
                 null,
@@ -569,7 +571,7 @@ public class CommandStudio implements DirectorExecutor {
 
     private void openNoiseAtPlayer(VolmitSender commandSender, UUID openerId, Player opener, MapWindow.NoiseSelection selection) {
         World world = opener == null ? null : opener.getWorld();
-        PlatformChunkGenerator worldGenerator = world == null ? null : IrisToolbelt.access(world);
+        PlatformChunkGenerator worldGenerator = world == null ? null : worlds.access(world);
         Engine engine = worldGenerator == null ? GuiHost.get().findActiveEngine() : worldGenerator.getEngine();
         if (engine == null) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD));
@@ -628,7 +630,7 @@ public class CommandStudio implements DirectorExecutor {
         VolmitSender commandSender = sender();
         Engine spawnEngine = engine();
 
-        if (!IrisToolbelt.isIrisWorld(player().getWorld())) {
+        if (!worlds.isIrisWorld(player().getWorld())) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_HAVE_BE_IRIS_WORLD_SPAWN_ENTITIES_PROPERLY_TRYING_SPAWN));
         }
 
@@ -646,7 +648,7 @@ public class CommandStudio implements DirectorExecutor {
             return;
         }
 
-        if (IrisToolbelt.isIrisWorld(world()) && engine().isStudio()) {
+        if (worlds.isIrisWorld(world()) && engine().isStudio()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_ARE_ALREADY_STUDIO_WORLD));
             return;
         }
@@ -677,14 +679,14 @@ public class CommandStudio implements DirectorExecutor {
 
     @Director(aliases = "find-objects", description = "Capture an IGenData chunk report for nearby chunks", descriptionKey = "iris.director.commandstudio.director.capture_igendata_chunk_report_nearby_chunks", origin = DirectorOrigin.PLAYER)
     public void objects() {
-        if (!IrisToolbelt.isIrisWorld(player().getWorld())) {
+        if (!worlds.isIrisWorld(player().getWorld())) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD));
             return;
         }
 
         World world = player().getWorld();
 
-        if (!IrisToolbelt.isIrisWorld(world)) {
+        if (!worlds.isIrisWorld(world)) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD_2));
             return;
         }
@@ -759,7 +761,7 @@ public class CommandStudio implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN_2));
             return true;
         }
-        if (!IrisToolbelt.isStudio(world())) {
+        if (!worlds.isStudio(world())) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD));
             return true;
         }

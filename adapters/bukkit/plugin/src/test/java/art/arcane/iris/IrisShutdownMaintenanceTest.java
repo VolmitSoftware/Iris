@@ -16,6 +16,7 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.volmlib.util.collection.KMap;
@@ -27,7 +28,6 @@ import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.testsupport.PlatformBinding;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.world.runtime.BukkitEnginePlatformHooks;
@@ -64,10 +64,11 @@ import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -419,18 +420,18 @@ public class IrisShutdownMaintenanceTest {
         private final Engine engine = mock(Engine.class);
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
         private final FakeScheduler scheduler = new FakeScheduler().asFolia();
+        private final GeneratedWorlds generatedWorlds = spy(new GeneratedWorlds(() -> null));
         private final DatapackServices datapacks = new DatapackServices(
                 TestDatapacks.runtime(),
                 mock(ServerRestart.class),
                 mock(IrisDatapackInstaller.class),
                 mock(InstalledDatapackVerifier.class),
                 mock(DatapackIngestService.class));
-        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null, datapacks.ingest(), datapacks.installer());
+        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null, datapacks.ingest(), datapacks.installer(), generatedWorlds);
         private final INMSBinding binding = mock(INMSBinding.class);
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-        private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class, CALLS_REAL_METHODS);
         private final MockedStatic<BukkitWorldBinding> worlds = mockStatic(BukkitWorldBinding.class);
         private final MockedStatic<INMS> nms = mockStatic(INMS.class);
         private final MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
@@ -444,6 +445,7 @@ public class IrisShutdownMaintenanceTest {
             setField(runtime, "shutdownProtectionInitialized", true);
             setField(runtime, "lifecycle", lifecycle);
             setField(runtime, "datapacks", datapacks);
+            setField(runtime, "worlds", generatedWorlds);
             setField(runtime, "serverShutdown", (ServerShutdownState) serverStopping::get);
             setField(runtime, "deferredShutdownGenerators", new CopyOnWriteArrayList<PlatformChunkGenerator>());
             when(world.getKey()).thenReturn(NamespacedKey.fromString(identity));
@@ -452,7 +454,7 @@ public class IrisShutdownMaintenanceTest {
             when(irisWorld.identity()).thenReturn(identity);
             when(generator.closeAsync()).thenReturn(CompletableFuture.completedFuture(null));
             bukkit.when(Bukkit::getWorlds).thenReturn(List.of(world));
-            toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
+            doReturn(generator).when(generatedWorlds).access(world);
             worlds.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
             nms.when(INMS::get).thenReturn(binding);
         }
@@ -501,7 +503,6 @@ public class IrisShutdownMaintenanceTest {
             pregenerator.close();
             nms.close();
             worlds.close();
-            toolbelt.close();
             bukkit.close();
             IrisSettings.settings = previousSettings;
         }

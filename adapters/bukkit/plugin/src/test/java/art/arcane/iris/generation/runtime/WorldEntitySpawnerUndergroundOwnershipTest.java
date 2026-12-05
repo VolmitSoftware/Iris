@@ -10,6 +10,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.BukkitEntitySpawns;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
@@ -102,7 +103,7 @@ public class WorldEntitySpawnerUndergroundOwnershipTest {
         Method method = WorldEntitySpawner.class.getDeclaredMethod("spawnUnderground",
                 Chunk.class, boolean.class, WorldEntitySpawner.ChunkCounter.class, RNG.class);
         method.setAccessible(true);
-        method.invoke(new WorldEntitySpawner(manager, new FakeScheduler(), entitySpawns), chunk, true, new WorldEntitySpawner.ChunkCounter(new org.bukkit.entity.Entity[0]), new RNG(17719L));
+        method.invoke(new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null), entitySpawns), chunk, true, new WorldEntitySpawner.ChunkCounter(new org.bukkit.entity.Entity[0]), new RNG(17719L));
         verify(loader, never()).loadAll(stackedRegion.getEntitySpawners());
         verify(engine, never()).getSurfaceBiomeEnvironment(anchor.x(), anchor.z());
         assertSame(stackedRegion, engine.getRegion(anchor.x(), plan.bounds().maxY() + 65, anchor.z()));

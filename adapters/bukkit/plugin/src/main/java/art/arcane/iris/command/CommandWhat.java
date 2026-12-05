@@ -26,7 +26,7 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.edit.BlockSignal;
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
@@ -61,8 +61,10 @@ import art.arcane.iris.world.task.RegionScheduler;
 @Director(name = "what", origin = DirectorOrigin.PLAYER, description = "Iris What?", descriptionKey = "iris.director.commandwhat.director.iris_what")
 public class CommandWhat implements DirectorExecutor {
     private final RegionScheduler scheduler;
+    private final GeneratedWorlds worlds;
 
-    public CommandWhat(RegionScheduler scheduler) {
+    public CommandWhat(RegionScheduler scheduler, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.scheduler = scheduler;
     }
 
@@ -97,7 +99,7 @@ public class CommandWhat implements DirectorExecutor {
     private void describeBiome(VolmitSender commandSender, Player player) {
         Location location = player.getLocation();
         try {
-            Engine engine = IrisToolbelt.access(location.getWorld()).getEngine();
+            Engine engine = worlds.access(location.getWorld()).getEngine();
             IrisBiome b = engine.getBiome(location.getBlockX(), location.getBlockY() - location.getWorld().getMinHeight(), location.getBlockZ());
             Biome derivative = b.getDerivative();
             NamespacedKey derivativeKey = resolveBiomeKey(derivative);
@@ -226,11 +228,11 @@ public class CommandWhat implements DirectorExecutor {
             int chunkX = c.getX();
             int chunkZ = c.getZ();
 
-            if (!IrisToolbelt.isIrisWorld(world)) {
+            if (!worlds.isIrisWorld(world)) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_IRIS_WORLDS_ONLY_2));
                 return;
             }
-            Engine engine = IrisToolbelt.access(world).getEngine();
+            Engine engine = worlds.access(world).getEngine();
 
             scheduler.runAsync(() -> {
                 KList<Location> hits = new KList<>();

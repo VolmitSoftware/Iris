@@ -4,6 +4,7 @@ import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisWorldBoundary;
 import art.arcane.iris.world.IrisWorldBoundaryCenter;
 import org.bukkit.WorldBorder;
@@ -21,7 +22,7 @@ public class BukkitWorldBoundaryTest {
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(new IrisDimension());
 
-        new BukkitEnginePlatformHooks(new FakeScheduler(), null, mock(DatapackIngestService.class), mock(IrisDatapackInstaller.class)).applyWorldBoundary(engine);
+        new BukkitEnginePlatformHooks(new FakeScheduler(), null, mock(DatapackIngestService.class), mock(IrisDatapackInstaller.class), new GeneratedWorlds(() -> null)).applyWorldBoundary(engine);
 
         verify(engine, never()).getWorld();
     }

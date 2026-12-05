@@ -3,7 +3,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.testsupport.BukkitWorlds;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.Await;
@@ -268,7 +268,7 @@ public class WorldEntitySpawnerLifecycleTest {
             when(engine.getTarget()).thenReturn(target);
             when(engine.getWorld()).thenReturn(irisWorld);
             when(engine.getGenerationSessions()).thenReturn(sessions);
-            manager = new IrisWorldManager(engine, scheduler);
+            manager = new IrisWorldManager(engine, scheduler, mock(GeneratedWorlds.class));
             setField(EngineAssignedWorldManager.class, manager, "started", new AtomicBoolean(true));
             spawner = manager.entitySpawner;
         }
@@ -299,8 +299,7 @@ public class WorldEntitySpawnerLifecycleTest {
         private Future<Boolean> count() {
             return caller.submit(() -> {
                 settings.getWorld().setTargetSpawnEntitiesPerChunk(0.0D);
-                try (MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class);
-                     MockedStatic<PregeneratorJob> _ = mockStatic(PregeneratorJob.class)) {
+                try (MockedStatic<PregeneratorJob> _ = mockStatic(PregeneratorJob.class)) {
                     BukkitWorlds.bind(irisWorld, world);
                     when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                         queued.add(invocation.getArgument(0));

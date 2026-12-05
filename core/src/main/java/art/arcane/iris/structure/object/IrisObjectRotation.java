@@ -371,103 +371,112 @@ public class IrisObjectRotation {
                 return rotated;
             }
         }
-        BlockData d = dd;
+        if (!canRotate()) {
+            return dd;
+        }
         try {
-            int spinx = (int) (90D * (Math.ceil(Math.abs((spinxx % 360D) / 90D))));
-            int spiny = (int) (90D * (Math.ceil(Math.abs((spinyy % 360D) / 90D))));
-            int spinz = (int) (90D * (Math.ceil(Math.abs((spinzz % 360D) / 90D))));
-
-            if (!canRotate()) {
-                return d;
-            }
-
-            if (d instanceof Directional g) {
-                BlockFace f = g.getFacing();
-                IrisBlockVector bv = new IrisBlockVector(f.getModX(), f.getModY(), f.getModZ());
-                bv = rotate(bv.clone(), spinx, spiny, spinz);
-                BlockFace t = getFace(bv);
-
-                if (g.getFaces().contains(t)) {
-                    g.setFacing(t);
-                } else if (!g.getMaterial().isSolid()) {
-                    d = null;
-                }
-            } else if (d instanceof Rotatable g) {
-                BlockFace f = g.getRotation();
-
-                IrisBlockVector bv = new IrisBlockVector(f.getModX(), 0, f.getModZ());
-                bv = rotate(bv.clone(), spinx, spiny, spinz);
-                BlockFace face = getHexFace(bv);
-
-                g.setRotation(face);
-
-            } else if (d instanceof Orientable g) {
-                BlockFace f = getFace(g.getAxis());
-                IrisBlockVector bv = new IrisBlockVector(f.getModX(), f.getModY(), f.getModZ());
-                bv = rotate(bv.clone(), spinx, spiny, spinz);
-                Axis a = getAxis(bv);
-
-                if (!a.equals(g.getAxis()) && g.getAxes().contains(a)) {
-                    g.setAxis(a);
-                }
-            } else if (d instanceof MultipleFacing g) {
-                List<BlockFace> faces = new KList<>();
-
-                for (BlockFace i : g.getFaces()) {
-                    IrisBlockVector bv = new IrisBlockVector(i.getModX(), i.getModY(), i.getModZ());
-                    bv = rotate(bv.clone(), spinx, spiny, spinz);
-                    BlockFace r = getFace(bv);
-
-                    if (g.getAllowedFaces().contains(r)) {
-                        faces.add(r);
-                    }
-                }
-
-                for (BlockFace i : g.getFaces()) {
-                    g.setFace(i, false);
-                }
-
-                for (BlockFace i : faces) {
-                    g.setFace(i, true);
-                }
-            } else if (d instanceof Wall wall) {
-                KMap<BlockFace, Wall.Height> faces = new KMap<>();
-
-                for (BlockFace i : Faces.WALL_FACES) {
-                    Wall.Height h = wall.getHeight(i);
-                    IrisBlockVector bv = new IrisBlockVector(i.getModX(), i.getModY(), i.getModZ());
-                    bv = rotate(bv.clone(), spinx, spiny, spinz);
-                    BlockFace r = getFace(bv);
-                    if (Faces.WALL_FACES.contains(r)) {
-                        faces.put(r, h);
-                    }
-                }
-
-                for (BlockFace i : Faces.WALL_FACES) {
-                    wall.setHeight(i, faces.getOrDefault(i, Wall.Height.NONE));
-                }
-            } else if (d instanceof RedstoneWire wire) {
-                Map<BlockFace, RedstoneWire.Connection> faces = new HashMap<>();
-
-                Set<BlockFace> allowed = wire.getAllowedFaces();
-                for (BlockFace i : allowed) {
-                    RedstoneWire.Connection connection = wire.getFace(i);
-                    IrisBlockVector bv = new IrisBlockVector(i.getModX(), i.getModY(), i.getModZ());
-                    bv = rotate(bv.clone(), spinx, spiny, spinz);
-                    BlockFace r = getFace(bv);
-                    if (allowed.contains(r))
-                        faces.put(r, connection);
-                }
-
-                for (BlockFace i : allowed) {
-                    wire.setFace(i, faces.getOrDefault(i, RedstoneWire.Connection.NONE));
-                }
-            }
+            return rotateFacingData(dd, quarterTurnDegrees(spinxx), quarterTurnDegrees(spinyy), quarterTurnDegrees(spinzz));
         } catch (Exception e) {
             GenerationFailures.skipPlacement(e, "block rotation", String.valueOf(dd), spinxx, spinyy, spinzz, "none");
+            return dd;
         }
+    }
 
-        return d;
+    private static int quarterTurnDegrees(int spin) {
+        return 90 * spinStep(spin);
+    }
+
+    /** Turns whichever facing property the block carries; returns null when a facing block cannot survive the turn. */
+    private BlockData rotateFacingData(BlockData data, int spinx, int spiny, int spinz) {
+        if (data instanceof Directional directional) {
+            return rotateDirectional(data, directional, spinx, spiny, spinz);
+        }
+        if (data instanceof Rotatable rotatable) {
+            rotatable.setRotation(getHexFace(rotate(horizontalVector(rotatable.getRotation()), spinx, spiny, spinz)));
+        } else if (data instanceof Orientable orientable) {
+            rotateOrientable(orientable, spinx, spiny, spinz);
+        } else if (data instanceof MultipleFacing multipleFacing) {
+            rotateMultipleFacing(multipleFacing, spinx, spiny, spinz);
+        } else if (data instanceof Wall wall) {
+            rotateWall(wall, spinx, spiny, spinz);
+        } else if (data instanceof RedstoneWire wire) {
+            rotateRedstoneWire(wire, spinx, spiny, spinz);
+        }
+        return data;
+    }
+
+    /** Takes the block both as data and as directional so the bytecode never widens one Bukkit type to another. */
+    private BlockData rotateDirectional(BlockData data, Directional directional, int spinx, int spiny, int spinz) {
+        BlockFace turned = rotatedFace(directional.getFacing(), spinx, spiny, spinz);
+        if (directional.getFaces().contains(turned)) {
+            directional.setFacing(turned);
+            return data;
+        }
+        return directional.getMaterial().isSolid() ? data : null;
+    }
+
+    private void rotateOrientable(Orientable orientable, int spinx, int spiny, int spinz) {
+        Axis turned = getAxis(rotate(vector(getFace(orientable.getAxis())), spinx, spiny, spinz));
+        if (!turned.equals(orientable.getAxis()) && orientable.getAxes().contains(turned)) {
+            orientable.setAxis(turned);
+        }
+    }
+
+    private void rotateMultipleFacing(MultipleFacing multipleFacing, int spinx, int spiny, int spinz) {
+        List<BlockFace> faces = new KList<>();
+        for (BlockFace face : multipleFacing.getFaces()) {
+            BlockFace turned = rotatedFace(face, spinx, spiny, spinz);
+            if (multipleFacing.getAllowedFaces().contains(turned)) {
+                faces.add(turned);
+            }
+        }
+        for (BlockFace face : multipleFacing.getFaces()) {
+            multipleFacing.setFace(face, false);
+        }
+        for (BlockFace face : faces) {
+            multipleFacing.setFace(face, true);
+        }
+    }
+
+    private void rotateWall(Wall wall, int spinx, int spiny, int spinz) {
+        KMap<BlockFace, Wall.Height> heights = new KMap<>();
+        for (BlockFace face : Faces.WALL_FACES) {
+            Wall.Height height = wall.getHeight(face);
+            BlockFace turned = rotatedFace(face, spinx, spiny, spinz);
+            if (Faces.WALL_FACES.contains(turned)) {
+                heights.put(turned, height);
+            }
+        }
+        for (BlockFace face : Faces.WALL_FACES) {
+            wall.setHeight(face, heights.getOrDefault(face, Wall.Height.NONE));
+        }
+    }
+
+    private void rotateRedstoneWire(RedstoneWire wire, int spinx, int spiny, int spinz) {
+        Map<BlockFace, RedstoneWire.Connection> connections = new HashMap<>();
+        Set<BlockFace> allowed = wire.getAllowedFaces();
+        for (BlockFace face : allowed) {
+            RedstoneWire.Connection connection = wire.getFace(face);
+            BlockFace turned = rotatedFace(face, spinx, spiny, spinz);
+            if (allowed.contains(turned)) {
+                connections.put(turned, connection);
+            }
+        }
+        for (BlockFace face : allowed) {
+            wire.setFace(face, connections.getOrDefault(face, RedstoneWire.Connection.NONE));
+        }
+    }
+
+    private BlockFace rotatedFace(BlockFace face, int spinx, int spiny, int spinz) {
+        return getFace(rotate(vector(face), spinx, spiny, spinz));
+    }
+
+    private static IrisBlockVector vector(BlockFace face) {
+        return new IrisBlockVector(face.getModX(), face.getModY(), face.getModZ());
+    }
+
+    private static IrisBlockVector horizontalVector(BlockFace face) {
+        return new IrisBlockVector(face.getModX(), 0, face.getModZ());
     }
 
     public Axis getAxis(IrisBlockVector v) {

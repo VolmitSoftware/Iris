@@ -21,11 +21,9 @@ package art.arcane.iris.world;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.pack.loading.IrisData;
@@ -36,42 +34,32 @@ import art.arcane.iris.world.pregen.PregenCache;
 import art.arcane.iris.world.pregen.PregenSavedChunkStatus;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackDownloader;
-import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.pregen.CachedPregenMethod;
 import art.arcane.iris.world.pregen.PregenCaches;
-import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.world.task.Scheduler;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.entity.Player;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-import art.arcane.iris.localization.BukkitRuntimeMessages;
-import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.volmlib.util.localization.MessageArgument;
 /**
  * Something you really want to wear if working on Iris. Shit gets pretty hectic down there.
  * Hope you packed snacks & road sodas.
  */
 public class IrisToolbelt {
     private static final ServerShutdownState SERVER_SHUTDOWN = ServerShutdownState.fromNativeBinding();
+    private static final WorldEvacuation EVACUATION = new WorldEvacuation(LiveScheduler.get(), SERVER_SHUTDOWN);
 
     @ApiStatus.Internal
     public static Map<String, Boolean> toolbeltConfiguration = new HashMap<>();
@@ -232,63 +220,18 @@ public class IrisToolbelt {
         return new IrisCreator();
     }
 
-    /**
-     * Checks if the given world is an Iris World (same as access(world) != null)
-     *
-     * @param world the world
-     * @return true if it is an Iris Access world
-     */
+    /** Whether Iris generates the world; see {@link GeneratedWorlds#isIrisWorld(World)}. */
     public static boolean isIrisWorld(World world) {
-        if (world == null) {
-            return false;
-        }
-
-        if (world.getGenerator() instanceof PlatformChunkGenerator f) {
-            if (f instanceof BukkitWorldGenerator bukkit) {
-                bukkit.touch(world);
-            }
-            return true;
-        }
-
-        return false;
+        return GeneratedWorlds.live().isIrisWorld(world);
     }
 
     public static boolean isIrisStudioWorld(World world) {
-        return isIrisWorld(world) && access(world).isStudio();
+        return GeneratedWorlds.live().isIrisStudioWorld(world);
     }
 
-    /**
-     * Get the Iris generator for the given world
-     *
-     * @param world the given world
-     * @return the IrisAccess or null if it's not an Iris World
-     */
+    /** The world's Iris generator, or null; see {@link GeneratedWorlds#access(World)}. */
     public static PlatformChunkGenerator access(World world) {
-        if (world == null) {
-            return null;
-        }
-
-        if (isIrisWorld(world)) {
-            return ((PlatformChunkGenerator) world.getGenerator());
-        }
-
-        StudioProjects studioService = IrisServices.getOrNull(StudioProjects.class);
-        if (studioService != null && studioService.isProjectOpen()) {
-            IrisProject activeProject = studioService.getActiveProject();
-            if (activeProject != null) {
-                if (activeProject.getActiveProvider() instanceof PlatformChunkGenerator activeProvider) {
-                    World activeWorld = BukkitWorldBinding.world(activeProvider.getTarget().getWorld());
-                    if (activeWorld != null && WorldIdentity.key(activeWorld).equals(WorldIdentity.key(world))) {
-                        if (activeProvider instanceof BukkitWorldGenerator bukkit) {
-                            bukkit.touch(world);
-                        }
-                        return activeProvider;
-                    }
-                }
-            }
-        }
-
-        return null;
+        return GeneratedWorlds.live().access(world);
     }
 
     /**
@@ -427,158 +370,24 @@ public class IrisToolbelt {
         return IrisServices.get(PregenMethods.class);
     }
 
-    /**
-     * Evacuate all players from the world into literally any other world.
-     * If there are no other worlds, kick them! Not the best but what's mine is mine sometimes...
-     *
-     * @param world the world to evac
-     */
     public static boolean evacuate(World world) {
-        return beginEvacuation(evacuateAsync(world));
+        return EVACUATION.evacuate(world);
     }
 
     public static CompletableFuture<Boolean> evacuateAsync(World world) {
-        return evacuateAsync(world, null, false);
+        return EVACUATION.evacuateAsync(world);
     }
 
-    /**
-     * Evacuate all players from the world
-     *
-     * @param world the world to leave
-     * @param m     the message
-     * @return true if it was evacuated.
-     */
-    public static boolean evacuate(World world, String m) {
-        return beginEvacuation(evacuateAsync(world, m));
+    public static boolean evacuate(World world, String message) {
+        return EVACUATION.evacuate(world, message);
     }
 
     public static CompletableFuture<Boolean> evacuateAsync(World world, String message) {
-        return evacuateAsync(world, message, true);
+        return EVACUATION.evacuateAsync(world, message);
     }
 
     public static boolean isStudio(World i) {
-        if (!isIrisWorld(i)) {
-            return false;
-        }
-
-        PlatformChunkGenerator generator = access(i);
-        return generator != null && generator.isStudio();
-    }
-
-    static CompletableFuture<Boolean> settleEvacuations(List<CompletableFuture<Boolean>> evacuations) {
-        List<CompletableFuture<Boolean>> pending = List.copyOf(evacuations);
-        if (pending.isEmpty()) {
-            return CompletableFuture.completedFuture(true);
-        }
-
-        return CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new))
-                .handle((ignored, throwable) -> {
-                    if (throwable != null) {
-                        return false;
-                    }
-                    for (CompletableFuture<Boolean> evacuation : pending) {
-                        if (!Boolean.TRUE.equals(evacuation.getNow(false))) {
-                            return false;
-                        }
-                    }
-                    return true;
-                });
-    }
-
-    private static CompletableFuture<Boolean> evacuateAsync(World world, String message, boolean customMessage) {
-        if (world == null || isServerStopping()) {
-            return CompletableFuture.completedFuture(false);
-        }
-
-        ArrayList<Player> players = new ArrayList<>(world.getPlayers());
-        if (players.isEmpty()) {
-            return CompletableFuture.completedFuture(true);
-        }
-
-        World targetWorld = null;
-        for (World candidate : Bukkit.getWorlds()) {
-            if (!WorldIdentity.key(candidate).equals(WorldIdentity.key(world))) {
-                targetWorld = candidate;
-                break;
-            }
-        }
-        if (targetWorld == null) {
-            return CompletableFuture.completedFuture(false);
-        }
-
-        Location target = targetWorld.getSpawnLocation();
-        ArrayList<CompletableFuture<Boolean>> evacuations = new ArrayList<>(players.size());
-        for (Player player : players) {
-            CompletableFuture<Boolean> evacuation = new CompletableFuture<>();
-            Runnable teleportTask = () -> FutureCompletion.handOff(evacuation, () -> {
-                if (customMessage) {
-                    new VolmitSender(player, BukkitPlatform.volmitPlugin().getTag()).sendMessage(IrisLanguage.text(
-                            BukkitRuntimeMessages.IRIS_TOOLBELT_YOU_HAVE_BEEN_EVACUATED_FROM_THIS_WORLD_2,
-                            MessageArgument.untrusted("m", String.valueOf(message))));
-                } else {
-                    new VolmitSender(player, BukkitPlatform.volmitPlugin().getTag()).sendMessage(IrisLanguage.text(
-                            BukkitRuntimeMessages.IRIS_TOOLBELT_YOU_HAVE_BEEN_EVACUATED_FROM_THIS_WORLD));
-                }
-                teleportAsyncSafely(player, target).whenComplete((teleported, throwable) -> {
-                    if (throwable == null) {
-                        evacuation.complete(Boolean.TRUE.equals(teleported));
-                    } else {
-                        evacuation.completeExceptionally(throwable);
-                    }
-                });
-            });
-            FutureCompletion.handOff(evacuation, () -> {
-                if (!Scheduler.runEntity(player, teleportTask, 0, () -> evacuation.complete(false))) {
-                    evacuation.complete(false);
-                }
-            });
-            evacuations.add(evacuation);
-        }
-        return settleEvacuations(evacuations);
-    }
-
-    private static boolean beginEvacuation(CompletableFuture<Boolean> evacuation) {
-        if (evacuation.isDone()) {
-            try {
-                return Boolean.TRUE.equals(evacuation.getNow(false));
-            } catch (Exception failure) {
-                if (!isServerStopping()) {
-                    IrisLogging.reportError(failure);
-                }
-                return false;
-            }
-        }
-        evacuation.exceptionally(throwable -> {
-            if (!isServerStopping()) {
-                IrisLogging.reportError(throwable);
-            }
-            return false;
-        });
-        return true;
-    }
-
-    private static CompletableFuture<Boolean> teleportAsyncSafely(Player player, Location target) {
-        if (player == null || target == null || isServerStopping()) {
-            return CompletableFuture.completedFuture(false);
-        }
-
-        try {
-            CompletableFuture<Boolean> teleportFuture = PaperLib.teleportAsync(player, target);
-            if (teleportFuture == null) {
-                return CompletableFuture.completedFuture(false);
-            }
-            return teleportFuture.exceptionally(throwable -> {
-                if (!isServerStopping()) {
-                    IrisLogging.reportError(throwable);
-                }
-                return false;
-            });
-        } catch (Exception throwable) {
-            if (!isServerStopping()) {
-                IrisLogging.reportError(throwable);
-            }
-            return CompletableFuture.completedFuture(false);
-        }
+        return GeneratedWorlds.live().isStudio(i);
     }
 
     public static boolean isServerStopping() {

@@ -3,10 +3,10 @@ package art.arcane.iris.generation.runtime;
 import java.util.function.Supplier;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.lifecycle.WorldUnloadBoundaryRegistry;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.world.pregen.MantleHeapPressure;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.LegacyChatColor;
@@ -66,8 +66,10 @@ public final class IrisEngineService implements IrisService {
     private volatile ScheduledFuture<?> metricsTask;
     private final Supplier<IrisSettings> irisSettings;
     private final PreservationService preservation;
+    private final GeneratedWorlds generatedWorlds;
 
-    public IrisEngineService(Supplier<IrisSettings> irisSettings, PreservationService preservation) {
+    public IrisEngineService(Supplier<IrisSettings> irisSettings, PreservationService preservation, GeneratedWorlds generatedWorlds) {
+        this.generatedWorlds = generatedWorlds;
         this.irisSettings = irisSettings;
         this.preservation = preservation;
     }
@@ -184,7 +186,7 @@ public final class IrisEngineService implements IrisService {
      * CAS-idempotent, so a redundant call returns the in-flight completion.
      */
     private void closeUntrackedGenerator(World world) {
-        PlatformChunkGenerator generator = IrisToolbelt.access(world);
+        PlatformChunkGenerator generator = generatedWorlds.access(world);
         if (generator == null || generator.isClosing()) {
             return;
         }
@@ -212,7 +214,7 @@ public final class IrisEngineService implements IrisService {
             return;
         }
 
-        PlatformChunkGenerator access = IrisToolbelt.access(world);
+        PlatformChunkGenerator access = generatedWorlds.access(world);
         if (access == null) {
             return;
         }

@@ -23,11 +23,11 @@ import com.google.gson.JsonObject;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.runtime.ChunkClearer;
 import art.arcane.iris.generation.validation.GoldenHashScanner;
 import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.pack.IrisPackBenchmarking;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -68,8 +68,10 @@ public class CommandDeveloper implements DirectorExecutor {
     private final IrisEngineService engines;
     private final IrisDatapackInstaller datapackInstaller;
     private final RegionScheduler scheduler;
+    private final GeneratedWorlds worlds;
 
-    public CommandDeveloper(IrisEngineService engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler) {
+    public CommandDeveloper(IrisEngineService engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.engines = engines;
         this.datapackInstaller = datapackInstaller;
         this.scheduler = scheduler;
@@ -188,7 +190,7 @@ public class CommandDeveloper implements DirectorExecutor {
             @Param(description = "Make sure to make a backup & read the warnings first!", descriptionKey = "iris.director.commanddeveloper.param.make_sure_make_backup_read_warnings_first", defaultValue = "false", aliases = "c")
             boolean confirm
     ) {
-        CommandPack.stageWorldUpdate(sender(), world, pack, confirm);
+        CommandPack.stageWorldUpdate(worlds, sender(), world, pack, confirm);
     }
 
     @Director(description = "Test", descriptionKey = "iris.director.commanddeveloper.director.test")
@@ -255,12 +257,12 @@ public class CommandDeveloper implements DirectorExecutor {
         Player player = player();
         VolmitSender commandSender = sender();
         World world = player.getWorld();
-        if (!IrisToolbelt.isIrisWorld(world)) {
+        if (!worlds.isIrisWorld(world)) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_THIS_IS_NOT_IRIS_WORLD));
             return;
         }
 
-        PlatformChunkGenerator access = IrisToolbelt.access(world);
+        PlatformChunkGenerator access = worlds.access(world);
         if (access == null || access.getEngine() == null) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_ENGINE_ACCESS_THIS_WORLD_IS_NULL));
             return;
@@ -320,12 +322,12 @@ public class CommandDeveloper implements DirectorExecutor {
             return;
         }
 
-        if (world == null || !IrisToolbelt.isIrisWorld(world)) {
+        if (world == null || !worlds.isIrisWorld(world)) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_TARGET_MUST_BE_IRIS_WORLD));
             return;
         }
 
-        PlatformChunkGenerator access = IrisToolbelt.access(world);
+        PlatformChunkGenerator access = worlds.access(world);
         if (access == null || access.getEngine() == null) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_ENGINE_ACCESS_THIS_WORLD_IS_NULL_2));
             return;

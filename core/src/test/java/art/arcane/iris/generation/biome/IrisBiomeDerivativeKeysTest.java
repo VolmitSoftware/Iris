@@ -28,9 +28,14 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 
@@ -137,6 +142,23 @@ public class IrisBiomeDerivativeKeysTest {
             groundPicks.add(ground);
         }
         assertTrue("the grid must cross several scatter entries to mean anything: " + groundPicks, groundPicks.size() > 3);
+    }
+
+    @Test
+    public void aFailingGroundScatterPickFallsBackToTheFirstEntryOnlyOnTheAuthoredPath() {
+        IllegalStateException failure = new IllegalStateException("noise failed");
+        CNG failingGenerator = spy(new CNG(new RNG(9137L), 1D, 1));
+        doThrow(failure).when(failingGenerator).fit(anyInt(), anyInt(), any(double[].class));
+        doThrow(failure).when(failingGenerator).fit(anyInt(), anyInt(), anyDouble(), anyDouble(), anyDouble());
+        IrisBiome biome = spy(new IrisBiome().setDerivative("plains")
+                .setBiomeScatter(new KList<>(List.of("desert", "forest", "taiga")))
+                .setBiomeSkyScatter(new KList<>(List.of("badlands", "jungle"))));
+        doReturn(failingGenerator).when(biome).getBiomeGenerator(any(), any());
+
+        assertEquals("desert", biome.getAuthoredGroundBiome(null, null, 0, 0, 0));
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> biome.getAuthoredSkyBiome(null, null, 0, 0, 0)));
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> biome.getGroundBiomeKey(null, null, 0, 0, 0)));
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> biome.getSkyBiomeKey(null, null, 0, 0, 0)));
     }
 
     @Test

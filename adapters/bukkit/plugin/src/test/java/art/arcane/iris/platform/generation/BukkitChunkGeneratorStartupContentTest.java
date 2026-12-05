@@ -3,7 +3,6 @@ package art.arcane.iris.platform.generation;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
@@ -13,7 +12,9 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.event.world.WorldInitEvent;
 import org.bukkit.generator.WorldInfo;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -23,8 +24,6 @@ import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.locks.ReentrantLock;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -40,6 +39,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class BukkitChunkGeneratorStartupContentTest {
+    @Rule
+    public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
     @Test(timeout = 1000L)
     public void pendingContentRejectsGenerationWithoutWaitingOnTheServerThread() {
         CompletableFuture<Void> ready = new CompletableFuture<>();
@@ -80,7 +82,6 @@ public class BukkitChunkGeneratorStartupContentTest {
 
     @Test
     public void pendingWorldExposesItsStemTargetAndFailsReadinessOnProviderTimeout() throws Exception {
-        BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
         IrisWorld irisWorld = mock(IrisWorld.class);
         World world = mock(World.class);
         EngineTarget target = mock(EngineTarget.class);
@@ -90,22 +91,17 @@ public class BukkitChunkGeneratorStartupContentTest {
         List<Runnable> tasks = new ArrayList<>();
         when(irisWorld.identity()).thenReturn("iris:test");
         when(irisWorld.name()).thenReturn("world_iris_test");
+        BukkitChunkGenerator generator = new BukkitChunkGenerator(
+                irisWorld, false, temporaryFolder.getRoot(), "test", null).start(plugin);
         when(world.getGenerator()).thenReturn(generator);
         when(target.getData()).thenReturn(data);
-        setField(generator, "world", irisWorld);
-        setField(generator, "setup", new AtomicBoolean());
-        setField(generator, "lock", new ReentrantLock());
-        setField(generator, "spawnChunks", new CompletableFuture<Integer>());
-        setField(generator, "initialSpawnReady", new CompletableFuture<Void>());
         generator.deferStartup(target, contentReady);
 
         assertSame(target, generator.getTarget());
         generator.touch(world);
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
              MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
              MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            platform.when(BukkitPlatform::volmitPlugin).thenReturn(plugin);
             identity.when(() -> WorldIdentity.key(world)).thenReturn(NamespacedKey.fromString("iris:test"));
             scheduling.when(() -> Scheduler.s(any(Runnable.class))).thenAnswer(invocation -> {
                 tasks.add(invocation.getArgument(0, Runnable.class));
@@ -113,6 +109,7 @@ public class BukkitChunkGeneratorStartupContentTest {
             });
 
             generator.onWorldInit(new WorldInitEvent(world));
+            verify(plugin).unregisterListener(generator);
             assertTrue(tasks.isEmpty());
             TimeoutException failure = new TimeoutException("Provider startup expired");
             contentReady.completeExceptionally(failure);

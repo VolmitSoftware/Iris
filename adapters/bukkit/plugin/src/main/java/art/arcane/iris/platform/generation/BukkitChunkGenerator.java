@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.generation;
 
 
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.FailurePropagation;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -26,7 +27,6 @@ import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.World;
 import java.util.concurrent.CompletableFuture;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
@@ -116,7 +116,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     private final File dataLocation;
     private final String dimensionKey;
     private final @Nullable GenerationHistory generationHistory;
-    private final ReactiveFolder folder;
+    private volatile ReactiveFolder folder;
+    private volatile VolmitPlugin listenerOwner;
     private final ReentrantLock lock = new ReentrantLock();
     private final KList<BlockPopulator> populators;
     private final ChronoLatch hotloadChecker;
@@ -158,7 +159,6 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     ) {
         setup = new AtomicBoolean(false);
         studioGenerator = null;
-        dummyBiomeProvider = new DummyBiomeProvider();
         populators = new KList<>();
         loadLock = new GenerationStageGate(LOAD_LOCKS, () -> closing);
         this.world = world;
@@ -168,19 +168,35 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
         this.dataLocation = dataLocation;
         this.dimensionKey = dimensionKey;
         this.generationHistory = generationHistory;
-        this.folder = new ReactiveFolder(
+        this.initializationFailure = null;
+        this.jigsawStudioActive = false;
+        this.validatedDimension = null;
+        this.validatedWorldContract = null;
+        this.closing = false;
+    }
+
+    /**
+     * Starts watching the pack folder for hotloads and listens for the world's init event, which attaches the engine.
+     * Whoever creates the generator calls this once, before Bukkit initializes the world.
+     */
+    public BukkitChunkGenerator start(VolmitPlugin owner) {
+        folder = new ReactiveFolder(
                 dataLocation,
                 (_a, _b, _c) -> hotloadFromWatcher(),
                 new KList<>(".iob", ".json", ".png"),
                 new KList<>(".iris"),
                 new KList<>()
         );
-        this.initializationFailure = null;
-        this.jigsawStudioActive = false;
-        this.validatedDimension = null;
-        this.validatedWorldContract = null;
-        this.closing = false;
-        Bukkit.getServer().getPluginManager().registerEvents(this, BukkitPlatform.plugin());
+        listenerOwner = owner;
+        owner.registerListener(this);
+        return this;
+    }
+
+    private void stopListening() {
+        VolmitPlugin owner = listenerOwner;
+        if (owner != null) {
+            owner.unregisterListener(this);
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -189,10 +205,10 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
         if (event.getWorld().getGenerator() != this) {
             // A generator leaked by an earlier failed creation of a same-key world; only the
             // instance Bukkit actually bound may attach an engine to this world.
-            BukkitPlatform.volmitPlugin().unregisterListener(this);
+            stopListening();
             return;
         }
-        BukkitPlatform.volmitPlugin().unregisterListener(this);
+        stopListening();
         world.setRawWorldSeed(event.getWorld().getSeed());
         if (startupTarget != null) {
             startupContentReady.whenComplete((ignored, failure) ->
@@ -313,7 +329,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
                     new IllegalStateException("Failed to initialize Iris for world '" + world.getName() + "'", checked));
         }
         spawnChunks.complete(INMS.get().getSpawnChunkCount(world));
-        BukkitPlatform.volmitPlugin().unregisterListener(this);
+        stopListening();
         if (StudioGenerationRules.shouldPersistWorldRegistration(studio)) {
             IrisWorlds.get().put(WorldIdentity.serialize(world), dimensionKey);
         }
@@ -615,8 +631,9 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
                         return HOTLOAD_MAINTENANCE_DELAY_MS;
                     }
 
-                    if (hotloadChecker.flip()) {
-                        folder.check();
+                    ReactiveFolder watched = folder;
+                    if (hotloadChecker.flip() && watched != null) {
+                        watched.check();
                     }
 
                     return HOTLOAD_LOOP_DELAY_MS;
@@ -680,13 +697,8 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     @Override
     public CompletableFuture<Void> closeAsync() {
         // Outside the exclusive-control block so every close path detaches the WorldInit
-        // listener, including a rollback where the world never materialized. Guarded: with no
-        // hosted plugin (unit tests, teardown) volmitPlugin() throws, and that must not stop
-        // the close.
-        try {
-            BukkitPlatform.volmitPlugin().unregisterListener(this);
-        } catch (RuntimeException ignored) {
-        }
+        // listener, including a rollback where the world never materialized.
+        stopListening();
         CompletableFuture<Void> future = new CompletableFuture<>();
         while (!closeFuture.compareAndSet(null, future)) {
             CompletableFuture<Void> existing = closeFuture.get();
@@ -720,7 +732,10 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
                     if (currentEngine != null && !currentEngine.isClosed()) {
                         currentEngine.close();
                     }
-                    folder.clear();
+                    ReactiveFolder watched = folder;
+                    if (watched != null) {
+                        watched.clear();
+                    }
                     populators.clear();
                     closeStartupTarget();
                     closeCachedWorldPacks();
@@ -1147,6 +1162,11 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     @Nullable
     @Override
     public BiomeProvider getDefaultBiomeProvider(@NotNull WorldInfo worldInfo) {
-        return dummyBiomeProvider;
+        DummyBiomeProvider provider = dummyBiomeProvider;
+        if (provider == null) {
+            provider = new DummyBiomeProvider();
+            dummyBiomeProvider = provider;
+        }
+        return provider;
     }
 }

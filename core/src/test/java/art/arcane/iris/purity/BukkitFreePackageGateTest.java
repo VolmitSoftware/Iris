@@ -65,7 +65,6 @@ public class BukkitFreePackageGateTest {
             "captures structures through the Bukkit structure and world API";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
-            Map.entry("art/arcane/iris/command/DirectorExecutor", BUKKIT_SENDER),
             Map.entry("art/arcane/iris/command/IrisCommandRegistry", BUKKIT_SENDER),
             Map.entry("art/arcane/iris/generation/biome/IrisBiome", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/biome/IrisBiomeCustomParticle", PACK_TYPE_EDGE),

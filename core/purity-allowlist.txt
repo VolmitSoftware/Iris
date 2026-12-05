@@ -1,4 +1,3 @@
-art/arcane/iris/command/DirectorExecutor.java
 art/arcane/iris/command/IrisCommandRegistry.java
 art/arcane/iris/generation/biome/IrisBiome.java
 art/arcane/iris/generation/biome/IrisBiomeCustomParticle.java

@@ -1,12 +1,12 @@
 package art.arcane.iris.platform.bukkit.nms;
 
+import art.arcane.iris.platform.generation.ChunkGenerationHost;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.structure.nativegen.IrisStructurePolicy;
 import art.arcane.iris.structure.nativegen.ImportedFeaturePolicy;
 import art.arcane.iris.structure.nativegen.IrisStructureVolumePolicy;
@@ -35,14 +35,14 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
         Engine, IrisDimension, NativeStructureStartPlan, NativeStructureOwnershipRecord, GenerationHistoryRuntimeRouter.RuntimeRoute> {
     private static final NamespacedKey STRUCTURE_ACTIVATION = new NamespacedKey("iris", "structure_activation");
     private final Options options;
-    private final BukkitWorldGenerator generator;
+    private final ChunkGenerationHost generator;
     private final BukkitStructureStagePolicy structures;
     private final IrisStructurePolicy injection;
 
     public BukkitGeneratorContext(Options options) {
-        super(options.engine(), options.world().getGenerator() instanceof BukkitWorldGenerator generator ? generator : null);
+        super(options.engine(), options.world().getGenerator() instanceof ChunkGenerationHost generator ? generator : null);
         this.options = options;
-        this.generator = options.world().getGenerator() instanceof BukkitWorldGenerator generator ? generator : null;
+        this.generator = options.world().getGenerator() instanceof ChunkGenerationHost generator ? generator : null;
         this.structures = new BukkitStructureStagePolicy(options.engine());
         this.injection = new IrisStructurePolicy(options.engine());
     }

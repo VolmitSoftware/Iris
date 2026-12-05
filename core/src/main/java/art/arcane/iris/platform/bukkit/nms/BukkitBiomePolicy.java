@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.bukkit.nms;
 
+import art.arcane.iris.platform.generation.ChunkGenerationHost;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.context.IrisContext;
@@ -19,7 +20,6 @@ import art.arcane.iris.platform.biome.BiomeResolver;
 import art.arcane.iris.platform.biome.EngineQueryScope;
 import art.arcane.iris.platform.biome.QuartArea;
 import art.arcane.iris.platform.biome.QuartKeys;
-import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
@@ -44,7 +44,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     private final RNG biomeRng;
     private final Engine engine;
-    private final BukkitWorldGenerator platformGenerator;
+    private final ChunkGenerationHost platformGenerator;
     private final NativeBiomeRegistry<H, V> biomeRegistry;
     private final Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry;
     private final BukkitBiomeCatalog<H, V> catalog;
@@ -524,7 +524,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         }
     }
 
-    public record RuntimeOptions<H, V>(long seed, Engine engine, BukkitWorldGenerator platformGenerator,
+    public record RuntimeOptions<H, V>(long seed, Engine engine, ChunkGenerationHost platformGenerator,
                                       Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry) {
         public RuntimeOptions {
             Objects.requireNonNull(engine, "engine");

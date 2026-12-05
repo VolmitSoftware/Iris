@@ -38,10 +38,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 final class TreeFellingRunner {
-    private final TreeFellerSVC service;
+    private final TreeFellerService service;
     private final TreeProvenance provenance;
 
-    TreeFellingRunner(TreeFellerSVC service, TreeProvenance provenance) {
+    TreeFellingRunner(TreeFellerService service, TreeProvenance provenance) {
         this.service = service;
         this.provenance = provenance;
     }
@@ -295,7 +295,7 @@ final class TreeFellingRunner {
         if (current == null
                 || inventory.getHeldItemSlot() != run.heldSlot
                 || !current.isSimilar(run.expectedTool)
-                || !TreeFellerSVC.isAxe(current)) {
+                || !TreeFellerService.isAxe(current)) {
             run.abortReason = "tool-changed";
             finish(run);
             return;

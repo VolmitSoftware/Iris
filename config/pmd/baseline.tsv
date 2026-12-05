@@ -800,7 +800,7 @@ AvoidCatchingThrowable	art.arcane.iris.world.safeguard.IrisSafeguard	IrisSafegua
 CyclomaticComplexity	art.arcane.iris.world.storage.matter.PreObjectMatter	PreObjectMatter#validateFlags(int)	17
 ExcessiveParameterList	art.arcane.iris.world.task.jobs.DownloadJob	DownloadJob#onUpdate	1
 AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellerPresentation	TreeFellerPresentation#deliverBatch	2
-AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellerSVC	TreeFellerSVC#finalizeBreak	1
+AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellerService	TreeFellerService#finalizeBreak	1
 AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellingRunner	TreeFellingRunner#completeLogCost	1
 AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellingRunner	TreeFellingRunner#discover	1
 AvoidCatchingThrowable	art.arcane.iris.world.tree.TreeFellingRunner	TreeFellingRunner#preflight	1

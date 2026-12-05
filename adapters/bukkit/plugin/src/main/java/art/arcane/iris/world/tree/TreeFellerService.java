@@ -44,7 +44,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
+public final class TreeFellerService implements IrisService, IrisTreeFellerService {
     private static final String PERMISSION = "iris.treefeller";
 
     private final AtomicBoolean serviceEnabled = new AtomicBoolean();
@@ -59,7 +59,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
     private final TreeFellingRunner runner = new TreeFellingRunner(this, provenance);
     private final Supplier<IrisSettings> irisSettings;
 
-    public TreeFellerSVC(Supplier<IrisSettings> irisSettings) {
+    public TreeFellerService(Supplier<IrisSettings> irisSettings) {
         this.irisSettings = irisSettings;
     }
 

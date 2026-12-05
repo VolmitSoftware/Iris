@@ -119,15 +119,19 @@ final class DatapackOwnership {
         try {
             Ownership ownership = DatapackSupport.GSON.fromJson(DatapackSupport.readBoundedUtf8(
                     marker.toPath(), MAX_OWNERSHIP_BYTES, "Iris datapack ownership marker"), Ownership.class);
-            if (ownership == null || ownership.schemaVersion != OWNERSHIP_SCHEMA
-                    || !DatapackArchive.isValidManagedId(ownership.id) || ownership.url == null || ownership.url.isBlank()
-                    || ownership.contentHash == null || ownership.contentHash.isBlank()) {
+            if (!isComplete(ownership)) {
                 throw new IOException("Invalid Iris datapack ownership marker in " + directory.getPath());
             }
             return ownership;
         } catch (RuntimeException e) {
             throw new IOException("Invalid Iris datapack ownership marker in " + directory.getPath(), e);
         }
+    }
+
+    private static boolean isComplete(Ownership ownership) {
+        return ownership != null && ownership.schemaVersion == OWNERSHIP_SCHEMA
+                && DatapackArchive.isValidManagedId(ownership.id) && ownership.url != null && !ownership.url.isBlank()
+                && ownership.contentHash != null && !ownership.contentHash.isBlank();
     }
 
     static String ownershipMarkerFingerprint(File directory) throws IOException {

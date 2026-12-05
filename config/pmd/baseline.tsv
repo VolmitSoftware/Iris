@@ -337,7 +337,6 @@ ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackIngestService	Datap
 NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	71
 NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	75
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	DatapackInstallPlanner#publishInstallPlan(InstallPlan)	15
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#readOwnershipOrNull(File)	19
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#finishCommittedRemoval(String, ManifestWrite, DirectoryRemoval, EditableImportRemoval, DatapackCoordinator, Throwable)	20
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	DatapackScratchRecovery#recoverInstallScratchRoot(Path)	17
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingGuard	DatapackStagingGuard#validateInstallParticipants(List<File>, VerifiedStagingInstall, Entry)	16

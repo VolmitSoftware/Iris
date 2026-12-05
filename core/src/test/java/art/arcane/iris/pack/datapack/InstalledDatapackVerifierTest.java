@@ -1,5 +1,9 @@
 package art.arcane.iris.pack.datapack;
 
+import java.util.List;
+import art.arcane.iris.spi.LogLevel;
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.platform.bukkit.nms.INMS;
@@ -7,7 +11,6 @@ import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -25,6 +28,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class InstalledDatapackVerifierTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     @Test
     public void freshlyCompiledRegistryMissReportsOneRestartWarning() {
         VerificationFixture fixture = missingRegistryFixture();
@@ -32,17 +38,14 @@ public class InstalledDatapackVerifierTest {
 
         AtomicInteger notices = new AtomicInteger();
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
-             MockedStatic<INMS> nms = mockStatic(INMS.class)) {
+        try (MockedStatic<INMS> nms = mockStatic(INMS.class)) {
             nms.when(INMS::get).thenReturn(fixture.binding());
-            logging.clearInvocations();
 
             assertTrue(verifier(notices::incrementAndGet).restartRequiredAfterCompile(Stream.of(fixture.data())));
-
-            logging.verify(() -> IrisLogging.debug("Checking Pack: " + packPath));
-            logging.verify(() -> IrisLogging.warn(InstalledDatapackVerifier.POST_COMPILE_RESTART_WARNING));
-            logging.verifyNoMoreInteractions();
         }
+        assertEquals(List.of(
+                new LogCapture.Line(LogLevel.DEBUG, "Checking Pack: " + packPath),
+                new LogCapture.Line(LogLevel.WARN, InstalledDatapackVerifier.POST_COMPILE_RESTART_WARNING)), logs.lines());
         assertEquals(1, notices.get());
     }
 
@@ -51,24 +54,20 @@ public class InstalledDatapackVerifierTest {
         VerificationFixture fixture = missingRegistryFixture();
         String dimensionPath = new File("packs/overworld/dimensions/overworld.json").getPath();
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
-             MockedStatic<INMS> nms = mockStatic(INMS.class)) {
+        try (MockedStatic<INMS> nms = mockStatic(INMS.class)) {
             nms.when(INMS::get).thenReturn(fixture.binding());
-            logging.clearInvocations();
 
             assertFalse(verifier(() -> {
             }).verifyInstalled(fixture.dimension()));
-
-            logging.verify(() -> IrisLogging.warn(
-                    "The Biome overworld:missing is not registered on the server."));
-            logging.verify(() -> IrisLogging.warn(
-                    "The Dimension Type for " + dimensionPath + " is not registered on the server."));
-            logging.verify(() -> IrisLogging.error(
-                    "The Pack overworld is INCAPABLE of generating custom biomes"));
-            logging.verify(() -> IrisLogging.error(
-                    "If not done automatically, restart your server before generating with this pack!"));
-            logging.verifyNoMoreInteractions();
         }
+        assertEquals(List.of(
+                new LogCapture.Line(LogLevel.WARN, "The Biome overworld:missing is not registered on the server."),
+                new LogCapture.Line(LogLevel.WARN,
+                        "The Dimension Type for " + dimensionPath + " is not registered on the server."),
+                new LogCapture.Line(LogLevel.ERROR, "The Pack overworld is INCAPABLE of generating custom biomes"),
+                new LogCapture.Line(LogLevel.ERROR,
+                        "If not done automatically, restart your server before generating with this pack!")),
+                logs.lines());
     }
 
     private static InstalledDatapackVerifier verifier(InstalledDatapackVerifier.RestartNotice notice) {

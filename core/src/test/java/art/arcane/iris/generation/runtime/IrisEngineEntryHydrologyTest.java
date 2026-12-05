@@ -1,8 +1,8 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.generation.context.IrisContext;
 import org.junit.Test;
@@ -88,12 +88,12 @@ public class IrisEngineEntryHydrologyTest {
         }).when(hydrology).rasterAt(0, 0);
         AtomicReference<Callable<Void>> queued = new AtomicReference<>();
         try (MockedStatic<Scheduler> scheduler = scheduler(queued);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             engine.startEntryHydrology(0, 0);
             IllegalStateException failure = assertThrows(IllegalStateException.class, () -> queued.get().call());
             assertSame(cause, failure.getCause());
             assertTrue(failure.getMessage().contains("World entry hydrology preparation failed at 0,0"));
-            logging.verify(() -> IrisLogging.reportError(failure));
+            assertTrue(logs.reported(failure));
             verify(lease).close();
         }
     }
@@ -127,7 +127,7 @@ public class IrisEngineEntryHydrologyTest {
             when(engine.acquireGenerationLease(any())).thenAnswer(invocation -> sessions.acquire("entry"));
             AtomicReference<Callable<Void>> queued = new AtomicReference<>();
             try (MockedStatic<Scheduler> scheduler = scheduler(queued);
-                 MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+                 LogCapture logs = LogCapture.open()) {
                 engine.startEntryHydrology(0, 0);
                 assertEquals(0, sessions.activeLeases());
                 engine.lifecycle.suspendAdmission();
@@ -137,7 +137,7 @@ public class IrisEngineEntryHydrologyTest {
                 tasks.drainBackgroundTasks("transition").requireComplete("transition");
                 assertEquals(0, sessions.activeLeases());
                 verify(engine, never()).acquireGenerationLease(any());
-                logging.verifyNoInteractions();
+                logs.assertNothingLogged();
             }
         }
     }
@@ -157,15 +157,15 @@ public class IrisEngineEntryHydrologyTest {
             });
             AtomicReference<Callable<Void>> queued = new AtomicReference<>();
             try (MockedStatic<Scheduler> scheduler = scheduler(queued);
-                 MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+                 LogCapture logs = LogCapture.open()) {
                 engine.startEntryHydrology(0, 0);
                 if (transition) {
                     queued.get().call();
-                    logging.verifyNoInteractions();
+                    logs.assertNothingLogged();
                 } else {
                     IllegalStateException failure = assertThrows(IllegalStateException.class, () -> queued.get().call());
                     assertSame(rejected, failure.getCause());
-                    logging.verify(() -> IrisLogging.reportError(failure));
+                    assertTrue(logs.reported(failure));
                 }
             }
         }

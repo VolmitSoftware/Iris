@@ -6,7 +6,6 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.task.Scheduler;
@@ -65,7 +64,6 @@ public class WorldPackPublishingTest {
         VolmitSender sender = mock(VolmitSender.class);
 
         try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
              MockedStatic<GenerationHistory> history = mockStatic(GenerationHistory.class);
              RegisteredService<IrisDatapackInstaller> installer = RegisteredService.mocked(IrisDatapackInstaller.class)) {
             assertNull(WorldPackPublishing.replaceIntoWorld(sender, dimension, world.toFile(), 42L));

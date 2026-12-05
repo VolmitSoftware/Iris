@@ -1,15 +1,16 @@
 package art.arcane.iris.studio.view;
 
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
-import art.arcane.iris.spi.IrisLogging;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -17,13 +18,15 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class PregeneratorJobSavedBiomeTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     @Test
     public void generatedChunkLoadingDoesNotEscapeRendererWork() throws Exception {
         Fixture fixture = new Fixture();
@@ -78,13 +81,10 @@ public class PregeneratorJobSavedBiomeTest {
             when(fixture.engine.isClosing()).thenReturn(true);
             throw failure;
         }).when(fixture.engine).drawForPreview(anyInt(), anyInt());
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            fixture.job.onChunkGenerated(2, -3, false);
-            fixture.tasks.removeFirst().run();
+        fixture.job.onChunkGenerated(2, -3, false);
+        fixture.tasks.removeFirst().run();
 
-            logging.verify(() -> IrisLogging.reportError(
-                    "Unable to draw the pregeneration preview for chunk 2,-3.", failure));
-        }
+        assertTrue(logs.reported("Unable to draw the pregeneration preview for chunk 2,-3.", failure));
     }
 
     private static final class Fixture {

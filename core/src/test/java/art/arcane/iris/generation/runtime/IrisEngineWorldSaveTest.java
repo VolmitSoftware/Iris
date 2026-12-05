@@ -1,8 +1,9 @@
 package art.arcane.iris.generation.runtime;
 
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -33,6 +34,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class IrisEngineWorldSaveTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     @Test
     public void ownerReturnsWhileStorageFlushesAndShutdownDrainWaits() throws Exception {
         Fixture fixture = fixture();
@@ -121,7 +125,7 @@ public class IrisEngineWorldSaveTest {
                 assertSame(failure, drain.failure().getCause());
                 assertThrows(IllegalStateException.class, () -> drain.requireComplete("close"));
                 io.submit(() -> {}).get(5, TimeUnit.SECONDS);
-                assertSame(failure, fixture.logged().get());
+                assertTrue(logs.reported(failure));
             } finally {
                 fixture.release().countDown();
             }
@@ -144,8 +148,7 @@ public class IrisEngineWorldSaveTest {
         scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
             Callable<Void> task = invocation.getArgument(0);
             return io.submit(() -> {
-                try (MockedStatic<NativeStructureOwnershipStore> storage = mockStatic(NativeStructureOwnershipStore.class);
-                     MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+                try (MockedStatic<NativeStructureOwnershipStore> storage = mockStatic(NativeStructureOwnershipStore.class)) {
                     storage.when(() -> NativeStructureOwnershipStore.flush(fixture.engine())).thenAnswer(call -> {
                         fixture.flushThread().set(Thread.currentThread());
                         fixture.entered().countDown();
@@ -153,10 +156,6 @@ public class IrisEngineWorldSaveTest {
                         if (fixture.failure().get() != null) {
                             throw fixture.failure().get();
                         }
-                        return null;
-                    });
-                    logging.when(() -> IrisLogging.reportError(any(Throwable.class))).thenAnswer(call -> {
-                        fixture.logged().set(call.getArgument(0));
                         return null;
                     });
                     return task.call();
@@ -180,7 +179,7 @@ public class IrisEngineWorldSaveTest {
         background.set(engine, tasks);
         doCallRealMethod().when(engine).requestSave();
         return new Fixture(engine, tasks, sessions, new CountDownLatch(1), new CountDownLatch(1),
-                new AtomicReference<>(), new AtomicReference<>(), new AtomicReference<>());
+                new AtomicReference<>(), new AtomicReference<>());
     }
 
     private static void awaitDrainWaiter(AtomicReference<Thread> reference) {
@@ -202,6 +201,6 @@ public class IrisEngineWorldSaveTest {
 
     private record Fixture(IrisEngine engine, EngineBackgroundTasks tasks, GenerationSessionManager sessions,
                            CountDownLatch entered, CountDownLatch release, AtomicReference<Thread> flushThread,
-                           AtomicReference<IllegalStateException> failure, AtomicReference<Throwable> logged) {
+                           AtomicReference<IllegalStateException> failure) {
     }
 }

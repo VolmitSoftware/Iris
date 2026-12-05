@@ -7,7 +7,6 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.ChunkTiles;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.PlacedTile;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.spi.IrisLogging;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -45,9 +44,7 @@ public class ObjectStudioTileRestorationTest {
         when(fixture.tile().toBukkitTry(fixture.block())).thenReturn(false, true);
         queue(fixture);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), true));
-        }
+        fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), true));
         fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), false));
         fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), false));
 
@@ -70,9 +67,7 @@ public class ObjectStudioTileRestorationTest {
                     new PlacedTile(14, 161, 1, fixture.tile()), new PlacedTile(15, 161, 1, second))));
         }
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), true));
-        }
+        fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), true));
         fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), false));
         fixture.service().onChunkLoad(new ChunkLoadEvent(fixture.chunk(), false));
 

@@ -1,7 +1,6 @@
 package art.arcane.iris.structure;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.terrain.NativeStructureReader;
 import org.bukkit.Bukkit;
@@ -58,7 +57,6 @@ public class VillageImporterImportTest {
     private final Map<String, Structure> templates = new HashMap<>();
     private MockedStatic<NativeAdapters> adapters;
     private MockedStatic<Bukkit> bukkit;
-    private MockedStatic<IrisLogging> logging;
     private NativeStructureReader.Structure structure;
     private IrisData data;
 
@@ -83,14 +81,12 @@ public class VillageImporterImportTest {
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::getStructureManager).thenReturn(structures);
         bukkit.when(Bukkit::getBukkitVersion).thenReturn("26.2-R0.1-SNAPSHOT");
-        logging = mockStatic(IrisLogging.class);
         data = mock(IrisData.class);
         when(data.getDataFolder()).thenReturn(temporaryFolder.getRoot());
     }
 
     @After
     public void unbindServer() {
-        logging.close();
         bukkit.close();
         adapters.close();
     }

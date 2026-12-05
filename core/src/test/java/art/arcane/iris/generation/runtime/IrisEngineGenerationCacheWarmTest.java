@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDrain;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -7,7 +9,6 @@ import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -29,7 +30,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -37,6 +37,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 public class IrisEngineGenerationCacheWarmTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     @Test
     public void newWorldAndStudioReturnBeforeWarmButReadinessWaits() throws Exception {
         for (IrisEngine.InitializationMode mode : new IrisEngine.InitializationMode[]{
@@ -83,13 +86,12 @@ public class IrisEngineGenerationCacheWarmTest {
         when(fixture.engine().getSeedManager()).thenReturn(mock(SeedManager.class));
         when(fixture.engine().getAllBiomes()).thenReturn(new KList<>(biome));
         doThrow(expected).when(ore).warm(any(RNG.class), MockPackData.runtimeOf(data));
-        try (MockedStatic<Scheduler> scheduling = scheduler(queued);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (MockedStatic<Scheduler> scheduling = scheduler(queued)) {
             fixture.warm().prepare(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
             assertSame(expected, assertThrows(IllegalStateException.class, () -> queued.get().call()));
             assertFalse(fixture.warm().isPending());
             assertSame(expected, assertThrows(IllegalStateException.class, fixture.warm()::await).getCause());
-            logging.verify(() -> IrisLogging.reportError(expected));
+            assertTrue(logs.reported(expected));
             assertSame(expected, assertThrows(IllegalStateException.class,
                     () -> fixture.engine().generate(0, 0, null, null, false)).getCause());
             assertSame(expected, assertThrows(IllegalStateException.class,

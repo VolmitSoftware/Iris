@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.spi.IrisLogging;
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -29,6 +30,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class EngineBackgroundTasksAdmissionTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     @Test
     public void preliminaryDrainWaitsForSaveAdmittedAfterItsInitialSnapshot() throws Exception {
         Fixture fixture = fixture();
@@ -38,7 +42,7 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch saveRelease = new CountDownLatch(1);
         try (ExecutorService workers = Executors.newFixedThreadPool(2);
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = scheduler(workers, new AtomicReference<>())) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers)) {
             try {
                 fixture.tasks().scheduleTrackedTask(() -> waitForRelease(firstEntered, firstRelease));
                 assertTrue(firstEntered.await(5, TimeUnit.SECONDS));
@@ -66,10 +70,9 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch firstRelease = new CountDownLatch(1);
         CountDownLatch failed = new CountDownLatch(1);
         IllegalStateException failure = new IllegalStateException("ownership write failed");
-        AtomicReference<Throwable> logged = new AtomicReference<>();
         try (ExecutorService workers = Executors.newFixedThreadPool(2);
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = scheduler(workers, logged)) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers)) {
             try {
                 fixture.tasks().scheduleTrackedTask(() -> waitForRelease(firstEntered, firstRelease));
                 assertTrue(firstEntered.await(5, TimeUnit.SECONDS));
@@ -81,7 +84,7 @@ public class EngineBackgroundTasksAdmissionTest {
                             throw failure;
                         })));
                 assertTrue(failed.await(5, TimeUnit.SECONDS));
-                awaitLogged(logged, failure);
+                awaitReported(failure);
                 assertTrue(EngineLifecycleTasks.run(fixture.engine(), "world_save", () ->
                         fixture.tasks().scheduleAdmittedTask(fixture.engine(), () -> {})));
                 firstRelease.countDown();
@@ -100,14 +103,13 @@ public class EngineBackgroundTasksAdmissionTest {
     public void failureSettledBeforeDrainDoesNotPoisonTheNextTransition() throws Exception {
         Fixture fixture = fixture();
         IllegalStateException failure = new IllegalStateException("previous storage failure");
-        AtomicReference<Throwable> logged = new AtomicReference<>();
         try (ExecutorService workers = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = scheduler(workers, logged)) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers)) {
             fixture.tasks().scheduleTrackedTask(() -> {
                 throw failure;
             });
             workers.submit(() -> {}).get(5, TimeUnit.SECONDS);
-            assertSame(failure, logged.get());
+            assertTrue(logs.reported(failure));
             fixture.tasks().closeBackgroundTaskAdmission();
             fixture.tasks().drainBackgroundTasks("next transition").requireComplete("next transition");
             assertFalse(fixture.tasks().scheduleTrackedTask(() -> {}));
@@ -124,7 +126,7 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch saveRelease = new CountDownLatch(1);
         try (ExecutorService workers = Executors.newFixedThreadPool(2);
              ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = scheduler(workers, new AtomicReference<>())) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers)) {
             try {
                 fixture.tasks().scheduleTrackedTask(() -> waitForRelease(firstEntered, firstRelease));
                 assertTrue(firstEntered.await(5, TimeUnit.SECONDS));
@@ -190,7 +192,7 @@ public class EngineBackgroundTasksAdmissionTest {
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         try (ExecutorService workers = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = scheduler(workers, new AtomicReference<>())) {
+             MockedStatic<Scheduler> scheduler = scheduler(workers)) {
             assertTrue(fixture.tasks().scheduleTrackedTask(() -> waitForReleaseIgnoringInterrupts(entered, release)));
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             fixture.tasks().cancelBackgroundTasks("close");
@@ -234,10 +236,10 @@ public class EngineBackgroundTasksAdmissionTest {
         throw new AssertionError("Background drain did not await the initial task");
     }
 
-    private static void awaitLogged(AtomicReference<Throwable> logged, Throwable failure) {
+    private void awaitReported(Throwable failure) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (System.nanoTime() < deadline) {
-            if (logged.get() == failure) {
+            if (logs.reported(failure)) {
                 return;
             }
             LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1));
@@ -273,19 +275,11 @@ public class EngineBackgroundTasksAdmissionTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static MockedStatic<Scheduler> scheduler(ExecutorService workers, AtomicReference<Throwable> logged) {
+    private static MockedStatic<Scheduler> scheduler(ExecutorService workers) {
         MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
         scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
             Callable<Void> task = invocation.getArgument(0);
-            return workers.submit(() -> {
-                try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-                    logging.when(() -> IrisLogging.reportError(any(Throwable.class))).thenAnswer(call -> {
-                        logged.set(call.getArgument(0));
-                        return null;
-                    });
-                    return task.call();
-                }
-            });
+            return workers.submit(task);
         });
         return scheduler;
     }

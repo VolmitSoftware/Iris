@@ -103,7 +103,6 @@ public class CommandIris implements DirectorExecutor {
     private CommandFind find;
     private CommandDatapack datapack;
     private CommandDebug debug;
-    VolmitSender sender = Iris.getSender();
 
     @Director(description = "Choose your language or the server default")
     public void language() {

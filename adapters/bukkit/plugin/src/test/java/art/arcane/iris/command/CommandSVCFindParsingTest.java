@@ -1,7 +1,6 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.Iris;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.GenerationFindCatalog;
@@ -139,12 +138,10 @@ public class CommandSVCFindParsingTest {
 
         private TestCommandService(DirectorExecutionDispatcher dispatcher) {
             super(IrisSettings::new);
-            try (MockedStatic<Iris> _ = mockStatic(Iris.class)) {
-                director = DirectorEngineFactory.create(new CommandIris(), DirectorEngineOptions.builder()
-                        .dispatcher(dispatcher)
-                        .invocationHook(this)
-                        .build());
-            }
+            director = DirectorEngineFactory.create(new CommandIris(), DirectorEngineOptions.builder()
+                    .dispatcher(dispatcher)
+                    .invocationHook(this)
+                    .build());
         }
 
         @Override

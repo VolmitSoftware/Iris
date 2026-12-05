@@ -1,7 +1,6 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.Iris;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.command.CommandSVC;
 import art.arcane.iris.world.task.Scheduler;
@@ -41,8 +40,7 @@ public class CommandDebugTest {
         DirectorContextRegistry contexts = new DirectorContextRegistry();
         contexts.register(CommandSender.class, (invocation, arguments) -> sender);
 
-        try (MockedStatic<Iris> _ = mockStatic(Iris.class);
-             MockedStatic<IrisRuntime> runtimes = mockStatic(IrisRuntime.class)) {
+        try (MockedStatic<IrisRuntime> runtimes = mockStatic(IrisRuntime.class)) {
             runtimes.when(IrisRuntime::require).thenReturn(runtime);
             DirectorRuntimeEngine engine = DirectorEngineFactory.create(new CommandIris(),
                     DirectorEngineOptions.builder().contexts(contexts).build());

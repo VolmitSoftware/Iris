@@ -34,7 +34,7 @@ import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.volmlib.util.math.Vector3i;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;

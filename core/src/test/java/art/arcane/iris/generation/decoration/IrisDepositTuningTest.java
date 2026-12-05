@@ -6,7 +6,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.block.IrisBlockData;
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.structure.object.IrisObject;
 
 import art.arcane.iris.pack.loading.IrisData;

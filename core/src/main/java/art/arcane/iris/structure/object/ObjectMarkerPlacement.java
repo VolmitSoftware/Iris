@@ -3,7 +3,7 @@ package art.arcane.iris.structure.object;
 import art.arcane.iris.world.entity.IrisMarker;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;

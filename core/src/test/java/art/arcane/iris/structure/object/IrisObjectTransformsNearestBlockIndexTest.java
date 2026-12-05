@@ -2,7 +2,7 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import org.junit.Test;
 

@@ -25,7 +25,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.decoration.tree.TreeBlockCanvas;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.geometry.AxisAlignedBB;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.geometry.IrisVector;

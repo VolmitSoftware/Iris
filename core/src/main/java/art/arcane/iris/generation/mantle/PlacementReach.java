@@ -18,7 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.structure.object.IrisObject;

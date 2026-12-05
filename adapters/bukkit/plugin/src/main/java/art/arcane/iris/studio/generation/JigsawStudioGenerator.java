@@ -25,7 +25,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.math.Vector3i;
 import art.arcane.iris.generation.context.IrisContext;

@@ -1,8 +1,7 @@
-package art.arcane.iris.generation.block;
+package art.arcane.iris.generation.geometry;
 
 import art.arcane.volmlib.util.collection.KMap;
 import lombok.NonNull;
-import art.arcane.iris.generation.geometry.IrisBlockVector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

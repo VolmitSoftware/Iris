@@ -61,7 +61,7 @@ UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileDa
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.LootableHandler#fromBukkit(BlockState, Material)	1
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.SignHandler#fromBukkit(BlockState, Material)	1
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.SpawnerHandler#fromBukkit(BlockState, Material)	1
-UnusedPrivateMethod	art.arcane.iris.generation.block.VectorMap	VectorMap.Key#resolve(int, int, int)	1
+UnusedPrivateMethod	art.arcane.iris.generation.geometry.VectorMap	VectorMap.Key#resolve(int, int, int)	1
 CyclomaticComplexity	art.arcane.iris.generation.cache.ConcurrentClockCache	ConcurrentClockCache#putIfAbsent(long, V)	15
 ExcessiveParameterList	art.arcane.iris.generation.context.ChunkContext	ChunkContext#ChunkContext	1
 ExcessiveParameterList	art.arcane.iris.generation.decoration.coral.CoralGenerator	CoralGenerator#placeWavy	1

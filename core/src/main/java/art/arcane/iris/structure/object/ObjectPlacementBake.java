@@ -1,7 +1,7 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.block.TileData;
-import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;

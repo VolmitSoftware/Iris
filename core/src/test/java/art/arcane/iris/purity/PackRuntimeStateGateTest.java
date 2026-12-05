@@ -106,7 +106,7 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.biome.IrisFloatingChildBiomes", "shrinkScaleCache", "object scale built from the child's own shrink factor"),
             config("art.arcane.iris.generation.block.IrisBlockData", "blockdata", "block state parsed from its own key through the pack's IrisData"),
             config("art.arcane.iris.generation.block.IrisBlockData", "realProperties", "block state parsed from its own key through the pack's IrisData"),
-            config("art.arcane.iris.generation.block.VectorMap", "orderedSnapshot", "ordered view of the map's own entries"),
+            config("art.arcane.iris.generation.geometry.VectorMap", "orderedSnapshot", "ordered view of the map's own entries"),
             config("art.arcane.iris.generation.decoration.IrisDecorator", "blacklistArray", "block states parsed from the decorator's own palettes"),
             config("art.arcane.iris.generation.decoration.IrisDecorator", "blockData", "block states parsed from the decorator's own palettes"),
             config("art.arcane.iris.generation.decoration.IrisDecorator", "blockDataArray", "block states parsed from the decorator's own palettes"),

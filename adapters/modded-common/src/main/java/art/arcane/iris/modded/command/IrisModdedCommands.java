@@ -18,10 +18,10 @@
 
 package art.arcane.iris.modded.command;
 
+import art.arcane.iris.command.action.SettingsReloadAction;
 import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.localization.IrisMessages;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.iris.localization.RuntimeUiMessages;
@@ -207,27 +207,11 @@ public final class IrisModdedCommands {
     }
 
     static int reload(NativeCommandSource source) {
-        if (IrisSettings.settings != null) {
-            IrisSettings.invalidate();
-        }
-        IrisSettings.get();
+        SettingsReloadAction.reloadSettings();
         // Forced-datapack regeneration trigger. Async: staging revalidates every pack and must never run on
         // the server thread.
         ModdedForcedDatapack.scheduleRegeneration("/iris reload");
-        boolean localeLoaded = IrisLanguage.reload();
-        if (localeLoaded) {
-            ok(source, IrisLanguage.plain(
-                    IrisMessages.COMMAND_RELOAD_SUCCESS,
-                    MessageArgument.trusted("locale", IrisLanguage.activeLocale())
-            ));
-            return 1;
-        }
-        fail(source, IrisLanguage.plain(
-                IrisMessages.COMMAND_RELOAD_FAILED,
-                MessageArgument.untrusted("locale", IrisSettings.get().getGeneral().getLanguage()),
-                MessageArgument.trusted("activeLocale", IrisLanguage.activeLocale())
-        ));
-        return 0;
+        return SettingsReloadAction.reloadLanguage(new ModdedCommandCaller(source)) ? 1 : 0;
     }
 
     static int height(NativeCommandSource source) {

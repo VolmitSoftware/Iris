@@ -18,6 +18,7 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.command.action.SettingsReloadAction;
 import art.arcane.iris.command.specialhandlers.OpenSuggestionHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.IrisRuntime;
@@ -77,7 +78,6 @@ import static art.arcane.iris.platform.bootstrap.ServerProperties.BUKKIT_YML;
 import static org.bukkit.Bukkit.getServer;
 
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.localization.IrisMessages;
 import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
@@ -484,22 +484,11 @@ public class CommandIris implements DirectorExecutor {
 
     @Director(description = "Reload configuration file (this is also done automatically)", descriptionKey = "iris.director.commandiris.director.reload_configuration_file_this_is_also_done_automatically")
     public void reload() {
-        IrisSettings.invalidate();
-        IrisSettings.get();
-        boolean localeLoaded = IrisLanguage.reload();
-        if (localeLoaded) {
-            sender().sendMessage(LegacyChatColor.GREEN + IrisLanguage.text(
-                    IrisMessages.COMMAND_RELOAD_SUCCESS,
-                    MessageArgument.trusted("locale", IrisLanguage.activeLocale())
-            ));
-            return;
-        }
-        sender().sendMessage(LegacyChatColor.YELLOW + IrisLanguage.text(
-                IrisMessages.COMMAND_RELOAD_FAILED,
-                MessageArgument.untrusted("locale", IrisSettings.get().getGeneral().getLanguage()),
-                MessageArgument.trusted("activeLocale", IrisLanguage.activeLocale())
-        ));
+        SettingsReloadAction.reloadSettings();
+        SettingsReloadAction.reloadLanguage(new BukkitCommandCaller(sender()));
     }
+
+
 
 
     @Director(name = "unload-world", description = "Unload an Iris World", descriptionKey = "iris.director.commandiris.director.unload_iris_world", origin = DirectorOrigin.PLAYER, sync = true)

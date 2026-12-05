@@ -138,7 +138,7 @@ public final class TidalPlanner {
         int mouth = land.oceanNeighbour(start);
         double unit = CellHash.unit(CellHash.mix(seed, SALT_LENGTH, grid.blockX(start), grid.blockZ(start)));
         float target = (float) (config.length().min() + (config.length().max() - config.length().min()) * unit);
-        float[] height = land.samples().height();
+        TraceInputs inputs = new TraceInputs(land, coast, wet, anchor, rivals, land.samples().height());
         Map<Integer, Step> reached = new HashMap<>();
         reached.put(start, new Step(-1, 0f, CELL));
         PriorityQueue<Integer> frontier = new PriorityQueue<>(Comparator.comparingDouble((Integer cell) -> coast[cell]).thenComparingInt(cell -> cell));
@@ -162,35 +162,55 @@ public final class TidalPlanner {
                 longest = step.length();
                 chosen = current;
             }
-            int i = current % grid.width();
-            int j = current / grid.width();
-            for (int dj = -1; dj <= 1; dj++) {
-                for (int di = -1; di <= 1; di++) {
-                    int ni = i + di;
-                    int nj = j + dj;
-                    if (di == 0 && dj == 0 || ni < 1 || nj < 1 || ni >= grid.width() - 1 || nj >= grid.depth() - 1) {
-                        continue;
-                    }
-                    int next = grid.index(ni, nj);
-                    if (coast[next] <= coast[current] || wet[next] || !sites.open(land, next) || !sites.inTerritory(anchor, rivals, grid.blockX(next), grid.blockZ(next))) {
-                        continue;
-                    }
-                    float span = di != 0 && dj != 0 ? CELL * DIAGONAL : CELL;
-                    float cost = step.cost() + span * (height[next] - settings.seaLevel() + wander(grid.blockX(next), grid.blockZ(next)));
-                    Step known = reached.get(next);
-                    if (known == null) {
-                        frontier.add(next);
-                    }
-                    if (known == null || cost < known.cost()) {
-                        reached.put(next, new Step(current, cost, step.length() + span));
-                    }
-                }
-            }
+            expand(inputs, current, step, reached, frontier);
         }
         float length = reached.get(chosen).length();
         if (length < config.length().min() || coast[chosen] < END_SHARE * length) {
             return null;
         }
+        return pathTo(reached, chosen, mouth);
+    }
+
+    private void expand(TraceInputs inputs, int current, Step step, Map<Integer, Step> reached, PriorityQueue<Integer> frontier) {
+        DemGrid grid = inputs.land().grid();
+        int i = current % grid.width();
+        int j = current / grid.width();
+        for (int dj = -1; dj <= 1; dj++) {
+            for (int di = -1; di <= 1; di++) {
+                int ni = i + di;
+                int nj = j + dj;
+                if (skipsNeighbour(grid, di, dj, ni, nj)) {
+                    continue;
+                }
+                int next = grid.index(ni, nj);
+                if (blocked(inputs, current, next)) {
+                    continue;
+                }
+                float span = di != 0 && dj != 0 ? CELL * DIAGONAL : CELL;
+                float cost = step.cost() + span * (inputs.height()[next] - settings.seaLevel() + wander(grid.blockX(next), grid.blockZ(next)));
+                Step known = reached.get(next);
+                if (known == null) {
+                    frontier.add(next);
+                }
+                if (known == null || cost < known.cost()) {
+                    reached.put(next, new Step(current, cost, step.length() + span));
+                }
+            }
+        }
+    }
+
+    private static boolean skipsNeighbour(DemGrid grid, int di, int dj, int ni, int nj) {
+        return di == 0 && dj == 0 || ni < 1 || nj < 1 || ni >= grid.width() - 1 || nj >= grid.depth() - 1;
+    }
+
+    private boolean blocked(TraceInputs inputs, int current, int next) {
+        DemGrid grid = inputs.land().grid();
+        float[] coast = inputs.coast();
+        return coast[next] <= coast[current] || inputs.wet()[next] || !sites.open(inputs.land(), next)
+                || !sites.inTerritory(inputs.anchor(), inputs.rivals(), grid.blockX(next), grid.blockZ(next));
+    }
+
+    private static int[] pathTo(Map<Integer, Step> reached, int chosen, int mouth) {
         List<Integer> path = new ArrayList<>();
         for (int cell = chosen; cell >= 0; cell = reached.get(cell).from()) {
             path.add(cell);
@@ -201,6 +221,10 @@ public final class TidalPlanner {
         }
         cells[path.size()] = mouth;
         return cells;
+    }
+
+    private record TraceInputs(CoastalLand land, float[] coast, boolean[] wet, Anchor anchor, List<Anchor> rivals,
+                               float[] height) {
     }
 
     private float wander(int x, int z) {

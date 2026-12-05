@@ -130,7 +130,6 @@ ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.ReachGrader	Re
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.ReachShaper	ReachShaper#shape(WindowKey, DemGrid, int[], float[], BitSet, boolean[], List<Pond>, HeightLattice, long)	17
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.ReachShaper	ReachShaper#shape	1
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.StepPools	StepPools#group	1
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#trace(CoastalLand, float[], boolean[], Anchor, List<Anchor>, int)	28
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#site	1
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#compile(IrisImageMap, IrisImage)	15
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#compileSourceTransform(IrisImageMap)	15

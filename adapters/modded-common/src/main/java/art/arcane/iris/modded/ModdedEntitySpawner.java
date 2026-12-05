@@ -206,11 +206,9 @@ public final class ModdedEntitySpawner {
 
         NativeEntityRuntime.Sound sound = resolveSound(effect.getSoundKey());
         if (sound != null) {
-            double soundX = entity.x() + RNG.r.i(-effect.getSoundDistance(), effect.getSoundDistance());
-            double soundY = entity.y() + RNG.r.i(-effect.getSoundDistance(), effect.getSoundDistance());
-            double soundZ = entity.z() + RNG.r.i(-effect.getSoundDistance(), effect.getSoundDistance());
-            level.sound(sound, new NativeEntityRuntime.SoundEmission(soundX, soundY, soundZ,
-                    (float) effect.getVolume(), (float) RNG.r.d(effect.getMinPitch(), effect.getMaxPitch())));
+            IrisEffect.SoundEmission emission = effect.soundAround(entity.x(), entity.y(), entity.z());
+            level.sound(sound, new NativeEntityRuntime.SoundEmission(emission.x(), emission.y(), emission.z(),
+                    emission.volume(), emission.pitch()));
         }
 
         NativeEntityRuntime.Particle particle = resolveParticle(effect.getParticleEffectKey());
@@ -218,16 +216,9 @@ public final class ModdedEntitySpawner {
             return;
         }
 
-        double addition = RNG.r.d();
-        double subtraction = RNG.r.d();
-        double particleX = entity.x() + addition - subtraction + RNG.r.d();
-        double particleY = entity.y() + 0.25 + addition - subtraction + RNG.r.i(effect.getParticleOffset());
-        double particleZ = entity.z() + addition - subtraction + RNG.r.d();
-        double altX = effect.isRandomAltX() ? RNG.r.d(-effect.getParticleAltX(), effect.getParticleAltX()) : effect.getParticleAltX();
-        double altY = effect.isRandomAltY() ? RNG.r.d(-effect.getParticleAltY(), effect.getParticleAltY()) : effect.getParticleAltY();
-        double altZ = effect.isRandomAltZ() ? RNG.r.d(-effect.getParticleAltZ(), effect.getParticleAltZ()) : effect.getParticleAltZ();
-        level.particle(particle, new NativeEntityRuntime.ParticleEmission(particleX, particleY, particleZ,
-                effect.getParticleCount(), altX, altY, altZ, effect.getExtra()));
+        IrisEffect.ParticleEmission emission = effect.particlesAround(entity.x(), entity.y(), entity.z());
+        level.particle(particle, new NativeEntityRuntime.ParticleEmission(emission.x(), emission.y(), emission.z(),
+                emission.count(), emission.spreadX(), emission.spreadY(), emission.spreadZ(), emission.extra()));
     }
 
     private static NativeEntityRuntime.Sound resolveSound(String key) {

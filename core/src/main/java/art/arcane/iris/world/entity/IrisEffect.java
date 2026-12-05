@@ -45,6 +45,8 @@ import java.util.Locale;
 @Description("An iris effect")
 @Data
 public class IrisEffect {
+    private static final double PARTICLE_LIFT_BLOCKS = 0.25;
+
     private static final String MASTER_SOUND_CATEGORY = "master";
     @RegistryListPotionEffect
     @Description("The potion effect to apply in this area")
@@ -172,5 +174,76 @@ public class IrisEffect {
 
     public String getSoundCategoryKey() {
         return soundCategory == null || soundCategory.isBlank() ? MASTER_SOUND_CATEGORY : soundCategory.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Where and how loud the sound plays around a listener at the given position.
+     */
+    public SoundEmission soundAround(double x, double y, double z) {
+        return new SoundEmission(
+                x + RNG.r.i(-soundDistance, soundDistance),
+                y + RNG.r.i(-soundDistance, soundDistance),
+                z + RNG.r.i(-soundDistance, soundDistance),
+                (float) volume,
+                (float) RNG.r.d(minPitch, maxPitch));
+    }
+
+    /**
+     * The column the particles rise from: somewhere ahead of a viewer looking along {@code lookX, lookZ}, spread
+     * sideways. The look vector is the full one, so it shortens as the viewer looks up or down.
+     */
+    public ParticleColumn particleColumnAhead(double x, double z, double lookX, double lookZ) {
+        double forward = RNG.r.i(particleDistance) + particleAway;
+        double sideways = RNG.r.d(-particleDistanceWidth, particleDistanceWidth);
+        return new ParticleColumn(x + lookX * forward + lookZ * sideways, z + lookZ * forward - lookX * sideways);
+    }
+
+    /**
+     * The particles at the surface of a column, which is the y above its highest non-fluid block.
+     */
+    public ParticleEmission particlesAtSurface(ParticleColumn column, int surfaceY) {
+        double jitterX = RNG.r.d();
+        double jitterZ = RNG.r.d();
+        return particles(column.x() + jitterX, surfaceY + RNG.r.i(particleOffset), column.z() + jitterZ);
+    }
+
+    /**
+     * The particles around an entity at the given position.
+     */
+    public ParticleEmission particlesAround(double x, double y, double z) {
+        double addition = RNG.r.d();
+        double subtraction = RNG.r.d();
+        double jitterX = RNG.r.d();
+        double jitterZ = RNG.r.d();
+        double shift = addition - subtraction;
+        return particles(x + shift + jitterX, y + PARTICLE_LIFT_BLOCKS + shift + RNG.r.i(particleOffset), z + shift + jitterZ);
+    }
+
+    private ParticleEmission particles(double x, double y, double z) {
+        return new ParticleEmission(x, y, z, particleCount, spread(particleAltX, randomAltX),
+                spread(particleAltY, randomAltY), spread(particleAltZ, randomAltZ), extra);
+    }
+
+    private static double spread(double alt, boolean random) {
+        return random ? RNG.r.d(-alt, alt) : alt;
+    }
+
+    public record SoundEmission(double x, double y, double z, float volume, float pitch) {
+    }
+
+    public record ParticleColumn(double x, double z) {
+        public int blockX() {
+            return (int) Math.floor(x);
+        }
+
+        public int blockZ() {
+            return (int) Math.floor(z);
+        }
+    }
+
+    /**
+     * @param spreadX the particles' x offset, or their motion when the count is zero; likewise y and z
+     */
+    public record ParticleEmission(double x, double y, double z, int count, double spreadX, double spreadY, double spreadZ, double extra) {
     }
 }

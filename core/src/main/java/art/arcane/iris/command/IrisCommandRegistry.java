@@ -77,7 +77,7 @@ public class IrisCommandRegistry {
      * that moves the source moves the commands after it.
      */
     public void run(NativeWorld world, Supplier<CommandOrigin> origin) {
-        if (rawCommands.isEmpty()) {
+        if (rawCommands == null || rawCommands.isEmpty()) {
             return;
         }
 

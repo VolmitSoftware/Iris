@@ -74,35 +74,24 @@ public final class BukkitEffects {
         Sound soundType = sound(effect);
         Particle particleType = particle(effect);
         SoundCategory category = soundType == null ? null : resolveSoundCategory(effect);
+        Location at = p.getLocation();
         if (category != null) {
-            int soundDistance = effect.getSoundDistance();
-            Location part = p.getLocation().clone().add(RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance));
-            p.getWorld().playSound(part, soundType, category, (float) effect.getVolume(), (float) RNG.r.d(effect.getMinPitch(), effect.getMaxPitch()));
+            IrisEffect.SoundEmission emission = effect.soundAround(at.getX(), at.getY(), at.getZ());
+            p.getWorld().playSound(new Location(p.getWorld(), emission.x(), emission.y(), emission.z()), soundType, category,
+                    emission.volume(), emission.pitch());
         }
 
         if (particleType == null) {
             return;
         }
 
-        Location part = p.getLocation().clone().add(0, 0.25, 0).add(new Vector(1, 1, 1).multiply(RNG.r.d())).subtract(new Vector(1, 1, 1).multiply(RNG.r.d()));
-        part.add(RNG.r.d(), 0, RNG.r.d());
-        double particleAltX = effect.getParticleAltX();
-        double particleAltY = effect.getParticleAltY();
-        double particleAltZ = effect.getParticleAltZ();
-        if (effect.getExtra() != 0) {
-            p.getWorld().spawnParticle(particleType, part.getX(), part.getY() + RNG.r.i(effect.getParticleOffset()),
-                    part.getZ(),
-                    effect.getParticleCount(),
-                    effect.isRandomAltX() ? RNG.r.d(-particleAltX, particleAltX) : particleAltX,
-                    effect.isRandomAltY() ? RNG.r.d(-particleAltY, particleAltY) : particleAltY,
-                    effect.isRandomAltZ() ? RNG.r.d(-particleAltZ, particleAltZ) : particleAltZ,
-                    effect.getExtra());
+        IrisEffect.ParticleEmission emission = effect.particlesAround(at.getX(), at.getY(), at.getZ());
+        if (emission.extra() != 0) {
+            p.getWorld().spawnParticle(particleType, emission.x(), emission.y(), emission.z(), emission.count(),
+                    emission.spreadX(), emission.spreadY(), emission.spreadZ(), emission.extra());
         } else {
-            p.getWorld().spawnParticle(particleType, part.getX(), part.getY() + RNG.r.i(effect.getParticleOffset()), part.getZ(),
-                    effect.getParticleCount(),
-                    effect.isRandomAltX() ? RNG.r.d(-particleAltX, particleAltX) : particleAltX,
-                    effect.isRandomAltY() ? RNG.r.d(-particleAltY, particleAltY) : particleAltY,
-                    effect.isRandomAltZ() ? RNG.r.d(-particleAltZ, particleAltZ) : particleAltZ);
+            p.getWorld().spawnParticle(particleType, emission.x(), emission.y(), emission.z(), emission.count(),
+                    emission.spreadX(), emission.spreadY(), emission.spreadZ());
         }
     }
 
@@ -114,16 +103,17 @@ public final class BukkitEffects {
         Sound soundType = sound(effect);
         Particle particleType = particle(effect);
         SoundCategory category = soundType == null ? null : resolveSoundCategory(effect);
+        Location at = p.getLocation();
         if (category != null) {
-            int soundDistance = effect.getSoundDistance();
-            Location part = p.getLocation().clone().add(RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance));
-            p.playSound(part, soundType, category, (float) effect.getVolume(), (float) RNG.r.d(effect.getMinPitch(), effect.getMaxPitch()));
+            IrisEffect.SoundEmission emission = effect.soundAround(at.getX(), at.getY(), at.getZ());
+            p.playSound(new Location(p.getWorld(), emission.x(), emission.y(), emission.z()), soundType, category,
+                    emission.volume(), emission.pitch());
         }
 
         if (particleType != null) {
-            Location part = p.getLocation().clone().add(p.getLocation().getDirection().clone().multiply(RNG.r.i(effect.getParticleDistance()) + effect.getParticleAway())).clone().add(p.getLocation().getDirection().clone().rotateAroundY(Math.toRadians(90)).multiply(RNG.r.d(-effect.getParticleDistanceWidth(), effect.getParticleDistanceWidth())));
-
-            applyParticles(effect, p, particleType, part);
+            Vector look = at.getDirection();
+            IrisEffect.ParticleColumn column = effect.particleColumnAhead(at.getX(), at.getZ(), look.getX(), look.getZ());
+            applyParticles(effect, p, particleType, new Location(at.getWorld(), column.x(), at.getY(), column.z()));
         }
 
         IrisCommandRegistry commandRegistry = effect.getCommandRegistry();
@@ -176,26 +166,21 @@ public final class BukkitEffects {
             return;
         }
         location.setY(world.getHighestBlockYAt(location.getBlockX(), location.getBlockZ(), HeightMap.OCEAN_FLOOR) + 1);
-        location.add(RNG.r.d(), 0, RNG.r.d());
-        runOnPlayer(player, () -> emitParticles(effect, player, particle, location));
+        IrisEffect.ParticleEmission emission = effect.particlesAtSurface(
+                new IrisEffect.ParticleColumn(location.getX(), location.getZ()), location.getBlockY());
+        runOnPlayer(player, () -> emitParticles(player, world, particle, emission));
     }
 
-    private static void emitParticles(IrisEffect effect, Player player, Particle particle, Location location) {
-        if (player.getWorld() != location.getWorld()) {
+    private static void emitParticles(Player player, World world, Particle particle, IrisEffect.ParticleEmission emission) {
+        if (player.getWorld() != world) {
             return;
         }
-        double particleAltX = effect.getParticleAltX();
-        double particleAltY = effect.getParticleAltY();
-        double particleAltZ = effect.getParticleAltZ();
-        double xOffset = effect.isRandomAltX() ? RNG.r.d(-particleAltX, particleAltX) : particleAltX;
-        double yOffset = effect.isRandomAltY() ? RNG.r.d(-particleAltY, particleAltY) : particleAltY;
-        double zOffset = effect.isRandomAltZ() ? RNG.r.d(-particleAltZ, particleAltZ) : particleAltZ;
-        if (effect.getExtra() != 0) {
-            player.spawnParticle(particle, location.getX(), location.getY() + RNG.r.i(effect.getParticleOffset()),
-                    location.getZ(), effect.getParticleCount(), xOffset, yOffset, zOffset, effect.getExtra());
+        if (emission.extra() != 0) {
+            player.spawnParticle(particle, emission.x(), emission.y(), emission.z(), emission.count(),
+                    emission.spreadX(), emission.spreadY(), emission.spreadZ(), emission.extra());
         } else {
-            player.spawnParticle(particle, location.getX(), location.getY() + RNG.r.i(effect.getParticleOffset()),
-                    location.getZ(), effect.getParticleCount(), xOffset, yOffset, zOffset);
+            player.spawnParticle(particle, emission.x(), emission.y(), emission.z(), emission.count(),
+                    emission.spreadX(), emission.spreadY(), emission.spreadZ());
         }
     }
 

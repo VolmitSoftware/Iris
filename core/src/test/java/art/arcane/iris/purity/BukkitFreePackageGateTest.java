@@ -41,6 +41,7 @@ public class BukkitFreePackageGateTest {
             "art/arcane/iris/platform/protocol/",
             "art/arcane/iris/platform/reflect/",
             "art/arcane/iris/structure/",
+            "art/arcane/iris/studio/jigsaw/",
             "art/arcane/iris/studio/map/",
             "art/arcane/iris/studio/render/",
             "art/arcane/iris/studio/tree/",

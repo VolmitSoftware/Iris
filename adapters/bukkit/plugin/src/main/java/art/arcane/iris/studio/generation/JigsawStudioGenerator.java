@@ -43,8 +43,6 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class JigsawStudioGenerator extends EnginedStudioGenerator {
-    private static final int CHECKER_SIZE = 4;
-
     private final JigsawStudioActivation.Request request;
     private final JigsawStudioSession session;
     private final NativeBlockState lightFloor;
@@ -57,12 +55,6 @@ public final class JigsawStudioGenerator extends EnginedStudioGenerator {
     private final AtomicBoolean serviceRegistered = new AtomicBoolean(false);
     private final ConcurrentMap<RenderKey, RenderedBay> renderedBays = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, NativeBlockState> jigsawStates = new ConcurrentHashMap<>();
-
-    public static boolean isLightFloor(int blockX, int blockZ) {
-        int tileX = Math.floorDiv(blockX, CHECKER_SIZE);
-        int tileZ = Math.floorDiv(blockZ, CHECKER_SIZE);
-        return ((tileX + tileZ) & 1) == 0;
-    }
 
     public JigsawStudioGenerator(
             Engine engine,
@@ -194,7 +186,7 @@ public final class JigsawStudioGenerator extends EnginedStudioGenerator {
     public void generateChunk(Engine engine, TerrainChunk terrainChunk, int chunkX, int chunkZ)
             throws WrongEngineBroException {
         try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_jigsaw_studio_stage");
-             IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+             IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
             paintChunk(terrainChunk, chunkX, chunkZ);
             ensureServiceRegistered(engine);
             if (serviceRegistered.get()) {
@@ -277,7 +269,7 @@ public final class JigsawStudioGenerator extends EnginedStudioGenerator {
             for (int localZ = 0; localZ < 16; localZ++) {
                 int worldX = chunkWorldX + localX;
                 int worldZ = chunkWorldZ + localZ;
-                NativeBlockState block = isLightFloor(worldX, worldZ) ? lightFloor : darkFloor;
+                NativeBlockState block = JigsawStudioLayout.isLightFloor(worldX, worldZ) ? lightFloor : darkFloor;
                 terrainChunk.setBlock(localX, floorY, localZ, block);
             }
         }

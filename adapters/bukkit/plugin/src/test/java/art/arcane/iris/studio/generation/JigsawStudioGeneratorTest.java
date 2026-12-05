@@ -59,15 +59,6 @@ import static org.mockito.Mockito.when;
 
 public class JigsawStudioGeneratorTest {
     @Test
-    public void checkerboardFloorUsesTheSameFourBlockTilesAtNegativeCoordinates() {
-        assertTrue(JigsawStudioGenerator.isLightFloor(0, 0));
-        assertTrue(JigsawStudioGenerator.isLightFloor(3, 3));
-        assertFalse(JigsawStudioGenerator.isLightFloor(4, 0));
-        assertFalse(JigsawStudioGenerator.isLightFloor(-1, 0));
-        assertTrue(JigsawStudioGenerator.isLightFloor(-1, -1));
-    }
-
-    @Test
     @SuppressWarnings("unchecked")
     public void connectorBlocksAreHiddenByDefaultAndCanBeShownPerWorkcell() {
         IrisData source = mock(IrisData.class);
@@ -194,7 +185,7 @@ public class JigsawStudioGeneratorTest {
         int centerX = dimensions.width() / 2;
         int centerZ = dimensions.depth() / 2;
 
-        try (MockedStatic<BlockStates> ignored = mockStatic(BlockStates.class)) {
+        try (MockedStatic<BlockStates> _ = mockStatic(BlockStates.class)) {
             assertSame(fixture.palette().horizontalSocket(), stateAt(
                     fixture.generator(), corner.bounds().originX() + centerX, floorY, corner.bounds().originZ()));
             assertSame(fixture.palette().horizontalSocket(), stateAt(
@@ -274,7 +265,7 @@ public class JigsawStudioGeneratorTest {
         int originZ = workcell.bounds().originZ();
         int floorY = workcell.bounds().originY() - 1;
 
-        try (MockedStatic<BlockStates> ignored = mockStatic(BlockStates.class)) {
+        try (MockedStatic<BlockStates> _ = mockStatic(BlockStates.class)) {
             assertSame(fixture.palette().upAndDownSocket(), stateAt(fixture.generator(), originX + 2, floorY, originZ + 2));
             assertSame(fixture.palette().downSocket(), stateAt(fixture.generator(), originX, floorY, originZ + 4));
             assertSame(fixture.palette().horizontalSocket(), stateAt(fixture.generator(), originX + 2, floorY, originZ));

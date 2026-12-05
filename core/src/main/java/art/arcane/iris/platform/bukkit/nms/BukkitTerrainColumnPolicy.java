@@ -6,7 +6,7 @@ import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
-import art.arcane.iris.studio.generation.JigsawStudioGenerator;
+import art.arcane.iris.studio.jigsaw.JigsawStudioLayout;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.TerrainNativeBlockKeys;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockColumn;
@@ -36,7 +36,7 @@ public final class BukkitTerrainColumnPolicy implements NativeTerrainColumnPolic
 
     @Override
     public FlatColumn flatColumn(int blockX, int blockZ) {
-        String block = generator.isJigsawStudioActive() && JigsawStudioGenerator.isLightFloor(blockX, blockZ)
+        String block = generator.isJigsawStudioActive() && JigsawStudioLayout.isLightFloor(blockX, blockZ)
                 ? "minecraft:smooth_stone" : "minecraft:polished_deepslate";
         return new FlatColumn(generator.getAuthoringFloorY(), block);
     }

@@ -17,6 +17,15 @@ public class JigsawStudioLayoutTest {
     private static final JigsawStudioCellDimensions CELL = new JigsawStudioCellDimensions(9, 6, 9);
 
     @Test
+    public void checkerboardFloorUsesTheSameFourBlockTilesAtNegativeCoordinates() {
+        assertTrue(JigsawStudioLayout.isLightFloor(0, 0));
+        assertTrue(JigsawStudioLayout.isLightFloor(3, 3));
+        assertFalse(JigsawStudioLayout.isLightFloor(4, 0));
+        assertFalse(JigsawStudioLayout.isLightFloor(-1, 0));
+        assertTrue(JigsawStudioLayout.isLightFloor(-1, -1));
+    }
+
+    @Test
     public void planarLayoutHasSixCanonicalWorkcellsInStableOrder() {
         JigsawStudioVariant northEnd = planarVariant("village/end", JigsawPlanarTopology.NORTH_END);
         JigsawStudioVariant eastEnd = planarVariant("village/east", JigsawPlanarTopology.EAST_END);

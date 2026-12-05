@@ -72,6 +72,7 @@ public class StaticLookupGateTest {
             Map.entry("art/arcane/iris/generation/block/LegacyTileData", EnumSet.of(Lookup.BUKKIT)),
             Map.entry("art/arcane/iris/generation/chunk/LinkedTerrainChunk", EnumSet.of(Lookup.BUKKIT)),
             // The one bridge from pack loading to the running process; every pack reads through it on use.
+            Map.entry("art/arcane/iris/pack/loading/PackEnvironment", EnumSet.of(Lookup.SETTINGS, Lookup.PLATFORM, Lookup.SERVICES)),
             // loadAny searches every installed pack when the caller has no pack of its own to start from.
             Map.entry("art/arcane/iris/pack/loading/IrisData", EnumSet.of(Lookup.PLATFORM)),
             // One report for the whole process that holds its lines until a platform is bound to show them.

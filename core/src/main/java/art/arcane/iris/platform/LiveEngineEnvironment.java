@@ -26,7 +26,6 @@ import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineServices;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
 import art.arcane.iris.generation.cache.PreservationRegistry;
-import art.arcane.iris.pack.loading.PackEnvironment;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
@@ -41,11 +40,6 @@ public final class LiveEngineEnvironment {
 
     public static EngineEnvironment create() {
         return new EngineEnvironment(IrisSettings::get, IrisPlatforms.live(), new RegisteredServices());
-    }
-
-    public static PackEnvironment packEnvironment() {
-        EngineEnvironment environment = create();
-        return new PackEnvironment(environment.settings(), environment.platform(), environment.services()::preservationOrNull);
     }
 
     private static final class RegisteredServices implements EngineServices {

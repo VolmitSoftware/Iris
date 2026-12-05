@@ -36,6 +36,16 @@ public final class DimensionStackLayout {
             List<LayerInput> layerInputsBottomToTop,
             int[] seamOffsetsBottomToTop
     ) {
+        requireValidStack(outputHeight, spacer, layerInputsBottomToTop, seamOffsetsBottomToTop);
+        StackBuilder stack = new StackBuilder(outputHeight - 1, spacer, seamOffsetsBottomToTop, layerInputsBottomToTop.size());
+        for (int layerIndex = 0; layerIndex < layerInputsBottomToTop.size(); layerIndex++) {
+            stack.add(layerInputsBottomToTop.get(layerIndex), layerIndex);
+        }
+        return new DimensionStackLayout(stack.state());
+    }
+
+    private static void requireValidStack(int outputHeight, int spacer, List<LayerInput> layerInputsBottomToTop,
+                                          int[] seamOffsetsBottomToTop) {
         if (outputHeight < 1) {
             throw new IllegalArgumentException("Output height must be positive");
         }
@@ -48,35 +58,75 @@ public final class DimensionStackLayout {
         if (seamOffsetsBottomToTop.length != layerInputsBottomToTop.size() - 1) {
             throw new IllegalArgumentException("Dimension stack seam offset count does not match its layers");
         }
+    }
 
-        int outputMaxY = outputHeight - 1;
-        int baseY = 0;
-        int stackTerrainTopY = Integer.MIN_VALUE;
-        int stackTopY = Integer.MIN_VALUE;
-        int renderedTerrainTopY = Integer.MIN_VALUE;
-        int renderedContentTopY = Integer.MIN_VALUE;
-        ArrayList<Layer> layers = new ArrayList<>(layerInputsBottomToTop.size());
-        for (int layerIndex = 0; layerIndex < layerInputsBottomToTop.size(); layerIndex++) {
-            LayerInput input = layerInputsBottomToTop.get(layerIndex);
+    /** Places layers bottom to top, each above the content of the one below plus the spacer and its seam offset. */
+    private static final class StackBuilder {
+        private final int outputMaxY;
+        private final int spacer;
+        private final int[] seamOffsetsBottomToTop;
+        private final int layerCount;
+        private final ArrayList<Layer> layers;
+        private int baseY;
+        private int stackTerrainTopY = Integer.MIN_VALUE;
+        private int stackTopY = Integer.MIN_VALUE;
+        private int renderedTerrainTopY = Integer.MIN_VALUE;
+        private int renderedContentTopY = Integer.MIN_VALUE;
+
+        private StackBuilder(int outputMaxY, int spacer, int[] seamOffsetsBottomToTop, int layerCount) {
+            this.outputMaxY = outputMaxY;
+            this.spacer = spacer;
+            this.seamOffsetsBottomToTop = seamOffsetsBottomToTop;
+            this.layerCount = layerCount;
+            this.layers = new ArrayList<>(layerCount);
+        }
+
+        private void add(LayerInput input, int layerIndex) {
             int seamOffsetBelow = layerIndex == 0 ? 0 : seamOffsetsBottomToTop[layerIndex - 1];
             int spacerBelow = layerIndex == 0 ? 0 : spacer;
             if (layerIndex > 0) {
-                Layer lower = layers.get(layerIndex - 1);
-                int gapMinY = (int) Math.max(0L, (long) lower.contentTopY() + 1L);
-                int gapMaxY = (int) Math.min((long) outputMaxY, (long) baseY - 1L);
-                renderedTerrainTopY = eraseHeightThroughGap(
+                eraseGapAbove(layers.get(layerIndex - 1));
+            }
+            Layer layer = place(input, spacerBelow, seamOffsetBelow);
+            layers.add(layer);
+            stackTerrainTopY = Math.max(stackTerrainTopY, layer.surfaceY());
+            stackTopY = Math.max(stackTopY, layer.contentTopY());
+            if (layer.visible()) {
+                renderedContentTopY = Math.max(renderedContentTopY, layer.renderMaxY());
+                renderedTerrainTopY = mergeVisibleTerrainHeight(
                         renderedTerrainTopY,
-                        gapMinY,
-                        gapMaxY,
-                        visibleTerrainY(lower)
-                );
-                renderedContentTopY = eraseHeightThroughGap(
-                        renderedContentTopY,
-                        gapMinY,
-                        gapMaxY,
-                        lower.visible() ? lower.renderMaxY() : Integer.MIN_VALUE
+                        layer.renderMinY(),
+                        layer.renderMaxY(),
+                        layer.surfaceY(),
+                        outputMaxY
                 );
             }
+            if (layerIndex + 1 < layerCount) {
+                baseY = saturatedAdd(
+                        layer.contentTopY(),
+                        saturatedAdd(spacer, saturatedAdd(1, seamOffsetsBottomToTop[layerIndex]))
+                );
+            }
+        }
+
+        private void eraseGapAbove(Layer lower) {
+            int gapMinY = (int) Math.max(0L, (long) lower.contentTopY() + 1L);
+            int gapMaxY = (int) Math.min((long) outputMaxY, (long) baseY - 1L);
+            renderedTerrainTopY = eraseHeightThroughGap(
+                    renderedTerrainTopY,
+                    gapMinY,
+                    gapMaxY,
+                    visibleTerrainY(lower)
+            );
+            renderedContentTopY = eraseHeightThroughGap(
+                    renderedContentTopY,
+                    gapMinY,
+                    gapMaxY,
+                    lower.visible() ? lower.renderMaxY() : Integer.MIN_VALUE
+            );
+        }
+
+        private Layer place(LayerInput input, int spacerBelow, int seamOffsetBelow) {
             int surfaceY = saturatedAdd(baseY, input.normalTerrainHeight());
             int fluidY = saturatedAdd(baseY, input.fluidHeight());
             int contentTopY = Math.max(surfaceY, fluidY);
@@ -92,7 +142,7 @@ public final class DimensionStackLayout {
                 clippedSurfaceY = sourceY >= 0 && visibleY >= renderMinY && visible
                         ? visibleY : -1;
             }
-            Layer layer = new Layer(
+            return new Layer(
                     input.terrainContext(),
                     input.biome(),
                     input.region(),
@@ -114,42 +164,25 @@ public final class DimensionStackLayout {
                     visible,
                     input.terrainColumn()
             );
-            layers.add(layer);
-            stackTerrainTopY = Math.max(stackTerrainTopY, surfaceY);
-            stackTopY = Math.max(stackTopY, contentTopY);
-            if (visible) {
-                renderedContentTopY = Math.max(renderedContentTopY, renderMaxY);
-                renderedTerrainTopY = mergeVisibleTerrainHeight(
-                        renderedTerrainTopY,
-                        renderMinY,
-                        renderMaxY,
-                        surfaceY,
-                        outputMaxY
-                );
-            }
-            if (layerIndex + 1 < layerInputsBottomToTop.size()) {
-                baseY = saturatedAdd(
-                        contentTopY,
-                        saturatedAdd(spacer, saturatedAdd(1, seamOffsetsBottomToTop[layerIndex]))
-                );
-            }
         }
 
-        boolean volumetric = false;
-        for (Layer layer : layers) {
-            volumetric |= layer.terrainColumn() != null;
+        private LayoutState state() {
+            boolean volumetric = false;
+            for (Layer layer : layers) {
+                volumetric |= layer.terrainColumn() != null;
+            }
+            if (volumetric) {
+                renderedTerrainTopY = highestVisibleY(layers, outputMaxY, false);
+                renderedContentTopY = highestVisibleY(layers, outputMaxY, true);
+            }
+            return new LayoutState(
+                    layers,
+                    stackTerrainTopY,
+                    stackTopY,
+                    Math.max(0, renderedTerrainTopY),
+                    Math.max(0, renderedContentTopY)
+            );
         }
-        if (volumetric) {
-            renderedTerrainTopY = highestVisibleY(layers, outputMaxY, false);
-            renderedContentTopY = highestVisibleY(layers, outputMaxY, true);
-        }
-        return new DimensionStackLayout(new LayoutState(
-                layers,
-                stackTerrainTopY,
-                stackTopY,
-                Math.max(0, renderedTerrainTopY),
-                Math.max(0, renderedContentTopY)
-        ));
     }
 
     private static int saturatedAdd(int left, int right) {
@@ -453,3 +486,4 @@ public final class DimensionStackLayout {
     ) {
     }
 }
+

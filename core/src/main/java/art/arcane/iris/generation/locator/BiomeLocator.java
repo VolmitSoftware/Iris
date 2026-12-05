@@ -260,9 +260,7 @@ public final class BiomeLocator implements Locator<IrisBiome> {
 
     private SubterrainPosition positionScoped(Engine engine, Position2 chunk, Optional<SavedBiomeRuntime.ReadSession> read) {
         if (surfaceTargets.contains(chunk)) {
-            int x = (chunk.getX() << 4) + 8;
-            int z = (chunk.getZ() << 4) + 8;
-            return new SubterrainPosition(x, engine.getMinHeight() + engine.getHeight(x, z, false) + 2, z);
+            return surfacePosition(engine, chunk);
         }
         SubterrainPosition cavern = cavernTargets.get(chunk);
         if (cavern != null) {
@@ -271,33 +269,52 @@ public final class BiomeLocator implements Locator<IrisBiome> {
         int x = (chunk.getX() << 4) + 8;
         int z = (chunk.getZ() << 4) + 8;
         if (authored) {
-            if (authoredTarget != null && authoredTarget.x() >> 4 == chunk.getX()
-                    && authoredTarget.z() >> 4 == chunk.getZ()) {
-                return authoredTarget;
-            }
-            for (SubterrainPlan plan : engine.getComplex().getSubterrainPlanner().plansForBounds(x - 8, z - 8, x + 7, z + 7)) {
-                if (!key.equals(plan.biome())) {
-                    continue;
-                }
-                SubterrainPosition anchor = plan.anchor();
-                SubterrainCell owner = engine.getComplex().getSubterrainPlanner().sample(anchor.x(), anchor.y(), anchor.z());
-                if (owner.occupied() && plan.id().equals(owner.room().featureId())) {
-                    SubterrainLocator.Result safe = dryAuthoredTarget(engine,
-                            new SubterrainLocator.Result(plan.id(), plan.family(), plan.biome(), anchor.x(), anchor.y(), anchor.z()),
-                            () -> !engine.isClosing());
-                    if (safe != null) {
-                        return new SubterrainPosition(safe.x(), safe.y(), safe.z());
-                    }
-                }
-            }
+            return authoredPosition(engine, chunk, x, z);
+        }
+        if (outsideCaveHosts(engine, x, z, read)) {
             return null;
         }
-        if (read.isEmpty() && !configured && !caveHosts.isEmpty()) {
-            IrisBiome host = engine.getCaveBiome(x, z);
-            if (host == null || !caveHosts.contains(host.getLoadKey())) {
-                return null;
+        return searchColumns(engine, x, z, read);
+    }
+
+    private static SubterrainPosition surfacePosition(Engine engine, Position2 chunk) {
+        int x = (chunk.getX() << 4) + 8;
+        int z = (chunk.getZ() << 4) + 8;
+        return new SubterrainPosition(x, engine.getMinHeight() + engine.getHeight(x, z, false) + 2, z);
+    }
+
+    private SubterrainPosition authoredPosition(Engine engine, Position2 chunk, int x, int z) {
+        if (authoredTarget != null && authoredTarget.x() >> 4 == chunk.getX()
+                && authoredTarget.z() >> 4 == chunk.getZ()) {
+            return authoredTarget;
+        }
+        for (SubterrainPlan plan : engine.getComplex().getSubterrainPlanner().plansForBounds(x - 8, z - 8, x + 7, z + 7)) {
+            if (!key.equals(plan.biome())) {
+                continue;
+            }
+            SubterrainPosition anchor = plan.anchor();
+            SubterrainCell owner = engine.getComplex().getSubterrainPlanner().sample(anchor.x(), anchor.y(), anchor.z());
+            if (owner.occupied() && plan.id().equals(owner.room().featureId())) {
+                SubterrainLocator.Result safe = dryAuthoredTarget(engine,
+                        new SubterrainLocator.Result(plan.id(), plan.family(), plan.biome(), anchor.x(), anchor.y(), anchor.z()),
+                        () -> !engine.isClosing());
+                if (safe != null) {
+                    return new SubterrainPosition(safe.x(), safe.y(), safe.z());
+                }
             }
         }
+        return null;
+    }
+
+    private boolean outsideCaveHosts(Engine engine, int x, int z, Optional<SavedBiomeRuntime.ReadSession> read) {
+        if (read.isPresent() || configured || caveHosts.isEmpty()) {
+            return false;
+        }
+        IrisBiome host = engine.getCaveBiome(x, z);
+        return host == null || !caveHosts.contains(host.getLoadKey());
+    }
+
+    private SubterrainPosition searchColumns(Engine engine, int x, int z, Optional<SavedBiomeRuntime.ReadSession> read) {
         for (int radius = 0; radius <= (read.isPresent() ? 8 : 0); radius++) {
             for (int columnX = Math.max(x - 8, x - radius); columnX <= Math.min(x + 7, x + radius); columnX++) {
                 for (int columnZ = Math.max(z - 8, z - radius); columnZ <= Math.min(z + 7, z + radius); columnZ++) {

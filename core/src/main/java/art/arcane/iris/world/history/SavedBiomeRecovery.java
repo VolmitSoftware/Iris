@@ -13,20 +13,18 @@ import java.util.Objects;
 import java.util.Optional;
 
 public final class SavedBiomeRecovery {
+    private static final int CHUNK_WIDTH = 16;
+
     private SavedBiomeRecovery() {
     }
 
     public static Optional<SavedBiomeChunk> recover(Input input) throws IOException {
         Objects.requireNonNull(input, "input");
         Optional<ChunkGenerationSemantics> recorded = input.history().semantics(input.chunkX(), input.chunkZ());
-        if (recorded.isEmpty()) {
+        if (recorded.isEmpty() || !isSealedWithOneBiomeAndRegion(recorded.get())) {
             return Optional.empty();
         }
         ChunkGenerationSemantics semantics = recorded.get();
-        if (!semantics.sealed() || semantics.surfaceBiomeKeys().size() != 1
-                || semantics.regionKeys().size() != 1) {
-            return Optional.empty();
-        }
         GenerationActivation activation = input.history().resolveActivation(input.chunkX(), input.chunkZ());
         if (activation.activationId() != semantics.activationId()) {
             return Optional.empty();
@@ -39,44 +37,83 @@ public final class SavedBiomeRecovery {
         IrisDimension dimension = input.dimension();
         GenerationEpoch.DimensionContract contract = input.history().resolveEpoch(input.chunkX(), input.chunkZ())
                 .dimensionContract();
-        if (!contract.dimensionKey().equals(dimension.getLoadKey())
-                || contract.minHeight() != dimension.getMinHeight()
-                || contract.maxHeight() != dimension.getMaxHeight()
-                || contract.upperTerrainEnabled() || dimension.hasUpperDimension() || dimension.hasDimensionStack()
-                || !dimension.getCarving().isEmpty()
-                || !optionalKey(dimension.getFocus(), biomeKey)
-                || !optionalKey(dimension.getFocusRegion(), regionKey)
-                || !singleChoice(dimension.getRegions(), regionKey)) {
+        if (!dimensionCanOnlyPlace(dimension, contract, biomeKey, regionKey)) {
             return Optional.empty();
         }
         IrisRegion region = input.data().getRegionLoader().load(regionKey);
         IrisBiome biome = input.data().getBiomeLoader().load(biomeKey);
-        if (region == null || biome == null
-                || !regionKey.equals(region.getLoadKey()) || !biomeKey.equals(biome.getLoadKey())
-                || !singleChoice(region.getLandBiomes(), biomeKey)
-                || !singleChoice(region.getSeaBiomes(), biomeKey)
-                || !singleChoice(region.getShoreBiomes(), biomeKey)
-                || !singleChoice(region.getCaveBiomes(), biomeKey)
-                || !biome.getChildren().isEmpty() || !biome.getFloatingChildBiomes().isEmpty()
-                || !optionalKey(biome.getCarvingBiome(), biomeKey)
-                || !sameShoreBiomes(dimension.getHydrologyPolicy(), biomeKey)
-                || !sameShoreBiomes(region.getHydrologyPolicy(), biomeKey)
-                || !sameShoreBiomes(biome.getHydrologyPolicy(), biomeKey)
+        if (!isLoadedAs(region, regionKey, biome, biomeKey)
+                || !regionCanOnlyPlace(region, biomeKey)
+                || !biomeHasNoVariants(biome, biomeKey)
+                || !shoresKeep(biomeKey, dimension, region, biome)
                 || hasHistoricalColumns(input, activation)) {
             return Optional.empty();
         }
+        return Optional.of(uniformChunk(input, activation, contract, new SavedBiomeChunk.Cell(
+                activation.activationId(), biomeKey, regionKey)));
+    }
+
+    private static boolean isSealedWithOneBiomeAndRegion(ChunkGenerationSemantics semantics) {
+        return semantics.sealed() && semantics.surfaceBiomeKeys().size() == 1 && semantics.regionKeys().size() == 1;
+    }
+
+    /** The dimension still has the recorded layout and can place nothing but this region and biome. */
+    private static boolean dimensionCanOnlyPlace(
+            IrisDimension dimension,
+            GenerationEpoch.DimensionContract contract,
+            String biomeKey,
+            String regionKey
+    ) {
+        return contract.dimensionKey().equals(dimension.getLoadKey())
+                && contract.minHeight() == dimension.getMinHeight()
+                && contract.maxHeight() == dimension.getMaxHeight()
+                && !contract.upperTerrainEnabled() && !dimension.hasUpperDimension() && !dimension.hasDimensionStack()
+                && dimension.getCarving().isEmpty()
+                && optionalKey(dimension.getFocus(), biomeKey)
+                && optionalKey(dimension.getFocusRegion(), regionKey)
+                && singleChoice(dimension.getRegions(), regionKey);
+    }
+
+    private static boolean isLoadedAs(IrisRegion region, String regionKey, IrisBiome biome, String biomeKey) {
+        return region != null && biome != null
+                && regionKey.equals(region.getLoadKey()) && biomeKey.equals(biome.getLoadKey());
+    }
+
+    private static boolean regionCanOnlyPlace(IrisRegion region, String biomeKey) {
+        return singleChoice(region.getLandBiomes(), biomeKey)
+                && singleChoice(region.getSeaBiomes(), biomeKey)
+                && singleChoice(region.getShoreBiomes(), biomeKey)
+                && singleChoice(region.getCaveBiomes(), biomeKey);
+    }
+
+    private static boolean biomeHasNoVariants(IrisBiome biome, String biomeKey) {
+        return biome.getChildren().isEmpty() && biome.getFloatingChildBiomes().isEmpty()
+                && optionalKey(biome.getCarvingBiome(), biomeKey);
+    }
+
+    private static boolean shoresKeep(String biomeKey, IrisDimension dimension, IrisRegion region, IrisBiome biome) {
+        return sameShoreBiomes(dimension.getHydrologyPolicy(), biomeKey)
+                && sameShoreBiomes(region.getHydrologyPolicy(), biomeKey)
+                && sameShoreBiomes(biome.getHydrologyPolicy(), biomeKey);
+    }
+
+    private static SavedBiomeChunk uniformChunk(
+            Input input,
+            GenerationActivation activation,
+            GenerationEpoch.DimensionContract contract,
+            SavedBiomeChunk.Cell cell
+    ) {
         SavedBiomeChunk.Header header = new SavedBiomeChunk.Header(input.chunkX(), input.chunkZ(),
                 activation.activationId(), contract.minHeight(), contract.height());
-        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(activation.activationId(), biomeKey, regionKey);
         SavedBiomeChunk.Column column = new SavedBiomeChunk.Column(cell, cell,
                 List.of(new SavedBiomeChunk.Span(header.minimumY(), header.maximumYExclusive(), cell)));
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(header);
-        for (int localZ = 0; localZ < 16; localZ++) {
-            for (int localX = 0; localX < 16; localX++) {
+        for (int localZ = 0; localZ < CHUNK_WIDTH; localZ++) {
+            for (int localX = 0; localX < CHUNK_WIDTH; localX++) {
                 builder.column(localX, localZ, column);
             }
         }
-        return Optional.of(builder.build());
+        return builder.build();
     }
 
     private static boolean hasHistoricalColumns(Input input, GenerationActivation activation) throws IOException {

@@ -321,6 +321,24 @@ public final class GenerationManifest {
     }
 
     private void validate() {
+        requireSupportedContent();
+        requireCompatibleEpochs();
+        requireLinearActivationChain();
+        if (!activations.containsKey(activeActivationId)) {
+            throw new IllegalArgumentException("Active generation activation is missing.");
+        }
+        if (pendingActivationId == null) {
+            long latestActivationId = activations.lastKey();
+            if (activeActivationId != latestActivationId) {
+                throw new IllegalArgumentException("Active generation activation is not the latest activation.");
+            }
+            requireCompletedTransitions();
+            return;
+        }
+        requirePendingFollowsActive();
+    }
+
+    private void requireSupportedContent() {
         if (schemaVersion != CURRENT_SCHEMA_VERSION) {
             throw new IllegalArgumentException("Unsupported generation manifest schema: " + schemaVersion);
         }
@@ -330,7 +348,9 @@ public final class GenerationManifest {
         if (activations.isEmpty()) {
             throw new IllegalArgumentException("Generation manifest must contain an activation.");
         }
+    }
 
+    private void requireCompatibleEpochs() {
         GenerationEpoch.DimensionContract contract = epochs.firstEntry().getValue().dimensionContract();
         long worldSeed = epochs.firstEntry().getValue().worldSeed();
         for (GenerationEpoch epoch : epochs.values()) {
@@ -341,48 +361,51 @@ public final class GenerationManifest {
                 throw new IllegalArgumentException("Generation epochs use different world seeds.");
             }
         }
+    }
 
+    /** Activations are numbered from one, each the child of the one before, and every epoch is used by one. */
+    private void requireLinearActivationChain() {
         long expectedActivationId = 1L;
         Set<String> referencedEpochs = new LinkedHashSet<>();
         for (GenerationActivation activation : activations.values()) {
-            if (activation.activationId() != expectedActivationId) {
-                throw new IllegalArgumentException("Generation activation IDs must be contiguous and monotonic.");
-            }
-            Long expectedParent = expectedActivationId == 1L ? null : expectedActivationId - 1L;
-            if (!Objects.equals(activation.parentActivationId(), expectedParent)) {
-                throw new IllegalArgumentException("Generation activation history is not a linear chain.");
-            }
-            if (!epochs.containsKey(activation.epochId())) {
-                throw new IllegalArgumentException("Generation activation references a missing epoch.");
-            }
+            requireChainLink(activation, expectedActivationId);
             referencedEpochs.add(activation.epochId());
-            if (activation.parentActivationId() == null) {
-                if (activation.transition() != null) {
-                    throw new IllegalArgumentException("Initial activation must not define a transition.");
-                }
-            } else if (activation.transition() == null) {
-                throw new IllegalArgumentException("Generation activation is missing its transition policy.");
-            }
+            requireTransitionMatchesPosition(activation);
             expectedActivationId = Math.addExact(expectedActivationId, 1L);
         }
         if (!referencedEpochs.equals(epochs.keySet())) {
             throw new IllegalArgumentException("Generation manifest contains an unreferenced epoch.");
         }
-        if (!activations.containsKey(activeActivationId)) {
-            throw new IllegalArgumentException("Active generation activation is missing.");
-        }
+    }
 
-        long latestActivationId = activations.lastKey();
-        if (pendingActivationId == null) {
-            if (activeActivationId != latestActivationId) {
-                throw new IllegalArgumentException("Active generation activation is not the latest activation.");
-            }
-            requireCompletedTransitions();
-            return;
+    private void requireChainLink(GenerationActivation activation, long expectedActivationId) {
+        if (activation.activationId() != expectedActivationId) {
+            throw new IllegalArgumentException("Generation activation IDs must be contiguous and monotonic.");
         }
+        Long expectedParent = expectedActivationId == 1L ? null : expectedActivationId - 1L;
+        if (!Objects.equals(activation.parentActivationId(), expectedParent)) {
+            throw new IllegalArgumentException("Generation activation history is not a linear chain.");
+        }
+        if (!epochs.containsKey(activation.epochId())) {
+            throw new IllegalArgumentException("Generation activation references a missing epoch.");
+        }
+    }
+
+    private static void requireTransitionMatchesPosition(GenerationActivation activation) {
+        boolean initial = activation.parentActivationId() == null;
+        if (initial && activation.transition() != null) {
+            throw new IllegalArgumentException("Initial activation must not define a transition.");
+        }
+        if (!initial && activation.transition() == null) {
+            throw new IllegalArgumentException("Generation activation is missing its transition policy.");
+        }
+    }
+
+    private void requirePendingFollowsActive() {
         if (!activations.containsKey(pendingActivationId)) {
             throw new IllegalArgumentException("Pending generation activation is missing.");
         }
+        long latestActivationId = activations.lastKey();
         if (pendingActivationId != latestActivationId) {
             throw new IllegalArgumentException("Pending generation activation is not the latest activation.");
         }

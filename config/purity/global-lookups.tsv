@@ -98,7 +98,7 @@ art/arcane/iris/modded/ModdedGenerationHistoryStorage.java	SETTINGS	3
 art/arcane/iris/modded/ModdedIrisLog.java	SETTINGS	3
 art/arcane/iris/modded/ModdedIrisSplash.java	SETTINGS	1
 art/arcane/iris/modded/ModdedParityProbe.java	PLATFORMS	2
-art/arcane/iris/modded/ModdedProtocolHandler.java	SERVICES	2
+art/arcane/iris/modded/ModdedProtocolSessions.java	SERVICES	2
 art/arcane/iris/modded/ModdedReplacementReconciler.java	PLATFORMS	1
 art/arcane/iris/modded/ModdedStartup.java	PLATFORMS	2
 art/arcane/iris/modded/ModdedWorkspaceGenerator.java	SCHEDULER	1

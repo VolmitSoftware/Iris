@@ -277,6 +277,8 @@ version to bump. The build logs which VolmLib it used, and every jar records it 
 
 If you need help compiling as a developer or contributor, ask in the Discord.
 
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the code is organized and which checks guard it.
+
 ## Adapters / modded development
 
 `core/` and `spi/` are pure JVM. `adapters/bukkit/` is part of the root Gradle build; the three

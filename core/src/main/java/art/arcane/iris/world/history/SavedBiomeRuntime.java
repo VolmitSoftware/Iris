@@ -12,7 +12,6 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.RegionSelection;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.spi.IrisLogging;
@@ -528,7 +527,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                         dimension.getMinHeight(), dimension.getMaxHeight(),
                         (x, z) -> regionSelection.aquire(() -> RegionSelection.restore(new RegionSelection.Snapshot(
                                 dimension, data, new SeedManager(epoch.worldSeed()).getComplex(),
-                                engine.isStudio() && IrisPlatforms.get().laysOutStudioBiomeBuffet())))
+                                engine.isStudio() && engine.getEnvironment().laysOutStudioBiomeBuffet())))
                                 .get(x, z).getLoadKey())));
                 data.prepareBlockDropRules();
                 definitions.put(epochId, loaded);

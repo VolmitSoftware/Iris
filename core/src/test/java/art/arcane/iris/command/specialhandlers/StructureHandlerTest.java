@@ -1,5 +1,6 @@
 package art.arcane.iris.command.specialhandlers;
 
+import art.arcane.iris.testsupport.TestEngineEnvironment;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
@@ -14,7 +15,6 @@ import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
 import art.arcane.iris.structure.placement.StructureDistribution;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -69,7 +69,6 @@ public class StructureHandlerTest {
 
     @Test
     public void requiresActiveIrisEngineBeforeReadingPlatformRegistries() throws DirectorParsingException {
-        IrisPlatforms.unbind();
         TestStructureHandler handler = new TestStructureHandler(null, true);
 
         assertTrue(handler.getPossibilities().isEmpty());
@@ -129,8 +128,7 @@ public class StructureHandlerTest {
                 "PACK:COLLISION"));
         when(hooks.reachableStructureKeys(platformWorld)).thenReturn(List.of("PACK:REACHABLE"));
 
-        IrisPlatforms.unbind();
-        IrisPlatforms.bind(platform);
+        TestEngineEnvironment.withEnvironment(engine, TestEngineEnvironment.of(platform));
         try {
             KList<String> possibilities = new TestStructureHandler(engine, true).getPossibilities();
             Set<String> distinctPossibilities = new LinkedHashSet<>(possibilities);
@@ -149,7 +147,6 @@ public class StructureHandlerTest {
         } finally {
             IrisStructureLocator.invalidate(engine);
             StructureReachability.invalidate(engine);
-            IrisPlatforms.unbind();
         }
     }
 
@@ -192,8 +189,7 @@ public class StructureHandlerTest {
                 "minecraft:replacement", "minecraft:explicit", "minecraft:reachable"));
         when(hooks.reachableStructureKeys(platformWorld)).thenReturn(List.of("minecraft:reachable"));
 
-        IrisPlatforms.unbind();
-        IrisPlatforms.bind(platform);
+        TestEngineEnvironment.withEnvironment(engine, TestEngineEnvironment.of(platform));
         try {
             Set<String> possibilities = new LinkedHashSet<>(
                     new TestStructureHandler(engine, false).getPossibilities());
@@ -209,7 +205,6 @@ public class StructureHandlerTest {
         } finally {
             IrisStructureLocator.invalidate(engine);
             StructureReachability.invalidate(engine);
-            IrisPlatforms.unbind();
         }
     }
 
@@ -222,15 +217,10 @@ public class StructureHandlerTest {
         when(platform.structureHooks()).thenReturn(hooks);
         when(hooks.structureKeys()).thenThrow(failure);
 
-        IrisPlatforms.unbind();
-        IrisPlatforms.bind(platform);
-        try {
-            IllegalStateException thrown = assertThrows(
-                    IllegalStateException.class, () -> new TestStructureHandler(engine, true).getPossibilities());
-            assertSame(failure, thrown);
-        } finally {
-            IrisPlatforms.unbind();
-        }
+        TestEngineEnvironment.withEnvironment(engine, TestEngineEnvironment.of(platform));
+        IllegalStateException thrown = assertThrows(
+                IllegalStateException.class, () -> new TestStructureHandler(engine, true).getPossibilities());
+        assertSame(failure, thrown);
     }
 
     private static IrisNativeStructureDecision decision(NativeStructureGenerationStatus status) {

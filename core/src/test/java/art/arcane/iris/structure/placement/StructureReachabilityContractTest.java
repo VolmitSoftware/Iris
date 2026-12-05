@@ -23,10 +23,10 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
+import art.arcane.iris.testsupport.TestEngineEnvironment;
 import org.junit.ClassRule;
 import org.junit.Test;
 
@@ -116,14 +116,12 @@ public class StructureReachabilityContractTest {
                 .thenThrow(cause)
                 .thenReturn(List.of("minecraft:monument"));
 
-        IrisPlatforms.unbind();
-        IrisPlatforms.bind(platform);
+        TestEngineEnvironment.withEnvironment(engine, TestEngineEnvironment.of(platform));
         try {
             assertThrows(IllegalStateException.class, () -> StructureReachability.reachableKeys(engine));
             assertTrue(StructureReachability.reachableKeys(engine).contains("minecraft:monument"));
         } finally {
             StructureReachability.invalidate(engine);
-            IrisPlatforms.unbind();
         }
     }
 
@@ -140,14 +138,9 @@ public class StructureReachabilityContractTest {
         when(hooks.possibleBiomeKeys(platformWorld)).thenReturn(List.of("minecraft:deep_ocean"));
         when(hooks.structureBiomeKeys("minecraft:monument")).thenReturn(List.of("minecraft:deep_ocean"));
 
-        IrisPlatforms.unbind();
-        IrisPlatforms.bind(platform);
-        try {
-            assertTrue(StructureReachability.missingBiomeKeys(
-                    engine, "  MINECRAFT:MONUMENT  ").isEmpty());
-            verify(hooks).structureBiomeKeys("minecraft:monument");
-        } finally {
-            IrisPlatforms.unbind();
-        }
+        TestEngineEnvironment.withEnvironment(engine, TestEngineEnvironment.of(platform));
+        assertTrue(StructureReachability.missingBiomeKeys(
+                engine, "  MINECRAFT:MONUMENT  ").isEmpty());
+        verify(hooks).structureBiomeKeys("minecraft:monument");
     }
 }

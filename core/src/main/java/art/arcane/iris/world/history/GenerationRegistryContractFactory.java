@@ -55,7 +55,7 @@ public final class GenerationRegistryContractFactory {
             String packFingerprint,
             CustomBiomeAliasPolicy aliasPolicy
     ) throws IOException {
-        PlatformRegistries registries = IrisPlatforms.get().registries();
+        PlatformRegistries registries = Objects.requireNonNull(data, "data").getEnvironment().platform().get().registries();
         return create(
                 data,
                 dimension,
@@ -116,7 +116,8 @@ public final class GenerationRegistryContractFactory {
             IrisDimension dimension,
             IrisBiomeCustom customBiome
     ) {
-        PlatformGenerationRegistry registry = IrisPlatforms.get().registries().generationRegistry();
+        PlatformGenerationRegistry registry = Objects.requireNonNull(data, "data").getEnvironment().platform().get()
+                .registries().generationRegistry();
         return customBiomeDefinition(
                 data,
                 dimension,

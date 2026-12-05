@@ -47,7 +47,6 @@ import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.IrisWorldBoundary;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Bukkit;
@@ -107,7 +106,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
 
     @Override
     public void fireHotloadEvent(Engine engine) {
-        IrisPlatforms.get().callEvent(new IrisEngineHotloadEvent(engine));
+        engine.getEnvironment().platform().get().callEvent(new IrisEngineHotloadEvent(engine));
         IrisApiEventSVC.fireWorldPhase(BukkitWorldBinding.world(engine.getWorld()), IrisWorldPhase.ENGINE_HOTLOADED);
     }
 

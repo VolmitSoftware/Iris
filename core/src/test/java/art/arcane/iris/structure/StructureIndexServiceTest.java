@@ -1,15 +1,14 @@
 package art.arcane.iris.structure;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.PackEnvironment;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -20,6 +19,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -38,22 +38,6 @@ public class StructureIndexServiceTest {
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
-    private IrisPlatform previousPlatform;
-
-    @Before
-    public void detachPlatform() {
-        previousPlatform = IrisPlatforms.isBound() ? IrisPlatforms.get() : null;
-        IrisPlatforms.unbind();
-    }
-
-    @After
-    public void restorePlatform() {
-        IrisPlatforms.unbind();
-        if (previousPlatform != null) {
-            IrisPlatforms.bind(previousPlatform);
-        }
-    }
-
     @Test
     public void generatedIndexLivesOutsideStructureRegistrantDirectory() throws Exception {
         File pack = temporaryFolder.newFolder("pack");
@@ -71,6 +55,8 @@ public class StructureIndexServiceTest {
         Files.writeString(structure.toPath(), "{}", StandardCharsets.UTF_8);
         String fingerprint = GenerationPackFingerprint.compute(pack.toPath(), GenerationPackFingerprint.CURRENT_VERSION);
         IrisData data = mock(IrisData.class);
+        AtomicReference<IrisPlatform> boundPlatform = new AtomicReference<>();
+        when(data.getEnvironment()).thenReturn(new PackEnvironment(IrisSettings::new, boundPlatform::get, () -> null));
         @SuppressWarnings("unchecked")
         ResourceLoader<IrisStructure> structureLoader = mock(ResourceLoader.class);
         IrisPlatform platform = mock(IrisPlatform.class);
@@ -83,7 +69,7 @@ public class StructureIndexServiceTest {
 
         assertNull(StructureIndexService.writeOnce(data));
 
-        IrisPlatforms.bind(platform);
+        boundPlatform.set(platform);
         assertNull(StructureIndexService.writeOnce(data));
 
         when(platform.structureHooks()).thenReturn(structureHooks);

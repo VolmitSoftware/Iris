@@ -18,10 +18,10 @@
 
 package art.arcane.iris.structure.placement;
 
+import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.collection.KList;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -71,6 +71,10 @@ public final class StructureReachability {
         REACHABLE_CACHE.invalidate(engine);
     }
 
+    private static PlatformStructureHooks structureHooks(Engine engine) {
+        return engine.getEnvironment().platform().get().structureHooks();
+    }
+
     private static Set<String> build(Engine engine) {
         IrisWorld world = engine.getWorld();
         if (world == null) {
@@ -80,7 +84,7 @@ public final class StructureReachability {
             throw new IllegalStateException("Structure reachability requires a bound platform world");
         }
         Set<String> reachable = new LinkedHashSet<>();
-        for (String key : IrisPlatforms.get().structureHooks().reachableStructureKeys(world.platformWorld())) {
+        for (String key : structureHooks(engine).reachableStructureKeys(world.platformWorld())) {
             if (key == null || key.isBlank()) {
                 throw new IllegalStateException("Platform structure reachability returned a blank registry key");
             }
@@ -106,13 +110,14 @@ public final class StructureReachability {
             throw new IllegalStateException("Structure biome diagnostics require a bound platform world");
         }
         Set<String> possible = new LinkedHashSet<>();
-        for (String key : IrisPlatforms.get().structureHooks().possibleBiomeKeys(world.platformWorld())) {
+        PlatformStructureHooks structureHooks = structureHooks(activeEngine);
+        for (String key : structureHooks.possibleBiomeKeys(world.platformWorld())) {
             if (key == null || key.isBlank()) {
                 throw new IllegalStateException("Platform structure biome query returned a blank possible-biome key");
             }
             possible.add(key.toLowerCase(Locale.ROOT));
         }
-        for (String biomeKey : IrisPlatforms.get().structureHooks().structureBiomeKeys(normalizedStructureKey)) {
+        for (String biomeKey : structureHooks.structureBiomeKeys(normalizedStructureKey)) {
             if (biomeKey == null || biomeKey.isBlank()) {
                 throw new IllegalStateException("Platform structure biome query returned a blank required-biome key for "
                         + normalizedStructureKey);

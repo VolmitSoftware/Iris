@@ -19,7 +19,8 @@
 package art.arcane.iris.structure;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformSource;
+import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.pack.loading.IrisData;
 import com.google.gson.GsonBuilder;
 
@@ -42,7 +43,11 @@ public final class StructureIndexService {
     }
 
     public static File writeOnce(IrisData data) {
-        if (data == null || !IrisPlatforms.isBound() || IrisPlatforms.get().structureHooks() == null) {
+        if (data == null) {
+            return null;
+        }
+        PlatformSource platform = data.getEnvironment().platform();
+        if (!platform.isBound() || platform.get().structureHooks() == null) {
             return null;
         }
 
@@ -62,8 +67,9 @@ public final class StructureIndexService {
     }
 
     public static File write(IrisData data) {
-        List<String> structures = IrisPlatforms.get().structureHooks().structureKeys();
-        List<String> sets = IrisPlatforms.get().structureHooks().structureSetKeys();
+        PlatformStructureHooks structureHooks = data.getEnvironment().platform().get().structureHooks();
+        List<String> structures = structureHooks.structureKeys();
+        List<String> sets = structureHooks.structureSetKeys();
 
         List<String> vanilla = new ArrayList<>();
         List<String> datapack = new ArrayList<>();

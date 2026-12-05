@@ -25,7 +25,6 @@ import art.arcane.iris.structure.placement.StructureReachability;
 import art.arcane.iris.world.history.GenerationFindCatalog;
 import art.arcane.iris.structure.nativegen.IrisNativeStructureDecision;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.command.DirectorParameterHandler;
 import art.arcane.volmlib.util.collection.KList;
@@ -46,7 +45,7 @@ public class StructureHandler implements DirectorParameterHandler<String> {
         }
 
         boolean nativeGenerationEnabled = nativeStructureGenerationEnabled();
-        PlatformStructureHooks structureHooks = IrisPlatforms.get().structureHooks();
+        PlatformStructureHooks structureHooks = activeEngine.getEnvironment().platform().get().structureHooks();
         Map<String, String> registeredKeys = distinctKeys(structureHooks.structureKeys());
         Set<String> reachableKeys = StructureReachability.reachableKeys(activeEngine);
         Map<String, String> suggestions = new LinkedHashMap<>();

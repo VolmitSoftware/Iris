@@ -325,7 +325,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
         e.setGravity(isGravity());
         e.setInvulnerable(isInvulnerable());
         e.setSilent(isSilent());
-        applyPersistence(e, IrisSettings.get().getWorld().isForcePersistEntities());
+        applyPersistence(e, gen.getEnvironment().currentSettings().getWorld().isForcePersistEntities());
 
         int gg = 0;
         for (IrisEntity i : passengers) {

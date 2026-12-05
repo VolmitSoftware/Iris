@@ -20,7 +20,6 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
@@ -247,7 +246,7 @@ final class PackHydrologyValidator {
 
     private static void validateDecorators(String field, List<IrisDecorator> decorators, IrisData data, List<String> errors) {
         try {
-            if (IrisPlatforms.isBound()) {
+            if (data.getEnvironment().platform().isBound()) {
                 HydrologyVegetation.Decorators.compile(decorators, data, field);
             } else {
                 HydrologySettings.requireDecorators(decorators, field);

@@ -162,79 +162,92 @@ final class DatapackArchive {
             return copyLocalDatapack(current, dest);
         }
         for (int attempt = 0; attempt < MAX_REDIRECTS; attempt++) {
-            if (!"http".equalsIgnoreCase(current.getScheme()) && !"https".equalsIgnoreCase(current.getScheme())) {
-                throw new IOException("Datapack URL must use HTTP or HTTPS: " + current);
-            }
-            URL target = current.toURL();
-            HttpURLConnection connection = (HttpURLConnection) target.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", USER_AGENT);
-            if (etag != null && !etag.isBlank()) {
-                connection.setRequestProperty("If-None-Match", etag);
-            }
-            if (lastModified != null && !lastModified.isBlank()) {
-                connection.setRequestProperty("If-Modified-Since", lastModified);
-            }
-            connection.setConnectTimeout(20000);
-            connection.setReadTimeout(60000);
-            connection.setInstanceFollowRedirects(false);
+            HttpURLConnection connection = openConditionalGet(current, etag, lastModified);
             try {
                 int code = connection.getResponseCode();
                 if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
-                    String responseEtag = headerOrFallback(connection, "ETag", etag);
-                    String responseLastModified = headerOrFallback(connection, "Last-Modified", lastModified);
-                    return new DownloadResult(true, responseEtag, responseLastModified);
+                    return new DownloadResult(true, headerOrFallback(connection, "ETag", etag),
+                            headerOrFallback(connection, "Last-Modified", lastModified));
                 }
                 if (code / 100 == 3) {
-                    String location = connection.getHeaderField("Location");
-                    if (location == null || location.isBlank()) {
-                        throw new IOException("Redirect without a location header from " + current);
-                    }
-                    try {
-                        current = current.resolve(new URI(location));
-                    } catch (URISyntaxException e) {
-                        throw new IOException("Invalid redirect location from " + current + ": " + location, e);
-                    }
+                    current = redirectTarget(current, connection);
                     continue;
                 }
                 if (code != 200) {
                     throw new IOException("HTTP " + code + " downloading " + current);
                 }
-                long declaredLength = connection.getContentLengthLong();
-                if (declaredLength > MAX_DOWNLOAD_BYTES) {
-                    throw new IOException("Datapack download exceeds " + MAX_DOWNLOAD_BYTES + " bytes");
-                }
-
-                File parent = dest.getParentFile();
-                Path parentPath = parent == null ? Path.of(".").toAbsolutePath().normalize() : parent.toPath();
-                DatapackSupport.ensureScratchDirectory(parentPath.toFile(), "datapack download cache");
-                Path temporary = Files.createTempFile(parentPath, dest.getName() + "-", ".part");
-                try {
-                    long downloaded = 0;
-                    String responseEtag = connection.getHeaderField("ETag");
-                    String responseLastModified = connection.getHeaderField("Last-Modified");
-                    try (InputStream in = connection.getInputStream();
-                         OutputStream out = Files.newOutputStream(temporary)) {
-                        byte[] buffer = new byte[8192];
-                        int length;
-                        while ((length = in.read(buffer)) > 0) {
-                            downloaded += length;
-                            if (downloaded > MAX_DOWNLOAD_BYTES) {
-                                throw new IOException("Datapack download exceeds " + MAX_DOWNLOAD_BYTES + " bytes");
-                            }
-                            out.write(buffer, 0, length);
-                        }
-                    }
-                    DatapackSupport.move(temporary, dest.toPath());
-                    return new DownloadResult(false, responseEtag, responseLastModified);
-                } finally {
-                    Files.deleteIfExists(temporary);
-                }
+                return saveResponse(connection, dest);
             } finally {
                 connection.disconnect();
             }
         }
         throw new IOException("Too many redirects downloading " + url);
+    }
+
+    private static HttpURLConnection openConditionalGet(URI source, String etag, String lastModified) throws IOException {
+        if (!"http".equalsIgnoreCase(source.getScheme()) && !"https".equalsIgnoreCase(source.getScheme())) {
+            throw new IOException("Datapack URL must use HTTP or HTTPS: " + source);
+        }
+        HttpURLConnection connection = (HttpURLConnection) source.toURL().openConnection();
+        connection.setRequestMethod("GET");
+        connection.setRequestProperty("User-Agent", USER_AGENT);
+        if (etag != null && !etag.isBlank()) {
+            connection.setRequestProperty("If-None-Match", etag);
+        }
+        if (lastModified != null && !lastModified.isBlank()) {
+            connection.setRequestProperty("If-Modified-Since", lastModified);
+        }
+        connection.setConnectTimeout(20000);
+        connection.setReadTimeout(60000);
+        connection.setInstanceFollowRedirects(false);
+        return connection;
+    }
+
+    private static URI redirectTarget(URI current, HttpURLConnection connection) throws IOException {
+        String location = connection.getHeaderField("Location");
+        if (location == null || location.isBlank()) {
+            throw new IOException("Redirect without a location header from " + current);
+        }
+        try {
+            return current.resolve(new URI(location));
+        } catch (URISyntaxException e) {
+            throw new IOException("Invalid redirect location from " + current + ": " + location, e);
+        }
+    }
+
+    private static DownloadResult saveResponse(HttpURLConnection connection, File dest) throws IOException {
+        if (connection.getContentLengthLong() > MAX_DOWNLOAD_BYTES) {
+            throw new IOException("Datapack download exceeds " + MAX_DOWNLOAD_BYTES + " bytes");
+        }
+        File parent = dest.getParentFile();
+        Path parentPath = parent == null ? Path.of(".").toAbsolutePath().normalize() : parent.toPath();
+        DatapackSupport.ensureScratchDirectory(parentPath.toFile(), "datapack download cache");
+        Path temporary = Files.createTempFile(parentPath, dest.getName() + "-", ".part");
+        try {
+            String responseEtag = connection.getHeaderField("ETag");
+            String responseLastModified = connection.getHeaderField("Last-Modified");
+            try (InputStream in = connection.getInputStream();
+                 OutputStream out = Files.newOutputStream(temporary)) {
+                copyWithinDownloadLimit(in, out);
+            }
+            DatapackSupport.move(temporary, dest.toPath());
+            return new DownloadResult(false, responseEtag, responseLastModified);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    private static void copyWithinDownloadLimit(InputStream in, OutputStream out) throws IOException {
+        long downloaded = 0;
+        byte[] buffer = new byte[8192];
+        int length;
+        while ((length = in.read(buffer)) > 0) {
+            downloaded += length;
+            if (downloaded > MAX_DOWNLOAD_BYTES) {
+                throw new IOException("Datapack download exceeds " + MAX_DOWNLOAD_BYTES + " bytes");
+            }
+            out.write(buffer, 0, length);
+        }
     }
 
     static DownloadResult copyLocalDatapack(URI source, File destination) throws IOException {

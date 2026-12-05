@@ -356,9 +356,7 @@ CyclomaticComplexity	art.arcane.iris.pack.PackSpawnValidator	PackSpawnValidator#
 CyclomaticComplexity	art.arcane.iris.pack.PackTerrain3DValidator	PackTerrain3DValidator#validateStyle(File, JsonElement, String, int, List<String>)	18
 CyclomaticComplexity	art.arcane.iris.pack.PackValidationCache	PackValidationCache#load(Path, String, String, List<String>)	25
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#copyLocalDatapack(URI, File)	15
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#download(String, File, String, String)	28
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#requireLocalDatapackPath(URI)	15
-NcssCount	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#download(String, File, String, String)	61
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackCoordinatorResolution	DatapackCoordinatorResolution#coordinatorCommitDecision(Manifest, CoordinatorJournal)	16
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	20
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	25

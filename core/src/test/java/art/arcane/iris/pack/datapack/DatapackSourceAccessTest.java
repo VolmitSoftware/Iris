@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.doReturn;
@@ -157,6 +158,82 @@ public class DatapackSourceAccessTest extends DatapackIngestSupport {
             assertTrue(result.notModified());
             assertTrue(conditional.get());
             assertFalse(destination.exists());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    public void downloadRejectsAnUnsuccessfulStatus() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/pack.zip", exchange -> {
+            exchange.sendResponseHeaders(404, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/pack.zip";
+            IOException failure = assertThrows(IOException.class, () -> DatapackArchive.download(
+                    url, new File(temporaryFolder.newFolder("missing-remote"), "pack.zip"), null, null));
+            assertEquals("HTTP 404 downloading " + url, failure.getMessage());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    public void downloadRejectsARedirectWithoutALocation() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/pack.zip", exchange -> {
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/pack.zip";
+            IOException failure = assertThrows(IOException.class, () -> DatapackArchive.download(
+                    url, new File(temporaryFolder.newFolder("no-location"), "pack.zip"), null, null));
+            assertEquals("Redirect without a location header from " + url, failure.getMessage());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    public void downloadGivesUpOnARedirectLoop() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/loop", exchange -> {
+            exchange.getResponseHeaders().add("Location", "loop");
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/loop";
+            File destination = new File(temporaryFolder.newFolder("loop"), "pack.zip");
+            IOException failure = assertThrows(IOException.class, () -> DatapackArchive.download(
+                    url, destination, null, null));
+            assertEquals("Too many redirects downloading " + url, failure.getMessage());
+            assertFalse(destination.exists());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    public void downloadRejectsARedirectAwayFromHttp() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/pack.zip", exchange -> {
+            exchange.getResponseHeaders().add("Location", "ftp://example.invalid/pack.zip");
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/pack.zip";
+            IOException failure = assertThrows(IOException.class, () -> DatapackArchive.download(
+                    url, new File(temporaryFolder.newFolder("ftp"), "pack.zip"), null, null));
+            assertEquals("Datapack URL must use HTTP or HTTPS: ftp://example.invalid/pack.zip", failure.getMessage());
         } finally {
             server.stop(0);
         }

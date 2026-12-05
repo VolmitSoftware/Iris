@@ -243,7 +243,6 @@ CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDe
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generate	2
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#prepare	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#resolveDepositVariant	1
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDimensionStackActuator	IrisDimensionStackActuator#renderLayer(int, int, int, int, Hunk<NativeBlockState>, Layer, MetadataCleaner)	31
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generatePaletteLayers(IrisDimension, KList<IrisBiomePaletteLayer>, double, double, RNG, int, PackRuntime, IrisComplex)	19
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#createPaletteContext	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generateBottomPaletteLayers	1

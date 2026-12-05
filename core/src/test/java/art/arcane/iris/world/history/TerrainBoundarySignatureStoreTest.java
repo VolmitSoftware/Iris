@@ -232,6 +232,26 @@ public class TerrainBoundarySignatureStoreTest {
     }
 
     @Test
+    public void publishedCatalogAndShardsKeepTheirExactBytes() throws Exception {
+        TerrainBoundarySignatureStore store = new TerrainBoundarySignatureStore(
+                temporaryFolder.newFolder("pinned-bytes").toPath());
+        GenerationBoundary boundary = GenerationBoundary.freeze("e".repeat(64), List.of(
+                new GenerationBoundary.ChunkCoordinate(-3, 1),
+                new GenerationBoundary.ChunkCoordinate(2, 2)));
+
+        store.publish(5L, List.of(
+                pinnedSignature(-33, 7, OptionalInt.of(62), OptionalInt.empty()),
+                pinnedSignature(40, -1, OptionalInt.empty(), OptionalInt.of(12)),
+                pinnedSignature(41, -1, OptionalInt.of(63), OptionalInt.of(9)),
+                simpleSignature(-1, -1, 70)));
+        store.publish(6L, boundary, (blockX, blockZ) -> pinnedSignature(blockX, blockZ,
+                OptionalInt.of(Math.floorMod(blockX, 5) + 60), OptionalInt.of(Math.floorMod(blockZ, 3) + 1)));
+
+        assertEquals("c6b09276afea5c8984f645ac8893e4cc6beed1bf8a237b11df7b72f1cced9204",
+                StoredFilesDigest.of(store.directory()));
+    }
+
+    @Test
     public void preservesPresentAndAbsentUpperCeilingsAcrossShardReloads() throws Exception {
         TerrainBoundarySignatureStore store = new TerrainBoundarySignatureStore(
                 temporaryFolder.newFolder("upper-ceiling-shards").toPath());
@@ -579,6 +599,30 @@ public class TerrainBoundarySignatureStoreTest {
         } catch (IOException expected) {
             return false;
         }
+    }
+
+    private static TerrainBoundarySignature pinnedSignature(
+            int blockX,
+            int blockZ,
+            OptionalInt fluidHeight,
+            OptionalInt upperCeilingDepth
+    ) {
+        BoundaryColumnGeometry.Voxel stone = new BoundaryColumnGeometry.Voxel(
+                "minecraft:stone", BoundaryColumnGeometry.Phase.SOLID, "", false);
+        BoundaryColumnGeometry.Voxel water = new BoundaryColumnGeometry.Voxel(
+                "minecraft:water[level=0]", BoundaryColumnGeometry.Phase.FLUID, "minecraft:water[level=0]", false);
+        BoundaryColumnGeometry.Voxel log = new BoundaryColumnGeometry.Voxel(
+                "minecraft:oak_log[axis=y]", BoundaryColumnGeometry.Phase.SOLID, "", true);
+        BoundaryColumnGeometry.Voxel air = new BoundaryColumnGeometry.Voxel(
+                "minecraft:air", BoundaryColumnGeometry.Phase.AIR, "", false);
+        return new TerrainBoundarySignature(
+                new TerrainBoundarySignature.Column(blockX, blockZ, 64 + blockX % 7, 40, fluidHeight, upperCeilingDepth),
+                new TerrainBoundarySignature.Samples(
+                        new TerrainBoundarySignature.VerticalLayout(-64, 16, 4),
+                        new TerrainBoundarySignature.BiomeEncoding(
+                                List.of("iris:river", "iris:plains", "iris:\u00e9t\u00e9"),
+                                new short[]{2, 0, 0, 1})),
+                BoundaryColumnGeometry.fromVoxels(-4, List.of(stone, stone, water, log, air, stone)));
     }
 
     private static TerrainBoundarySignature simpleSignature(int blockX, int blockZ, int surfaceHeight) {

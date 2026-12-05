@@ -193,19 +193,6 @@ public final class GenerationRegistryContractFactory {
     public static String requireCustomBiomeResourceKey(
             GenerationRegistryContract contract,
             String dimensionKey,
-            String customBiomeId
-    ) throws IOException {
-        return requireCustomBiomeResourceKey(
-                contract,
-                dimensionKey,
-                customBiomeId,
-                IrisPlatforms.get().registries().generationRegistry()
-        );
-    }
-
-    public static String requireCustomBiomeResourceKey(
-            GenerationRegistryContract contract,
-            String dimensionKey,
             String customBiomeId,
             PlatformGenerationRegistry generationRegistry
     ) throws IOException {

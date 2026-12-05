@@ -18,6 +18,7 @@
 
 package art.arcane.iris;
 
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FailurePropagation;
 import java.util.function.Supplier;
@@ -235,7 +236,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
         this.plugin = plugin;
         this.scheduler = scheduler;
         datapacks = BukkitDatapackServices.create(scheduler);
-        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, IrisSettings::get, IrisPlatforms.live());
+        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, IrisSettings::get, IrisPlatforms.live(),
+                PackValidation.LIVE);
         worldReconciler = new BukkitWorldReconciler(generatorResolver, datapacks.restart());
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
         pendingWorldReplacements = new PendingWorldReplacementManager(

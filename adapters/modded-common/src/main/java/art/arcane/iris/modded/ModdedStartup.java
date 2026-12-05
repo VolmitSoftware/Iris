@@ -23,10 +23,9 @@ import art.arcane.iris.pack.PackFingerprints;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackBootReporter;
 import art.arcane.iris.pack.PackDirectoryResolver;
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.PackValidationRegistry;
-import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.command.ModdedPackCommands;
 import art.arcane.iris.spi.IrisLogging;
@@ -161,6 +160,10 @@ public final class ModdedStartup {
     }
 
     public static PackValidationResult requirePackForWorldCreation(String pack) {
+        return requirePackForWorldCreation(pack, PackValidation.LIVE);
+    }
+
+    static PackValidationResult requirePackForWorldCreation(String pack, PackValidation validation) {
         if (pack == null || pack.isBlank()) {
             throw new IllegalArgumentException("Pack name is required for world creation");
         }
@@ -172,11 +175,11 @@ public final class ModdedStartup {
         Path packRoot = packDir.toPath();
         try {
             PackValidationResult cached = PackValidationRegistry.getMatching(
-                    packRoot, PackFingerprints.computePackTreeFingerprint(packDir));
+                    packRoot, PackFingerprints.computePackTreeFingerprint(packDir), validation.contextFingerprint());
             if (cached != null) {
                 return PackValidationRegistry.requireLoadable(packRoot);
             }
-            validatePack(packDir);
+            validatePack(packDir, validation);
             return PackValidationRegistry.requireLoadable(packRoot);
         } catch (BrokenPackException e) {
             throw e;
@@ -197,16 +200,20 @@ public final class ModdedStartup {
     }
 
     public static PackValidationResult validatePack(File packDir) {
+        return validatePack(packDir, PackValidation.LIVE);
+    }
+
+    static PackValidationResult validatePack(File packDir, PackValidation validation) {
         Path packRoot = packDir.toPath();
         PackValidationRegistry.ValidationTicket ticket = PackValidationRegistry.tryBeginValidation(packRoot);
         if (ticket == null) {
             throw new BrokenPackException(packDir.getName(), List.of("Pack content is currently being changed."));
         }
         String contentFingerprint = PackFingerprints.computePackTreeFingerprint(packDir);
-        String contextFingerprint = PackValidationCache.contextFingerprint();
+        String contextFingerprint = validation.contextFingerprint();
         PackValidationResult result;
         try {
-            result = PackValidator.validate(packDir);
+            result = validation.validate(packDir);
         } catch (Exception failure) {
             IrisLogging.reportError(IrisLogging.format("Iris pack validation failed for '%s'", packDir.getName()), failure);
             String detail = failure.getMessage();
@@ -220,7 +227,7 @@ public final class ModdedStartup {
                     System.currentTimeMillis());
         }
         if (!contentFingerprint.equals(PackFingerprints.computePackTreeFingerprint(packDir))
-                || !contextFingerprint.equals(PackValidationCache.contextFingerprint())) {
+                || !contextFingerprint.equals(validation.contextFingerprint())) {
             PackValidationRegistry.remove(packRoot);
             PackValidationRegistry.remove(packDir.getName());
             throw new BrokenPackException(packDir.getName(), List.of("Pack content or validation context changed during validation."));

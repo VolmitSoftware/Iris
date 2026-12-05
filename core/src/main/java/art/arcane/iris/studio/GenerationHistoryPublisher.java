@@ -83,7 +83,7 @@ final class GenerationHistoryPublisher {
                 case CREATE -> createHistory(root, source, worldSeed, candidate);
                 case STAGE_UPDATE -> stageUpdate(root, source, dimensionKey, worldSeed, candidate);
             };
-            IrisDimension installed = PublishedPackValidation.loadInstalledDimension(
+            IrisDimension installed = PublishedPackValidation.LIVE.loadInstalledDimension(
                     change.installedPackRoot(), source, dimensionKey);
             if (mode == Mode.STAGE_UPDATE) {
                 reportStagedUpdate(sender, dimensionRoot, installed, change.restartRequired());
@@ -159,7 +159,7 @@ final class GenerationHistoryPublisher {
             return current.get();
         }
         Path legacyPack = GenerationHistoryPaths.forDimension(dimensionRoot).legacyPackRoot();
-        PackValidationResult validation = PublishedPackValidation.validate(legacyPack);
+        PackValidationResult validation = PublishedPackValidation.LIVE.validate(legacyPack);
         if (!validation.isLoadable()) {
             throw new BrokenPackException(legacyPack.toString(), validation.getBlockingErrors());
         }
@@ -183,7 +183,7 @@ final class GenerationHistoryPublisher {
             GenerationRegistryContractFactory.CustomBiomeAliasPolicy aliasPolicy
     ) throws IOException {
         String fingerprint = GenerationPackFingerprint.compute(packRoot, GenerationPackFingerprint.CURRENT_VERSION);
-        PublishedPackValidation.validateCandidate(packRoot, fingerprint);
+        PublishedPackValidation.LIVE.validateCandidate(packRoot, fingerprint);
         IrisData data = IrisData.openDatapackCompiler(packRoot.toFile());
         try {
             IrisDimension dimension = data.getDimensionLoader().load(dimensionKey, false);

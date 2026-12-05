@@ -3,15 +3,15 @@ package art.arcane.iris.command;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.PackValidator;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -22,14 +22,19 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 
 public class CommandPackValidationPublicationTest {
+    private final PackValidation validation = mock(PackValidation.class);
+
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
+    @Before
+    public void pinValidationContext() {
+        when(validation.contextFingerprint()).thenReturn("context");
+    }
 
     @After
     public void clearValidation() {
@@ -48,22 +53,21 @@ public class CommandPackValidationPublicationTest {
         Iris plugin = mock(Iris.class);
         Iris.instance = plugin;
         when(plugin.getDataFile("cache", "pack-validation.json")).thenReturn(cacheFile);
-        try (MockedStatic<PackValidationCache> cache = mockStatic(PackValidationCache.class, CALLS_REAL_METHODS)) {
-            cache.when(PackValidationCache::contextFingerprint).thenReturn("context");
+        try {
             PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
             PackValidationRegistry.publish(valid);
             PackValidationRegistry.publish(root.toPath(), valid,
-                    PackFingerprints.computePackTreeFingerprint(root), "context");
+                    PackFingerprints.computePackTreeFingerprint(root), "context", "context");
             Files.writeString(content.toPath(), "changed");
             Method persist = CommandPack.class.getDeclaredMethod("persistValidationCache", File.class);
             persist.setAccessible(true);
 
-            persist.invoke(new CommandPack(), packs);
+            persist.invoke(new CommandPack(validation), packs);
 
             assertFalse(cacheFile.exists());
             Files.writeString(content.toPath(), "original");
 
-            persist.invoke(new CommandPack(), packs);
+            persist.invoke(new CommandPack(validation), packs);
 
             assertTrue(cacheFile.exists());
             assertTrue(PackValidationCache.load(cacheFile.toPath(),
@@ -78,30 +82,26 @@ public class CommandPackValidationPublicationTest {
     public void commandPublishesCanonicalRootValidation() throws Exception {
         File root = temporaryFolder.newFolder("terrain");
         PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenReturn(valid);
+        when(validation.validate(root)).thenReturn(valid);
 
-            assertSame(valid, new CommandPack().runValidate(root));
+        assertSame(valid, new CommandPack(validation).runValidate(root));
 
-            assertSame(valid, PackValidationRegistry.get(root.toPath()));
-            assertSame(valid, PackValidationRegistry.get(root.getName()));
-        }
+        assertSame(valid, PackValidationRegistry.get(root.toPath()));
+        assertSame(valid, PackValidationRegistry.get(root.getName()));
     }
 
     @Test
     public void mutationDuringValidationCannotRepublishStaleResult() throws Exception {
         File root = temporaryFolder.newFolder("terrain");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenAnswer(invocation -> {
-                try (PackValidationRegistry.RootMutation _ = PackValidationRegistry.beginRootMutation(root.toPath())) {
-                    return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
-                }
-            });
+        when(validation.validate(root)).thenAnswer(invocation -> {
+            try (PackValidationRegistry.RootMutation _ = PackValidationRegistry.beginRootMutation(root.toPath())) {
+                return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
+            }
+        });
 
-            assertFalse(new CommandPack().runValidate(root).isLoadable());
-            assertNull(PackValidationRegistry.get(root.toPath()));
-            assertNull(PackValidationRegistry.get(root.getName()));
-        }
+        assertFalse(new CommandPack(validation).runValidate(root).isLoadable());
+        assertNull(PackValidationRegistry.get(root.toPath()));
+        assertNull(PackValidationRegistry.get(root.getName()));
     }
 
     @Test
@@ -109,14 +109,12 @@ public class CommandPackValidationPublicationTest {
         File root = temporaryFolder.newFolder("terrain");
         File content = new File(root, "dimension.json");
         Files.writeString(content.toPath(), "original");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenAnswer(invocation -> {
-                Files.writeString(content.toPath(), "changed");
-                return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
-            });
+        when(validation.validate(root)).thenAnswer(invocation -> {
+            Files.writeString(content.toPath(), "changed");
+            return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
+        });
 
-            assertFalse(new CommandPack().runValidate(root).isLoadable());
-            assertFalse(PackValidationRegistry.get(root.toPath()).isLoadable());
-        }
+        assertFalse(new CommandPack(validation).runValidate(root).isLoadable());
+        assertFalse(PackValidationRegistry.get(root.toPath()).isLoadable());
     }
 }

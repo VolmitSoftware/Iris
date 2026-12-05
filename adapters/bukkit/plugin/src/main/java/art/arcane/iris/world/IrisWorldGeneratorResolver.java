@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.pack.PackFingerprints;
 
@@ -92,6 +93,7 @@ public final class IrisWorldGeneratorResolver {
     private final RegionScheduler scheduler;
     private final Supplier<IrisSettings> settings;
     private final PlatformSource platform;
+    private final PackValidation validation;
     private final AtomicBoolean externalContentRefreshQueued = new AtomicBoolean();
     private final AtomicBoolean externalContentRefreshRequested = new AtomicBoolean();
     private final Map<Path, PendingSnapshot> pendingSnapshots = new ConcurrentHashMap<>();
@@ -101,9 +103,11 @@ public final class IrisWorldGeneratorResolver {
             VolmitPlugin plugin,
             RegionScheduler scheduler,
             Supplier<IrisSettings> settings,
-            PlatformSource platform
+            PlatformSource platform,
+            PackValidation validation
     ) {
         this.settings = settings;
+        this.validation = validation;
         this.platform = platform;
         this.plugin = plugin;
         this.scheduler = scheduler;
@@ -202,7 +206,7 @@ public final class IrisWorldGeneratorResolver {
         Optional<List<PackValidationResult>> cached = Optional.empty();
         try {
             contentSnapshot = PackFingerprints.computePackContentSnapshot(packsRoot);
-            contextFingerprint = PackValidationCache.contextFingerprint();
+            contextFingerprint = validation.contextFingerprint();
             if (!externalContentChanged) {
                 cached = PackValidationCache.load(
                         cacheFile,
@@ -220,11 +224,11 @@ public final class IrisWorldGeneratorResolver {
             Iris.info("Reused persisted validation for " + results.size()
                     + " unchanged Iris pack(s); full pack parsing was skipped.");
         } else {
-            FreshValidation validation = validateStablePacks(packsRoot, packDirs, contentSnapshot);
-            packDirs = validation.packDirs();
-            contentSnapshot = validation.contentSnapshot();
-            results = validation.results();
-            if (validation.stable() && contextFingerprint.equals(PackValidationCache.contextFingerprint())) {
+            FreshValidation fresh = validateStablePacks(packsRoot, packDirs, contentSnapshot);
+            packDirs = fresh.packDirs();
+            contentSnapshot = fresh.contentSnapshot();
+            results = fresh.results();
+            if (fresh.stable() && contextFingerprint.equals(validation.contextFingerprint())) {
                 try {
                     PackValidationCache.save(
                             cacheFile,
@@ -243,7 +247,8 @@ public final class IrisWorldGeneratorResolver {
             String packFingerprint = packFingerprints.get(result.getPackName());
             File packDirectory = PackDirectoryResolver.resolveExisting(packsRoot, result.getPackName());
             if (packDirectory != null && packFingerprint != null && !packFingerprint.isBlank()) {
-                PackValidationRegistry.publish(packDirectory.toPath(), result, packFingerprint, contextFingerprint);
+                PackValidationRegistry.publish(packDirectory.toPath(), result, packFingerprint, contextFingerprint,
+                        validation.contextFingerprint());
             }
             String minecraftVersion = platform.isBound() ? platform.get().minecraftVersion() : null;
             if (!result.isLoadable()) {
@@ -261,7 +266,7 @@ public final class IrisWorldGeneratorResolver {
         IrisStartupValidation.markPacksReady();
     }
 
-    private static FreshValidation validateStablePacks(
+    private FreshValidation validateStablePacks(
             File packsRoot,
             List<File> initialPackDirs,
             PackFingerprints.PackContentSnapshot initialSnapshot
@@ -300,11 +305,11 @@ public final class IrisWorldGeneratorResolver {
         return new FreshValidation(packDirs, before, failures, false);
     }
 
-    private static List<PackValidationResult> validatePacks(List<File> packDirs) {
+    private List<PackValidationResult> validatePacks(List<File> packDirs) {
         List<PackValidationResult> results = new ArrayList<>(packDirs.size());
         for (File packDir : packDirs) {
             try {
-                results.add(PackValidator.validate(packDir));
+                results.add(validation.validate(packDir));
             } catch (Throwable exception) {
                 IrisLogging.reportError("Pack validation failed for '" + packDir.getName() + "'", exception);
                 String detail = exception.getMessage();

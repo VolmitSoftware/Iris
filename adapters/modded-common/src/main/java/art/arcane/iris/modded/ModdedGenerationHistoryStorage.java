@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
@@ -259,18 +260,24 @@ final class ModdedGenerationHistoryStorage {
     }
 
     static PackValidationResult validatePack(Path packRoot, Path validatedSource) {
+        return validatePack(packRoot, validatedSource, PackValidation.LIVE);
+    }
+
+    static PackValidationResult validatePack(Path packRoot, Path validatedSource, PackValidation validation) {
         String contentFingerprint = PackFingerprints.computePackTreeFingerprint(packRoot.toFile());
-        PackValidationResult validation = PackValidationRegistry.getMatching(packRoot, contentFingerprint);
-        if (validation == null && validatedSource != null) {
-            validation = PackValidationRegistry.publishMatchingCopy(validatedSource, packRoot, contentFingerprint);
+        PackValidationResult result = PackValidationRegistry.getMatching(packRoot, contentFingerprint,
+                validation.contextFingerprint());
+        if (result == null && validatedSource != null) {
+            result = PackValidationRegistry.publishMatchingCopy(validatedSource, packRoot, contentFingerprint,
+                    validation.contextFingerprint());
         }
-        if (validation == null) {
-            validation = ModdedStartup.validatePack(packRoot.toFile());
+        if (result == null) {
+            result = ModdedStartup.validatePack(packRoot.toFile(), validation);
         }
-        if (!validation.isLoadable()) {
-            throw new BrokenPackException(packRoot.toString(), validation.getBlockingErrors());
+        if (!result.isLoadable()) {
+            throw new BrokenPackException(packRoot.toString(), result.getBlockingErrors());
         }
-        return validation;
+        return result;
     }
 
     private static void validateDimension(

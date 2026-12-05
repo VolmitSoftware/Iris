@@ -18,7 +18,6 @@ AvoidCatchingThrowable	art.arcane.iris.RuntimeStartup	RuntimeStartup#enable	1
 AvoidCatchingThrowable	art.arcane.iris.RuntimeStartup	RuntimeStartup#enableServices	1
 AvoidCatchingThrowable	art.arcane.iris.ShutdownProtection	ShutdownProtection#awaitServerShutdownBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.ShutdownProtection	ShutdownProtection#releasePluginClassLoader	1
-NcssCount	art.arcane.iris.IrisRuntime	IrisRuntime#enable()	77
 CyclomaticComplexity	art.arcane.iris.client.IrisPregenHud	IrisPregenHud#render(ClientGraphics)	18
 CyclomaticComplexity	art.arcane.iris.client.IrisTileCodec	IrisTileCodec#decode(byte[])	15
 ExcessiveParameterList	art.arcane.iris.client.IrisVisionScreen	IrisVisionScreen#drawMarkers	1
@@ -165,10 +164,6 @@ ExcessiveParameterList	art.arcane.iris.generation.mantle.MantleFloatingObjectCom
 CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleWriter	MantleWriter#setData(int, int, int, T)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentAsync	2
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentTask	1
-ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#completeComponentTask	1
-ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentAsync	1
-ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentTask	1
-ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentWithContext	1
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction#commitFenced	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectHydrologyVeto	ObjectHydrologyVeto#keeps(int, int, int, boolean, ObjectWaterRule)	18
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectSourcePlan	ObjectSourcePlan#ObjectSourcePlan(MutationLog, int, List<PlacementRange>)	15

@@ -249,9 +249,9 @@ public interface MatterGenerator {
         if (window.multicore) {
             for (int componentIndex = 0; componentIndex < eligibleComponentCount; componentIndex++) {
                 MantleComponent component = eligibleComponents[componentIndex];
-                window.outstandingTasks.add(runComponentAsync(
-                        chunk, component, window.writer, cell.chunkX(), cell.chunkZ(), window.context, window.submissions,
-                        window.generationRuntime));
+                ComponentRun run = new ComponentRun(chunk, component, window.writer, cell.chunkX(), cell.chunkZ(),
+                        window.context);
+                window.outstandingTasks.add(runComponentAsync(run, window.submissions, window.generationRuntime));
             }
             return;
         }
@@ -408,19 +408,14 @@ public interface MatterGenerator {
     }
 
     private MatterComponentTask runComponentAsync(
-            MantleChunk<Matter> chunk,
-            MantleComponent component,
-            MantleWriter writer,
-            int chunkX,
-            int chunkZ,
-            ChunkContext context,
+            ComponentRun run,
             SubmissionWindow submissions,
             IrisEngine.GenerationRuntimeBinding generationRuntime
     ) {
-        MantleFlag flag = component.getFlag();
-        MatterTaskKey key = new MatterTaskKey(getMantle(), chunkX, chunkZ, flag);
+        MantleFlag flag = run.component().getFlag();
+        MatterTaskKey key = new MatterTaskKey(getMantle(), run.chunkX(), run.chunkZ(), flag);
         MatterComponentTask task = new MatterComponentTask(key, getComponentTaskPoll());
-        if (chunk.isFlagged(flag)) {
+        if (run.chunk().isFlagged(flag)) {
             task.finish(null);
             return task;
         }
@@ -433,7 +428,7 @@ public interface MatterGenerator {
             try {
                 // A pool thread runs its claim inline: a task queued behind pool threads that block
                 // on unmanaged waits (structure builds, cache locks) could starve the whole pool.
-                completeComponentTask(task, chunk, component, writer, chunkX, chunkZ, context, IrisContext.get());
+                completeComponentTask(task, run, IrisContext.get());
                 return task;
             } catch (Throwable throwable) {
                 task.cancel(throwable);
@@ -455,13 +450,12 @@ public interface MatterGenerator {
         }
         try {
             if (!submit) {
-                completeComponentTask(task, chunk, component, writer, chunkX, chunkZ, context, null);
+                completeComponentTask(task, run, null);
                 return task;
             }
             IrisContext callerContext = IrisContext.get();
             submissions.track(task);
-            Runnable work = () -> runComponentTask(
-                    task, chunk, component, writer, chunkX, chunkZ, context, callerContext, generationRuntime);
+            Runnable work = () -> runComponentTask(task, run, callerContext, generationRuntime);
             task.queue(work, generationRuntime);
             task.setSubmission(DISPATCHER.submit(work));
             return task;
@@ -607,17 +601,8 @@ public interface MatterGenerator {
         }
     }
 
-    private void completeComponentTask(
-            MatterComponentTask task,
-            MantleChunk<Matter> chunk,
-            MantleComponent component,
-            MantleWriter writer,
-            int chunkX,
-            int chunkZ,
-            ChunkContext context,
-            IrisContext callerContext
-    ) {
-        Throwable failure = runComponentTask(task, chunk, component, writer, chunkX, chunkZ, context, callerContext, null);
+    private void completeComponentTask(MatterComponentTask task, ComponentRun run, IrisContext callerContext) {
+        Throwable failure = runComponentTask(task, run, callerContext, null);
         if (failure != null) {
             throw FailurePropagation.unchecked(failure, CompletionException::new);
         }
@@ -625,12 +610,7 @@ public interface MatterGenerator {
 
     private Throwable runComponentTask(
             MatterComponentTask task,
-            MantleChunk<Matter> chunk,
-            MantleComponent component,
-            MantleWriter writer,
-            int chunkX,
-            int chunkZ,
-            ChunkContext context,
+            ComponentRun run,
             IrisContext callerContext,
             IrisEngine.GenerationRuntimeBinding generationRuntime
     ) {
@@ -639,7 +619,7 @@ public interface MatterGenerator {
         }
         Throwable failure = null;
         try {
-            runComponentWithContext(chunk, component, writer, chunkX, chunkZ, context, callerContext, generationRuntime);
+            runComponentWithContext(run, callerContext, generationRuntime);
         } catch (Throwable throwable) {
             failure = throwable;
         } finally {
@@ -649,17 +629,12 @@ public interface MatterGenerator {
     }
 
     private void runComponentWithContext(
-            MantleChunk<Matter> chunk,
-            MantleComponent component,
-            MantleWriter writer,
-            int chunkX,
-            int chunkZ,
-            ChunkContext context,
+            ComponentRun run,
             IrisContext callerContext,
             IrisEngine.GenerationRuntimeBinding generationRuntime
     ) {
         if (callerContext == null && generationRuntime == null) {
-            runComponentInline(chunk, component, writer, chunkX, chunkZ, context);
+            runComponentInline(run.chunk(), run.component(), run.writer(), run.chunkX(), run.chunkZ(), run.context());
             return;
         }
 
@@ -668,7 +643,7 @@ public interface MatterGenerator {
                      callerContext.getEngine(),
                      callerContext.getGenerationSessionId(),
                      callerContext.getChunkContext())) {
-            runComponentInline(chunk, component, writer, chunkX, chunkZ, context);
+            runComponentInline(run.chunk(), run.component(), run.writer(), run.chunkX(), run.chunkZ(), run.context());
         }
     }
 
@@ -869,6 +844,11 @@ public interface MatterGenerator {
     }
 
     record DeferredComponent(MantleChunk<Matter> chunk, MantleComponent component, int chunkX, int chunkZ) {
+    }
+
+    /** One component's generation in one mantle chunk, carried to whichever thread ends up running it. */
+    record ComponentRun(MantleChunk<Matter> chunk, MantleComponent component, MantleWriter writer, int chunkX, int chunkZ,
+                        ChunkContext context) {
     }
 
     record MatterPassPlan(MantlePass pass, int passChunkRadius, int downstreamBlockRadius) {

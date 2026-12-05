@@ -53,7 +53,7 @@ public class CommandWhatBiomeTest {
                     any(MessageArgument.class), any(MessageArgument.class))).thenReturn("Iris biome: retained-flat");
             DirectorContext.touch(sender);
             try {
-                new CommandWhat(scheduler, new GeneratedWorlds(() -> null)).biome();
+                new CommandWhat(scheduler, new GeneratedWorlds(() -> null), () -> null).biome();
             } finally {
                 DirectorContext.remove();
             }

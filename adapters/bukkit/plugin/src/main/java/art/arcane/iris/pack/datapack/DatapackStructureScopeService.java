@@ -1,9 +1,9 @@
 package art.arcane.iris.pack.datapack;
 
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.platform.bukkit.nms.DatapackStructureScopeResult;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
@@ -19,13 +19,16 @@ import org.bukkit.event.world.WorldUnloadEvent;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 
 public final class DatapackStructureScopeService implements IrisService {
     private final DatapackIngestService ingest;
     private final GeneratedWorlds worlds;
+    private final Supplier<INMSBinding> nativeBinding;
     private DatapackStructureScopeIndex scopeIndex = DatapackStructureScopeIndex.create(null);
 
-    public DatapackStructureScopeService(DatapackIngestService ingest, GeneratedWorlds worlds) {
+    public DatapackStructureScopeService(DatapackIngestService ingest, GeneratedWorlds worlds, Supplier<INMSBinding> nativeBinding) {
+        this.nativeBinding = nativeBinding;
         this.worlds = worlds;
         this.ingest = Objects.requireNonNull(ingest, "ingest");
     }
@@ -63,7 +66,7 @@ public final class DatapackStructureScopeService implements IrisService {
     @Override
     public void onDisable() {
         for (World world : Bukkit.getWorlds()) {
-            INMS.get().abandonStudioStructureBootstrap(world);
+            nativeBinding.get().abandonStudioStructureBootstrap(world);
         }
         scopeIndex = DatapackStructureScopeIndex.create(null);
     }
@@ -82,7 +85,7 @@ public final class DatapackStructureScopeService implements IrisService {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onWorldUnload(WorldUnloadEvent event) {
-        INMS.get().abandonStudioStructureBootstrap(event.getWorld());
+        nativeBinding.get().abandonStudioStructureBootstrap(event.getWorld());
     }
 
     static boolean shouldApplyScope(boolean scopeIndexEmpty, boolean studioEntryBootstrap,
@@ -96,7 +99,7 @@ public final class DatapackStructureScopeService implements IrisService {
                 ? new IrisImportedStructureControl()
                 : importedStructures;
         try {
-            DatapackStructureScopeResult result = INMS.get().scopeDatapackStructures(
+            DatapackStructureScopeResult result = nativeBinding.get().scopeDatapackStructures(
                     world, scopeIndex, declaredSources, activeControl);
             IrisLogging.info("Scoped Iris-managed datapack structure sets for world '"
                     + world.getName() + "': " + result.retainedManagedSets() + " retained, "

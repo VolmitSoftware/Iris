@@ -6,7 +6,7 @@ art/arcane/iris/IrisConsole.java	SETTINGS	5
 art/arcane/iris/IrisErrorReports.java	PLUGIN_INSTANCE	3
 art/arcane/iris/IrisErrorReports.java	SCHEDULER	2
 art/arcane/iris/IrisErrorReports.java	SETTINGS	4
-art/arcane/iris/IrisRuntime.java	NMS	9
+art/arcane/iris/IrisRuntime.java	NMS	1
 art/arcane/iris/IrisRuntime.java	PLATFORMS	4
 art/arcane/iris/IrisRuntime.java	PLUGIN_INSTANCE	4
 art/arcane/iris/IrisRuntime.java	SCHEDULER	5
@@ -31,7 +31,6 @@ art/arcane/iris/command/CommandPack.java	PLUGIN_INSTANCE	3
 art/arcane/iris/command/CommandPregen.java	TOOLBELT	3
 art/arcane/iris/command/CommandService.java	PLUGIN_INSTANCE	7
 art/arcane/iris/command/CommandService.java	SCHEDULER	6
-art/arcane/iris/command/CommandWhat.java	NMS	2
 art/arcane/iris/command/DirectorExecutor.java	PLATFORMS	1
 art/arcane/iris/command/DirectorExecutor.java	TOOLBELT	3
 art/arcane/iris/command/DirectorSystem.java	PLATFORMS	1
@@ -141,7 +140,6 @@ art/arcane/iris/pack/StructureRegistrySnapshot.java	PLATFORMS	2
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	PLATFORMS	1
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	SERVICES	5
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	SETTINGS	1
-art/arcane/iris/pack/datapack/DatapackStructureScopeService.java	NMS	3
 art/arcane/iris/pack/datapack/InstalledDatapackVerifier.java	NMS	1
 art/arcane/iris/pack/datapack/LoadedDatapackRuntime.java	NMS	2
 art/arcane/iris/pack/datapack/export/compile/object/ObjectStage.java	SETTINGS	1
@@ -204,7 +202,6 @@ art/arcane/iris/structure/StructureCaptureImporter.java	NMS	3
 art/arcane/iris/structure/StructureCaptureImporter.java	SCHEDULER	1
 art/arcane/iris/structure/object/IrisObject.java	PLATFORMS	1
 art/arcane/iris/structure/object/IrisObject.java	SERVICES	2
-art/arcane/iris/studio/BukkitStudioWorlds.java	NMS	1
 art/arcane/iris/studio/BukkitStudioWorlds.java	SCHEDULER	7
 art/arcane/iris/studio/BukkitStudioWorlds.java	SERVICES	2
 art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	1
@@ -304,7 +301,6 @@ art/arcane/iris/world/pregen/MedievalPregenMethod.java	SETTINGS	1
 art/arcane/iris/world/pregen/MedievalPregenMethod.java	TOOLBELT	4
 art/arcane/iris/world/pregen/PregenCacheImpl.java	SERVICES	1
 art/arcane/iris/world/pregen/PregenConcurrency.java	SETTINGS	1
-art/arcane/iris/world/runtime/BukkitEnginePlatformHooks.java	NMS	3
 art/arcane/iris/world/runtime/BukkitSavedTerrainCapture.java	NMS	1
 art/arcane/iris/world/runtime/ChunkClearer.java	NMS	1
 art/arcane/iris/world/runtime/ChunkClearer.java	SCHEDULER	1

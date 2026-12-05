@@ -7,7 +7,6 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -50,11 +49,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     private final GeneratedWorlds worlds;
     private final WorldEvacuation evacuation;
 
-    public BukkitStudioWorlds(GeneratedWorlds worlds, WorldEvacuation evacuation) {
-        this(INMS::get, worlds, evacuation);
-    }
-
-    BukkitStudioWorlds(Supplier<INMSBinding> nms, GeneratedWorlds worlds, WorldEvacuation evacuation) {
+    public BukkitStudioWorlds(Supplier<INMSBinding> nms, GeneratedWorlds worlds, WorldEvacuation evacuation) {
         this.nms = nms;
         this.worlds = worlds;
         this.evacuation = evacuation;

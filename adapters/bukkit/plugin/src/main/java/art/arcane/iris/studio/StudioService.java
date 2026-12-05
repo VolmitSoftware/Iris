@@ -29,6 +29,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
@@ -71,14 +72,15 @@ public class StudioService implements IrisService, StudioProjects {
     private final StudioWorldShutdown worldShutdown;
 
     public StudioService(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
-                     ExternalDataService externalData, GeneratedWorlds worlds, WorldEvacuation evacuation) {
+                     ExternalDataService externalData, GeneratedWorlds worlds, WorldEvacuation evacuation,
+                     Supplier<INMSBinding> nativeBinding) {
         this.irisSettings = irisSettings;
         this.serverShutdown = serverShutdown;
         worldShutdown = new StudioWorldShutdown(worlds, evacuation);
         studio = new ServerStudio(
                 name -> new File(workspaceFolder(), name),
                 new StudioProjectWorlds(
-                        new StudioOpenCoordinator(new BukkitStudioWorlds(worlds, evacuation), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
+                        new StudioOpenCoordinator(new BukkitStudioWorlds(nativeBinding, worlds, evacuation), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
                         StudioOpenProgressReporter::follow),
                 new JigsawStudioCloseGuard(),
                 new StudioOpenAdmission(

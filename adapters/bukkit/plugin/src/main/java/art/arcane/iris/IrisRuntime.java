@@ -19,6 +19,7 @@
 package art.arcane.iris;
 
 import art.arcane.iris.pack.PackValidation;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FailurePropagation;
 import java.util.function.Supplier;
@@ -249,6 +250,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private volatile StudioService openedStudio;
     private final GeneratedWorlds worlds = new GeneratedWorlds(() -> openedStudio);
     private final WorldEvacuation evacuation;
+    private final Supplier<INMSBinding> nativeBinding = INMS::get;
 
     IrisRuntime(Iris plugin) {
         this(plugin, LiveScheduler.get());
@@ -313,7 +315,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // engine/world services next, commands last.
         PreservationService preservation = new PreservationService();
         ExternalDataService externalData = new ExternalDataService();
-        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData, worlds, evacuation);
+        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData, worlds, evacuation, nativeBinding);
         openedStudio = studio;
         IrisEngineService engines = new IrisEngineService(settings, preservation, worlds);
         ObjectService objects = new ObjectService(scheduler, externalData);
@@ -328,7 +330,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
                 studio,
-                new DatapackStructureScopeService(datapacks.ingest(), worlds),
+                new DatapackStructureScopeService(datapacks.ingest(), worlds, nativeBinding),
                 engines,
                 new BukkitTerrainService(settings),
                 new TreeService(scheduler, externalData, worlds),
@@ -352,7 +354,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandObject(studio, objects, externalData, scheduler),
                 new CommandStructure(scheduler, objects, externalData, worlds),
                 new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
-                new CommandWhat(scheduler, worlds),
+                new CommandWhat(scheduler, worlds, nativeBinding),
                 new CommandEdit(studio),
                 new CommandDeveloper(engines, datapacks.installer(), scheduler, worlds),
                 new CommandPack(PackValidation.LIVE, studio, worlds),
@@ -369,7 +371,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(PreservationRegistry.class, services.get(PreservationService.class));
         IrisServices.register(StudioProjects.class, services.get(StudioService.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheService.class));
-        IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, INMS::get));
+        IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, nativeBinding));
         IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
     }
 
@@ -524,7 +526,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
-                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer(), worlds));
+                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer(), worlds, nativeBinding));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler, worlds));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
@@ -678,7 +680,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void addShutdownHook() {
         removeShutdownHook();
-        serverShutdownBoundary = INMS.isBound() ? INMS.get().createServerShutdownBoundary() : null;
+        serverShutdownBoundary = INMS.isBound() ? nativeBinding.get().createServerShutdownBoundary() : null;
         shutdownHook = new Thread(this::runShutdownHook, "Iris-ShutdownHook");
         try {
             Runtime.getRuntime().addShutdownHook(shutdownHook);
@@ -805,13 +807,13 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void initializeShutdownProtection() {
-        if (!INMS.get().supportsIrisWorldGeneration()) {
+        if (!nativeBinding.get().supportsIrisWorldGeneration()) {
             return;
         }
         if (!Agent.install()) {
             throw new IllegalStateException("Iris Java agent is unavailable; shutdown protection cannot be installed.");
         }
-        INMS.get().initializeLifecycle(plugin.getClass().getClassLoader());
+        nativeBinding.get().initializeLifecycle(plugin.getClass().getClassLoader());
         shutdownProtectionInitialized = true;
     }
 
@@ -928,7 +930,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return false;
         }
         try {
-            INMS.get().deferPluginClassLoaderClose();
+            nativeBinding.get().deferPluginClassLoaderClose();
             return true;
         } catch (RuntimeException | LinkageError failure) {
             IrisLogging.reportError("Failed to retain the Iris plugin class loader; draining shutdown inline.", failure);
@@ -1013,7 +1015,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 List<World> worlds = Bukkit.getWorlds();
                 PregeneratorJob.shutdownAndWait(SERVER_STOP_PREGEN_TIMEOUT_MILLIS, () -> {
                     for (World world : worlds) {
-                        INMS.get().pollChunkTask(world);
+                        nativeBinding.get().pollChunkTask(world);
                     }
                 });
             }
@@ -1090,7 +1092,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
         CleanupFailures.report("Failed to remove Iris world-generation hooks.", () -> {
             if (INMS.isBound()) {
-                INMS.get().uninjectBukkit();
+                nativeBinding.get().uninjectBukkit();
             }
         });
         try {
@@ -1108,7 +1110,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             } else {
                 try {
                     if (shutdownProtectionInitialized) {
-                        INMS.get().releasePluginClassLoaderClose();
+                        nativeBinding.get().releasePluginClassLoaderClose();
                     } else {
                         SlimJar.closeNativeProviders();
                     }
@@ -1307,7 +1309,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         boolean datapackFromBootstrap = DefaultPackBootstrapProvisioner.wasProvisionedThisStartup();
         return List.of(
                 List.of(IrisSplashComposer.Detail.headline("Packs", IrisSplashComposer.packSummary(packs))),
-                List.of(new IrisSplashComposer.Detail("Custom biomes", String.valueOf(INMS.get().countCustomBiomes()))),
+                List.of(new IrisSplashComposer.Detail("Custom biomes", String.valueOf(nativeBinding.get().countCustomBiomes()))),
                 List.of(new IrisSplashComposer.Detail("SIMD", SimdSupport.shortStatus()),
                         new IrisSplashComposer.Detail("Datapack", datapackFromBootstrap ? "bootstrap" : "startup install"),
                         new IrisSplashComposer.Detail("Injection", eagerInjection ? "eager" : "deferred")));

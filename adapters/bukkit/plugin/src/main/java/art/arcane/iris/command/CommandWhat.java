@@ -23,9 +23,9 @@ import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.Iris;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.edit.BlockSignal;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
@@ -58,12 +58,15 @@ import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.world.task.RegionScheduler;
+import java.util.function.Supplier;
 @Director(name = "what", origin = DirectorOrigin.PLAYER, description = "Iris What?", descriptionKey = "iris.director.commandwhat.director.iris_what")
 public class CommandWhat implements DirectorExecutor {
     private final RegionScheduler scheduler;
     private final GeneratedWorlds worlds;
+    private final Supplier<INMSBinding> nativeBinding;
 
-    public CommandWhat(RegionScheduler scheduler, GeneratedWorlds worlds) {
+    public CommandWhat(RegionScheduler scheduler, GeneratedWorlds worlds, Supplier<INMSBinding> nativeBinding) {
+        this.nativeBinding = nativeBinding;
         this.worlds = worlds;
         this.scheduler = scheduler;
     }
@@ -120,7 +123,7 @@ public class CommandWhat implements DirectorExecutor {
 
             if (key == null || key.getKey().equals("custom")) {
                 try {
-                    commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_DATA_PACK_BIOME_ID, MessageArgument.untrusted("value", INMS.get().getTrueBiomeBaseKey(location)), MessageArgument.untrusted("value2", INMS.get().getBiomeId(location))));
+                    commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_DATA_PACK_BIOME_ID, MessageArgument.untrusted("value", nativeBinding.get().getTrueBiomeBaseKey(location)), MessageArgument.untrusted("value2", nativeBinding.get().getBiomeId(location))));
                 } catch (Exception ee) {
                     IrisLogging.reportError(ee);
                 }

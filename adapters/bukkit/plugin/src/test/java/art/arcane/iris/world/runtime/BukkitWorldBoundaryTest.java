@@ -22,7 +22,7 @@ public class BukkitWorldBoundaryTest {
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(new IrisDimension());
 
-        new BukkitEnginePlatformHooks(new FakeScheduler(), null, mock(DatapackIngestService.class), mock(IrisDatapackInstaller.class), new GeneratedWorlds(() -> null)).applyWorldBoundary(engine);
+        new BukkitEnginePlatformHooks(new FakeScheduler(), null, mock(DatapackIngestService.class), mock(IrisDatapackInstaller.class), new GeneratedWorlds(() -> null), () -> null).applyWorldBoundary(engine);
 
         verify(engine, never()).getWorld();
     }

@@ -64,7 +64,7 @@ public final class CommandTrees {
                 new CommandObject(mock(StudioService.class), mock(ObjectService.class), mock(ExternalDataService.class), new FakeScheduler()),
                 new CommandStructure(new FakeScheduler(), mock(ObjectService.class), mock(ExternalDataService.class), NO_STUDIO_WORLDS),
                 new CommandJigsaw(mock(StudioService.class), new FakeScheduler(), new CommandJigsawAdopt(new FakeScheduler())),
-                new CommandWhat(new FakeScheduler(), NO_STUDIO_WORLDS),
+                new CommandWhat(new FakeScheduler(), NO_STUDIO_WORLDS, () -> null),
                 new CommandEdit(mock(StudioService.class)),
                 new CommandDeveloper(mock(IrisEngineService.class), mock(IrisDatapackInstaller.class), new FakeScheduler(), NO_STUDIO_WORLDS),
                 new CommandPack(PackValidation.LIVE, mock(StudioService.class), NO_STUDIO_WORLDS),

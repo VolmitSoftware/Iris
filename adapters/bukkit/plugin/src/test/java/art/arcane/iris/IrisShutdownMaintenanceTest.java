@@ -55,6 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import art.arcane.iris.testsupport.FakeScheduler;
 import art.arcane.iris.world.ServerShutdownState;
+import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -427,8 +428,8 @@ public class IrisShutdownMaintenanceTest {
                 mock(IrisDatapackInstaller.class),
                 mock(InstalledDatapackVerifier.class),
                 mock(DatapackIngestService.class));
-        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null, datapacks.ingest(), datapacks.installer(), generatedWorlds);
         private final INMSBinding binding = mock(INMSBinding.class);
+        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null, datapacks.ingest(), datapacks.installer(), generatedWorlds, () -> binding);
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
@@ -446,6 +447,7 @@ public class IrisShutdownMaintenanceTest {
             setField(runtime, "lifecycle", lifecycle);
             setField(runtime, "datapacks", datapacks);
             setField(runtime, "worlds", generatedWorlds);
+            setField(runtime, "nativeBinding", (Supplier<INMSBinding>) () -> binding);
             setField(runtime, "serverShutdown", (ServerShutdownState) serverStopping::get);
             setField(runtime, "deferredShutdownGenerators", new CopyOnWriteArrayList<PlatformChunkGenerator>());
             when(world.getKey()).thenReturn(NamespacedKey.fromString(identity));

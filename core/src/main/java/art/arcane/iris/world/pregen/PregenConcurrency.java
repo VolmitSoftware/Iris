@@ -1,7 +1,8 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.world.IrisRuntimeSchedulerMode;
+import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
+import art.arcane.iris.world.RuntimeSchedulerModeResolver;
 
 /** How many chunk requests and worker threads a pregeneration may use, derived from the machine and the heap. */
 public final class PregenConcurrency {
@@ -22,7 +23,7 @@ public final class PregenConcurrency {
 
     /** The chunk worker count a pregeneration on this server raises the pool to, known before any run starts. */
     public static int plannedWorkerThreads() {
-        boolean foliaRuntime = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen()) == IrisRuntimeSchedulerMode.FOLIA;
+        boolean foliaRuntime = RuntimeSchedulerModeResolver.resolve(IrisSettings.get().getPregen()) == IrisRuntimeSchedulerMode.FOLIA;
         return workerThreadTarget(!foliaRuntime);
     }
 

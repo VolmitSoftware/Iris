@@ -51,8 +51,6 @@ public class PackageLayeringGateTest {
             new Layer("commands", "command"));
 
     private static final Map<String, Integer> BACK_EDGE_LEDGER = Map.ofEntries(
-            Map.entry("configuration -> world", 2),
-            Map.entry("configuration -> world.pregen", 1),
             Map.entry("generation.biome -> pack.datapack", 2),
             Map.entry("generation.biome -> studio.render", 2),
             Map.entry("generation.biome -> world", 1),

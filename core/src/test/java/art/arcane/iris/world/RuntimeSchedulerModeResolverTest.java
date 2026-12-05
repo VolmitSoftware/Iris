@@ -1,5 +1,6 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.iris.configuration.IrisSettings;
 
 import art.arcane.iris.testsupport.BukkitTestServer;
@@ -11,7 +12,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.Mockito.mockingDetails;
 
-public class IrisRuntimeSchedulerModeRoutingTest {
+public class RuntimeSchedulerModeResolverTest {
     @Rule
     public final BukkitTestServer.ServerBranding branding = BukkitTestServer.branding();
 
@@ -21,7 +22,7 @@ public class IrisRuntimeSchedulerModeRoutingTest {
         IrisSettings.IrisSettingsPregen pregen = new IrisSettings.IrisSettingsPregen();
         pregen.runtimeSchedulerMode = IrisRuntimeSchedulerMode.AUTO;
 
-        IrisRuntimeSchedulerMode resolved = IrisRuntimeSchedulerMode.resolve(pregen);
+        IrisRuntimeSchedulerMode resolved = RuntimeSchedulerModeResolver.resolve(pregen);
         assertEquals(IrisRuntimeSchedulerMode.PAPER_LIKE, resolved);
     }
 
@@ -31,7 +32,7 @@ public class IrisRuntimeSchedulerModeRoutingTest {
         IrisSettings.IrisSettingsPregen pregen = new IrisSettings.IrisSettingsPregen();
         pregen.runtimeSchedulerMode = IrisRuntimeSchedulerMode.AUTO;
 
-        IrisRuntimeSchedulerMode resolved = IrisRuntimeSchedulerMode.resolve(pregen);
+        IrisRuntimeSchedulerMode resolved = RuntimeSchedulerModeResolver.resolve(pregen);
         assertEquals(IrisRuntimeSchedulerMode.FOLIA, resolved);
     }
 
@@ -41,7 +42,7 @@ public class IrisRuntimeSchedulerModeRoutingTest {
         IrisSettings.IrisSettingsPregen pregen = new IrisSettings.IrisSettingsPregen();
         pregen.runtimeSchedulerMode = IrisRuntimeSchedulerMode.AUTO;
 
-        IrisRuntimeSchedulerMode resolved = IrisRuntimeSchedulerMode.resolve(pregen);
+        IrisRuntimeSchedulerMode resolved = RuntimeSchedulerModeResolver.resolve(pregen);
         assertEquals(IrisRuntimeSchedulerMode.PAPER_LIKE, resolved);
     }
 
@@ -51,11 +52,11 @@ public class IrisRuntimeSchedulerModeRoutingTest {
         IrisSettings.IrisSettingsPregen pregen = new IrisSettings.IrisSettingsPregen();
 
         pregen.runtimeSchedulerMode = IrisRuntimeSchedulerMode.FOLIA;
-        IrisRuntimeSchedulerMode foliaResolved = IrisRuntimeSchedulerMode.resolve(pregen);
+        IrisRuntimeSchedulerMode foliaResolved = RuntimeSchedulerModeResolver.resolve(pregen);
         assertEquals(IrisRuntimeSchedulerMode.PAPER_LIKE, foliaResolved);
 
         pregen.runtimeSchedulerMode = IrisRuntimeSchedulerMode.PAPER_LIKE;
-        IrisRuntimeSchedulerMode paperResolved = IrisRuntimeSchedulerMode.resolve(pregen);
+        IrisRuntimeSchedulerMode paperResolved = RuntimeSchedulerModeResolver.resolve(pregen);
         assertEquals(IrisRuntimeSchedulerMode.PAPER_LIKE, paperResolved);
     }
 

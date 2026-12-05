@@ -1,4 +1,4 @@
-package art.arcane.iris.world;
+package art.arcane.iris.configuration;
 
 public enum IrisPaperLikeBackendMode {
     AUTO,

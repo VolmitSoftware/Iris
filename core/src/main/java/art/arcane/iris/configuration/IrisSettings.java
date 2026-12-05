@@ -18,9 +18,6 @@
 
 package art.arcane.iris.configuration;
 
-import art.arcane.iris.world.pregen.MantleHeapPressure;
-import art.arcane.iris.world.IrisPaperLikeBackendMode;
-import art.arcane.iris.world.IrisRuntimeSchedulerMode;
 
 import com.google.gson.Gson;
 import art.arcane.iris.spi.IrisLogging;
@@ -274,15 +271,11 @@ public class IrisSettings {
             return Math.max(16, maxResidentTectonicPlates);
         }
 
-        public int getEffectiveResidentTectonicPlates(int worldHeight) {
-            return effectiveResidentTectonicPlates(worldHeight, MantleHeapPressure.memoryBudgetBytes());
-        }
-
-        int effectiveResidentTectonicPlates(int worldHeight, long maximumHeapBytes) {
+        public int getEffectiveResidentTectonicPlates(int worldHeight, long memoryBudgetBytes) {
             int baseCap = getMaxResidentTectonicPlates();
             int normalizedHeight = Math.max(1, worldHeight);
             int heightScaledCap = (int) Math.round((double) baseCap * REFERENCE_WORLD_HEIGHT / (double) normalizedHeight);
-            long maxHeapMegabytes = maximumHeapBytes / (1024L * 1024L);
+            long maxHeapMegabytes = memoryBudgetBytes / (1024L * 1024L);
             double plateMegabytes = (double) REFERENCE_PLATE_MEGABYTES * (double) normalizedHeight / (double) REFERENCE_WORLD_HEIGHT;
             int byteBudgetCap = (int) Math.floor(MANTLE_HEAP_FRACTION * (double) maxHeapMegabytes / plateMegabytes);
             int effective = Math.min(heightScaledCap, byteBudgetCap);

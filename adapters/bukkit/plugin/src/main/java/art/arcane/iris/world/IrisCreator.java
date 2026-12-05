@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
@@ -354,7 +355,7 @@ public class IrisCreator {
         if (!studio()) {
             return;
         }
-        IrisRuntimeSchedulerMode runtimeSchedulerMode = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen());
+        IrisRuntimeSchedulerMode runtimeSchedulerMode = RuntimeSchedulerModeResolver.resolve(IrisSettings.get().getPregen());
         IrisLogging.debug("Studio create scheduling: mode=" + runtimeSchedulerMode.name().toLowerCase(Locale.ROOT)
                 + ", regionizedRuntime=" + FoliaScheduler.isRegionizedRuntime(Bukkit.getServer()));
     }

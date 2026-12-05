@@ -53,9 +53,9 @@ art/arcane/iris/structure/object/IrisObjectPlacement.java
 art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/studio/generation/ObjectStudioGenerator.java
 art/arcane/iris/studio/object/ObjectStudioSaveService.java
-art/arcane/iris/world/IrisRuntimeSchedulerMode.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/IrisWorlds.java
+art/arcane/iris/world/RuntimeSchedulerModeResolver.java
 art/arcane/iris/world/entity/EntityRiseStamp.java
 art/arcane/iris/world/entity/IrisAttributeModifier.java
 art/arcane/iris/world/entity/IrisEffect.java

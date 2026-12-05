@@ -307,11 +307,9 @@ art/arcane/iris/world/runtime/WorldRuntimeControlService.java	SETTINGS	1
 art/arcane/iris/world/runtime/WorldRuntimeControlService.java	TOOLBELT	2
 art/arcane/iris/world/safeguard/Tasks.java	NMS	2
 art/arcane/iris/world/safeguard/Tasks.java	SETTINGS	1
-art/arcane/iris/world/storage/matter/EntityMatter.java	NMS	2
-art/arcane/iris/world/storage/matter/EntityMatter.java	PLATFORMS	2
 art/arcane/iris/world/storage/matter/PlatformBlockMatter.java	PLATFORMS	1
 art/arcane/iris/world/storage/matter/PreObjectMatter.java	PLATFORMS	1
-art/arcane/iris/world/storage/matter/TileMatter.java	PLATFORMS	2
+art/arcane/iris/world/storage/matter/WorldMatter.java	NMS	2
 art/arcane/iris/world/task/LiveScheduler.java	SCHEDULER	25
 art/arcane/iris/world/task/Scheduling.java	PLATFORMS	1
 art/arcane/iris/world/task/Scheduling.java	SERVICES	1

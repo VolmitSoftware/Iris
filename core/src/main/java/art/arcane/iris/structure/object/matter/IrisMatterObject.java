@@ -2,7 +2,6 @@ package art.arcane.iris.structure.object.matter;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.world.storage.matter.IrisMatterContext;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.volmlib.util.matter.IrisMatter;
@@ -29,10 +28,6 @@ public class IrisMatterObject extends IrisRegistrant {
     public IrisMatterObject(Matter matter) {
         IrisMatterSupport.ensureRegistered();
         this.matter = matter;
-    }
-
-    public static IrisMatterObject from(IrisObject object) {
-        return new IrisMatterObject(IrisMatterSupport.from(object));
     }
 
     public static IrisMatterObject from(File j, IrisData data) throws IOException {

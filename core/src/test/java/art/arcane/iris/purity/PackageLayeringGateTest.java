@@ -189,7 +189,7 @@ public class PackageLayeringGateTest {
             Map.entry("world.runtime -> platform.generation", 0),
             Map.entry("world.safeguard -> diagnostics.splash", 2),
             Map.entry("world.storage -> integration", 2),
-            Map.entry("world.storage -> platform.bukkit", 3),
+            Map.entry("world.storage -> platform.bukkit", 0),
             Map.entry("world.task -> platform.bukkit", 1));
 
     record Layer(String name, List<String> packages) {

@@ -248,11 +248,6 @@ public final class BukkitPlatform implements IrisPlatform {
         return value.getClass();
     }
 
-    @Override
-    public boolean supportsMatterWorldIo() {
-        return true;
-    }
-
     public static void unregisterListener(Object candidate) {
         if (candidate instanceof Listener listener) {
             volmitPlugin().unregisterListener(listener);

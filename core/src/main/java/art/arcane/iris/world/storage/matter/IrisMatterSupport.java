@@ -18,15 +18,9 @@
 
 package art.arcane.iris.world.storage.matter;
 
-import art.arcane.iris.structure.object.IrisObject;
 
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.matter.IrisMatter;
-import art.arcane.volmlib.util.matter.Matter;
-import org.bukkit.block.data.BlockData;
-import art.arcane.iris.generation.geometry.IrisBlockVector;
 
-import java.io.File;
 
 public final class IrisMatterSupport {
     private static boolean registered;
@@ -52,53 +46,5 @@ public final class IrisMatterSupport {
         IrisMatter.registerSliceType("art.arcane.iris.util.project.matter.TileWrapper", new TileMatter());
         IrisMatter.registerSliceType("art.arcane.iris.engine.framework.TreeBlockMaterial", new TreeBlockMaterialMatter());
         registered = true;
-    }
-
-    public static Matter from(IrisObject object) {
-        ensureRegistered();
-        object.clean();
-        object.shrinkwrap();
-        IrisBlockVector min = new IrisBlockVector();
-        Matter matter = new IrisMatter(Math.max(object.getW(), 1) + 1, Math.max(object.getH(), 1) + 1, Math.max(object.getD(), 1) + 1);
-
-        for (IrisBlockVector i : object.getBlocks().keys()) {
-            min.setX(Math.min(min.getX(), i.getX()));
-            min.setY(Math.min(min.getY(), i.getY()));
-            min.setZ(Math.min(min.getZ(), i.getZ()));
-        }
-
-        for (IrisBlockVector i : object.getBlocks().keys()) {
-            matter.slice(BlockData.class).set(i.getBlockX() - min.getBlockX(), i.getBlockY() - min.getBlockY(), i.getBlockZ() - min.getBlockZ(), (BlockData) object.getBlocks().get(i).nativeHandle());
-        }
-
-        return matter;
-    }
-
-    public static long convert(File folder) {
-        if (folder.isDirectory()) {
-            long total = 0;
-            File[] files = folder.listFiles();
-            if (files == null) {
-                return total;
-            }
-
-            for (File file : files) {
-                total += convert(file);
-            }
-
-            return total;
-        }
-
-        IrisObject object = new IrisObject(1, 1, 1);
-        try {
-            long oldSize = folder.length();
-            object.read(folder);
-            from(object).write(folder);
-            IrisLogging.debug("Converted " + folder.getPath() + " Saved " + (oldSize - folder.length()));
-        } catch (Exception e) {
-            IrisLogging.reportError("Failed to convert " + folder.getPath() + ".", e);
-        }
-
-        return 0;
     }
 }

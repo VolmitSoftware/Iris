@@ -74,10 +74,6 @@ public interface IrisPlatform {
         return value.getClass();
     }
 
-    default boolean supportsMatterWorldIo() {
-        return false;
-    }
-
     default boolean supportsBorrowedDimensionTypes() {
         return false;
     }

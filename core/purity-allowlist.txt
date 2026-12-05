@@ -43,7 +43,4 @@ art/arcane/iris/studio/object/ObjectStudioSaveService.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/RuntimeSchedulerModeResolver.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java
-art/arcane/iris/world/storage/matter/EntityMatter.java
-art/arcane/iris/world/storage/matter/IrisMatterSupport.java
-art/arcane/iris/world/storage/matter/TileMatter.java
 art/arcane/iris/world/task/Scheduler.java

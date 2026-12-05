@@ -33,7 +33,7 @@ final class JigsawStudioVisualization {
     private static final Color INVALID_BAY_COLOR = Color.RED;
     private static final Color INVALID_CONNECTOR_COLOR = Color.RED;
     private static final Color VALID_CONNECTOR_COLOR = Color.LIME;
-    private static final Color ASSEMBLY_PREVIEW_COLOR = Color.fromRGB(180, 90, 255);
+    static final Color ASSEMBLY_PREVIEW_COLOR = Color.fromRGB(180, 90, 255);
     private static final Color LIVE_PREVIEW_WARNING_COLOR = Color.fromRGB(255, 180, 55);
     private static final Color TOOL_SELECTED_COLOR = Color.YELLOW;
     private static final Color TOOL_PLACE_COLOR = Color.WHITE;
@@ -205,7 +205,7 @@ final class JigsawStudioVisualization {
                 budget);
     }
 
-    private void drawLivePreview(
+    void drawLivePreview(
             Player player,
             Location playerLocation,
             ActiveStudio studio,
@@ -232,7 +232,7 @@ final class JigsawStudioVisualization {
                 budget);
     }
 
-    private void drawAssemblyPreview(
+    void drawAssemblyPreview(
             Player player,
             Location playerLocation,
             ParticleBudget budget
@@ -330,7 +330,7 @@ final class JigsawStudioVisualization {
         return Color.fromRGB(red, green, blue);
     }
 
-    private static void drawBounds(
+    static void drawBounds(
             Player player,
             Location playerLocation,
             JigsawStudioBounds bounds,
@@ -435,10 +435,10 @@ final class JigsawStudioVisualization {
         }
     }
 
-    private static final class ParticleBudget {
+    static final class ParticleBudget {
         private int remaining;
 
-        private ParticleBudget(int remaining) {
+        ParticleBudget(int remaining) {
             this.remaining = remaining;
         }
 

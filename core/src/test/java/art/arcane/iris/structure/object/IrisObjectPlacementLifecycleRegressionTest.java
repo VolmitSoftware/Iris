@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.testsupport.EnginePlacementMocks;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
 
@@ -73,7 +74,7 @@ public class IrisObjectPlacementLifecycleRegressionTest {
         when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
 
-        engine = mock(Engine.class);
+        engine = EnginePlacementMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getHeight()).thenReturn(256);
         data = MockPackData.create();
         when(data.getEngine()).thenReturn(engine);

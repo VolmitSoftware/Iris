@@ -21,13 +21,12 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.FloatingIslandSample;
-import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.jetbrains.annotations.Nullable;
 
-public final class IslandObjectPlacer implements IObjectPlacer {
+public final class IslandObjectPlacer implements EnginePlacer {
     private static final int OVERHANG_RADIUS = 2;
     private static final int OVERHANG_HEIGHT_TOLERANCE = 4;
 

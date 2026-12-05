@@ -21,7 +21,6 @@ package art.arcane.iris.structure.object;
 import art.arcane.iris.generation.block.TileData;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
@@ -73,14 +72,12 @@ public interface IObjectPlacer {
     int getFluidHeight();
 
     default int getFluidHeight(int x, int z) {
-        Engine engine = getEngine();
-        if (engine == null || engine.getComplex() == null) {
+        PlacementWorld world = getEngine();
+        if (world == null || !world.samplesTerrain()) {
             return getFluidHeight();
         }
-        int coordinateShift = getFluidHeight() - engine.getDimension().getFluidHeight();
-        return coordinateShift + (int) Math.round(
-                engine.getComplex().getWaterHeadStream().get(x, z)
-        );
+        int coordinateShift = getFluidHeight() - world.dimensionFluidHeight();
+        return coordinateShift + (int) Math.round(world.waterHeadAt(x, z));
     }
 
     boolean isDebugSmartBore();
@@ -91,5 +88,5 @@ public interface IObjectPlacer {
 
     <T> @Nullable T getData(int xx, int yy, int zz, Class<T> t);
 
-    Engine getEngine();
+    PlacementWorld getEngine();
 }

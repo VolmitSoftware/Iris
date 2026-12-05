@@ -47,8 +47,8 @@ import static org.mockito.Mockito.when;
 public class CaveObjectPlacementTransactionTest {
     @Test
     public void canopyCommitRechecksSolidsAndSkipsAssociatedMetadata() {
-        IObjectPlacer delegate = createPlacer(128, 80, 20, 60);
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        EnginePlacer delegate = createPlacer(128, 80, 20, 60);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
         NativeBlockState canopy = mock(NativeBlockState.class);
         NativeBlockState trunk = mock(NativeBlockState.class);
         when(trunk.isSolid()).thenReturn(true);
@@ -67,10 +67,10 @@ public class CaveObjectPlacementTransactionTest {
 
     @Test
     public void validPlacementCommitsBlocksTilesAndMetadataTogether() {
-        IObjectPlacer delegate = createPlacer(128, 80, 20, 60);
+        EnginePlacer delegate = createPlacer(128, 80, 20, 60);
         NativeBlockState state = mock(NativeBlockState.class);
         TileData tile = mock(TileData.class);
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
 
         transaction.set(4, 30, 7, state);
         transaction.setTile(4, 30, 7, tile);
@@ -94,7 +94,7 @@ public class CaveObjectPlacementTransactionTest {
         Engine engine = mock(Engine.class);
         when(engine.getHeight()).thenReturn(128);
         when(engine.getHeight(eq(4), anyInt(), eq(true))).thenReturn(80);
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         when(delegate.getEngine()).thenReturn(engine);
         when(delegate.isSolid(anyInt(), anyInt(), anyInt())).thenReturn(false);
         when(delegate.isCarved(4, 30, 7)).thenReturn(true);
@@ -102,7 +102,7 @@ public class CaveObjectPlacementTransactionTest {
         when(delegate.isCarved(4, 31, 7)).thenReturn(true);
         MatterCavern water = new MatterCavern(true, "", (byte) 1);
         when(delegate.getData(4, 31, 7, MatterCavern.class)).thenReturn(water);
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 30, 10);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 30, 10);
 
         assertEquals(IObjectPlacer.CaveCell.OPEN, transaction.caveCell(4, 30, 7));
         assertEquals(IObjectPlacer.CaveCell.GROUND, transaction.caveCell(4, 29, 7));
@@ -116,10 +116,10 @@ public class CaveObjectPlacementTransactionTest {
         when(engine.getHeight()).thenReturn(128);
         when(engine.getHeight(eq(4), anyInt(), eq(true))).thenReturn(80);
         when(engine.getHeight(eq(5), anyInt(), eq(true))).thenReturn(35);
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         when(delegate.getEngine()).thenReturn(engine);
         when(delegate.isCarved(anyInt(), anyInt(), anyInt())).thenReturn(true);
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
 
         transaction.set(4, 30, 7, mock(NativeBlockState.class));
         transaction.setData(5, 26, 7, "ghost");
@@ -134,11 +134,11 @@ public class CaveObjectPlacementTransactionTest {
         Engine engine = mock(Engine.class);
         when(engine.getHeight()).thenReturn(128);
         when(engine.getHeight(anyInt(), anyInt(), eq(true))).thenReturn(80);
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         when(delegate.getEngine()).thenReturn(engine);
         when(delegate.isCarved(eq(4), anyInt(), eq(7))).thenAnswer(invocation -> invocation.<Integer>getArgument(1) <= 60);
         when(delegate.isCarved(eq(5), anyInt(), eq(7))).thenAnswer(invocation -> invocation.<Integer>getArgument(1) <= 24);
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
 
         transaction.set(4, 30, 7, mock(NativeBlockState.class));
         transaction.setData(5, 25, 7, "outside-cave");
@@ -150,8 +150,8 @@ public class CaveObjectPlacementTransactionTest {
 
     @Test
     public void exactBurialBoundaryIsAllowedAndShallowerAnchorsAreExcluded() {
-        IObjectPlacer delegate = createPlacer(128, 80, 20, 90);
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        EnginePlacer delegate = createPlacer(128, 80, 20, 90);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
         transaction.set(4, 70, 7, mock(NativeBlockState.class));
 
         assertEquals(CaveObjectPlacementTransaction.CommitResult.COMMITTED, transaction.commit());
@@ -162,13 +162,13 @@ public class CaveObjectPlacementTransactionTest {
     @Test
     public void ownedDryAndWetRoomDecorationCanCommitWithoutWeakeningSolidGuards() {
         for (SubterrainCell.Kind kind : new SubterrainCell.Kind[]{SubterrainCell.Kind.AIR, SubterrainCell.Kind.WATER}) {
-            IObjectPlacer delegate = createPlacer(128, 80, 20, 60);
+            EnginePlacer delegate = createPlacer(128, 80, 20, 60);
             SubterrainRoom room = new SubterrainRoom("cenote", "wet-cave", IrisSubterrainFamily.CENOTE,
                     4, 35, 7, 4, 21, 7, 19, 61, 8, 34, false, false, kind);
             when(delegate.getEngine().getSubterrainCell(4, 30, 7))
                     .thenReturn(new SubterrainCell(kind, kind == SubterrainCell.Kind.WATER ? "minecraft:water" : "minecraft:cave_air", room));
             NativeBlockState decoration = mock(NativeBlockState.class);
-            CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+            CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
             transaction.set(4, 30, 7, decoration);
             assertEquals(CaveObjectPlacementTransaction.CommitResult.COMMITTED, transaction.commit());
             verify(delegate).set(4, 30, 7, decoration);
@@ -178,13 +178,13 @@ public class CaveObjectPlacementTransactionTest {
     @Test
     public void drySkinProtectsExistingRockButAllowsAnAlreadyOpenCaveJoin() {
         for (boolean solid : new boolean[]{true, false}) {
-            IObjectPlacer delegate = createPlacer(128, 80, 20, 60);
+            EnginePlacer delegate = createPlacer(128, 80, 20, 60);
             SubterrainRoom room = new SubterrainRoom("cenote", "dry-cave", IrisSubterrainFamily.CENOTE,
                     4, 35, 7, 4, 21, 7, 19, 61, 0, 18, false, false, SubterrainCell.Kind.SOLID);
             when(delegate.getEngine().getSubterrainCell(4, 30, 7))
                     .thenReturn(new SubterrainCell(SubterrainCell.Kind.SOLID, "minecraft:stone", room));
             when(delegate.isSolid(4, 30, 7)).thenReturn(solid);
-            CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+            CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
             NativeBlockState decoration = mock(NativeBlockState.class);
             transaction.set(4, 30, 7, decoration);
             assertEquals(solid ? CaveObjectPlacementTransaction.CommitResult.REJECTED_SUBTERRAIN
@@ -201,7 +201,7 @@ public class CaveObjectPlacementTransactionTest {
     public void ownedWaterAndLavaUseTheirExclusiveAbsoluteFluidHeadAtTheOriginalAnchor() {
         for (int minimumY : new int[]{-64, 32}) {
             for (SubterrainCell.Kind kind : new SubterrainCell.Kind[]{SubterrainCell.Kind.WATER, SubterrainCell.Kind.LAVA}) {
-                IObjectPlacer delegate = createPlacer(256, 220, 120, 160);
+                EnginePlacer delegate = createPlacer(256, 220, 120, 160);
                 Engine engine = delegate.getEngine();
                 when(engine.getMinHeight()).thenReturn(minimumY);
                 when(delegate.getFluidHeight(4, 7)).thenReturn(16);
@@ -210,7 +210,7 @@ public class CaveObjectPlacementTransactionTest {
                         minimumY + 161, 8, minimumY + 126, false, false, kind);
                 when(engine.getSubterrainCell(4, 123, 7)).thenReturn(new SubterrainCell(kind,
                         kind == SubterrainCell.Kind.WATER ? "minecraft:water" : "minecraft:lava", room));
-                CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 123, 10);
+                CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 123, 10);
                 assertEquals(127, transaction.getFluidHeight(4, 7));
                 verify(engine).getSubterrainCell(4, 123, 7);
                 verify(delegate, never()).getFluidHeight(4, 7);
@@ -221,14 +221,14 @@ public class CaveObjectPlacementTransactionTest {
     @Test
     public void nonFluidAnchorsPreserveTheDelegateCoordinateFluidHeight() {
         for (SubterrainCell.Kind kind : new SubterrainCell.Kind[]{SubterrainCell.Kind.AIR, SubterrainCell.Kind.SOLID, SubterrainCell.Kind.OUTSIDE}) {
-            IObjectPlacer delegate = createPlacer(128, 80, 20, 60);
+            EnginePlacer delegate = createPlacer(128, 80, 20, 60);
             when(delegate.getFluidHeight(4, 7)).thenReturn(51);
             SubterrainRoom room = new SubterrainRoom("dry-room", "dry-cave", IrisSubterrainFamily.CENOTE,
                     4, 35, 7, 4, 21, 7, 19, 61, 8, 24, false, false, kind);
             SubterrainCell cell = kind == SubterrainCell.Kind.OUTSIDE ? SubterrainCell.OUTSIDE
                     : new SubterrainCell(kind, kind == SubterrainCell.Kind.AIR ? "minecraft:cave_air" : "minecraft:stone", room);
             when(delegate.getEngine().getSubterrainCell(4, 20, 7)).thenReturn(cell);
-            CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+            CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
             assertEquals(51, transaction.getFluidHeight(4, 7));
             verify(delegate).getFluidHeight(4, 7);
         }
@@ -236,12 +236,12 @@ public class CaveObjectPlacementTransactionTest {
 
     @Test
     public void featurePillarRejectsAllObjectMutations() {
-        IObjectPlacer delegate = createPlacer(128, 80, 20, 60);
+        EnginePlacer delegate = createPlacer(128, 80, 20, 60);
         SubterrainRoom room = new SubterrainRoom("cenote", "wet-cave", IrisSubterrainFamily.CENOTE,
                 4, 35, 7, 4, 21, 7, 19, 61, 8, 24, false, true, SubterrainCell.Kind.SOLID);
         when(delegate.getEngine().getSubterrainCell(4, 30, 7))
                 .thenReturn(new SubterrainCell(SubterrainCell.Kind.SOLID, "minecraft:stone", room));
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
         transaction.set(4, 30, 7, mock(NativeBlockState.class));
         transaction.setData(5, 30, 7, "decoration");
         assertEquals(CaveObjectPlacementTransaction.CommitResult.REJECTED_SUBTERRAIN, transaction.commit());
@@ -251,10 +251,10 @@ public class CaveObjectPlacementTransactionTest {
 
     @Test
     public void dryHydrologyHeadroomRejectsTheWholePlacement() {
-        IObjectPlacer delegate = createPlacer(128, 80, 20, 90);
+        EnginePlacer delegate = createPlacer(128, 80, 20, 90);
         when(delegate.getData(4, 30, 7, HydrologyCaveCell.class))
                 .thenReturn(new HydrologyCaveCell(HydrologyCaveAction.DRY_AIR, "water"));
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
 
         transaction.set(4, 30, 7, mock(NativeBlockState.class));
         transaction.setData(5, 30, 7, "object@1");
@@ -271,9 +271,9 @@ public class CaveObjectPlacementTransactionTest {
         IrisComplex complex = mock(IrisComplex.class);
         when(engine.getComplex()).thenReturn(complex);
         when(complex.allowsNewDiscreteContentAt(4, 7)).thenReturn(false);
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         when(delegate.getEngine()).thenReturn(engine);
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, 20, 10);
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(delegate, delegate.getEngine(), 20, 10);
 
         transaction.set(4, 30, 7, mock(NativeBlockState.class));
         transaction.setData(4, 30, 7, "object@1");
@@ -283,11 +283,11 @@ public class CaveObjectPlacementTransactionTest {
         verify(delegate, never()).setData(anyInt(), anyInt(), anyInt(), any());
     }
 
-    private IObjectPlacer createPlacer(int worldHeight, int surfaceHeight, int caveFloor, int caveCeiling) {
+    private EnginePlacer createPlacer(int worldHeight, int surfaceHeight, int caveFloor, int caveCeiling) {
         Engine engine = mock(Engine.class);
         when(engine.getHeight()).thenReturn(worldHeight);
         when(engine.getHeight(anyInt(), anyInt(), eq(true))).thenReturn(surfaceHeight);
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         when(delegate.getEngine()).thenReturn(engine);
         when(delegate.isCarved(anyInt(), anyInt(), anyInt())).thenAnswer(invocation -> {
             int y = invocation.getArgument(1);

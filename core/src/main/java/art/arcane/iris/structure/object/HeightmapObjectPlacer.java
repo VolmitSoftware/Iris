@@ -20,7 +20,6 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
@@ -111,7 +110,7 @@ public class HeightmapObjectPlacer implements IObjectPlacer {
     }
 
     @Override
-    public Engine getEngine() {
+    public PlacementWorld getEngine() {
         return oplacer.getEngine();
     }
 }

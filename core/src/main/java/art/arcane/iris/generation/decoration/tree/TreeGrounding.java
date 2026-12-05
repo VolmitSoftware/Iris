@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.decoration.tree;
 
+import art.arcane.iris.structure.object.PlacementWorld;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
@@ -89,18 +89,18 @@ public record TreeGrounding(List<Root> roots, int maxExtension, Set<TreeBlockCan
     }
 
     private static boolean intersectsStructure(IObjectPlacer placer, Extension extension) {
-        Engine engine = placer.getEngine();
-        if (engine == null) {
+        PlacementWorld world = placer.getEngine();
+        if (world == null) {
             return false;
         }
-        KList<NativeStructureVolume> volumes = engine.getNativeStructureVolumes(
+        KList<NativeStructureVolume> volumes = world.getNativeStructureVolumes(
                 extension.x(), extension.z(), extension.x(), extension.z());
         if (volumes == null) {
             return false;
         }
         for (NativeStructureVolume volume : volumes) {
-            if (volume.intersects(extension.x(), extension.bottomY() + engine.getMinHeight(), extension.z(),
-                    extension.x(), extension.topY() + engine.getMinHeight(), extension.z())) {
+            if (volume.intersects(extension.x(), extension.bottomY() + world.getMinHeight(), extension.z(),
+                    extension.x(), extension.topY() + world.getMinHeight(), extension.z())) {
                 return true;
             }
         }

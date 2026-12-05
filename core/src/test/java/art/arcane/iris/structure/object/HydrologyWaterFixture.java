@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.testsupport.EnginePlacementMocks;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.runtime.Engine;
@@ -46,7 +47,7 @@ public final class HydrologyWaterFixture {
         when(complex.getWaterHeadStream()).thenReturn(heads);
         when(complex.getWaterRoleStream()).thenReturn(roles);
         when(complex.hasWaterOrShore(anyInt(), anyInt())).thenAnswer(invocation -> waterOrShore(roleAt(invocation.getArgument(0), invocation.getArgument(1))));
-        engine = mock(Engine.class);
+        engine = EnginePlacementMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getHeight()).thenReturn(256);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getDimension()).thenReturn(dimension);

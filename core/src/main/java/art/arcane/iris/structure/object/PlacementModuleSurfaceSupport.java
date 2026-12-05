@@ -24,7 +24,7 @@ final class PlacementModuleSurfaceSupport implements PlacementModule {
             if (context.automatic && !config.isForcePlace() && !config.isFromBottom()
                     && config.getMode() != ObjectPlaceMode.FLOATING && !rawStructurePiece
                     && config.getCarvingSupport().supportsSurface() && state.placer.getEngine() != null
-                    && state.placer.getEngine().getDimension().isBedrock() && state.y <= 1) {
+                    && state.placer.getEngine().hasBedrockFloor() && state.y <= 1) {
                 warnImplausibleBedrockPlacement(context.self, state.placer, config, context.x, state.y, context.z);
                 state.reject("bedrock-anchor");
                 return;

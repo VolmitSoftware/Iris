@@ -4,7 +4,6 @@ import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
@@ -108,7 +107,7 @@ final class StiltFill {
         return settings != null ? Math.max(0, Math.min(1, settings.getOrganicScratch())) : DEFAULT_ORGANIC_SCRATCH;
     }
 
-    private static long caveSeed(Engine engine) {
+    private static long caveSeed(PlacementPack engine) {
         return engine != null && engine.getSeedManager() != null ? engine.getSeedManager().getComplex() : 0L;
     }
 

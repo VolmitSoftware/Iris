@@ -1,8 +1,6 @@
 package art.arcane.iris.structure.object;
 
 
-import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.volmlib.util.stream.ProceduralStream;
 
 /** Slope checks precede random rotation and leave the caller's configuration intact. */
 final class PlacementModuleSlope implements PlacementModule {
@@ -16,29 +14,28 @@ final class PlacementModuleSlope implements PlacementModule {
             if (!evaluate && !config.isRotateTowardsSlope()) {
                 return;
             }
-            Engine engine = state.placer.getEngine();
-            if (engine == null) {
+            PlacementWorld world = state.placer.getEngine();
+            if (world == null) {
                 throw new IllegalStateException("Object placement requires an active Iris engine for slope settings.");
             }
             if (evaluate && !config.getSlopeCondition().isValid(
-                    engine.getComplex().getSlopeStream().get(context.x, context.z))) {
+                    world.slopeAt(context.x, context.z))) {
                 state.reject("slope");
                 return;
             }
             if (config.isRotateTowardsSlope()) {
-                state.config = rotate(context.self, config, engine, context.x, context.z);
+                state.config = rotate(context.self, config, world, context.x, context.z);
             }
         }, PlacementModulePreparation.PLACER);
     }
 
-    private static IrisObjectPlacement rotate(IrisObject self, IrisObjectPlacement config, Engine engine, int x, int z) {
+    private static IrisObjectPlacement rotate(IrisObject self, IrisObjectPlacement config, TerrainSurface terrain, int x, int z) {
         int slopeRotationY = 0;
-        ProceduralStream<Double> heightStream = engine.getComplex().getHeightStream();
         // Whichever side of the rectangle that bounds the object is lowest is the 'direction' of the slope (simply said).
-        double hNorth = heightStream.get(x, z + ((float) self.d) / 2);
-        double hEast = heightStream.get(x + ((float) self.w) / 2, z);
-        double hSouth = heightStream.get(x, z - ((float) self.d) / 2);
-        double hWest = heightStream.get(x - ((float) self.w) / 2, z);
+        double hNorth = terrain.terrainHeightAt(x, z + ((float) self.d) / 2);
+        double hEast = terrain.terrainHeightAt(x + ((float) self.w) / 2, z);
+        double hSouth = terrain.terrainHeightAt(x, z - ((float) self.d) / 2);
+        double hWest = terrain.terrainHeightAt(x - ((float) self.w) / 2, z);
         double min = Math.min(Math.min(hNorth, hEast), Math.min(hSouth, hWest));
         if (min == hNorth) {
             slopeRotationY = 0;

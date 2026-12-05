@@ -19,7 +19,6 @@ import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformRegistries;
-import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
@@ -175,7 +174,7 @@ public class NaturalCaveProceduralPlacementTest {
     }
 
     private CaveObjectPlacementTransaction transaction(Fixture fixture) {
-        return new CaveObjectPlacementTransaction(fixture.placer(), fixture.floorY() + 3, 6);
+        return new CaveObjectPlacementTransaction(fixture.placer(), fixture.placer().getEngine(), fixture.floorY() + 3, 6);
     }
 
     private IrisObject variant(IrisProceduralPlacement procedural, Fixture fixture) {
@@ -212,7 +211,7 @@ public class NaturalCaveProceduralPlacementTest {
         when(data.getEngine()).thenReturn(engine);
         Map<SubterrainPosition, NativeBlockState> writes = new HashMap<>();
         Map<SubterrainPosition, Object> metadata = new HashMap<>();
-        IObjectPlacer placer = mock(IObjectPlacer.class);
+        EnginePlacer placer = mock(EnginePlacer.class);
         when(placer.getEngine()).thenReturn(engine);
         when(placer.getFluidHeight()).thenReturn(0);
         when(placer.getFluidHeight(anyInt(), anyInt())).thenReturn(0);
@@ -272,7 +271,7 @@ public class NaturalCaveProceduralPlacementTest {
     private record FixtureOptions(IrisSubterrainFluid fluid, int fluidDepth) {
     }
 
-    private record Fixture(SubterrainPlanner planner, IObjectPlacer placer, IrisData data, SubterrainRoom room,
+    private record Fixture(SubterrainPlanner planner, EnginePlacer placer, IrisData data, SubterrainRoom room,
                            int x, int z, int floorY, Map<SubterrainPosition, NativeBlockState> writes,
                            Map<SubterrainPosition, Object> metadata) {
     }

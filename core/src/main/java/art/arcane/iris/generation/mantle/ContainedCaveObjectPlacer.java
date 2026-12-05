@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.IrisObject;
@@ -67,11 +68,12 @@ final class ContainedCaveObjectPlacer {
         IrisObject object = request.object();
         IrisObjectPlacement placement = request.placement();
         CavePlacementAnchor anchor = request.anchor();
-        IrisComplex complex = placer.getEngine() == null ? null : placer.getEngine().getComplex();
+        Engine engine = engineMantle.getEngine();
+        IrisComplex complex = engine == null ? null : engine.getComplex();
         if (!ObjectTransitionGuard.allowsObjectPlacement(complex, object, placement, anchor.x(), anchor.z())) {
             return new Result(-1, CaveObjectPlacementTransaction.CommitResult.REJECTED_TRANSITION);
         }
-        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(placer, anchor.y(), request.minDepthBelowSurface());
+        CaveObjectPlacementTransaction transaction = new CaveObjectPlacementTransaction(placer, engine, anchor.y(), request.minDepthBelowSurface());
         int placeY = placementY(placer, transaction, request);
         String marker = ObjectPlacementMarkers.placementMarker(object, marking.id(), marking.context());
         BiConsumer<BlockPosition, NativeBlockState> listener =

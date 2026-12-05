@@ -18,6 +18,10 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.structure.object.WaterColumn;
+import art.arcane.iris.structure.object.PlacementWorld;
+import art.arcane.iris.generation.hydrology.raster.WaterRole;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
 import art.arcane.iris.pack.loading.IrisData;
@@ -32,7 +36,7 @@ import art.arcane.volmlib.util.documentation.BlockCoordinates;
 
 public interface Engine extends EngineWorldAccess, EnginePackAccess, EngineGeneration, EngineTerrainQueries, EngineBiomeQueries,
         EngineObjectPlacements, EngineLifecycleControl, EnginePersistence, EngineMetricsSource, EnginePreview, Fallible,
-        BlockUpdater, Hotloadable {
+        BlockUpdater, Hotloadable, PlacementWorld {
     @Override
     default KList<NativeStructureVolume> getNativeStructureVolumes(int minX, int minZ, int maxX, int maxZ) {
         EnginePlatformHooks hooks = getPlatformHooks();
@@ -120,6 +124,60 @@ public interface Engine extends EngineWorldAccess, EnginePackAccess, EngineGener
         return ignoreFluid
                 ? terrainHeight
                 : Math.max(terrainHeight, mantle.getFluidHeight(x, z));
+    }
+
+    @Override
+    default boolean samplesTerrain() {
+        return getComplex() != null;
+    }
+
+    @Override
+    default int hostSurfaceHeight(int x, int z, boolean ignoreFluid) {
+        return hostHeight(this, x, z, ignoreFluid);
+    }
+
+    @Override
+    default double terrainHeightAt(double x, double z) {
+        return getComplex().getHeightStream().get(x, z);
+    }
+
+    @Override
+    default double slopeAt(int x, int z) {
+        return getComplex().getSlopeStream().get(x, z);
+    }
+
+    @Override
+    default NativeBlockState rockAt(int x, int z) {
+        return getComplex().getRockStream().get(x, z);
+    }
+
+    @Override
+    default boolean hasBedrockFloor() {
+        return getDimension().isBedrock();
+    }
+
+    @Override
+    default int dimensionFluidHeight() {
+        return getDimension().getFluidHeight();
+    }
+
+    @Override
+    default double waterHeadAt(int x, int z) {
+        return getComplex().getWaterHeadStream().get(x, z);
+    }
+
+    @Override
+    default WaterColumn waterColumnAt(int x, int z) {
+        WaterRole role = getComplex().getWaterRoleStream().get(x, z);
+        if (role.breaksFlatWater()) {
+            return WaterColumn.UNEVEN;
+        }
+        return role.wet() ? WaterColumn.LEVEL : WaterColumn.DRY;
+    }
+
+    @Override
+    default boolean hasWaterOrShore(int x, int z) {
+        return getComplex().hasWaterOrShore(x, z);
     }
 
     default void clean() {

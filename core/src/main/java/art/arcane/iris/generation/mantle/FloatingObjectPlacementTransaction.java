@@ -40,8 +40,8 @@ import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import java.util.Map;
 
-final class FloatingObjectPlacementTransaction implements IObjectPlacer {
-    private final IObjectPlacer delegate;
+final class FloatingObjectPlacementTransaction implements EnginePlacer {
+    private final EnginePlacer delegate;
     private final ObjectContinuationBundle.PlacementKey placementKey;
     private final KList<BufferedMutation> mutations;
     private final Map<PositionKey, NativeBlockState> bufferedBlocks;
@@ -50,7 +50,7 @@ final class FloatingObjectPlacementTransaction implements IObjectPlacer {
     private int blockWrites;
     private BlockPosition canopyPosition;
 
-    FloatingObjectPlacementTransaction(IObjectPlacer delegate, ObjectContinuationBundle.PlacementKey placementKey,
+    FloatingObjectPlacementTransaction(EnginePlacer delegate, ObjectContinuationBundle.PlacementKey placementKey,
                                        ObjectWaterRule waterRule) {
         this.delegate = Objects.requireNonNull(delegate);
         this.placementKey = Objects.requireNonNull(placementKey);
@@ -172,7 +172,7 @@ final class FloatingObjectPlacementTransaction implements IObjectPlacer {
 
     @Override
     public boolean beginTreeCanopy(BlockPosition position) {
-        if (!IObjectPlacer.super.beginTreeCanopy(position)) {
+        if (!EnginePlacer.super.beginTreeCanopy(position)) {
             return false;
         }
         canopyPosition = position;

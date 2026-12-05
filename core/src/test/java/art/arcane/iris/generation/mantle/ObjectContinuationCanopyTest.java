@@ -7,7 +7,6 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformRegistries;
-import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
@@ -156,7 +155,7 @@ public class ObjectContinuationCanopyTest {
     @Test
     @SuppressWarnings("unchecked")
     public void floatingContinuationRetainsCustomCanopyCondition() throws Exception {
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         Engine engine = mock(Engine.class);
         EngineMantle engineMantle = mock(EngineMantle.class);
         Mantle<Matter> mantle = mock(Mantle.class);

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.structure.object.PlacementPack;
 import art.arcane.iris.generation.biome.BiomeRuntime;
 import art.arcane.iris.generation.biome.FloatingChildRuntime;
 import art.arcane.iris.generation.biome.FloatingIslandMemo;
@@ -124,8 +125,8 @@ public final class PackRuntime {
      * The runtime scope for work on this pack: the engine's while one is generating, otherwise the scope the pack
      * data owns. Resolve it once per chunk or column and pass it down.
      */
-    public static PackRuntime of(Engine engine, IrisData data) {
-        PackRuntime engineRuntime = engine == null ? null : engine.getPackRuntime();
+    public static PackRuntime of(PlacementPack pack, IrisData data) {
+        PackRuntime engineRuntime = pack == null ? null : pack.getPackRuntime();
         if (engineRuntime == null) {
             return forPack(data);
         }

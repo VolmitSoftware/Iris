@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.testsupport.EnginePlacementMocks;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
 import art.arcane.iris.generation.block.TileData;
@@ -61,7 +62,7 @@ public class NativeStructureObjectVetoTest {
         IrisComplex complex = mock(IrisComplex.class);
         when(complex.getHeightStream()).thenReturn(heightStream);
         when(complex.getWaterRoleStream()).thenReturn(roles);
-        engine = mock(Engine.class);
+        engine = EnginePlacementMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getHeight()).thenReturn(256);
         when(engine.getHeight(anyInt(), anyInt())).thenReturn(SURFACE_Y);
         when(engine.getHeight(anyInt(), anyInt(), eq(true))).thenAnswer(invocation ->

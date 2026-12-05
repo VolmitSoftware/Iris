@@ -34,7 +34,6 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.IrisMatter;
-import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 
 import static org.junit.Assert.assertEquals;
@@ -131,7 +130,7 @@ public class FloatingObjectPlacementTransactionTest {
     @SuppressWarnings("unchecked")
     public void freelyFloatingObjectsPersistBothPendingFragments() {
         IrisMatterSupport.ensureRegistered();
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         Engine engine = mock(Engine.class);
         EngineMantle engineMantle = mock(EngineMantle.class);
         Mantle<Matter> mantle = mock(Mantle.class);
@@ -168,7 +167,7 @@ public class FloatingObjectPlacementTransactionTest {
     @Test
     @SuppressWarnings("unchecked")
     public void floatingObjectsFollowTheirWaterRuleInRiverWater() {
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
+        EnginePlacer delegate = mock(EnginePlacer.class);
         Engine engine = mock(Engine.class);
         IrisComplex complex = mock(IrisComplex.class);
         HydrologyRuntime runtime = mock(HydrologyRuntime.class);

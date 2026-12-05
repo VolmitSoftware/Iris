@@ -3,7 +3,6 @@ package art.arcane.iris.structure.object;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.block.BlockStates;
 
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.geometry.VectorMap;
@@ -29,8 +28,8 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
         IrisObject self = context.self;
         IrisObjectPlacement config = state.config;
         CNG surfaceWarp = config.getWarp().isFlat() ? null : config.getSurfaceWarp(context.rng, context.runtime.scopeFor(self.getLoader()));
-        Engine engine = state.placer.getEngine();
-        if (engine == null) {
+        PlacementWorld world = state.placer.getEngine();
+        if (world == null) {
             return false;
         }
 
@@ -42,13 +41,13 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
         int maxX = x + bounds.maxX();
         int minZ = z + bounds.minZ();
         int maxZ = z + bounds.maxZ();
-        KList<NativeStructureVolume> volumes = engine.getNativeStructureVolumes(minX, minZ, maxX, maxZ);
+        KList<NativeStructureVolume> volumes = world.getNativeStructureVolumes(minX, minZ, maxX, maxZ);
         if (volumes == null || volumes.isEmpty()) {
             return false;
         }
 
         IrisPaintSurfaceProjection projection = state.paintProjection;
-        int worldY = y + engine.getMinHeight();
+        int worldY = y + world.getMinHeight();
         int envelopeMinY = projection != null ? Integer.MIN_VALUE : worldY + bounds.minY() - state.warpMargin;
         int envelopeMaxY = projection != null ? Integer.MAX_VALUE : worldY + bounds.maxY() + state.warpMargin;
         EnvelopeContact contact = envelopeContact(volumes, minX, envelopeMinY, minZ, maxX, envelopeMaxY, maxZ);
@@ -56,9 +55,9 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
             return false;
         }
 
-        SurfaceCuts surfaceCuts = contact == EnvelopeContact.PIECES_AND_SURFACE_CUTS ? new SurfaceCuts(engine, volumes) : null;
+        SurfaceCuts surfaceCuts = contact == EnvelopeContact.PIECES_AND_SURFACE_CUTS ? new SurfaceCuts(world, volumes) : null;
         double warpHalf = config.getWarp().isFlat() ? 0 : config.getWarp().getMultiplier() / 2D;
-        PieceScan scan = new PieceScan(state, x, y, z, surfaceWarp, warpHalf, self.h, engine.getMinHeight(),
+        PieceScan scan = new PieceScan(state, x, y, z, surfaceWarp, warpHalf, self.h, world.getMinHeight(),
                 projection == null ? state.warpMargin : 0, volumes, surfaceCuts);
         return scan.anyBlockInside(self);
     }
@@ -186,12 +185,12 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
 
     /** Terrain a native structure lowers is protected between the cut floor and the original surface. */
     private static final class SurfaceCuts {
-        private final Engine engine;
+        private final PlacementWorld world;
         private final KList<NativeStructureVolume> volumes;
         private final Long2LongOpenHashMap columns = new Long2LongOpenHashMap();
 
-        private SurfaceCuts(Engine engine, KList<NativeStructureVolume> volumes) {
-            this.engine = engine;
+        private SurfaceCuts(PlacementWorld world, KList<NativeStructureVolume> volumes) {
+            this.world = world;
             this.volumes = volumes;
             columns.defaultReturnValue(Long.MIN_VALUE);
         }
@@ -207,7 +206,7 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
             long column = ((long) x << 32) ^ (z & 0xffffffffL);
             long cut = columns.get(column);
             if (cut == Long.MIN_VALUE) {
-                int surfaceY = Engine.hostHeight(engine, x, z, true) + engine.getMinHeight();
+                int surfaceY = world.hostSurfaceHeight(x, z, true) + world.getMinHeight();
                 int targetY = NativeStructureVolume.surfaceCutY(volumes, x, z, surfaceY);
                 cut = ((long) surfaceY << 32) ^ (targetY & 0xffffffffL);
                 columns.put(column, cut);

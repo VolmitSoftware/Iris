@@ -38,6 +38,14 @@ public enum WaterRole {
         };
     }
 
+    /** Whether the role steps the water surface, so a flat object resting across it would float or bury. */
+    public boolean breaksFlatWater() {
+        return switch (this) {
+            case DAM, CASCADE, WATERFALL -> true;
+            case NONE, CHANNEL, BANK, SHORE, POND, POND_SHORE, MOUTH, INLET -> false;
+        };
+    }
+
     public boolean flowing() {
         return switch (this) {
             case CHANNEL, CASCADE, WATERFALL -> true;

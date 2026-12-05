@@ -1,10 +1,9 @@
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import org.jetbrains.annotations.Nullable;
 
-public interface ObjectPassPlacer extends IObjectPlacer {
+public interface ObjectPassPlacer extends EnginePlacer {
     <T> @Nullable T getDataIfPresent(int x, int y, int z, Class<T> type);
 
     byte[] getCarvedColumn(int x, int z, int height);

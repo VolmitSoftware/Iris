@@ -3,6 +3,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IObjectPlacer;
+import art.arcane.iris.testsupport.EnginePlacementMocks;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.bukkit.World;
@@ -22,7 +23,7 @@ public class CommandObjectFluidHeightTest {
     @Test
     public void absoluteObjectPlacementShiftsTheColumnWaterHeadFromNegativeMinY() {
         World world = mock(World.class);
-        Engine engine = mock(Engine.class);
+        Engine engine = EnginePlacementMocks.answerPlacementFromStubs(mock(Engine.class));
         IrisDimension dimension = mock(IrisDimension.class);
         IrisComplex complex = mock(IrisComplex.class);
         @SuppressWarnings("unchecked")

@@ -18,8 +18,8 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.structure.object.PlacementWorld;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.spi.IrisLogging;
@@ -165,7 +165,7 @@ final class GoldenDebugObjectPlacer implements IObjectPlacer {
     }
 
     @Override
-    public Engine getEngine() {
+    public PlacementWorld getEngine() {
         return delegate.getEngine();
     }
 }

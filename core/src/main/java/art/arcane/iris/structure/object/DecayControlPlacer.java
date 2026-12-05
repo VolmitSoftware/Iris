@@ -21,7 +21,6 @@ package art.arcane.iris.structure.object;
 import art.arcane.iris.generation.block.TileData;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
 import org.jetbrains.annotations.Nullable;
@@ -114,7 +113,7 @@ public class DecayControlPlacer implements IObjectPlacer {
     }
 
     @Override
-    public Engine getEngine() {
+    public PlacementWorld getEngine() {
         return delegate.getEngine();
     }
 }

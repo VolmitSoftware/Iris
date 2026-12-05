@@ -1,10 +1,5 @@
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.generation.terrain.IrisDimension;
-
-import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -23,10 +18,10 @@ public class IObjectPlacerFluidHeightTest {
         assertEquals(63, withoutEngine.getFluidHeight(12, -7));
 
         IObjectPlacer withoutComplex = mock(IObjectPlacer.class, CALLS_REAL_METHODS);
-        Engine engine = mock(Engine.class);
+        PlacementWorld world = mock(PlacementWorld.class);
         when(withoutComplex.getFluidHeight()).thenReturn(63);
-        when(withoutComplex.getEngine()).thenReturn(engine);
-        when(engine.getComplex()).thenReturn(null);
+        when(withoutComplex.getEngine()).thenReturn(world);
+        when(world.samplesTerrain()).thenReturn(false);
 
         assertEquals(63, withoutComplex.getFluidHeight(12, -7));
     }
@@ -37,7 +32,7 @@ public class IObjectPlacerFluidHeightTest {
 
         assertEquals(131, placer.getFluidHeight(12, -7));
 
-        verify(waterHead(placer)).get(12, -7);
+        verify(placer.getEngine()).waterHeadAt(12, -7);
     }
 
     @Test
@@ -46,28 +41,18 @@ public class IObjectPlacerFluidHeightTest {
 
         assertEquals(67, placer.getFluidHeight(12, -7));
 
-        verify(waterHead(placer)).get(12, -7);
+        verify(placer.getEngine()).waterHeadAt(12, -7);
     }
 
     private static IObjectPlacer placer(int placerFluidHeight, int dimensionFluidHeight, double waterHeadHeight) {
         IObjectPlacer placer = mock(IObjectPlacer.class, CALLS_REAL_METHODS);
-        Engine engine = mock(Engine.class);
-        IrisComplex complex = mock(IrisComplex.class);
-        IrisDimension dimension = mock(IrisDimension.class);
-        @SuppressWarnings("unchecked")
-        ProceduralStream<Double> waterHead = mock(ProceduralStream.class);
+        PlacementWorld world = mock(PlacementWorld.class);
 
         when(placer.getFluidHeight()).thenReturn(placerFluidHeight);
-        when(placer.getEngine()).thenReturn(engine);
-        when(engine.getComplex()).thenReturn(complex);
-        when(engine.getDimension()).thenReturn(dimension);
-        when(dimension.getFluidHeight()).thenReturn(dimensionFluidHeight);
-        when(complex.getWaterHeadStream()).thenReturn(waterHead);
-        when(waterHead.get(12, -7)).thenReturn(waterHeadHeight);
+        when(placer.getEngine()).thenReturn(world);
+        when(world.samplesTerrain()).thenReturn(true);
+        when(world.dimensionFluidHeight()).thenReturn(dimensionFluidHeight);
+        when(world.waterHeadAt(12, -7)).thenReturn(waterHeadHeight);
         return placer;
-    }
-
-    private static ProceduralStream<Double> waterHead(IObjectPlacer placer) {
-        return placer.getEngine().getComplex().getWaterHeadStream();
     }
 }

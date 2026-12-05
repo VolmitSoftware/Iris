@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 
-final class CaveObjectPlacementTransaction implements IObjectPlacer {
+final class CaveObjectPlacementTransaction implements EnginePlacer {
     static final byte LIQUID_FORCED_AIR = 3;
     private static final int CACHE_MISS = Integer.MIN_VALUE;
     private static final int POSITION_BITS = 21;
@@ -68,9 +68,9 @@ final class CaveObjectPlacementTransaction implements IObjectPlacer {
     private int originX;
     private int originZ;
 
-    CaveObjectPlacementTransaction(IObjectPlacer delegate, int anchorY, int minDepthBelowSurface) {
+    CaveObjectPlacementTransaction(IObjectPlacer delegate, Engine engine, int anchorY, int minDepthBelowSurface) {
         this.delegate = delegate;
-        this.engine = delegate.getEngine();
+        this.engine = engine;
         this.anchorY = anchorY;
         this.minDepthBelowSurface = Math.max(0, minDepthBelowSurface);
         this.worldHeight = engine == null ? 0 : engine.getHeight();
@@ -226,7 +226,7 @@ final class CaveObjectPlacementTransaction implements IObjectPlacer {
 
     @Override
     public boolean beginTreeCanopy(BlockPosition position) {
-        if (!IObjectPlacer.super.beginTreeCanopy(position)) {
+        if (!EnginePlacer.super.beginTreeCanopy(position)) {
             return false;
         }
         canopyPosition = position;

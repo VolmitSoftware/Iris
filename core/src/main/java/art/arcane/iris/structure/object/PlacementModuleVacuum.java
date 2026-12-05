@@ -2,7 +2,6 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 
-import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.noise.SimplexNoise;
@@ -43,9 +42,10 @@ final class PlacementModuleVacuum implements PlacementModule {
         SimplexNoise waveNoise = (wavyEdge && waveAmplitude > 0) ? new SimplexNoise(VACUUM_WAVE_SEED) : null;
         int meetY = baseY - 1;
 
-        IrisComplex complex = placer.getEngine().getComplex();
-        int worldMin = placer.getEngine().getMinHeight();
-        int worldMax = worldMin + placer.getEngine().getHeight() - 1;
+        PlacementWorld world = placer.getEngine();
+        boolean samplesTerrain = world.samplesTerrain();
+        int worldMin = world.getMinHeight();
+        int worldMax = worldMin + world.getHeight() - 1;
 
         for (int dx = lowX - radius; dx <= highX + radius; dx += step) {
             for (int dz = lowZ - radius; dz <= highZ + radius; dz += step) {
@@ -71,7 +71,7 @@ final class PlacementModuleVacuum implements PlacementModule {
                 }
                 targetY = Math.max(worldMin + 1, Math.min(worldMax, targetY));
                 if (targetY > origY) {
-                    NativeBlockState fill = complex != null ? complex.getRockStream().get(cx, cz) : null;
+                    NativeBlockState fill = samplesTerrain ? world.rockAt(cx, cz) : null;
                     if (BlockStates.isAir(fill)) {
                         fill = IrisObject.States.stone();
                     }

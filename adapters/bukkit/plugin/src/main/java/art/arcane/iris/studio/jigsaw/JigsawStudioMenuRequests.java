@@ -1,7 +1,7 @@
 package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import org.bukkit.entity.Player;
 
@@ -18,10 +18,12 @@ final class JigsawStudioMenuRequests {
     private static final int CLOSE_DELAY_TICKS = 1;
 
     private final JigsawStudioMenuActions actions;
+    private final RegionScheduler scheduler;
     private final Consumer<Player> closeMenu;
 
-    JigsawStudioMenuRequests(JigsawStudioMenuActions actions, Consumer<Player> closeMenu) {
+    JigsawStudioMenuRequests(JigsawStudioMenuActions actions, Consumer<Player> closeMenu, RegionScheduler scheduler) {
         this.actions = Objects.requireNonNull(actions, "Jigsaw Studio menu actions");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
         this.closeMenu = Objects.requireNonNull(closeMenu, "Jigsaw Studio menu close");
     }
 
@@ -46,6 +48,6 @@ final class JigsawStudioMenuRequests {
     }
 
     void closeAfterAction(Player player) {
-        Scheduler.runEntity(player, () -> closeMenu.accept(player), CLOSE_DELAY_TICKS);
+        scheduler.runEntity(player, () -> closeMenu.accept(player), CLOSE_DELAY_TICKS);
     }
 }

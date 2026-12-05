@@ -3,7 +3,7 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -23,10 +23,12 @@ final class JigsawStudioTileWatcher {
     private static final int JIGSAW_TILE_WATCH_INTERVAL_TICKS = 5;
 
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Map<JigsawTileWatchKey, JigsawTileWatch> jigsawTileWatches = new ConcurrentHashMap<>();
 
-    JigsawStudioTileWatcher(JigsawStudioService service) {
+    JigsawStudioTileWatcher(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     void startJigsawTileWatch(Player player, Block block) {
@@ -38,11 +40,11 @@ final class JigsawStudioTileWatcher {
         int worldY = block.getY();
         int worldZ = block.getZ();
         UUID playerId = player.getUniqueId();
-        if (Scheduler.isOwnedByCurrentRegion(world, worldX >> 4, worldZ >> 4)) {
+        if (scheduler.isOwnedByCurrentRegion(world, worldX >> 4, worldZ >> 4)) {
             initializeJigsawTileWatch(playerId, world, worldX, worldY, worldZ);
             return;
         }
-        boolean scheduled = Scheduler.runRegion(
+        boolean scheduled = scheduler.runRegion(
                 world,
                 worldX >> 4,
                 worldZ >> 4,
@@ -104,7 +106,7 @@ final class JigsawStudioTileWatcher {
     }
 
     private void scheduleJigsawTileWatch(JigsawTileWatch watch) {
-        boolean scheduled = Scheduler.runRegion(
+        boolean scheduled = scheduler.runRegion(
                 watch.studio().world(),
                 watch.key().worldX() >> 4,
                 watch.key().worldZ() >> 4,
@@ -236,11 +238,11 @@ final class JigsawStudioTileWatcher {
         World world = watch.studio().world();
         int chunkX = watch.key().worldX() >> 4;
         int chunkZ = watch.key().worldZ() >> 4;
-        if (Scheduler.isOwnedByCurrentRegion(world, chunkX, chunkZ)) {
+        if (scheduler.isOwnedByCurrentRegion(world, chunkX, chunkZ)) {
             runJigsawTileWatch(watch, true);
             return;
         }
-        boolean scheduled = Scheduler.runRegion(
+        boolean scheduled = scheduler.runRegion(
                 world,
                 chunkX,
                 chunkZ,
@@ -266,7 +268,7 @@ final class JigsawStudioTileWatcher {
             return;
         }
         try {
-            Scheduler.s(() -> {
+            scheduler.runOnServerThreadLater(() -> {
                 watch.reconciliationScheduled().set(false);
                 if (jigsawTileWatches.get(watch.key()) != watch) {
                     return;

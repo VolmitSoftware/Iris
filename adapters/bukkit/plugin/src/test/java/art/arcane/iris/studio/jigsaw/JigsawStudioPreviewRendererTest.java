@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -113,7 +114,7 @@ public class JigsawStudioPreviewRendererTest {
         UUID worldId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         UUID requestId = UUID.fromString("22222222-2222-2222-2222-222222222222");
         when(world.getUID()).thenReturn(worldId);
-        JigsawStudioPreviewRenderer renderer = new JigsawStudioPreviewRenderer();
+        JigsawStudioPreviewRenderer renderer = new JigsawStudioPreviewRenderer(new FakeScheduler().ownNothing().rejectTasks());
         renderer.render(
                 world,
                 requestId,

@@ -1,7 +1,7 @@
 package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import org.bukkit.Material;
@@ -32,9 +32,11 @@ final class JigsawStudioMainMenu {
     static final int WORKCELLS_PER_PAGE = 5;
 
     private final JigsawStudioMenuController controller;
+    private final RegionScheduler scheduler;
 
-    JigsawStudioMainMenu(JigsawStudioMenuController controller) {
+    JigsawStudioMainMenu(JigsawStudioMenuController controller, RegionScheduler scheduler) {
         this.controller = Objects.requireNonNull(controller, "Jigsaw Studio menu controller");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     void render(
@@ -206,7 +208,7 @@ final class JigsawStudioMainMenu {
                 window.getViewer(),
                 state.requestId(),
                 workcell.stableId()));
-        element.onRightClick(clicked -> Scheduler.runEntity(
+        element.onRightClick(clicked -> scheduler.runEntity(
                 window.getViewer(),
                 () -> controller.openWorkcellSettings(
                         window.getViewer(),
@@ -263,7 +265,7 @@ final class JigsawStudioMainMenu {
                     state.requestId(),
                     workcell.stableId(),
                     variant.pieceKey()));
-            element.onRightClick(clicked -> Scheduler.runEntity(
+            element.onRightClick(clicked -> scheduler.runEntity(
                     window.getViewer(),
                     () -> controller.openDetails(
                             window.getViewer(),

@@ -6,7 +6,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.World;
 
 import java.util.Objects;
@@ -21,11 +21,13 @@ import static art.arcane.iris.studio.jigsaw.JigsawStudioService.disableNaturalSt
 
 final class JigsawStudioRegistry {
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     private final Set<UUID> unregisterRetries = ConcurrentHashMap.newKeySet();
     private final Set<UUID> unregisterDrainWarnings = ConcurrentHashMap.newKeySet();
 
-    JigsawStudioRegistry(JigsawStudioService service) {
+    JigsawStudioRegistry(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     void quiesceForServerShutdown() {
@@ -253,7 +255,7 @@ final class JigsawStudioRegistry {
             return;
         }
         try {
-            Scheduler.s(() -> {
+            scheduler.runOnServerThreadLater(() -> {
                 unregisterRetries.remove(requestId);
                 ActiveStudio current = service.studios.get(world.getUID());
                 if (current != null

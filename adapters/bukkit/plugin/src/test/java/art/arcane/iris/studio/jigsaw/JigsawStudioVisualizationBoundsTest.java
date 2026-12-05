@@ -3,14 +3,12 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 import org.mockito.invocation.Invocation;
 
 import java.lang.reflect.Constructor;
@@ -24,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -31,7 +30,6 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
@@ -114,10 +112,7 @@ public class JigsawStudioVisualizationBoundsTest {
         when(piece.getMaxX()).thenReturn(200);
         when(piece.getMaxY()).thenReturn(64);
         when(piece.getMaxZ()).thenReturn(200);
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(fixture.player())).thenReturn(true);
-            assertTrue(fixture.service().showAssemblyPreview(fixture.player(), List.of(piece)));
-        }
+        assertTrue(fixture.service().showAssemblyPreview(fixture.player(), List.of(piece)));
 
         Method draw = JigsawStudioVisualization.class.getDeclaredMethod("drawAssemblyPreview", Player.class,
                 Location.class, visualizationNested("ParticleBudget"));
@@ -153,7 +148,7 @@ public class JigsawStudioVisualizationBoundsTest {
         constructor.setAccessible(true);
         Object studio = constructor.newInstance(worldId, world, mock(Engine.class), generator,
                 new ConcurrentHashMap<>(), ConcurrentHashMap.newKeySet(), new AtomicLong());
-        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus(new FakeScheduler().rejectTasks());
         map(service, JigsawStudioService.class, "studios").put(worldId, studio);
         return new Fixture(service, player, world, requestId, studio);
     }

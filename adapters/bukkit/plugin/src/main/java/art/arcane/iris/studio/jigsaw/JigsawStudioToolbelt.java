@@ -5,7 +5,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -20,11 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioEvaluator.loadStudioStructure;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.authorizeOwner;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.canToggleVariantRotation;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.ownerMatches;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.AUTOSAVE_RETRY_TICKS;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioVariantProperties.canResizeVariantToCapacity;
 
 final class JigsawStudioToolbelt {
@@ -32,17 +30,19 @@ final class JigsawStudioToolbelt {
     private static final long TOOL_CONFIRM_MINIMUM_NANOS = 500_000_000L;
 
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Map<UUID, DeferredDuplication> deferredDuplications = new ConcurrentHashMap<>();
     final Map<UUID, ToolConfirmation> toolConfirmations = new ConcurrentHashMap<>();
     final JigsawStudioToolCodec toolCodec = new JigsawStudioToolCodec();
     volatile JigsawStudioService.Menus menuController;
 
-    JigsawStudioToolbelt(JigsawStudioService service) {
+    JigsawStudioToolbelt(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     Optional<JigsawStudioMenuState> menuState(Player player) {
-        if (player == null || !Scheduler.isOwnedByCurrentRegion(player)) {
+        if (player == null || !scheduler.isOwnedByCurrentRegion(player)) {
             return Optional.empty();
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
@@ -127,20 +127,20 @@ final class JigsawStudioToolbelt {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> selectWorkcell(player, workcellId));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> selectWorkcell(player, workcellId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null) {
-            message(player, "Iris Jigsaw Studio is not active in this world.");
+            service.message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
-        if (!authorizeOwner(player, studio)) {
+        if (!service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
         if (!session.selectBay(workcellId)) {
-            message(player, "Unknown Jigsaw Studio workcell '" + workcellId + "'.");
+            service.message(player, "Unknown Jigsaw Studio workcell '" + workcellId + "'.");
             return false;
         }
         service.visualization.ensureVisualizationLoop(player);
@@ -148,13 +148,13 @@ final class JigsawStudioToolbelt {
     }
 
     boolean openControlMenu(Player player) {
-        if (player != null && Scheduler.isOwnedByCurrentRegion(player)) {
+        if (player != null && scheduler.isOwnedByCurrentRegion(player)) {
             service.tileWatcher.finalizeJigsawTileWatchesForPlayer(player.getUniqueId());
             ActiveStudio studio = service.studios.get(player.getWorld().getUID());
             if (studio != null
                     && service.saveLifecycle.reopenRequiredRequests.contains(
                             studio.generator().getRequest().requestId())) {
-                message(player, "Close and reopen Jigsaw Studio to apply the resized workcell layout.");
+                service.message(player, "Close and reopen Jigsaw Studio to apply the resized workcell layout.");
                 return false;
             }
         }
@@ -175,20 +175,20 @@ final class JigsawStudioToolbelt {
             ItemStack tool,
             boolean resetLabel
     ) {
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> useTool(player, payload, tool, resetLabel));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> useTool(player, payload, tool, resetLabel));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null
                 || !studio.generator().getRequest().requestId().equals(payload.requestId())
-                || !authorizeOwner(player, studio)) {
-            message(player, "This Jigsaw Studio tool is stale or belongs to another session.");
+                || !service.protection.authorizeOwner(player, studio)) {
+            service.message(player, "This Jigsaw Studio tool is stale or belongs to another session.");
             return false;
         }
         if (payload.action().destructive()) {
             ToolConfirmationState confirmation = confirmTool(player, payload);
             if (confirmation == ToolConfirmationState.ARMED) {
-                message(player, "Right-click the same tool again within 10 seconds to confirm "
+                service.message(player, "Right-click the same tool again within 10 seconds to confirm "
                         + payload.action().displayName() + ".");
                 return true;
             }
@@ -259,7 +259,7 @@ final class JigsawStudioToolbelt {
                 .map(menu -> menu.workcell(workcellId))
                 .orElse(null);
         if (workcell == null) {
-            message(player, "This bound workcell no longer exists.");
+            service.message(player, "This bound workcell no longer exists.");
             return false;
         }
         return service.workcellEditor.setWorkcellEnabled(player, workcellId, !workcell.enabled());
@@ -318,7 +318,7 @@ final class JigsawStudioToolbelt {
 
     // Spigot has no replacement for this Paper-deprecated API.
     @SuppressWarnings("deprecation")
-    private static Optional<String> toolDisplayName(
+    private Optional<String> toolDisplayName(
             Player player,
             JigsawStudioToolPayload payload,
             ItemStack tool,
@@ -334,7 +334,7 @@ final class JigsawStudioToolbelt {
         normalized = normalized == null ? "" : normalized.trim();
         String defaultName = "Jigsaw Studio: " + payload.action().displayName();
         if (normalized.isEmpty() || normalized.equals(defaultName)) {
-            message(player, "Rename this bound stick in an anvil to the desired label, then right-click it. "
+            service.message(player, "Rename this bound stick in an anvil to the desired label, then right-click it. "
                     + "Sneak-right-click resets the label.");
             return Optional.empty();
         }
@@ -408,21 +408,21 @@ final class JigsawStudioToolbelt {
             String workcellId
     ) {
         if (studio == null) {
-            message(player, "Iris Jigsaw Studio is not active in this world.");
+            service.message(player, "Iris Jigsaw Studio is not active in this world.");
             return null;
         }
         JigsawStudioSession session = studio.generator().getSession();
         if (session.layout().get(workcellId) == null) {
-            message(player, "Unknown Jigsaw Studio workcell '" + workcellId + "'.");
+            service.message(player, "Unknown Jigsaw Studio workcell '" + workcellId + "'.");
             return null;
         }
         JigsawStudioVariant variant = session.activeVariant(workcellId).orElse(null);
         if (variant == null) {
-            message(player, "This workcell has no active variant.");
+            service.message(player, "This workcell has no active variant.");
             return null;
         }
         if (!variant.owned()) {
-            message(player, "Variant '" + variant.pieceKey()
+            service.message(player, "Variant '" + variant.pieceKey()
                     + "' is read-only. Adopt or clone its graph before editing it.");
             return null;
         }
@@ -440,7 +440,7 @@ final class JigsawStudioToolbelt {
             return null;
         }
         if (!variant.pieceKey().equals(expectedPieceKey)) {
-            message(player, "The bound variant changed. Open the control menu or request a fresh tool.");
+            service.message(player, "The bound variant changed. Open the control menu or request a fresh tool.");
             return null;
         }
         return variant;
@@ -475,14 +475,14 @@ final class JigsawStudioToolbelt {
         }
         DeferredDuplication existing = deferredDuplications.putIfAbsent(requestId, requested);
         if (existing == null) {
-            message(player, requested.kind() == DeferredDuplicationKind.SINGLE
+            service.message(player, requested.kind() == DeferredDuplicationKind.SINGLE
                     ? "Autosave is finishing first; this cell's variant will duplicate automatically."
                     : "Autosave is finishing every edited cell first; the coherent family will duplicate automatically.");
             service.autosaveScheduler.expediteAutosaves(requestId);
             scheduleDeferredDuplication(requested);
             return true;
         }
-        message(player, existing.sameIntent(requested)
+        service.message(player, existing.sameIntent(requested)
                 ? "That duplicate action is already queued behind autosave."
                 : "Another duplicate action is already queued behind autosave for this Studio.");
         return true;
@@ -494,7 +494,7 @@ final class JigsawStudioToolbelt {
             return;
         }
         try {
-            Scheduler.s(() -> {
+            scheduler.runOnServerThreadLater(() -> {
                 deferred.scheduled().set(false);
                 if (deferredDuplications.get(deferred.requestId()) != deferred) {
                     return;
@@ -504,7 +504,7 @@ final class JigsawStudioToolbelt {
                     deferredDuplications.remove(deferred.requestId(), deferred);
                     return;
                 }
-                boolean scheduled = Scheduler.runEntity(
+                boolean scheduled = scheduler.runEntity(
                         player,
                         () -> resumeDeferredDuplication(player, deferred),
                         0,
@@ -555,7 +555,7 @@ final class JigsawStudioToolbelt {
                 terminal);
         if (readiness == DeferredDuplicationReadiness.STALE) {
             deferredDuplications.remove(deferred.requestId(), deferred);
-            message(player, "The queued duplicate was cancelled because its Studio or source variant changed.");
+            service.message(player, "The queued duplicate was cancelled because its Studio or source variant changed.");
             return;
         }
         if (readiness == DeferredDuplicationReadiness.WAITING_FOR_AUTOSAVE) {

@@ -5,7 +5,6 @@ import art.arcane.iris.platform.bukkit.BoardSVC;
 
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -14,7 +13,6 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.ClassRule;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -22,17 +20,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -251,10 +246,12 @@ public class JigsawStudioMenuControllerTest {
         JigsawStudioMenuState.Variant active = variant("pieces/corner", true, List.of(), List.of());
         JigsawStudioMenuState.Workcell workcell = workcell(active);
         JigsawStudioMenuState state = state(JigsawStudioMenuState.Evaluation.pending(), workcell);
+        FakeScheduler scheduler = new FakeScheduler();
         JigsawStudioMenuController controller = new JigsawStudioMenuController(
                 mock(JavaPlugin.class),
-                actions);
-        JigsawStudioWorkcellMenu workcellMenu = new JigsawStudioWorkcellMenu(controller);
+                actions,
+                scheduler);
+        JigsawStudioWorkcellMenu workcellMenu = new JigsawStudioWorkcellMenu(controller, scheduler);
         Method resize = JigsawStudioWorkcellMenu.class.getDeclaredMethod(
                 "resizeWorkcell",
                 Player.class,
@@ -295,19 +292,12 @@ public class JigsawStudioMenuControllerTest {
                 player,
                 workcell.stableId(),
                 new JigsawStudioCellDimensions(25, 20, 18));
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.runEntity(
-                    same(player),
-                    any(Runnable.class),
-                    eq(2))).thenReturn(true);
+        apply.invoke(workcellMenu, player, REQUEST_ID, workcell.stableId());
 
-            apply.invoke(workcellMenu, player, REQUEST_ID, workcell.stableId());
-
-            verify(actions).updateWorkcellDimensions(
-                    player,
-                    workcell.stableId(),
-                    new JigsawStudioCellDimensions(25, 20, 18));
-        }
+        verify(actions).updateWorkcellDimensions(
+                player,
+                workcell.stableId(),
+                new JigsawStudioCellDimensions(25, 20, 18));
     }
 
     @Test
@@ -536,15 +526,11 @@ public class JigsawStudioMenuControllerTest {
         JigsawStudioMenuActions actions = mock(JigsawStudioMenuActions.class);
         JigsawStudioMenuController controller = new JigsawStudioMenuController(
                 mock(JavaPlugin.class),
-                actions);
+                actions,
+                new FakeScheduler().ownNothing().holdTasks());
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(player)).thenReturn(false);
-            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenReturn(true);
-
-            assertTrue(controller.open(player));
-            verifyNoInteractions(actions);
-        }
+        assertTrue(controller.open(player));
+        verifyNoInteractions(actions);
     }
 
     @Test
@@ -557,7 +543,7 @@ public class JigsawStudioMenuControllerTest {
         PlayerChangedWorldEvent event = mock(PlayerChangedWorldEvent.class);
         JigsawStudioMenuController menu = mock(JigsawStudioMenuController.class);
         BoardSVC board = mock(BoardSVC.class);
-        JigsawStudioService service = new JigsawStudioService(JigsawStudioMenuController::new);
+        JigsawStudioService service = new JigsawStudioService(JigsawStudioMenuController::new, new FakeScheduler());
         BoardSVC previousBoard = IrisServices.getOrNull(BoardSVC.class);
 
         when(event.getPlayer()).thenReturn(player);
@@ -571,9 +557,7 @@ public class JigsawStudioMenuControllerTest {
         menuField.setAccessible(true);
         menuField.set(service.toolbelt, menu);
         IrisServices.register(BoardSVC.class, board);
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(player)).thenReturn(true);
-
+        try {
             service.protectionListener.onPlayerChangedWorld(event);
 
             verify(menu).close(player);

@@ -413,7 +413,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new EditSVC(),
                 new ObjectSVC(),
                 new ObjectStudioSaveService(),
-                new JigsawStudioService(JigsawStudioMenuController::new),
+                new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
                 new StudioSVC(),
                 new DatapackStructureScopeSVC(),
                 new IrisEngineSVC(),

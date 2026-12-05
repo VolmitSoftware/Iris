@@ -16,7 +16,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import org.bukkit.GameRules;
@@ -43,7 +43,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler.requiredChunks;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations.loadMappedLayout;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.authorizeOwner;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.ownerMatches;
 
 public final class JigsawStudioService implements IrisService, JigsawStudioMenuActions {
@@ -55,39 +54,58 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     final Map<UUID, ActiveStudio> studios = new ConcurrentHashMap<>();
     final Set<UUID> particlesDisabled = ConcurrentHashMap.newKeySet();
     final JigsawStudioTripleSneakTracker tripleSneakTracker = new JigsawStudioTripleSneakTracker();
-    final JigsawStudioPreviewRenderer previewRenderer = new JigsawStudioPreviewRenderer();
+    final JigsawStudioPreviewRenderer previewRenderer;
     final AtomicBoolean disableStarted = new AtomicBoolean();
     final Object saveLifecycleLock = new Object();
     volatile boolean enabled;
 
-    final JigsawStudioRegistry registry = new JigsawStudioRegistry(this);
-    final JigsawStudioSaveLifecycle saveLifecycle = new JigsawStudioSaveLifecycle(this);
-    final JigsawStudioVariantEditor variantEditor = new JigsawStudioVariantEditor(this);
-    final JigsawStudioVariantProperties variantProperties = new JigsawStudioVariantProperties(this);
-    final JigsawStudioWorkcellEditor workcellEditor = new JigsawStudioWorkcellEditor(this);
-    final JigsawStudioEvaluator evaluator = new JigsawStudioEvaluator(this);
-    final JigsawStudioToolbelt toolbelt = new JigsawStudioToolbelt(this);
-    final JigsawStudioGraphMutations graphMutations = new JigsawStudioGraphMutations(this);
+    final JigsawStudioRegistry registry;
+    final JigsawStudioSaveLifecycle saveLifecycle;
+    final JigsawStudioVariantEditor variantEditor;
+    final JigsawStudioVariantProperties variantProperties;
+    final JigsawStudioWorkcellEditor workcellEditor;
+    final JigsawStudioEvaluator evaluator;
+    final JigsawStudioToolbelt toolbelt;
+    final JigsawStudioGraphMutations graphMutations;
     final JigsawStudioProtectionListener protectionListener = new JigsawStudioProtectionListener(this);
     final JigsawStudioProtection protection = new JigsawStudioProtection(this);
-    final JigsawStudioMaterializer materializer = new JigsawStudioMaterializer(this);
+    final JigsawStudioMaterializer materializer;
     final JigsawStudioDirtyTracker dirtyTracker = new JigsawStudioDirtyTracker(this);
-    final JigsawStudioCaptureScheduler captureScheduler = new JigsawStudioCaptureScheduler(this);
-    final JigsawStudioAutosaveScheduler autosaveScheduler = new JigsawStudioAutosaveScheduler(this);
-    final JigsawStudioTileWatcher tileWatcher = new JigsawStudioTileWatcher(this);
+    final JigsawStudioCaptureScheduler captureScheduler;
+    final JigsawStudioAutosaveScheduler autosaveScheduler;
+    final JigsawStudioTileWatcher tileWatcher;
     private final Menus.Factory menus;
-    final JigsawStudioVisualization visualization = new JigsawStudioVisualization(this);
-    final JigsawStudioFloorPainter floorPainter = new JigsawStudioFloorPainter(this);
-    final JigsawStudioConnectorTool connectorTool = new JigsawStudioConnectorTool(this);
-    final JigsawStudioPlayerContext playerContext = new JigsawStudioPlayerContext(this);
+    private final RegionScheduler scheduler;
+    final JigsawStudioVisualization visualization;
+    final JigsawStudioFloorPainter floorPainter;
+    final JigsawStudioConnectorTool connectorTool;
+    final JigsawStudioPlayerContext playerContext;
 
     public static JigsawStudioService get() {
         JigsawStudioService service = INSTANCE;
         return service == null ? IrisServices.get(JigsawStudioService.class) : service;
     }
 
-    public JigsawStudioService(Menus.Factory menus) {
+    public JigsawStudioService(Menus.Factory menus, RegionScheduler scheduler) {
         this.menus = Objects.requireNonNull(menus, "Jigsaw Studio menus");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
+        previewRenderer = new JigsawStudioPreviewRenderer(scheduler);
+        registry = new JigsawStudioRegistry(this, scheduler);
+        saveLifecycle = new JigsawStudioSaveLifecycle(this, scheduler);
+        variantEditor = new JigsawStudioVariantEditor(this, scheduler);
+        variantProperties = new JigsawStudioVariantProperties(this, scheduler);
+        workcellEditor = new JigsawStudioWorkcellEditor(this, scheduler);
+        evaluator = new JigsawStudioEvaluator(this, scheduler);
+        toolbelt = new JigsawStudioToolbelt(this, scheduler);
+        graphMutations = new JigsawStudioGraphMutations(this, scheduler);
+        materializer = new JigsawStudioMaterializer(this, scheduler);
+        captureScheduler = new JigsawStudioCaptureScheduler(this, scheduler);
+        autosaveScheduler = new JigsawStudioAutosaveScheduler(this, scheduler);
+        tileWatcher = new JigsawStudioTileWatcher(this, scheduler);
+        visualization = new JigsawStudioVisualization(this, scheduler);
+        floorPainter = new JigsawStudioFloorPainter(this, scheduler);
+        connectorTool = new JigsawStudioConnectorTool(this, scheduler);
+        playerContext = new JigsawStudioPlayerContext(this, scheduler);
     }
 
     /** The chest menus players edit a Jigsaw Studio through. The Bukkit plugin provides them. */
@@ -106,7 +124,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
 
         @FunctionalInterface
         interface Factory {
-            Menus create(JavaPlugin plugin, JigsawStudioMenuActions actions);
+            Menus create(JavaPlugin plugin, JigsawStudioMenuActions actions, RegionScheduler scheduler);
         }
     }
 
@@ -118,7 +136,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     public void onEnable() {
         disableStarted.set(false);
         enabled = true;
-        toolbelt.menuController = menus.create(BukkitPlatform.volmitPlugin(), this);
+        toolbelt.menuController = menus.create(BukkitPlatform.volmitPlugin(), this, scheduler);
         BukkitPlatform.volmitPlugin().registerListener(protectionListener);
         INSTANCE = this;
     }
@@ -132,15 +150,15 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         if (player == null || bayId == null || bayId.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> teleportTo(player, bayId));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> teleportTo(player, bayId));
         }
         ActiveStudio studio = studios.get(player.getWorld().getUID());
         if (studio == null) {
             message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
-        if (!authorizeOwner(player, studio)) {
+        if (!protection.authorizeOwner(player, studio)) {
             return false;
         }
         if (saveLifecycle.reopenRequiredRequests.contains(studio.generator().getRequest().requestId())) {
@@ -162,7 +180,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
                 45.0F
         );
         studio.generator().getSession().selectBay(bay.stableId());
-        BukkitPlatform.teleportAsync(player, destination).thenRun(() -> Scheduler.runEntity(
+        BukkitPlatform.teleportAsync(player, destination).thenRun(() -> scheduler.runEntity(
                 player,
                 () -> playerContext.reconcilePlayerContext(player, player.getLocation())));
         message(player, "Selected Jigsaw Studio workcell '" + bay.stableId() + "'.");
@@ -179,8 +197,8 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         if (player == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> setParticles(player, visible));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> setParticles(player, visible));
         }
         if (!studios.containsKey(player.getWorld().getUID())) {
             message(player, "Iris Jigsaw Studio is not active in this world.");
@@ -200,22 +218,22 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         if (player == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> previewStudio(player, seed));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> previewStudio(player, seed));
         }
         ActiveStudio studio = studios.get(player.getWorld().getUID());
         if (studio == null) {
             message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
-        if (!authorizeOwner(player, studio)) {
+        if (!protection.authorizeOwner(player, studio)) {
             return false;
         }
         Location location = player.getLocation();
         IrisPosition origin = new IrisPosition(
                 location.getBlockX(), location.getBlockY(), location.getBlockZ());
         JigsawStudioActivation.Request request = studio.generator().getRequest();
-        Scheduler.a(() -> {
+        scheduler.runAsync(() -> {
             try {
                 IrisStructure structure = request.source().load(
                         IrisStructure.class, request.structureKey(), false);
@@ -230,7 +248,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
                     return;
                 }
                 List<PlacedStructurePiece> pieces = assembly.pieces();
-                if (!Scheduler.runEntity(player, () -> {
+                if (!scheduler.runEntity(player, () -> {
                     if (isCurrentRequest(studio, request.requestId())) {
                         visualization.showAssemblyPreview(player, pieces);
                         message(player, "Showing a " + pieces.size()
@@ -248,7 +266,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     }
 
     public Optional<JigsawStudioGraphEvaluation> evaluation(Player player) {
-        if (player == null || !Scheduler.isOwnedByCurrentRegion(player)) {
+        if (player == null || !scheduler.isOwnedByCurrentRegion(player)) {
             return Optional.empty();
         }
         ActiveStudio studio = studios.get(player.getWorld().getUID());
@@ -262,11 +280,11 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         if (player == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> goToPreview(player));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> goToPreview(player));
         }
         ActiveStudio studio = studios.get(player.getWorld().getUID());
-        if (studio == null || !authorizeOwner(player, studio)) {
+        if (studio == null || !protection.authorizeOwner(player, studio)) {
             return false;
         }
         UUID requestId = studio.generator().getRequest().requestId();
@@ -285,7 +303,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
                 bounds.centerZ() + 0.5D,
                 player.getLocation().getYaw(),
                 player.getLocation().getPitch());
-        BukkitPlatform.teleportAsync(player, destination).thenRun(() -> Scheduler.runEntity(
+        BukkitPlatform.teleportAsync(player, destination).thenRun(() -> scheduler.runEntity(
                 player,
                 () -> message(player, "Teleported to the live seed-1337 preview.")));
         return true;
@@ -295,13 +313,13 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         if (player == null || payload == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> giveTool(player, payload));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> giveTool(player, payload));
         }
         ActiveStudio studio = studios.get(player.getWorld().getUID());
         if (studio == null
                 || !studio.generator().getRequest().requestId().equals(payload.requestId())
-                || !authorizeOwner(player, studio)) {
+                || !protection.authorizeOwner(player, studio)) {
             message(player, "This tool belongs to a different or closed Jigsaw Studio session.");
             return false;
         }
@@ -415,10 +433,10 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         return message == null || message.isBlank() ? exception.getClass().getSimpleName() : message;
     }
 
-    static void message(Player player, String text) {
+    void message(Player player, String text) {
         if (player != null) {
             String line = jigsawTag() + LegacyChatColor.GRAY + ChatReport.clean(text);
-            Scheduler.runEntity(player, () -> ComponentMessenger.sendSection(player, line));
+            scheduler.runEntity(player, () -> ComponentMessenger.sendSection(player, line));
         }
     }
 
@@ -430,9 +448,9 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         }
     }
 
-    static void playSaveSound(Player player) {
+    void playSaveSound(Player player) {
         if (player != null) {
-            Scheduler.runEntity(player, () -> player.playSound(
+            scheduler.runEntity(player, () -> player.playSound(
                     player.getLocation(),
                     "minecraft:block.note_block.bell",
                     0.65F,
@@ -440,7 +458,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         }
     }
 
-    static void report(Player player, boolean enabled, String text) {
+    void report(Player player, boolean enabled, String text) {
         if (enabled) {
             message(player, text);
         }

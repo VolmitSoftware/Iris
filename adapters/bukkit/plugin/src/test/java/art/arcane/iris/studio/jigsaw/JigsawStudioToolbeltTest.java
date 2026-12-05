@@ -3,11 +3,9 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -18,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -25,7 +24,6 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -79,24 +77,20 @@ public class JigsawStudioToolbeltTest {
                 new JigsawStudioVariantCatalog(List.of(second, first)));
         JigsawStudioSession session = new JigsawStudioSession(REQUEST, "overworld", "test/project", layout);
         assertEquals("test/end-b", session.activeVariant("workcell/end").orElseThrow().pieceKey());
-        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus(new FakeScheduler());
         JigsawStudioVariantProperties properties = mock(JigsawStudioVariantProperties.class);
         setField(service, "variantProperties", properties);
         Player player = player(service, session);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(any(Player.class))).thenReturn(true);
+        boolean used = service.toolbelt.useTool(
+                player,
+                JigsawStudioToolPayload.variant(
+                        JigsawStudioToolAction.TOGGLE_ROTATION, REQUEST, "workcell/end", "test/end"),
+                null,
+                false);
 
-            boolean used = service.toolbelt.useTool(
-                    player,
-                    JigsawStudioToolPayload.variant(
-                            JigsawStudioToolAction.TOGGLE_ROTATION, REQUEST, "workcell/end", "test/end"),
-                    null,
-                    false);
-
-            assertFalse(used);
-            verify(properties, never()).toggleVariantRotatable(any(Player.class), anyString());
-        }
+        assertFalse(used);
+        verify(properties, never()).toggleVariantRotatable(any(Player.class), anyString());
     }
 
     private static Player player(JigsawStudioService service, JigsawStudioSession session) throws Exception {

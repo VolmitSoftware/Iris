@@ -18,7 +18,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 
 final class JigsawStudioProtection {
     private static final Set<String> MUTATING_COMMANDS = Set.of(
@@ -222,11 +221,11 @@ final class JigsawStudioProtection {
         return ownerId == null || ownerId.equals(actorId);
     }
 
-    static boolean authorizeOwner(Player player, ActiveStudio studio) {
+    boolean authorizeOwner(Player player, ActiveStudio studio) {
         if (ownerMatches(player, studio)) {
             return true;
         }
-        message(player, "This Jigsaw Studio is owned by another player session.");
+        service.message(player, "This Jigsaw Studio is owned by another player session.");
         return false;
     }
 
@@ -235,7 +234,7 @@ final class JigsawStudioProtection {
         if (refusal.isEmpty()) {
             return false;
         }
-        message(player, refusal);
+        service.message(player, refusal);
         return true;
     }
 

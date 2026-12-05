@@ -11,7 +11,7 @@ import art.arcane.iris.structure.graph.StructureGraphResolver;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.io.IOException;
@@ -31,10 +31,12 @@ final class JigsawStudioEvaluator {
     private static final int SPATIAL_PREVIEW_BASE_Y = JigsawStudioLayout.FLOOR_Y + 48;
 
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Map<UUID, JigsawStudioGraphEvaluation> evaluations = new ConcurrentHashMap<>();
 
-    JigsawStudioEvaluator(JigsawStudioService service) {
+    JigsawStudioEvaluator(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     void scheduleInitialEvaluation(ActiveStudio studio) {
@@ -84,7 +86,7 @@ final class JigsawStudioEvaluator {
                 "Compiling the committed graph and assembling seed 1337",
                 previousBounds));
         service.playerContext.refreshAllWorkcellContexts(studio);
-        Scheduler.a(() -> evaluateGraph(studio, requestId, generation));
+        scheduler.runAsync(() -> evaluateGraph(studio, requestId, generation));
     }
 
     private void evaluateGraph(ActiveStudio studio, UUID requestId, long generation) {

@@ -4,7 +4,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.ChunkCaptureArea;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -16,9 +16,11 @@ import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.chunkIntersectio
 
 final class JigsawStudioFloorPainter {
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
 
-    JigsawStudioFloorPainter(JigsawStudioService service) {
+    JigsawStudioFloorPainter(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     void refresh(ActiveStudio studio, String workcellId) {
@@ -99,7 +101,7 @@ final class JigsawStudioFloorPainter {
     }
 
     private void schedule(ActiveStudio studio, String workcellId, int chunkX, int chunkZ) {
-        Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> paint(studio, workcellId, chunkX, chunkZ));
+        scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> paint(studio, workcellId, chunkX, chunkZ));
     }
 
     private void paint(ActiveStudio studio, String workcellId, int chunkX, int chunkZ) {

@@ -8,7 +8,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -35,6 +35,11 @@ public final class JigsawStudioPreviewRenderer {
     private static final String STRUCTURE_VOID = "minecraft:structure_void";
 
     private final Map<UUID, RenderState> requests = new HashMap<>();
+    private final RegionScheduler scheduler;
+
+    JigsawStudioPreviewRenderer(RegionScheduler scheduler) {
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
+    }
 
     public static PreviewPlan plan(List<PlacedStructurePiece> pieces) throws IOException {
         List<PlacedStructurePiece> source = List.copyOf(Objects.requireNonNull(
@@ -114,7 +119,7 @@ public final class JigsawStudioPreviewRenderer {
         for (Map.Entry<Long, List<BlockUpdate>> chunk : updates.entrySet()) {
             int chunkX = chunkX(chunk.getKey());
             int chunkZ = chunkZ(chunk.getKey());
-            boolean scheduled = Scheduler.runRegion(
+            boolean scheduled = scheduler.runRegion(
                     activeWorld,
                     chunkX,
                     chunkZ,
@@ -345,7 +350,7 @@ public final class JigsawStudioPreviewRenderer {
                 || !next.getOrDefault(position, AIR).equals(previous.get(position));
     }
 
-    private static void clear(World world, Set<BlockPosition> positions) {
+    private void clear(World world, Set<BlockPosition> positions) {
         Map<Long, List<BlockUpdate>> updates = new HashMap<>();
         for (BlockPosition position : positions) {
             updates.computeIfAbsent(
@@ -353,7 +358,7 @@ public final class JigsawStudioPreviewRenderer {
                     ignored -> new ArrayList<>()).add(new BlockUpdate(position, AIR));
         }
         for (Map.Entry<Long, List<BlockUpdate>> chunk : updates.entrySet()) {
-            Scheduler.runRegion(world, chunkX(chunk.getKey()), chunkZ(chunk.getKey()), () -> {
+            scheduler.runRegion(world, chunkX(chunk.getKey()), chunkZ(chunk.getKey()), () -> {
                 for (BlockUpdate update : chunk.getValue()) {
                     world.getBlockAt(
                                     update.position().x(),

@@ -64,7 +64,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioPlayerContext.boardService;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.authorizeOwner;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.blocksMutatingCommand;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.blocksNonEditableWorkcellMutation;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.hasNonEditableWorkcell;
@@ -72,7 +71,6 @@ import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.isMutatingCom
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.isSafeNonOwnerCommand;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.ownerMatches;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.isNaturalStudioSpawn;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.sameBlockPosition;
 
 final class JigsawStudioProtectionListener implements Listener {
@@ -263,7 +261,7 @@ final class JigsawStudioProtectionListener implements Listener {
         }
         if (service.protection.isControlChest(event.getBlock())) {
             event.setCancelled(true);
-            message(event.getPlayer(), "The Jigsaw Studio control chest cannot be removed.");
+            service.message(event.getPlayer(), "The Jigsaw Studio control chest cannot be removed.");
             return;
         }
         if (service.protection.isUnauthorizedStudioEdit(event.getPlayer(), event.getBlock())) {
@@ -342,7 +340,7 @@ final class JigsawStudioProtectionListener implements Listener {
             return;
         }
         ActiveStudio studio = service.studios.get(event.getPlayer().getWorld().getUID());
-        if (!authorizeOwner(event.getPlayer(), studio)) {
+        if (!service.protection.authorizeOwner(event.getPlayer(), studio)) {
             return;
         }
         service.toolbelt.openControlMenu(event.getPlayer());
@@ -468,7 +466,7 @@ final class JigsawStudioProtectionListener implements Listener {
         }
         event.setCancelled(true);
         if (event.getWhoClicked() instanceof Player player) {
-            message(player, "This Jigsaw Studio container is read-only during the current operation or owner session.");
+            service.message(player, "This Jigsaw Studio container is read-only during the current operation or owner session.");
         }
     }
 
@@ -481,7 +479,7 @@ final class JigsawStudioProtectionListener implements Listener {
         }
         event.setCancelled(true);
         if (event.getWhoClicked() instanceof Player player) {
-            message(player, "This Jigsaw Studio container is read-only during the current operation or owner session.");
+            service.message(player, "This Jigsaw Studio container is read-only during the current operation or owner session.");
         }
     }
 
@@ -713,13 +711,13 @@ final class JigsawStudioProtectionListener implements Listener {
                 && service.protection.materializationInProgress(studio)
                 && !isSafeNonOwnerCommand(event.getMessage())) {
             event.setCancelled(true);
-            message(event.getPlayer(), "Wait for the current Jigsaw Studio variant load or rollback to finish.");
+            service.message(event.getPlayer(), "Wait for the current Jigsaw Studio variant load or rollback to finish.");
             return;
         }
         if (studio != null && blocksNonEditableWorkcellMutation(
                 hasNonEditableWorkcell(studio), event.getMessage())) {
             event.setCancelled(true);
-            message(event.getPlayer(), "Mutating commands are disabled while this Studio has an empty or read-only workcell.");
+            service.message(event.getPlayer(), "Mutating commands are disabled while this Studio has an empty or read-only workcell.");
             return;
         }
         UUID ownerId = studio == null ? null : studio.generator().getRequest().ownerId();
@@ -727,7 +725,7 @@ final class JigsawStudioProtectionListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        message(event.getPlayer(), "This Jigsaw Studio is owned by another player session.");
+        service.message(event.getPlayer(), "This Jigsaw Studio is owned by another player session.");
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

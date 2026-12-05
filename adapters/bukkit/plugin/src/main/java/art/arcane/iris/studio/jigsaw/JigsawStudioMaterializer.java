@@ -5,7 +5,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.LocalPosition;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -31,17 +31,18 @@ import static art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.validateMate
 import static art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.writeMaterializedChunk;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.chunkKey;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.failureMessage;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 
 final class JigsawStudioMaterializer {
     private static final int HYDRATION_RETRY_TICKS = 2;
     private static final int MAX_HYDRATION_ATTEMPTS = 40;
 
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Set<UUID> materializationsInProgress = new HashSet<>();
 
-    JigsawStudioMaterializer(JigsawStudioService service) {
+    JigsawStudioMaterializer(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     boolean scheduleMaterialization(MaterializationWork work) {
@@ -49,7 +50,7 @@ final class JigsawStudioMaterializer {
         if (!validationFailure.isEmpty()) {
             work.studio().generator().getSession().abortVariantSwitch(work.token());
             service.playerContext.refreshWorkcellContext(work.studio().worldId(), work.workcell().stableId());
-            message(work.player(), "Variant '" + work.token().targetVariant().pieceKey()
+            service.message(work.player(), "Variant '" + work.token().targetVariant().pieceKey()
                     + "' cannot load: " + validationFailure);
             return false;
         }
@@ -57,13 +58,13 @@ final class JigsawStudioMaterializer {
         if (!reservationFailure.isEmpty()) {
             work.studio().generator().getSession().abortVariantSwitch(work.token());
             service.playerContext.refreshWorkcellContext(work.studio().worldId(), work.workcell().stableId());
-            message(work.player(), reservationFailure);
+            service.message(work.player(), reservationFailure);
             return false;
         }
         List<ChunkCaptureArea> areas = chunkIntersections(work.workcell().bounds());
         MaterializationCoordinator coordinator = new MaterializationCoordinator(work, areas);
         for (ChunkCaptureArea area : areas) {
-            boolean scheduled = Scheduler.runRegion(
+            boolean scheduled = scheduler.runRegion(
                     work.world(),
                     area.chunkX(),
                     area.chunkZ(),
@@ -216,7 +217,7 @@ final class JigsawStudioMaterializer {
         for (ChunkCaptureArea area : areas) {
             int chunkX = area.chunkX();
             int chunkZ = area.chunkZ();
-            boolean scheduled = Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
+            boolean scheduled = scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
                 try {
                     if (!studio.world().isChunkLoaded(chunkX, chunkZ)) {
                         throw new IOException("connector chunk " + chunkX + "," + chunkZ
@@ -321,13 +322,13 @@ final class JigsawStudioMaterializer {
                 IrisLogging.reportError(cause);
             }
         };
-        boolean scheduled = Scheduler.runEntity(player, () -> {
+        boolean scheduled = scheduler.runEntity(player, () -> {
             release.run();
             if (!failure.isEmpty()) {
-                message(player, "Connector reset was incomplete: " + failure + ". Retry after visiting the workcell.");
+                service.message(player, "Connector reset was incomplete: " + failure + ". Retry after visiting the workcell.");
                 return;
             }
-            message(player, "Restored " + connectorCount
+            service.message(player, "Restored " + connectorCount
                     + " connector block(s) from the last saved iteration"
                     + (clearedMarkers == 0 ? "." : " and cleared " + clearedMarkers + " unsaved marker(s)."));
         }, 0, release);
@@ -442,7 +443,7 @@ final class JigsawStudioMaterializer {
         if (!studio.hydrationsInProgress().add(key)) {
             return;
         }
-        boolean scheduled = Scheduler.runRegion(
+        boolean scheduled = scheduler.runRegion(
                 world,
                 chunkX,
                 chunkZ,
@@ -571,7 +572,7 @@ final class JigsawStudioMaterializer {
                 work.studio().replacePopulation(work.workcell(), work.target(), "", true);
                 service.floorPainter.refresh(work.studio(), work.workcell().stableId());
                 service.playerContext.refreshWorkcellContext(work.studio().worldId(), work.workcell().stableId());
-                message(work.player(), work.connectorVisibilityChange()
+                service.message(work.player(), work.connectorVisibilityChange()
                         ? "Connector blocks are now "
                         + (work.targetConnectorsVisible() ? "visible." : "hidden.")
                         : "Loaded variant '" + work.token().targetVariant().pieceKey()
@@ -610,7 +611,7 @@ final class JigsawStudioMaterializer {
                 return;
             }
             for (ChunkCaptureArea area : rollbackAreas) {
-                boolean scheduled = Scheduler.runRegion(
+                boolean scheduled = scheduler.runRegion(
                         work.world(),
                         area.chunkX(),
                         area.chunkZ(),
@@ -662,7 +663,7 @@ final class JigsawStudioMaterializer {
                     work.studio().replacePopulation(work.workcell(), work.previous(), "", true);
                     service.floorPainter.refresh(work.studio(), work.workcell().stableId());
                     service.playerContext.refreshWorkcellContext(work.studio().worldId(), work.workcell().stableId());
-                    message(work.player(), candidateFailure + " The previous variant was restored.");
+                    service.message(work.player(), candidateFailure + " The previous variant was restored.");
                     return;
                 }
                 String failure = rollbackFailure.isEmpty()
@@ -671,7 +672,7 @@ final class JigsawStudioMaterializer {
                 work.studio().replacePopulation(work.workcell(), work.previous(), failure, false);
                 service.floorPainter.refresh(work.studio(), work.workcell().stableId());
                 service.playerContext.refreshWorkcellContext(work.studio().worldId(), work.workcell().stableId());
-                message(work.player(), candidateFailure + " Automatic rollback also failed: " + failure
+                service.message(work.player(), candidateFailure + " Automatic rollback also failed: " + failure
                         + " Do not save this workcell until it is reopened.");
             } finally {
                 releaseLease();

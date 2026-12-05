@@ -6,7 +6,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.CommandGraphMutationRes
 import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.entity.Player;
 
 import java.util.HashSet;
@@ -18,17 +18,17 @@ import java.util.Set;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioEvaluator.loadStudioStructure;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations.loadMappedLayout;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.authorizeOwner;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.canToggleVariantRotation;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.DEFAULT_PIECE_RULES;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioToolbelt.findMembership;
 
 final class JigsawStudioVariantProperties {
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
 
-    JigsawStudioVariantProperties(JigsawStudioService service) {
+    JigsawStudioVariantProperties(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     boolean updateVariantThemes(
@@ -40,12 +40,12 @@ final class JigsawStudioVariantProperties {
         if (player == null || pieceKey == null || themes == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> updateVariantThemes(
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> updateVariantThemes(
                     player, workcellId, pieceKey, themes));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio == null || !authorizeOwner(player, studio)) {
+        if (studio == null || !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioVariant variant = service.toolbelt.activeOwnedVariant(player, studio, workcellId, pieceKey);
@@ -56,7 +56,7 @@ final class JigsawStudioVariantProperties {
         List<String> targetThemes = List.copyOf(themes);
         if (request.compatibilityTarget() == JigsawStudioCompatibilityTarget.VANILLA_PORTABLE
                 && !targetThemes.isEmpty()) {
-            message(player, "Piece themes are Iris-only and cannot be added to a vanilla-portable graph.");
+            service.message(player, "Piece themes are Iris-only and cannot be added to a vanilla-portable graph.");
             return false;
         }
         IrisStructure structure = loadStudioStructure(studio);
@@ -69,17 +69,17 @@ final class JigsawStudioVariantProperties {
             }
         }
         if (!declaredThemes.containsAll(targetThemes)) {
-            message(player, "One or more selected theme sets no longer exist.");
+            service.message(player, "One or more selected theme sets no longer exist.");
             return false;
         }
         if (variant.themes().equals(targetThemes)) {
-            message(player, "Variant theme membership is unchanged.");
+            service.message(player, "Variant theme membership is unchanged.");
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
         String reservationFailure = service.graphMutations.beginGraphMutation(studio, session);
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         return service.graphMutations.scheduleGraphMutation(
@@ -108,12 +108,12 @@ final class JigsawStudioVariantProperties {
         if (player == null || pieceKey == null || rules == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> updateVariantRules(
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> updateVariantRules(
                     player, workcellId, pieceKey, rules));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio == null || !authorizeOwner(player, studio)) {
+        if (studio == null || !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioVariant variant = service.toolbelt.activeOwnedVariant(player, studio, workcellId, pieceKey);
@@ -123,17 +123,17 @@ final class JigsawStudioVariantProperties {
         JigsawStudioActivation.Request request = studio.generator().getRequest();
         if (request.compatibilityTarget() == JigsawStudioCompatibilityTarget.VANILLA_PORTABLE
                 && !DEFAULT_PIECE_RULES.equals(rules)) {
-            message(player, "Piece placement rules are Iris-only for a vanilla-portable graph.");
+            service.message(player, "Piece placement rules are Iris-only for a vanilla-portable graph.");
             return false;
         }
         if (variant.rules().equals(rules)) {
-            message(player, "Variant piece rules are unchanged.");
+            service.message(player, "Variant piece rules are unchanged.");
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
         String reservationFailure = service.graphMutations.beginGraphMutation(studio, session);
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         return service.graphMutations.scheduleGraphMutation(
@@ -157,11 +157,11 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> toggleVariantRotatable(player, workcellId));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> toggleVariantRotatable(player, workcellId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio != null && !authorizeOwner(player, studio)) {
+        if (studio != null && !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioVariant variant = service.toolbelt.activeOwnedVariant(player, studio, workcellId);
@@ -170,7 +170,7 @@ final class JigsawStudioVariantProperties {
         }
         JigsawStudioActivation.Request request = studio.generator().getRequest();
         if (!canToggleVariantRotation(request.compatibilityTarget(), variant)) {
-            message(player, "Vanilla-portable variants must remain rotatable.");
+            service.message(player, "Vanilla-portable variants must remain rotatable.");
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
@@ -179,13 +179,13 @@ final class JigsawStudioVariantProperties {
             String footprintFailure = spatialFootprintFailure(studio, variant,
                     new JigsawStudioGraphMapper.SpatialChange(variant.pieceKey(), variant.dimensions().get(), rotatable));
             if (!footprintFailure.isEmpty()) {
-                message(player, footprintFailure);
+                service.message(player, footprintFailure);
                 return false;
             }
         }
         String reservationFailure = service.graphMutations.beginGraphMutation(studio, session);
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         return service.graphMutations.scheduleGraphMutation(
@@ -209,15 +209,15 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> expandVariantToCell(player, workcellId));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> expandVariantToCell(player, workcellId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio != null && !authorizeOwner(player, studio)) {
+        if (studio != null && !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         if (studio == null) {
-            message(player, "Iris Jigsaw Studio is not active in this world.");
+            service.message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
@@ -239,28 +239,28 @@ final class JigsawStudioVariantProperties {
                 || pieceKey == null || pieceKey.isBlank() || dimensions == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> resizeVariant(player, workcellId, pieceKey, dimensions));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> resizeVariant(player, workcellId, pieceKey, dimensions));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio == null || !authorizeOwner(player, studio)) {
+        if (studio == null || !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
         JigsawStudioBay workcell = session.layout().get(workcellId);
         JigsawStudioVariant variant = session.layout().variantCatalog().find(pieceKey).orElse(null);
         if (workcell == null || variant == null || !session.layout().accepts(workcell, variant)) {
-            message(player, "Variant '" + pieceKey + "' does not belong to workcell '" + workcellId + "'.");
+            service.message(player, "Variant '" + pieceKey + "' does not belong to workcell '" + workcellId + "'.");
             return false;
         }
         if (!variant.owned()) {
-            message(player, "Variant '" + pieceKey + "' is read-only. Duplicate it before resizing.");
+            service.message(player, "Variant '" + pieceKey + "' is read-only. Duplicate it before resizing.");
             return false;
         }
         if (dimensions.width() > workcell.capacity().width()
                 || dimensions.height() > workcell.capacity().height()
                 || dimensions.depth() > workcell.capacity().depth()) {
-            message(player, "Requested variant size " + dimensions.width() + "x" + dimensions.height() + "x"
+            service.message(player, "Requested variant size " + dimensions.width() + "x" + dimensions.height() + "x"
                     + dimensions.depth() + " exceeds workcell capacity " + workcell.capacity().width() + "x"
                     + workcell.capacity().height() + "x" + workcell.capacity().depth()
                     + ". Increase the workcell capacity first.");
@@ -268,18 +268,18 @@ final class JigsawStudioVariantProperties {
         }
         if (variant.mode() == JigsawStudioMode.PLANAR_JIGSAW
                 && (dimensions.width() < 3 || dimensions.depth() < 3)) {
-            message(player, "Planar variant width and depth must each be at least 3 blocks.");
+            service.message(player, "Planar variant width and depth must each be at least 3 blocks.");
             return false;
         }
         if (variant.dimensions().filter(dimensions::equals).isPresent()) {
-            message(player, "Variant '" + variant.resolvedDisplayName() + "' already uses "
+            service.message(player, "Variant '" + variant.resolvedDisplayName() + "' already uses "
                     + dimensions.width() + "x" + dimensions.height() + "x" + dimensions.depth() + ".");
             return false;
         }
         String footprintFailure = spatialFootprintFailure(studio, variant,
                 new JigsawStudioGraphMapper.SpatialChange(variant.pieceKey(), dimensions, variant.rotatable()));
         if (!footprintFailure.isEmpty()) {
-            message(player, footprintFailure);
+            service.message(player, footprintFailure);
             return false;
         }
         boolean active = session.activeVariant(workcellId)
@@ -289,16 +289,16 @@ final class JigsawStudioVariantProperties {
                 ? studio.generator().renderVariant(workcell, variant)
                 : null;
         if (previous != null && !previous.valid()) {
-            message(player, "The active variant cannot be retained for live resize rollback: " + previous.failure());
+            service.message(player, "The active variant cannot be retained for live resize rollback: " + previous.failure());
             return false;
         }
         String reservationFailure = service.graphMutations.beginGraphMutation(studio, session);
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         JigsawStudioActivation.Request request = studio.generator().getRequest();
-        message(player, "Resizing variant '" + variant.resolvedDisplayName() + "' to "
+        service.message(player, "Resizing variant '" + variant.resolvedDisplayName() + "' to "
                 + dimensions.width() + "x" + dimensions.height() + "x" + dimensions.depth() + "...");
         return service.graphMutations.scheduleGraphMutation(
                 player,
@@ -335,35 +335,35 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || pieceKey == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> updateVariantDisplayName(
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> updateVariantDisplayName(
                     player, workcellId, pieceKey, displayName));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio == null || !authorizeOwner(player, studio)) {
+        if (studio == null || !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
         JigsawStudioBay workcell = session.layout().get(workcellId);
         JigsawStudioVariant variant = session.layout().variantCatalog().find(pieceKey).orElse(null);
         if (workcell == null || variant == null || !session.layout().accepts(workcell, variant)) {
-            message(player, "Variant '" + pieceKey + "' does not belong to workcell '" + workcellId + "'.");
+            service.message(player, "Variant '" + pieceKey + "' does not belong to workcell '" + workcellId + "'.");
             return false;
         }
         if (!variant.owned()) {
-            message(player, "Variant '" + pieceKey + "' is read-only. Duplicate it before renaming.");
+            service.message(player, "Variant '" + pieceKey + "' is read-only. Duplicate it before renaming.");
             return false;
         }
         String normalizedName;
         try {
             normalizedName = JigsawStudioGraphEditor.normalizeDisplayName(displayName);
         } catch (IllegalArgumentException exception) {
-            message(player, exception.getMessage());
+            service.message(player, exception.getMessage());
             return false;
         }
         String reservationFailure = service.graphMutations.beginGraphMutation(studio, session);
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         JigsawStudioActivation.Request request = studio.generator().getRequest();
@@ -400,12 +400,12 @@ final class JigsawStudioVariantProperties {
         if (player == null || workcellId == null || pieceKey == null || poolKey == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> adjustVariantWeight(
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> adjustVariantWeight(
                     player, workcellId, pieceKey, poolKey, entryIndex, delta));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio != null && !authorizeOwner(player, studio)) {
+        if (studio != null && !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioVariant variant = service.toolbelt.activeOwnedVariant(player, studio, workcellId, pieceKey);
@@ -415,24 +415,24 @@ final class JigsawStudioVariantProperties {
         JigsawStudioPoolMembership membership = findMembership(
                 variant, poolKey, entryIndex);
         if (membership == null) {
-            message(player, "That exact pool membership is no longer present.");
+            service.message(player, "That exact pool membership is no longer present.");
             return false;
         }
         int weight;
         try {
             weight = Math.addExact(membership.weight(), delta);
         } catch (ArithmeticException exception) {
-            message(player, "The requested variant weight is outside the supported integer range.");
+            service.message(player, "The requested variant weight is outside the supported integer range.");
             return false;
         }
         if (weight < 1) {
-            message(player, "Variant weights cannot be lower than 1; unlink the membership instead.");
+            service.message(player, "Variant weights cannot be lower than 1; unlink the membership instead.");
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
         String reservationFailure = service.graphMutations.beginGraphMutation(studio, session);
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         JigsawStudioActivation.Request request = studio.generator().getRequest();
@@ -468,8 +468,8 @@ final class JigsawStudioVariantProperties {
                 || pieceKey == null || poolKey == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> adjustVariantChance(
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> adjustVariantChance(
                     player,
                     workcellId,
                     pieceKey,
@@ -478,7 +478,7 @@ final class JigsawStudioVariantProperties {
                     deltaPercentagePoints));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
-        if (studio != null && !authorizeOwner(player, studio)) {
+        if (studio != null && !service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioVariant variant = service.toolbelt.activeOwnedVariant(player, studio, workcellId, pieceKey);
@@ -487,25 +487,25 @@ final class JigsawStudioVariantProperties {
         }
         JigsawStudioPoolMembership membership = findMembership(variant, poolKey, entryIndex);
         if (membership == null) {
-            message(player, "That exact pool membership is no longer present.");
+            service.message(player, "That exact pool membership is no longer present.");
             return false;
         }
         double chance = membership.chance() + deltaPercentagePoints / 100.0D;
         if (!Double.isFinite(chance) || chance < 0.0D || chance > 1.0D) {
-            message(player, "Variant chance must stay between 0% and 100%.");
+            service.message(player, "Variant chance must stay between 0% and 100%.");
             return false;
         }
         chance = Math.round(chance * 1_000_000.0D) / 1_000_000.0D;
         JigsawStudioActivation.Request request = studio.generator().getRequest();
         if (request.compatibilityTarget() == JigsawStudioCompatibilityTarget.VANILLA_PORTABLE
                 && chance != 1.0D) {
-            message(player, "Chance gates are Iris-only and cannot be added to a vanilla-portable graph.");
+            service.message(player, "Chance gates are Iris-only and cannot be added to a vanilla-portable graph.");
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
         String reservationFailure = service.graphMutations.beginGraphMutation(studio, session);
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         double targetChance = chance;

@@ -17,7 +17,7 @@ import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -41,15 +41,15 @@ import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.preserveCaptured
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.requireWorkcellTopology;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.chunkKey;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.failureMessage;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.playSaveSound;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.writeFailure;
 
 final class JigsawStudioCaptureScheduler {
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
 
-    JigsawStudioCaptureScheduler(JigsawStudioService service) {
+    JigsawStudioCaptureScheduler(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     boolean scheduleCapture(
@@ -79,7 +79,7 @@ final class JigsawStudioCaptureScheduler {
             if (coordinator.stopped()) {
                 return false;
             }
-            boolean scheduled = Scheduler.runRegion(
+            boolean scheduled = scheduler.runRegion(
                     world,
                     area.chunkX(),
                     area.chunkZ(),
@@ -154,7 +154,7 @@ final class JigsawStudioCaptureScheduler {
                 coordinator.fail("Jigsaw Studio changed before the captured bay could be written; save cancelled.", null);
                 return;
             }
-            message(coordinator.player(), "Captured " + connectors.size()
+            service.message(coordinator.player(), "Captured " + connectors.size()
                     + " connector(s) from " + snapshots.size()
                     + " chunk(s); validating and writing the owned structure graph...");
             persistCapture(coordinator, capture, connectors);
@@ -180,7 +180,7 @@ final class JigsawStudioCaptureScheduler {
         Player player = coordinator.player();
         try {
             if (!service.saveLifecycle.isCurrentSave(studio, coordinator.requestId(), coordinator.saveIdentity())) {
-                message(player, "Jigsaw Studio changed before the captured bay could be written; save cancelled.");
+                service.message(player, "Jigsaw Studio changed before the captured bay could be written; save cancelled.");
                 return;
             }
             JigsawStudioActivation.Request request = studio.generator().getRequest();
@@ -196,7 +196,7 @@ final class JigsawStudioCaptureScheduler {
                             capture.hasBlockEntities());
             StructureResourceBundleGraphCompiler.requireViable(assembly.bundle());
             if (!service.saveLifecycle.isCurrentSave(studio, coordinator.requestId(), coordinator.saveIdentity())) {
-                message(player, "Jigsaw Studio changed during validation; save cancelled before writing.");
+                service.message(player, "Jigsaw Studio changed during validation; save cancelled before writing.");
                 return;
             }
             JigsawStudioHistoryStore historyStore = new JigsawStudioHistoryStore(
@@ -210,7 +210,7 @@ final class JigsawStudioCaptureScheduler {
             StructureWriteResult result;
             synchronized (service.saveLifecycleLock) {
                 if (!service.saveLifecycle.isCurrentSave(studio, coordinator.requestId(), coordinator.saveIdentity())) {
-                    message(player, "Jigsaw Studio changed before the validated save entered the writer; save cancelled.");
+                    service.message(player, "Jigsaw Studio changed before the validated save entered the writer; save cancelled.");
                     return;
                 }
                 result = new StructureTransactionWriter(packRoot)
@@ -220,7 +220,7 @@ final class JigsawStudioCaptureScheduler {
             if (!result.successful()) {
                 String failure = writeFailure(result);
                 coordinator.recordPersistentFailure(failure, result.failure().orElse(null));
-                message(coordinator.notifiedPlayer(), failure);
+                service.message(coordinator.notifiedPlayer(), failure);
                 return;
             }
             source.invalidateStructureResources();
@@ -231,7 +231,7 @@ final class JigsawStudioCaptureScheduler {
                 service.reloadSessionLayout(studio);
             } catch (IOException | RuntimeException refreshFailure) {
                 IrisLogging.reportError(refreshFailure);
-                message(player, "The graph saved, but Studio could not refresh its variant catalog. "
+                service.message(player, "The graph saved, but Studio could not refresh its variant catalog. "
                         + "Close and reopen this project before continuing: "
                         + failureMessage(refreshFailure));
             }
@@ -240,9 +240,9 @@ final class JigsawStudioCaptureScheduler {
                     ? " The graph committed, but transaction cleanup requires operator attention in the console."
                     : "";
             String mutationNotice = unchanged ? "" : " Newer edits remain unsaved.";
-            message(player, "Saved piece '" + coordinator.saveIdentity().variantKey() + "' and object '"
+            service.message(player, "Saved piece '" + coordinator.saveIdentity().variantKey() + "' and object '"
                     + assembly.objectKey() + "' atomically." + mutationNotice + cleanup);
-            playSaveSound(coordinator.notifiedPlayer());
+            service.playSaveSound(coordinator.notifiedPlayer());
             if (unchanged) {
                 service.evaluator.scheduleEvaluation(studio);
             }
@@ -252,7 +252,7 @@ final class JigsawStudioCaptureScheduler {
         } catch (Throwable exception) {
             String failure = "Jigsaw Studio save failed: " + failureMessage(exception);
             coordinator.recordPersistentFailure(failure, exception);
-            message(coordinator.notifiedPlayer(), failure);
+            service.message(coordinator.notifiedPlayer(), failure);
         } finally {
             coordinator.complete();
         }
@@ -419,7 +419,7 @@ final class JigsawStudioCaptureScheduler {
             }
             if (incomplete == 0 && assemblyStarted.compareAndSet(false, true)) {
                 List<ChunkSnapshot> completed = List.copyOf(snapshots.values());
-                Scheduler.a(() -> assembleAndPersist(this, completed));
+                scheduler.runAsync(() -> assembleAndPersist(this, completed));
             }
         }
 
@@ -431,7 +431,7 @@ final class JigsawStudioCaptureScheduler {
                 IrisLogging.reportError(exception);
             }
             complete();
-            message(player(), failure);
+            service.message(player(), failure);
         }
 
         private void failPersistent(String failure, Throwable exception) {
@@ -440,7 +440,7 @@ final class JigsawStudioCaptureScheduler {
             }
             recordPersistentFailure(failure, exception);
             complete();
-            message(notifiedPlayer(), failure);
+            service.message(notifiedPlayer(), failure);
         }
 
         private void recordPersistentFailure(String failure, Throwable exception) {

@@ -5,7 +5,7 @@ import art.arcane.iris.platform.bukkit.BoardSVC;
 import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.BayReadiness;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -19,10 +19,12 @@ import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.ownerMatches;
 
 final class JigsawStudioPlayerContext {
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Map<UUID, PlayerWorkcellContext> playerWorkcells = new ConcurrentHashMap<>();
 
-    JigsawStudioPlayerContext(JigsawStudioService service) {
+    JigsawStudioPlayerContext(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     void refreshAllWorkcellContexts(ActiveStudio studio) {
@@ -30,9 +32,9 @@ final class JigsawStudioPlayerContext {
     }
 
     void scheduleOnlinePlayers(UUID worldId) {
-        Scheduler.runGlobal(() -> {
+        scheduler.runGlobal(() -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
-                Scheduler.runEntity(player, () -> {
+                scheduler.runEntity(player, () -> {
                     if (player.getWorld().getUID().equals(worldId)) {
                         service.visualization.ensureVisualizationLoop(player);
                         reconcilePlayerContext(player, player.getLocation());
@@ -47,10 +49,10 @@ final class JigsawStudioPlayerContext {
             return;
         }
         Location target = location == null ? player.getLocation() : location;
-        if (!Scheduler.isOwnedByCurrentRegion(player)
+        if (!scheduler.isOwnedByCurrentRegion(player)
                 || target.getWorld() == null
                 || !target.getWorld().getUID().equals(player.getWorld().getUID())) {
-            Scheduler.runEntity(player, () -> reconcilePlayerContext(player, player.getLocation()), 1);
+            scheduler.runEntity(player, () -> reconcilePlayerContext(player, player.getLocation()), 1);
             return;
         }
         ActiveStudio studio = service.studios.get(target.getWorld().getUID());
@@ -101,9 +103,9 @@ final class JigsawStudioPlayerContext {
         if (worldId == null || workcellId == null) {
             return;
         }
-        Scheduler.runGlobal(() -> {
+        scheduler.runGlobal(() -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
-                Scheduler.runEntity(player, () -> {
+                scheduler.runEntity(player, () -> {
                     if (!player.getWorld().getUID().equals(worldId)) {
                         return;
                     }
@@ -117,9 +119,9 @@ final class JigsawStudioPlayerContext {
     }
 
     void clearWorldPlayerContexts(UUID worldId) {
-        Scheduler.runGlobal(() -> {
+        scheduler.runGlobal(() -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
-                Scheduler.runEntity(player, () -> {
+                scheduler.runEntity(player, () -> {
                     PlayerWorkcellContext context = playerWorkcells.get(player.getUniqueId());
                     if (context != null && context.worldId().equals(worldId)) {
                         service.toolbelt.closeMenu(player);

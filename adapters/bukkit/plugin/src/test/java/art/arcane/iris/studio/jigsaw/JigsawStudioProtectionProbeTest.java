@@ -9,7 +9,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.UUID;
@@ -17,7 +16,6 @@ import java.util.UUID;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,14 +45,12 @@ public class JigsawStudioProtectionProbeTest {
         setField(service, "toolbelt", toolbelt);
         PlayerInteractEvent event = probe();
         when(protection.isControlChest(event.getClickedBlock())).thenReturn(true);
-        try (MockedStatic<JigsawStudioProtection> authorization = mockStatic(JigsawStudioProtection.class)) {
-            authorization.when(() -> JigsawStudioProtection.authorizeOwner(event.getPlayer(), null)).thenReturn(true);
+        when(protection.authorizeOwner(event.getPlayer(), null)).thenReturn(true);
 
-            service.protectionListener.onControlChest(event);
+        service.protectionListener.onControlChest(event);
 
-            assertEquals(Event.Result.DENY, event.useInteractedBlock());
-            verify(toolbelt, never()).openControlMenu(any(Player.class));
-        }
+        assertEquals(Event.Result.DENY, event.useInteractedBlock());
+        verify(toolbelt, never()).openControlMenu(any(Player.class));
     }
 
     @Test

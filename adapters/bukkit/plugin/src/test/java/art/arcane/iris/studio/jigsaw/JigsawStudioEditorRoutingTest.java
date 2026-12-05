@@ -3,14 +3,12 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -21,11 +19,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -51,19 +48,15 @@ public class JigsawStudioEditorRoutingTest {
                 new JigsawStudioCellDimensions(15, 15, 15),
                 new JigsawStudioVariantCatalog(List.of(variant)));
         JigsawStudioSession session = new JigsawStudioSession(REQUEST, "overworld", "demo", layout);
-        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus(new FakeScheduler());
         JigsawStudioVariantProperties properties = mock(JigsawStudioVariantProperties.class);
         setField(service, "variantProperties", properties);
         Player player = register(service, session);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(any(Player.class))).thenReturn(true);
+        service.workcellEditor.updateWorkcellDisplayName(player, JigsawStudioLayout.SPATIAL_WORKCELL_ID, "Great Hall");
 
-            service.workcellEditor.updateWorkcellDisplayName(player, JigsawStudioLayout.SPATIAL_WORKCELL_ID, "Great Hall");
-
-            verify(properties).updateVariantDisplayName(
-                    player, JigsawStudioLayout.SPATIAL_WORKCELL_ID, "demo/cross", "Great Hall");
-        }
+        verify(properties).updateVariantDisplayName(
+                player, JigsawStudioLayout.SPATIAL_WORKCELL_ID, "demo/cross", "Great Hall");
     }
 
     @Test

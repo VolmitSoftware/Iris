@@ -7,7 +7,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.CloseStart;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ExportStart;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -21,24 +21,24 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler.resolveCaptureTarget;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.authorizeOwner;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.AUTOSAVE_RETRY_TICKS;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.failureMessage;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.findBay;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 
 final class JigsawStudioSaveLifecycle {
     private static final int REPLACEMENT_CLOSE_WAIT_TICKS = 2_400;
 
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Set<UUID> savesInProgress = new HashSet<>();
     final Set<UUID> exportsInProgress = new HashSet<>();
     final Set<UUID> closingRequests = new HashSet<>();
     final Set<UUID> discardingRequests = new HashSet<>();
     final Set<UUID> reopenRequiredRequests = ConcurrentHashMap.newKeySet();
 
-    JigsawStudioSaveLifecycle(JigsawStudioService service) {
+    JigsawStudioSaveLifecycle(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     CloseStart tryBeginClose(UUID requestId, UUID ownerId, boolean discard) {
@@ -153,7 +153,7 @@ final class JigsawStudioSaveLifecycle {
                     return;
                 }
                 try {
-                    Scheduler.s(() -> awaitCloseForReplacement(
+                    scheduler.runOnServerThreadLater(() -> awaitCloseForReplacement(
                             requestId,
                             ownerId,
                             readiness,
@@ -257,29 +257,29 @@ final class JigsawStudioSaveLifecycle {
         if (player == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> saveSelected(player));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> saveSelected(player));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null) {
-            message(player, "Iris Jigsaw Studio is not active in this world.");
+            service.message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
-        if (!authorizeOwner(player, studio)) {
+        if (!service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         if (reopenRequiredRequests.contains(studio.generator().getRequest().requestId())) {
-            message(player, "Close and reopen Jigsaw Studio before loading variants in the resized layout.");
+            service.message(player, "Close and reopen Jigsaw Studio before loading variants in the resized layout.");
             return false;
         }
         if (service.graphMutations.graphMutationInProgress(studio.generator().getRequest().requestId())) {
-            message(player, "Wait for the current Jigsaw Studio graph update to finish.");
+            service.message(player, "Wait for the current Jigsaw Studio graph update to finish.");
             return false;
         }
         UUID requestId = studio.generator().getRequest().requestId();
         service.tileWatcher.finalizeJigsawTileWatches(requestId);
         if (service.tileWatcher.hasJigsawTileWatch(requestId)) {
-            message(player, "Wait for the open vanilla jigsaw-block editor to finish its final snapshot.");
+            service.message(player, "Wait for the open vanilla jigsaw-block editor to finish its final snapshot.");
             return false;
         }
         JigsawStudioSession session = studio.generator().getSession();
@@ -294,7 +294,7 @@ final class JigsawStudioSaveLifecycle {
             }
         }
         if (selected == null) {
-            message(player, "Stand inside or select a Jigsaw Studio workcell before saving.");
+            service.message(player, "Stand inside or select a Jigsaw Studio workcell before saving.");
             return false;
         }
         return saveBay(player, selected);
@@ -304,20 +304,20 @@ final class JigsawStudioSaveLifecycle {
         if (player == null || bayId == null || bayId.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> saveBay(player, bayId));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> saveBay(player, bayId));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null) {
-            message(player, "Iris Jigsaw Studio is not active in this world.");
+            service.message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
-        if (!authorizeOwner(player, studio)) {
+        if (!service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         JigsawStudioBay bay = findBay(studio.generator().getSession().layout(), bayId);
         if (bay == null) {
-            message(player, "No Jigsaw Studio bay matches '" + bayId + "'.");
+            service.message(player, "No Jigsaw Studio bay matches '" + bayId + "'.");
             return false;
         }
         return startSave(studio, player.getWorld(), bay, player, true) == SaveAttempt.STARTED;
@@ -332,25 +332,25 @@ final class JigsawStudioSaveLifecycle {
     ) {
         UUID requestId = studio.generator().getRequest().requestId();
         if (reopenRequiredRequests.contains(requestId)) {
-            JigsawStudioService.report(
+            service.report(
                     player, report, "Close and reopen Jigsaw Studio before saving the resized layout.");
             return SaveAttempt.DEFERRED;
         }
         JigsawStudioSession session = studio.generator().getSession();
         JigsawStudioVariant activeVariant = session.activeVariant(bay.stableId()).orElse(null);
         if (activeVariant == null) {
-            JigsawStudioService.report(
+            service.report(
                     player, report, "Workcell '" + bay.stableId() + "' has no active variant to save.");
             return SaveAttempt.DEFERRED;
         }
         if (!activeVariant.owned()) {
-            JigsawStudioService.report(player, report, "Variant '" + activeVariant.pieceKey()
+            service.report(player, report, "Variant '" + activeVariant.pieceKey()
                     + "' is read-only. Adopt or clone its graph before editing it.");
             return SaveAttempt.DEFERRED;
         }
         BayReadiness readiness = studio.population(bay).readiness();
         if (!readiness.ready()) {
-            JigsawStudioService.report(player, report, readinessMessage(bay, readiness));
+            service.report(player, report, readinessMessage(bay, readiness));
             return readiness.failure().isEmpty() ? SaveAttempt.RETRY : SaveAttempt.DEFERRED;
         }
         CaptureTarget captureTarget;
@@ -358,7 +358,7 @@ final class JigsawStudioSaveLifecycle {
             captureTarget = resolveCaptureTarget(studio, bay, activeVariant);
         } catch (IOException exception) {
             String failure = "Jigsaw Studio cannot capture this workcell: " + failureMessage(exception);
-            JigsawStudioService.report(player, report, failure);
+            service.report(player, report, failure);
             return service.autosaveScheduler.retainCurrentAutosaveFailure(
                     studio,
                     bay.stableId(),
@@ -368,7 +368,7 @@ final class JigsawStudioSaveLifecycle {
         }
         JigsawStudioSession.SaveStart sessionSave = session.beginSave(bay.stableId());
         if (sessionSave.status() != JigsawStudioSession.SaveStatus.STARTED) {
-            JigsawStudioService.report(player, report, switch (sessionSave.status()) {
+            service.report(player, report, switch (sessionSave.status()) {
                 case SWITCH_IN_PROGRESS -> "This workcell is loading another variant.";
                 case SAVE_IN_PROGRESS -> "This workcell is already saving.";
                 case NO_ACTIVE_VARIANT -> "This workcell has no active variant.";
@@ -384,27 +384,27 @@ final class JigsawStudioSaveLifecycle {
         SaveStart saveStart = tryBeginSave(requestId);
         if (saveStart == SaveStart.CLOSING) {
             session.abortSave(saveIdentity);
-            JigsawStudioService.report(player, report, "This Jigsaw Studio is closing and cannot start another save.");
+            service.report(player, report, "This Jigsaw Studio is closing and cannot start another save.");
             return SaveAttempt.DEFERRED;
         }
         if (saveStart == SaveStart.IN_PROGRESS) {
             session.abortSave(saveIdentity);
-            JigsawStudioService.report(player, report, "A save is already running for this Jigsaw Studio.");
+            service.report(player, report, "A save is already running for this Jigsaw Studio.");
             return SaveAttempt.RETRY;
         }
         if (saveStart == SaveStart.GRAPH_OPERATION) {
             session.abortSave(saveIdentity);
-            JigsawStudioService.report(player, report, "Wait for the current Jigsaw Studio graph update to finish.");
+            service.report(player, report, "Wait for the current Jigsaw Studio graph update to finish.");
             return SaveAttempt.RETRY;
         }
         if (saveStart == SaveStart.EXPORT_OPERATION) {
             session.abortSave(saveIdentity);
-            JigsawStudioService.report(player, report, "Wait for the current Jigsaw Studio export to finish.");
+            service.report(player, report, "Wait for the current Jigsaw Studio export to finish.");
             return SaveAttempt.RETRY;
         }
         if (saveStart == SaveStart.VARIANT_OPERATION) {
             session.abortSave(saveIdentity);
-            JigsawStudioService.report(
+            service.report(
                     player, report, "Wait for the current Jigsaw Studio variant load or rollback to finish.");
             return SaveAttempt.RETRY;
         }
@@ -412,7 +412,7 @@ final class JigsawStudioSaveLifecycle {
             session.selectBay(bay.stableId());
         }
         service.playerContext.refreshWorkcellContext(studio.worldId(), bay.stableId());
-        JigsawStudioService.report(player, report, "Capturing variant '" + activeVariant.pieceKey() + "' from "
+        service.report(player, report, "Capturing variant '" + activeVariant.pieceKey() + "' from "
                 + bay.stableId() + "...");
         try {
             boolean scheduled = service.captureScheduler.scheduleCapture(
@@ -430,7 +430,7 @@ final class JigsawStudioSaveLifecycle {
             finishSave(requestId);
             service.playerContext.refreshWorkcellContext(studio.worldId(), bay.stableId());
             IrisLogging.reportError(exception);
-            JigsawStudioService.report(player, report, "Jigsaw Studio could not schedule the workcell capture: "
+            service.report(player, report, "Jigsaw Studio could not schedule the workcell capture: "
                     + failureMessage(exception));
             return SaveAttempt.DEFERRED;
         }

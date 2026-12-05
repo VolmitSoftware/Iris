@@ -6,7 +6,7 @@ import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -22,7 +22,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 
 final class JigsawStudioVisualization {
     private static final int VISUAL_INTERVAL_TICKS = 8;
@@ -42,22 +41,24 @@ final class JigsawStudioVisualization {
     private static final long ASSEMBLY_PREVIEW_MILLIS = 10_000L;
 
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Set<UUID> visualizationLoops = ConcurrentHashMap.newKeySet();
     final Map<UUID, AssemblyPreview> assemblyPreviews = new ConcurrentHashMap<>();
 
-    JigsawStudioVisualization(JigsawStudioService service) {
+    JigsawStudioVisualization(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     boolean showAssemblyPreview(Player player, List<PlacedStructurePiece> pieces) {
         if (player == null || pieces == null || pieces.isEmpty()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> showAssemblyPreview(player, pieces));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> showAssemblyPreview(player, pieces));
         }
         if (!service.studios.containsKey(player.getWorld().getUID())) {
-            message(player, "Iris Jigsaw Studio is not active in this world.");
+            service.message(player, "Iris Jigsaw Studio is not active in this world.");
             return false;
         }
         List<JigsawStudioPreviewRenderer.PreviewBounds> bounds = new ArrayList<>(pieces.size());
@@ -83,8 +84,8 @@ final class JigsawStudioVisualization {
         if (player == null) {
             return;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            Scheduler.runEntity(player, () -> ensureVisualizationLoop(player));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            scheduler.runEntity(player, () -> ensureVisualizationLoop(player));
             return;
         }
         UUID playerId = player.getUniqueId();
@@ -114,7 +115,7 @@ final class JigsawStudioVisualization {
             IrisLogging.reportError(exception);
             return;
         }
-        boolean scheduled = Scheduler.runEntity(
+        boolean scheduled = scheduler.runEntity(
                 player,
                 () -> visualizationTick(player),
                 VISUAL_INTERVAL_TICKS,

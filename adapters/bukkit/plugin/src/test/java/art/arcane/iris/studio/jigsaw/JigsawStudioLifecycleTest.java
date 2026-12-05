@@ -3,13 +3,11 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.World;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.junit.After;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -22,17 +20,18 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.world.task.RegionScheduler;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 public class JigsawStudioLifecycleTest {
     private static final UUID OWNER = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -122,31 +121,25 @@ public class JigsawStudioLifecycleTest {
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
         JigsawStudioSession session = JigsawStudioActivation.getSession(request.requestId());
-        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
+        FakeScheduler scheduler = new FakeScheduler().ownNothing().holdTasks();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus(scheduler);
         assertEquals(
                 JigsawStudioSession.DirtyStatus.MARKED,
                 session.markWorkcellDirty(JigsawStudioLayout.SPATIAL_WORKCELL_ID).status());
-        AtomicReference<Runnable> retry = new AtomicReference<>();
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.s(any(Runnable.class), eq(5))).thenAnswer(invocation -> {
-                retry.set(invocation.getArgument(0));
-                return null;
-            });
-            CompletableFuture<Void> readiness = service.saveLifecycle.awaitCloseForReplacement(
-                    request.requestId(), OWNER);
+        CompletableFuture<Void> readiness = service.saveLifecycle.awaitCloseForReplacement(
+                request.requestId(), OWNER);
 
-            assertFalse(readiness.isDone());
-            assertTrue(retry.get() != null);
-            JigsawStudioSession.SaveStart save = session.beginSave(
-                    JigsawStudioLayout.SPATIAL_WORKCELL_ID);
-            assertEquals(JigsawStudioSession.SaveStatus.STARTED, save.status());
-            assertTrue(session.markWorkcellSaved(save.identity().orElseThrow()));
-            retry.get().run();
+        assertFalse(readiness.isDone());
+        assertEquals(5, scheduler.queued().getFirst().delayTicks());
+        JigsawStudioSession.SaveStart save = session.beginSave(
+                JigsawStudioLayout.SPATIAL_WORKCELL_ID);
+        assertEquals(JigsawStudioSession.SaveStatus.STARTED, save.status());
+        assertTrue(session.markWorkcellSaved(save.identity().orElseThrow()));
+        scheduler.runNextQueued();
 
-            readiness.join();
-            assertNull(service.closeProtectionFailure(request.requestId()));
-        }
+        readiness.join();
+        assertNull(service.closeProtectionFailure(request.requestId()));
     }
 
     @Test
@@ -154,15 +147,14 @@ public class JigsawStudioLifecycleTest {
         assertTrue(JigsawStudioActivation.tryBeginOpen(OWNER));
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
-        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
+        RegionScheduler scheduler = mock(RegionScheduler.class);
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus(scheduler);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            CompletableFuture<Void> readiness = service.saveLifecycle.awaitCloseForReplacement(
-                    request.requestId(), OTHER_OWNER);
+        CompletableFuture<Void> readiness = service.saveLifecycle.awaitCloseForReplacement(
+                request.requestId(), OTHER_OWNER);
 
-            assertTrue(readiness.isCompletedExceptionally());
-            scheduling.verifyNoInteractions();
-        }
+        assertTrue(readiness.isCompletedExceptionally());
+        verifyNoInteractions(scheduler);
     }
 
     @Test
@@ -172,7 +164,8 @@ public class JigsawStudioLifecycleTest {
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
         JigsawStudioSession session = JigsawStudioActivation.getSession(request.requestId());
-        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
+        RegionScheduler scheduler = mock(RegionScheduler.class);
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus(scheduler);
         KMap<String, Object> baseline = new KMap<>();
         baseline.put("name", "iris:start");
         KMap<String, Object> updated = new KMap<>();
@@ -227,19 +220,12 @@ public class JigsawStudioLifecycleTest {
         Map<Object, Object> watches = (Map<Object, Object>) watchesField.get(service.tileWatcher);
         watches.put(key, watch);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(any(World.class), anyInt(), anyInt()))
-                    .thenReturn(false);
-            scheduling.when(() -> Scheduler.runRegion(
-                    any(World.class), anyInt(), anyInt(), any(Runnable.class)))
-                    .thenReturn(false);
-            assertEquals(
-                    JigsawStudioService.CloseStart.OPERATION_IN_PROGRESS,
-                    service.tryBeginClose(request.requestId(), OWNER, false));
-            assertTrue(service.closeProtectionFailure(request.requestId()).contains("finalizing"));
-            assertEquals(1, watches.size());
-            scheduling.verify(() -> Scheduler.s(any(Runnable.class), eq(5)));
-        }
+        assertEquals(
+                JigsawStudioService.CloseStart.OPERATION_IN_PROGRESS,
+                service.tryBeginClose(request.requestId(), OWNER, false));
+        assertTrue(service.closeProtectionFailure(request.requestId()).contains("finalizing"));
+        assertEquals(1, watches.size());
+        verify(scheduler).runOnServerThreadLater(any(Runnable.class), eq(5));
 
         watches.clear();
         assertEquals(

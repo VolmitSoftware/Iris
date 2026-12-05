@@ -2,7 +2,7 @@ package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.DimensionAxis;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.inventorygui.UIElement;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import org.bukkit.Material;
@@ -29,9 +29,11 @@ final class JigsawStudioWorkcellMenu {
     private final Map<UUID, PendingWorkcellResize> pendingWorkcellResizes = new ConcurrentHashMap<>();
 
     private final JigsawStudioMenuController controller;
+    private final RegionScheduler scheduler;
 
-    JigsawStudioWorkcellMenu(JigsawStudioMenuController controller) {
+    JigsawStudioWorkcellMenu(JigsawStudioMenuController controller, RegionScheduler scheduler) {
         this.controller = Objects.requireNonNull(controller, "Jigsaw Studio menu controller");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     void render(
@@ -420,7 +422,7 @@ final class JigsawStudioWorkcellMenu {
             PendingWorkcellResize pending,
             int attemptsRemaining
     ) {
-        boolean scheduled = Scheduler.runEntity(
+        boolean scheduled = scheduler.runEntity(
                 player,
                 () -> refreshAppliedWorkcellResize(player, pending, attemptsRemaining),
                 WORKCELL_RESIZE_REFRESH_TICKS);

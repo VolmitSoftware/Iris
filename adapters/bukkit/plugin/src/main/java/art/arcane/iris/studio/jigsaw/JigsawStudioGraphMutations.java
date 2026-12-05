@@ -10,7 +10,7 @@ import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -25,16 +25,16 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.applyRenderedBayChunk;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.verifyRenderedBayChunk;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.authorizeOwner;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.failureMessage;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 
 final class JigsawStudioGraphMutations {
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Set<UUID> graphMutationsInProgress = new HashSet<>();
 
-    JigsawStudioGraphMutations(JigsawStudioService service) {
+    JigsawStudioGraphMutations(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     String beginGraphMutation(
@@ -86,21 +86,21 @@ final class JigsawStudioGraphMutations {
         if (player == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> runCommandGraphMutation(player, expectedRequestId, task));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> runCommandGraphMutation(player, expectedRequestId, task));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null
                 || !studio.generator().getRequest().requestId().equals(expectedRequestId)) {
-            message(player, "This Jigsaw Studio session is no longer active.");
+            service.message(player, "This Jigsaw Studio session is no longer active.");
             return false;
         }
-        if (!authorizeOwner(player, studio)) {
+        if (!service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         String reservationFailure = beginGraphMutation(studio, studio.generator().getSession());
         if (!reservationFailure.isEmpty()) {
-            message(player, reservationFailure);
+            service.message(player, reservationFailure);
             return false;
         }
         return scheduleGraphMutation(player, studio, task);
@@ -112,7 +112,7 @@ final class JigsawStudioGraphMutations {
             CommandGraphMutation task
     ) {
         UUID requestId = studio.generator().getRequest().requestId();
-        Scheduler.a(() -> {
+        scheduler.runAsync(() -> {
             CommandGraphMutationResult result = null;
             Throwable failure = null;
             try {
@@ -122,7 +122,7 @@ final class JigsawStudioGraphMutations {
             }
             CommandGraphMutationResult completedResult = result;
             Throwable completedFailure = failure;
-            boolean scheduled = Scheduler.runEntity(
+            boolean scheduled = scheduler.runEntity(
                     player,
                     () -> completeGraphMutation(
                             player,
@@ -152,17 +152,17 @@ final class JigsawStudioGraphMutations {
         try {
             if (failure != null) {
                 IrisLogging.reportError(failure);
-                message(player, "Graph update failed: " + failureMessage(failure));
+                service.message(player, "Graph update failed: " + failureMessage(failure));
                 finishGraphMutation(requestId);
                 return;
             }
             if (result == null) {
-                message(player, "Graph update completed without a result; no Studio state changed.");
+                service.message(player, "Graph update completed without a result; no Studio state changed.");
                 finishGraphMutation(requestId);
                 return;
             }
             if (!service.isCurrentRequest(studio, requestId)) {
-                message(player, "The graph updated on disk after this Studio session changed; reopen it to continue.");
+                service.message(player, "The graph updated on disk after this Studio session changed; reopen it to continue.");
                 finishGraphMutation(requestId);
                 return;
             }
@@ -183,7 +183,7 @@ final class JigsawStudioGraphMutations {
             finishGraphMutationSuccess(player, studio, requestId, result);
         } catch (Throwable exception) {
             IrisLogging.reportError(exception);
-            message(player, "The graph updated on disk, but Studio could not refresh: "
+            service.message(player, "The graph updated on disk, but Studio could not refresh: "
                     + failureMessage(exception) + ". Reopen this project before editing further.");
             service.saveLifecycle.reopenRequiredRequests.add(requestId);
             finishGraphMutation(requestId);
@@ -201,7 +201,7 @@ final class JigsawStudioGraphMutations {
         }
         service.floorPainter.refreshAll(studio);
         service.evaluator.scheduleEvaluation(studio);
-        message(player, result.message());
+        service.message(player, result.message());
         finishGraphMutation(requestId);
         if (!result.activatePieceKey().isEmpty()) {
             service.variantEditor.switchVariant(
@@ -232,7 +232,7 @@ final class JigsawStudioGraphMutations {
         for (long chunkKey : chunks) {
             int chunkX = (int) (chunkKey >> 32);
             int chunkZ = (int) chunkKey;
-            boolean scheduled = Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
+            boolean scheduled = scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
                 try {
                     repaintStudioChunk(studio, chunkX, chunkZ);
                 } catch (Throwable exception) {
@@ -281,7 +281,7 @@ final class JigsawStudioGraphMutations {
                 IrisLogging.reportError(cause);
             }
         };
-        boolean scheduled = Scheduler.runEntity(
+        boolean scheduled = scheduler.runEntity(
                 player,
                 () -> completeLiveRelayout(player, studio, requestId, result, failure, cause),
                 0,
@@ -305,7 +305,7 @@ final class JigsawStudioGraphMutations {
             if (cause != null) {
                 IrisLogging.reportError(cause);
             }
-            message(player, "The workcell size was saved, but live regeneration failed"
+            service.message(player, "The workcell size was saved, but live regeneration failed"
                     + (failure.isEmpty() ? "." : ": " + failure + ".")
                     + " Close and reopen this project before editing further.");
             finishGraphMutation(requestId);

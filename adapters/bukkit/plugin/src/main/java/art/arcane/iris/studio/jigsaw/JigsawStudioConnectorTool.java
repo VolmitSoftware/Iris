@@ -29,7 +29,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioConnectorPlacement.ReseatResult
 import art.arcane.iris.studio.jigsaw.JigsawStudioConnectorPlacement.Target;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.ConnectorEditReservation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hud.HudPriority;
 import art.arcane.volmlib.util.hud.HudSegment;
@@ -60,11 +60,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations.loadMappedLayout;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioProtection.authorizeOwner;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.AUTOSAVE_RETRY_TICKS;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.chunkKey;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.failureMessage;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioService.message;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioService.writeFailure;
 
 final class JigsawStudioConnectorTool {
@@ -74,11 +72,13 @@ final class JigsawStudioConnectorTool {
     private static final long HUD_MILLIS = 4000L;
 
     private final JigsawStudioService service;
+    private final RegionScheduler scheduler;
     final Map<UUID, Selection> selections = new ConcurrentHashMap<>();
     final Map<UUID, PendingClick> pendingClicks = new ConcurrentHashMap<>();
 
-    JigsawStudioConnectorTool(JigsawStudioService service) {
+    JigsawStudioConnectorTool(JigsawStudioService service, RegionScheduler scheduler) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
     }
 
     boolean handleClick(
@@ -91,15 +91,15 @@ final class JigsawStudioConnectorTool {
         if (player == null || payload == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> handleClick(player, payload, primary, clicked, face));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> handleClick(player, payload, primary, clicked, face));
         }
         ActiveStudio studio = service.studios.get(player.getWorld().getUID());
         if (studio == null || !studio.generator().getRequest().requestId().equals(payload.requestId())) {
             actionBar(player, LegacyChatColor.RED + "This Connector Tool belongs to a different or closed Jigsaw Studio.");
             return false;
         }
-        if (!authorizeOwner(player, studio)) {
+        if (!service.protection.authorizeOwner(player, studio)) {
             return false;
         }
         if (!primary && clicked != null && clicked.getType() == Material.JIGSAW) {
@@ -311,7 +311,7 @@ final class JigsawStudioConnectorTool {
             return;
         }
         UUID requestId = edit.click().requestId();
-        Scheduler.a(() -> {
+        scheduler.runAsync(() -> {
             EditCommit commit = null;
             Throwable failure = null;
             try {
@@ -322,7 +322,7 @@ final class JigsawStudioConnectorTool {
             EditCommit completed = commit;
             Throwable completedFailure = failure;
             boolean written = completed != null && completed.changed();
-            boolean scheduled = Scheduler.runEntity(
+            boolean scheduled = scheduler.runEntity(
                     player,
                     () -> completeEdit(player, studio, edit, completed, completedFailure),
                     0,
@@ -451,7 +451,7 @@ final class JigsawStudioConnectorTool {
                 IrisLogging.reportError("Jigsaw Studio connector edit failed in workcell "
                         + edit.click().workcellId(), failure);
             }
-            message(player, "Connector edit failed: " + failureMessage(failure));
+            service.message(player, "Connector edit failed: " + failureMessage(failure));
             actionBar(player, LegacyChatColor.RED + "Connector edit failed: " + failureMessage(failure));
             return;
         }
@@ -462,7 +462,7 @@ final class JigsawStudioConnectorTool {
         }
         if (!service.isCurrentRequest(studio, requestId)) {
             service.materializer.finishConnectorEdit(requestId);
-            message(player, "The connector edit saved after this Studio session changed; reopen it to continue.");
+            service.message(player, "The connector edit saved after this Studio session changed; reopen it to continue.");
             return;
         }
         JigsawStudioSession session = studio.generator().getSession();
@@ -486,7 +486,7 @@ final class JigsawStudioConnectorTool {
             service.materializer.finishConnectorEdit(requestId);
             IrisLogging.reportError("Jigsaw Studio saved a connector edit but could not refresh workcell "
                     + edit.click().workcellId(), exception);
-            message(player, "The connector edit saved, but Studio could not refresh: "
+            service.message(player, "The connector edit saved, but Studio could not refresh: "
                     + failureMessage(exception) + ". Reopen this project before editing further.");
             return;
         }
@@ -527,7 +527,7 @@ final class JigsawStudioConnectorTool {
         for (Map.Entry<Long, Set<LocalPosition>> entry : positionsByChunk.entrySet()) {
             int chunkX = (int) (entry.getKey() >> 32);
             int chunkZ = (int) entry.getKey().longValue();
-            boolean scheduled = Scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
+            boolean scheduled = scheduler.runRegion(studio.world(), chunkX, chunkZ, () -> {
                 try {
                     if (!studio.world().isChunkLoaded(chunkX, chunkZ)) {
                         throw new IOException("workcell chunk " + chunkX + "," + chunkZ + " is not loaded");
@@ -561,7 +561,7 @@ final class JigsawStudioConnectorTool {
             Throwable cause
     ) {
         UUID requestId = studio.generator().getRequest().requestId();
-        boolean scheduled = Scheduler.runEntity(
+        boolean scheduled = scheduler.runEntity(
                 player,
                 () -> finishEdit(player, studio, workcellId, commit, failure, cause),
                 0,
@@ -597,7 +597,7 @@ final class JigsawStudioConnectorTool {
             if (cause != null) {
                 IrisLogging.reportError("Jigsaw Studio could not update connector blocks in workcell " + workcellId, cause);
             }
-            message(player, commit.summary() + " The workcell blocks could not update: " + failure
+            service.message(player, commit.summary() + " The workcell blocks could not update: " + failure
                     + ". Visit the whole workcell and use Reset Connector Blocks.");
             return;
         }
@@ -628,7 +628,7 @@ final class JigsawStudioConnectorTool {
         if (previous == null || attempt == 0) {
             actionBar(player, LegacyChatColor.GRAY + reason);
         }
-        boolean scheduled = Scheduler.runEntity(
+        boolean scheduled = scheduler.runEntity(
                 player,
                 () -> resumePending(player, studio, pending),
                 AUTOSAVE_RETRY_TICKS,

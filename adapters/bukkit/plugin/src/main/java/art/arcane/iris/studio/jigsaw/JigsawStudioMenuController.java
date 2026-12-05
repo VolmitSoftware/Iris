@@ -1,7 +1,7 @@
 package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.inventorygui.UIPaneDecorator;
 import art.arcane.volmlib.util.inventorygui.UIWindow;
 import art.arcane.volmlib.util.inventorygui.WindowResolution;
@@ -32,6 +32,7 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
     static final int[] GRID_POSITIONS = {-3, -2, -1, 0, 1, 2, 3};
 
     private final JavaPlugin plugin;
+    private final RegionScheduler scheduler;
     final JigsawStudioMenuActions actions;
     final Map<UUID, UIWindow> windows = new ConcurrentHashMap<>();
     final JigsawStudioMenuConfirmations confirmations = new JigsawStudioMenuConfirmations();
@@ -44,13 +45,14 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
     private final JigsawStudioVariantMenu variantMenu;
     private final JigsawStudioToolboxMenu toolboxMenu;
 
-    public JigsawStudioMenuController(JavaPlugin plugin, JigsawStudioMenuActions actions) {
+    public JigsawStudioMenuController(JavaPlugin plugin, JigsawStudioMenuActions actions, RegionScheduler scheduler) {
         this.plugin = Objects.requireNonNull(plugin, "Jigsaw Studio menu plugin");
         this.actions = Objects.requireNonNull(actions, "Jigsaw Studio menu actions");
-        requests = new JigsawStudioMenuRequests(this.actions, this::close);
+        this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
+        requests = new JigsawStudioMenuRequests(this.actions, this::close, scheduler);
         edits = new JigsawStudioMenuEdits(this.actions, requests, confirmations);
-        mainMenu = new JigsawStudioMainMenu(this);
-        workcellMenu = new JigsawStudioWorkcellMenu(this);
+        mainMenu = new JigsawStudioMainMenu(this, scheduler);
+        workcellMenu = new JigsawStudioWorkcellMenu(this, scheduler);
         structureMenu = new JigsawStudioStructureMenu(this);
         detailsMenu = new JigsawStudioDetailsMenu(this);
         variantMenu = new JigsawStudioVariantMenu(this);
@@ -62,8 +64,8 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         if (player == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> open(player));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> open(player));
         }
 
         Optional<JigsawStudioMenuState> available = actions.menuState(player);
@@ -121,8 +123,8 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> openWorkcellSettings(player, workcellId));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> openWorkcellSettings(player, workcellId));
         }
         if (!open(player)) {
             return false;
@@ -145,8 +147,8 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
                 || pieceKey.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> openVariantSettings(player, workcellId, pieceKey));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> openVariantSettings(player, workcellId, pieceKey));
         }
         if (!open(player)) {
             return false;
@@ -178,8 +180,8 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
                 || pieceKey == null || pieceKey.isBlank()) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> openVariantSizeSettings(player, workcellId, pieceKey));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> openVariantSizeSettings(player, workcellId, pieceKey));
         }
         if (!open(player)) {
             return false;
@@ -207,8 +209,8 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         if (player == null) {
             return false;
         }
-        if (!Scheduler.isOwnedByCurrentRegion(player)) {
-            return Scheduler.runEntity(player, () -> openStructureSettings(player));
+        if (!scheduler.isOwnedByCurrentRegion(player)) {
+            return scheduler.runEntity(player, () -> openStructureSettings(player));
         }
         if (!open(player)) {
             return false;
@@ -237,11 +239,11 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         if (window == null) {
             return;
         }
-        if (Scheduler.isOwnedByCurrentRegion(player)) {
+        if (scheduler.isOwnedByCurrentRegion(player)) {
             window.close();
             return;
         }
-        Scheduler.runEntity(player, window::close);
+        scheduler.runEntity(player, window::close);
     }
 
     @Override
@@ -252,10 +254,10 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         workcellMenu.clearStagedResizes();
         for (UIWindow window : activeWindows) {
             Player player = window.getViewer();
-            if (Scheduler.isOwnedByCurrentRegion(player)) {
+            if (scheduler.isOwnedByCurrentRegion(player)) {
                 window.close();
             } else {
-                Scheduler.runEntity(player, window::close);
+                scheduler.runEntity(player, window::close);
             }
         }
     }
@@ -534,7 +536,7 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         }
         if (!confirmations.isUnlinkConfirmed(playerId, requestId, workcellId, active.pieceKey(), membership)) {
             confirmations.requestUnlink(playerId, requestId, workcellId, active.pieceKey(), membership);
-            Scheduler.runEntity(player, () -> refreshDetails(player, requestId, workcellId, page), 1);
+            scheduler.runEntity(player, () -> refreshDetails(player, requestId, workcellId, page), 1);
             return;
         }
 
@@ -570,7 +572,7 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         UUID playerId = player.getUniqueId();
         if (!confirmations.isDeleteConfirmed(playerId, requestId, workcellId, pieceKey)) {
             confirmations.requestVariantDelete(playerId, requestId, workcellId, pieceKey);
-            Scheduler.runEntity(player, () -> refreshDetails(
+            scheduler.runEntity(player, () -> refreshDetails(
                     player, requestId, workcellId, pieceKey, page), 1);
             return;
         }
@@ -594,7 +596,7 @@ public final class JigsawStudioMenuController implements JigsawStudioService.Men
         UUID playerId = player.getUniqueId();
         if (!confirmations.isProjectDeleteConfirmed(playerId, requestId)) {
             confirmations.requestProjectDelete(playerId, requestId);
-            Scheduler.runEntity(player, () -> openStructureSettings(
+            scheduler.runEntity(player, () -> openStructureSettings(
                     player, requestId, selectedWorkcellId, page), 1);
             return;
         }

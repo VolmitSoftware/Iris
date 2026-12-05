@@ -41,13 +41,13 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.math.RNG;
@@ -84,8 +84,10 @@ public class CommandStructure implements DirectorExecutor {
     private final RegionScheduler scheduler;
     private final ObjectService objects;
     private final ExternalDataService externalData;
+    private final GeneratedWorlds worlds;
 
-    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataService externalData) {
+    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataService externalData, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.scheduler = scheduler;
         this.objects = objects;
         this.externalData = externalData;
@@ -160,7 +162,7 @@ public class CommandStructure implements DirectorExecutor {
                 ? player().getLocation()
                 : world.getSpawnLocation();
         int searchRadius = Math.max(1, Math.min(radius, 1000));
-        PlatformChunkGenerator access = IrisToolbelt.access(world);
+        PlatformChunkGenerator access = worlds.access(world);
         Engine engine = access == null ? null : access.getEngine();
         if (engine == null) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_SELECTED_IRIS_WORLD_HAS_NO_ACTIVE_GENERATOR_ENGINE));
@@ -310,17 +312,17 @@ public class CommandStructure implements DirectorExecutor {
     }
 
     private World resolveIrisWorld(IrisDimension dimension) {
-        if (sender() != null && sender().isPlayer() && IrisToolbelt.isIrisWorld(player().getWorld())) {
-            PlatformChunkGenerator playerGenerator = IrisToolbelt.access(player().getWorld());
+        if (sender() != null && sender().isPlayer() && worlds.isIrisWorld(player().getWorld())) {
+            PlatformChunkGenerator playerGenerator = worlds.access(player().getWorld());
             if (matchesDimension(playerGenerator, dimension.getLoadKey())) {
                 return player().getWorld();
             }
         }
         for (World w : Bukkit.getWorlds()) {
-            if (!IrisToolbelt.isIrisWorld(w)) {
+            if (!worlds.isIrisWorld(w)) {
                 continue;
             }
-            PlatformChunkGenerator gen = IrisToolbelt.access(w);
+            PlatformChunkGenerator gen = worlds.access(w);
             if (matchesDimension(gen, dimension.getLoadKey())) {
                 return w;
             }
@@ -403,7 +405,7 @@ public class CommandStructure implements DirectorExecutor {
         }
         Map<Block, BlockData> future = new HashMap<>();
         World targetWorld = player().getWorld();
-        PlatformChunkGenerator targetGenerator = IrisToolbelt.access(targetWorld);
+        PlatformChunkGenerator targetGenerator = worlds.access(targetWorld);
         Engine targetEngine = targetGenerator == null ? null : targetGenerator.getEngine();
         IObjectPlacer placer = CommandObject.createPlacer(targetWorld, future, targetEngine, externalData);
         for (PlacedStructurePiece p : pieces) {

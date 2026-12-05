@@ -5,6 +5,7 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.testsupport.LogCapture;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import org.junit.Test;
@@ -81,7 +82,7 @@ public class CommandStudioHotloadTest {
         private final VolmitSender sender;
 
         private TestCommand(VolmitSender sender, StudioService studio) {
-            super(studio, null, null, IrisSettings::new, null);
+            super(studio, null, null, IrisSettings::new, null, new GeneratedWorlds(() -> studio));
             this.sender = sender;
         }
 

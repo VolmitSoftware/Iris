@@ -36,7 +36,7 @@ public class GlobalLookupLedgerTest {
         SERVICES("art/arcane/iris/spi/IrisServices.java", "\\bIrisServices(\\.\\w+\\(|::)|\\bIris\\.service\\("),
         PLATFORMS("art/arcane/iris/spi/IrisPlatforms.java", "\\bIrisPlatforms(\\.\\w+\\(|::)"),
         SETTINGS("art/arcane/iris/configuration/IrisSettings.java", "\\bIrisSettings(\\.get\\(\\)|::get\\b|\\.settings\\b)"),
-        TOOLBELT("art/arcane/iris/world/IrisToolbelt.java", "\\bIrisToolbelt(\\.[a-z]\\w*\\(|::)"),
+        TOOLBELT("art/arcane/iris/world/IrisToolbelt.java", "\\bIrisToolbelt(\\.[a-z]\\w*\\(|::)|\\bGeneratedWorlds\\.live\\("),
         NMS("art/arcane/iris/platform/bukkit/nms/INMS.java", "\\bINMS(\\.get\\(\\)|::get\\b)"),
         PLUGIN_INSTANCE("art/arcane/iris/Iris.java", "\\bIris\\.instance\\b"),
         SCHEDULER("art/arcane/iris/world/task/Scheduler.java", "\\bScheduler(\\.[a-z]\\w*\\(|::)");

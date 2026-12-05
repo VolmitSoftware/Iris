@@ -8,6 +8,7 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.testsupport.IrisWorldGenerators;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.director.compat.DirectorAnnotationCompatibility;
 import art.arcane.volmlib.util.director.runtime.DirectorNodeDescriptor;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -29,6 +30,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class CommandPackUpdateWorldTest {
+    private static final GeneratedWorlds WORLDS = new GeneratedWorlds(() -> null);
+
     @Test
     public void packNamespaceExposesAnExplicitConfirmation() throws Exception {
         DirectorNodeDescriptor command = DirectorAnnotationCompatibility.fromMethod(
@@ -50,12 +53,12 @@ public class CommandPackUpdateWorldTest {
         pack.setLoadKey("overworld");
         when(world.getName()).thenReturn("example");
         try (MockedStatic<Iris> iris = mockStatic(Iris.class)) {
-            CommandPack.stageWorldUpdate(sender, world, pack, true);
+            CommandPack.stageWorldUpdate(WORLDS, sender, world, pack, true);
             PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
             when(generator.isStudio()).thenReturn(true);
-            CommandPack.stageWorldUpdate(sender, world, pack, true);
+            CommandPack.stageWorldUpdate(WORLDS, sender, world, pack, true);
             when(generator.isStudio()).thenReturn(false);
-            CommandPack.stageWorldUpdate(sender, world, pack, false);
+            CommandPack.stageWorldUpdate(WORLDS, sender, world, pack, false);
 
             iris.verifyNoInteractions();
             verify(sender, times(2)).sendMessage(IrisLanguage.text(
@@ -97,7 +100,7 @@ public class CommandPackUpdateWorldTest {
         IrisWorldGenerators.generatorOf(world);
         try (MockedStatic<WorldPackPublishing> publishing = mockStatic(WorldPackPublishing.class)) {
 
-            CommandPack.stageWorldUpdate(sender, world, pack, true);
+            CommandPack.stageWorldUpdate(WORLDS, sender, world, pack, true);
 
             publishing.verify(() -> WorldPackPublishing.replaceIntoWorld(sender, pack, folder, 42L));
         }

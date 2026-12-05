@@ -98,6 +98,7 @@ import art.arcane.iris.platform.bukkit.nms.NmsBindingSelection;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.pregen.HybridPregenMethods;
 import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -310,6 +311,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisEngineService engines = new IrisEngineService(settings, preservation);
         ObjectService objects = new ObjectService(scheduler, externalData);
         StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
+        GeneratedWorlds worlds = new GeneratedWorlds(() -> studio);
         BoardService board = new BoardService(settings);
         return List.of(
                 preservation,
@@ -333,26 +335,26 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventService(),
-                new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines))
+                new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines, worlds))
         );
     }
 
     private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board,
-                                          ExternalDataService externalData, IrisEngineService engines) {
+                                          ExternalDataService externalData, IrisEngineService engines, GeneratedWorlds worlds) {
         return new CommandIris(new CommandIris.Subcommands(
-                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio)),
+                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio), worlds),
                 new CommandPregen(),
                 new CommandObject(studio, objects, externalData, scheduler),
-                new CommandStructure(scheduler, objects, externalData),
+                new CommandStructure(scheduler, objects, externalData, worlds),
                 new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
-                new CommandWhat(scheduler),
+                new CommandWhat(scheduler, worlds),
                 new CommandEdit(studio),
-                new CommandDeveloper(engines, datapacks.installer(), scheduler),
-                new CommandPack(PackValidation.LIVE, studio),
+                new CommandDeveloper(engines, datapacks.installer(), scheduler, worlds),
+                new CommandPack(PackValidation.LIVE, studio, worlds),
                 new CommandFind(datapacks.ingest(), scheduler),
                 new CommandDatapack(datapacks.ingest(), scheduler),
                 new CommandDebug(settings)
-        ), studio, datapacks.runtime(), datapacks.restart(), scheduler, settings);
+        ), studio, datapacks.runtime(), datapacks.restart(), scheduler, settings, worlds);
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */

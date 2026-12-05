@@ -32,7 +32,7 @@ import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.WorldPackPublishing;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
@@ -66,8 +66,10 @@ public class CommandPack implements DirectorExecutor {
 
     private final PackValidation validation;
     private final StudioService studio;
+    private final GeneratedWorlds worlds;
 
-    public CommandPack(PackValidation validation, StudioService studio) {
+    public CommandPack(PackValidation validation, StudioService studio, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.validation = validation;
         this.studio = studio;
     }
@@ -81,11 +83,12 @@ public class CommandPack implements DirectorExecutor {
             @Param(description = "Confirm that the complete world has been backed up", descriptionKey = "iris.director.commanddeveloper.param.make_sure_make_backup_read_warnings_first", defaultValue = "false", aliases = "c")
             boolean confirm
     ) {
-        stageWorldUpdate(sender(), world, pack, confirm);
+        stageWorldUpdate(worlds, sender(), world, pack, confirm);
     }
 
-    static void stageWorldUpdate(VolmitSender sender, World world, IrisDimension pack, boolean confirm) {
-        if (!IrisToolbelt.isIrisWorld(world) || IrisToolbelt.isIrisStudioWorld(world)) {
+    static void stageWorldUpdate(GeneratedWorlds worlds, VolmitSender sender, World world, IrisDimension pack,
+            boolean confirm) {
+        if (!worlds.isIrisWorld(world) || worlds.isIrisStudioWorld(world)) {
             sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_UPDATE_WORLD_REQUIRES_PERSISTENT_WORLD));
             return;
         }

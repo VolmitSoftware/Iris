@@ -17,10 +17,9 @@ art/arcane/iris/command/BukkitCommandCaller.java	SCHEDULER	1
 art/arcane/iris/command/CommandDatapack.java	PLATFORMS	1
 art/arcane/iris/command/CommandDebug.java	PLUGIN_INSTANCE	1
 art/arcane/iris/command/CommandDeveloper.java	PLUGIN_INSTANCE	3
-art/arcane/iris/command/CommandDeveloper.java	TOOLBELT	4
 art/arcane/iris/command/CommandFind.java	PLATFORMS	1
 art/arcane/iris/command/CommandIris.java	PLUGIN_INSTANCE	2
-art/arcane/iris/command/CommandIris.java	TOOLBELT	16
+art/arcane/iris/command/CommandIris.java	TOOLBELT	9
 art/arcane/iris/command/CommandJigsaw.java	PLATFORMS	1
 art/arcane/iris/command/CommandJigsawExports.java	PLATFORMS	1
 art/arcane/iris/command/CommandJigsawExports.java	SCHEDULER	1
@@ -29,14 +28,10 @@ art/arcane/iris/command/CommandJigsawOpen.java	SERVICES	1
 art/arcane/iris/command/CommandObject.java	PLUGIN_INSTANCE	1
 art/arcane/iris/command/CommandPack.java	PLATFORMS	2
 art/arcane/iris/command/CommandPack.java	PLUGIN_INSTANCE	3
-art/arcane/iris/command/CommandPack.java	TOOLBELT	2
 art/arcane/iris/command/CommandPregen.java	TOOLBELT	3
 art/arcane/iris/command/CommandService.java	PLUGIN_INSTANCE	7
 art/arcane/iris/command/CommandService.java	SCHEDULER	6
-art/arcane/iris/command/CommandStructure.java	TOOLBELT	6
-art/arcane/iris/command/CommandStudio.java	TOOLBELT	12
 art/arcane/iris/command/CommandWhat.java	NMS	2
-art/arcane/iris/command/CommandWhat.java	TOOLBELT	3
 art/arcane/iris/command/DirectorExecutor.java	PLATFORMS	1
 art/arcane/iris/command/DirectorExecutor.java	TOOLBELT	3
 art/arcane/iris/command/DirectorSystem.java	PLATFORMS	1

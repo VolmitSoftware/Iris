@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.lang.reflect.Method;
 import art.arcane.iris.studio.StudioService;
+import art.arcane.iris.world.GeneratedWorlds;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -63,12 +64,12 @@ public class CommandPackValidationPublicationTest {
             Method persist = CommandPack.class.getDeclaredMethod("persistValidationCache", File.class);
             persist.setAccessible(true);
 
-            persist.invoke(new CommandPack(validation, mock(StudioService.class)), packs);
+            persist.invoke(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)), packs);
 
             assertFalse(cacheFile.exists());
             Files.writeString(content.toPath(), "original");
 
-            persist.invoke(new CommandPack(validation, mock(StudioService.class)), packs);
+            persist.invoke(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)), packs);
 
             assertTrue(cacheFile.exists());
             assertTrue(PackValidationCache.load(cacheFile.toPath(),
@@ -85,7 +86,7 @@ public class CommandPackValidationPublicationTest {
         PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
         when(validation.validate(root)).thenReturn(valid);
 
-        assertSame(valid, new CommandPack(validation, mock(StudioService.class)).runValidate(root));
+        assertSame(valid, new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)).runValidate(root));
 
         assertSame(valid, PackValidationRegistry.get(root.toPath()));
         assertSame(valid, PackValidationRegistry.get(root.getName()));
@@ -100,7 +101,7 @@ public class CommandPackValidationPublicationTest {
             }
         });
 
-        assertFalse(new CommandPack(validation, mock(StudioService.class)).runValidate(root).isLoadable());
+        assertFalse(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)).runValidate(root).isLoadable());
         assertNull(PackValidationRegistry.get(root.toPath()));
         assertNull(PackValidationRegistry.get(root.getName()));
     }
@@ -115,7 +116,7 @@ public class CommandPackValidationPublicationTest {
             return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
         });
 
-        assertFalse(new CommandPack(validation, mock(StudioService.class)).runValidate(root).isLoadable());
+        assertFalse(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)).runValidate(root).isLoadable());
         assertFalse(PackValidationRegistry.get(root.toPath()).isLoadable());
     }
 }

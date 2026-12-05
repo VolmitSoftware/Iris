@@ -18,6 +18,7 @@ import org.mockito.MockedStatic;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.world.GeneratedWorlds;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -56,7 +57,7 @@ public class StudioMapPositionTest {
         when(sender.isPlayer()).thenReturn(true);
         when(sender.player()).thenReturn(player);
         when(generator.getEngine()).thenReturn(engine);
-        CommandStudio command = new CommandStudio(null, null, scheduler, () -> settings, null) {
+        CommandStudio command = new CommandStudio(null, null, scheduler, () -> settings, null, new GeneratedWorlds(() -> null)) {
             @Override
             public VolmitSender sender() {
                 return sender;

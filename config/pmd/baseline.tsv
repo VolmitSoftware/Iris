@@ -308,7 +308,7 @@ AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedPregenJob	ModdedPreg
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedPregenJob	ModdedPregenJob#start	1
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedRegen	ModdedRegen#regenerate	2
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedRegen	ModdedRegen#run	1
-CyclomaticComplexity	art.arcane.iris.modded.command.ModdedReplaceTarget	ModdedReplaceTarget#resolve(String, String)	20
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedReplaceTarget	ModdedReplaceTarget#resolve(String, String)	16
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#closeTransition	1
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#executeStudioOpen	1
 ExcessiveParameterList	art.arcane.iris.modded.service.ModdedChunkUpdateService	ModdedChunkUpdateService#update	1

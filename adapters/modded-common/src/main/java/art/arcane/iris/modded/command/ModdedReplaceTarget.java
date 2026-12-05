@@ -48,17 +48,9 @@ record ModdedReplaceTarget(String levelKey, Kind kind) {
         if (requested.contains("/") || requested.contains("\\") || requested.contains("..")) {
             throw new IllegalArgumentException("World name must be a safe single path segment.");
         }
-        String configuredLevelName = levelName == null ? "" : levelName.trim();
-        if (!configuredLevelName.isEmpty()) {
-            if (requested.equalsIgnoreCase(configuredLevelName)) {
-                return of(OVERWORLD);
-            }
-            if (requested.equalsIgnoreCase(configuredLevelName + "_nether")) {
-                return of(NETHER);
-            }
-            if (requested.equalsIgnoreCase(configuredLevelName + "_the_end")) {
-                return of(END);
-            }
+        ModdedReplaceTarget configured = configuredLevel(requested, levelName);
+        if (configured != null) {
+            return configured;
         }
         return switch (normalized) {
             case "main", "overworld" -> of(OVERWORLD);
@@ -66,6 +58,24 @@ record ModdedReplaceTarget(String levelKey, Kind kind) {
             case "end", "the_end" -> of(END);
             default -> of(IRIS_WORLD_NAMESPACE + ":" + normalized.replace(' ', '_'));
         };
+    }
+
+    /** The vanilla slot a name refers to through the server's configured level name, or null when it does not. */
+    private static ModdedReplaceTarget configuredLevel(String requested, String levelName) {
+        String configuredLevelName = levelName == null ? "" : levelName.trim();
+        if (configuredLevelName.isEmpty()) {
+            return null;
+        }
+        if (requested.equalsIgnoreCase(configuredLevelName)) {
+            return of(OVERWORLD);
+        }
+        if (requested.equalsIgnoreCase(configuredLevelName + "_nether")) {
+            return of(NETHER);
+        }
+        if (requested.equalsIgnoreCase(configuredLevelName + "_the_end")) {
+            return of(END);
+        }
+        return null;
     }
 
     static void requireCompatibleEnvironment(Kind kind, IrisEnvironment environment) {

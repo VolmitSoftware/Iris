@@ -263,6 +263,7 @@ art/arcane/iris/studio/workspace/IrisPackageCompiler.java	PLATFORMS	2
 art/arcane/iris/studio/workspace/StudioOpenProgressReporter.java	SCHEDULER	5
 art/arcane/iris/studio/workspace/StudioOpenProgressReporter.java	SETTINGS	1
 art/arcane/iris/world/BukkitWorldReconciler.java	TOOLBELT	1
+art/arcane/iris/world/GeneratedWorlds.java	SERVICES	1
 art/arcane/iris/world/IrisCreator.java	SCHEDULER	9
 art/arcane/iris/world/IrisCreator.java	SERVICES	12
 art/arcane/iris/world/IrisCreator.java	SETTINGS	3
@@ -270,7 +271,7 @@ art/arcane/iris/world/IrisCreator.java	TOOLBELT	6
 art/arcane/iris/world/IrisReflectiveAPI.java	TOOLBELT	5
 art/arcane/iris/world/IrisToolbelt.java	PLATFORMS	1
 art/arcane/iris/world/IrisToolbelt.java	SCHEDULER	1
-art/arcane/iris/world/IrisToolbelt.java	SERVICES	3
+art/arcane/iris/world/IrisToolbelt.java	SERVICES	2
 art/arcane/iris/world/IrisToolbelt.java	SETTINGS	3
 art/arcane/iris/world/IrisWorldGeneratorResolver.java	SERVICES	4
 art/arcane/iris/world/IrisWorlds.java	PLATFORMS	1

@@ -36,14 +36,11 @@ import art.arcane.iris.world.pregen.PregenCache;
 import art.arcane.iris.world.pregen.PregenSavedChunkStatus;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackDownloader;
-import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.pregen.CachedPregenMethod;
 import art.arcane.iris.world.pregen.PregenCaches;
-import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -232,63 +229,18 @@ public class IrisToolbelt {
         return new IrisCreator();
     }
 
-    /**
-     * Checks if the given world is an Iris World (same as access(world) != null)
-     *
-     * @param world the world
-     * @return true if it is an Iris Access world
-     */
+    /** Whether Iris generates the world; see {@link GeneratedWorlds#isIrisWorld(World)}. */
     public static boolean isIrisWorld(World world) {
-        if (world == null) {
-            return false;
-        }
-
-        if (world.getGenerator() instanceof PlatformChunkGenerator f) {
-            if (f instanceof BukkitWorldGenerator bukkit) {
-                bukkit.touch(world);
-            }
-            return true;
-        }
-
-        return false;
+        return GeneratedWorlds.live().isIrisWorld(world);
     }
 
     public static boolean isIrisStudioWorld(World world) {
-        return isIrisWorld(world) && access(world).isStudio();
+        return GeneratedWorlds.live().isIrisStudioWorld(world);
     }
 
-    /**
-     * Get the Iris generator for the given world
-     *
-     * @param world the given world
-     * @return the IrisAccess or null if it's not an Iris World
-     */
+    /** The world's Iris generator, or null; see {@link GeneratedWorlds#access(World)}. */
     public static PlatformChunkGenerator access(World world) {
-        if (world == null) {
-            return null;
-        }
-
-        if (isIrisWorld(world)) {
-            return ((PlatformChunkGenerator) world.getGenerator());
-        }
-
-        StudioProjects studioService = IrisServices.getOrNull(StudioProjects.class);
-        if (studioService != null && studioService.isProjectOpen()) {
-            IrisProject activeProject = studioService.getActiveProject();
-            if (activeProject != null) {
-                if (activeProject.getActiveProvider() instanceof PlatformChunkGenerator activeProvider) {
-                    World activeWorld = BukkitWorldBinding.world(activeProvider.getTarget().getWorld());
-                    if (activeWorld != null && WorldIdentity.key(activeWorld).equals(WorldIdentity.key(world))) {
-                        if (activeProvider instanceof BukkitWorldGenerator bukkit) {
-                            bukkit.touch(world);
-                        }
-                        return activeProvider;
-                    }
-                }
-            }
-        }
-
-        return null;
+        return GeneratedWorlds.live().access(world);
     }
 
     /**
@@ -457,12 +409,7 @@ public class IrisToolbelt {
     }
 
     public static boolean isStudio(World i) {
-        if (!isIrisWorld(i)) {
-            return false;
-        }
-
-        PlatformChunkGenerator generator = access(i);
-        return generator != null && generator.isStudio();
+        return GeneratedWorlds.live().isStudio(i);
     }
 
     static CompletableFuture<Boolean> settleEvacuations(List<CompletableFuture<Boolean>> evacuations) {

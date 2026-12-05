@@ -39,7 +39,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-public class TreeSVCLifecycleTest {
+public class TreeServiceLifecycleTest {
     @Test
     public void growthDuringCutoverLeavesOwnerFreeForCheckpointAndRetriesAfterward() throws Exception {
         ExecutorService owner = Executors.newSingleThreadExecutor();
@@ -101,7 +101,7 @@ public class TreeSVCLifecycleTest {
         private final World world = mock(World.class);
         private final IrisDimension dimension = new IrisDimension();
         private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
-        private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
+        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
         private final AtomicInteger biomeReads = new AtomicInteger();
 
         private Fixture() {

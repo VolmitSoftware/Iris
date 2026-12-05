@@ -45,7 +45,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class TreeSVCSaplingTest {
+public class TreeServiceSaplingTest {
     private static final int SAPLING_Y = -20;
 
     @Rule
@@ -81,7 +81,7 @@ public class TreeSVCSaplingTest {
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
         private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
-        private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
+        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
         private final Cuboid saplings = mock(Cuboid.class);
         private final Block block = mock(Block.class);
 

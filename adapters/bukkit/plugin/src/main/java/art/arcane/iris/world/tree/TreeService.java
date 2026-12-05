@@ -65,7 +65,7 @@ import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
-public class TreeSVC implements IrisService {
+public class TreeService implements IrisService {
     // Re-entrancy guard for the synthetic StructureGrowEvent this service fires from inside
     // its own handler. callEvent dispatches inline on the calling thread, so a ThreadLocal
     // is exact; a shared boolean let one region's growth suppress another's on Folia.
@@ -73,7 +73,7 @@ public class TreeSVC implements IrisService {
     private final RegionScheduler scheduler;
     private final ExternalDataSVC externalData;
 
-    public TreeSVC(RegionScheduler scheduler, ExternalDataSVC externalData) {
+    public TreeService(RegionScheduler scheduler, ExternalDataSVC externalData) {
         this.scheduler = scheduler;
         this.externalData = externalData;
     }

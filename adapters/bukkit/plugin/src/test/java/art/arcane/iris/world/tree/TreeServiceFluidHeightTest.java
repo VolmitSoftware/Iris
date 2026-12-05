@@ -8,7 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-public class TreeSVCFluidHeightTest {
+public class TreeServiceFluidHeightTest {
     @Test
     public void liveWorldTreePlacementConvertsLocalFluidHeightToWorldY() {
         Engine engine = mock(Engine.class);
@@ -17,6 +17,6 @@ public class TreeSVCFluidHeightTest {
         when(engine.getDimension()).thenReturn(dimension);
         when(dimension.getFluidHeight()).thenReturn(127);
 
-        assertEquals(63, TreeSVC.worldFluidHeight(engine));
+        assertEquals(63, TreeService.worldFluidHeight(engine));
     }
 }

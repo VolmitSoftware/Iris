@@ -126,7 +126,7 @@ import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.RuntimeLifecycle.TeardownStage;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.tree.TreeFellerSVC;
-import art.arcane.iris.world.tree.TreeSVC;
+import art.arcane.iris.world.tree.TreeService;
 import art.arcane.volmlib.util.diagnostics.DebugDumpContributor;
 import art.arcane.volmlib.integration.ReloadAware;
 import art.arcane.volmlib.nativelib.terrain.ServerShutdownBoundary;
@@ -307,7 +307,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new DatapackStructureScopeService(datapacks.ingest()),
                 engines,
                 new IrisTerrainSVC(settings),
-                new TreeSVC(scheduler, externalData),
+                new TreeService(scheduler, externalData),
                 new TreeFellerSVC(settings),
                 new EntityRiseService(),
                 new WandSVC(),

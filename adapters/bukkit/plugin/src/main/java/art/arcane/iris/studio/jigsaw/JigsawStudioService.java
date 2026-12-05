@@ -355,7 +355,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     }
 
     static long chunkKey(int chunkX, int chunkZ) {
-        return ((long) chunkX << 32) ^ (chunkZ & 0xffffffffL);
+        return JigsawStudioCapture.chunkKey(chunkX, chunkZ);
     }
 
     void reloadSessionLayout(ActiveStudio studio) throws IOException {

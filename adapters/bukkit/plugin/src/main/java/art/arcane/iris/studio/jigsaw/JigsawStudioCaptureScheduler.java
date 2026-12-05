@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.aggregateSnapshots;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.captureChunkIntersection;
+import static art.arcane.iris.studio.jigsaw.JigsawStudioWorldCapture.captureChunkIntersection;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.chunkIntersections;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.preserveCapturedConnectorOrder;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.requireWorkcellTopology;

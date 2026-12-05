@@ -161,7 +161,7 @@ public class JigsawStudioServiceConnectorCaptureTest extends JigsawStudioService
         JigsawStudioCapture.ChunkSnapshot snapshot;
         try (MockedStatic<TileData> tiles = mockStatic(TileData.class)) {
             tiles.when(() -> TileData.getTileState(block, false)).thenReturn(tileData);
-            snapshot = JigsawStudioCapture.captureChunkIntersection(
+            snapshot = JigsawStudioWorldCapture.captureChunkIntersection(
                     world,
                     bounds,
                     piece,
@@ -440,8 +440,8 @@ public class JigsawStudioServiceConnectorCaptureTest extends JigsawStudioService
         BlockData air = blockData(Material.AIR, "minecraft:air");
         BlockData structureVoid = blockData(Material.STRUCTURE_VOID, "minecraft:structure_void");
 
-        JigsawStudioCapture.storeConnectorFinalState(object, 0, 0, 0, air);
-        JigsawStudioCapture.storeConnectorFinalState(object, 1, 0, 0, structureVoid);
+        JigsawStudioWorldCapture.storeConnectorFinalState(object, 0, 0, 0, air);
+        JigsawStudioWorldCapture.storeConnectorFinalState(object, 1, 0, 0, structureVoid);
 
         IrisBlockVector airPosition = object.getSigned(0, 0, 0);
         IrisBlockVector structureVoidPosition = object.getSigned(1, 0, 0);
@@ -462,10 +462,10 @@ public class JigsawStudioServiceConnectorCaptureTest extends JigsawStudioService
         when(sourceAir.key()).thenReturn("minecraft:air");
         source.setUnsigned(0, 0, 0, sourceAir);
 
-        NativeBlockState retained = JigsawStudioCapture.retainedSourceAir(source, 0, 0, 0, air);
+        NativeBlockState retained = JigsawStudioWorldCapture.retainedSourceAir(source, 0, 0, 0, air);
         assertNotNull(retained);
-        assertNull(JigsawStudioCapture.retainedSourceAir(source, 1, 0, 0, air));
-        assertNull(JigsawStudioCapture.retainedSourceAir(source, 0, 0, 0, structureVoid));
+        assertNull(JigsawStudioWorldCapture.retainedSourceAir(source, 1, 0, 0, air));
+        assertNull(JigsawStudioWorldCapture.retainedSourceAir(source, 0, 0, 0, structureVoid));
 
         IrisObject captured = new IrisObject(2, 2, 2);
         captured.setUnsigned(0, 0, 0, retained);

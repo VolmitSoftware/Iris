@@ -614,7 +614,6 @@ ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioActivation	Jigs
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	JigsawStudioAutosaveScheduler#drainAutosaveSynchronously	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	JigsawStudioAutosaveScheduler#drainAutosaveSynchronously(AutosaveTicket)	15
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	39
-CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#captureChunkIntersection(World, JigsawStudioBounds, IrisJigsawPiece, IrisObject, ChunkCaptureArea, int, boolean)	21
 NcssCount	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	70
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#assembleAndPersist	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#captureChunk	1
@@ -671,6 +670,7 @@ ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioVisualization	J
 ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioVisualization	JigsawStudioVisualization#drawLine	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioWorkcellEditor	JigsawStudioWorkcellEditor#setConnectorBlocksVisible(Player, String, boolean)	21
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioWorkcellEditor	JigsawStudioWorkcellEditor#updateThemeSetWeight(Player, String, int)	18
+CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioWorldCapture	JigsawStudioWorldCapture#captureChunkIntersection(World, JigsawStudioBounds, IrisJigsawPiece, IrisObject, ChunkCaptureArea, int, boolean)	21
 ExcessiveParameterList	art.arcane.iris.studio.map.EntityBlockShapes	EntityBlockShapes#polygon	1
 CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapExplorer	ImageMapExplorer#readDefinition()	16
 CyclomaticComplexity	art.arcane.iris.studio.map.ImageMapStudioModel	ImageMapStudioModel#warnings(IrisImageMap, int, int, IrisWorldBoundary)	19

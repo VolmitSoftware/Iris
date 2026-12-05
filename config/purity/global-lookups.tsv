@@ -200,7 +200,6 @@ art/arcane/iris/structure/object/IrisObject.java	PLATFORMS	1
 art/arcane/iris/structure/object/IrisObject.java	SERVICES	2
 art/arcane/iris/studio/BukkitStudioWorlds.java	SCHEDULER	7
 art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	1
-art/arcane/iris/studio/GenerationHistoryPublisher.java	PLATFORMS	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SCHEDULER	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SERVICES	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SETTINGS	1
@@ -266,7 +265,7 @@ art/arcane/iris/world/entity/IrisEntity.java	SERVICES	1
 art/arcane/iris/world/entity/IrisEntitySpawn.java	SCHEDULER	9
 art/arcane/iris/world/event/IrisLootEvent.java	SCHEDULER	1
 art/arcane/iris/world/history/GenerationPackRepository.java	PLATFORMS	2
-art/arcane/iris/world/history/GenerationRegistryContractFactory.java	PLATFORMS	5
+art/arcane/iris/world/history/GenerationRegistryContractFactory.java	PLATFORMS	3
 art/arcane/iris/world/history/SavedTerrainChunkReader.java	PLATFORMS	1
 art/arcane/iris/world/history/TerrainNativeBlockKeys.java	PLATFORMS	2
 art/arcane/iris/world/lifecycle/BukkitPublicBackend.java	NMS	1

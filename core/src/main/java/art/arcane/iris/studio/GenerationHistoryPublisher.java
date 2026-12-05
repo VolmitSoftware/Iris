@@ -29,7 +29,6 @@ import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
@@ -192,7 +191,7 @@ final class GenerationHistoryPublisher {
                         + dimensionKey + "'.");
             }
             String dimensionTypeKey = dimension.dimensionTypeResourceKey(
-                    IrisPlatforms.get().registries().generationRegistry(),
+                    data.getEnvironment().platform().get().registries().generationRegistry(),
                     data.getDataFolder().getName()
             );
             GenerationEpoch.DimensionContract dimensionContract = GenerationEpochContractFactory.create(

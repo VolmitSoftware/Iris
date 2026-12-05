@@ -79,22 +79,6 @@ public class VolmitSender implements CommandSender {
         this.s = s;
     }
 
-    public static long getTick() {
-        return M.ms() / 16;
-    }
-
-    public static String pulse(String colorA, String colorB, double speed) {
-        return "<gradient:" + colorA + ":" + colorB + ":" + pulse(speed) + ">";
-    }
-
-    public static String pulse(double speed) {
-        return Form.f(invertSpread((((getTick() * 15D * speed) % 1000D) / 1000D)), 3).replaceAll("\\Q,\\E", ".").replaceAll("\\Q?\\E", "-");
-    }
-
-    public static double invertSpread(double v) {
-        return ((1D - v) * 2D) - 1D;
-    }
-
     public static <T> KList<T> paginate(KList<T> all, int linesPerPage, int page, AtomicBoolean hasNext) {
         int totalPages = (int) Math.ceil((double) all.size() / linesPerPage);
         page = page < 0 ? 0 : page >= totalPages ? totalPages - 1 : page;
@@ -225,7 +209,7 @@ public class VolmitSender implements CommandSender {
     public void sendProgress(double percent, String thing) {
         int l = 44;
         int g = (int) ((percent < 0 ? 1D : percent) * l);
-        sendActionNoProcessing("" + "" + pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
+        sendActionNoProcessing("" + "" + LegacyChatColor.pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
     }
 
     public void sendAction(String action) {
@@ -258,7 +242,7 @@ public class VolmitSender implements CommandSender {
 
     private ComponentText createNoPrefixComponent(String rawMessage) {
         String message = fitForRecipient(rawMessage);
-        if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
+        if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(message));
             return ComponentText.markup(LegacyChatColor.mini(t));
         }
@@ -273,7 +257,7 @@ public class VolmitSender implements CommandSender {
     }
 
     private ComponentText createComponent(String message) {
-        if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
+        if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
             return ComponentText.markup(LegacyChatColor.mini(t));
         }
@@ -284,7 +268,7 @@ public class VolmitSender implements CommandSender {
     }
 
     private ComponentText createComponentRaw(String message) {
-        if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
+        if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
             return ComponentText.markup(LegacyChatColor.mini(t));
         }

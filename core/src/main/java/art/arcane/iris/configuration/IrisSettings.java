@@ -363,8 +363,8 @@ public class IrisSettings {
 
 
         @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-        public boolean canUseCustomColors(VolmitSender volmitSender) {
-            return volmitSender.isPlayer() ? useCustomColorsIngame : useConsoleCustomColors;
+        public boolean canUseCustomColors(boolean player) {
+            return player ? useCustomColorsIngame : useConsoleCustomColors;
         }
     }
 

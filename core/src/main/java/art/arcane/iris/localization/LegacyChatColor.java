@@ -22,6 +22,9 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.TextComponent;
 
+import art.arcane.volmlib.util.format.Form;
+import art.arcane.volmlib.util.math.M;
+
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -117,6 +120,22 @@ public enum LegacyChatColor {
         return MiniMessage.miniMessage().escapeTags(s);
     }
 
+    public static String pulse(String colorA, String colorB, double speed) {
+        return "<gradient:" + colorA + ":" + colorB + ":" + pulse(speed) + ">";
+    }
+
+    private static String pulse(double speed) {
+        return Form.f(invertSpread((((tick() * 15D * speed) % 1000D) / 1000D)), 3).replaceAll("\\Q,\\E", ".").replaceAll("\\Q?\\E", "-");
+    }
+
+    private static long tick() {
+        return M.ms() / 16;
+    }
+
+    private static double invertSpread(double v) {
+        return ((1D - v) * 2D) - 1D;
+    }
+
     public static String aura(String s, int hrad, int srad, int vrad) {
         return aura(s, hrad, srad, vrad, 0.3D);
     }
@@ -126,7 +145,7 @@ public enum LegacyChatColor {
             return mini(s);
         }
         return toMarkup(s, color -> pulse > 0
-                ? art.arcane.iris.platform.bukkit.plugin.VolmitSender.pulse(spinToHex(color, hrad, srad, vrad), spinToHex(color, -hrad, -srad, -vrad), pulse)
+                ? pulse(spinToHex(color, hrad, srad, vrad), spinToHex(color, -hrad, -srad, -vrad), pulse)
                 : "<gradient:" + spinToHex(color, hrad, srad, vrad) + ":" + spinToHex(color, -hrad, -srad, -vrad) + ">");
     }
 

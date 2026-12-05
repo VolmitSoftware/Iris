@@ -8,7 +8,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;

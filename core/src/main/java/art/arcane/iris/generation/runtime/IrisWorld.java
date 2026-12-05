@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package art.arcane.iris.world;
+package art.arcane.iris.generation.runtime;
 
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import lombok.AccessLevel;

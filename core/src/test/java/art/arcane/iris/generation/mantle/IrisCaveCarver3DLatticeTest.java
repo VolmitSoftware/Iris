@@ -12,7 +12,7 @@ import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisRange;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 

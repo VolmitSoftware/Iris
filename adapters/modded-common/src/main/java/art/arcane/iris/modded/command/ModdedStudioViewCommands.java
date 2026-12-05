@@ -25,7 +25,7 @@ import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;

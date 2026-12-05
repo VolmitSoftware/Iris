@@ -9,7 +9,7 @@ import art.arcane.iris.generation.runtime.GenerationTransitionGate;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.volmlib.util.data.Cuboid;
 import org.bukkit.Location;

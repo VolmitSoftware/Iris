@@ -20,7 +20,7 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.testsupport.HydrologyPlanning;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 

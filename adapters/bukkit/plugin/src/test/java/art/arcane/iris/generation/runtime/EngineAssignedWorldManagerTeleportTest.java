@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import org.bukkit.Chunk;

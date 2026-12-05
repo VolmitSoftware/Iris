@@ -2,7 +2,7 @@ package art.arcane.iris.pack.value;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.IrisEnvironment;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 
 import org.junit.Test;
 

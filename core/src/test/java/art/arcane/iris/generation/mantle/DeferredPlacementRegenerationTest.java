@@ -6,7 +6,7 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.world.storage.matter.PreObjectMatterTest;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;

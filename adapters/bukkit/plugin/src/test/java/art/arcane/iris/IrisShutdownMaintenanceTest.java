@@ -28,7 +28,7 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.world.runtime.BukkitEnginePlatformHooks;
 import art.arcane.volmlib.nativelib.terrain.ServerShutdownBoundary;

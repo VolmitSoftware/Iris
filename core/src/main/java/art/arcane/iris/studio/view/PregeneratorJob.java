@@ -34,7 +34,7 @@ import art.arcane.iris.world.pregen.PregenSavedChunkStatus;
 import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.world.pregen.PregeneratorMethod;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.volmlib.util.format.MemoryMonitor;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;

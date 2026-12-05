@@ -1,7 +1,7 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.localization.PlayerIdentity;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import java.io.File;

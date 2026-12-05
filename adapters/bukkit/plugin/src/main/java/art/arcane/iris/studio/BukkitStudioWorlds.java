@@ -14,7 +14,7 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.world.runtime.WorldRuntimeControl;

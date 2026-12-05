@@ -6,7 +6,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.generator.BlockPopulator;

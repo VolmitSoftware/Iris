@@ -9,7 +9,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.function.Consumer4;

@@ -17,7 +17,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.value.IrisRange;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;

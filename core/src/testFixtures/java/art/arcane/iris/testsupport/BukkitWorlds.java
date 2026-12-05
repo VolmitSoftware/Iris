@@ -1,7 +1,7 @@
 package art.arcane.iris.testsupport;
 
 import art.arcane.iris.platform.bukkit.BukkitWorld;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import org.bukkit.World;
 
 import static org.mockito.Mockito.when;

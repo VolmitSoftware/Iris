@@ -2,7 +2,7 @@ package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.platform.generation.GenerationStagePermit;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.history.GenerationHistory;
 import org.bukkit.Location;
 import org.bukkit.World;

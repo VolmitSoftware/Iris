@@ -20,7 +20,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.lifecycle.VanishedWorldStorage;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.io.IO;

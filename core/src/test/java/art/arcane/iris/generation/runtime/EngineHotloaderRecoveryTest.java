@@ -2,7 +2,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.bukkit.nms.BukkitGenerationPolicy;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;

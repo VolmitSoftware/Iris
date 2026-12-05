@@ -16,7 +16,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.HydrologyPlanning;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;

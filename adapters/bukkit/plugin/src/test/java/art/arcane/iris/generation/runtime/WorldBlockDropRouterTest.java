@@ -9,7 +9,6 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Location;
 import org.bukkit.World;

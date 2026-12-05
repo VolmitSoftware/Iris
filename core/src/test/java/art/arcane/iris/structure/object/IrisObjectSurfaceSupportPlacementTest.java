@@ -1,6 +1,6 @@
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.testsupport.EnginePlacementMocks;
+import art.arcane.iris.testsupport.EngineMocks;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -49,7 +49,7 @@ public class IrisObjectSurfaceSupportPlacementTest {
         when(heightStream.get(anyDouble(), anyDouble())).thenReturn((double) SURFACE_Y);
         complex = mock(IrisComplex.class);
         when(complex.getHeightStream()).thenReturn(heightStream);
-        engine = EnginePlacementMocks.answerPlacementFromStubs(mock(Engine.class));
+        engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getHeight()).thenReturn(256);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getDimension()).thenReturn(new IrisDimension());

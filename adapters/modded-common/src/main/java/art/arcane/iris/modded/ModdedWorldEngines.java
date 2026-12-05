@@ -44,7 +44,7 @@ import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.modded.command.ModdedGuiHost;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.CleanupFailures;

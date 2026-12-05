@@ -20,7 +20,8 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.geometry.WorldHeights;
-import art.arcane.iris.world.IrisWorld;
+
+import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -42,6 +43,18 @@ public interface EngineWorldAccess extends WorldHeights {
 
     default IrisWorld getWorld() {
         return getTarget().getWorld();
+    }
+
+    /** The platform world this engine writes into; a missing binding fails as "{@code needer} a bound ... world". */
+    default NativeWorld requirePlatformWorld(String needer) {
+        IrisWorld world = getWorld();
+        if (world == null) {
+            throw new IllegalStateException(needer + " a bound Iris world");
+        }
+        if (world.platformWorld() == null) {
+            throw new IllegalStateException(needer + " a bound platform world");
+        }
+        return world.platformWorld();
     }
 
     @Override

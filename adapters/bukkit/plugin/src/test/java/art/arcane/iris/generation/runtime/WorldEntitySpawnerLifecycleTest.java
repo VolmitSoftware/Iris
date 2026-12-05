@@ -4,7 +4,6 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.testsupport.BukkitWorlds;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.Await;

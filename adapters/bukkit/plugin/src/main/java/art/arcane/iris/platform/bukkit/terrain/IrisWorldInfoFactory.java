@@ -3,7 +3,7 @@ package art.arcane.iris.platform.bukkit.terrain;
 import art.arcane.iris.api.terrain.IrisWorldInfo;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import org.bukkit.World;
 import org.bukkit.generator.ChunkGenerator;

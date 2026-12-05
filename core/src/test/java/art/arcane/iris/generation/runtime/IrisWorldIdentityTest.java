@@ -1,4 +1,4 @@
-package art.arcane.iris.world;
+package art.arcane.iris.generation.runtime;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

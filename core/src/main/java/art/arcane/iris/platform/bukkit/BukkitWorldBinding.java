@@ -19,7 +19,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.world.IrisWorldStorage;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Location;

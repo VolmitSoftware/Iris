@@ -3,7 +3,6 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.StructureReachability;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.IrisBoundarySignatureSampler;

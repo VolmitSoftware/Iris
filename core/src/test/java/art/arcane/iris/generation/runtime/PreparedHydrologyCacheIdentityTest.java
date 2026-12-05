@@ -11,7 +11,6 @@ import org.junit.ClassRule;
 import org.junit.rules.TemporaryFolder;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.PlatformBinding;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.studio.StudioMode;
 import static org.junit.Assert.assertNotNull;

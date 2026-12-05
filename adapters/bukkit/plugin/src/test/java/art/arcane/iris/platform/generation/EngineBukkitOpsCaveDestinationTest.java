@@ -6,7 +6,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.subterrain.SubterrainPosition;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.history.SavedBiomeRuntime;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.iris.world.task.Scheduler;

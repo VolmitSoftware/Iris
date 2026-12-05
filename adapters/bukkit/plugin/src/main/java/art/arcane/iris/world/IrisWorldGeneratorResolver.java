@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.pack.PackFingerprints;

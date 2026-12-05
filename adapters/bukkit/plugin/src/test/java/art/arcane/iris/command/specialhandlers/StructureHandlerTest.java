@@ -1,5 +1,6 @@
 package art.arcane.iris.command.specialhandlers;
 
+import art.arcane.iris.testsupport.EngineMocks;
 import art.arcane.iris.testsupport.TestEngineEnvironment;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
@@ -11,7 +12,7 @@ import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import art.arcane.iris.structure.nativegen.IrisNativeStructureDecision;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
 import art.arcane.iris.structure.placement.StructureDistribution;
 import art.arcane.iris.spi.IrisPlatform;
@@ -78,7 +79,7 @@ public class StructureHandlerTest {
     @Test
     public void filtersAndDeduplicatesSuggestionsForActiveEngine() {
         IrisData data = mock(IrisData.class);
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         IrisDimension dimension = mock(IrisDimension.class);
         IrisWorld world = mock(IrisWorld.class);
         NativeWorld platformWorld = mock(NativeWorld.class);
@@ -153,7 +154,7 @@ public class StructureHandlerTest {
     @Test
     public void disabledWorldKeepsOnlyUnregisteredEditablePlacements() {
         IrisData data = mock(IrisData.class);
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         IrisDimension dimension = mock(IrisDimension.class);
         IrisWorld world = mock(IrisWorld.class);
         NativeWorld platformWorld = mock(NativeWorld.class);
@@ -210,7 +211,7 @@ public class StructureHandlerTest {
 
     @Test
     public void propagatesRegistryFailures() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         IrisPlatform platform = mock(IrisPlatform.class);
         PlatformStructureHooks hooks = mock(PlatformStructureHooks.class);
         IllegalStateException failure = new IllegalStateException("registry unavailable");

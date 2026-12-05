@@ -11,7 +11,7 @@ import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.testsupport.IrisRuntimeState;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;

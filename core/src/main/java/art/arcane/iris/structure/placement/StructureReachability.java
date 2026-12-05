@@ -18,10 +18,10 @@
 
 package art.arcane.iris.structure.placement;
 
+import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.generation.runtime.Engine;
 
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -76,15 +76,9 @@ public final class StructureReachability {
     }
 
     private static Set<String> build(Engine engine) {
-        IrisWorld world = engine.getWorld();
-        if (world == null) {
-            throw new IllegalStateException("Structure reachability requires a bound Iris world");
-        }
-        if (world.platformWorld() == null) {
-            throw new IllegalStateException("Structure reachability requires a bound platform world");
-        }
+        NativeWorld world = engine.requirePlatformWorld("Structure reachability requires");
         Set<String> reachable = new LinkedHashSet<>();
-        for (String key : structureHooks(engine).reachableStructureKeys(world.platformWorld())) {
+        for (String key : structureHooks(engine).reachableStructureKeys(world)) {
             if (key == null || key.isBlank()) {
                 throw new IllegalStateException("Platform structure reachability returned a blank registry key");
             }
@@ -102,16 +96,10 @@ public final class StructureReachability {
         KList<String> missing = new KList<>();
         Engine activeEngine = Objects.requireNonNull(engine, "Structure biome diagnostics require an engine");
         String normalizedStructureKey = normalizeStructureKey(structureKey);
-        IrisWorld world = activeEngine.getWorld();
-        if (world == null) {
-            throw new IllegalStateException("Structure biome diagnostics require a bound Iris world");
-        }
-        if (world.platformWorld() == null) {
-            throw new IllegalStateException("Structure biome diagnostics require a bound platform world");
-        }
+        NativeWorld world = activeEngine.requirePlatformWorld("Structure biome diagnostics require");
         Set<String> possible = new LinkedHashSet<>();
         PlatformStructureHooks structureHooks = structureHooks(activeEngine);
-        for (String key : structureHooks.possibleBiomeKeys(world.platformWorld())) {
+        for (String key : structureHooks.possibleBiomeKeys(world)) {
             if (key == null || key.isBlank()) {
                 throw new IllegalStateException("Platform structure biome query returned a blank possible-biome key");
             }

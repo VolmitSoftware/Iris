@@ -12,7 +12,7 @@ import art.arcane.iris.integration.data.CraftEngineDataProvider;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.testsupport.BukkitTestServer;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.volmlib.util.function.Consumer4;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;

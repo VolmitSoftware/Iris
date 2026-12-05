@@ -11,7 +11,6 @@ import art.arcane.iris.world.entity.IrisEntitySpawn.SpawnContext;
 import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.generation.decoration.IrisSurface;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Chunk;

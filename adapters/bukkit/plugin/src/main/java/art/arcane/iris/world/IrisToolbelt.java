@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.FutureCompletion;

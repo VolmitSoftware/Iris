@@ -7,7 +7,6 @@ import art.arcane.iris.generation.runtime.IrisEngine.InitializationMode;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.world.IrisWorld;
 
 import java.io.File;
 import java.util.Locale;

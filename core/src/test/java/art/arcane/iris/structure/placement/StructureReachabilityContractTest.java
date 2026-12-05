@@ -18,10 +18,11 @@
 
 package art.arcane.iris.structure.placement;
 
+import art.arcane.iris.testsupport.EngineMocks;
 import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -49,7 +50,7 @@ public class StructureReachabilityContractTest {
 
     @Test
     public void reachableKeysRejectsEngineWithoutData() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         assertThrows(IllegalStateException.class, () -> StructureReachability.reachableKeys(engine));
     }
 
@@ -61,14 +62,14 @@ public class StructureReachabilityContractTest {
 
     @Test
     public void isReachableRejectsNullOrEmptyKey() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         assertThrows(IllegalArgumentException.class, () -> StructureReachability.isReachable(engine, null));
         assertThrows(IllegalArgumentException.class, () -> StructureReachability.isReachable(engine, ""));
     }
 
     @Test
     public void isReachableRejectsEngineWithoutData() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         assertThrows(IllegalStateException.class,
                 () -> StructureReachability.isReachable(engine, "minecraft:village_taiga"));
     }
@@ -81,14 +82,14 @@ public class StructureReachabilityContractTest {
 
     @Test
     public void missingBiomeKeysRejectsNullKey() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         assertThrows(IllegalArgumentException.class,
                 () -> StructureReachability.missingBiomeKeys(engine, null));
     }
 
     @Test
     public void missingBiomeKeysRejectsUnavailableWorld() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         when(engine.getData()).thenReturn(mock(IrisData.class));
         assertThrows(IllegalStateException.class,
                 () -> StructureReachability.missingBiomeKeys(engine, "minecraft:village_taiga"));
@@ -102,7 +103,7 @@ public class StructureReachabilityContractTest {
 
     @Test
     public void failedReachabilityBuildIsNotCachedAsEmpty() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         IrisWorld world = mock(IrisWorld.class);
         NativeWorld platformWorld = mock(NativeWorld.class);
         IrisPlatform platform = mock(IrisPlatform.class);
@@ -127,7 +128,7 @@ public class StructureReachabilityContractTest {
 
     @Test
     public void missingBiomeKeysForwardsCanonicalStructureKey() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlatformWorldFromStubs(mock(Engine.class));
         IrisWorld world = mock(IrisWorld.class);
         NativeWorld platformWorld = mock(NativeWorld.class);
         IrisPlatform platform = mock(IrisPlatform.class);

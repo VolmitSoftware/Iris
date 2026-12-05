@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.scheduling.Looper;
 import org.junit.Test;
 

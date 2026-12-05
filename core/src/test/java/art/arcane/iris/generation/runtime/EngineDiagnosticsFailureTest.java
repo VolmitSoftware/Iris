@@ -3,7 +3,6 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.world.IrisWorld;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

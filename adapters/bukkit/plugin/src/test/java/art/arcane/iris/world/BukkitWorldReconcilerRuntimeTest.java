@@ -1,5 +1,6 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.Iris;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;

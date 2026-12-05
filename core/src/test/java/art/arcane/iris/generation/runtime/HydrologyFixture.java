@@ -12,7 +12,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.testsupport.HydrologyPlanning;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.TransitionDisplacementField;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;

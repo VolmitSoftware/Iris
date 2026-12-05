@@ -2,7 +2,7 @@ package art.arcane.iris.studio.view;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.testsupport.BukkitWorlds;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;

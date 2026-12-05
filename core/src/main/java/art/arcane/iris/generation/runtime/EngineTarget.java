@@ -20,7 +20,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

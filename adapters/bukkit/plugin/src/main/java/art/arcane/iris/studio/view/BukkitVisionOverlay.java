@@ -19,7 +19,7 @@
 package art.arcane.iris.studio.view;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;

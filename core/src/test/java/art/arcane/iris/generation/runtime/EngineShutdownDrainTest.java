@@ -15,7 +15,6 @@ import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisPlatform;

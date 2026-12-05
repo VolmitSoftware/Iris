@@ -4,7 +4,6 @@ import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDr
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationAdmission;
 import art.arcane.iris.world.history.GenerationHistory;
 

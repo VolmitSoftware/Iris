@@ -38,7 +38,7 @@ import art.arcane.iris.studio.object.ObjectStudioLayout;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.generation.chunk.TerrainChunk;
+import art.arcane.iris.generation.chunk.LinkedTerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
@@ -1029,10 +1029,10 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             Engine engine = getEngine(world);
             StudioGenerator selected = computeStudioGenerator();
             if (selected != null) {
-                selected.generateChunk(engine, TerrainChunk.create(d), x, z);
+                selected.generateChunk(engine, new LinkedTerrainChunk(d), x, z);
             } else {
                 SectionBuffer blocks = new SectionBuffer(d.getMaxHeight() - d.getMinHeight());
-                Hunk<NativeBiome> biomes = new ColumnBiomeHunk(d.getMaxHeight() - d.getMinHeight(), () -> BukkitBiome.of(Biome.PLAINS));
+                Hunk<NativeBiome> biomes = new ColumnBiomeHunk(d.getMaxHeight() - d.getMinHeight(), () -> BukkitBiome.of(Biome.PLAINS), LinkedTerrainChunk::canonicalBiome);
                 try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
                              openGenerationHistoryCoordinateScope(engine, x << 4, z << 4);
                      GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_terrain_stage");

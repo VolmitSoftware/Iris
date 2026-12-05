@@ -63,7 +63,7 @@ public class LinkedTerrainChunkTest {
         chunk.setBiome(0, -12, 0, alternate);
         chunk.setBiome(17, 100, -1, desert);
         AtomicInteger conversions = new AtomicInteger();
-        try (MockedStatic<BukkitBiome> wrappers = mockStatic(BukkitBiome.class, invocation -> {
+        try (MockedStatic<BukkitBiome> _ = mockStatic(BukkitBiome.class, invocation -> {
             conversions.incrementAndGet();
             return CALLS_REAL_METHODS.answer(invocation);
         })) {
@@ -88,7 +88,7 @@ public class LinkedTerrainChunkTest {
         LinkedTerrainChunk chunk = chunk();
         NativeBiome plains = BukkitBiome.of(Biome.PLAINS);
         AtomicInteger conversions = new AtomicInteger();
-        try (MockedStatic<BukkitBiome> wrappers = mockStatic(BukkitBiome.class, invocation -> {
+        try (MockedStatic<BukkitBiome> _ = mockStatic(BukkitBiome.class, invocation -> {
             conversions.incrementAndGet();
             return CALLS_REAL_METHODS.answer(invocation);
         })) {
@@ -109,7 +109,7 @@ public class LinkedTerrainChunkTest {
         for (int trial = 0; trial < 12; trial++) {
             Random random = new Random(9127L + trial);
             TerrainChunkBiomeHunkView expected = new TerrainChunkBiomeHunkView(chunk());
-            ColumnBiomeHunk actual = new ColumnBiomeHunk(16, () -> plains);
+            ColumnBiomeHunk actual = new ColumnBiomeHunk(16, () -> plains, LinkedTerrainChunk::canonicalBiome);
             int operations = 1 + random.nextInt(80);
             for (int operation = 0; operation < operations; operation++) {
                 NativeBiome biome = palette[random.nextInt(palette.length)];

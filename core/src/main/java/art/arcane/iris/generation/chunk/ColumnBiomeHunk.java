@@ -23,12 +23,14 @@ import art.arcane.volmlib.util.hunk.HunkMutationSupport;
 import art.arcane.volmlib.util.hunk.storage.StorageHunk;
 
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Biome output for one Bukkit chunk, read back only by the generation stages. The biome actuator writes whole
  * columns, so storage stays at one entry per column until a partial column write arrives; that write switches
- * the hunk to full resolution. Reads and clamping match {@link LinkedTerrainChunk}; unset cells read the
- * caller's fallback biome, resolved on first use.
+ * the hunk to full resolution. Reads and clamping match the platform's terrain chunk; every written biome passes
+ * through the platform's canonical form first, and unset cells read the caller's fallback biome, resolved on first
+ * use.
  */
 public final class ColumnBiomeHunk extends StorageHunk<NativeBiome> {
     private static final int CHUNK_SIZE = 16;
@@ -36,17 +38,19 @@ public final class ColumnBiomeHunk extends StorageHunk<NativeBiome> {
     private final NativeBiome[] columns = new NativeBiome[CHUNK_SIZE * CHUNK_SIZE];
     private NativeBiome[] cells;
     private final Supplier<NativeBiome> fallback;
+    private final UnaryOperator<NativeBiome> canonicalBiome;
     private volatile NativeBiome defaultBiome;
 
-    public ColumnBiomeHunk(int height, Supplier<NativeBiome> fallback) {
+    public ColumnBiomeHunk(int height, Supplier<NativeBiome> fallback, UnaryOperator<NativeBiome> canonicalBiome) {
         super(CHUNK_SIZE, height, CHUNK_SIZE);
         this.fallback = fallback;
+        this.canonicalBiome = canonicalBiome;
     }
 
     @Override
     public void set(int x1, int y1, int z1, int x2, int y2, int z2, NativeBiome biome) {
         if (x1 == x2 && z1 == z2 && y1 == 0 && y2 == getHeight() - 1) {
-            fillColumn(x1, z1, LinkedTerrainChunk.canonicalBiome(biome));
+            fillColumn(x1, z1, canonicalBiome.apply(biome));
             return;
         }
 
@@ -56,7 +60,7 @@ public final class ColumnBiomeHunk extends StorageHunk<NativeBiome> {
     @Override
     public void setRaw(int x, int y, int z, NativeBiome biome) {
         NativeBiome[] storage = cells == null ? expand() : cells;
-        storage[cellIndex(x, y, z)] = LinkedTerrainChunk.canonicalBiome(biome);
+        storage[cellIndex(x, y, z)] = canonicalBiome.apply(biome);
     }
 
     @Override

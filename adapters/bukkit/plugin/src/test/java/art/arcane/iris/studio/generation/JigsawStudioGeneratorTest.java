@@ -16,6 +16,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioSession;
 import art.arcane.iris.studio.jigsaw.JigsawStudioVariant;
 import art.arcane.iris.studio.jigsaw.JigsawStudioVariantCatalog;
 import art.arcane.iris.generation.chunk.TerrainChunk;
+import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
@@ -30,7 +31,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.generator.ChunkGenerator.ChunkData;
 import org.junit.Test;
 
 import java.util.HashMap;
@@ -676,7 +676,7 @@ public class JigsawStudioGeneratorTest {
         }
 
         @Override
-        public ChunkData getChunkData() {
+        public Hunk<NativeBlockState> blockHunk() {
             return null;
         }
 

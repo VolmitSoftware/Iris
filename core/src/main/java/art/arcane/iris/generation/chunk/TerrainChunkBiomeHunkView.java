@@ -38,8 +38,8 @@ public class TerrainChunkBiomeHunkView extends StorageHunk<NativeBiome> implemen
      */
     @Override
     public void set(int x1, int y1, int z1, int x2, int y2, int z2, NativeBiome biome) {
-        if (x1 == x2 && z1 == z2 && y1 == 0 && y2 == getHeight() - 1 && chunk instanceof LinkedTerrainChunk linked) {
-            linked.fillBiomeColumn(x1, z1, biome);
+        if (x1 == x2 && z1 == z2 && y1 == 0 && y2 == getHeight() - 1) {
+            chunk.fillBiomeColumn(x1, z1, biome);
             return;
         }
 

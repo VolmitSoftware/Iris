@@ -23,13 +23,15 @@ import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.IrisCustomData;
+import art.arcane.volmlib.nativelib.terrain.BukkitTerrainBuffer;
+import art.arcane.volmlib.util.hunk.Hunk;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator.ChunkData;
 
-public class LinkedTerrainChunk implements TerrainChunk {
+public class LinkedTerrainChunk implements TerrainChunk, BukkitTerrainBuffer {
     private static final int CHUNK_SIZE = 16;
     private final ChunkData rawChunkData;
     private final int minHeight;
@@ -74,6 +76,7 @@ public class LinkedTerrainChunk implements TerrainChunk {
      * Writes the whole vertical column in one pass, striding the flat biome array directly. Equivalent to
      * calling setBiome for every y in [minHeight, maxHeight).
      */
+    @Override
     public void fillBiomeColumn(int x, int z, NativeBiome bio) {
         NativeBiome handle = canonicalBiome(bio);
         int stride = CHUNK_SIZE * CHUNK_SIZE;
@@ -119,6 +122,11 @@ public class LinkedTerrainChunk implements TerrainChunk {
     }
 
     @Override
+    public Hunk<NativeBlockState> blockHunk() {
+        return new ChunkDataHunkView(rawChunkData);
+    }
+
+    @Override
     public ChunkData getChunkData() {
         return rawChunkData;
     }
@@ -130,7 +138,7 @@ public class LinkedTerrainChunk implements TerrainChunk {
         return (clampedY * CHUNK_SIZE + clampedZ) * CHUNK_SIZE + clampedX;
     }
 
-    static NativeBiome canonicalBiome(NativeBiome biome) {
+    public static NativeBiome canonicalBiome(NativeBiome biome) {
         if (biome instanceof BukkitBiome) {
             return biome;
         }

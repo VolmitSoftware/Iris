@@ -19,7 +19,6 @@
 package art.arcane.iris.studio.generation;
 
 import art.arcane.iris.generation.chunk.TerrainChunk;
-import art.arcane.iris.generation.chunk.ChunkDataHunkView;
 import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
@@ -48,7 +47,7 @@ public class BiomeBuffetGenerator extends EnginedStudioGenerator {
 
         try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_biome_buffet_stage");
              IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-            engine.generate(x << 4, z << 4, new ChunkDataHunkView(tc.getChunkData()),
+            engine.generate(x << 4, z << 4, tc.blockHunk(),
                     new TerrainChunkBiomeHunkView(tc), true);
         }
     }

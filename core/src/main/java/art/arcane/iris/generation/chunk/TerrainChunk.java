@@ -20,17 +20,38 @@ package art.arcane.iris.generation.chunk;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import org.bukkit.World;
-import art.arcane.volmlib.nativelib.terrain.BukkitTerrainBuffer;
-import org.bukkit.generator.ChunkGenerator.ChunkData;
+import art.arcane.volmlib.util.hunk.Hunk;
 
-public interface TerrainChunk extends BukkitTerrainBuffer {
-    static TerrainChunk create(World world) {
-        return new LinkedTerrainChunk(world);
+/**
+ * One chunk's block and biome buffer, written by the studio generators and read back by the platform that hands it
+ * to the server.
+ */
+public interface TerrainChunk {
+    NativeBiome getBiome(int x, int y, int z);
+
+    void setBiome(int x, int y, int z, NativeBiome biome);
+
+    int getMinHeight();
+
+    int getMaxHeight();
+
+    void setBlock(int x, int y, int z, NativeBlockState blockData);
+
+    void setRegion(int minimumX, int minimumY, int minimumZ, int maximumX, int maximumY, int maximumZ, NativeBlockState blockData);
+
+    NativeBlockState getBlockData(int x, int y, int z);
+
+    /**
+     * The blocks as a hunk the engine generates into, indexed from the bottom of the chunk.
+     */
+    Hunk<NativeBlockState> blockHunk();
+
+    /**
+     * Sets the biome of the whole column, bottom to top.
+     */
+    default void fillBiomeColumn(int x, int z, NativeBiome biome) {
+        for (int y = getMinHeight(); y < getMaxHeight(); y++) {
+            setBiome(x, y, z, biome);
+        }
     }
-
-    static TerrainChunk create(ChunkData raw) {
-        return new LinkedTerrainChunk(raw);
-    }
-
 }

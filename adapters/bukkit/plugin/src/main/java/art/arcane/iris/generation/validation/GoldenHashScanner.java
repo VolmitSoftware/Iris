@@ -22,7 +22,7 @@ import art.arcane.iris.world.runtime.ChunkJobReporter;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
-import art.arcane.iris.generation.chunk.TerrainChunk;
+import art.arcane.iris.generation.chunk.LinkedTerrainChunk;
 import art.arcane.iris.generation.chunk.ChunkDataHunkView;
 import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.generation.runtime.Engine;
@@ -82,7 +82,7 @@ public final class GoldenHashScanner {
     }
 
     private GoldenHashEngine.ChunkSnapshot snapshot(int chunkX, int chunkZ) throws Exception {
-        TerrainChunk buffer = TerrainChunk.create(world);
+        LinkedTerrainChunk buffer = new LinkedTerrainChunk(world);
         engine.generate(chunkX << 4, chunkZ << 4, new ChunkDataHunkView(buffer.getChunkData()),
                 new TerrainChunkBiomeHunkView(buffer), false);
         return new GoldenHashEngine.ChunkSnapshot() {

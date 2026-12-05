@@ -26,8 +26,9 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisProtocol;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -48,16 +49,23 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
     private static final int DIMENSION_SYNC_RETRY_TICKS = 20;
     private static final int DIMENSION_SYNC_MAX_ATTEMPTS = 15;
 
+    private final Plugin plugin;
+    private final RegionScheduler scheduler;
     private IrisSessionRegistry registry;
     private IrisProtocolServer protocolServer;
     private IrisCursorRequestService cursorService;
     private IrisVisionRequestService visionService;
 
+    public IrisProtocolService(Plugin plugin, RegionScheduler scheduler) {
+        this.plugin = plugin;
+        this.scheduler = scheduler;
+    }
+
     @Override
     public void onEnable() {
         Messenger messenger = Bukkit.getMessenger();
-        messenger.registerOutgoingPluginChannel(Iris.instance, IrisProtocol.CHANNEL);
-        messenger.registerIncomingPluginChannel(Iris.instance, IrisProtocol.CHANNEL, this);
+        messenger.registerOutgoingPluginChannel(plugin, IrisProtocol.CHANNEL);
+        messenger.registerIncomingPluginChannel(plugin, IrisProtocol.CHANNEL, this);
         registry = new IrisSessionRegistry();
         protocolServer = new IrisProtocolServer(registry, SERVER_CAPABILITIES, brand(), true);
         EngineResolver engineResolver = IrisProtocolService::resolveEngine;
@@ -76,8 +84,8 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
     public void onDisable() {
         IrisServices.remove(IrisProtocolServer.class);
         Messenger messenger = Bukkit.getMessenger();
-        messenger.unregisterIncomingPluginChannel(Iris.instance, IrisProtocol.CHANNEL, this);
-        messenger.unregisterOutgoingPluginChannel(Iris.instance, IrisProtocol.CHANNEL);
+        messenger.unregisterIncomingPluginChannel(plugin, IrisProtocol.CHANNEL, this);
+        messenger.unregisterOutgoingPluginChannel(plugin, IrisProtocol.CHANNEL);
         IrisSessionRegistry current = registry;
         IrisCursorRequestService cursor = cursorService;
         IrisVisionRequestService vision = visionService;
@@ -156,14 +164,14 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         if (player == null || !player.isOnline()) {
             return;
         }
-        Scheduler.runEntity(player, () -> deliver(player, frame));
+        scheduler.runEntity(player, () -> deliver(player, frame));
     }
 
     private void deliver(Player player, byte[] frame) {
         if (!player.isOnline() || !player.getListeningPluginChannels().contains(IrisProtocol.CHANNEL)) {
             return;
         }
-        player.sendPluginMessage(Iris.instance, IrisProtocol.CHANNEL, frame);
+        player.sendPluginMessage(plugin, IrisProtocol.CHANNEL, frame);
     }
 
     private void syncDimension(Player player, int attemptsLeft) {
@@ -179,7 +187,7 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         }
         if (!session.isReady()) {
             if (attemptsLeft > 1) {
-                Scheduler.runEntity(player, () -> syncDimension(player, attemptsLeft - 1), DIMENSION_SYNC_RETRY_TICKS);
+                scheduler.runEntity(player, () -> syncDimension(player, attemptsLeft - 1), DIMENSION_SYNC_RETRY_TICKS);
             }
             return;
         }
@@ -225,7 +233,7 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         }
     }
 
-    private static String brand() {
-        return "Iris " + VolmitPlugin.versionOf(Iris.instance) + " (Bukkit)";
+    private String brand() {
+        return "Iris " + VolmitPlugin.versionOf(plugin) + " (Bukkit)";
     }
 }

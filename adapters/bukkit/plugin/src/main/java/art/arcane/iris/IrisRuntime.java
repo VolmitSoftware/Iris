@@ -411,9 +411,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new EntityRiseSVC(),
                 new WandSVC(),
                 new BoardSVC(scheduler, IrisSettings::get),
-                new IrisIntegrationService(),
+                new IrisIntegrationService(plugin, scheduler),
                 new MultiverseSVC(),
-                new IrisProtocolService(),
+                new IrisProtocolService(plugin, scheduler),
                 new IrisApiEventSVC(),
                 new CommandSVC()
         );
@@ -710,7 +710,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
             return;
         }
-        BukkitGuiHost.install(scheduler);
+        BukkitGuiHost.install(plugin, scheduler);
         // super.onEnable() already registers this instance as a listener.
         plugin.enablePlugin();
         if (IrisStartupValidation.isRestartRequired()) {

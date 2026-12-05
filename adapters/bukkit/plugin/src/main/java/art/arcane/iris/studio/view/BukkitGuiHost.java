@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.view;
 
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
@@ -38,14 +39,16 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class BukkitGuiHost implements GuiHost.Provider {
     private final Map<Runnable, Listener> hotloadHooks = new ConcurrentHashMap<>();
+    private final VolmitPlugin plugin;
     private final RegionScheduler scheduler;
 
-    private BukkitGuiHost(RegionScheduler scheduler) {
+    private BukkitGuiHost(VolmitPlugin plugin, RegionScheduler scheduler) {
+        this.plugin = plugin;
         this.scheduler = scheduler;
     }
 
-    public static void install(RegionScheduler scheduler) {
-        GuiHost.set(new BukkitGuiHost(scheduler));
+    public static void install(VolmitPlugin plugin, RegionScheduler scheduler) {
+        GuiHost.set(new BukkitGuiHost(plugin, scheduler));
     }
 
     /**
@@ -103,14 +106,14 @@ public final class BukkitGuiHost implements GuiHost.Provider {
     public void registerHotloadHook(Runnable onHotload) {
         Listener listener = new HotloadListener(onHotload);
         hotloadHooks.put(onHotload, listener);
-        Iris.instance.registerListener(listener);
+        plugin.registerListener(listener);
     }
 
     @Override
     public void unregisterHotloadHook(Runnable onHotload) {
         Listener listener = hotloadHooks.remove(onHotload);
         if (listener != null) {
-            Iris.instance.unregisterListener(listener);
+            plugin.unregisterListener(listener);
         }
     }
 

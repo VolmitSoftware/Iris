@@ -96,7 +96,7 @@ import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.edit.EditService;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuController;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
-import art.arcane.iris.studio.object.ObjectSVC;
+import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.studio.view.BukkitGuiHost;
 import art.arcane.iris.studio.view.GuiHost;
@@ -300,7 +300,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new LogFilterSVC(),
                 externalData,
                 new EditService(),
-                new ObjectSVC(scheduler, externalData),
+                new ObjectService(scheduler, externalData),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
                 new StudioService(settings, datapacks, serverShutdown, externalData),

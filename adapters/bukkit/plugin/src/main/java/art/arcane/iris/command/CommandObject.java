@@ -27,7 +27,7 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.studio.object.ObjectStudioActivation;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.integration.ExternalDataSVC;
-import art.arcane.iris.studio.object.ObjectSVC;
+import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.wand.WandSVC;
 import art.arcane.iris.pack.IrisConverter;
@@ -606,7 +606,7 @@ public class CommandObject implements DirectorExecutor {
         final IrisObject placed = o;
         if (!Scheduler.runAt(block, () -> {
             placed.place(block.getBlockX(), block.getBlockY() + placed.getCenter().getY(), block.getBlockZ(), createPlacer(block.getWorld(), futureChanges, null), placement, new RNG(), placed.getLoader());
-            Scheduler.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(futureChanges));
+            Scheduler.runGlobal(() -> Iris.service(ObjectService.class).addChanges(futureChanges));
 
             if (!edit) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_PLACED, MessageArgument.untrusted("object", object)));
@@ -728,7 +728,7 @@ public class CommandObject implements DirectorExecutor {
             @Param(description = "The amount of pastes to undo", descriptionKey = "iris.director.commandobject.param.amount_pastes_undo", defaultValue = "1")
             int amount
     ) {
-        ObjectSVC service = Iris.service(ObjectSVC.class);
+        ObjectService service = Iris.service(ObjectService.class);
         int actualReverts = Math.min(service.getUndos().size(), amount);
         service.revertChanges(actualReverts);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_REVERTED_PASTES, MessageArgument.untrusted("actualReverts", actualReverts)));

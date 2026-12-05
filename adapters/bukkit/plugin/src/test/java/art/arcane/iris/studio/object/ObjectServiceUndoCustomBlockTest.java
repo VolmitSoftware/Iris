@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doAnswer;
 
-public class ObjectSVCUndoCustomBlockTest {
+public class ObjectServiceUndoCustomBlockTest {
     @Test
     public void undoRestoresSemanticCustomStateOnItsOwningRegion() {
         Block block = mock(Block.class);
@@ -50,7 +50,7 @@ public class ObjectSVCUndoCustomBlockTest {
             ownerTasks.add(invocation.getArgument(1, Runnable.class));
             return true;
         });
-        ObjectSVC undo = new ObjectSVC(scheduler, external);
+        ObjectService undo = new ObjectService(scheduler, external);
         undo.addChanges(new HashMap<>(Map.of(block, custom)));
 
         undo.revertChanges(1);

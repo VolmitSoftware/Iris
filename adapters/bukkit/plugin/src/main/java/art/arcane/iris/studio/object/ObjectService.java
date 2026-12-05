@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.Iterator;
 import java.util.Map;
 
-public class ObjectSVC implements IrisService {
+public class ObjectService implements IrisService {
 
     @Getter
     // Concurrent + global-thread pipeline: pastes publish via J.runGlobal while the undo
@@ -42,7 +42,7 @@ public class ObjectSVC implements IrisService {
     private final RegionScheduler scheduler;
     private final ExternalDataSVC externalData;
 
-    public ObjectSVC(RegionScheduler scheduler, ExternalDataSVC externalData) {
+    public ObjectService(RegionScheduler scheduler, ExternalDataSVC externalData) {
         this.scheduler = scheduler;
         this.externalData = externalData;
     }

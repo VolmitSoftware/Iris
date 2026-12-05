@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.modded.service.ModdedTickableService;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
@@ -33,18 +34,41 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
-public final class ModdedPrimaryWorldRouter {
+public final class ModdedPrimaryWorldRouter implements ModdedTickableService {
     private static final int TICK_INTERVAL = 20;
 
-    private static final ConcurrentMap<UUID, CompletableFuture<Boolean>> routes = new ConcurrentHashMap<>();
-    private static int tickCounter = 0;
-    private static volatile String loginRefusal;
-    private static volatile String absentPrimary;
+    private final Sources sources;
+    private final ConcurrentMap<UUID, CompletableFuture<Boolean>> routes = new ConcurrentHashMap<>();
+    private int tickCounter = 0;
+    private volatile String loginRefusal;
+    private volatile String absentPrimary;
 
-    private ModdedPrimaryWorldRouter() {
+    public ModdedPrimaryWorldRouter() {
+        this(Sources.LIVE);
     }
 
-    public static void clear() {
+    ModdedPrimaryWorldRouter(Sources sources) {
+        this.sources = sources;
+    }
+
+    @Override
+    public void onEnable() {
+    }
+
+    /**
+     * A refusal judged for one save must not carry into the next save the same process opens.
+     */
+    @Override
+    public void onDisable() {
+        clear();
+    }
+
+    @Override
+    public void onServerTick(NativeModdedServer server) {
+        tick(server);
+    }
+
+    public void clear() {
         routes.forEach((id, route) -> {
             if (routes.remove(id, route)) {
                 route.cancel(false);
@@ -59,7 +83,7 @@ public final class ModdedPrimaryWorldRouter {
      * Drops a disconnected player's routing mark. Without this the set grows with every unique player the
      * server has ever seen, and a returning player is never routed again.
      */
-    public static void forget(UUID player) {
+    public void forget(UUID player) {
         if (player != null) {
             CompletableFuture<Boolean> route = routes.remove(player);
             if (route != null) {
@@ -73,7 +97,7 @@ public final class ModdedPrimaryWorldRouter {
      *
      * @return true when the player was refused
      */
-    public static boolean refuseIfUnavailable(NativeProtocolPlayer player) {
+    public boolean refuseIfUnavailable(NativeProtocolPlayer player) {
         String refusal = loginRefusal;
         if (refusal == null || player == null) {
             return false;
@@ -82,7 +106,7 @@ public final class ModdedPrimaryWorldRouter {
         return true;
     }
 
-    public static void tick(NativeModdedServer server) {
+    void tick(NativeModdedServer server) {
         if (server == null) {
             return;
         }
@@ -92,7 +116,7 @@ public final class ModdedPrimaryWorldRouter {
         }
         tickCounter = 0;
 
-        ModdedModConfig config = ModdedModConfig.get();
+        ModdedModConfig config = sources.config();
         if (!config.routePlayersToPrimaryWorld()) {
             loginRefusal = null;
             return;
@@ -103,9 +127,9 @@ public final class ModdedPrimaryWorldRouter {
             return;
         }
 
-        NativeWorld target = ModdedDimensionManager.level(server, primary);
+        NativeWorld target = sources.level(server, primary);
         if (target == null) {
-            if (ModdedStartup.dimensionsRestored()) {
+            if (sources.dimensionsRestored()) {
                 judgeMissingPrimary(server, primary);
             }
             return;
@@ -119,7 +143,7 @@ public final class ModdedPrimaryWorldRouter {
         server.forEachPlayer(player -> routePlayer(server, player, overworld, target, primary));
     }
 
-    private static void routePlayer(NativeModdedServer server, NativeProtocolPlayer player,
+    private void routePlayer(NativeModdedServer server, NativeProtocolPlayer player,
                                     NativeWorld overworld, NativeWorld target, String primary) {
         UUID id = player.id();
         if (routes.containsKey(id)) {
@@ -139,7 +163,7 @@ public final class ModdedPrimaryWorldRouter {
             return;
         }
         try {
-            CompletableFuture<Boolean> teleport = NativeWorldTeleport.teleport(player,
+            CompletableFuture<Boolean> teleport = sources.teleport(player,
                     new NativeWorldTeleport.Destination(server, target, player.x(), Double.MIN_VALUE, player.z(),
                             ModdedTeleportDeadline.fromNow()));
             route.whenComplete((success, failure) -> {
@@ -167,7 +191,7 @@ public final class ModdedPrimaryWorldRouter {
      * primaryWorld is instance-wide but the dimension it names belongs to one save. Only a save whose registry lists
      * it expected it here, so only that save has a primary world that failed to load.
      */
-    private static void judgeMissingPrimary(NativeModdedServer server, String primary) {
+    private void judgeMissingPrimary(NativeModdedServer server, String primary) {
         if (loginRefusal == null && primary.equals(absentPrimary)) {
             return;
         }
@@ -181,9 +205,9 @@ public final class ModdedPrimaryWorldRouter {
         refuseLogins(server, primary);
     }
 
-    private static boolean expectedInThisSave(NativeModdedServer server, String primary) {
+    private boolean expectedInThisSave(NativeModdedServer server, String primary) {
         try {
-            return ModdedDimensionRegistryStore.get(server, primary) != null;
+            return sources.persisted(server, primary) != null;
         } catch (RuntimeException unreadable) {
             IrisLogging.reportError("Iris could not read this save's dimension registry to judge primary world '"
                     + primary + "'", unreadable);
@@ -195,7 +219,7 @@ public final class ModdedPrimaryWorldRouter {
      * Players left in the overworld would generate the terrain the primary Iris world was configured to replace, so a
      * primary world this save expected and did not load refuses every player instead.
      */
-    private static void refuseLogins(NativeModdedServer server, String primary) {
+    private void refuseLogins(NativeModdedServer server, String primary) {
         String refusal = "Iris primary world '" + primary + "' is not loaded, so this server refuses players."
                 + " An operator has to check the server console.";
         if (loginRefusal == null) {
@@ -219,5 +243,47 @@ public final class ModdedPrimaryWorldRouter {
         for (NativeProtocolPlayer player : online) {
             player.disconnect(refusal);
         }
+    }
+
+    /**
+     * What the router reads about the running server and its save, and how it moves a player.
+     */
+    interface Sources {
+        Sources LIVE = new Sources() {
+            @Override
+            public ModdedModConfig config() {
+                return ModdedModConfig.get();
+            }
+
+            @Override
+            public NativeWorld level(NativeModdedServer server, String dimensionId) {
+                return ModdedDimensionManager.level(server, dimensionId);
+            }
+
+            @Override
+            public boolean dimensionsRestored() {
+                return ModdedStartup.dimensionsRestored();
+            }
+
+            @Override
+            public ModdedDimensionRegistryStore.PersistentDimension persisted(NativeModdedServer server, String dimensionId) {
+                return ModdedDimensionRegistryStore.get(server, dimensionId);
+            }
+
+            @Override
+            public CompletableFuture<Boolean> teleport(NativeProtocolPlayer player, NativeWorldTeleport.Destination destination) {
+                return NativeWorldTeleport.teleport(player, destination);
+            }
+        };
+
+        ModdedModConfig config();
+
+        NativeWorld level(NativeModdedServer server, String dimensionId);
+
+        boolean dimensionsRestored();
+
+        ModdedDimensionRegistryStore.PersistentDimension persisted(NativeModdedServer server, String dimensionId);
+
+        CompletableFuture<Boolean> teleport(NativeProtocolPlayer player, NativeWorldTeleport.Destination destination);
     }
 }

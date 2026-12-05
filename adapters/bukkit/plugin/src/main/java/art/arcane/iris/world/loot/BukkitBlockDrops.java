@@ -17,7 +17,7 @@
  */package art.arcane.iris.world.loot;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
@@ -25,25 +25,20 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Matches broken Bukkit blocks against pack {@link IrisBlockDrops} rules and rolls their drops.
+ * Compares broken Bukkit blocks with pack {@link IrisBlockDrops} rules and builds their drops as item stacks.
  */
 public class BukkitBlockDrops {
     public boolean shouldDropFor(IrisBlockDrops drops, BlockData data, IrisData rdata) {
-        for (NativeBlockState state : drops.resolvedBlocks(rdata)) {
-            BlockData i = (BlockData) state.nativeHandle();
-            if (drops.isExactBlocks() ? i.equals(data) : i.getMaterial().equals(data.getMaterial())) {
-                return true;
-            }
-        }
-
-        return false;
+        return drops.appliesTo(BukkitBlockState.of(data), rdata, BukkitBlockDrops::sameBlock);
     }
 
     public void fillDrops(IrisBlockDrops drops, boolean debug, KList<ItemStack> d) {
-        for (IrisLoot i : drops.getDrops()) {
-            if (LootResolver.oneIn(RNG.r, i.getRarity())) {
-                d.add(BukkitLoot.item(i, debug, RNG.r));
-            }
-        }
+        drops.rollDrops(RNG.r, recipe -> d.add(BukkitLoot.item(recipe.loot(), debug, recipe.random())));
+    }
+
+    private static boolean sameBlock(NativeBlockState configured, NativeBlockState broken, boolean exact) {
+        BlockData configuredData = (BlockData) configured.nativeHandle();
+        BlockData brokenData = (BlockData) broken.nativeHandle();
+        return exact ? configuredData.equals(brokenData) : configuredData.getMaterial().equals(brokenData.getMaterial());
     }
 }

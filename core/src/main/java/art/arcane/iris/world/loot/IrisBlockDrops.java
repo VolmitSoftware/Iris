@@ -26,12 +26,16 @@ import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import lombok.experimental.Accessors;
+
+import java.util.function.Consumer;
 
 @Snippet("block-drops")
 @Accessors(chain = true)
@@ -54,6 +58,29 @@ public class IrisBlockDrops {
     private boolean skipParents = false;
     @Description("Removes the default vanilla block drops and only drops the given items & any parent loot tables specified for this block type.")
     private boolean replaceVanillaDrops = false;
+
+    /**
+     * Whether this rule fires for a broken block: any configured block that resolves in the pack matches it.
+     */
+    public boolean appliesTo(NativeBlockState broken, IrisData rdata, BlockStateMatcher matcher) {
+        for (NativeBlockState configured : resolvedBlocks(rdata)) {
+            if (matcher.matches(configured, broken, isExactBlocks())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Rolls each drop's rarity and hands every drop that passes to the platform, which builds it with the same RNG.
+     */
+    public void rollDrops(RNG rng, Consumer<IrisItemRecipe> drop) {
+        for (IrisLoot loot : getDrops()) {
+            if (LootResolver.oneIn(rng, loot.getRarity())) {
+                drop.accept(new IrisItemRecipe(loot, rng));
+            }
+        }
+    }
 
     /**
      * The configured blocks resolved against the pack, without duplicates. Unresolvable entries are left out.

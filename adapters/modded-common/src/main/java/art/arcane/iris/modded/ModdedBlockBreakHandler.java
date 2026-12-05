@@ -29,17 +29,12 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemStack;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockDropHooks;
 
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.BiomeEnvironment;
-import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
-import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.IrisBlockData;
+import art.arcane.iris.world.loot.BlockDropRules;
 import art.arcane.iris.world.loot.IrisBlockDrops;
-import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.entity.IrisMarker;
-import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.modded.service.ModdedTreeFellerService;
 import art.arcane.volmlib.util.collection.KList;
@@ -186,26 +181,22 @@ public final class ModdedBlockBreakHandler {
         BiomeEnvironment environment = engine.getBiomeEnvironment(position.x(),
                 position.y() - engine.getMinHeight(), position.z());
         try (BiomeEnvironment.Scope ignored = engine.openBiomeEnvironmentScope(environment)) {
-            KList<IrisBlockDrops> providers = providers(environment, brokenState);
+            KList<IrisBlockDrops> providers = BlockDropRules.matching(environment,
+                    rule -> rule.appliesTo(brokenState, environment.data(), ModdedBlockBreakHandler::matchesState));
             if (providers.isEmpty()) {
                 return Result.empty();
             }
 
             KList<NativeItemStack> drops = new KList<>();
-            boolean replaceVanillaDrops = false;
             for (IrisBlockDrops provider : providers) {
-                replaceVanillaDrops |= provider.isReplaceVanillaDrops();
-                for (IrisLoot loot : provider.getDrops()) {
-                    if (!LootResolver.oneIn(RNG.r, loot.getRarity())) {
-                        continue;
-                    }
-                    NativeItemStack stack = ModdedItemTranslator.stack(loot, RNG.r, ModdedItemTranslator.context(level));
+                provider.rollDrops(RNG.r, recipe -> {
+                    NativeItemStack stack = ModdedItemTranslator.stack(recipe.loot(), recipe.random(), ModdedItemTranslator.context(level));
                     if (stack != null && !stack.isEmpty()) {
                         drops.add(stack);
                     }
-                }
+                });
             }
-            return new Result(drops, replaceVanillaDrops, null);
+            return new Result(drops, BlockDropRules.replaceVanillaDrops(providers), null);
         }
     }
 
@@ -229,50 +220,6 @@ public final class ModdedBlockBreakHandler {
         int mantleY = position.y() - engine.getMinHeight();
         engine.getMantle().getMantle().remove(position.x(), mantleY, position.z(), String.class);
         engine.getMantle().getMantle().remove(position.x(), mantleY, position.z(), TreeBlockMaterial.class);
-    }
-
-    private static KList<IrisBlockDrops> providers(BiomeEnvironment environment, NativeBlockState brokenState) {
-        KList<IrisBlockDrops> providers = new KList<>();
-        IrisData data = environment.data();
-        IrisBiome biome = environment.biome();
-        addMatching(providers, biome.getBlockDrops(), brokenState, data);
-        if (skipsParents(providers)) {
-            return providers;
-        }
-        IrisRegion region = environment.region();
-        addMatching(providers, region.getBlockDrops(), brokenState, data);
-        addMatching(providers, environment.dimension().getBlockDrops(), brokenState, data);
-        return providers;
-    }
-
-    private static void addMatching(KList<IrisBlockDrops> matches, KList<IrisBlockDrops> candidates, NativeBlockState brokenState, IrisData data) {
-        for (IrisBlockDrops candidate : candidates) {
-            if (matches(candidate, brokenState, data)) {
-                matches.add(candidate);
-            }
-        }
-    }
-
-    private static boolean skipsParents(KList<IrisBlockDrops> providers) {
-        for (IrisBlockDrops provider : providers) {
-            if (provider.isSkipParents()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean matches(IrisBlockDrops provider, NativeBlockState brokenState, IrisData data) {
-        for (IrisBlockData configuredBlock : provider.getBlocks()) {
-            NativeBlockState resolved = configuredBlock.getBlockData(data);
-            if (resolved == null) {
-                continue;
-            }
-            if (matchesState(resolved, brokenState, provider.isExactBlocks())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     static boolean matchesState(NativeBlockState configuredState, NativeBlockState brokenState, boolean exact) {

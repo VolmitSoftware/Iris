@@ -1,0 +1,55 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.testsupport;
+
+import art.arcane.iris.command.CommandDatapack;
+import art.arcane.iris.command.CommandDebug;
+import art.arcane.iris.command.CommandDeveloper;
+import art.arcane.iris.command.CommandEdit;
+import art.arcane.iris.command.CommandFind;
+import art.arcane.iris.command.CommandIris;
+import art.arcane.iris.command.CommandJigsaw;
+import art.arcane.iris.command.CommandObject;
+import art.arcane.iris.command.CommandPack;
+import art.arcane.iris.command.CommandPregen;
+import art.arcane.iris.command.CommandStructure;
+import art.arcane.iris.command.CommandStudio;
+import art.arcane.iris.command.CommandWhat;
+
+public final class CommandTrees {
+    private CommandTrees() {
+    }
+
+    public static CommandIris root() {
+        return new CommandIris(new CommandIris.Subcommands(
+                new CommandStudio(),
+                new CommandPregen(),
+                new CommandObject(),
+                new CommandStructure(),
+                new CommandJigsaw(),
+                new CommandWhat(),
+                new CommandEdit(),
+                new CommandDeveloper(),
+                new CommandPack(),
+                new CommandFind(),
+                new CommandDatapack(),
+                new CommandDebug()
+        ));
+    }
+}

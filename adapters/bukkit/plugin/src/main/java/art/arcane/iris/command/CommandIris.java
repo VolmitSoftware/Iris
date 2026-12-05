@@ -105,6 +105,37 @@ public class CommandIris implements DirectorExecutor {
     private CommandDatapack datapack;
     private CommandDebug debug;
 
+    public CommandIris(Subcommands subcommands) {
+        this.studio = subcommands.studio();
+        this.pregen = subcommands.pregen();
+        this.object = subcommands.object();
+        this.structure = subcommands.structure();
+        this.jigsaw = subcommands.jigsaw();
+        this.what = subcommands.what();
+        this.edit = subcommands.edit();
+        this.developer = subcommands.developer();
+        this.pack = subcommands.pack();
+        this.find = subcommands.find();
+        this.datapack = subcommands.datapack();
+        this.debug = subcommands.debug();
+    }
+
+    public record Subcommands(
+            CommandStudio studio,
+            CommandPregen pregen,
+            CommandObject object,
+            CommandStructure structure,
+            CommandJigsaw jigsaw,
+            CommandWhat what,
+            CommandEdit edit,
+            CommandDeveloper developer,
+            CommandPack pack,
+            CommandFind find,
+            CommandDatapack datapack,
+            CommandDebug debug
+    ) {
+    }
+
     @Director(description = "Choose your language or the server default")
     public void language() {
         Iris.instance.selectLanguage(sender().getS(), new String[0]);

@@ -74,9 +74,11 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
     private final transient AtomicCache<DirectorRuntimeEngine> directorCache = new AtomicCache<>();
     private final transient ThreadLocal<CommandSender> dispatchSenders = new ThreadLocal<>();
     private final Supplier<IrisSettings> irisSettings;
+    private final CommandIris root;
 
-    public CommandService(Supplier<IrisSettings> irisSettings) {
+    public CommandService(Supplier<IrisSettings> irisSettings, CommandIris root) {
         this.irisSettings = irisSettings;
+        this.root = root;
     }
 
     @Override
@@ -98,7 +100,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
 
     public DirectorRuntimeEngine getDirector() {
         return directorCache.aquireNastyPrint(() -> DirectorEngineFactory.create(
-                new CommandIris(),
+                root,
                 DirectorEngineOptions.builder()
                         .contexts(buildDirectorContexts())
                         .dispatcher(this::dispatchDirector)

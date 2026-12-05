@@ -25,6 +25,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import art.arcane.iris.testsupport.CommandTrees;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -133,8 +134,8 @@ public class CommandServiceFindParsingTest {
         private final DirectorRuntimeEngine director;
 
         private TestCommandService(DirectorExecutionDispatcher dispatcher) {
-            super(IrisSettings::new);
-            director = DirectorEngineFactory.create(new CommandIris(), DirectorEngineOptions.builder()
+            super(IrisSettings::new, CommandTrees.root());
+            director = DirectorEngineFactory.create(CommandTrees.root(), DirectorEngineOptions.builder()
                     .dispatcher(dispatcher)
                     .invocationHook(this)
                     .build());

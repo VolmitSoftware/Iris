@@ -15,6 +15,7 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.util.List;
+import art.arcane.iris.testsupport.CommandTrees;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -38,7 +39,7 @@ public class CommandVersionTest {
         DirectorContextRegistry contexts = new DirectorContextRegistry();
         contexts.register(CommandSender.class, (invocation, arguments) -> sender);
         try (MockedStatic<ComponentMessenger> messages = mockStatic(ComponentMessenger.class)) {
-            DirectorRuntimeEngine engine = DirectorEngineFactory.create(new CommandIris(),
+            DirectorRuntimeEngine engine = DirectorEngineFactory.create(CommandTrees.root(),
                     DirectorEngineOptions.builder().contexts(contexts).build());
 
             assertTrue(engine.execute(new DirectorInvocation(invocationSender, "iris", List.of("debug", "version"))).isSuccess());

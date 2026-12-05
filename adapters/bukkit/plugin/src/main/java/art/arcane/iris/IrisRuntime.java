@@ -24,6 +24,19 @@ import art.arcane.iris.spi.FailurePropagation;
 import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisTerrainService;
 import art.arcane.iris.command.CommandService;
+import art.arcane.iris.command.CommandStudio;
+import art.arcane.iris.command.CommandPregen;
+import art.arcane.iris.command.CommandObject;
+import art.arcane.iris.command.CommandStructure;
+import art.arcane.iris.command.CommandJigsaw;
+import art.arcane.iris.command.CommandWhat;
+import art.arcane.iris.command.CommandEdit;
+import art.arcane.iris.command.CommandDeveloper;
+import art.arcane.iris.command.CommandPack;
+import art.arcane.iris.command.CommandFind;
+import art.arcane.iris.command.CommandDatapack;
+import art.arcane.iris.command.CommandDebug;
+import art.arcane.iris.command.CommandIris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.configuration.SettingsHotloadWatch;
 import art.arcane.iris.diagnostics.BuildChannel;
@@ -316,8 +329,25 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventService(),
-                new CommandService(settings)
+                new CommandService(settings, createCommandTree())
         );
+    }
+
+    private CommandIris createCommandTree() {
+        return new CommandIris(new CommandIris.Subcommands(
+                new CommandStudio(),
+                new CommandPregen(),
+                new CommandObject(),
+                new CommandStructure(),
+                new CommandJigsaw(),
+                new CommandWhat(),
+                new CommandEdit(),
+                new CommandDeveloper(),
+                new CommandPack(),
+                new CommandFind(),
+                new CommandDatapack(),
+                new CommandDebug()
+        ));
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */

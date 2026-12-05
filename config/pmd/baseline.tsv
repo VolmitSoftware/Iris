@@ -18,7 +18,6 @@ AvoidCatchingThrowable	art.arcane.iris.RuntimeStartup	RuntimeStartup#enable	1
 AvoidCatchingThrowable	art.arcane.iris.RuntimeStartup	RuntimeStartup#enableServices	1
 AvoidCatchingThrowable	art.arcane.iris.ShutdownProtection	ShutdownProtection#awaitServerShutdownBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.ShutdownProtection	ShutdownProtection#releasePluginClassLoader	1
-NcssCount	art.arcane.iris.IrisRuntime	IrisRuntime#enable()	77
 CyclomaticComplexity	art.arcane.iris.client.IrisPregenHud	IrisPregenHud#render(ClientGraphics)	18
 CyclomaticComplexity	art.arcane.iris.client.IrisTileCodec	IrisTileCodec#decode(byte[])	15
 ExcessiveParameterList	art.arcane.iris.client.IrisVisionScreen	IrisVisionScreen#drawMarkers	1

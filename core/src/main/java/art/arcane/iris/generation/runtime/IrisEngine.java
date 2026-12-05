@@ -66,7 +66,6 @@ import java.util.function.Supplier;
 
 public class IrisEngine implements Engine {
 
-    private final InitializationMode initializationMode;
     private final boolean studio;
     private final SeedManager seedManager;
     private final GenerationSessionManager generationSessions;
@@ -155,7 +154,6 @@ public class IrisEngine implements Engine {
         EngineTarget requiredTarget = Objects.requireNonNull(target, "engine target");
         this.environment = Objects.requireNonNull(environment, "engine environment");
         InitializationMode requiredMode = Objects.requireNonNull(initializationMode, "initialization mode");
-        this.initializationMode = requiredMode;
         this.studio = requiredMode.studio();
         this.runtimes = new EngineRuntimeRegistry(requiredTarget);
         this.runtimeView = new EngineRuntimeView(threadState, runtimes);
@@ -1076,10 +1074,6 @@ public class IrisEngine implements Engine {
     @Override
     public EnginePlatformHooks getPlatformHooks() {
         return platformHooks;
-    }
-
-    public InitializationMode getInitializationMode() {
-        return initializationMode;
     }
 
     @Override

@@ -21,6 +21,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       # Without a VolmLib checkout next to the repository, VolmLib resolves the published master-SNAPSHOT from JitPack.
       - run: ./gradlew check -PuseLocalVolmLib=false --console=plain
+      # Reruns the core tests with the JaCoCo agent, which check leaves off to keep the suite fast.
+      - run: ./gradlew :core:coverageFloorCheck -PuseLocalVolmLib=false --console=plain
 
   modded:
     runs-on: ubuntu-latest

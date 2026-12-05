@@ -22,7 +22,7 @@ import art.arcane.iris.integration.ExternalDataService;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
@@ -72,8 +72,10 @@ public class TreeService implements IrisService {
     private static final ThreadLocal<Boolean> REENTRANT = ThreadLocal.withInitial(() -> false);
     private final RegionScheduler scheduler;
     private final ExternalDataService externalData;
+    private final GeneratedWorlds worlds;
 
-    public TreeService(RegionScheduler scheduler, ExternalDataService externalData) {
+    public TreeService(RegionScheduler scheduler, ExternalDataService externalData, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.scheduler = scheduler;
         this.externalData = externalData;
     }
@@ -105,12 +107,12 @@ public class TreeService implements IrisService {
         }
         IrisLogging.debug(this.getClass().getName() + " received a structure grow event");
 
-        if (!IrisToolbelt.isIrisWorld(event.getWorld())) {
+        if (!worlds.isIrisWorld(event.getWorld())) {
             IrisLogging.debug(this.getClass().getName() + " passed grow event off to vanilla since not an Iris world");
             return;
         }
 
-        PlatformChunkGenerator worldAccess = IrisToolbelt.access(event.getWorld());
+        PlatformChunkGenerator worldAccess = worlds.access(event.getWorld());
         if (worldAccess == null) {
             IrisLogging.debug(this.getClass().getName() + " passed it off to vanilla because could not get IrisAccess for this world");
             IrisLogging.reportError(new NullPointerException(event.getWorld().getName() + " could not be accessed despite being an Iris world"));

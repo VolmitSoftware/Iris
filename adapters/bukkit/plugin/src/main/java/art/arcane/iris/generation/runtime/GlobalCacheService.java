@@ -2,10 +2,10 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.pregen.PregenCache;
 import art.arcane.iris.world.pregen.PregenCaches;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
@@ -34,9 +34,11 @@ public class GlobalCacheService implements IrisService, PregenCaches {
     private transient boolean lastState;
     private static volatile boolean disabled = true;
     private final Supplier<IrisSettings> settings;
+    private final GeneratedWorlds worlds;
     private Looper trimmer;
 
-    public GlobalCacheService(Supplier<IrisSettings> settings) {
+    public GlobalCacheService(Supplier<IrisSettings> settings, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.settings = settings;
     }
 
@@ -122,7 +124,7 @@ public class GlobalCacheService implements IrisService, PregenCaches {
     }
 
     private void createCache(World world) {
-        if (!IrisToolbelt.isIrisWorld(world)) return;
+        if (!worlds.isIrisWorld(world)) return;
         String worldIdentity = WorldIdentity.serialize(world);
         globalCache.computeIfAbsent(worldIdentity, GlobalCacheService::createDefault);
     }

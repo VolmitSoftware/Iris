@@ -26,6 +26,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
+import art.arcane.iris.world.GeneratedWorlds;
 
 /**
  * Brings Iris' Multiverse integration up exactly when Multiverse is usable and takes it back down when it
@@ -39,9 +40,11 @@ import org.bukkit.event.server.PluginEnableEvent;
  */
 public class MultiverseService implements IrisService {
     private final VolmitPlugin plugin;
+    private final GeneratedWorlds worlds;
     private Listener guard;
 
-    public MultiverseService(VolmitPlugin plugin) {
+    public MultiverseService(VolmitPlugin plugin, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.plugin = plugin;
     }
 
@@ -85,7 +88,7 @@ public class MultiverseService implements IrisService {
             return;
         }
         try {
-            Listener listener = new MultiverseGuardListener(link);
+            Listener listener = new MultiverseGuardListener(link, worlds);
             plugin.registerListener(listener);
             guard = listener;
         } catch (RuntimeException | LinkageError failure) {

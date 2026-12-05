@@ -1,5 +1,6 @@
 package art.arcane.iris.integration;
 
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.lifecycle.ManagedWorldLoader;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.spi.IrisServices;
@@ -405,7 +406,7 @@ public class MultiverseGuardListenerTest {
             if (namedWorld != null) {
                 bukkit.when(() -> Bukkit.getWorld(namedWorld.getName())).thenReturn(namedWorld);
             }
-            body.accept(new MultiverseGuardListener(new MultiverseCoreLink()));
+            body.accept(new MultiverseGuardListener(new MultiverseCoreLink(), new GeneratedWorlds(() -> null)));
         }
     }
 }

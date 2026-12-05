@@ -69,16 +69,13 @@ art/arcane/iris/generation/mantle/MantleWriter.java	SCHEDULER	1
 art/arcane/iris/generation/runtime/EngineBackgroundTasks.java	SCHEDULER	1
 art/arcane/iris/generation/runtime/EnginePlayer.java	SCHEDULER	1
 art/arcane/iris/generation/runtime/EngineTickRegistry.java	SCHEDULER	2
-art/arcane/iris/generation/runtime/GlobalCacheService.java	TOOLBELT	1
 art/arcane/iris/generation/runtime/IrisEngineEffects.java	SCHEDULER	1
 art/arcane/iris/generation/runtime/IrisEngineService.java	SCHEDULER	3
-art/arcane/iris/generation/runtime/IrisEngineService.java	TOOLBELT	2
 art/arcane/iris/generation/runtime/IrisWorldManager.java	NMS	1
 art/arcane/iris/generation/runtime/WorldEntitySpawner.java	TOOLBELT	1
 art/arcane/iris/generation/simd/SimdSupport.java	SETTINGS	1
 art/arcane/iris/integration/MultiverseGuardListener.java	SCHEDULER	1
 art/arcane/iris/integration/MultiverseGuardListener.java	SERVICES	1
-art/arcane/iris/integration/MultiverseGuardListener.java	TOOLBELT	2
 art/arcane/iris/integration/MultiverseService.java	SERVICES	1
 art/arcane/iris/integration/data/CraftEngineDataProvider.java	SERVICES	1
 art/arcane/iris/integration/data/ItemAdderDataProvider.java	SERVICES	1
@@ -146,7 +143,6 @@ art/arcane/iris/pack/datapack/BukkitDatapackServices.java	PLATFORMS	1
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	SERVICES	5
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	SETTINGS	1
 art/arcane/iris/pack/datapack/DatapackStructureScopeService.java	NMS	3
-art/arcane/iris/pack/datapack/DatapackStructureScopeService.java	TOOLBELT	2
 art/arcane/iris/pack/datapack/InstalledDatapackVerifier.java	NMS	1
 art/arcane/iris/pack/datapack/LoadedDatapackRuntime.java	NMS	2
 art/arcane/iris/pack/datapack/export/compile/object/ObjectStage.java	SETTINGS	1
@@ -167,7 +163,6 @@ art/arcane/iris/platform/bootstrap/Bindings.java	SCHEDULER	1
 art/arcane/iris/platform/bootstrap/Bindings.java	TOOLBELT	2
 art/arcane/iris/platform/bootstrap/WebCache.java	PLATFORMS	4
 art/arcane/iris/platform/bukkit/BoardService.java	SCHEDULER	16
-art/arcane/iris/platform/bukkit/BoardService.java	TOOLBELT	2
 art/arcane/iris/platform/bukkit/BukkitBiomeWriter.java	NMS	2
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java	NMS	1
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java	SERVICES	6
@@ -201,7 +196,6 @@ art/arcane/iris/platform/generation/DummyBiomeProvider.java	PLATFORMS	1
 art/arcane/iris/platform/generation/EngineBukkitOps.java	SCHEDULER	12
 art/arcane/iris/platform/generation/EngineBukkitOps.java	SERVICES	1
 art/arcane/iris/platform/protocol/IrisProtocolService.java	SERVICES	2
-art/arcane/iris/platform/protocol/IrisProtocolService.java	TOOLBELT	1
 art/arcane/iris/structure/BulkStructureImporter.java	NMS	2
 art/arcane/iris/structure/FeatureImporter.java	NMS	2
 art/arcane/iris/structure/FeatureImporter.java	SCHEDULER	2
@@ -343,4 +337,3 @@ art/arcane/iris/world/tree/TreeFellerService.java	SCHEDULER	7
 art/arcane/iris/world/tree/TreeFellerService.java	SERVICES	2
 art/arcane/iris/world/tree/TreeFellingRunner.java	SCHEDULER	9
 art/arcane/iris/world/tree/TreeProvenance.java	TOOLBELT	2
-art/arcane/iris/world/tree/TreeService.java	TOOLBELT	2

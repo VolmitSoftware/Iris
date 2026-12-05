@@ -308,14 +308,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // engine/world services next, commands last.
         PreservationService preservation = new PreservationService();
         ExternalDataService externalData = new ExternalDataService();
-        IrisEngineService engines = new IrisEngineService(settings, preservation);
-        ObjectService objects = new ObjectService(scheduler, externalData);
         StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
         GeneratedWorlds worlds = new GeneratedWorlds(() -> studio);
-        BoardService board = new BoardService(settings);
+        IrisEngineService engines = new IrisEngineService(settings, preservation, worlds);
+        ObjectService objects = new ObjectService(scheduler, externalData);
+        BoardService board = new BoardService(settings, worlds);
         return List.of(
                 preservation,
-                new GlobalCacheService(settings),
+                new GlobalCacheService(settings, worlds),
                 new LogFilterService(),
                 externalData,
                 new EditService(),
@@ -323,17 +323,17 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
                 studio,
-                new DatapackStructureScopeService(datapacks.ingest()),
+                new DatapackStructureScopeService(datapacks.ingest(), worlds),
                 engines,
                 new BukkitTerrainService(settings),
-                new TreeService(scheduler, externalData),
+                new TreeService(scheduler, externalData, worlds),
                 new TreeFellerService(settings),
                 new EntityRiseService(),
                 new WandService(),
                 board,
                 new IrisIntegrationService(plugin, scheduler, engines),
-                new MultiverseService(plugin),
-                new IrisProtocolService(plugin, scheduler, preservation),
+                new MultiverseService(plugin, worlds),
+                new IrisProtocolService(plugin, scheduler, preservation, worlds),
                 new IrisApiEventService(),
                 new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines, worlds))
         );

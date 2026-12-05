@@ -8,6 +8,7 @@ import org.bukkit.event.world.WorldUnloadEvent;
 import org.junit.Test;
 
 import java.util.concurrent.CompletableFuture;
+import art.arcane.iris.world.GeneratedWorlds;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -26,7 +27,7 @@ public class IrisEngineServiceUntrackedUnloadTest {
         BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class);
         when(generator.closeAsync()).thenReturn(CompletableFuture.completedFuture(null));
 
-        new IrisEngineService(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("mvtest", generator)));
+        new IrisEngineService(IrisSettings::new, null, new GeneratedWorlds(() -> null)).onWorldUnload(new WorldUnloadEvent(irisWorld("mvtest", generator)));
 
         verify(generator).closeAsync();
     }
@@ -37,7 +38,7 @@ public class IrisEngineServiceUntrackedUnloadTest {
         when(world.getName()).thenReturn("plots");
         when(world.getKey()).thenReturn(new NamespacedKey("minecraft", "plots"));
 
-        new IrisEngineService(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(world));
+        new IrisEngineService(IrisSettings::new, null, new GeneratedWorlds(() -> null)).onWorldUnload(new WorldUnloadEvent(world));
     }
 
     @Test
@@ -45,7 +46,7 @@ public class IrisEngineServiceUntrackedUnloadTest {
         BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class);
         when(generator.isClosing()).thenReturn(true);
 
-        new IrisEngineService(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("closing", generator)));
+        new IrisEngineService(IrisSettings::new, null, new GeneratedWorlds(() -> null)).onWorldUnload(new WorldUnloadEvent(irisWorld("closing", generator)));
 
         verify(generator, never()).closeAsync();
     }

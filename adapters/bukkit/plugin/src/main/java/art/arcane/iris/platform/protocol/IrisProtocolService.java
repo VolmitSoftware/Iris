@@ -21,7 +21,7 @@ package art.arcane.iris.platform.protocol;
 import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisServices;
@@ -53,12 +53,14 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
     private final Plugin plugin;
     private final RegionScheduler scheduler;
     private final PreservationRegistry preservation;
+    private final GeneratedWorlds worlds;
     private IrisSessionRegistry registry;
     private IrisProtocolServer protocolServer;
     private IrisCursorRequestService cursorService;
     private IrisVisionRequestService visionService;
 
-    public IrisProtocolService(Plugin plugin, RegionScheduler scheduler, PreservationRegistry preservation) {
+    public IrisProtocolService(Plugin plugin, RegionScheduler scheduler, PreservationRegistry preservation, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.plugin = plugin;
         this.scheduler = scheduler;
         this.preservation = preservation;
@@ -71,7 +73,7 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         messenger.registerIncomingPluginChannel(plugin, IrisProtocol.CHANNEL, this);
         registry = new IrisSessionRegistry();
         protocolServer = new IrisProtocolServer(registry, SERVER_CAPABILITIES, brand(), true);
-        EngineResolver engineResolver = IrisProtocolService::resolveEngine;
+        EngineResolver engineResolver = this::resolveEngine;
         protocolServer.setEngineResolver(engineResolver);
         cursorService = IrisCursorRequestService.create(engineResolver, registry, preservation);
         protocolServer.setCursorInfoHandler(cursorService);
@@ -204,7 +206,7 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         protocol.sendDimensionStatus(sessionId, WorldIdentity.serialize(world), "", world.getSeed(), world.getMinHeight(), world.getMaxHeight(), false);
     }
 
-    private static Engine resolveEngine(String sessionId) {
+    private Engine resolveEngine(String sessionId) {
         UUID playerId = parseUuid(sessionId);
         if (playerId == null) {
             return null;
@@ -216,8 +218,8 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         return engineFor(player.getWorld());
     }
 
-    private static Engine engineFor(World world) {
-        PlatformChunkGenerator access = IrisToolbelt.access(world);
+    private Engine engineFor(World world) {
+        PlatformChunkGenerator access = worlds.access(world);
         if (access == null) {
             return null;
         }

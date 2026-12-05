@@ -27,7 +27,7 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.generation.runtime.BiomeEnvironment;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
@@ -74,8 +74,10 @@ public class BoardService implements IrisService, BoardProvider {
     private final Map<UUID, JigsawStudioBoardContext> jigsawContexts = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> yieldedWorlds = new ConcurrentHashMap<>();
     private final Set<UUID> hiddenPlayers = ConcurrentHashMap.newKeySet();
+    private final GeneratedWorlds worlds;
 
-    public BoardService(Supplier<IrisSettings> irisSettings) {
+    public BoardService(Supplier<IrisSettings> irisSettings, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.irisSettings = irisSettings;
     }
 
@@ -279,7 +281,7 @@ public class BoardService implements IrisService, BoardProvider {
         }
 
         return isPlayerBoardEnabled(player.getUniqueId())
-                && isStudioGeneratorEligible(IrisToolbelt.access(player.getWorld()));
+                && isStudioGeneratorEligible(worlds.access(player.getWorld()));
     }
 
     static boolean isStudioGeneratorEligible(PlatformChunkGenerator generator) {
@@ -500,7 +502,7 @@ public class BoardService implements IrisService, BoardProvider {
             World world = player.getWorld();
             Location loc = player.getLocation();
 
-            PlatformChunkGenerator access = IrisToolbelt.access(world);
+            PlatformChunkGenerator access = worlds.access(world);
             if (access == null) {
                 return;
             }

@@ -18,9 +18,9 @@
 
 package art.arcane.iris.integration;
 
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.lifecycle.ManagedWorldLoader;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -63,6 +63,7 @@ public final class MultiverseGuardListener implements Listener {
     private static final String IRIS_REMOVE_HINT = "Use /iris remove world=%s delete=true instead.";
     private static final String MULTIVERSE_LOAD_PERMISSION = "multiverse.core.load";
     private final MultiverseCoreLink link;
+    private final GeneratedWorlds worlds;
     /**
      * Multiverse world events carry no command sender, and its own cancellation message is the generic
      * failure string, so the sender who typed the command has to be remembered across the dispatch. The
@@ -70,7 +71,8 @@ public final class MultiverseGuardListener implements Listener {
      */
     private volatile WeakReference<CommandSender> multiverseCommandSender;
 
-    public MultiverseGuardListener(MultiverseCoreLink link) {
+    public MultiverseGuardListener(MultiverseCoreLink link, GeneratedWorlds worlds) {
+        this.worlds = worlds;
         this.link = Objects.requireNonNull(link, "link");
     }
 
@@ -404,7 +406,7 @@ public final class MultiverseGuardListener implements Listener {
     private boolean isIrisWorld(MultiverseWorld multiverseWorld) {
         LoadedMultiverseWorld loaded = multiverseWorld.asLoadedWorld().getOrNull();
         World bukkitWorld = loaded == null ? null : loaded.getBukkitWorld().getOrNull();
-        if (bukkitWorld != null && IrisToolbelt.isIrisWorld(bukkitWorld)) {
+        if (bukkitWorld != null && worlds.isIrisWorld(bukkitWorld)) {
             return true;
         }
         return isIrisOwnedName(multiverseWorld.getName());
@@ -412,7 +414,7 @@ public final class MultiverseGuardListener implements Listener {
 
     private boolean isIrisWorld(String worldNameOrAlias) {
         World live = Bukkit.getWorld(worldNameOrAlias);
-        if (live != null && IrisToolbelt.isIrisWorld(live)) {
+        if (live != null && worlds.isIrisWorld(live)) {
             return true;
         }
         WorldManager manager = link.worldManager();

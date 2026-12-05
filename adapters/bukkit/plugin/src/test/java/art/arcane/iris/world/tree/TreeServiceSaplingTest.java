@@ -18,6 +18,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.runtime.IrisWorld;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.data.Cuboid;
 import org.bukkit.Location;
@@ -81,7 +82,7 @@ public class TreeServiceSaplingTest {
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
         private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
-        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataService.class)));
+        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataService.class), new GeneratedWorlds(() -> null)));
         private final Cuboid saplings = mock(Cuboid.class);
         private final Block block = mock(Block.class);
 

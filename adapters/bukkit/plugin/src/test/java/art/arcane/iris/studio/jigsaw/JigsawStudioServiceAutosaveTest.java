@@ -1,9 +1,10 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.authoring.StructureWriteResult;
 import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObject;
@@ -75,7 +76,7 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         JigsawStudioAutosaveScheduler.AutosaveFailureState writerState =
                 new JigsawStudioAutosaveScheduler.AutosaveFailureState();
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             JigsawStudioAutosaveScheduler.AutosaveFailureDecision firstValidation =
                     JigsawStudioAutosaveScheduler.recordPersistentAutosaveFailure(
                             validationState,
@@ -111,10 +112,8 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
             assertEquals(80, secondValidation.retryTicks());
             assertFalse(secondValidation.logFailure());
             assertEquals(List.of(40, 80, 160, 320, 600, 600, 600), writerDelays);
-            logging.verify(
-                    () -> IrisLogging.reportError(validationContext, validationFailure),
-                    times(1));
-            logging.verify(() -> IrisLogging.warn("%s", writerContext), times(1));
+            assertEquals(List.of(new LogCapture.Report(validationContext, validationFailure)), logs.reports());
+            assertEquals(List.of(writerContext), logs.messages(LogLevel.WARN));
         }
 
         JigsawStudioAutosaveScheduler.AutosaveFailureDecision newIdentity =

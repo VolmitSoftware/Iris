@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.tree.BlockDropRouter;
@@ -9,7 +10,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -156,7 +156,7 @@ public class WorldBlockDropRouterTest {
             assertFalse(event.isCancelled());
             verify(fixture.world).dropItemNaturally(fixture.center, fixture.nativeStack);
             verify(fixture.drops, never()).fillDrops(anyBoolean(), any());
-            fixture.logging.verify(() -> IrisLogging.reportError(anyString(), any(Throwable.class)));
+            assertEquals(1, fixture.logs.reports().size());
         }
     }
 
@@ -281,7 +281,7 @@ public class WorldBlockDropRouterTest {
         private final FakeScheduler scheduler = new FakeScheduler().runAsyncOn(markers::add);
         private final WorldBlockDropRouter router = new WorldBlockDropRouter(manager, scheduler);
         private final MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class);
-        private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
+        private final LogCapture logs = LogCapture.open();
 
         private Fixture() {
             IrisWorld irisWorld = mock(IrisWorld.class);
@@ -320,7 +320,6 @@ public class WorldBlockDropRouterTest {
                 return null;
             }).when(drops).fillDrops(eq(false), any());
             when(manager.managedTask(anyString(), any(Runnable.class))).thenAnswer(invocation -> invocation.getArgument(1));
-            logging.when(() -> IrisLogging.warnOnce(anyString(), anyString())).thenReturn(true);
         }
 
         private BlockDropItemEvent event() {
@@ -336,7 +335,7 @@ public class WorldBlockDropRouterTest {
 
         @Override
         public void close() {
-            logging.close();
+            logs.close();
             binding.close();
         }
     }

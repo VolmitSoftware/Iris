@@ -1,5 +1,7 @@
 package art.arcane.iris.modded.service;
 
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedPlatformWorld;
 
 import art.arcane.iris.configuration.IrisSettings;
@@ -8,7 +10,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.iris.modded.ModdedLootApplier;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.storage.matter.TileWrapper;
@@ -57,7 +58,6 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
@@ -169,7 +169,7 @@ public class ModdedChunkUpdateServiceTest {
         ModdedChunkUpdateService service = new ModdedChunkUpdateService();
 
         try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             loot.when(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any())).thenAnswer((InvocationOnMock invocation) -> {
                 NativeBlockPoint position = invocation.getArgument(2);
                 if (position.x() == 2 && loadingAttempts.getAndIncrement() == 0) {
@@ -183,8 +183,7 @@ public class ModdedChunkUpdateServiceTest {
             assertFalse(chunk.isFlagged(MantleFlag.ETCHED));
             assertFalse(chunk.isFlagged(MantleFlag.UPDATE));
             assertFalse(chunk.deleted());
-            logging.verify(() -> IrisLogging.reportError(any(Throwable.class)), never());
-            logging.verify(() -> IrisLogging.reportError(anyString(), any(Throwable.class)), never());
+            assertTrue(logs.reports().isEmpty());
 
             service.updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0);
 
@@ -200,8 +199,7 @@ public class ModdedChunkUpdateServiceTest {
         NativeWorld level = chestLevel();
         String reason = "This chunk has no exact saved Iris biome assignment for generation 3.";
 
-        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
             loot.when(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any())).thenAnswer((InvocationOnMock invocation) -> {
                 NativeBlockPoint position = invocation.getArgument(2);
                 if (position.x() == 2) {
@@ -273,7 +271,7 @@ public class ModdedChunkUpdateServiceTest {
 
         try (MockedStatic<NativeWorldGenerators> generators = mockStatic(NativeWorldGenerators.class);
              MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
+             LogCapture logs = LogCapture.open();
              MockedConstruction<NativeWorldMaintenance> maintenance = mockConstruction(NativeWorldMaintenance.class,
                      (NativeWorldMaintenance mocked, MockedConstruction.Context context) -> {
                          when(mocked.hasForcedChunks()).thenReturn(true);
@@ -291,7 +289,7 @@ public class ModdedChunkUpdateServiceTest {
             assertFalse(failing.isFlagged(MantleFlag.ETCHED));
             assertTrue(healthy.isFlagged(MantleFlag.ETCHED));
             assertTrue(healthy.deleted());
-            logging.verify(() -> IrisLogging.errorOnce(anyString(), anyString()));
+            assertEquals(1, logs.messages(LogLevel.ERROR).size());
         } finally {
             IrisSettings.settings = previousSettings;
         }

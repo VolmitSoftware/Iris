@@ -1,10 +1,10 @@
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisToolbelt;
 import org.bukkit.World;
 import org.junit.Test;
@@ -18,11 +18,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -54,10 +53,10 @@ public class AsyncPregenHistorySyncTest {
         doThrow(failure).when(engine).syncGenerationHistory();
         AsyncPregenMethod method = closable(engine, mock(PregenAdmissionGate.class));
         try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
             method.close();
-            logging.verify(() -> IrisLogging.reportError(anyString(), same(failure)));
+            assertTrue(logs.reported(failure));
         }
         verify(engine).syncGenerationHistory();
     }

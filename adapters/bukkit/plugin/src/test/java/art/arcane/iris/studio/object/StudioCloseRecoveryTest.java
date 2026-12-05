@@ -1,9 +1,9 @@
 package art.arcane.iris.studio.object;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import org.bukkit.World;
@@ -18,8 +18,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -39,15 +37,14 @@ public class StudioCloseRecoveryTest {
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
              RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
             StudioOpenCoordinator.StudioCloseResult result = close(provider, null).join();
 
             assertSame(failure, result.failureCause());
-            logging.verify(() -> IrisLogging.reportError(
-                    contains("unloadCompletedLive=true, folderDeletionCompletedLive=true, startupCleanupQueued=false"),
-                    same(failure)));
+            assertTrue(logs.reported(
+                    "unloadCompletedLive=true, folderDeletionCompletedLive=true, startupCleanupQueued=false", failure));
             verifyNoInteractions(restart.service());
             verify(lease, never()).close();
         }
@@ -64,8 +61,7 @@ public class StudioCloseRecoveryTest {
         when(coordinator.acquire(any(), any(), anyString())).thenReturn(lease);
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
-             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
-             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class)) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
             CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close = close(provider, project);
@@ -94,8 +90,7 @@ public class StudioCloseRecoveryTest {
         when(coordinator.acquire(any(), any(), anyString())).thenReturn(lease);
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
-             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
-             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class)) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
             CompletableFuture<StudioOpenCoordinator.StudioCloseResult> result = close(provider, project);

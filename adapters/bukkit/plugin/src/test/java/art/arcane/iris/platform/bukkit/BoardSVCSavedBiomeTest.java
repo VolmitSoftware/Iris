@@ -1,5 +1,8 @@
 package art.arcane.iris.platform.bukkit;
 
+import org.junit.Before;
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBoardContext;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBoardState;
 
@@ -18,9 +21,6 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -33,8 +33,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.junit.ClassRule;
 import org.junit.Test;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
@@ -71,25 +69,14 @@ public class BoardSVCSavedBiomeTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static IrisPlatform previousPlatform;
+    @Rule
+    public final LogCapture logs = LogCapture.install();
 
-    @BeforeClass
-    public static void bindPlatform() {
-        previousPlatform = IrisPlatforms.isBound() ? IrisPlatforms.get() : null;
-        IrisPlatforms.unbind();
-        IrisPlatform platform = mock(IrisPlatform.class);
+    @Before
+    public void stubPlatformBlocks() {
         PlatformRegistries registries = mock(PlatformRegistries.class);
-        when(platform.registries()).thenReturn(registries);
+        when(logs.platform().registries()).thenReturn(registries);
         when(registries.block(anyString())).thenReturn(mock(NativeBlockState.class));
-        IrisPlatforms.bind(platform);
-    }
-
-    @AfterClass
-    public static void restorePlatform() {
-        IrisPlatforms.unbind();
-        if (previousPlatform != null) {
-            IrisPlatforms.bind(previousPlatform);
-        }
     }
 
     @Test
@@ -101,7 +88,7 @@ public class BoardSVCSavedBiomeTest {
 
             assertTrue(fixture.lines().contains("Loading"));
             assertEquals(1, fixture.ticks.size());
-            fixture.logging.verifyNoInteractions();
+            logs.assertNothingLogged();
 
             fixture.biomeFailure = null;
             fixture.environment = environment("Saved region", "Saved biome");
@@ -153,14 +140,12 @@ public class BoardSVCSavedBiomeTest {
             assertFalse(fixture.lines().contains("Loading"));
             fixture.biomeFailure = new SavedBiomeUnavailableException("Saved pack is missing", false);
             fixture.tick();
-            fixture.logging.verify(() -> IrisLogging.reportError(anyString(),
-                    any(SavedBiomeUnavailableException.class)), times(1));
+            assertEquals(1, savedBiomeReports());
 
             fixture.location = new Location(fixture.world, 24, 96, 8);
             fixture.tick();
 
-            fixture.logging.verify(() -> IrisLogging.reportError(anyString(),
-                    any(SavedBiomeUnavailableException.class)), times(2));
+            assertEquals(2, savedBiomeReports());
             assertEquals(1, fixture.ticks.size());
         }
     }
@@ -293,11 +278,16 @@ public class BoardSVCSavedBiomeTest {
         field.set(service, value);
     }
 
+    private long savedBiomeReports() {
+        return logs.reports().stream()
+                .filter(report -> report.context() != null && report.error() instanceof SavedBiomeUnavailableException)
+                .count();
+    }
+
     private static final class Fixture implements AutoCloseable {
         private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
         private final MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
-        private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
         private final MockedConstruction<Board> boards = mockConstruction(Board.class,
                 (board, context) -> when(board.ownsScoreboardAssignment()).thenReturn(true));
         private final BoardSVC service = new BoardSVC();
@@ -356,7 +346,6 @@ public class BoardSVCSavedBiomeTest {
         @Override
         public void close() {
             boards.close();
-            logging.close();
             settings.close();
             toolbelt.close();
             scheduling.close();

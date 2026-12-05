@@ -5,7 +5,6 @@ import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter.SavedChunkMantle;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.testsupport.Await;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
@@ -176,7 +175,6 @@ public class WorldChunkMaintenanceRoutingTest {
     public void failedMaterializationRetainsRetryAndReportsTheFailure() throws Exception {
         try (Fixture fixture = new Fixture()) {
             IllegalStateException failure = new IllegalStateException("Provider placement failed");
-            fixture.logging.when(() -> IrisLogging.errorOnce(anyString(), anyString())).thenReturn(true, false);
             fixture.updates.when(() -> EngineBukkitOps.updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle)).thenThrow(failure);
             fixture.schedule();
             fixture.prepare();
@@ -188,7 +186,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.prepare();
             fixture.apply();
             fixture.awaitRelease();
-            fixture.logging.verify(() -> IrisLogging.reportError(anyString(), eq(failure)));
+            verify(PLATFORM.platform()).reportError(anyString(), eq(failure));
             fixture.schedule();
             assertEquals(1, fixture.async.size());
             verify(fixture.spawner, never()).spawnInitially(fixture.chunk);
@@ -268,7 +266,6 @@ public class WorldChunkMaintenanceRoutingTest {
         private final Semaphore released = new Semaphore(0);
         private final MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
         private final MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class);
-        private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
 
         @SuppressWarnings("unchecked")
         private Fixture() throws Exception {
@@ -353,7 +350,6 @@ public class WorldChunkMaintenanceRoutingTest {
         @Override
         public void close() {
             maintenance.close();
-            logging.close();
             updates.close();
             configured.close();
         }

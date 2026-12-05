@@ -1,10 +1,10 @@
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Chunk;
 import org.bukkit.World;
@@ -194,11 +194,11 @@ public class AsyncPregenServerSaveOwnershipTest {
         IllegalStateException failure = new IllegalStateException("native IO failure");
         doThrow(failure).when(fixture.binding).flushChunkIO(fixture.world);
         try (SchedulingContext _ = new SchedulingContext(fixture);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
             assertTrue(eviction.isCompletedExceptionally());
             assertSame(failure, assertThrows(CompletionException.class, eviction::join).getCause());
-            logging.verify(() -> IrisLogging.reportError(any(Throwable.class)));
+            assertEquals(1, logs.reports().size());
         }
     }
 

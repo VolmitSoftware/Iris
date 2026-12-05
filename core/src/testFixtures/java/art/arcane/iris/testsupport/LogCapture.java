@@ -9,6 +9,7 @@ import org.junit.runners.model.Statement;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
@@ -33,8 +34,11 @@ public final class LogCapture implements TestRule, AutoCloseable {
     }
 
     public static LogCapture open() {
+        if (IrisPlatforms.isBound()) {
+            throw new IllegalStateException("A platform is already bound; capture its log calls instead");
+        }
+
         LogCapture capture = new LogCapture();
-        PlatformLeakGuard.requireClean("log capture", "open");
         capture.bindRecordingPlatform();
         return capture;
     }
@@ -79,6 +83,16 @@ public final class LogCapture implements TestRule, AutoCloseable {
         }
     }
 
+    public void assertOnlyReported(Throwable error) {
+        assertOnly(new Report(null, error), report -> report.error() == error);
+    }
+
+    public void assertOnlyReported(String contextFragment, Throwable error) {
+        assertOnly(new Report(contextFragment, error), report -> report.error() == error
+                && report.context() != null
+                && report.context().contains(contextFragment));
+    }
+
     @Override
     public void close() {
         release();
@@ -102,6 +116,13 @@ public final class LogCapture implements TestRule, AutoCloseable {
                 }
             }
         };
+    }
+
+    private void assertOnly(Report expected, Predicate<Report> matches) {
+        if (!lines.isEmpty() || reports.size() != 1 || !matches.test(reports.getFirst())) {
+            throw new AssertionError("Expected only the report " + expected + " but got " + lines + " and reports "
+                    + reports);
+        }
     }
 
     private void release() {

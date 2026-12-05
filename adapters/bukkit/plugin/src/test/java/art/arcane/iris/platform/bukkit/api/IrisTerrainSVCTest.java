@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.bukkit.api;
 
+import art.arcane.iris.testsupport.LogCapture;
 import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisColumnField;
 import art.arcane.iris.api.terrain.IrisColumnQuery;
@@ -17,7 +18,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
@@ -27,7 +27,6 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import org.bukkit.World;
 import org.bukkit.generator.ChunkGenerator;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 import org.mockito.stubbing.Answer;
 
 import java.lang.reflect.Field;
@@ -44,10 +43,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -245,10 +241,10 @@ public class IrisTerrainSVCTest {
                 .thenThrow(new SavedBiomeUnavailableException("Saved biome information is loading", true))
                 .thenReturn(environment);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             assertTrue(service.surfaceBiomeInfo(world, -17, 32).isEmpty());
             assertEquals("desert/dunes", service.surfaceBiomeInfo(world, -17, 32).orElseThrow().key());
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
         }
     }
 
@@ -263,12 +259,11 @@ public class IrisTerrainSVCTest {
                 .thenThrow(new SavedBiomeUnavailableException("Saved biome information is loading", true))
                 .thenThrow(failure);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             assertTrue(service.surfaceBiomeInfo(world, -17, 32).isEmpty());
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
             assertTrue(service.surfaceBiomeInfo(world, -17, 32).isEmpty());
-            logging.verify(() -> IrisLogging.reportError(contains("(1 terrain API query faults"), same(failure)));
-            logging.verifyNoMoreInteractions();
+            logs.assertOnlyReported("(1 terrain API query faults", failure);
         }
     }
 
@@ -282,13 +277,13 @@ public class IrisTerrainSVCTest {
         when(engine.getBiome(0, 64, 0)).thenThrow(pending);
         when(engine.getRegion(0, 0)).thenThrow(pending);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             assertTrue(service.surfaceBiomeKey(world, 0, 0).isEmpty());
             assertTrue(service.surfaceBiomeName(world, 0, 0).isEmpty());
             assertTrue(service.biomeKey(world, 0, 64, 0).isEmpty());
             assertTrue(service.regionKey(world, 0, 0).isEmpty());
             assertTrue(service.regionName(world, 0, 0).isEmpty());
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
         }
     }
 
@@ -301,10 +296,9 @@ public class IrisTerrainSVCTest {
         failure.addSuppressed(new IllegalStateException("Failed to release saved definitions"));
         when(engine.getSurfaceBiomeEnvironment(0, 0)).thenThrow(failure);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             assertTrue(service.surfaceBiomeInfo(world, 0, 0).isEmpty());
-            logging.verify(() -> IrisLogging.reportError(contains("surfaceBiomeInfo"), same(failure)));
-            logging.verifyNoMoreInteractions();
+            logs.assertOnlyReported("surfaceBiomeInfo", failure);
         }
     }
 
@@ -321,13 +315,12 @@ public class IrisTerrainSVCTest {
         AtomicInteger sinkCalls = new AtomicInteger();
         IllegalStateException failure = new IllegalStateException("Consumer failed");
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             assertFalse(service.sampleColumns(world, query, sample -> sinkCalls.incrementAndGet()));
             assertEquals(0, sinkCalls.get());
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
             assertFalse(service.sampleColumns(world, query, sample -> { throw failure; }));
-            logging.verify(() -> IrisLogging.reportError(contains("(1 terrain API sample faults"), same(failure)));
-            logging.verifyNoMoreInteractions();
+            logs.assertOnlyReported("(1 terrain API sample faults", failure);
         }
     }
 

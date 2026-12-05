@@ -60,7 +60,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.datapack.BukkitDatapackServices;
 import art.arcane.iris.pack.datapack.DatapackIngestService.StartupValidationOutcome;
 import art.arcane.iris.pack.datapack.DatapackServices;
-import art.arcane.iris.pack.datapack.DatapackStructureScopeSVC;
+import art.arcane.iris.pack.datapack.DatapackStructureScopeService;
 import art.arcane.iris.pack.validation.IrisCompat;
 import art.arcane.iris.platform.agent.Agent;
 import art.arcane.iris.platform.agent.AttachSignal;
@@ -304,7 +304,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
                 new StudioSVC(settings, datapacks, serverShutdown, externalData),
-                new DatapackStructureScopeSVC(datapacks.ingest()),
+                new DatapackStructureScopeService(datapacks.ingest()),
                 engines,
                 new IrisTerrainSVC(settings),
                 new TreeSVC(scheduler, externalData),

@@ -13,10 +13,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-public class DatapackStructureScopeSVCTest {
+public class DatapackStructureScopeServiceTest {
     @Test
     public void structureScopeRunsAfterIrisGeneratorInjectionAndBeforeSpawnChunks() throws NoSuchMethodException {
-        Method handler = DatapackStructureScopeSVC.class.getMethod("onWorldInit", WorldInitEvent.class);
+        Method handler = DatapackStructureScopeService.class.getMethod("onWorldInit", WorldInitEvent.class);
         EventHandler annotation = handler.getAnnotation(EventHandler.class);
 
         assertNotNull(annotation);
@@ -25,7 +25,7 @@ public class DatapackStructureScopeSVCTest {
 
     @Test
     public void unloadAbandonsRetainedStudioStateBeforeEngineTeardown() throws NoSuchMethodException {
-        Method handler = DatapackStructureScopeSVC.class.getMethod("onWorldUnload", WorldUnloadEvent.class);
+        Method handler = DatapackStructureScopeService.class.getMethod("onWorldUnload", WorldUnloadEvent.class);
         EventHandler annotation = handler.getAnnotation(EventHandler.class);
 
         assertNotNull(annotation);
@@ -34,9 +34,9 @@ public class DatapackStructureScopeSVCTest {
 
     @Test
     public void emptyScopeStillAppliesToJigsawStudioBootstrap() {
-        assertTrue(DatapackStructureScopeSVC.shouldApplyScope(true, true, false));
-        assertFalse(DatapackStructureScopeSVC.shouldApplyScope(true, false, false));
-        assertTrue(DatapackStructureScopeSVC.shouldApplyScope(false, false, false));
-        assertTrue(DatapackStructureScopeSVC.shouldApplyScope(true, false, true));
+        assertTrue(DatapackStructureScopeService.shouldApplyScope(true, true, false));
+        assertFalse(DatapackStructureScopeService.shouldApplyScope(true, false, false));
+        assertTrue(DatapackStructureScopeService.shouldApplyScope(false, false, false));
+        assertTrue(DatapackStructureScopeService.shouldApplyScope(true, false, true));
     }
 }

@@ -20,11 +20,11 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.Set;
 
-public final class DatapackStructureScopeSVC implements IrisService {
+public final class DatapackStructureScopeService implements IrisService {
     private final DatapackIngestService ingest;
     private DatapackStructureScopeIndex scopeIndex = DatapackStructureScopeIndex.create(null);
 
-    public DatapackStructureScopeSVC(DatapackIngestService ingest) {
+    public DatapackStructureScopeService(DatapackIngestService ingest) {
         this.ingest = Objects.requireNonNull(ingest, "ingest");
     }
 

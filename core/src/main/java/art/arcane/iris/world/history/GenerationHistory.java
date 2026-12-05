@@ -11,17 +11,12 @@ import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
 public final class GenerationHistory {
-    private static final int MAXIMUM_CACHED_BOUNDARIES = 4;
-    private static final int MAXIMUM_CACHED_TERRAIN_SIGNATURES = 4;
-    private static final int MAXIMUM_CACHED_TRANSITION_PLANS = 4;
 
     private final GenerationHistoryPaths paths;
     private final GenerationPackRepository packs;
@@ -33,9 +28,7 @@ public final class GenerationHistory {
     private final SavedBiomeStore savedBiomes;
     private final GenerationKernelRegistry kernels;
     private final GenerationAdmission admission;
-    private final Map<Long, GenerationBoundary> boundaryCache;
-    private final Map<Long, TerrainBoundarySignatureStore.Snapshot> terrainSignatureCache;
-    private final Map<Long, TransitionGenerationPlan> transitionPlanCache;
+    private final ActivationTransitions transitions;
     private final SemanticClaimQueue semanticClaims;
 
     private GenerationHistory(
@@ -58,9 +51,7 @@ public final class GenerationHistory {
         this.savedBiomes = SavedBiomeStore.open(paths.dimensionRoot(), unpublished);
         this.semanticClaims = new SemanticClaimQueue(semantics, this::validateSemanticClaim, this::holdingLock);
         this.admission = new GenerationAdmission(paths.dimensionRoot());
-        this.boundaryCache = boundedCache(MAXIMUM_CACHED_BOUNDARIES);
-        this.terrainSignatureCache = boundedCache(MAXIMUM_CACHED_TERRAIN_SIGNATURES);
-        this.transitionPlanCache = boundedCache(MAXIMUM_CACHED_TRANSITION_PLANS);
+        this.transitions = new ActivationTransitions(store, boundaries, terrainSignatures);
         validateReferencedState(publication, true);
     }
 
@@ -269,12 +260,7 @@ public final class GenerationHistory {
             if (!legacyExists) {
                 throw new NoSuchFileException(paths.legacyPackRoot().toString());
             }
-            HistoryDirectories.requireSafeLegacyPack(paths.legacyPackRoot());
-            HistoryEpochs.requireSourceFingerprint(
-                    paths.legacyPackRoot(),
-                    expectedEpoch.packFingerprint(),
-                    expectedEpoch.packFingerprintVersion()
-            );
+            requireLegacyPackMatches(paths, expectedEpoch);
             history = create(
                     paths.dimensionRoot(),
                     paths.legacyPackRoot(),
@@ -286,14 +272,9 @@ public final class GenerationHistory {
             history = open(paths.dimensionRoot());
         }
 
-        requireInitialAdoptionState(history, expectedEpoch);
+        HistoryConsistency.requireInitialAdoptionState(history.manifest(), expectedEpoch);
         if (legacyExists) {
-            HistoryDirectories.requireSafeLegacyPack(paths.legacyPackRoot());
-            HistoryEpochs.requireSourceFingerprint(
-                    paths.legacyPackRoot(),
-                    expectedEpoch.packFingerprint(),
-                    expectedEpoch.packFingerprintVersion()
-            );
+            requireLegacyPackMatches(paths, expectedEpoch);
             history.packs.requireExactPack(
                     expectedEpoch.epochId(),
                     expectedEpoch.packFingerprint(),
@@ -308,6 +289,13 @@ public final class GenerationHistory {
         AtomicDirectoryPublisher.deleteTree(paths.legacyPackRoot());
         HistoryDirectories.forceDirectory(paths.irisRoot());
         return history;
+    }
+
+    private static void requireLegacyPackMatches(GenerationHistoryPaths paths, GenerationEpoch expectedEpoch)
+            throws IOException {
+        HistoryDirectories.requireSafeLegacyPack(paths.legacyPackRoot());
+        HistoryEpochs.requireSourceFingerprint(
+                paths.legacyPackRoot(), expectedEpoch.packFingerprint(), expectedEpoch.packFingerprintVersion());
     }
 
     public synchronized GenerationActivation stageUpdate(
@@ -852,71 +840,17 @@ public final class GenerationHistory {
     }
 
     public synchronized GenerationBoundary boundary(long activationId) throws IOException {
-        GenerationActivation activation = requireActivation(activationId);
-        if (activation.parentActivationId() == null) {
-            throw new IllegalArgumentException("The initial generation activation has no transition boundary.");
-        }
-        GenerationBoundary cached = boundaryCache.get(activationId);
-        if (cached != null) {
-            return cached;
-        }
-        GenerationBoundary loaded = boundaries.load(activationId);
-        boundaryCache.put(activationId, loaded);
-        return loaded;
+        return transitions.boundary(activationId);
     }
 
     public synchronized TerrainBoundarySignatureStore.Snapshot terrainSignatures(
             long activationId
     ) throws IOException {
-        GenerationActivation activation = requireActivation(activationId);
-        if (activation.isInitial()) {
-            throw new IllegalArgumentException("The initial generation activation has no terrain signatures.");
-        }
-        TerrainBoundarySignatureStore.Snapshot snapshot = terrainSignatureCache.get(activationId);
-        if (snapshot == null) {
-            snapshot = terrainSignatures.load(activationId);
-            terrainSignatureCache.put(activationId, snapshot);
-        }
-        HistoryConsistency.requireTransitionSnapshotIdentities(activation, boundary(activationId), snapshot);
-        return snapshot;
+        return transitions.terrainSignatures(activationId);
     }
 
     public synchronized TransitionGenerationPlan transitionPlan(long activationId) throws IOException {
-        TransitionGenerationPlan cached = transitionPlanCache.get(activationId);
-        if (cached != null) {
-            return cached;
-        }
-        GenerationActivation activation = requireActivation(activationId);
-        if (activation.isInitial()) {
-            throw new IllegalArgumentException("The initial generation activation has no transition plan.");
-        }
-        GenerationTransition transition = Objects.requireNonNull(
-                activation.transition(),
-                "activation transition"
-        );
-        if (!transition.isComplete()) {
-            throw new IllegalStateException("Generation transition is not complete for activation "
-                    + activationId + ".");
-        }
-        GenerationActivation parent = requireActivation(activation.parentActivationId());
-        GenerationBoundary boundary = boundary(activationId);
-        TerrainBoundarySignatureStore.Snapshot terrainSnapshot = terrainSignatures(activationId);
-        HistoryConsistency.requireTransitionSnapshotIdentities(activation, boundary, terrainSnapshot);
-        TransitionGenerationPlan plan = new TransitionGenerationPlan(
-                new TransitionGenerationPlan.Specification(
-                        activation.activationId(),
-                        requireEpoch(parent.epochId()).epochId(),
-                        requireEpoch(activation.epochId()).epochId(),
-                        transition.algorithmVersion(),
-                        transition.widthBlocks(),
-                        transition.boundaryIdentity(),
-                        transition.terrainSignatureIdentity()
-                ),
-                boundary,
-                terrainSnapshot
-        );
-        transitionPlanCache.put(activationId, plan);
-        return plan;
+        return transitions.transitionPlan(activationId);
     }
 
     public synchronized int explicitChunkCount() {
@@ -964,31 +898,7 @@ public final class GenerationHistory {
     }
 
     private GenerationEpoch requireEpoch(String epochId) {
-        return store.epoch(epochId).orElseThrow(() -> new IllegalStateException(
-                "Generation activation references missing epoch " + epochId + "."
-        ));
-    }
-
-    private static void requireInitialAdoptionState(
-            GenerationHistory history,
-            GenerationEpoch expectedEpoch
-    ) throws IOException {
-        GenerationManifest manifest = history.store.manifest();
-        if (manifest.epochs().size() != 1
-                || manifest.activations().size() != 1
-                || manifest.pendingActivation().isPresent()
-                || !manifest.activeEpoch().equals(expectedEpoch)) {
-            throw new IOException("Legacy pack adoption does not match the initialized generation history.");
-        }
-    }
-
-    private static <K, V> Map<K, V> boundedCache(int maximumSize) {
-        return new LinkedHashMap<>(maximumSize, 0.75F, true) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
-                return size() > maximumSize;
-            }
-        };
+        return HistoryConsistency.requireEpoch(store, epochId);
     }
 
     public record PackInspection(GenerationHistoryPaths paths, GenerationManifest manifest,

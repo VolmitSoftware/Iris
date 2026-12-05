@@ -134,11 +134,7 @@ NcssCount	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoP
 NcssCount	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#walk(WindowKey, View, Anchor, List<Anchor>, int)	74
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoRasterizer	GrottoRasterizer#cells(Grotto, int, int, Exclusion)	20
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.CupCarver	CupCarver#addCup	1
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#PondPlanner	236
-ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#box	2
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#flooded	1
-ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#pond	1
-ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#shorelineMask	1
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.Reach	Reach#Reach	1
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.ReachFitter	ReachFitter#fit	1
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.ReachGrader	ReachGrader#grade(List<ReachDraft>, int[], int, int, PondChain, long)	20

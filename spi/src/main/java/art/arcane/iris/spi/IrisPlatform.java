@@ -82,6 +82,11 @@ public interface IrisPlatform {
         return false;
     }
 
+    /** Whether a Studio world lays its biomes out as a walkable buffet; only the Bukkit adapter renders one. */
+    default boolean laysOutStudioBiomeBuffet() {
+        return false;
+    }
+
     /**
      * Root folder Iris owns for packs, settings and generated data. Created if missing. Never null.
      */

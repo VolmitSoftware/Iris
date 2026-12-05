@@ -49,7 +49,7 @@ public class SchedulerRegionTaskAdmissionTest {
 
     @Test
     public void disabledBukkitPluginRejectsRegionTasks() {
-        IrisPlatform platform = mock(IrisPlatform.class);
+        IrisPlatform platform = mock(BukkitPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
         IrisPlatforms.bind(platform);
         Plugin plugin = mock(Plugin.class);

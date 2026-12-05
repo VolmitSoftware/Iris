@@ -19,7 +19,6 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
 
 import java.util.Objects;
@@ -39,18 +38,11 @@ public record EngineEnvironment(Supplier<IrisSettings> settings, PlatformSource 
         Objects.requireNonNull(services, "services");
     }
 
-    private static final String BIOME_BUFFET_PLATFORM = "bukkit";
-
     public IrisSettings currentSettings() {
         return settings.get();
     }
 
-    /** Whether a Studio world here lays its biomes out as a walkable buffet; only the Bukkit adapter renders one. */
     public boolean laysOutStudioBiomeBuffet() {
-        return laysOutStudioBiomeBuffet(platform.get());
-    }
-
-    static boolean laysOutStudioBiomeBuffet(IrisPlatform platform) {
-        return BIOME_BUFFET_PLATFORM.equals(platform.platformName());
+        return platform.get().laysOutStudioBiomeBuffet();
     }
 }

@@ -775,7 +775,7 @@ public class Scheduler {
     static boolean usesBukkitScheduler() {
         return BUKKIT_PRESENT
                 && IrisPlatforms.isBound()
-                && "bukkit".equalsIgnoreCase(IrisPlatforms.get().platformName());
+                && IrisPlatforms.get() instanceof BukkitPlatform;
     }
 
     private static long ticksToMilliseconds(int ticks) {

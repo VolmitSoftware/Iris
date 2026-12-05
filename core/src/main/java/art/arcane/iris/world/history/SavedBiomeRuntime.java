@@ -528,7 +528,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                         dimension.getMinHeight(), dimension.getMaxHeight(),
                         (x, z) -> regionSelection.aquire(() -> RegionSelection.restore(new RegionSelection.Snapshot(
                                 dimension, data, new SeedManager(epoch.worldSeed()).getComplex(),
-                                engine.isStudio() && "bukkit".equals(IrisPlatforms.get().platformName()))))
+                                engine.isStudio() && IrisPlatforms.get().laysOutStudioBiomeBuffet())))
                                 .get(x, z).getLoadKey())));
                 data.prepareBlockDropRules();
                 definitions.put(epochId, loaded);

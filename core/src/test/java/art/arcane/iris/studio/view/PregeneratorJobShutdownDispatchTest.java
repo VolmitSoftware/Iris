@@ -158,7 +158,7 @@ public class PregeneratorJobShutdownDispatchTest {
         private final IrisPregenerator pregenerator = mock(IrisPregenerator.class);
         private final MemoryMonitor monitor = mock(MemoryMonitor.class);
         private final ExecutorService service = mock(ExecutorService.class);
-        private final IrisPlatform platform = mock(IrisPlatform.class);
+        private final IrisPlatform platform = mock(BukkitPlatform.class);
         private final Plugin plugin = mock(Plugin.class);
         private final PluginManager manager = mock(PluginManager.class);
         private final BukkitScheduler scheduler = mock(BukkitScheduler.class);

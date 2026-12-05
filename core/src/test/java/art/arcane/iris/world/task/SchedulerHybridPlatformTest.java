@@ -1,5 +1,6 @@
 package art.arcane.iris.world.task;
 
+import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformScheduler;
@@ -35,7 +36,7 @@ public class SchedulerHybridPlatformTest {
 
     @Test
     public void boundBukkitIdentitySelectsBukkitScheduler() {
-        IrisPlatform platform = mock(IrisPlatform.class);
+        IrisPlatform platform = mock(BukkitPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
         IrisPlatforms.bind(platform);
 

@@ -284,6 +284,11 @@ public final class BukkitPlatform implements IrisPlatform {
     }
 
     @Override
+    public boolean laysOutStudioBiomeBuffet() {
+        return true;
+    }
+
+    @Override
     public String minecraftVersion() {
         return minecraftVersion(Bukkit.getServer());
     }

@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.NoSuchFileException;
+import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Objects;
@@ -30,13 +31,25 @@ public final class DeferredDurability {
     private final AtomicBoolean scheduled = new AtomicBoolean();
     private final long flushDelayMillis;
     private final Consumer<IOException> backgroundFailure;
+    private final ChannelOpener channels;
+
+    /** Opens the channel a written file or linked directory is forced through. */
+    @FunctionalInterface
+    interface ChannelOpener {
+        FileChannel open(Path path, OpenOption mode) throws IOException;
+    }
 
     public DeferredDurability(long flushDelayMillis, Consumer<IOException> backgroundFailure) {
+        this(flushDelayMillis, backgroundFailure, FileChannel::open);
+    }
+
+    DeferredDurability(long flushDelayMillis, Consumer<IOException> backgroundFailure, ChannelOpener channels) {
         if (flushDelayMillis < 0L) {
             throw new IllegalArgumentException("Flush delay must not be negative.");
         }
         this.flushDelayMillis = flushDelayMillis;
         this.backgroundFailure = Objects.requireNonNull(backgroundFailure, "backgroundFailure");
+        this.channels = Objects.requireNonNull(channels, "channels");
     }
 
     public void written(Path file) {
@@ -100,16 +113,16 @@ public final class DeferredDurability {
         }
     }
 
-    private static void forceFile(Path file) throws IOException {
-        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
+    private void forceFile(Path file) throws IOException {
+        try (FileChannel channel = channels.open(file, StandardOpenOption.WRITE)) {
             Durability.force(channel);
         } catch (NoSuchFileException ignored) {
             // Compaction or rewrite already published this file's contents durably under another name.
         }
     }
 
-    private static void forceDirectory(Path directory) throws IOException {
-        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
+    private void forceDirectory(Path directory) throws IOException {
+        try (FileChannel channel = channels.open(directory, StandardOpenOption.READ)) {
             Durability.force(channel);
         } catch (UnsupportedOperationException failure) {
             throw new IOException("Directory cannot be durability-synced: " + directory, failure);

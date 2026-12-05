@@ -52,11 +52,17 @@ public final class StudioOpenCoordinator {
 
     private final StudioWorldPort worlds;
     private final Executor openWorker;
+    private final Executor storageWorker;
     private final TaskScheduler scheduler;
 
-    public StudioOpenCoordinator(StudioWorldPort worlds, Executor openWorker, TaskScheduler scheduler) {
+    /**
+     * @param openWorker    runs an open from admission to hand-off
+     * @param storageWorker deletes the folders of a closed world
+     */
+    public StudioOpenCoordinator(StudioWorldPort worlds, Executor openWorker, Executor storageWorker, TaskScheduler scheduler) {
         this.worlds = Objects.requireNonNull(worlds, "Studio world port");
         this.openWorker = Objects.requireNonNull(openWorker, "Studio open worker");
+        this.storageWorker = Objects.requireNonNull(storageWorker, "Studio storage worker");
         this.scheduler = Objects.requireNonNull(scheduler, "Studio scheduler");
     }
 
@@ -552,7 +558,7 @@ public final class StudioOpenCoordinator {
                     throw new CompletionException(failure);
                 }
             }
-        });
+        }, storageWorker);
     }
 
     private boolean queueStartupCleanup(String worldName, Throwable failure) {

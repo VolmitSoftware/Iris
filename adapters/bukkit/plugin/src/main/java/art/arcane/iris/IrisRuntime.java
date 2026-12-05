@@ -346,7 +346,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandPack(),
                 new CommandFind(),
                 new CommandDatapack(),
-                new CommandDebug()
+                new CommandDebug(settings)
         ));
     }
 

@@ -31,6 +31,7 @@ import art.arcane.iris.command.CommandPregen;
 import art.arcane.iris.command.CommandStructure;
 import art.arcane.iris.command.CommandStudio;
 import art.arcane.iris.command.CommandWhat;
+import art.arcane.iris.configuration.IrisSettings;
 
 public final class CommandTrees {
     private CommandTrees() {
@@ -49,7 +50,7 @@ public final class CommandTrees {
                 new CommandPack(),
                 new CommandFind(),
                 new CommandDatapack(),
-                new CommandDebug()
+                new CommandDebug(IrisSettings::new)
         ));
     }
 }

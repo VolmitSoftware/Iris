@@ -326,10 +326,6 @@ CyclomaticComplexity	art.arcane.iris.pack.ContentKeyValidator	ContentKeyValidato
 CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionValidator#validateDimensionHeights(File, String, JSONObject, List<String>)	23
 CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionValidator#validateDimensionStack(File, String, JSONObject, Set<String>, List<String>)	17
 AvoidCatchingThrowable	art.arcane.iris.pack.PackDownloadExecution	PackDownloadExecution#run	1
-CyclomaticComplexity	art.arcane.iris.pack.PackDownloader	PackDownloader#publishPreparedPack(File, Path, Path, PreparedPack, boolean, Consumer<String>, DownloadCancellation, DownloadProgressListener)	21
-ExcessiveParameterList	art.arcane.iris.pack.PackDownloader	PackDownloader#downloadLocked	1
-ExcessiveParameterList	art.arcane.iris.pack.PackDownloader	PackDownloader#installExtractedPack	1
-ExcessiveParameterList	art.arcane.iris.pack.PackDownloader	PackDownloader#publishPreparedPack	1
 CyclomaticComplexity	art.arcane.iris.pack.PackExportClosure	PackExportClosure#collectDimensionKeys(IrisDimension, Function<String, IrisDimension>)	15
 CyclomaticComplexity	art.arcane.iris.pack.PackFingerprints	PackFingerprints#computePackContentSnapshot(File)	15
 CyclomaticComplexity	art.arcane.iris.pack.PackHydrologyValidator	PackHydrologyValidator#range(String, Object, Floor, boolean, List<String>)	16

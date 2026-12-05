@@ -326,14 +326,8 @@ public final class PackDownloader {
                     return new PackInstallResult(expectedKey, false, false);
                 }
                 return downloadLocked(
-                        packsFolder,
-                        url,
-                        forceOverwrite,
-                        expectedKey,
-                        lockKey,
-                        output,
-                        control,
-                        progress
+                        new PackInstall(packsFolder, forceOverwrite, expectedKey, lockKey, output, control, progress),
+                        url
                 );
             });
         } finally {
@@ -342,10 +336,11 @@ public final class PackDownloader {
         }
     }
 
-    private static PackInstallResult downloadLocked(File packsFolder, String url, boolean forceOverwrite,
-                                                    String expectedKey, String heldLockKey, Consumer<String> feedback,
-                                                    DownloadCancellation cancellation,
-                                                    DownloadProgressListener progressListener) throws IOException {
+    private static PackInstallResult downloadLocked(PackInstall install, String url) throws IOException {
+        String expectedKey = install.expectedKey();
+        Consumer<String> feedback = install.feedback();
+        DownloadCancellation cancellation = install.cancellation();
+        DownloadProgressListener progressListener = install.progressListener();
         cancellation.checkpoint();
         String source = expectedKey == null || expectedKey.isBlank()
                 ? IrisLanguage.plain(PackDownloadMessages.PROGRESS_SOURCE_REMOTE)
@@ -401,16 +396,7 @@ public final class PackDownloader {
                 sendFeedback(feedback, IrisLanguage.plain(PackDownloadMessages.INVALID_ARCHIVE_FORMAT));
                 return null;
             }
-            return installExtractedPack(
-                    packsFolder,
-                    directory,
-                    forceOverwrite,
-                    expectedKey,
-                    heldLockKey,
-                    feedback,
-                    cancellation,
-                    progressListener
-            );
+            return installExtractedPack(install, directory);
         } finally {
             deleteDirectory(work);
         }
@@ -443,25 +429,18 @@ public final class PackDownloader {
         Consumer<String> output = feedback == null ? ignored -> {
         } : feedback;
         return installExtractedPack(
-                packsFolder,
-                extractedPack,
-                forceOverwrite,
-                expectedKey,
-                null,
-                output,
-                null,
-                NO_DOWNLOAD_PROGRESS
+                new PackInstall(packsFolder, forceOverwrite, expectedKey, null, output, null, NO_DOWNLOAD_PROGRESS),
+                extractedPack
         );
     }
 
-    private static PackInstallResult installExtractedPack(File packsFolder, File extractedPack, boolean forceOverwrite,
-                                                          String expectedKey, String heldLockKey, Consumer<String> feedback,
-                                                          DownloadCancellation cancellation,
-                                                          DownloadProgressListener progressListener) throws IOException {
+    private static PackInstallResult installExtractedPack(PackInstall install, File extractedPack) throws IOException {
+        String expectedKey = install.expectedKey();
+        DownloadCancellation cancellation = install.cancellation();
         if (expectedKey != null && !expectedKey.isBlank() && !isSafePackKey(expectedKey)) {
             throw new IllegalArgumentException("Invalid expected pack key '" + expectedKey + "'");
         }
-        Path packsRoot = packsFolder.toPath().toAbsolutePath().normalize();
+        Path packsRoot = install.packsFolder().toPath().toAbsolutePath().normalize();
         Files.createDirectories(packsRoot);
         Path staging = packsRoot.resolve(".iris-import-" + UUID.randomUUID());
         try {
@@ -472,36 +451,18 @@ public final class PackDownloader {
                 copyDirectory(extractedPack.toPath(), staging, cancellation);
             }
             checkpoint(cancellation);
-            sendProgress(progressListener, DownloadProgress.phase(DownloadPhase.VALIDATING));
-            PreparedPack prepared = prepareStagedPack(staging.toFile(), expectedKey, feedback);
+            sendProgress(install.progressListener(), DownloadProgress.phase(DownloadPhase.VALIDATING));
+            PreparedPack prepared = prepareStagedPack(staging.toFile(), expectedKey, install.feedback());
             if (prepared == null) {
                 return null;
             }
             checkpoint(cancellation);
             String destinationLockKey = "key:" + prepared.key();
-            if (destinationLockKey.equals(heldLockKey)) {
-                return publishPreparedPack(
-                        packsFolder,
-                        packsRoot,
-                        staging,
-                        prepared,
-                        forceOverwrite,
-                        feedback,
-                        cancellation,
-                        progressListener
-                );
+            if (destinationLockKey.equals(install.heldLockKey())) {
+                return publishPreparedPack(install, packsRoot, staging, prepared);
             }
             return withDownloadLock(destinationLockKey,
-                    () -> publishPreparedPack(
-                            packsFolder,
-                            packsRoot,
-                            staging,
-                            prepared,
-                            forceOverwrite,
-                            feedback,
-                            cancellation,
-                            progressListener
-                    ));
+                    () -> publishPreparedPack(install, packsRoot, staging, prepared));
         } finally {
             deleteDirectory(staging.toFile());
         }
@@ -588,18 +549,42 @@ public final class PackDownloader {
         return expectedKey;
     }
 
-    private static PackInstallResult publishPreparedPack(File packsFolder, Path packsRoot, Path staging, PreparedPack prepared,
-                                                         boolean forceOverwrite, Consumer<String> feedback,
-                                                         DownloadCancellation cancellation,
-                                                         DownloadProgressListener progressListener) throws IOException {
-        sendProgress(progressListener, DownloadProgress.phase(DownloadPhase.PUBLISHING));
+    private static PackInstallResult publishPreparedPack(PackInstall install, Path packsRoot, Path staging,
+                                                         PreparedPack prepared) throws IOException {
+        Consumer<String> feedback = install.feedback();
+        sendProgress(install.progressListener(), DownloadProgress.phase(DownloadPhase.PUBLISHING));
         Path target = packsRoot.resolve(prepared.key()).normalize();
         if (!Objects.equals(target.getParent(), packsRoot)) {
             throw new IOException("Pack target escapes the packs folder: " + target);
         }
+        if (refusesPublication(install, packsRoot, staging, target, prepared)) {
+            return null;
+        }
+        Path retainedBackup = replaceTarget(install, packsRoot, staging, target, prepared);
+        if (retainedBackup != null) {
+            sendFeedback(feedback, IrisLanguage.plain(
+                    PackDownloadMessages.BACKUP_RETAINED,
+                    MessageArgument.untrusted("path", retainedBackup.toString())
+            ));
+        }
+        PackValidationRegistry.publish(prepared.validation());
+        sendValidationFeedback(prepared.validation(), feedback);
+        sendFeedback(feedback, IrisLanguage.plain(
+                PackDownloadMessages.ACQUIRED,
+                MessageArgument.untrusted("name", prepared.name())
+        ));
+        sendProgress(install.progressListener(), DownloadProgress.terminal());
+        return new PackInstallResult(prepared.key(), true, true);
+    }
+
+    /** Tells the user why the prepared pack cannot replace what is at its target, or returns false when it can. */
+    private static boolean refusesPublication(PackInstall install, Path packsRoot, Path staging, Path target,
+                                              PreparedPack prepared) throws IOException {
+        boolean forceOverwrite = install.forceOverwrite();
+        Consumer<String> feedback = install.feedback();
         if (Files.isSymbolicLink(target)) {
             sendFeedback(feedback, "Pack '" + prepared.key() + "' is a symbolic-link source and cannot be replaced by Iris.");
-            return null;
+            return true;
         }
 
         Path conflictingPack = findConflictingPack(packsRoot, staging, target, prepared.key());
@@ -608,7 +593,7 @@ public final class PackDownloader {
                     PackDownloadMessages.DIMENSION_KEY_CONFLICT,
                     MessageArgument.untrusted("key", prepared.key())
             ));
-            return null;
+            return true;
         }
         boolean present = isBuiltInPack(prepared.key())
                 ? isBuiltInPackPresent(packsRoot.toFile(), prepared.key())
@@ -618,7 +603,7 @@ public final class PackDownloader {
                     PackDownloadMessages.PACK_KEY_CONFLICT,
                     MessageArgument.untrusted("key", prepared.key())
             ));
-            return null;
+            return true;
         }
         if (!forceOverwrite && Files.exists(target) && !present) {
             IrisLogging.warn("Replacing partial pack folder " + target
@@ -636,17 +621,24 @@ public final class PackDownloader {
                     feedback,
                     "Pack '" + prepared.key() + "' is active and cannot be replaced safely. Unload its worlds before retrying."
             );
-            return null;
+            return true;
         }
+        return false;
+    }
+
+    /** Swaps the staged pack into its target and returns the backup it kept of the old pack, if any. */
+    private static Path replaceTarget(PackInstall install, Path packsRoot, Path staging, Path target,
+                                      PreparedPack prepared) throws IOException {
+        DownloadCancellation cancellation = install.cancellation();
         Path retainedBackup = null;
         try (PackValidationRegistry.RootMutation mutation = PackValidationRegistry.beginRootMutation(target)) {
             PackValidationRegistry.remove(prepared.key());
             if (cancellation != null) {
                 cancellation.beginPublication();
             }
-            IrisData.getLoaded(new File(packsFolder, prepared.key())).ifPresent(IrisData::close);
+            IrisData.getLoaded(new File(install.packsFolder(), prepared.key())).ifPresent(IrisData::close);
             IrisData.getLoaded(target.toFile()).ifPresent(IrisData::close);
-            if (forceOverwrite && Files.exists(target)) {
+            if (install.forceOverwrite() && Files.exists(target)) {
                 Path backupRoot = packsRoot.resolve(".backups");
                 if (Files.isSymbolicLink(backupRoot)) {
                     throw new IOException("Pack backup folder is an unsafe symbolic link: " + backupRoot);
@@ -671,20 +663,7 @@ public final class PackDownloader {
                 }
             }
         }
-        if (retainedBackup != null) {
-            sendFeedback(feedback, IrisLanguage.plain(
-                    PackDownloadMessages.BACKUP_RETAINED,
-                    MessageArgument.untrusted("path", retainedBackup.toString())
-            ));
-        }
-        PackValidationRegistry.publish(prepared.validation());
-        sendValidationFeedback(prepared.validation(), feedback);
-        sendFeedback(feedback, IrisLanguage.plain(
-                PackDownloadMessages.ACQUIRED,
-                MessageArgument.untrusted("name", prepared.name())
-        ));
-        sendProgress(progressListener, DownloadProgress.terminal());
-        return new PackInstallResult(prepared.key(), true, true);
+        return retainedBackup;
     }
 
     private static Path findConflictingPack(Path packsRoot, Path staging, Path target, String key) throws IOException {
@@ -991,5 +970,14 @@ public final class PackDownloader {
 
     private static final class DownloadLock {
         private int references;
+    }
+
+    /**
+     * One pack install: where it goes, whether it may replace an installed pack, the key it must carry, the download
+     * lock already held for it, and the channels it reports feedback, cancellation and progress through.
+     */
+    private record PackInstall(File packsFolder, boolean forceOverwrite, String expectedKey, String heldLockKey,
+                               Consumer<String> feedback, DownloadCancellation cancellation,
+                               DownloadProgressListener progressListener) {
     }
 }

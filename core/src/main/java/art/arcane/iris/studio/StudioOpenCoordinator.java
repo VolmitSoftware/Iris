@@ -7,7 +7,6 @@ import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.generation.runtime.IrisWorld;
@@ -54,16 +53,20 @@ public final class StudioOpenCoordinator {
     private final Executor openWorker;
     private final Executor storageWorker;
     private final TaskScheduler scheduler;
+    private final WorldDeletionQueue deletions;
 
     /**
      * @param openWorker    runs an open from admission to hand-off
      * @param storageWorker deletes the folders of a closed world
+     * @param deletions     takes the worlds whose folders could not be deleted now and deletes them at the next startup
      */
-    public StudioOpenCoordinator(StudioWorldPort worlds, Executor openWorker, Executor storageWorker, TaskScheduler scheduler) {
+    public StudioOpenCoordinator(StudioWorldPort worlds, Executor openWorker, Executor storageWorker, TaskScheduler scheduler,
+                                 WorldDeletionQueue deletions) {
         this.worlds = Objects.requireNonNull(worlds, "Studio world port");
         this.openWorker = Objects.requireNonNull(openWorker, "Studio open worker");
         this.storageWorker = Objects.requireNonNull(storageWorker, "Studio storage worker");
         this.scheduler = Objects.requireNonNull(scheduler, "Studio scheduler");
+        this.deletions = Objects.requireNonNull(deletions, "Studio world deletion queue");
     }
 
     public CompletableFuture<StudioOpenResult> open(StudioOpenRequest request) {
@@ -566,7 +569,7 @@ public final class StudioOpenCoordinator {
             return false;
         }
         try {
-            IrisServices.get(WorldDeletionQueue.class).queueFamilyForStartupDeletion(Collections.singleton(worldName));
+            deletions.queueFamilyForStartupDeletion(Collections.singleton(worldName));
             return true;
         } catch (Throwable queueFailure) {
             if (failure != null) {

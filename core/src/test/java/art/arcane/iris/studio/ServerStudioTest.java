@@ -10,8 +10,6 @@ import art.arcane.iris.studio.StudioOpenCoordinator.StudioOpenResult;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.StudioProjectWorlds;
 import art.arcane.iris.testsupport.LogCapture;
-import art.arcane.iris.testsupport.RegisteredService;
-import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import org.junit.After;
 import org.junit.Before;
@@ -55,7 +53,6 @@ public class ServerStudioTest {
     private StudioProjectWorlds projectWorlds;
     private ServerStudio studio;
     private RecordedLifecycle lifecycle;
-    private RegisteredService<WorldDeletionQueue> registeredQueue;
     private String firstPack;
     private String secondPack;
 
@@ -64,12 +61,11 @@ public class ServerStudioTest {
         serverThread.primaryThread = true;
         server = new FakeStudioWorlds(folders.newFolder("level").toPath(), folders.newFolder("storage").toPath());
         File workspace = folders.newFolder("packs");
-        projectWorlds = new StudioProjectWorlds(new StudioOpenCoordinator(server, Runnable::run, Runnable::run, serverThread),
+        projectWorlds = new StudioProjectWorlds(new StudioOpenCoordinator(server, Runnable::run, Runnable::run, serverThread, deletionQueue),
                 (viewer, stage, progress, complete, failed) -> displays.add(new OpenDisplay(viewer, complete, failed)));
         studio = new ServerStudio(name -> new File(workspace, name), projectWorlds, closeGuard,
                 new StudioOpenAdmission(ignored -> null, TestDatapacks.runtime(), () -> blockPlugins), serverThread);
         lifecycle = new RecordedLifecycle();
-        registeredQueue = RegisteredService.of(WorldDeletionQueue.class, deletionQueue);
         firstPack = installLoadablePack();
         secondPack = installLoadablePack();
     }
@@ -78,7 +74,6 @@ public class ServerStudioTest {
     public void stopStudio() {
         PackValidationRegistry.remove(firstPack);
         PackValidationRegistry.remove(secondPack);
-        registeredQueue.close();
         lifecycle.close();
     }
 

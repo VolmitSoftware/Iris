@@ -7,8 +7,6 @@ import art.arcane.iris.studio.StudioOpenCoordinator.StudioOpenRequest;
 import art.arcane.iris.studio.StudioOpenCoordinator.StudioOpenResult;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.testsupport.LogCapture;
-import art.arcane.iris.testsupport.RegisteredService;
-import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import org.junit.After;
@@ -49,21 +47,18 @@ public class StudioOpenCoordinatorTest {
     private FakeStudioWorlds server;
     private StudioOpenCoordinator coordinator;
     private RecordedLifecycle lifecycle;
-    private RegisteredService<WorldDeletionQueue> registeredQueue;
     private String worldName;
 
     @Before
     public void openServer() throws IOException {
         server = new FakeStudioWorlds(folders.newFolder("level").toPath(), folders.newFolder("storage").toPath());
-        coordinator = new StudioOpenCoordinator(server, Runnable::run, Runnable::run, serverThread);
+        coordinator = new StudioOpenCoordinator(server, Runnable::run, Runnable::run, serverThread, deletionQueue);
         lifecycle = new RecordedLifecycle();
-        registeredQueue = RegisteredService.of(WorldDeletionQueue.class, deletionQueue);
         worldName = "iris-" + UUID.randomUUID();
     }
 
     @After
     public void closeServer() {
-        registeredQueue.close();
         lifecycle.close();
     }
 

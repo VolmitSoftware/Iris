@@ -20,7 +20,6 @@ package art.arcane.iris.studio;
 
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.TaskBoundary;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.GeneratedWorlds;
@@ -43,13 +42,15 @@ import java.util.concurrent.CompletableFuture;
  * Closes the Studio worlds when the plugin disables and queues their folders for deletion on the next startup,
  * since a world that is still loaded cannot be deleted now.
  */
-final class StudioWorldShutdown {
+public final class StudioWorldShutdown {
     private static final String MAINTENANCE_REASON = "studio-disable";
 
     private final GeneratedWorlds worlds;
     private final WorldEvacuation evacuation;
+    private final WorldDeletionQueue deletions;
 
-    StudioWorldShutdown(GeneratedWorlds worlds, WorldEvacuation evacuation) {
+    public StudioWorldShutdown(GeneratedWorlds worlds, WorldEvacuation evacuation, WorldDeletionQueue deletions) {
+        this.deletions = deletions;
         this.worlds = worlds;
         this.evacuation = evacuation;
     }
@@ -69,7 +70,7 @@ final class StudioWorldShutdown {
         return worldNamesToDelete;
     }
 
-    static void scheduleDeletion(LinkedHashSet<String> worldNamesToDelete) {
+    void scheduleDeletion(LinkedHashSet<String> worldNamesToDelete) {
         unregisterTransientWorlds();
         queueDeletionOnStartup(worldNamesToDelete);
     }
@@ -139,7 +140,7 @@ final class StudioWorldShutdown {
         }
     }
 
-    private static void queueDeletionOnStartup(LinkedHashSet<String> worldNamesToDelete) {
+    private void queueDeletionOnStartup(LinkedHashSet<String> worldNamesToDelete) {
         LinkedHashSet<String> normalizedNames = new LinkedHashSet<>();
         for (String worldName : worldNamesToDelete) {
             String baseWorldName = TransientWorldCleanupSupport.transientStudioBaseWorldName(worldName);
@@ -153,7 +154,7 @@ final class StudioWorldShutdown {
             return;
         }
         try {
-            IrisServices.get(WorldDeletionQueue.class).queueFamilyForStartupDeletion(List.copyOf(normalizedNames));
+            deletions.queueFamilyForStartupDeletion(List.copyOf(normalizedNames));
         } catch (IOException e) {
             IrisLogging.reportError("Failed to queue studio world deletion on startup.", e);
         }

@@ -76,8 +76,6 @@ art/arcane/iris/generation/runtime/IrisEngineService.java	SCHEDULER	3
 art/arcane/iris/generation/runtime/IrisWorldManager.java	NMS	1
 art/arcane/iris/generation/simd/SimdSupport.java	SETTINGS	1
 art/arcane/iris/integration/MultiverseGuardListener.java	SCHEDULER	1
-art/arcane/iris/integration/MultiverseGuardListener.java	SERVICES	1
-art/arcane/iris/integration/MultiverseService.java	SERVICES	1
 art/arcane/iris/integration/data/CraftEngineDataProvider.java	SERVICES	1
 art/arcane/iris/integration/data/ItemAdderDataProvider.java	SERVICES	1
 art/arcane/iris/integration/data/MMOItemsDataProvider.java	SCHEDULER	2
@@ -205,18 +203,15 @@ art/arcane/iris/structure/StructureCaptureImporter.java	SCHEDULER	1
 art/arcane/iris/structure/object/IrisObject.java	PLATFORMS	1
 art/arcane/iris/structure/object/IrisObject.java	SERVICES	2
 art/arcane/iris/studio/BukkitStudioWorlds.java	SCHEDULER	7
-art/arcane/iris/studio/BukkitStudioWorlds.java	SERVICES	2
 art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	PLATFORMS	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SCHEDULER	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SERVICES	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SETTINGS	1
 art/arcane/iris/studio/PackDownloadProgressReporter.java	SCHEDULER	3
-art/arcane/iris/studio/StudioOpenCoordinator.java	SERVICES	1
 art/arcane/iris/studio/StudioProjectScaffold.java	SCHEDULER	1
 art/arcane/iris/studio/StudioService.java	SCHEDULER	3
 art/arcane/iris/studio/StudioService.java	TOOLBELT	1
-art/arcane/iris/studio/StudioWorldShutdown.java	SERVICES	1
 art/arcane/iris/studio/WorldPackInstallation.java	SCHEDULER	1
 art/arcane/iris/studio/WorldPackInstallation.java	SERVICES	1
 art/arcane/iris/studio/WorldPackPublishing.java	SCHEDULER	1

@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.VariantReloadRequest;
 import art.arcane.iris.structure.authoring.StructureWriteResult;
 import art.arcane.iris.generation.runtime.Engine;
@@ -75,6 +76,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     final JigsawStudioTileWatcher tileWatcher;
     private final Menus.Factory menus;
     private final RegionScheduler scheduler;
+    private final VolmitPlugin plugin;
     final JigsawStudioVisualization visualization;
     final JigsawStudioFloorPainter floorPainter;
     final JigsawStudioConnectorTool connectorTool;
@@ -85,9 +87,10 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         return service == null ? IrisServices.get(JigsawStudioService.class) : service;
     }
 
-    public JigsawStudioService(Menus.Factory menus, RegionScheduler scheduler) {
+    public JigsawStudioService(Menus.Factory menus, RegionScheduler scheduler, VolmitPlugin plugin) {
         this.menus = Objects.requireNonNull(menus, "Jigsaw Studio menus");
         this.scheduler = Objects.requireNonNull(scheduler, "Jigsaw Studio scheduler");
+        this.plugin = Objects.requireNonNull(plugin, "Jigsaw Studio plugin");
         previewRenderer = new JigsawStudioPreviewRenderer(scheduler);
         registry = new JigsawStudioRegistry(this, scheduler);
         saveLifecycle = new JigsawStudioSaveLifecycle(this, scheduler);
@@ -135,8 +138,8 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     public void onEnable() {
         disableStarted.set(false);
         enabled = true;
-        toolbelt.menuController = menus.create(BukkitPlatform.volmitPlugin(), this, scheduler);
-        BukkitPlatform.volmitPlugin().registerListener(protectionListener);
+        toolbelt.menuController = menus.create(plugin, this, scheduler);
+        plugin.registerListener(protectionListener);
         INSTANCE = this;
     }
 

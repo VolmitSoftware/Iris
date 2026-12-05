@@ -15,13 +15,11 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCompatibilityTarget;
 import art.arcane.iris.studio.jigsaw.JigsawStudioLayout;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMode;
 import art.arcane.iris.studio.jigsaw.JigsawStudioVariantCatalog;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 import org.bukkit.entity.Player;
 
 import java.io.File;
@@ -35,7 +33,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,14 +41,11 @@ public class StudioProjectSessionJigsawProtectionTest {
     private static final UUID OWNER = UUID.fromString("33333333-3333-3333-3333-333333333333");
 
     private JigsawStudioService jigsawService;
-    private MockedStatic<BukkitPlatform> bukkitPlatform;
 
     @Before
     public void enableJigsawService() {
         VolmitPlugin plugin = mock(VolmitPlugin.class);
-        bukkitPlatform = mockStatic(BukkitPlatform.class);
-        bukkitPlatform.when(BukkitPlatform::volmitPlugin).thenReturn(plugin);
-        jigsawService = JigsawStudioTestServices.withoutMenus();
+        jigsawService = JigsawStudioTestServices.withoutMenus(plugin);
         jigsawService.onEnable();
     }
 
@@ -60,7 +54,6 @@ public class StudioProjectSessionJigsawProtectionTest {
         jigsawService.onDisable();
         JigsawStudioActivation.finishOpen(OWNER);
         JigsawStudioActivation.deactivate("overworld");
-        bukkitPlatform.close();
     }
 
     @Test

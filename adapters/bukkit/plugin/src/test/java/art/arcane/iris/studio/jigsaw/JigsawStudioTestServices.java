@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.iris.world.task.RegionScheduler;
 
@@ -15,7 +16,15 @@ public final class JigsawStudioTestServices {
     }
 
     public static JigsawStudioService withoutMenus(RegionScheduler scheduler) {
-        return new JigsawStudioService((plugin, actions, menuScheduler) -> mock(JigsawStudioService.Menus.class),
-                scheduler);
+        return withoutMenus(scheduler, mock(VolmitPlugin.class));
+    }
+
+    public static JigsawStudioService withoutMenus(VolmitPlugin plugin) {
+        return withoutMenus(LiveScheduler.get(), plugin);
+    }
+
+    public static JigsawStudioService withoutMenus(RegionScheduler scheduler, VolmitPlugin plugin) {
+        return new JigsawStudioService((host, actions, menuScheduler) -> mock(JigsawStudioService.Menus.class),
+                scheduler, plugin);
     }
 }

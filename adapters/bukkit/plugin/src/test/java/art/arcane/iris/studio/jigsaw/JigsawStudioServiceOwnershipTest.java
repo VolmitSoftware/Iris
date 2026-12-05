@@ -1,6 +1,5 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
@@ -11,7 +10,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -26,38 +24,33 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class JigsawStudioServiceOwnershipTest extends JigsawStudioServiceSupport {
     @Test
     public void shutdownQuiesceIsIdempotentAndResetsOnEnable() throws Exception {
-        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         VolmitPlugin plugin = mock(VolmitPlugin.class);
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus(plugin);
         Field disableStartedField = JigsawStudioService.class.getDeclaredField("disableStarted");
         Field enabledField = JigsawStudioService.class.getDeclaredField("enabled");
         disableStartedField.setAccessible(true);
         enabledField.setAccessible(true);
         AtomicBoolean disableStarted = (AtomicBoolean) disableStartedField.get(service);
 
-        try (MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
-            platform.when(BukkitPlatform::volmitPlugin).thenReturn(plugin);
+        service.onEnable();
+        assertFalse(disableStarted.get());
+        assertTrue(enabledField.getBoolean(service));
 
-            service.onEnable();
-            assertFalse(disableStarted.get());
-            assertTrue(enabledField.getBoolean(service));
+        service.quiesceForServerShutdown();
+        service.quiesceForServerShutdown();
+        assertTrue(disableStarted.get());
+        assertFalse(enabledField.getBoolean(service));
 
-            service.quiesceForServerShutdown();
-            service.quiesceForServerShutdown();
-            assertTrue(disableStarted.get());
-            assertFalse(enabledField.getBoolean(service));
-
-            service.onEnable();
-            assertFalse(disableStarted.get());
-            assertTrue(enabledField.getBoolean(service));
-            service.onDisable();
-        }
+        service.onEnable();
+        assertFalse(disableStarted.get());
+        assertTrue(enabledField.getBoolean(service));
+        service.onDisable();
     }
 
     @Test

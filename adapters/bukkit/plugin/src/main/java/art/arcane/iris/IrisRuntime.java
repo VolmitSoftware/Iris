@@ -300,7 +300,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new EditSVC(),
                 new ObjectSVC(scheduler, externalData),
                 new ObjectStudioSaveService(),
-                new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
+                new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
                 new StudioSVC(settings, datapacks),
                 new DatapackStructureScopeSVC(datapacks.ingest()),
                 engines,
@@ -311,7 +311,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new WandSVC(),
                 new BoardSVC(),
                 new IrisIntegrationService(plugin, scheduler, engines),
-                new MultiverseSVC(),
+                new MultiverseSVC(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventSVC(),
                 new CommandSVC(settings)

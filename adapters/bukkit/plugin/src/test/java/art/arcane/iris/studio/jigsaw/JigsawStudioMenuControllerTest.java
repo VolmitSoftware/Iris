@@ -3,6 +3,7 @@ package art.arcane.iris.studio.jigsaw;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import org.bukkit.Location;
@@ -543,7 +544,8 @@ public class JigsawStudioMenuControllerTest {
         PlayerChangedWorldEvent event = mock(PlayerChangedWorldEvent.class);
         JigsawStudioMenuController menu = mock(JigsawStudioMenuController.class);
         BoardSVC board = mock(BoardSVC.class);
-        JigsawStudioService service = new JigsawStudioService(JigsawStudioMenuController::new, new FakeScheduler());
+        JigsawStudioService service = new JigsawStudioService(JigsawStudioMenuController::new, new FakeScheduler(),
+                mock(VolmitPlugin.class));
         BoardSVC previousBoard = IrisServices.getOrNull(BoardSVC.class);
 
         when(event.getPlayer()).thenReturn(player);

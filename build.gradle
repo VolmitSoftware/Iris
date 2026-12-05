@@ -1147,7 +1147,8 @@ tasks.withType(PackedJar).configureEach {
     dependsOn(tasks.named('verifyBukkitArtifact'), nativeRuntime)
     nativeArtifacts.set(providers.provider { embeddedNatives() })
     doLast { PackedJar task ->
-        NativeRuntimeArtifacts.verifyPacked(task.outputJar.get().asFile, nativeRuntimeModules, embeddedNatives())
+        NativeRuntimeArtifacts.verifyPacked(task.outputJar.get().asFile, nativeRuntimeModules, embeddedNatives(),
+                PackedJar::readRuntime)
     }
 }
 

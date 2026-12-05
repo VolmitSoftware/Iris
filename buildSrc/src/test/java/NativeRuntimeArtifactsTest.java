@@ -11,9 +11,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +31,9 @@ import static org.junit.Assert.assertTrue;
 
 public class NativeRuntimeArtifactsTest {
     private static final List<String> MODULES = List.of("native-common", "native-v26_2_R1");
+    private static final PackedRuntimeEntries.CompactContainerReader UNUSED_COMPACT_READER = jar -> {
+        throw new AssertionError("Only a compact container is read through the plugin reader: " + jar);
+    };
 
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
@@ -86,18 +91,52 @@ public class NativeRuntimeArtifactsTest {
     }
 
     @Test
-    public void verifiesTheEmbeddedProviderBytesInsideThePackedRuntime() throws Exception {
+    public void verifiesTheEmbeddedProviderBytesInsideTheNestedRuntimeJar() throws Exception {
         Map<String, File> natives = natives();
         Map<String, byte[]> runtime = runtime(natives, natives);
-        NativeRuntimeArtifacts.verifyPacked(packed(runtime), MODULES, natives);
-        NativeRuntimeArtifacts.verifyPacked(jar("ordinary.jar", runtime), MODULES, natives);
+        NativeRuntimeArtifacts.verifyPacked(nestedJar(runtime), MODULES, natives, UNUSED_COMPACT_READER);
+        NativeRuntimeArtifacts.verifyPacked(jar("ordinary.jar", runtime), MODULES, natives, UNUSED_COMPACT_READER);
         Map<String, File> rebuilt = new TreeMap<>(natives);
         rebuilt.put("native-v26_2_R1", provider("rebuilt.jar", "art/arcane/volmlib/util/collection/KMap"));
-        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(packed(runtime(natives, rebuilt)),
-                MODULES, natives));
+        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(nestedJar(runtime(natives, rebuilt)),
+                MODULES, natives, UNUSED_COMPACT_READER));
         Map<String, byte[]> missing = new TreeMap<>(runtime);
         missing.remove(NativeRuntimeArtifacts.RESOURCES + "native-v26_2_R1.jar");
-        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(packed(missing), MODULES, natives));
+        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(nestedJar(missing), MODULES, natives,
+                UNUSED_COMPACT_READER));
+    }
+
+    @Test
+    public void verifiesTheEmbeddedProviderBytesThroughTheCompactContainerReader() throws Exception {
+        Map<String, File> natives = natives();
+        Map<String, byte[]> runtime = runtime(natives, natives);
+        File packed = compactContainer(runtime.get(NativeRuntimeArtifacts.MANIFEST));
+        List<Path> read = new ArrayList<>();
+        NativeRuntimeArtifacts.verifyPacked(packed, MODULES, natives, jar -> {
+            read.add(jar);
+            return runtime;
+        });
+        assertEquals(List.of(packed.toPath()), read);
+        Map<String, File> rebuilt = new TreeMap<>(natives);
+        rebuilt.put("native-v26_2_R1", provider("rebuilt.jar", "art/arcane/volmlib/util/collection/KMap"));
+        Map<String, byte[]> differing = runtime(natives, rebuilt);
+        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(packed, MODULES, natives,
+                jar -> differing));
+        Map<String, byte[]> missing = new TreeMap<>(runtime);
+        missing.remove(NativeRuntimeArtifacts.RESOURCES + "native-v26_2_R1.jar");
+        GradleException failure = assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(packed,
+                MODULES, natives, jar -> missing));
+        assertEquals("Missing embedded native provider: native-v26_2_R1", failure.getMessage());
+    }
+
+    @Test
+    public void rejectsACompactRuntimeWhoseManifestDiffersFromTheOuterJar() throws Exception {
+        Map<String, File> natives = natives();
+        Map<String, byte[]> runtime = runtime(natives, natives);
+        File packed = compactContainer("modules=native-common\n".getBytes(StandardCharsets.UTF_8));
+        GradleException failure = assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(packed,
+                MODULES, natives, jar -> runtime));
+        assertEquals("Packed native runtime manifests differ", failure.getMessage());
     }
 
     private Map<String, File> natives() throws IOException {
@@ -137,7 +176,15 @@ public class NativeRuntimeArtifactsTest {
         return contents;
     }
 
-    private File packed(Map<String, byte[]> runtime) throws IOException {
+    private File compactContainer(byte[] outerManifest) throws IOException {
+        Map<String, byte[]> outer = new TreeMap<>();
+        outer.put(NativeRuntimeArtifacts.MANIFEST, outerManifest);
+        outer.put("META-INF/volmit/runtime.properties", "pluginName=Iris\n".getBytes(StandardCharsets.UTF_8));
+        outer.put("META-INF/volmit/runtime.xz", new byte[]{1, 2, 3});
+        return jar("compact.jar", outer);
+    }
+
+    private File nestedJar(Map<String, byte[]> runtime) throws IOException {
         ByteArrayOutputStream compressed = new ByteArrayOutputStream();
         try (XZOutputStream xz = new XZOutputStream(compressed, new LZMA2Options(1))) {
             xz.write(Files.readAllBytes(jar("payload.jar", runtime).toPath()));

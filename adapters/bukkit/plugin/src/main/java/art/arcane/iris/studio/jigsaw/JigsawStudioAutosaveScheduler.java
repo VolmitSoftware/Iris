@@ -6,7 +6,6 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler.CaptureCoordin
 import art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler.CaptureTarget;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler.CaptureWork;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.VariantReloadRequest;
-import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.BayReadiness;
 import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.SaveAttempt;
 import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.SaveStart;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
@@ -504,7 +503,7 @@ final class JigsawStudioAutosaveScheduler {
         if (activeVariant == null || !activeVariant.owned()) {
             return false;
         }
-        BayReadiness readiness = studio.population(bay).readiness();
+        JigsawStudioBayReadiness readiness = studio.population(bay).readiness();
         if (!readiness.ready()) {
             return false;
         }

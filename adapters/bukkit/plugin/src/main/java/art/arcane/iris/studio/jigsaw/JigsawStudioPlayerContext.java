@@ -2,7 +2,6 @@ package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.platform.bukkit.BoardSVC;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.BayReadiness;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.task.RegionScheduler;
@@ -166,7 +165,7 @@ final class JigsawStudioPlayerContext {
         if (variant != null && !variant.owned()) {
             return JigsawStudioBoardState.READ_ONLY;
         }
-        BayReadiness readiness = studio.population(workcell).readiness();
+        JigsawStudioBayReadiness readiness = studio.population(workcell).readiness();
         if (!readiness.failure().isEmpty()) {
             return JigsawStudioBoardState.INVALID;
         }

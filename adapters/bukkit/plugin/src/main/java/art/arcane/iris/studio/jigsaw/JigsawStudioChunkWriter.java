@@ -1,14 +1,8 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.CapturedConnector;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.ChunkCaptureArea;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.LocalPosition;
-import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.BayReadiness;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
-import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
-import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -25,14 +19,10 @@ import org.bukkit.block.data.type.Jigsaw;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
-import static art.arcane.iris.studio.jigsaw.JigsawStudioCapture.inversePosition;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata.markerNbt;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata.markerNbtMatches;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMarkerMetadata.nbtContains;
@@ -247,7 +237,7 @@ final class JigsawStudioChunkWriter {
         long key = chunkKey(chunkX, chunkZ);
         boolean verificationRequired = false;
         for (JigsawStudioBay bay : studio.generator().getLayout().bays()) {
-            BayPopulation population = studio.population(bay);
+            JigsawStudioBayPopulation population = studio.population(bay);
             if (!population.needsApplication(key) && !population.needsVerification(key)) {
                 continue;
             }
@@ -417,81 +407,6 @@ final class JigsawStudioChunkWriter {
                 throw new IOException("the active NMS binding did not preserve jigsaw marker NBT at "
                         + target.getX() + "," + target.getY() + "," + target.getZ());
             }
-        }
-    }
-
-    static final class BayPopulation {
-        private final Set<Long> requiredChunks;
-        private final Set<Long> generatedChunks = ConcurrentHashMap.newKeySet();
-        private final Set<Long> appliedChunks = ConcurrentHashMap.newKeySet();
-        private final Set<Long> hydratedChunks = ConcurrentHashMap.newKeySet();
-        private volatile String failure;
-
-        BayPopulation(Set<Long> requiredChunks, String failure) {
-            this.requiredChunks = Set.copyOf(requiredChunks);
-            this.failure = failure == null ? "" : failure;
-        }
-
-        boolean markGenerated(long chunk) {
-            if (!requiredChunks.contains(chunk)) {
-                return false;
-            }
-            generatedChunks.add(chunk);
-            return !hydratedChunks.contains(chunk) && failure.isEmpty();
-        }
-
-        boolean needsApplication(long chunk) {
-            return failure.isEmpty()
-                    && requiredChunks.contains(chunk)
-                    && generatedChunks.contains(chunk)
-                    && !appliedChunks.contains(chunk);
-        }
-
-        boolean needsVerification(long chunk) {
-            return failure.isEmpty()
-                    && requiredChunks.contains(chunk)
-                    && generatedChunks.contains(chunk)
-                    && appliedChunks.contains(chunk)
-                    && !hydratedChunks.contains(chunk);
-        }
-
-        void markApplied(long chunk) {
-            if (requiredChunks.contains(chunk)) {
-                appliedChunks.add(chunk);
-            }
-        }
-
-        void markHydrated(long chunk) {
-            if (requiredChunks.contains(chunk)) {
-                hydratedChunks.add(chunk);
-            }
-        }
-
-        void markFullyReady() {
-            generatedChunks.addAll(requiredChunks);
-            appliedChunks.addAll(requiredChunks);
-            hydratedChunks.addAll(requiredChunks);
-        }
-
-        synchronized boolean fail(String reason) {
-            if (!failure.isEmpty()) {
-                return false;
-            }
-            failure = reason == null || reason.isBlank() ? "unknown hydration failure" : reason;
-            return true;
-        }
-
-        BayReadiness readiness() {
-            boolean ready = failure.isEmpty()
-                    && !requiredChunks.isEmpty()
-                    && generatedChunks.containsAll(requiredChunks)
-                    && hydratedChunks.containsAll(requiredChunks);
-            return new BayReadiness(
-                    ready,
-                    failure,
-                    requiredChunks.size(),
-                    generatedChunks.size(),
-                    hydratedChunks.size());
         }
     }
 }

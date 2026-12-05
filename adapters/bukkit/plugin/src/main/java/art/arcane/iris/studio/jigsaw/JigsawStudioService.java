@@ -1,6 +1,5 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioChunkWriter.BayPopulation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.VariantReloadRequest;
 import art.arcane.iris.structure.authoring.StructureWriteResult;
 import art.arcane.iris.generation.runtime.Engine;
@@ -737,7 +736,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
             World world,
             Engine engine,
             JigsawStudioGenerator generator,
-            ConcurrentHashMap<String, BayPopulation> populations,
+            ConcurrentHashMap<String, JigsawStudioBayPopulation> populations,
             Set<Long> hydrationsInProgress,
             AtomicLong evaluationGeneration
     ) {
@@ -751,22 +750,22 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
             Objects.requireNonNull(evaluationGeneration, "Jigsaw Studio evaluation generation");
         }
 
-        BayPopulation population(JigsawStudioBay bay) {
+        JigsawStudioBayPopulation population(JigsawStudioBay bay) {
             return populations.computeIfAbsent(bay.stableId(), key -> {
                 JigsawStudioGenerator.RenderedBay rendered = generator.renderBay(bay);
-                return new BayPopulation(
+                return new JigsawStudioBayPopulation(
                         requiredChunks(bay, rendered),
                         rendered.valid() ? "" : rendered.failure());
             });
         }
 
-        BayPopulation replacePopulation(
+        JigsawStudioBayPopulation replacePopulation(
                 JigsawStudioBay bay,
                 JigsawStudioGenerator.RenderedBay rendered,
                 String failure,
                 boolean ready
         ) {
-            BayPopulation replacement = new BayPopulation(
+            JigsawStudioBayPopulation replacement = new JigsawStudioBayPopulation(
                     requiredChunks(bay, rendered),
                     failure);
             if (ready) {

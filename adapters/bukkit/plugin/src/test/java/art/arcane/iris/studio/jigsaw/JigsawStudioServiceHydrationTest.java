@@ -65,7 +65,7 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
 
     @Test
     public void authoredBayReadinessRequiresEveryChunkToPopulateAndHydrate() {
-        JigsawStudioChunkWriter.BayPopulation population = new JigsawStudioChunkWriter.BayPopulation(
+        JigsawStudioBayPopulation population = new JigsawStudioBayPopulation(
                 Set.of(11L, 12L), "");
 
         assertFalse(population.readiness().ready());
@@ -80,7 +80,7 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
         population.markApplied(12L);
         population.markHydrated(12L);
 
-        JigsawStudioSaveLifecycle.BayReadiness readiness = population.readiness();
+        JigsawStudioBayReadiness readiness = population.readiness();
         assertTrue(readiness.ready());
         assertEquals(2, readiness.requiredChunks());
         assertEquals(2, readiness.generatedChunks());
@@ -98,9 +98,9 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
                 new JigsawStudioVariantCatalog(List.of(planarVariant(true, true))));
         JigsawStudioBay blank = layout.get("workcell/blank");
         long chunkKey = ((long) 1 << 32) ^ 1L;
-        JigsawStudioChunkWriter.BayPopulation population =
-                new JigsawStudioChunkWriter.BayPopulation(Set.of(chunkKey), "");
-        ConcurrentHashMap<String, JigsawStudioChunkWriter.BayPopulation> populations = new ConcurrentHashMap<>();
+        JigsawStudioBayPopulation population =
+                new JigsawStudioBayPopulation(Set.of(chunkKey), "");
+        ConcurrentHashMap<String, JigsawStudioBayPopulation> populations = new ConcurrentHashMap<>();
         populations.put(blank.stableId(), population);
 
         World world = mock(World.class);
@@ -153,7 +153,7 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
 
     @Test
     public void hydrationFailurePermanentlyBlocksSaveReadiness() {
-        JigsawStudioChunkWriter.BayPopulation population = new JigsawStudioChunkWriter.BayPopulation(
+        JigsawStudioBayPopulation population = new JigsawStudioBayPopulation(
                 Set.of(27L), "");
         population.markGenerated(27L);
         population.markApplied(27L);

@@ -41,7 +41,6 @@ public final class GrottoProbe {
     private static final String LOG = "[grotto-probe]";
     private static final int BELOW = 26;
     private static final int MARGIN = 12;
-    private static final int SECTION_SCALE = 5;
     static final int SECTION_HALF = 28;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     private static final long TRACE_CHUNK = System.getenv("GROTTO_TRACE") == null ? Long.MIN_VALUE : Long.parseLong(System.getenv("GROTTO_TRACE"));

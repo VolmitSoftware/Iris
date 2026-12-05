@@ -480,21 +480,6 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
         EntityRiseSVC.clearStamp(entity);
     }
 
-    private int surfaceY(Location l) {
-        int m = l.getBlockY();
-
-        while (m-- > 0) {
-            Location ll = l.clone();
-            ll.setY(m);
-
-            if (ll.getBlock().getType().isSolid()) {
-                return m;
-            }
-        }
-
-        return 0;
-    }
-
     private Entity doSpawn(Location at) {
         if (!Chunks.isSafe(at)) {
             return null;

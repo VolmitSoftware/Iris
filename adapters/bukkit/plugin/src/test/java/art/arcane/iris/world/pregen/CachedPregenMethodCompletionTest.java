@@ -6,7 +6,6 @@ import art.arcane.volmlib.util.matter.Matter;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InOrder;
-import org.bukkit.World;
 
 import java.io.File;
 import java.lang.reflect.Constructor;
@@ -121,9 +120,9 @@ public class CachedPregenMethodCompletionTest {
         selectorConstructor.setAccessible(true);
         AsyncOrMedievalPregenMethod selector = selectorConstructor.newInstance(underlying);
         Constructor<HybridPregenMethod> hybridConstructor = HybridPregenMethod.class
-                .getDeclaredConstructor(World.class, PregeneratorMethod.class);
+                .getDeclaredConstructor(PregeneratorMethod.class);
         hybridConstructor.setAccessible(true);
-        HybridPregenMethod hybrid = hybridConstructor.newInstance(null, selector);
+        HybridPregenMethod hybrid = hybridConstructor.newInstance(selector);
         CachedPregenMethod wrapped = new CachedPregenMethod(new CachedPregenMethod.Configuration(hybrid, cache, task,
                 new PregenSavedChunkStatus((x, z) -> false)));
 

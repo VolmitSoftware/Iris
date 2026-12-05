@@ -34,7 +34,6 @@ public final class IrisVisionScreen implements ClientScreen {
     private static final int TEXTURE_SLACK_RINGS = 1;
     private static final int BACKGROUND_COLOR = 0xF00B0E14;
     private static final int PLACEHOLDER_COLOR = 0xFF161A22;
-    private static final int GRID_COLOR = 0x33FFFFFF;
     private static final int HEADER_COLOR = 0xC0101010;
     private static final int TITLE_COLOR = 0xFF66BB6A;
     private static final int TEXT_COLOR = 0xFFFFFFFF;

@@ -26,19 +26,17 @@ import java.util.List;
 
 public class HybridPregenMethod implements PregeneratorMethod {
     private final PregeneratorMethod inWorld;
-    private final World world;
 
     public HybridPregenMethod(World world, int threads) {
-        this(world, new AsyncOrMedievalPregenMethod(world, threads));
+        this(new AsyncOrMedievalPregenMethod(world, threads));
     }
 
-    private HybridPregenMethod(World world, PregeneratorMethod inWorld) {
-        this.world = world;
+    private HybridPregenMethod(PregeneratorMethod inWorld) {
         this.inWorld = inWorld;
     }
 
     public static HybridPregenMethod strictSerial(World world) {
-        return new HybridPregenMethod(world, AsyncOrMedievalPregenMethod.strictSerial(world));
+        return new HybridPregenMethod(AsyncOrMedievalPregenMethod.strictSerial(world));
     }
 
     @Override

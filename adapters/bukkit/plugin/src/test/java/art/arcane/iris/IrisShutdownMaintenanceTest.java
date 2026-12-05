@@ -338,13 +338,13 @@ public class IrisShutdownMaintenanceTest {
     @Test
     public void serverStopPreUnloadDefersTeardownWhileTheClassLoaderIsHeld() throws Exception {
         try (Fixture fixture = new Fixture()) {
-            setField(fixture.runtime, "postStopFinisherStarted", new AtomicBoolean(true));
             try {
                 fixture.commitReloadDuringServerStop();
                 verify(fixture.binding).deferPluginClassLoaderClose();
                 verify(fixture.generator).quiesceForServerShutdown();
                 verify(fixture.generator, never()).closeAsync();
                 assertTrue(fixture.serverStopTeardownDeferred());
+                assertFalse("the post-stop finisher already started", fixture.lifecycle.claimPostStopFinisher());
             } finally {
                 WorldMaintenance.endWorldMaintenance(fixture.identity, "pre-unload:HOT_UNLOAD");
             }
@@ -399,6 +399,7 @@ public class IrisShutdownMaintenanceTest {
     private static final class Fixture implements AutoCloseable {
         private final Iris plugin = mock(Iris.class);
         private final IrisRuntime runtime = mock(IrisRuntime.class);
+        private final RuntimeLifecycle lifecycle = new RuntimeLifecycle();
         private final World world = mock(World.class);
         private final IrisWorld irisWorld = mock(IrisWorld.class);
         private final Engine engine = mock(Engine.class);
@@ -421,13 +422,7 @@ public class IrisShutdownMaintenanceTest {
             setField(runtime, "plugin", plugin);
             setField(runtime, "scheduler", scheduler);
             setField(runtime, "shutdownProtectionInitialized", true);
-            setField(runtime, "alreadyDrained", new AtomicBoolean());
-            setField(runtime, "servicesDisabled", new AtomicBoolean());
-            setField(runtime, "runtimeTeardownFailed", new AtomicBoolean());
-            setField(runtime, "sharedRuntimeClosed", new AtomicBoolean());
-            setField(runtime, "terminalCleanupCompleted", new AtomicBoolean());
-            setField(runtime, "serverStopTeardownDeferred", new AtomicBoolean());
-            setField(runtime, "postStopFinisherStarted", new AtomicBoolean());
+            setField(runtime, "lifecycle", lifecycle);
             setField(runtime, "deferredShutdownGenerators", new CopyOnWriteArrayList<PlatformChunkGenerator>());
             when(world.getKey()).thenReturn(NamespacedKey.fromString(identity));
             when(engine.getWorld()).thenReturn(irisWorld);
@@ -454,16 +449,13 @@ public class IrisShutdownMaintenanceTest {
         }
 
         private void commitReloadDuringServerStop() throws ReflectiveOperationException {
-            setField(runtime, "alreadyDrained", new AtomicBoolean());
             toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
             doCallRealMethod().when(runtime).commitReload(any());
             runtime.commitReload(ReloadAware.PreUnloadReason.HOT_UNLOAD);
         }
 
-        private boolean serverStopTeardownDeferred() throws ReflectiveOperationException {
-            Field field = IrisRuntime.class.getDeclaredField("serverStopTeardownDeferred");
-            field.setAccessible(true);
-            return ((AtomicBoolean) field.get(runtime)).get();
+        private boolean serverStopTeardownDeferred() {
+            return lifecycle.serverStopDeferred();
         }
 
 

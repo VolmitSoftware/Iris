@@ -151,9 +151,9 @@ public class FailedEnableLockTest {
         try (EnableFixture _ = new EnableFixture(false)) {
             IllegalStateException failure = assertThrows(IllegalStateException.class, plugin::onEnable);
             assertTrue(failure.getMessage(), failure.getMessage().contains("already bound"));
-            Field failed = IrisRuntime.class.getDeclaredField("enableFailed");
-            failed.setAccessible(true);
-            assertTrue(failed.getBoolean(plugin.runtime()));
+            Field lifecycle = IrisRuntime.class.getDeclaredField("lifecycle");
+            lifecycle.setAccessible(true);
+            assertTrue(((RuntimeLifecycle) lifecycle.get(plugin.runtime())).enableFailed());
         }
     }
 

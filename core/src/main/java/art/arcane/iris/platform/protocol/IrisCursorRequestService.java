@@ -21,7 +21,6 @@ package art.arcane.iris.platform.protocol;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisProtocol;
 
 import java.util.Iterator;
@@ -70,7 +69,11 @@ public final class IrisCursorRequestService implements CursorInfoRequestHandler 
         this.resolved = new AtomicLong(0L);
     }
 
-    public static IrisCursorRequestService create(EngineResolver engineResolver, IrisSessionRegistry registry) {
+    public static IrisCursorRequestService create(
+            EngineResolver engineResolver,
+            IrisSessionRegistry registry,
+            PreservationRegistry preservation
+    ) {
         AtomicInteger threadIndex = new AtomicInteger(0);
         ThreadPoolExecutor executor = new ThreadPoolExecutor(
                 1,
@@ -86,7 +89,6 @@ public final class IrisCursorRequestService implements CursorInfoRequestHandler 
                     return thread;
                 });
         executor.allowCoreThreadTimeOut(true);
-        PreservationRegistry preservation = IrisServices.getOrNull(PreservationRegistry.class);
         if (preservation != null) {
             preservation.register(executor);
         }

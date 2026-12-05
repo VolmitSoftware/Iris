@@ -21,7 +21,6 @@ package art.arcane.iris.platform.protocol;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisMessage;
 import art.arcane.iris.spi.protocol.IrisProtocol;
 import art.arcane.iris.spi.TaskBoundary;
@@ -86,7 +85,11 @@ public final class IrisVisionRequestService implements VisionTileRequestHandler 
         this.tilesEncoded = new AtomicLong(0L);
     }
 
-    public static IrisVisionRequestService create(EngineResolver engineResolver, IrisSessionRegistry registry) {
+    public static IrisVisionRequestService create(
+            EngineResolver engineResolver,
+            IrisSessionRegistry registry,
+            PreservationRegistry preservation
+    ) {
         AtomicInteger threadIndex = new AtomicInteger(0);
         ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 2, 30L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), runnable -> {
             Thread thread = new Thread(runnable);
@@ -96,7 +99,6 @@ public final class IrisVisionRequestService implements VisionTileRequestHandler 
             return thread;
         });
         executor.allowCoreThreadTimeOut(true);
-        PreservationRegistry preservation = IrisServices.getOrNull(PreservationRegistry.class);
         if (preservation != null) {
             preservation.register(executor);
         }

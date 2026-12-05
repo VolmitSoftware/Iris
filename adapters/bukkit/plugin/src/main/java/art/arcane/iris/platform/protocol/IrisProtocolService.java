@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.protocol;
 
+import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.world.IrisToolbelt;
@@ -51,14 +52,16 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
 
     private final Plugin plugin;
     private final RegionScheduler scheduler;
+    private final PreservationRegistry preservation;
     private IrisSessionRegistry registry;
     private IrisProtocolServer protocolServer;
     private IrisCursorRequestService cursorService;
     private IrisVisionRequestService visionService;
 
-    public IrisProtocolService(Plugin plugin, RegionScheduler scheduler) {
+    public IrisProtocolService(Plugin plugin, RegionScheduler scheduler, PreservationRegistry preservation) {
         this.plugin = plugin;
         this.scheduler = scheduler;
+        this.preservation = preservation;
     }
 
     @Override
@@ -70,9 +73,9 @@ public class IrisProtocolService implements IrisService, PluginMessageListener, 
         protocolServer = new IrisProtocolServer(registry, SERVER_CAPABILITIES, brand(), true);
         EngineResolver engineResolver = IrisProtocolService::resolveEngine;
         protocolServer.setEngineResolver(engineResolver);
-        cursorService = IrisCursorRequestService.create(engineResolver, registry);
+        cursorService = IrisCursorRequestService.create(engineResolver, registry, preservation);
         protocolServer.setCursorInfoHandler(cursorService);
-        visionService = IrisVisionRequestService.create(engineResolver, registry);
+        visionService = IrisVisionRequestService.create(engineResolver, registry, preservation);
         protocolServer.setVisionTileHandler(visionService);
         IrisServices.register(IrisProtocolServer.class, protocolServer);
         for (Player player : Bukkit.getOnlinePlayers()) {

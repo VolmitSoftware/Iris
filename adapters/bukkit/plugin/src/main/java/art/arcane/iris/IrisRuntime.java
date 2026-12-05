@@ -418,7 +418,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new BoardSVC(),
                 new IrisIntegrationService(plugin, scheduler, engines),
                 new MultiverseSVC(),
-                new IrisProtocolService(plugin, scheduler),
+                new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventSVC(),
                 new CommandSVC(settings)
         );

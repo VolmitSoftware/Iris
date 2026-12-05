@@ -150,7 +150,8 @@ public final class ModdedEngineBootstrap {
         IrisModdedChunkGenerator.startGenPool();
         bindWorldGenerators(server);
         services().enableAll();
-        ModdedProtocolHandler.start(NativeProtocolServer.fromServer(server));
+        ModdedProtocolHandler.start(NativeProtocolServer.fromServer(server),
+                services().service(ModdedPreservationService.class));
     }
 
     private static void bindWorldGenerators(NativeModdedServer server) {

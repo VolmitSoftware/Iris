@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolChannel;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolServer;
@@ -64,7 +65,7 @@ public final class ModdedProtocolHandler {
         channel = Objects.requireNonNull(boundChannel, "protocol channel");
     }
 
-    public static void start(NativeProtocolServer server) {
+    public static void start(NativeProtocolServer server, PreservationRegistry preservation) {
         NativeProtocolChannel boundChannel = channel;
         if (server == null || boundChannel == null) {
             return;
@@ -81,9 +82,9 @@ public final class ModdedProtocolHandler {
             return engine == null || engine.isClosed() ? null : engine;
         };
         protocol.setEngineResolver(engineResolver);
-        IrisCursorRequestService cursorService = IrisCursorRequestService.create(engineResolver, sessionRegistry);
+        IrisCursorRequestService cursorService = IrisCursorRequestService.create(engineResolver, sessionRegistry, preservation);
         protocol.setCursorInfoHandler(cursorService);
-        IrisVisionRequestService visionService = IrisVisionRequestService.create(engineResolver, sessionRegistry);
+        IrisVisionRequestService visionService = IrisVisionRequestService.create(engineResolver, sessionRegistry, preservation);
         protocol.setVisionTileHandler(visionService);
         registry = sessionRegistry;
         transport = serverTransport;

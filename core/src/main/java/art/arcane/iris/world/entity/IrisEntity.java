@@ -324,7 +324,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
             }
         };
         try {
-            // J.sfut schedules onto the next main thread tick, so waiting on it from the main thread never returns.
+            // completeOnServerThread schedules onto the next main thread tick, so waiting on it from the main thread never returns.
             if (Bukkit.isPrimaryThread()) {
                 riseStart.run();
             } else {

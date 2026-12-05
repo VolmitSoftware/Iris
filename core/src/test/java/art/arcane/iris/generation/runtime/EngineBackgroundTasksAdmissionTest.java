@@ -145,7 +145,7 @@ public class EngineBackgroundTasksAdmissionTest {
         AtomicBoolean ran = new AtomicBoolean();
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
-            // Mirrors the ForkJoinPool behind J.a: cancel(true) reports success yet cannot stop a
+            // Mirrors the ForkJoinPool behind Scheduler.submitAsync: cancel(true) reports success yet cannot stop a
             // callable the pool has already dequeued, so the claim must be decided by the task itself.
             Fixture fixture = fixture(task -> {
                 CompletableFuture<Void> handle = new CompletableFuture<>();

@@ -20,7 +20,6 @@ package art.arcane.iris.studio;
 
 import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
@@ -47,20 +46,20 @@ final class StudioOpenAdmission {
 
     private final Function<String, IrisDimension> installedDimensions;
     private final LoadedDatapackRuntime datapackRuntime;
-    private final Supplier<ExternalDataSVC> externalData;
+    private final Supplier<BlockPluginReadiness> blockPlugins;
 
     /**
      * @param installedDimensions finds an installed dimension by the name a command gives, or null
-     * @param externalData        the block plugin integration, or null while it is not running
+     * @param blockPlugins        the block plugin integration, or null while it is not running
      */
     StudioOpenAdmission(
             Function<String, IrisDimension> installedDimensions,
             LoadedDatapackRuntime datapackRuntime,
-            Supplier<ExternalDataSVC> externalData
+            Supplier<BlockPluginReadiness> blockPlugins
     ) {
         this.installedDimensions = installedDimensions;
         this.datapackRuntime = datapackRuntime;
-        this.externalData = externalData;
+        this.blockPlugins = blockPlugins;
     }
 
     /** Holds a Studio open while the pack only misses blocks of a plugin that is still loading or not yet revalidated. */
@@ -142,14 +141,14 @@ final class StudioOpenAdmission {
     }
 
     private boolean awaitsBlockPlugins(PackValidationResult validation) {
-        ExternalDataSVC external = externalData.get();
-        return validation != null && !validation.isLoadable() && external != null && external.awaitsBlocksFor(validation);
+        BlockPluginReadiness readiness = blockPlugins.get();
+        return validation != null && !validation.isLoadable() && readiness != null && readiness.awaitsBlocksFor(validation);
     }
 
     private boolean predatesBlockPlugins(PackValidationResult validation) {
-        ExternalDataSVC external = externalData.get();
-        return validation != null && !validation.isLoadable() && external != null
-                && external.providesBlocksMissingFrom(validation);
+        BlockPluginReadiness readiness = blockPlugins.get();
+        return validation != null && !validation.isLoadable() && readiness != null
+                && readiness.providesBlocksMissingFrom(validation);
     }
 
     /** Completes once revalidation no longer waits on a block plugin, or when the deadline passes. */

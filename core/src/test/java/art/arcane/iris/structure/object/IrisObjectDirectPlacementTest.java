@@ -2,7 +2,7 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.IrisCustomData;
 import org.bukkit.Location;
@@ -28,9 +28,9 @@ public class IrisObjectDirectPlacementTest {
         World world = mock(World.class);
         Block block = mock(Block.class);
         when(world.getBlockAt(any(Location.class))).thenReturn(block);
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
+        ExternalDataService external = mock(ExternalDataService.class);
         when(external.placeBlock(block, id)).thenReturn(true);
-        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, external)) {
+        try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, external)) {
             object.place(new Location(world, 7, 80, -9));
             object.placeCenterY(new Location(world, 7, 80, -9));
 
@@ -46,8 +46,8 @@ public class IrisObjectDirectPlacementTest {
         World world = mock(World.class);
         Block block = mock(Block.class);
         when(world.getBlockAt(any(Location.class))).thenReturn(block);
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
-        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, external)) {
+        ExternalDataService external = mock(ExternalDataService.class);
+        try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, external)) {
             object(IrisCustomData.of(base, id)).place(new Location(world, 7, 80, -9));
             object(base).placeCenterY(new Location(world, 7, 80, -9));
 

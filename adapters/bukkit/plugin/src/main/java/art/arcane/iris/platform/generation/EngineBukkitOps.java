@@ -22,7 +22,7 @@ import art.arcane.iris.world.history.GenerationFindCatalog;
 
 import art.arcane.iris.world.event.IrisLootEvent;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
@@ -197,7 +197,7 @@ public final class EngineBukkitOps {
             if (worldY < chunk.getWorld().getMinHeight() || worldY >= chunk.getWorld().getMaxHeight()) {
                 continue;
             }
-            ExternalDataSVC service = IrisServices.get(ExternalDataSVC.class);
+            ExternalDataService service = IrisServices.get(ExternalDataService.class);
             Block block = chunk.getBlock(position.x() & 15, worldY, position.z() & 15);
             if (stale.carrierReplaced(service, block, value)) {
                 continue;
@@ -852,7 +852,7 @@ public final class EngineBukkitOps {
         private final Map<Identifier, Material> carriers = new HashMap<>();
         private int skipped;
 
-        private boolean carrierReplaced(ExternalDataSVC service, Block block, Identifier record) {
+        private boolean carrierReplaced(ExternalDataService service, Block block, Identifier record) {
             Material carrier = carriers.get(record);
             if (carrier == null) {
                 carrier = carrierType(service, record);
@@ -884,7 +884,7 @@ public final class EngineBukkitOps {
                     skipped, records, chunk.getX(), chunk.getZ(), chunk.getWorld().getName());
         }
 
-        private static Material carrierType(ExternalDataSVC service, Identifier record) {
+        private static Material carrierType(ExternalDataService service, Identifier record) {
             Optional<BlockData> resolved = service.getBlockData(record);
             if (resolved.isEmpty()) {
                 return Material.AIR;

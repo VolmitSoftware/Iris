@@ -38,7 +38,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
@@ -525,7 +525,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
         }
 
         if (isSpecialType()) {
-            return IrisServices.get(ExternalDataSVC.class).spawnMob(at, Identifier.fromString(specialType));
+            return IrisServices.get(ExternalDataService.class).spawnMob(at, Identifier.fromString(specialType));
         }
 
 

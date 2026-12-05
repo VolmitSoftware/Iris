@@ -5,7 +5,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.IrisServices;
@@ -320,7 +320,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
     }
 
     private void queue(Engine engine, World world, int x, String identifier) {
-        ExternalDataSVC service = IrisServices.get(ExternalDataSVC.class);
+        ExternalDataService service = IrisServices.get(ExternalDataService.class);
         BlockData data = service.getBlockData(Identifier.fromString(identifier)).orElseThrow();
         require(data instanceof IrisCustomData, "Iris did not resolve real CraftEngine content: " + identifier);
         IrisCustomData custom = (IrisCustomData) data;

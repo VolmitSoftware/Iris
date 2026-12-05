@@ -10,10 +10,10 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-public class ExternalDataSVCRegistryTest {
+public class ExternalDataServiceRegistryTest {
     @Test
     public void registryLoadsWithoutResolvingOptionalProviderClasses() throws Exception {
-        Class<?> serviceClass = Class.forName(ExternalDataSVC.class.getName(), true, ExternalDataSVC.class.getClassLoader());
+        Class<?> serviceClass = Class.forName(ExternalDataService.class.getName(), true, ExternalDataService.class.getClassLoader());
         Field registryField = serviceClass.getDeclaredField("BUILT_IN_PROVIDERS");
         registryField.setAccessible(true);
         List<?> definitions = (List<?>) registryField.get(null);

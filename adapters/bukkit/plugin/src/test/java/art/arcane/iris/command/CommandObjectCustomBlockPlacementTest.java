@@ -1,7 +1,7 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -36,7 +36,7 @@ public class CommandObjectCustomBlockPlacementTest {
         BlockData base = mock(BlockData.class);
         NativeBlockState state = mock(NativeBlockState.class);
         when(state.nativeHandle()).thenReturn(IrisCustomData.of(base, id));
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
+        ExternalDataService external = mock(ExternalDataService.class);
         when(external.captureBlockData(previous)).thenReturn(previousCustom);
         when(external.placeBlock(target, id)).thenReturn(true);
         Map<Block, BlockData> changes = new HashMap<>();
@@ -61,7 +61,7 @@ public class CommandObjectCustomBlockPlacementTest {
         Identifier id = new Identifier("craftengine", "test/chair[variant=alpha]");
         NativeBlockState state = mock(NativeBlockState.class);
         when(state.nativeHandle()).thenReturn(IrisCustomData.of(base, id));
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
+        ExternalDataService external = mock(ExternalDataService.class);
         CommandObject.createPlacer(world, new HashMap<>(), null, external).set(7, 80, -9, state);
 
         verify(external).placeBlock(target, id);

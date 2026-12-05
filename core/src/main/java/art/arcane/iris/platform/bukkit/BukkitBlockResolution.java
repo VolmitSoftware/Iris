@@ -23,7 +23,7 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.data.DataType;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.pack.validation.IrisCompat;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
@@ -100,7 +100,7 @@ public final class BukkitBlockResolution {
             }
 
             Identifier key = Identifier.fromString(ix);
-            ExternalDataSVC external = IrisServices.get(ExternalDataSVC.class);
+            ExternalDataService external = IrisServices.get(ExternalDataService.class);
             Optional<BlockData> bd = external.getBlockData(key);
             debug("Loading block data " + key);
             if (bd.isPresent() && shouldPreventLeafDecay()) {
@@ -116,14 +116,14 @@ public final class BukkitBlockResolution {
 
         @Override
         protected void appendExternalBlockTypes(KList<String> blockTypes) {
-            for (Identifier id : IrisServices.get(ExternalDataSVC.class).getAllIdentifiers(DataType.BLOCK)) {
+            for (Identifier id : IrisServices.get(ExternalDataService.class).getAllIdentifiers(DataType.BLOCK)) {
                 blockTypes.add(id.toString());
             }
         }
 
         @Override
         protected void appendExternalItemTypes(KList<String> itemTypes) {
-            for (Identifier id : IrisServices.get(ExternalDataSVC.class).getAllIdentifiers(DataType.ITEM)) {
+            for (Identifier id : IrisServices.get(ExternalDataService.class).getAllIdentifiers(DataType.ITEM)) {
                 itemTypes.add(id.toString());
             }
         }
@@ -138,7 +138,7 @@ public final class BukkitBlockResolution {
             });
 
             var emptyStates = flipped.computeIfAbsent(new KList<>(0), $ -> new KList<>());
-            for (var pair : IrisServices.get(ExternalDataSVC.class).getAllBlockProperties()) {
+            for (var pair : IrisServices.get(ExternalDataService.class).getAllBlockProperties()) {
                 if (pair.getB().isEmpty()) {
                     emptyStates.add(pair.getA().toString());
                 } else {

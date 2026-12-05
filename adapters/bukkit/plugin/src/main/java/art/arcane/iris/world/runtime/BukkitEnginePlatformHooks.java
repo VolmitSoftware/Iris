@@ -20,7 +20,7 @@ package art.arcane.iris.world.runtime;
 
 import art.arcane.iris.api.world.IrisWorldPhase;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
@@ -55,13 +55,13 @@ import org.bukkit.WorldBorder;
 
 public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     private final RegionScheduler scheduler;
-    private final ExternalDataSVC externalData;
+    private final ExternalDataService externalData;
     private final DatapackIngestService datapackIngest;
     private final IrisDatapackInstaller datapackInstaller;
 
     public BukkitEnginePlatformHooks(
             RegionScheduler scheduler,
-            ExternalDataSVC externalData,
+            ExternalDataService externalData,
             DatapackIngestService datapackIngest,
             IrisDatapackInstaller datapackInstaller
     ) {

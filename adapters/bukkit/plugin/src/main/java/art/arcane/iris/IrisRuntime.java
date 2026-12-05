@@ -61,7 +61,7 @@ import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.runtime.PreservationService;
 import art.arcane.iris.generation.simd.SimdSupport;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.IrisIntegrationService;
 import art.arcane.iris.integration.IrisPapiInstaller;
 import art.arcane.iris.integration.IrisPapiListener;
@@ -306,7 +306,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
         // engine/world services next, commands last.
         PreservationService preservation = new PreservationService();
-        ExternalDataSVC externalData = new ExternalDataSVC();
+        ExternalDataService externalData = new ExternalDataService();
         IrisEngineService engines = new IrisEngineService(settings, preservation);
         ObjectService objects = new ObjectService(scheduler, externalData);
         StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
@@ -338,7 +338,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board,
-                                          ExternalDataSVC externalData, IrisEngineService engines) {
+                                          ExternalDataService externalData, IrisEngineService engines) {
         return new CommandIris(new CommandIris.Subcommands(
                 new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio)),
                 new CommandPregen(),
@@ -517,7 +517,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
-                (ExternalDataSVC) services.get(ExternalDataSVC.class), datapacks.ingest(), datapacks.installer()));
+                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer()));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
@@ -554,7 +554,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
         timings.mark("serviceEnable");
         if (datapackValidation == StartupValidationOutcome.READY) {
-            enabledService(ExternalDataSVC.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
+            enabledService(ExternalDataService.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
             generatorResolver.validateAllPacks();
         }
         timings.mark("packValidation");

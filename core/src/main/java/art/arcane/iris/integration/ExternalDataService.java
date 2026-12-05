@@ -56,7 +56,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
-public class ExternalDataSVC implements IrisService, BlockPluginReadiness {
+public class ExternalDataService implements IrisService, BlockPluginReadiness {
     private static final String PROVIDER_PACKAGE = "art.arcane.iris.integration.data.";
     private static final List<ProviderDefinition> BUILT_IN_PROVIDERS = List.of(
             new ProviderDefinition("CraftEngine", PROVIDER_PACKAGE + "CraftEngineDataProvider"),
@@ -453,7 +453,7 @@ public class ExternalDataSVC implements IrisService, BlockPluginReadiness {
         }
 
         try {
-            Class<?> rawProviderClass = Class.forName(definition.className(), true, ExternalDataSVC.class.getClassLoader());
+            Class<?> rawProviderClass = Class.forName(definition.className(), true, ExternalDataService.class.getClassLoader());
             Class<? extends ExternalDataProvider> providerClass = rawProviderClass.asSubclass(ExternalDataProvider.class);
             ExternalDataProvider provider = providerClass.getDeclaredConstructor().newInstance();
             IrisLogging.debug(definition.pluginId() + " found, loading " + providerClass.getSimpleName() + "...");

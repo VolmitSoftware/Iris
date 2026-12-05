@@ -3,7 +3,7 @@ package art.arcane.iris.platform.bukkit;
 import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.block.IrisCustomData;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.spi.IrisPlatform;
@@ -117,11 +117,11 @@ public class BukkitPersistedBlockStateTest {
         String key = "test:persisted_leaves[distance=2,persistent=false]";
         BlockData carrier = parsed("minecraft:oak_leaves[distance=2,persistent=false,waterlogged=false]");
         IrisCustomData custom = IrisCustomData.of(carrier, Identifier.fromString(key));
-        ExternalDataSVC provider = mock(ExternalDataSVC.class);
+        ExternalDataService provider = mock(ExternalDataService.class);
         when(provider.getBlockData(Identifier.fromString(key))).thenReturn(Optional.of(custom));
         when(provider.withoutDecay(custom)).thenReturn(custom);
         IrisSettings configuration = new IrisSettings();
-        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider);
+        try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, provider);
              MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
             settings.when(IrisSettings::get).thenReturn(configuration);
             NativeBlockState decoded = registries.decodeBlockState(key);

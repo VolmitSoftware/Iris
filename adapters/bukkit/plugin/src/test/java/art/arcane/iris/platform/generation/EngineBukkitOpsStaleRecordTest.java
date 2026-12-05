@@ -6,7 +6,7 @@ import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.IrisWorld;
@@ -239,7 +239,7 @@ public class EngineBukkitOpsStaleRecordTest {
     private static final class Fixture {
         private final Engine engine = mock(Engine.class);
         private final Chunk chunk = mock(Chunk.class);
-        private final ExternalDataSVC service = mock(ExternalDataSVC.class);
+        private final ExternalDataService service = mock(ExternalDataService.class);
 
         private Fixture() {
             IrisWorld irisWorld = mock(IrisWorld.class);
@@ -264,13 +264,13 @@ public class EngineBukkitOpsStaleRecordTest {
         }
 
         private void materializeCustomBlocks(MantleChunk<Matter> records) {
-            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, service)) {
+            try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, service)) {
                 EngineBukkitOps.materializeCustomBlocks(engine, chunk, records);
             }
         }
 
         private List<String> materializeCustomBlocksCapturingDebug(MantleChunk<Matter> records) {
-            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, service);
+            try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, service);
                  LogCapture logs = LogCapture.open()) {
                 EngineBukkitOps.materializeCustomBlocks(engine, chunk, records);
                 return logs.messages(LogLevel.DEBUG);

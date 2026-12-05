@@ -1,6 +1,6 @@
 package art.arcane.iris.world.tree;
 
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.tree.IrisTree;
 import art.arcane.iris.generation.decoration.tree.IrisTreeSize;
@@ -81,7 +81,7 @@ public class TreeServiceSaplingTest {
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
         private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
-        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
+        private final TreeService service = spy(new TreeService(mock(RegionScheduler.class), mock(ExternalDataService.class)));
         private final Cuboid saplings = mock(Cuboid.class);
         private final Block block = mock(Block.class);
 

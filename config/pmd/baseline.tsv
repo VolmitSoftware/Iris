@@ -259,7 +259,7 @@ CyclomaticComplexity	art.arcane.iris.generation.terrain.transform.TerrainTransfo
 CyclomaticComplexity	art.arcane.iris.generation.terrain.transform.TerrainTransformRuntime	TerrainTransformRuntime.Snapshot#Snapshot(SnapshotData, boolean)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.validation.ChunkSpiralScan	ChunkSpiralScan#scan	1
 ExcessiveParameterList	art.arcane.iris.generation.validation.GoldenHashScanner	GoldenHashScanner#GoldenHashScanner	1
-CyclomaticComplexity	art.arcane.iris.integration.ExternalDataSVC	ExternalDataSVC#parseState(Identifier)	17
+CyclomaticComplexity	art.arcane.iris.integration.ExternalDataService	ExternalDataService#parseState(Identifier)	17
 CyclomaticComplexity	art.arcane.iris.localization.IrisLanguageGuide	IrisLanguageGuide#replaceHeader(String, String, String)	19
 AvoidCatchingThrowable	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#bindEngine	1
 AvoidCatchingThrowable	art.arcane.iris.modded.IrisModdedChunkGenerator	IrisModdedChunkGenerator#repointAndBind	1

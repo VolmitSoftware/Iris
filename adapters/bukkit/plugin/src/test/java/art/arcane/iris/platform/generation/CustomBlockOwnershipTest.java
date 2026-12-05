@@ -7,7 +7,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -211,8 +211,8 @@ public class CustomBlockOwnershipTest {
         Block canceled = mock(Block.class);
         when(bukkitChunk.getBlock(3, 70, 5)).thenReturn(started);
         when(bukkitChunk.getBlock(4, 70, 5)).thenReturn(canceled);
-        ExternalDataSVC provider = mock(ExternalDataSVC.class);
-        IrisServices.register(ExternalDataSVC.class, provider);
+        ExternalDataService provider = mock(ExternalDataService.class);
+        IrisServices.register(ExternalDataService.class, provider);
         try (ExecutorService worker = Executors.newVirtualThreadPerTaskExecutor()) {
             when(provider.processUpdate(engine, started, ORIGINAL.identifier())).thenAnswer(invocation -> {
                 CompletableFuture.runAsync(() -> DeferredPlacementRecords.invalidate(engine, changes), worker)
@@ -229,7 +229,7 @@ public class CustomBlockOwnershipTest {
             scheduledTask().run();
             assertNull(ownership());
         } finally {
-            IrisServices.remove(ExternalDataSVC.class);
+            IrisServices.remove(ExternalDataService.class);
         }
     }
 

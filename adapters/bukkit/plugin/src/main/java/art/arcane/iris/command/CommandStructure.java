@@ -75,7 +75,7 @@ import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.world.task.RegionScheduler;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 @Director(name = "structure", aliases = {"struct", "str"}, description = "Iris structure tools (index, import, info)", descriptionKey = "iris.director.commandstructure.director.iris_structure_tools_index_import_info")
 public class CommandStructure implements DirectorExecutor {
     private static final int VERIFY_ITEM_LIMIT = 15;
@@ -83,9 +83,9 @@ public class CommandStructure implements DirectorExecutor {
     private static final String VANILLA_NAMESPACE = "minecraft:";
     private final RegionScheduler scheduler;
     private final ObjectService objects;
-    private final ExternalDataSVC externalData;
+    private final ExternalDataService externalData;
 
-    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataSVC externalData) {
+    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataService externalData) {
         this.scheduler = scheduler;
         this.objects = objects;
         this.externalData = externalData;

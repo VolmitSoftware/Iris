@@ -22,7 +22,7 @@ import art.arcane.iris.pack.datapack.DatapackServices;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
@@ -68,7 +68,7 @@ public class StudioService implements IrisService, StudioProjects {
     private final Supplier<IrisSettings> irisSettings;
 
     public StudioService(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
-                     ExternalDataSVC externalData) {
+                     ExternalDataService externalData) {
         this.irisSettings = irisSettings;
         this.serverShutdown = serverShutdown;
         studio = new ServerStudio(

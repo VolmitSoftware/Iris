@@ -26,7 +26,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.studio.object.ObjectStudioActivation;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.wand.WandService;
@@ -95,10 +95,10 @@ import org.jetbrains.annotations.Nullable;
 public class CommandObject implements DirectorExecutor {
     private final StudioService studio;
     private final ObjectService objects;
-    private final ExternalDataSVC externalData;
+    private final ExternalDataService externalData;
     private final RegionScheduler scheduler;
 
-    public CommandObject(StudioService studio, ObjectService objects, ExternalDataSVC externalData, RegionScheduler scheduler) {
+    public CommandObject(StudioService studio, ObjectService objects, ExternalDataService externalData, RegionScheduler scheduler) {
         this.studio = studio;
         this.objects = objects;
         this.externalData = externalData;
@@ -218,7 +218,7 @@ public class CommandObject implements DirectorExecutor {
     }
 
     public static IObjectPlacer createPlacer(World world, Map<Block, BlockData> futureBlockChanges, Engine targetEngine,
-                                             @Nullable ExternalDataSVC external) {
+                                             @Nullable ExternalDataService external) {
         return new IObjectPlacer() {
             @Override
             public int getHighest(int x, int z, IrisData data) {

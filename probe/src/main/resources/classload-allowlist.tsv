@@ -7,7 +7,7 @@ art.arcane.iris.generation.block.LegacyTileData$SignTags	BUKKIT_API	org.bukkit.T
 art.arcane.iris.generation.block.LegacyTileData$SignTags$1	BUKKIT_API	org.bukkit.Tag
 art.arcane.iris.generation.runtime.PreservationService	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.integration.ExternalDataProvider	BUKKIT_API	org.bukkit.block.BlockFace
-art.arcane.iris.integration.ExternalDataSVC	BUKKIT_API	org.bukkit.event.Listener
+art.arcane.iris.integration.ExternalDataService	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.localization.LegacyChatColor$DyeMaps	BUKKIT_API	org.bukkit.DyeColor
 art.arcane.iris.pack.datapack.ServerConfigurator	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.pack.value.IrisDirection$11	BUKKIT_API	org.bukkit.block.BlockFace

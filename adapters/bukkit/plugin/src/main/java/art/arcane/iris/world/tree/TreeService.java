@@ -18,7 +18,7 @@
 
 package art.arcane.iris.world.tree;
 
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.IrisData;
@@ -71,9 +71,9 @@ public class TreeService implements IrisService {
     // is exact; a shared boolean let one region's growth suppress another's on Folia.
     private static final ThreadLocal<Boolean> REENTRANT = ThreadLocal.withInitial(() -> false);
     private final RegionScheduler scheduler;
-    private final ExternalDataSVC externalData;
+    private final ExternalDataService externalData;
 
-    public TreeService(RegionScheduler scheduler, ExternalDataSVC externalData) {
+    public TreeService(RegionScheduler scheduler, ExternalDataService externalData) {
         this.scheduler = scheduler;
         this.externalData = externalData;
     }

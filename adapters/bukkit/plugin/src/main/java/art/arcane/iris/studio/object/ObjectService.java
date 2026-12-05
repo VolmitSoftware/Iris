@@ -18,7 +18,7 @@
 
 package art.arcane.iris.studio.object;
 
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -40,9 +40,9 @@ public class ObjectService implements IrisService {
     // command arrives on an async pool thread; a plain ArrayDeque was mutated from both.
     private final Deque<Map<Block, BlockData>> undos = new ConcurrentLinkedDeque<>();
     private final RegionScheduler scheduler;
-    private final ExternalDataSVC externalData;
+    private final ExternalDataService externalData;
 
-    public ObjectService(RegionScheduler scheduler, ExternalDataSVC externalData) {
+    public ObjectService(RegionScheduler scheduler, ExternalDataService externalData) {
         this.scheduler = scheduler;
         this.externalData = externalData;
     }

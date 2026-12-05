@@ -3,7 +3,7 @@ package art.arcane.iris.platform.generation;
 import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
@@ -91,10 +91,10 @@ public class EngineBukkitOpsDeferredMaterializationTest {
         when(chunk.getBlock(1, 2, 3)).thenReturn(block);
         when(saved.isLoaded(chunk)).thenReturn(true);
         when(saved.useChunk(chunk)).thenAnswer(invocation -> stored.use());
-        ExternalDataSVC provider = mock(ExternalDataSVC.class);
+        ExternalDataService provider = mock(ExternalDataService.class);
 
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider)) {
+             RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, provider)) {
             scheduling.when(Scheduler::isPrimaryThread).thenReturn(true);
 
             EngineBukkitOps.updateChunk(engine, chunk, saved);

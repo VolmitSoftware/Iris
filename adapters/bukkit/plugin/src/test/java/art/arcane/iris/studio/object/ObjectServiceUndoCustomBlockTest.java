@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.object;
 
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -34,7 +34,7 @@ public class ObjectServiceUndoCustomBlockTest {
         when(block.getLocation()).thenReturn(location);
         Identifier id = new Identifier("craftengine", "test/lamp[lit=false]");
         BlockData custom = IrisCustomData.of(mock(BlockData.class), id);
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
+        ExternalDataService external = mock(ExternalDataService.class);
         when(external.placeBlock(block, id)).thenReturn(true);
         List<Runnable> ownerTasks = new ArrayList<>();
         RegionScheduler scheduler = mock(RegionScheduler.class);

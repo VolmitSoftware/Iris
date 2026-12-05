@@ -27,7 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class ExternalDataSVCBlockRoutingTest {
+public class ExternalDataServiceBlockRoutingTest {
     @Test
     public void directPlacementRetainsQualifiedProviderAndProperties() throws Exception {
         Identifier nativeId = Identifier.fromString("default:palm_log");
@@ -48,7 +48,7 @@ public class ExternalDataSVCBlockRoutingTest {
         BlockData base = mock(BlockData.class);
         when(base.getAsString()).thenReturn("craftengine:custom_18");
         when(provider.identifyBlock(base)).thenReturn(Optional.of(id));
-        ExternalDataSVC service = service(provider);
+        ExternalDataService service = service(provider);
 
         IrisCustomData captured = (IrisCustomData) service.captureBlockData(base);
 
@@ -74,7 +74,7 @@ public class ExternalDataSVCBlockRoutingTest {
         properties.put("facing", "east");
         when(provider.getBlockData(nativeId, properties)).thenReturn(IrisCustomData.of(base,
                 Identifier.fromString("example:wood[facing=east]")));
-        ExternalDataSVC service = service(provider);
+        ExternalDataService service = service(provider);
 
         IrisCustomData resolved = (IrisCustomData) service.getBlockData(
                 Identifier.fromString("example:wood[facing=east]")).orElseThrow();
@@ -97,7 +97,7 @@ public class ExternalDataSVCBlockRoutingTest {
         ExternalDataProvider second = provider("ItemsAdder", nativeId);
         BlockData base = mock(BlockData.class);
         when(second.getBlockData(eq(nativeId), any())).thenReturn(IrisCustomData.of(base, nativeId));
-        ExternalDataSVC service = service(first, second);
+        ExternalDataService service = service(first, second);
 
         assertFalse(service.getBlockData(nativeId).isPresent());
         IrisCustomData resolved = (IrisCustomData) service.getBlockData(
@@ -113,7 +113,7 @@ public class ExternalDataSVCBlockRoutingTest {
     public void missingQualifiedProviderDoesNotLeakIntoAnotherNamespaceOwner() throws Exception {
         Identifier id = Identifier.fromString("itemsadder:example/wood");
         ExternalDataProvider unrelated = provider("OtherBlocks", id);
-        ExternalDataSVC service = service(unrelated);
+        ExternalDataService service = service(unrelated);
 
         assertFalse(service.getBlockData(id).isPresent());
         verify(unrelated, never()).getBlockData(any(), any());
@@ -127,7 +127,7 @@ public class ExternalDataSVCBlockRoutingTest {
         when(provider.getBlockProperties(nativeId)).thenReturn(properties);
         BlockData base = mock(BlockData.class);
         when(provider.getBlockData(eq(nativeId), any())).thenReturn(base);
-        ExternalDataSVC service = service(provider);
+        ExternalDataService service = service(provider);
         Identifier qualified = Identifier.fromString("itemsadder:example/ores/copper");
 
         assertSame(base, service.getBlockData(qualified).orElseThrow());
@@ -142,7 +142,7 @@ public class ExternalDataSVCBlockRoutingTest {
         ExternalDataProvider provider = provider("Oraxen", nativeId);
         BlockData base = mock(BlockData.class);
         when(provider.getBlockData(eq(nativeId), any())).thenReturn(base);
-        ExternalDataSVC service = service(provider);
+        ExternalDataService service = service(provider);
 
         assertSame(base, service.getBlockData(nativeId).orElseThrow());
         assertSame(base, service.getBlockData(Identifier.fromString("oraxen:oraxen/ores/copper")).orElseThrow());
@@ -153,14 +153,14 @@ public class ExternalDataSVCBlockRoutingTest {
         Identifier id = Identifier.fromString("example:stone");
         ExternalDataProvider provider = provider("ItemsAdder", id);
         when(provider.getBlockData(eq(id), any())).thenThrow(new IllegalStateException("Registry is unavailable"));
-        ExternalDataSVC service = service(provider);
+        ExternalDataService service = service(provider);
 
         assertFalse(service.getBlockData(id).isPresent());
     }
 
     @Test
     public void unavailableProviderDoesNotReportPlacementSuccess() throws Exception {
-        ExternalDataSVC service = service();
+        ExternalDataService service = service();
 
         assertThrows(MissingResourceException.class, () -> service.processUpdate(
                 mock(Engine.class), mock(Block.class), Identifier.fromString("itemsadder:example/wood")));
@@ -169,10 +169,10 @@ public class ExternalDataSVCBlockRoutingTest {
     @Test
     public void malformedStateSuffixesFailBeforeProviderLookup() throws Exception {
         ExternalDataProvider provider = provider("ItemsAdder", Identifier.fromString("example:wood"));
-        ExternalDataSVC service = service(provider);
+        ExternalDataService service = service(provider);
         for (String state : List.of("wood[", "wood]", "wood[a=b]tail", "wood[a=b,]", "wood[a=b,a=c]", "wood[[a=b]]", "wood[a]")) {
             Identifier id = new Identifier("example", state);
-            assertThrows(state, IllegalArgumentException.class, () -> ExternalDataSVC.parseState(id));
+            assertThrows(state, IllegalArgumentException.class, () -> ExternalDataService.parseState(id));
             assertFalse(state, service.getBlockData(id).isPresent());
         }
         verify(provider, never()).getBlockData(any(), any());
@@ -180,12 +180,12 @@ public class ExternalDataSVCBlockRoutingTest {
 
     @Test
     public void stateParserPreservesDecimalsAndTrimsProperties() {
-        Pair<Identifier, KMap<String, String>> parsed = ExternalDataSVC.parseState(
+        Pair<Identifier, KMap<String, String>> parsed = ExternalDataService.parseState(
                 Identifier.fromString("craftengine:example/chair[ yaw = 22.5 ]"));
 
         assertEquals(Identifier.fromString("craftengine:example/chair"), parsed.getA());
         assertEquals("22.5", parsed.getB().get("yaw"));
-        assertEquals("craftengine:example/chair[yaw=22.5]", ExternalDataSVC.buildState(parsed.getA(), parsed.getB()).toString());
+        assertEquals("craftengine:example/chair[yaw=22.5]", ExternalDataService.buildState(parsed.getA(), parsed.getB()).toString());
     }
 
     private static ExternalDataProvider provider(String pluginId, Identifier id) {
@@ -197,8 +197,8 @@ public class ExternalDataSVCBlockRoutingTest {
         return provider;
     }
 
-    private static ExternalDataSVC service(ExternalDataProvider... providers) throws Exception {
-        ExternalDataSVC service = new ExternalDataSVC();
+    private static ExternalDataService service(ExternalDataProvider... providers) throws Exception {
+        ExternalDataService service = new ExternalDataService();
         for (ExternalDataProvider provider : providers) {
             addProvider(service, provider);
         }
@@ -206,8 +206,8 @@ public class ExternalDataSVCBlockRoutingTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static void addProvider(ExternalDataSVC service, ExternalDataProvider provider) throws Exception {
-        Field field = ExternalDataSVC.class.getDeclaredField("activeProviders");
+    private static void addProvider(ExternalDataService service, ExternalDataProvider provider) throws Exception {
+        Field field = ExternalDataService.class.getDeclaredField("activeProviders");
         field.setAccessible(true);
         List<ExternalDataProvider> providers = (List<ExternalDataProvider>) field.get(service);
         providers.add(provider);

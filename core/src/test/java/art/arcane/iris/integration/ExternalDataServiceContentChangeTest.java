@@ -19,10 +19,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class ExternalDataSVCContentChangeTest {
+public class ExternalDataServiceContentChangeTest {
     @Test
     public void enabledPluginIsPendingUntilItsProviderActivates() {
-        ExternalDataSVC service = new ExternalDataSVC();
+        ExternalDataService service = new ExternalDataService();
         Plugin plugin = mock(Plugin.class);
         PluginManager plugins = mock(PluginManager.class);
         when(plugin.isEnabled()).thenReturn(true);
@@ -40,7 +40,7 @@ public class ExternalDataSVCContentChangeTest {
 
     @Test
     public void contentChangesAdvanceTheRevisionWithoutAListener() {
-        ExternalDataSVC service = new ExternalDataSVC();
+        ExternalDataService service = new ExternalDataService();
         long revision = service.contentRevision();
 
         service.notifyContentChanged();
@@ -50,7 +50,7 @@ public class ExternalDataSVCContentChangeTest {
 
     @Test
     public void activationAndRegistryReloadNotifyTheListener() {
-        ExternalDataSVC service = new ExternalDataSVC();
+        ExternalDataService service = new ExternalDataService();
         service.notifyContentChanged();
         AtomicInteger changes = new AtomicInteger();
         service.setContentChangeListener(changes::incrementAndGet);
@@ -67,7 +67,7 @@ public class ExternalDataSVCContentChangeTest {
 
     @Test
     public void unavailableRegistryDoesNotHideOtherProviderBlocks() {
-        ExternalDataSVC service = new ExternalDataSVC();
+        ExternalDataService service = new ExternalDataService();
         ExternalDataProvider loading = enabledProvider("LoadingBlocks");
         when(loading.getTypes(DataType.BLOCK)).thenThrow(new IllegalStateException("Content is still loading"));
         service.registerProvider(loading);
@@ -81,7 +81,7 @@ public class ExternalDataSVCContentChangeTest {
 
     @Test
     public void delayedRegistryInitializesBeforeItsContentIsReady() {
-        ExternalDataSVC service = new ExternalDataSVC();
+        ExternalDataService service = new ExternalDataService();
         ExternalDataProvider provider = enabledProvider("DelayedBlocks");
         when(provider.isReady()).thenReturn(false);
         when(provider.getTypes(DataType.BLOCK)).thenReturn(List.of());

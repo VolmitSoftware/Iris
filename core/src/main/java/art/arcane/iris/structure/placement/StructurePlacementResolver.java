@@ -239,7 +239,7 @@ final class StructurePlacementResolver {
             placed = placed.shiftedBy(verticalShift);
         }
         if (placement.isAnchoredUnderground() && !placement.resolvedAnchor().isCave()) {
-            Integer burialShift = StructureBurialShift.forEngine(engine)
+            Integer burialShift = StructureBurialShift.forWorld(engine)
                     .resolve(placed.pieces(), placement, placed.baseY(), worldMin, worldMax);
             if (!attempt.hasOutput(burialShift != null, "pieces cannot stay buried", null)) {
                 return null;

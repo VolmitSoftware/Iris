@@ -148,6 +148,11 @@ public final class PackRuntime {
         return engine;
     }
 
+    /** The owning engine's seeds, or null for an engine-less scope. */
+    public SeedManager seeds() {
+        return engine == null ? null : engine.getSeedManager();
+    }
+
     public IrisData data() {
         return data;
     }

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.placement;
 
+import art.arcane.iris.testsupport.EngineMocks;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.volmlib.util.structure.StructureTerrainMode;
 
@@ -81,7 +82,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void isPlacedIsFalseForNullOrEmptyKey() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         assertFalse(IrisStructureLocator.isPlaced(engine, null));
         assertFalse(IrisStructureLocator.isPlaced(engine, ""));
     }
@@ -130,7 +131,7 @@ public class IrisStructureLocatorContractTest {
         KList<IrisStructurePlacement> placements = new KList<>();
         placements.add(editable);
         placements.add(nativePlacement);
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getData()).thenReturn(data);
         when(engine.getDimension()).thenReturn(dimension);
         when(engine.getMinHeight()).thenReturn(-64);
@@ -158,7 +159,7 @@ public class IrisStructureLocatorContractTest {
     @Test
     public void nativeStructureReplacementSuppressesOnlyItsRegisteredSource() {
         IrisData data = MockPackData.create();
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         IrisDimension dimension = mock(IrisDimension.class);
         IrisStructurePlacement placement = new IrisStructurePlacement()
                 .setNativeSuppression(NativeStructureSuppression.REPLACE_SOURCE);
@@ -179,7 +180,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void suppressesVanillaIsFalseForNullOrEmptyKey() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         assertFalse(IrisStructureLocator.suppressesVanilla(engine, null));
         assertFalse(IrisStructureLocator.suppressesVanilla(engine, ""));
     }
@@ -202,7 +203,7 @@ public class IrisStructureLocatorContractTest {
         when(dimension.getAllRegions(any())).thenReturn(new KList<>());
         when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
 
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getData()).thenReturn(data);
         when(engine.getDimension()).thenReturn(dimension);
 
@@ -232,7 +233,7 @@ public class IrisStructureLocatorContractTest {
         when(dimension.getAllRegions(any())).thenReturn(new KList<IrisRegion>().qadd(region));
         when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
 
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getData()).thenReturn(data);
         when(engine.getDimension()).thenReturn(dimension);
 
@@ -294,7 +295,7 @@ public class IrisStructureLocatorContractTest {
         when(dimension.getStructures()).thenReturn(new KList<IrisStructurePlacement>().qadd(placement));
         when(dimension.getAllRegions(any())).thenReturn(new KList<>());
         when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getData()).thenReturn(data);
         when(engine.getDimension()).thenReturn(dimension);
 
@@ -317,7 +318,7 @@ public class IrisStructureLocatorContractTest {
         when(dimension.getStructures()).thenReturn(new KList<IrisStructurePlacement>().qadd(placement));
         when(dimension.getAllRegions(any())).thenReturn(new KList<>());
         when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getData()).thenReturn(data);
         when(engine.getDimension()).thenReturn(dimension);
 
@@ -335,7 +336,7 @@ public class IrisStructureLocatorContractTest {
         when(dimension.getStructures()).thenReturn(new KList<IrisStructurePlacement>().qadd(placement));
         when(dimension.getAllRegions(any())).thenReturn(new KList<>());
         when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getData()).thenReturn(data);
         when(engine.getDimension()).thenReturn(dimension);
 
@@ -387,7 +388,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void locateReturnsNotFoundForNullOrEmptyKey() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND,
                 IrisStructureLocator.locate(engine, null, 0, 0, 100).status());
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND,
@@ -727,7 +728,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void searchableDensityRequiresPositiveProbabilityAndWorldHeightOverlap() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getMinHeight()).thenReturn(-64);
         when(engine.getHeight()).thenReturn(384);
         IrisStructurePlacement placement = new IrisStructurePlacement();
@@ -810,7 +811,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void vacuumStructureRejectsApronThatCrossesHistoricalTerrain() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         IrisComplex complex = mock(IrisComplex.class);
         when(engine.getComplex()).thenReturn(complex);
         when(complex.allowsNewGenerationFootprint(anyInt(), anyInt(), anyInt(), anyInt()))
@@ -830,7 +831,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void multiPieceAssembliesDoNotUseSinglePieceVacuumAprons() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         IrisComplex complex = mock(IrisComplex.class);
         when(engine.getComplex()).thenReturn(complex);
         when(complex.allowsNewGenerationFootprint(24, 24, 34, 28)).thenReturn(true);
@@ -888,7 +889,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void caveSearchabilityReservesVerticalBoundaryCells() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getMinHeight()).thenReturn(-64);
         when(engine.getHeight()).thenReturn(384);
         IrisStructurePlacement placement = new IrisStructurePlacement()
@@ -909,7 +910,7 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void undergroundAssemblyIsShiftedBelowEveryTerrainColumn() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getMinHeight()).thenReturn(-64);
         when(engine.getHeight(anyInt(), anyInt(), eq(true)))
                 .thenAnswer(invocation -> invocation.<Integer>getArgument(0) == 1 ? 140 : 164);
@@ -920,16 +921,16 @@ public class IrisStructureLocatorContractTest {
         KList<PlacedStructurePiece> pieces = new KList<>();
         pieces.add(piece(0, 60, 0, 1, 80, 0));
 
-        assertEquals(Integer.valueOf(-5), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-5), StructureBurialShift.forWorld(engine).resolve(pieces, placement, 60, -63, 319));
 
         placement.setMinHeight(60);
         placement.setMaxHeight(60);
-        assertNull(StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
+        assertNull(StructureBurialShift.forWorld(engine).resolve(pieces, placement, 60, -63, 319));
     }
 
     @Test
     public void undergroundBurialIncludesForceCarveCeiling() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getMinHeight()).thenReturn(-64);
         when(engine.getHeight(anyInt(), anyInt(), eq(true))).thenReturn(164);
         IrisStructurePlacement placement = new IrisStructurePlacement();
@@ -945,21 +946,21 @@ public class IrisStructureLocatorContractTest {
         KList<PlacedStructurePiece> pieces = new KList<>();
         pieces.add(piece(0, 60, 0, 1, 80, 1));
 
-        assertEquals(Integer.valueOf(-14), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-14), StructureBurialShift.forWorld(engine).resolve(pieces, placement, 60, -63, 319));
 
         terrain.setErosionStrength(0D);
-        assertEquals(Integer.valueOf(-1), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-1), StructureBurialShift.forWorld(engine).resolve(pieces, placement, 60, -63, 319));
 
         terrain.setShape(StructureCarveShape.ROUNDED);
-        assertEquals(Integer.valueOf(-1), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(-1), StructureBurialShift.forWorld(engine).resolve(pieces, placement, 60, -63, 319));
 
         terrain.setCeilingPadding(0);
-        assertEquals(Integer.valueOf(0), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(0), StructureBurialShift.forWorld(engine).resolve(pieces, placement, 60, -63, 319));
     }
 
     @Test
     public void zeroForceCarvePaddingDoesNotExpandTheBurialEnvelope() {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getMinHeight()).thenReturn(-64);
         when(engine.getHeight(anyInt(), anyInt(), eq(true))).thenReturn(164);
         IrisStructurePlacement placement = new IrisStructurePlacement()
@@ -974,7 +975,7 @@ public class IrisStructureLocatorContractTest {
         KList<PlacedStructurePiece> pieces = new KList<>();
         pieces.add(piece(4, 60, 7, 4, 80, 7));
 
-        assertEquals(Integer.valueOf(0), StructureBurialShift.forEngine(engine).resolve(pieces, placement, 60, -63, 319));
+        assertEquals(Integer.valueOf(0), StructureBurialShift.forWorld(engine).resolve(pieces, placement, 60, -63, 319));
         verify(engine, times(1)).getHeight(4, 7, true);
     }
 
@@ -1071,7 +1072,7 @@ public class IrisStructureLocatorContractTest {
     }
 
     private Engine emptyEngine(IrisData data) {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         IrisDimension dimension = mock(IrisDimension.class);
         when(engine.getData()).thenReturn(data);
         when(engine.getDimension()).thenReturn(dimension);
@@ -1097,7 +1098,7 @@ public class IrisStructureLocatorContractTest {
         placement.setMinHeight(placementMin);
         placement.setMaxHeight(placementMax);
 
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         IrisDimension dimension = mock(IrisDimension.class);
         KList<IrisStructurePlacement> placements = new KList<>();
         placements.add(placement);

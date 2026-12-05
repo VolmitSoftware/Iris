@@ -355,7 +355,7 @@ public final class IrisStaticObjectLayer {
         }
 
         @Override
-        public Engine getEngine() {
+        public PlacementWorld getEngine() {
             return null;
         }
 

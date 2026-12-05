@@ -18,7 +18,7 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.object.PlacementWorld;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.structure.StructureCarveShape;
 import art.arcane.volmlib.util.structure.StructureTerrainMode;
@@ -39,8 +39,8 @@ final class StructureBurialShift {
         this.surfaceHeight = surfaceHeight;
     }
 
-    static StructureBurialShift forEngine(Engine engine) {
-        return new StructureBurialShift((x, z) -> Engine.hostHeight(engine, x, z, true) + engine.getMinHeight());
+    static StructureBurialShift forWorld(PlacementWorld world) {
+        return new StructureBurialShift((x, z) -> world.hostSurfaceHeight(x, z, true) + world.getMinHeight());
     }
 
     /**

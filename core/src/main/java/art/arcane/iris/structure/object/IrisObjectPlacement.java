@@ -44,7 +44,7 @@ import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
@@ -356,8 +356,8 @@ public class IrisObjectPlacement {
 
     /** Engines seed the surface warp from their component seed; engine-less tools use the caller's seed. */
     public CNG getSurfaceWarp(RNG rng, PackRuntime runtime) {
-        Engine engine = runtime.engine();
-        long seed = engine == null ? rng.getSeed() : engine.getSeedManager().getComponent() + 1024L;
+        SeedManager seeds = runtime.seeds();
+        long seed = seeds == null ? rng.getSeed() : seeds.getComponent() + 1024L;
         return runtime.surfaceWarp(this, seed);
     }
 

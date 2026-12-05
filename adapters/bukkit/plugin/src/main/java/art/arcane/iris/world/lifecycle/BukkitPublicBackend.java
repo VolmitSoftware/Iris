@@ -1,17 +1,25 @@
 package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 final class BukkitPublicBackend implements WorldLifecycleBackend {
     private final CapabilitySnapshot capabilities;
+    private final Supplier<INMSBinding> nms;
 
     BukkitPublicBackend(CapabilitySnapshot capabilities) {
+        this(capabilities, INMS::get);
+    }
+
+    BukkitPublicBackend(CapabilitySnapshot capabilities, Supplier<INMSBinding> nms) {
         this.capabilities = capabilities;
+        this.nms = nms;
     }
 
     @Override
@@ -33,7 +41,7 @@ final class BukkitPublicBackend implements WorldLifecycleBackend {
         }
 
         try {
-            INMS.get().ensureServerLevelInjection();
+            nms.get().ensureServerLevelInjection();
             World world = creator.createWorld();
             return CompletableFuture.completedFuture(world);
         } catch (Throwable e) {

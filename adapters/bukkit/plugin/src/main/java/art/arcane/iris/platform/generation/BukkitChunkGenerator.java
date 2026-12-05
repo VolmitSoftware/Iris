@@ -1005,7 +1005,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
                     IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
                     engine.generate(x << 4, z << 4, blocks, biomes,
                             initialEntryPending || studioEntryBootstrapActive.get() || MulticoreGeneration.appliesTo(engine));
-                    ChunkDataOutput.apply(d, blocks);
+                    ChunkDataOutput.apply(d, blocks, INMS.get());
                     if (historyScope != null) {
                         historyScope.claimGeneratedSemantics();
                     }

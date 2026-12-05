@@ -8,6 +8,7 @@ import art.arcane.iris.platform.bukkit.BukkitWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.CleanupFailures;
@@ -36,10 +37,21 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Supplier;
 
 /** Creates, enters and tears down studio worlds on a Bukkit server for the studio open coordinator. */
 public final class BukkitStudioWorlds implements StudioWorldPort {
     private static final String CLOSE_MAINTENANCE_REASON = "studio-close";
+
+    private final Supplier<INMSBinding> nms;
+
+    public BukkitStudioWorlds() {
+        this(INMS::get);
+    }
+
+    BukkitStudioWorlds(Supplier<INMSBinding> nms) {
+        this.nms = nms;
+    }
 
     @Override
     public boolean isInstalledDimension(String dimensionKey) {
@@ -79,7 +91,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
         World bukkitWorld = bukkitWorld(world);
         CompletableFuture<CompletableFuture<Void>> scheduledActivation = Scheduler.sfut(() -> {
             try {
-                return Objects.requireNonNull(INMS.get().completeStudioStructureBootstrap(bukkitWorld),
+                return Objects.requireNonNull(nms.get().completeStudioStructureBootstrap(bukkitWorld),
                         "Studio native structure activation completion");
             } catch (ReflectiveOperationException e) {
                 return CompletableFuture.failedFuture(new IllegalStateException(
@@ -95,11 +107,11 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     public void abandonEntryBootstrap(NativeWorld world, Throwable failure) {
         World bukkitWorld = bukkitWorld(world);
         if (Scheduler.isPrimaryThread()) {
-            CleanupFailures.run(failure, () -> INMS.get().abandonStudioStructureBootstrap(bukkitWorld));
+            CleanupFailures.run(failure, () -> nms.get().abandonStudioStructureBootstrap(bukkitWorld));
             return;
         }
         CompletableFuture<Void> abandonment = Scheduler.sfut(
-                () -> INMS.get().abandonStudioStructureBootstrap(bukkitWorld));
+                () -> nms.get().abandonStudioStructureBootstrap(bukkitWorld));
         try {
             abandonment.get();
         } catch (InterruptedException e) {

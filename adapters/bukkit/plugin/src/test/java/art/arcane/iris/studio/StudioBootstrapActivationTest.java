@@ -1,6 +1,5 @@
 package art.arcane.iris.studio;
 
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.bukkit.BukkitWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
@@ -43,9 +42,7 @@ public class StudioBootstrapActivationTest {
         INMSBinding nms = mock(INMSBinding.class);
         CompletableFuture<Void> rings = new CompletableFuture<>();
         when(nms.completeStudioStructureBootstrap(world)).thenReturn(rings);
-        try (MockedStatic<INMS> binding = mockStatic(INMS.class);
-             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            binding.when(INMS::get).thenReturn(nms);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             scheduling.when(() -> Scheduler.sfut(any(Supplier.class))).thenAnswer(invocation -> {
                 Supplier<?> supplier = invocation.getArgument(0);
                 return CompletableFuture.completedFuture(supplier.get());
@@ -56,7 +53,7 @@ public class StudioBootstrapActivationTest {
                 return CompletableFuture.completedFuture(null);
             });
 
-            CompletableFuture<Void> activation = activate(world, provider);
+            CompletableFuture<Void> activation = activate(world, provider, nms);
             assertFalse(activation.isDone());
             verify(provider, never()).endStudioEntryBootstrap();
 
@@ -74,7 +71,7 @@ public class StudioBootstrapActivationTest {
         }
     }
 
-    private CompletableFuture<Void> activate(World world, PlatformChunkGenerator provider) {
-        return new BukkitStudioWorlds().finishEntryBootstrap(new BukkitWorld(world), provider);
+    private CompletableFuture<Void> activate(World world, PlatformChunkGenerator provider, INMSBinding nms) {
+        return new BukkitStudioWorlds(() -> nms).finishEntryBootstrap(new BukkitWorld(world), provider);
     }
 }

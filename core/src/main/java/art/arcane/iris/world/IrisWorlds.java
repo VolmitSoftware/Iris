@@ -5,7 +5,6 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.lifecycle.MissingWorldStorageLog;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDownloader;
-import art.arcane.iris.studio.StudioSVC;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;

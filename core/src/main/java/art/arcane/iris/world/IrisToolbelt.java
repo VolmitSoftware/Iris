@@ -36,13 +36,12 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.pregen.CachedPregenMethod;
-import art.arcane.iris.world.pregen.HybridPregenMethod;
-import art.arcane.iris.generation.runtime.GlobalCacheSVC;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.world.pregen.PregenCaches;
+import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -72,6 +71,13 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 public class IrisToolbelt {
     @ApiStatus.Internal
     public static Map<String, Boolean> toolbeltConfiguration = new HashMap<>();
+
+    /** Creates the methods that pregenerate a Bukkit world. The Bukkit plugin provides them. */
+    public interface PregenMethods {
+        PregeneratorMethod parallel(World world, int threads);
+
+        PregeneratorMethod strictSerial(World world);
+    }
 
     /**
      * Finds an installed dimension or returns null.
@@ -234,7 +240,7 @@ public class IrisToolbelt {
         }
 
         if (world.getGenerator() instanceof PlatformChunkGenerator f) {
-            if (f instanceof BukkitChunkGenerator bukkit) {
+            if (f instanceof BukkitWorldGenerator bukkit) {
                 bukkit.touch(world);
             }
             return true;
@@ -262,7 +268,7 @@ public class IrisToolbelt {
             return ((PlatformChunkGenerator) world.getGenerator());
         }
 
-        StudioSVC studioService = IrisServices.getOrNull(StudioSVC.class);
+        StudioProjects studioService = IrisServices.getOrNull(StudioProjects.class);
         if (studioService != null && studioService.isProjectOpen()) {
             IrisProject activeProject = studioService.getActiveProject();
             if (activeProject != null) {
@@ -270,7 +276,7 @@ public class IrisToolbelt {
                 if (activeProvider != null) {
                     World activeWorld = BukkitWorldBinding.world(activeProvider.getTarget().getWorld());
                     if (activeWorld != null && WorldIdentity.key(activeWorld).equals(WorldIdentity.key(world))) {
-                        if (activeProvider instanceof BukkitChunkGenerator bukkit) {
+                        if (activeProvider instanceof BukkitWorldGenerator bukkit) {
                             bukkit.touch(world);
                         }
                         return activeProvider;
@@ -329,12 +335,7 @@ public class IrisToolbelt {
         if (worldIdentity == null) {
             throw new IllegalStateException("Pregeneration requires a namespaced world identity.");
         }
-        PregenCache cache = IrisServices.get(GlobalCacheSVC.class).get(worldIdentity);
-        if (cache == null) {
-            IrisLogging.debug("Could not find existing cache for " + worldIdentity + " creating fallback");
-            cache = GlobalCacheSVC.createDefault(worldIdentity);
-        }
-        return cache;
+        return IrisServices.get(PregenCaches.class).forWorld(worldIdentity);
     }
 
     public static boolean applyPregenPerformanceProfile() {
@@ -382,13 +383,13 @@ public class IrisToolbelt {
     public static PregeneratorJob pregenerate(PregenTask task, PlatformChunkGenerator gen) {
         World world = BukkitWorldBinding.world(gen.getEngine().getWorld());
         int threads = IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism());
-        PregeneratorMethod method = new HybridPregenMethod(world, threads);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().parallel(world, threads);
         return pregenerate(task, method, gen.getEngine());
     }
 
     public static PregeneratorJob pregenerateSerial(PregenTask task, PlatformChunkGenerator gen) {
         World world = BukkitWorldBinding.world(gen.getEngine().getWorld());
-        PregeneratorMethod method = HybridPregenMethod.strictSerial(world);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().strictSerial(world);
         return pregenerate(task, method, gen.getEngine());
     }
 
@@ -406,7 +407,7 @@ public class IrisToolbelt {
         }
 
         int threads = IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism());
-        PregeneratorMethod method = new HybridPregenMethod(world, threads);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().parallel(world, threads);
         return pregenerate(task, method, null);
     }
 
@@ -415,7 +416,7 @@ public class IrisToolbelt {
             return pregenerateSerial(task, access(world));
         }
 
-        PregeneratorMethod method = HybridPregenMethod.strictSerial(world);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().strictSerial(world);
         return pregenerate(task, method, null);
     }
 

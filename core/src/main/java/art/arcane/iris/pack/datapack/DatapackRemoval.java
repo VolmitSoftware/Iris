@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.datapack;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -25,7 +26,6 @@ import art.arcane.iris.structure.authoring.StructureKey;
 import art.arcane.iris.structure.authoring.StructureSource;
 import art.arcane.iris.structure.authoring.StructureTransactionWriter;
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 
 import java.io.File;
 import java.io.IOException;
@@ -49,19 +49,23 @@ final class DatapackRemoval {
     private DatapackRemoval() {
     }
 
-    static RemoveOutcome removeOutcomeLocked(VolmitSender sender, String id) {
+    static RemoveOutcome removeOutcomeLocked(FeedbackSink sender, String id) {
         File root = IrisPlatforms.get().dataFolder("datapacks");
         return removeOutcomeLocked(sender, id, root, ServerConfigurator.getDatapacksFolder());
     }
 
-    static boolean removeLocked(VolmitSender sender, String id, File root, List<File> worldFolders) {
+    static boolean removeLocked(FeedbackSink sender, String id, File root, List<File> worldFolders) {
         return removeOutcomeLocked(sender, id, root, worldFolders) == RemoveOutcome.REMOVED;
     }
 
-    static RemoveOutcome removeOutcomeLocked(VolmitSender sender, String id, File root, List<File> worldFolders) {
+    private static boolean isListedRemovableId(String requested, String cleaned) {
+        return !requested.isBlank() && requested.equals(cleaned) && !DatapackArchive.RESERVED_IDS.contains(cleaned);
+    }
+
+    static RemoveOutcome removeOutcomeLocked(FeedbackSink sender, String id, File root, List<File> worldFolders) {
         String requested = id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
         String cleaned = DatapackArchive.sanitizeId(id);
-        if (requested.isBlank() || !requested.equals(cleaned) || DatapackArchive.RESERVED_IDS.contains(cleaned)) {
+        if (!isListedRemovableId(requested, cleaned)) {
             DatapackSupport.message(sender, LegacyChatColor.RED + "Invalid Iris-managed datapack id '" + requested + "'. Run /iris datapack list and use the exact listed id.");
             return RemoveOutcome.REJECTED;
         }

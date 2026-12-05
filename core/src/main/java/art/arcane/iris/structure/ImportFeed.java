@@ -1,7 +1,7 @@
 package art.arcane.iris.structure;
 
 import art.arcane.iris.localization.ChatReport;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,10 +13,10 @@ import java.util.List;
 public final class ImportFeed {
     private static final int CONSOLE_PROGRESS_INTERVAL = 50;
 
-    private final VolmitSender sender;
+    private final ProgressFeedback sender;
     private final List<String> problems = new ArrayList<>();
 
-    public ImportFeed(VolmitSender sender) {
+    public ImportFeed(ProgressFeedback sender) {
         this.sender = sender;
     }
 

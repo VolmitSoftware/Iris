@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
@@ -28,7 +29,6 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.Scheduler;
@@ -73,7 +73,7 @@ final class WorldPackInstallation {
         this.previousData = IrisData.getLoaded(target.toFile()).orElse(null);
     }
 
-    static IrisDimension install(VolmitSender sender, IrisDimension dimension, File folder, boolean replaceExisting) {
+    static IrisDimension install(FeedbackSink sender, IrisDimension dimension, File folder, boolean replaceExisting) {
         if (Scheduler.isPrimaryThread()) {
             sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_PACK_COPY_REQUIRES_ASYNC_THREAD));
             return null;
@@ -232,7 +232,7 @@ final class WorldPackInstallation {
         }
     }
 
-    private static void sendInstallFailure(VolmitSender sender, String dimensionKey, Throwable failure) {
+    private static void sendInstallFailure(FeedbackSink sender, String dimensionKey, Throwable failure) {
         sender.sendMessage(IrisLanguage.text(
                 BukkitRuntimeMessages.STUDIO_S_V_C_PACK_INSTALL_FAILED,
                 MessageArgument.untrusted("dimension", dimensionKey),

@@ -48,9 +48,6 @@ public class StaticLookupGateTest {
             // Bukkit-only edges: loot tables, block tags and chunk data exist only through the server.
             Map.entry("art/arcane/iris/generation/block/LegacyTileData", EnumSet.of(Lookup.BUKKIT)),
             Map.entry("art/arcane/iris/generation/chunk/LinkedTerrainChunk", EnumSet.of(Lookup.BUKKIT)),
-            // Bukkit world services that walk the server's loaded worlds rather than serving one engine.
-            Map.entry("art/arcane/iris/generation/runtime/GlobalCacheSVC", EnumSet.of(Lookup.BUKKIT, Lookup.TOOLBELT)),
-            Map.entry("art/arcane/iris/generation/runtime/WorldEntitySpawner", EnumSet.of(Lookup.TOOLBELT)),
             // The one bridge from pack loading to the running process; every pack reads through it on use.
             Map.entry("art/arcane/iris/pack/loading/PackEnvironment", EnumSet.of(Lookup.SETTINGS, Lookup.PLATFORM, Lookup.SERVICES)),
             // loadAny searches every installed pack when the caller has no pack of its own to start from.

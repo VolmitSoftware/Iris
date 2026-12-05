@@ -18,10 +18,10 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.PackDownloadMessages;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.TaskBoundary;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 
@@ -34,7 +34,7 @@ final class PackMutationLeases {
     }
 
     static Optional<LifecycleOperationCoordinator.Lease> acquire(
-            VolmitSender sender,
+            FeedbackSink sender,
             LifecycleOperationCoordinator.OperationKind operationKind,
             String target
     ) {

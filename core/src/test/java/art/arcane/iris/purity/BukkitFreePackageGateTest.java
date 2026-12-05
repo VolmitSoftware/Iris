@@ -37,14 +37,17 @@ public class BukkitFreePackageGateTest {
             "art/arcane/iris/platform/agent/",
             "art/arcane/iris/platform/biome/",
             "art/arcane/iris/platform/bootstrap/",
+            "art/arcane/iris/platform/generation/",
             "art/arcane/iris/platform/protocol/",
             "art/arcane/iris/platform/reflect/",
             "art/arcane/iris/structure/",
+            "art/arcane/iris/studio/jigsaw/",
             "art/arcane/iris/studio/map/",
             "art/arcane/iris/studio/render/",
             "art/arcane/iris/studio/tree/",
             "art/arcane/iris/studio/view/",
             "art/arcane/iris/world/history/",
+            "art/arcane/iris/world/pregen/",
             "art/arcane/iris/world/safeguard/",
             "art/arcane/iris/world/tree/");
 
@@ -54,16 +57,12 @@ public class BukkitFreePackageGateTest {
             "reads or writes Bukkit block data on the Bukkit placement path";
     private static final String BUKKIT_CHUNK_BUFFER =
             "chunk buffer over the Bukkit ChunkData the Bukkit chunk generator fills";
-    private static final String BUKKIT_WORLD_SERVICE =
-            "per-world Bukkit service the Bukkit chunk generator starts";
     private static final String BUKKIT_SENDER =
             "commands run for a Bukkit sender until the command system has a platform sender";
     private static final String BUKKIT_SERVER_INSTALL =
             "installs into the Bukkit server's world folder and server configuration";
     private static final String BUKKIT_STRUCTURE_IMPORT =
             "captures structures through the Bukkit structure and world API";
-    private static final String RELOCATED_LIBRARY_USER =
-            "Bukkit-only, but calls a library that only core's shaded jar relocates; plugin classes are not relocated";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("art/arcane/iris/command/DirectorExecutor", BUKKIT_SENDER),
@@ -85,15 +84,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/generation/decoration/IrisSurface", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/decoration/tree/IrisTree", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/geometry/AxisAlignedBB", BUKKIT_BLOCK_EDGE),
-            Map.entry("art/arcane/iris/generation/runtime/BukkitEngineWorldManager", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/EngineAssignedWorldManager", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/GlobalCacheSVC", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/IrisWorldManager", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/MarkerSpawnScanner", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldBlockDropRouter", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldChunkMaintenance", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldEntitySpawner", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldTeleportWarmup", BUKKIT_WORLD_SERVICE),
             Map.entry("art/arcane/iris/pack/IrisPackBenchmarking", "benchmarks a pack by creating a Bukkit world"),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/ServerConfigurator", BUKKIT_SERVER_INSTALL),
@@ -101,12 +91,10 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityItemFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/value/IrisDirection", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/platform/bootstrap/Bindings", RELOCATED_LIBRARY_USER),
             Map.entry("art/arcane/iris/platform/bootstrap/SlimJar", "loads runtime libraries through the hosting Bukkit plugin"),
             Map.entry("art/arcane/iris/platform/reflect/KeyedType", "resolves pack keys against Bukkit Keyed registries"),
             Map.entry("art/arcane/iris/structure/BulkStructureImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/StructureImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/VillageGraphCapture", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/VillageImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/object/IrisObject", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/structure/object/IrisObjectPlacement", PACK_TYPE_EDGE),

@@ -28,7 +28,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.world.task.jobs.Job;
 import art.arcane.volmlib.util.collection.KList;
 
@@ -387,12 +387,12 @@ public final class IrisObjectIO {
         }
     }
 
-    static void write(IrisObject self, OutputStream o, VolmitSender sender) throws IOException {
+    static void write(IrisObject self, OutputStream o, ProgressFeedback sender) throws IOException {
         validateWritable(self);
         writeValidated(self, o, sender);
     }
 
-    private static void writeValidated(IrisObject self, OutputStream o, VolmitSender sender) throws IOException {
+    private static void writeValidated(IrisObject self, OutputStream o, ProgressFeedback sender) throws IOException {
         AtomicReference<Throwable> ref = new AtomicReference<>();
         CompletableFuture<Void> completion = new Job() {
             private volatile int total = self.blocks.size() * 3 + self.states.size();
@@ -509,7 +509,7 @@ public final class IrisObjectIO {
         writeAtomically(file, out -> writeValidated(self, out));
     }
 
-    static void write(IrisObject self, File file, VolmitSender sender) throws IOException {
+    static void write(IrisObject self, File file, ProgressFeedback sender) throws IOException {
         if (file == null) {
             return;
         }

@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.mock;
 public class PendingWorldReplacementAdmissionTest {
     @Test
     public void busyReplacementRejectsBeforeWaitingForTheManagerMonitor() throws Exception {
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
         VolmitSender sender = mock(VolmitSender.class);
         IrisDimension dimension = mock(IrisDimension.class);
         NamespacedKey worldKey = NamespacedKey.minecraft("overworld");
@@ -49,7 +50,7 @@ public class PendingWorldReplacementAdmissionTest {
 
     @Test
     public void shutdownRejectsReplacementsThatStartAfterIt() {
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
         manager.awaitStagingForShutdown();
 
         IOException rejected = assertThrows(IOException.class, () -> manager.stageReplacement(
@@ -61,7 +62,7 @@ public class PendingWorldReplacementAdmissionTest {
 
     @Test
     public void shutdownWaitsForTheReplacementBeingStaged() throws Exception {
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
         AtomicReference<Throwable> stagingFailure = new AtomicReference<>();
         Thread staging = new Thread(() -> {
             try {

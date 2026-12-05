@@ -63,6 +63,7 @@ public class IrisComplexBiomeBuffetTest {
     public void neighboringCellsUseTheirOwnRealBiomeStreamsWithoutChangingAuthoredFocus() throws Exception {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
+        when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
         IrisPlatforms.bind(platform);
         Path pack = fixture();
         IrisData data = IrisData.openRuntime(pack.toFile());
@@ -150,6 +151,7 @@ public class IrisComplexBiomeBuffetTest {
     public void unrelatedBuffetBiomesDoNotChangeTheFocusedBiomesGeneratorNoise() throws Exception {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
+        when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
         IrisPlatforms.bind(platform);
         Path pack = fixture();
         Files.writeString(pack.resolve("biomes/alpha.json"),

@@ -130,6 +130,50 @@ public final class BukkitArtifactVerifier {
         }
     }
 
+    /**
+     * Fails when a shipped Iris class links to a library under its original package although the build relocates
+     * that library: the class skipped relocation and cannot link at runtime. Only the server-linked classes, which
+     * call server APIs typed with the server's own copy of such a library, may do that.
+     */
+    public static void verifyRelocated(File artifact, Collection<String> relocatedLibraryPrefixes,
+                                       Collection<String> serverLinkedClasses) {
+        TreeMap<String, String> unrelocated = new TreeMap<>();
+        try (JarFile jar = new JarFile(artifact)) {
+            Enumeration<JarEntry> entries = jar.entries();
+            while (entries.hasMoreElements()) {
+                JarEntry entry = entries.nextElement();
+                if (!isShippedClass(entry) || serverLinkedClasses.contains(outerClassOf(entry.getName()))) {
+                    continue;
+                }
+                for (String reference : ClassReferences.read(readEntryBytes(jar, entry))) {
+                    if (startsWithAny(reference, relocatedLibraryPrefixes)) {
+                        unrelocated.putIfAbsent(entry.getName(), reference);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new GradleException("Unable to verify relocation in Bukkit Iris artifact " + artifact.getAbsolutePath(), e);
+        }
+
+        if (!unrelocated.isEmpty()) {
+            StringBuilder message = new StringBuilder(artifact.getName())
+                    .append(" ships classes that skipped library relocation:");
+            unrelocated.forEach((type, reference) -> message.append("\n  ").append(type)
+                    .append(" links to ").append(reference));
+            throw new GradleException(message.toString());
+        }
+    }
+
+    private static boolean isShippedClass(JarEntry entry) {
+        return !entry.isDirectory() && entry.getName().endsWith(".class") && startsWithAny(entry.getName(), SHIPPED_PREFIXES);
+    }
+
+    private static String outerClassOf(String classFileName) {
+        String withoutSuffix = classFileName.substring(0, classFileName.length() - ".class".length());
+        int nested = withoutSuffix.indexOf('$');
+        return nested < 0 ? withoutSuffix : withoutSuffix.substring(0, nested);
+    }
+
     private static void verifyLanguageSource(File artifact, JarFile jar, Map<String, String> expected) throws IOException {
         JarEntry entry = jar.getJarEntry(LANGUAGE_SOURCE_MANIFEST);
         if (entry == null) {

@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -27,7 +28,7 @@ import static org.junit.Assert.assertTrue;
 public class IrisIntegrationServiceTest {
     @Test
     public void disableClearsPublishedSnapshots() {
-        IrisIntegrationService service = new IrisIntegrationService(() -> IrisTelemetrySnapshot.EMPTY);
+        IrisIntegrationService service = new IrisIntegrationService(null, new FakeScheduler(), () -> IrisTelemetrySnapshot.EMPTY);
         Set<String> keys = Set.of(IntegrationMetricSchema.IRIS_WORLD_COUNT);
         service.snapshotMetrics(keys);
         service.publishSnapshots();
@@ -45,7 +46,7 @@ public class IrisIntegrationServiceTest {
         long sampledAt = System.currentTimeMillis() - 5_000L;
         IrisTelemetrySnapshot source = telemetry(List.of(), IrisTelemetrySnapshot.PregenSnapshot.INACTIVE, sampledAt);
         AtomicInteger reads = new AtomicInteger();
-        IrisIntegrationService service = new IrisIntegrationService(() -> {
+        IrisIntegrationService service = new IrisIntegrationService(null, new FakeScheduler(), () -> {
             reads.incrementAndGet();
             return source;
         });
@@ -67,7 +68,7 @@ public class IrisIntegrationServiceTest {
 
     @Test
     public void unavailableTelemetryDoesNotPublishFalseZeroes() {
-        IrisIntegrationService service = new IrisIntegrationService(() -> IrisTelemetrySnapshot.EMPTY);
+        IrisIntegrationService service = new IrisIntegrationService(null, new FakeScheduler(), () -> IrisTelemetrySnapshot.EMPTY);
         Map<String, IntegrationMetricSample> samples = service.sampleMetrics(Set.of(
                 IntegrationMetricSchema.IRIS_WORLD_COUNT,
                 IntegrationMetricSchema.IRIS_PREGEN_QUEUE,
@@ -104,7 +105,7 @@ public class IrisIntegrationServiceTest {
                 ),
                 now
         );
-        IrisIntegrationService service = new IrisIntegrationService(() -> snapshot);
+        IrisIntegrationService service = new IrisIntegrationService(null, new FakeScheduler(), () -> snapshot);
 
         Map<String, IntegrationMetricSample> samples = service.sampleMetrics(Set.of(
                 IntegrationMetricSchema.IRIS_WORLD_COUNT,
@@ -151,7 +152,7 @@ public class IrisIntegrationServiceTest {
         for (int index = 0; index < 48; index++) {
             worlds.add(world("iris:world_" + index, "world_" + index, index, index, index, now));
         }
-        IrisIntegrationService service = new IrisIntegrationService(
+        IrisIntegrationService service = new IrisIntegrationService(null, new FakeScheduler(),
                 () -> telemetry(worlds, IrisTelemetrySnapshot.PregenSnapshot.INACTIVE, now)
         );
 

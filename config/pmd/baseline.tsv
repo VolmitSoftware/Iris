@@ -19,7 +19,7 @@ AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#later	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#onEnable	1
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#quiesceRuntimeForServerShutdown	2
 AvoidCatchingThrowable	art.arcane.iris.IrisRuntime	IrisRuntime#teardownRuntime	4
-NcssCount	art.arcane.iris.IrisRuntime	IrisRuntime#enable()	86
+NcssCount	art.arcane.iris.IrisRuntime	IrisRuntime#enable()	77
 CyclomaticComplexity	art.arcane.iris.client.IrisPregenHud	IrisPregenHud#render(ClientGraphics)	18
 CyclomaticComplexity	art.arcane.iris.client.IrisTileCodec	IrisTileCodec#decode(byte[])	15
 ExcessiveParameterList	art.arcane.iris.client.IrisVisionScreen	IrisVisionScreen#drawMarkers	1
@@ -405,7 +405,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	Datapa
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#readOwnershipOrNull(File)	19
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackPackMetadata	DatapackPackMetadata#validatePackMetadata(File)	23
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#finishCommittedRemoval(String, ManifestWrite, DirectoryRemoval, EditableImportRemoval, DatapackCoordinator, Throwable)	20
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#removeOutcomeLocked(VolmitSender, String, File, List<File>)	15
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	DatapackScratchRecovery#recoverInstallScratchRoot(Path)	17
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	DatapackScratchRecovery#recoverStagingScratch(File)	21
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingGuard	DatapackStagingGuard#validateInstallParticipants(List<File>, VerifiedStagingInstall, Entry)	16

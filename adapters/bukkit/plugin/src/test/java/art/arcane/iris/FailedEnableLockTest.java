@@ -7,7 +7,6 @@ import art.arcane.iris.world.IrisStartupAdmissionListener;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.IrisWorldGeneratorResolver;
 import art.arcane.iris.world.PendingWorldReplacementManager;
-import art.arcane.iris.world.task.Scheduler;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -26,6 +25,8 @@ import java.lang.reflect.Field;
 import java.net.InetAddress;
 import java.util.List;
 import java.util.UUID;
+import art.arcane.iris.testsupport.FakeScheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -38,6 +39,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 /**
  * Paper disables a plugin whose onEnable throws, and CraftServer then builds every world bukkit.yml points at a
@@ -45,6 +47,8 @@ import static org.mockito.Mockito.never;
  * to leave Iris enabled and locked instead.
  */
 public class FailedEnableLockTest {
+    private final RegionScheduler scheduler = mock(RegionScheduler.class);
+
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -66,7 +70,7 @@ public class FailedEnableLockTest {
             String denial = IrisStartupValidation.denialReason().orElseThrow();
             assertTrue(denial, denial.contains("service graph exploded"));
 
-            ChunkGenerator generator = new IrisWorldGeneratorResolver(null)
+            ChunkGenerator generator = new IrisWorldGeneratorResolver(null, new FakeScheduler())
                     .resolveDefaultWorldGenerator("world", "overworld");
             assertNotNull("a null generator is the vanilla generator", generator);
             IllegalStateException refusal = assertThrows(IllegalStateException.class,
@@ -147,9 +151,9 @@ public class FailedEnableLockTest {
         try (EnableFixture _ = new EnableFixture(false)) {
             IllegalStateException failure = assertThrows(IllegalStateException.class, plugin::onEnable);
             assertTrue(failure.getMessage(), failure.getMessage().contains("already bound"));
-            Field failed = IrisRuntime.class.getDeclaredField("enableFailed");
-            failed.setAccessible(true);
-            assertTrue(failed.getBoolean(plugin.runtime()));
+            Field lifecycle = IrisRuntime.class.getDeclaredField("lifecycle");
+            lifecycle.setAccessible(true);
+            assertTrue(((RuntimeLifecycle) lifecycle.get(plugin.runtime())).enableFailed());
         }
     }
 
@@ -159,8 +163,7 @@ public class FailedEnableLockTest {
         set(IrisRuntime.class, plugin.runtime(), "pendingWorldReplacements", mock(PendingWorldReplacementManager.class));
 
         try (EnableFixture _ = new EnableFixture(true);
-             MockedStatic<INMS> nms = mockStatic(INMS.class);
-             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+             MockedStatic<INMS> nms = mockStatic(INMS.class)) {
             nms.when(INMS::isBound).thenReturn(false);
             nms.when(INMS::bindFailure).thenReturn(new IllegalStateException("no NMS binding for 26.9"));
 
@@ -168,7 +171,7 @@ public class FailedEnableLockTest {
 
             String denial = IrisStartupValidation.denialReason().orElseThrow();
             assertTrue(denial, denial.contains("no NMS binding for 26.9"));
-            scheduler.verify(() -> Scheduler.s(any(Runnable.class), anyInt()), never());
+            verify(scheduler, never()).runOnServerThreadLater(any(Runnable.class), anyInt());
         }
     }
 
@@ -209,9 +212,9 @@ public class FailedEnableLockTest {
      * Paper builds plugins through its class loader, so the plugin under test is the real class with its fields
      * set by hand: the runtime getDefaultWorldGenerator delegates to, and whatever enable touches before failing.
      */
-    private static Iris plugin() throws Exception {
+    private Iris plugin() throws Exception {
         Iris plugin = mock(Iris.class, CALLS_REAL_METHODS);
-        set(Iris.class, plugin, "runtime", new IrisRuntime(plugin));
+        set(Iris.class, plugin, "runtime", new IrisRuntime(plugin, scheduler));
         return plugin;
     }
 

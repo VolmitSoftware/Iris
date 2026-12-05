@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
@@ -28,7 +29,6 @@ import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.world.IrisToolbelt;
@@ -50,7 +50,7 @@ final class StudioOpenAdmission {
     }
 
     /** Holds a Studio open while the pack only misses blocks of a plugin that is still loading or not yet revalidated. */
-    static Optional<CompletableFuture<Void>> waitForBlockPlugins(VolmitSender sender, String dimension) {
+    static Optional<CompletableFuture<Void>> waitForBlockPlugins(FeedbackSink sender, String dimension) {
         String packName = packNameOf(dimension);
         CompletableFuture<PackValidationResult> revalidated = PackValidationRegistry.nextResult(packName);
         PackValidationResult validation = PackValidationRegistry.get(packName);
@@ -66,7 +66,7 @@ final class StudioOpenAdmission {
 
     /** Tells the sender why the pack cannot open and returns that failure, or returns null when it may open. */
     static BrokenPackException reportRefusal(
-            VolmitSender sender,
+            FeedbackSink sender,
             String dimension,
             StudioOpenCoordinator.StudioOpenKind openKind
     ) {
@@ -113,7 +113,7 @@ final class StudioOpenAdmission {
         return new BrokenPackException(packName, failures);
     }
 
-    static void announceOpen(VolmitSender sender, String dimension, long seed) {
+    static void announceOpen(FeedbackSink sender, String dimension, long seed) {
         IrisDimension loaded = IrisToolbelt.getDimension(dimension);
         String displayName = loaded == null ? dimension : loaded.getName();
         sender.sendInfo(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED,

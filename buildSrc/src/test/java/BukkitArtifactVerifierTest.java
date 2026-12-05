@@ -46,6 +46,11 @@ public class BukkitArtifactVerifierTest {
             "art/arcane/iris/util/paralithic/"
     );
 
+    private static final List<String> RELOCATED_LIBRARY_PREFIXES = List.of(
+            "io/papermc/lib/",
+            "net/kyori/"
+    );
+
     @Rule
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -197,6 +202,28 @@ public class BukkitArtifactVerifierTest {
         File artifact = createArtifact(entries);
 
         BukkitArtifactVerifier.verify(artifact, REQUIRED_ENTRIES, MATTER_SLICES, RUNTIME_DOWNLOADED_PREFIXES, LANGUAGE_SOURCE);
+    }
+
+    @Test
+    public void rejectsClassThatSkippedLibraryRelocation() throws Exception {
+        Map<String, byte[]> entries = validEntries();
+        entries.put("art/arcane/iris/PaperLibConsumer.class",
+                classReferencing("art/arcane/iris/PaperLibConsumer", "io/papermc/lib/PaperLib"));
+        File artifact = createArtifact(entries);
+
+        GradleException failure = assertThrows(GradleException.class,
+                () -> BukkitArtifactVerifier.verifyRelocated(artifact, RELOCATED_LIBRARY_PREFIXES, List.of()));
+        assertTrue(failure.getMessage().contains("art/arcane/iris/PaperLibConsumer.class links to io/papermc/lib/PaperLib"));
+    }
+
+    @Test
+    public void acceptsServerLinkedClassUsingTheServersLibrary() throws Exception {
+        Map<String, byte[]> entries = validEntries();
+        entries.put("art/arcane/iris/EntryListener$1.class",
+                classReferencing("art/arcane/iris/EntryListener$1", "net/kyori/adventure/text/Component"));
+        File artifact = createArtifact(entries);
+
+        BukkitArtifactVerifier.verifyRelocated(artifact, RELOCATED_LIBRARY_PREFIXES, List.of("art/arcane/iris/EntryListener"));
     }
 
     private Map<String, byte[]> validEntries() {

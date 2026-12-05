@@ -18,6 +18,7 @@ public final class JigsawStudioLayout {
     public static final int COLUMN_HEADROOM = 4;
 
     private static final int FIRST_ORIGIN = 16;
+    private static final int CHECKER_SIZE = 4;
     private static final JigsawStudioControlPosition CONTROL_POSITION =
             new JigsawStudioControlPosition(8, FLOOR_Y + 1, 8);
 
@@ -29,6 +30,13 @@ public final class JigsawStudioLayout {
     private final List<JigsawStudioBay> bays;
     private final Map<String, JigsawStudioBay> byStableId;
     private final Map<String, String> spatialVariantByBay;
+
+    /** Whether the studio floor's checkerboard has its light tile at this column. */
+    public static boolean isLightFloor(int blockX, int blockZ) {
+        int tileX = Math.floorDiv(blockX, CHECKER_SIZE);
+        int tileZ = Math.floorDiv(blockZ, CHECKER_SIZE);
+        return ((tileX + tileZ) & 1) == 0;
+    }
 
     private JigsawStudioLayout(
             JigsawStudioMode mode,

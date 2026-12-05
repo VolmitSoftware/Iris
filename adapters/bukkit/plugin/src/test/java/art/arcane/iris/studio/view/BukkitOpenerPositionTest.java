@@ -3,7 +3,6 @@ package art.arcane.iris.studio.view;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -14,6 +13,7 @@ import org.mockito.MockedStatic;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -108,10 +108,10 @@ public class BukkitOpenerPositionTest {
         private final IrisWorld target = mock(IrisWorld.class);
         private final UUID opener = UUID.randomUUID();
         private final List<OpenerPosition> results = new ArrayList<>();
-        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
+        private final RegionScheduler scheduler = mock(RegionScheduler.class);
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
         private final MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class);
-        private final BukkitVisionOverlay overlay = new BukkitVisionOverlay(engine, opener);
+        private final BukkitVisionOverlay overlay = new BukkitVisionOverlay(engine, opener, scheduler);
         private Runnable task;
         private Runnable retired;
         private boolean entityOwned;
@@ -127,15 +127,15 @@ public class BukkitOpenerPositionTest {
             });
             bukkit.when(() -> Bukkit.getPlayer(opener)).thenReturn(player);
             binding.when(() -> BukkitWorldBinding.world(target)).thenReturn(world);
-            scheduling.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+            when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(0, Runnable.class).run();
                 return true;
             });
-            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
+            when(scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
                 task = invocation.getArgument(1);
                 return !reject;
             });
-            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class), eq(0), any(Runnable.class)))
+            when(scheduler.runEntity(same(player), any(Runnable.class), eq(0), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         task = invocation.getArgument(1);
                         retired = invocation.getArgument(3);
@@ -159,7 +159,6 @@ public class BukkitOpenerPositionTest {
         public void close() {
             binding.close();
             bukkit.close();
-            scheduling.close();
         }
     }
 }

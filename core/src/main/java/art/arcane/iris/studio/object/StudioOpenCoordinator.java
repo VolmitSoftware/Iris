@@ -19,7 +19,7 @@ import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.Scheduler;
@@ -240,7 +240,7 @@ public final class StudioOpenCoordinator {
                 request.project().setActiveProvider(provider);
             }
             if (request.openKind().openWorkspace() && request.project() != null) {
-                new IrisCodeWorkspace(request.project()).openVSCode(request.sender());
+                new IrisCodeWorkspace(request.project()).openVSCode();
             }
             runOpenFinalizer(request.onDone(), world);
             t = logStudioPhase(request, "finalize_open", t, openStart);
@@ -354,7 +354,7 @@ public final class StudioOpenCoordinator {
     }
 
     private CompletableFuture<Void> endStudioEntryBootstrap(World world, PlatformChunkGenerator provider) {
-        if (!(provider instanceof BukkitChunkGenerator bukkitGenerator)) {
+        if (!(provider instanceof BukkitWorldGenerator bukkitGenerator)) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio runtime provider cannot finish its entry bootstrap."));
         }

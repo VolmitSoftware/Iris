@@ -138,6 +138,7 @@ final class EngineFixture implements AutoCloseable {
             IrisSettings.settings = new IrisSettings();
             IrisServices.register(PreservationRegistry.class, mock(PreservationRegistry.class));
             when(platform.platformName()).thenReturn("bukkit");
+            when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
             IrisPlatforms.bind(platform);
             blocks = mockStatic(BlockStates.class);
             imageRuntimes = mockStatic(IrisImageMapRuntime.class);

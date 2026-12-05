@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.bukkit.plugin;
 
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.hud.HudPriority;
@@ -29,6 +30,7 @@ import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -57,7 +59,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * @author cyberpwn
  */
-public class VolmitSender implements CommandSender {
+public class VolmitSender implements CommandSender, ProgressFeedback {
     private final CommandSender s;
     private String tag;
     @Getter
@@ -77,22 +79,6 @@ public class VolmitSender implements CommandSender {
     public VolmitSender(CommandSender s, String tag) {
         this.tag = tag;
         this.s = s;
-    }
-
-    public static long getTick() {
-        return M.ms() / 16;
-    }
-
-    public static String pulse(String colorA, String colorB, double speed) {
-        return "<gradient:" + colorA + ":" + colorB + ":" + pulse(speed) + ">";
-    }
-
-    public static String pulse(double speed) {
-        return Form.f(invertSpread((((getTick() * 15D * speed) % 1000D) / 1000D)), 3).replaceAll("\\Q,\\E", ".").replaceAll("\\Q?\\E", "-");
-    }
-
-    public static double invertSpread(double v) {
-        return ((1D - v) * 2D) - 1D;
     }
 
     public static <T> KList<T> paginate(KList<T> all, int linesPerPage, int page, AtomicBoolean hasNext) {
@@ -131,6 +117,7 @@ public class VolmitSender implements CommandSender {
      *
      * @return true if it is
      */
+    @Override
     public boolean isPlayer() {
         return getS() instanceof Player;
     }
@@ -222,12 +209,29 @@ public class VolmitSender implements CommandSender {
         ComponentMessenger.sendLiteral(s, "========================================================");
     }
 
+    @Override
     public void sendProgress(double percent, String thing) {
         int l = 44;
         int g = (int) ((percent < 0 ? 1D : percent) * l);
-        sendActionNoProcessing("" + "" + pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
+        sendActionNoProcessing("" + "" + LegacyChatColor.pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
     }
 
+    @Override
+    public boolean runOnViewerThread(Runnable update) {
+        return Scheduler.runEntity(player(), update);
+    }
+
+    @Override
+    public void showProgressLane(String laneId, String title, double progress, long staleMillis) {
+        BukkitPlatform.showProgressLane(player(), laneId, title, progress, staleMillis);
+    }
+
+    @Override
+    public void hideProgressLane(String laneId) {
+        BukkitPlatform.hudLanes().hide(player(), laneId);
+    }
+
+    @Override
     public void sendAction(String action) {
         try {
             deliverAction(createNoPrefixComponent(action));
@@ -258,7 +262,7 @@ public class VolmitSender implements CommandSender {
 
     private ComponentText createNoPrefixComponent(String rawMessage) {
         String message = fitForRecipient(rawMessage);
-        if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
+        if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(message));
             return ComponentText.markup(LegacyChatColor.mini(t));
         }
@@ -273,7 +277,7 @@ public class VolmitSender implements CommandSender {
     }
 
     private ComponentText createComponent(String message) {
-        if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
+        if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
             return ComponentText.markup(LegacyChatColor.mini(t));
         }
@@ -284,7 +288,7 @@ public class VolmitSender implements CommandSender {
     }
 
     private ComponentText createComponentRaw(String message) {
-        if (!IrisSettings.get().getGeneral().canUseCustomColors(this)) {
+        if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
             return ComponentText.markup(LegacyChatColor.mini(t));
         }
@@ -308,10 +312,12 @@ public class VolmitSender implements CommandSender {
         deliver(createComponent(message));
     }
 
+    @Override
     public void sendSuccess(String message) {
         sendToned(ChatReport.Tone.SUCCESS, message);
     }
 
+    @Override
     public void sendInfo(String message) {
         sendToned(ChatReport.Tone.INFO, message);
     }
@@ -328,6 +334,7 @@ public class VolmitSender implements CommandSender {
         sendMessage(isPlayer() ? tone.paint(message) : tone.marked(tone.consolePaint(message)));
     }
 
+    @Override
     public void sendReport(ChatReport report) {
         if (!isPlayer()) {
             report.consoleLines().forEach(this::sendMessage);

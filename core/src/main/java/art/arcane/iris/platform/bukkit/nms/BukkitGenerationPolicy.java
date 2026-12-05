@@ -5,7 +5,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.GenerationStagePermit;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.NativeTerrainReceipt;
@@ -21,9 +21,9 @@ public class BukkitGenerationPolicy
     private static final NamespacedKey NATURAL_TERRAIN = new NamespacedKey("iris", "natural_terrain");
 
     private final Engine engine;
-    private final BukkitChunkGenerator generator;
+    private final BukkitWorldGenerator generator;
 
-    public BukkitGenerationPolicy(Engine engine, BukkitChunkGenerator generator) {
+    public BukkitGenerationPolicy(Engine engine, BukkitWorldGenerator generator) {
         this.engine = engine;
         this.generator = generator;
     }

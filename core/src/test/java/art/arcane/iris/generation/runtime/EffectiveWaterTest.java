@@ -75,6 +75,7 @@ public class EffectiveWaterTest {
         IrisServices.register(PreservationRegistry.class, mock(PreservationRegistry.class));
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
+        when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
         IrisPlatforms.bind(platform);
     }
 

@@ -19,9 +19,11 @@
 package art.arcane.iris.studio;
 
 import art.arcane.volmlib.util.documentation.Description;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.BiomeBuffetGenerator;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator;
+import art.arcane.iris.studio.generation.StudioGenerator;
+import org.jetbrains.annotations.Nullable;
 
 @Description("Represents a studio mode")
 public enum StudioMode {
@@ -64,13 +66,12 @@ public enum StudioMode {
         };
     }
 
-    public void inject(BukkitChunkGenerator c) {
-        switch (this) {
-            case NORMAL, REGION_BUFFET -> c.setStudioGenerator(null);
+    public @Nullable StudioGenerator createStudioGenerator(Engine engine) {
+        return switch (this) {
+            case NORMAL, REGION_BUFFET -> null;
             case BIOME_BUFFET_1x1, BIOME_BUFFET_3x3, BIOME_BUFFET_5x5,
-                 BIOME_BUFFET_9x9, BIOME_BUFFET_18x18, BIOME_BUFFET_36x36 ->
-                    c.setStudioGenerator(new BiomeBuffetGenerator(c.getEngine()));
-            case OBJECT_BUFFET -> c.setStudioGenerator(new ObjectStudioGenerator(c.getEngine()));
-        }
+                 BIOME_BUFFET_9x9, BIOME_BUFFET_18x18, BIOME_BUFFET_36x36 -> new BiomeBuffetGenerator(engine);
+            case OBJECT_BUFFET -> new ObjectStudioGenerator(engine);
+        };
     }
 }

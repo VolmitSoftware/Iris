@@ -185,7 +185,7 @@ public class CommandStudio implements DirectorExecutor {
             IrisDimension dimension
     ) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_VSCODE_PACK, MessageArgument.untrusted("value", dimension.getName())));
-        Iris.service(StudioSVC.class).openVSCode(sender(), dimension.getLoadKey());
+        Iris.service(StudioSVC.class).openVSCode(dimension.getLoadKey());
     }
 
     @Director(description = "Close an open studio project", descriptionKey = "iris.director.commandstudio.director.close_open_studio_project", aliases = {"x"}, sync = true)

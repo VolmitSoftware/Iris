@@ -21,13 +21,13 @@ import art.arcane.iris.world.lifecycle.WorldReplacementSeed;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -68,6 +68,7 @@ public final class PendingWorldReplacementManager implements Listener {
     private static final long SAFE_ENTRY_TIMEOUT_SECONDS = 600L;
 
     private final Iris plugin;
+    private final RegionScheduler scheduler;
     private final Set<UUID> cleanupInFlight = new HashSet<>();
     private final Set<UUID> verificationInFlight = new HashSet<>();
     private final ConcurrentHashMap<UUID, UUID> pendingEntryAcknowledgements = new ConcurrentHashMap<>();
@@ -82,8 +83,9 @@ public final class PendingWorldReplacementManager implements Listener {
     private boolean stagingAdmissionOpen = true;
     private StagingAdmission activeStaging;
 
-    public PendingWorldReplacementManager(Iris plugin) {
+    public PendingWorldReplacementManager(Iris plugin, RegionScheduler scheduler) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
     }
 
     public void registerPlatformEntryListener() {
@@ -140,7 +142,7 @@ public final class PendingWorldReplacementManager implements Listener {
                 requiredWorldKey.toString()
         ); StagingAdmission _ = admitStaging(requiredWorldKey);
              WorldReplacementProgress progress = WorldReplacementProgress.start(
-                requiredSender, requiredWorldKey.toString())) {
+                requiredSender, requiredWorldKey.toString(), scheduler)) {
             synchronized (this) {
                 IrisStartupValidation.requireWorldReplacementStagingReady();
                 if (!WorldReplacementBootstrapMarker.wasBootstrappedThisProcess()) {
@@ -179,7 +181,7 @@ public final class PendingWorldReplacementManager implements Listener {
                             seedSelection
                     );
                     progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
-                    StudioSVC.GenerationPublication publication = Iris.service(StudioSVC.class).installIntoWorld(
+                    WorldPackPublishing.GenerationPublication publication = WorldPackPublishing.installIntoWorld(
                             requiredSender,
                             requiredDimension,
                             paths.stage().toFile(),
@@ -321,7 +323,7 @@ public final class PendingWorldReplacementManager implements Listener {
     }
 
     public void verifyLoadedPublishedWorlds() {
-        Scheduler.a(this::discoverLoadedPublishedWorlds);
+        scheduler.runAsync(this::discoverLoadedPublishedWorlds);
     }
 
     private void discoverLoadedPublishedWorlds() {
@@ -349,7 +351,7 @@ public final class PendingWorldReplacementManager implements Listener {
             return;
         }
         try {
-            Scheduler.s(this::prepareLoadedOverworldEntry);
+            scheduler.runOnServerThread(this::prepareLoadedOverworldEntry);
         } catch (Throwable failure) {
             failOverworldEntryPreparation(failure);
         }
@@ -423,7 +425,7 @@ public final class PendingWorldReplacementManager implements Listener {
         CompletableFuture<Location> applied = new CompletableFuture<>();
         int chunkX = requiredSafeEntry.getBlockX() >> 4;
         int chunkZ = requiredSafeEntry.getBlockZ() >> 4;
-        boolean scheduled = Scheduler.runRegion(world, chunkX, chunkZ, () -> {
+        boolean scheduled = scheduler.runRegion(world, chunkX, chunkZ, () -> {
             try {
                 if (!world.setSpawnLocation(requiredSafeEntry)) {
                     throw new IOException("The server rejected the replacement spawn location.");
@@ -459,7 +461,7 @@ public final class PendingWorldReplacementManager implements Listener {
         CompletableFuture<Boolean> inspected = new CompletableFuture<>();
         int chunkX = location.getBlockX() >> 4;
         int chunkZ = location.getBlockZ() >> 4;
-        boolean scheduled = Scheduler.runRegion(world, chunkX, chunkZ, () -> {
+        boolean scheduled = scheduler.runRegion(world, chunkX, chunkZ, () -> {
             try {
                 int blockY = location.getBlockY();
                 if (blockY < world.getMinHeight() || blockY + 1 >= world.getMaxHeight()) {
@@ -483,7 +485,7 @@ public final class PendingWorldReplacementManager implements Listener {
 
     private void completeOverworldEntry(UUID playerId, UUID transactionId) {
         try {
-            Scheduler.a(() -> completeOverworldEntryAsync(playerId, transactionId));
+            scheduler.runAsync(() -> completeOverworldEntryAsync(playerId, transactionId));
         } catch (Exception failure) {
             Iris.reportError("Could not record a completed Overworld replacement entry for " + playerId + ".", failure);
         }
@@ -520,7 +522,7 @@ public final class PendingWorldReplacementManager implements Listener {
 
     private void retireOverworldEntryIfComplete(UUID transactionId) {
         try {
-            Scheduler.a(() -> retireOverworldEntryIfCompleteAsync(transactionId));
+            scheduler.runAsync(() -> retireOverworldEntryIfCompleteAsync(transactionId));
         } catch (Exception failure) {
             Iris.reportError("Could not schedule Overworld replacement entry marker retirement.", failure);
         }
@@ -580,7 +582,7 @@ public final class PendingWorldReplacementManager implements Listener {
         if (OVERWORLD_KEY.equals(worldKey)) {
             prepareOverworldEntry(event.getWorld());
         }
-        Scheduler.a(() -> discoverLoadedWorldTransaction(worldKey));
+        scheduler.runAsync(() -> discoverLoadedWorldTransaction(worldKey));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -685,7 +687,7 @@ public final class PendingWorldReplacementManager implements Listener {
         if (transactionId == null) {
             return;
         }
-        boolean scheduled = Scheduler.runEntity(event.getPlayer(), () -> {
+        boolean scheduled = scheduler.runEntity(event.getPlayer(), () -> {
             try {
                 event.getPlayer().saveData();
                 completeOverworldEntry(playerId, transactionId);
@@ -725,7 +727,7 @@ public final class PendingWorldReplacementManager implements Listener {
             }
         }
         try {
-            Scheduler.s(() -> captureLoadedPublishedWorldOnGlobal(transaction), delayTicks);
+            scheduler.runOnServerThreadLater(() -> captureLoadedPublishedWorldOnGlobal(transaction), delayTicks);
         } catch (Throwable failure) {
             finishRuntimeVerification(transaction.id());
             Iris.reportError("Could not schedule runtime verification for " + transaction.worldKey() + ".", failure);
@@ -752,7 +754,7 @@ public final class PendingWorldReplacementManager implements Listener {
             return;
         }
         try {
-            Scheduler.a(() -> runPublishedWorldVerification(runtimeState, transaction));
+            scheduler.runAsync(() -> runPublishedWorldVerification(runtimeState, transaction));
         } catch (Throwable failure) {
             finishRuntimeVerification(transaction.id());
             Iris.reportError("Could not dispatch runtime verification for " + transaction.worldKey() + ".", failure);
@@ -761,7 +763,7 @@ public final class PendingWorldReplacementManager implements Listener {
 
     private void dispatchRuntimeCaptureFailure(Transaction transaction, Throwable failure) {
         try {
-            Scheduler.a(() -> runPublishedWorldCaptureFailure(transaction, failure));
+            scheduler.runAsync(() -> runPublishedWorldCaptureFailure(transaction, failure));
         } catch (Throwable dispatchFailure) {
             finishRuntimeVerification(transaction.id());
             dispatchFailure.addSuppressed(failure);
@@ -858,7 +860,7 @@ public final class PendingWorldReplacementManager implements Listener {
             return;
         }
         try {
-            Scheduler.a(() -> cleanupCommittedReplacement(transaction));
+            scheduler.runAsync(() -> cleanupCommittedReplacement(transaction));
         } catch (Throwable failure) {
             cleanupInFlight.remove(transaction.id());
             Iris.reportError("Could not schedule retained-backup cleanup for " + transaction.worldKey()

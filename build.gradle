@@ -90,6 +90,8 @@ Closure<String> irisArtifactName = { String platform, String targetVersion ->
 String bukkitArtifactName = irisArtifactName('CraftBukkit', bukkitMinecraftRange)
 Map<String, String> runtimeDownloadRelocations = (Map<String, String>) ext.runtimeDownloadRelocations
 List<String> runtimeDownloadedPrefixes = (List<String>) ext.runtimeDownloadedPrefixes
+List<String> relocatedLibraryPrefixes = (List<String>) ext.relocatedLibraryPrefixes
+List<String> serverLinkedClasses = (List<String>) ext.serverLinkedClasses
 Map<String, String> languageSourceManifest = (Map<String, String>) ext.languageSourceManifest
 apply plugin: ApiGenerator
 
@@ -194,7 +196,8 @@ def generateNoiseNatives = tasks.register('generateNoiseNatives') {
 def jarJar = configurations.create('jarJar')
 dependencies {
     add('included', project(path: ':core', configuration: 'shadow'))
-    add('included', project(path: ':adapters:bukkit:plugin', configuration: 'runtimeElements'))
+    add('included', project(path: ':adapters:bukkit:plugin', configuration: 'shadow'))
+    add('included', project(path: ':adapters:bukkit:plugin', configuration: 'serverLinkedElements'))
     add('jarJar', project(':core:agent'))
 }
 
@@ -575,6 +578,7 @@ tasks.register('verifyBukkitArtifact') {
                 16,
                 runtimeDownloadedPrefixes,
                 languageSourceManifest)
+        BukkitArtifactVerifier.verifyRelocated(archive, relocatedLibraryPrefixes, serverLinkedClasses)
         NativeRuntimeArtifacts.verify(archive, nativeRuntimeModules, embeddedNatives())
         NoiseNativeArtifacts.verify(archive)
         logger.lifecycle("Verified ${archive.name} packaging and class reference graph")

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
@@ -26,7 +27,6 @@ import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.history.GenerationActivation;
@@ -61,8 +61,8 @@ final class GenerationHistoryPublisher {
         STAGE_UPDATE
     }
 
-    static StudioSVC.GenerationPublication publish(
-            VolmitSender sender,
+    static WorldPackPublishing.GenerationPublication publish(
+            FeedbackSink sender,
             IrisDimension dimension,
             File dimensionRoot,
             long worldSeed,
@@ -90,7 +90,7 @@ final class GenerationHistoryPublisher {
             if (change.restartRequired()) {
                 ServerConfigurator.restart("An Iris generation epoch update is pending activation.");
             }
-            return new StudioSVC.GenerationPublication(installed, change.history());
+            return new WorldPackPublishing.GenerationPublication(installed, change.history());
         } catch (Exception failure) {
             IrisLogging.reportError("Failed to publish generation history for dimension '"
                     + dimensionKey + "' into " + dimensionRoot.getPath(), failure);
@@ -212,7 +212,7 @@ final class GenerationHistoryPublisher {
     }
 
     private static void reportStagedUpdate(
-            VolmitSender sender,
+            FeedbackSink sender,
             File dimensionRoot,
             IrisDimension installed,
             boolean restartRequired

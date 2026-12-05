@@ -38,6 +38,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.structure.Structure;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -50,6 +51,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class VillageImporter {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Set<String> PRINTED_FAILURE_SIGNATURES = ConcurrentHashMap.newKeySet();
+    private static final VillageGraphCapture.TemplateSource SERVER_TEMPLATES = new ServerTemplates();
 
     public record Result(
             boolean success,
@@ -120,7 +122,8 @@ public final class VillageImporter {
             return failed("Could not resolve the start pool key for " + structureKey, List.of());
         }
 
-        VillageGraphCapture graph = new VillageGraphCapture(session, name, startPoolKey, new java.util.Random(structureKey.hashCode()));
+        VillageGraphCapture graph = new VillageGraphCapture(session, name, startPoolKey, new java.util.Random(structureKey.hashCode()),
+                SERVER_TEMPLATES);
         graph.capture();
         if (graph.incomplete()) {
             return failed("Failed to capture the complete graph for " + structureKey + ": " + graph.incompleteReason(),
@@ -563,5 +566,35 @@ public final class VillageImporter {
             int listLevels,
             int omittedElements
     ) {
+    }
+
+    /** Reads village templates from the server's structure manager. */
+    private static final class ServerTemplates implements VillageGraphCapture.TemplateSource {
+        @Override
+        public boolean isTemplateKey(String templateLocation) {
+            return templateKey(templateLocation) != null;
+        }
+
+        @Override
+        public VillageGraphCapture.TemplateLoad load(String templateLocation) {
+            Structure template;
+            try {
+                template = Bukkit.getStructureManager().loadStructure(templateKey(templateLocation));
+            } catch (Exception e) {
+                return new VillageGraphCapture.TemplateLoad.LoadFailed(e);
+            }
+            if (template == null || template.getPalettes().isEmpty()) {
+                return new VillageGraphCapture.TemplateLoad.Unregistered();
+            }
+            try {
+                return new VillageGraphCapture.TemplateLoad.Captured(StructureImporter.captureStructure(template));
+            } catch (Exception e) {
+                return new VillageGraphCapture.TemplateLoad.CaptureFailed(e);
+            }
+        }
+
+        private static NamespacedKey templateKey(String templateLocation) {
+            return NamespacedKey.fromString(templateLocation.toLowerCase());
+        }
     }
 }

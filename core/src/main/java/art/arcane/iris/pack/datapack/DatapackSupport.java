@@ -18,9 +18,9 @@
 
 package art.arcane.iris.pack.datapack;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.storage.Durability;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
@@ -161,7 +161,7 @@ final class DatapackSupport {
         digest.update((byte) value);
     }
 
-    static void message(VolmitSender sender, String text) {
+    static void message(FeedbackSink sender, String text) {
         if (sender != null) {
             sender.sendMessage(text);
             return;

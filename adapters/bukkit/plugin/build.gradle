@@ -1,3 +1,11 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
+plugins {
+    alias(libs.plugins.shadow)
+}
+
+apply from: rootProject.file('gradle/runtime-relocations.gradle')
+
 String apiVersion = providers.gradleProperty('apiVersion').get()
 def mainClass = 'art.arcane.iris.Iris'
 def bootstrapperClass = 'art.arcane.iris.IrisBootstrap'
@@ -10,6 +18,8 @@ dependencies {
         transitive = false
     }
     compileOnly(libs.paper.api)
+    compileOnly(libs.paperlib)
+    compileOnly(libs.bstats)
     // LogFilterSVC (constructed in Iris.enable's explicit service list) implements the
     // log4j-core Filter interface, so its constructor reference needs the type resolvable.
     compileOnly(libs.log4j.core)
@@ -18,8 +28,13 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.paper.api)
     testImplementation(libs.bstats)
+    testImplementation(libs.paperlib)
     testImplementation(project(':core'))
     testImplementation(testFixtures(project(':core')))
+    // Tests of the generator that moved out of core still build on core's generation-history test support,
+    // and run against the libraries core downloads at runtime.
+    testImplementation(files(rootProject.project(':core').sourceSets.test.output))
+    testRuntimeOnly(files(rootProject.project(':core').sourceSets.test.runtimeClasspath))
     testImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
     }
@@ -126,6 +141,30 @@ tasks.named('compileJava', JavaCompile).configure {
 tasks.named('jar', Jar).configure {
     archiveBaseName.set('iris-bukkit-plugin')
 }
+
+// Every class in this module is relocated exactly like core's, except the server-linked classes that
+// gradle/runtime-relocations.gradle declares; those ship unrelocated from their own jar.
+List<String> serverLinkedClassEntries = serverLinkedClasses.collectMany { String type -> [type + '.class', type + '$*.class'] }
+
+tasks.named('shadowJar', ShadowJar).configure {
+    archiveBaseName.set('iris-bukkit-plugin')
+    exclude(serverLinkedClassEntries)
+    (runtimeDownloadRelocations + shadedLibraryRelocations).each { String library, String target -> relocate(library, target) }
+}
+
+TaskProvider<Jar> serverLinkedJar = tasks.register('serverLinkedJar', Jar) {
+    archiveBaseName.set('iris-bukkit-plugin')
+    archiveClassifier.set('server-linked')
+    from(sourceSets.main.output) {
+        include(serverLinkedClassEntries)
+    }
+}
+
+configurations.create('serverLinkedElements') {
+    canBeConsumed = true
+    canBeResolved = false
+}
+artifacts.add('serverLinkedElements', serverLinkedJar)
 
 tasks.named('test').configure {
 }

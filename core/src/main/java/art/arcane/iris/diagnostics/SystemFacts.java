@@ -3,7 +3,7 @@ package art.arcane.iris.diagnostics;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.agent.Agent;
 import art.arcane.iris.world.IrisWorldStorage;
-import art.arcane.iris.world.pregen.AsyncPregenMethod;
+import art.arcane.iris.world.pregen.PregenConcurrency;
 
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
@@ -157,7 +157,7 @@ public final class SystemFacts {
 
     private static Pools currentPools() {
         return new Pools(MultiBurst.burst.parallelism(), MultiBurst.ioBurst.parallelism(),
-                AsyncPregenMethod.plannedWorkerThreads());
+                PregenConcurrency.plannedWorkerThreads());
     }
 
     private static Memory currentMemory() {

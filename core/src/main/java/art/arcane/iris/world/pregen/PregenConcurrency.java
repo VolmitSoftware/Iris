@@ -1,7 +1,10 @@
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.world.IrisRuntimeSchedulerMode;
+
 /** How many chunk requests and worker threads a pregeneration may use, derived from the machine and the heap. */
-final class PregenConcurrency {
+public final class PregenConcurrency {
     private static final int REQUESTS_PER_WORKER = 8;
     private static final int PAPER_MINIMUM_CAP = 16;
     private static final int PAPER_MAXIMUM_CAP = 256;
@@ -15,6 +18,17 @@ final class PregenConcurrency {
     private static final long EXPANDED_WORKER_FACTOR = 2L;
 
     private PregenConcurrency() {
+    }
+
+    /** The chunk worker count a pregeneration on this server raises the pool to, known before any run starts. */
+    public static int plannedWorkerThreads() {
+        boolean foliaRuntime = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen()) == IrisRuntimeSchedulerMode.FOLIA;
+        return workerThreadTarget(!foliaRuntime);
+    }
+
+    static int workerThreadTarget(boolean expanded) {
+        return pregenWorkerThreadTarget(Math.max(1, Runtime.getRuntime().availableProcessors()),
+                MantleHeapPressure.memoryBudgetBytes(), expanded);
     }
 
     static int computePaperLikeRecommendedCap(int workerThreads) {

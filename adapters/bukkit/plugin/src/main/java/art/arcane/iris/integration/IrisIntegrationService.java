@@ -7,7 +7,7 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.generation.runtime.EngineTelemetrySnapshot;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.volmlib.integration.IntegrationHandshakeRequest;
 import art.arcane.volmlib.integration.IntegrationHandshakeResponse;
@@ -22,6 +22,7 @@ import art.arcane.volmlib.integration.IntegrationMetricSchema;
 import art.arcane.volmlib.integration.IntegrationProtocolNegotiator;
 import art.arcane.volmlib.integration.IntegrationProtocolVersion;
 import art.arcane.volmlib.integration.IntegrationServiceContract;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.ServicePriority;
 
@@ -68,16 +69,20 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
             Map.entry("pregen.wait.adaptive", IntegrationMetricSchema.IRIS_PREGEN_WAIT_ADAPTIVE_MS)
     );
 
+    private final Plugin plugin;
+    private final RegionScheduler scheduler;
     private final Supplier<IrisTelemetrySnapshot> telemetrySupplier;
     private final IntegrationMetricPublisher snapshots = new IntegrationMetricPublisher(
             IntegrationMetricSchema.irisKeys().size(), 30_000L);
     private int snapshotTaskId = -1;
 
-    public IrisIntegrationService() {
-        this(IrisIntegrationService::currentTelemetry);
+    public IrisIntegrationService(Plugin plugin, RegionScheduler scheduler) {
+        this(plugin, scheduler, IrisIntegrationService::currentTelemetry);
     }
 
-    IrisIntegrationService(Supplier<IrisTelemetrySnapshot> telemetrySupplier) {
+    IrisIntegrationService(Plugin plugin, RegionScheduler scheduler, Supplier<IrisTelemetrySnapshot> telemetrySupplier) {
+        this.plugin = plugin;
+        this.scheduler = scheduler;
         this.telemetrySupplier = telemetrySupplier == null
                 ? () -> IrisTelemetrySnapshot.EMPTY
                 : telemetrySupplier;
@@ -85,15 +90,15 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
 
     @Override
     public void onEnable() {
-        Bukkit.getServicesManager().register(IntegrationServiceContract.class, this, Iris.instance, ServicePriority.Normal);
-        snapshotTaskId = Scheduler.ar(this::publishSnapshots, 20);
+        Bukkit.getServicesManager().register(IntegrationServiceContract.class, this, plugin, ServicePriority.Normal);
+        snapshotTaskId = scheduler.repeatAsync(this::publishSnapshots, 20);
         Iris.verbose("Integration provider registered for Iris");
     }
 
     @Override
     public void onDisable() {
         if (snapshotTaskId != -1) {
-            Scheduler.car(snapshotTaskId);
+            scheduler.cancelRepeating(snapshotTaskId);
             snapshotTaskId = -1;
         }
         snapshots.clear();
@@ -107,7 +112,7 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
 
     @Override
     public String pluginVersion() {
-        return VolmitPlugin.versionOf(Iris.instance);
+        return VolmitPlugin.versionOf(plugin);
     }
 
     @Override

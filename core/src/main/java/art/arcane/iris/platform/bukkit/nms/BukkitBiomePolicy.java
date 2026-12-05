@@ -19,7 +19,7 @@ import art.arcane.iris.platform.biome.BiomeResolver;
 import art.arcane.iris.platform.biome.EngineQueryScope;
 import art.arcane.iris.platform.biome.QuartArea;
 import art.arcane.iris.platform.biome.QuartKeys;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
@@ -40,7 +40,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     private final RNG biomeRng;
     private final Engine engine;
-    private final BukkitChunkGenerator platformGenerator;
+    private final BukkitWorldGenerator platformGenerator;
     private final NativeBiomeRegistry<H, V> biomeRegistry;
     private final Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry;
     private final BukkitBiomeCatalog<H, V> catalog;
@@ -489,7 +489,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         }
     }
 
-    public record RuntimeOptions<H, V>(long seed, Engine engine, BukkitChunkGenerator platformGenerator,
+    public record RuntimeOptions<H, V>(long seed, Engine engine, BukkitWorldGenerator platformGenerator,
                                       Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry) {
         public RuntimeOptions {
             Objects.requireNonNull(engine, "engine");

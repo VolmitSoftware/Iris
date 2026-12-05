@@ -24,7 +24,6 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.world.runtime.BukkitEnginePlatformHooks;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.ServerShutdownBoundary;
 import art.arcane.volmlib.integration.ReloadAware;
 import org.bukkit.Bukkit;
@@ -47,6 +46,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -338,13 +338,13 @@ public class IrisShutdownMaintenanceTest {
     @Test
     public void serverStopPreUnloadDefersTeardownWhileTheClassLoaderIsHeld() throws Exception {
         try (Fixture fixture = new Fixture()) {
-            setField(fixture.runtime, "postStopFinisherStarted", new AtomicBoolean(true));
             try {
                 fixture.commitReloadDuringServerStop();
                 verify(fixture.binding).deferPluginClassLoaderClose();
                 verify(fixture.generator).quiesceForServerShutdown();
                 verify(fixture.generator, never()).closeAsync();
                 assertTrue(fixture.serverStopTeardownDeferred());
+                assertFalse("the post-stop finisher already started", fixture.lifecycle.claimPostStopFinisher());
             } finally {
                 WorldMaintenance.endWorldMaintenance(fixture.identity, "pre-unload:HOT_UNLOAD");
             }
@@ -399,11 +399,13 @@ public class IrisShutdownMaintenanceTest {
     private static final class Fixture implements AutoCloseable {
         private final Iris plugin = mock(Iris.class);
         private final IrisRuntime runtime = mock(IrisRuntime.class);
+        private final RuntimeLifecycle lifecycle = new RuntimeLifecycle();
         private final World world = mock(World.class);
         private final IrisWorld irisWorld = mock(IrisWorld.class);
         private final Engine engine = mock(Engine.class);
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
-        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks();
+        private final FakeScheduler scheduler = new FakeScheduler().asFolia();
+        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler);
         private final INMSBinding binding = mock(INMSBinding.class);
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;
@@ -412,21 +414,15 @@ public class IrisShutdownMaintenanceTest {
         private final MockedStatic<BukkitWorldBinding> worlds = mockStatic(BukkitWorldBinding.class);
         private final MockedStatic<IrisServices> services = mockStatic(IrisServices.class);
         private final MockedStatic<INMS> nms = mockStatic(INMS.class);
-        private final MockedStatic<Scheduler> tasks = mockStatic(Scheduler.class, CALLS_REAL_METHODS);
         private final MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
         private int quiesces;
 
         private Fixture() throws ReflectiveOperationException {
             IrisSettings.settings = new IrisSettings();
             setField(runtime, "plugin", plugin);
+            setField(runtime, "scheduler", scheduler);
             setField(runtime, "shutdownProtectionInitialized", true);
-            setField(runtime, "alreadyDrained", new AtomicBoolean());
-            setField(runtime, "servicesDisabled", new AtomicBoolean());
-            setField(runtime, "runtimeTeardownFailed", new AtomicBoolean());
-            setField(runtime, "sharedRuntimeClosed", new AtomicBoolean());
-            setField(runtime, "terminalCleanupCompleted", new AtomicBoolean());
-            setField(runtime, "serverStopTeardownDeferred", new AtomicBoolean());
-            setField(runtime, "postStopFinisherStarted", new AtomicBoolean());
+            setField(runtime, "lifecycle", lifecycle);
             setField(runtime, "deferredShutdownGenerators", new CopyOnWriteArrayList<PlatformChunkGenerator>());
             when(world.getKey()).thenReturn(NamespacedKey.fromString(identity));
             when(engine.getWorld()).thenReturn(irisWorld);
@@ -437,7 +433,6 @@ public class IrisShutdownMaintenanceTest {
             toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
             worlds.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
             nms.when(INMS::get).thenReturn(binding);
-            tasks.when(Scheduler::isFolia).thenReturn(true);
         }
 
         private void quiesce() throws ReflectiveOperationException {
@@ -454,16 +449,13 @@ public class IrisShutdownMaintenanceTest {
         }
 
         private void commitReloadDuringServerStop() throws ReflectiveOperationException {
-            setField(runtime, "alreadyDrained", new AtomicBoolean());
             toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
             doCallRealMethod().when(runtime).commitReload(any());
             runtime.commitReload(ReloadAware.PreUnloadReason.HOT_UNLOAD);
         }
 
-        private boolean serverStopTeardownDeferred() throws ReflectiveOperationException {
-            Field field = IrisRuntime.class.getDeclaredField("serverStopTeardownDeferred");
-            field.setAccessible(true);
-            return ((AtomicBoolean) field.get(runtime)).get();
+        private boolean serverStopTeardownDeferred() {
+            return lifecycle.serverStopDeferred();
         }
 
 
@@ -485,7 +477,6 @@ public class IrisShutdownMaintenanceTest {
                 WorldMaintenance.endWorldMaintenance(identity, "server_stop");
             }
             pregenerator.close();
-            tasks.close();
             nms.close();
             services.close();
             worlds.close();

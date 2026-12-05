@@ -4,7 +4,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgs;
 import art.arcane.volmlib.util.localization.MessageKey;
@@ -19,6 +19,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
     private static final int HEARTBEAT_INTERVAL_TICKS = 200;
 
     private final VolmitSender sender;
+    private final RegionScheduler scheduler;
     private final String worldKey;
     private final Player player;
     private final UUID languageAudience;
@@ -28,8 +29,9 @@ public final class WorldReplacementProgress implements AutoCloseable {
     private boolean firstTick = true;
     private boolean closed;
 
-    private WorldReplacementProgress(VolmitSender sender, String worldKey) {
+    private WorldReplacementProgress(VolmitSender sender, String worldKey, RegionScheduler scheduler) {
         this.sender = Objects.requireNonNull(sender, "sender");
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.worldKey = Objects.requireNonNull(worldKey, "worldKey");
         player = sender.isPlayer() ? sender.player() : null;
         languageAudience = player == null ? LanguageAudience.current() : player.getUniqueId();
@@ -41,11 +43,11 @@ public final class WorldReplacementProgress implements AutoCloseable {
         );
     }
 
-    public static WorldReplacementProgress start(VolmitSender sender, String worldKey) {
-        WorldReplacementProgress progress = new WorldReplacementProgress(sender, worldKey);
+    public static WorldReplacementProgress start(VolmitSender sender, String worldKey, RegionScheduler scheduler) {
+        WorldReplacementProgress progress = new WorldReplacementProgress(sender, worldKey, scheduler);
         progress.send(RuntimeProgressMessages.WORLD_REPLACE_START);
         try {
-            progress.taskId = Scheduler.ar(progress::heartbeat, HEARTBEAT_INTERVAL_TICKS);
+            progress.taskId = progress.scheduler.repeatAsync(progress::heartbeat, HEARTBEAT_INTERVAL_TICKS);
         } catch (Exception failure) {
             IrisLogging.reportError("Could not start world replacement progress updates for " + worldKey + ".", failure);
         }
@@ -60,7 +62,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
         closed = true;
         if (taskId >= 0) {
             try {
-                Scheduler.car(taskId);
+                scheduler.cancelRepeating(taskId);
             } catch (Exception failure) {
                 IrisLogging.reportError("Could not cancel world replacement progress updates for " + worldKey + ".", failure);
             }
@@ -101,7 +103,7 @@ public final class WorldReplacementProgress implements AutoCloseable {
             if (player == null) {
                 sender.sendMessage(message);
             } else {
-                Scheduler.runEntity(player, () -> deliverToPlayer(message));
+                scheduler.runEntity(player, () -> deliverToPlayer(message));
             }
         } catch (Exception failure) {
             IrisLogging.reportError("Could not report world replacement progress for " + worldKey + ".", failure);

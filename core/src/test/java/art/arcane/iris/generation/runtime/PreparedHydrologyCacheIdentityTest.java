@@ -62,6 +62,7 @@ public class PreparedHydrologyCacheIdentityTest {
         EngineTarget target = target(pack);
         GenerationKernelRegistry.RuntimeKernel kernel = kernel("implementation");
         when(PLATFORM.platform().platformName()).thenReturn("bukkit");
+        when(PLATFORM.platform().laysOutStudioBiomeBuffet()).thenReturn(true);
         try (MockedStatic<PackValidationCache> validation = mockStatic(PackValidationCache.class)) {
             validation.when(PackValidationCache::contextFingerprint).thenReturn("platform");
             PreparedHydrologyCacheIdentity normal = PreparedHydrologyCacheIdentity.capture(target, platform(), kernel, null, false);

@@ -21,7 +21,7 @@ package art.arcane.iris.world;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.localization.ProgressBar;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicReference;
 final class WorldCreationProgressReporter {
     private static final long CONSOLE_UPDATE_INTERVAL_MILLIS = 1500L;
 
-    private final VolmitSender sender;
+    private final ProgressFeedback sender;
     private final String worldName;
     private final long startedAtMillis;
     private final AtomicReference<String> stage;
@@ -48,7 +48,7 @@ final class WorldCreationProgressReporter {
     private final AtomicInteger taskId;
     private final AtomicLong nextConsoleUpdate;
 
-    private WorldCreationProgressReporter(VolmitSender sender, String worldName) {
+    private WorldCreationProgressReporter(ProgressFeedback sender, String worldName) {
         this.sender = sender;
         this.worldName = worldName;
         this.startedAtMillis = System.currentTimeMillis();
@@ -63,7 +63,7 @@ final class WorldCreationProgressReporter {
         this.nextConsoleUpdate = new AtomicLong(0L);
     }
 
-    static WorldCreationProgressReporter start(VolmitSender sender, String worldName) {
+    static WorldCreationProgressReporter start(ProgressFeedback sender, String worldName) {
         WorldCreationProgressReporter reporter = new WorldCreationProgressReporter(sender, worldName);
         reporter.taskId.set(Scheduler.ar(reporter::tick, 3));
         return reporter;
@@ -113,7 +113,7 @@ final class WorldCreationProgressReporter {
             return;
         }
 
-        if (sender.isPlayer() && sender.player() != null) {
+        if (sender.isPlayer()) {
             schedulePlayerRender(() -> sender.sendAction(IrisLanguage.text(
                     RuntimeProgressMessages.WORLD_CREATE_LIFECYCLE_ACTION,
                     MessageArgument.trusted("bar", buildPlayerBar(currentProgress)),
@@ -146,7 +146,7 @@ final class WorldCreationProgressReporter {
             String currentDetail,
             long elapsed
     ) {
-        if (sender.isPlayer() && sender.player() != null) {
+        if (sender.isPlayer()) {
             schedulePlayerTerminalRender(() -> sender.sendAction(terminalPlayerMessage(
                     failed.get(),
                     currentProgress,
@@ -177,14 +177,14 @@ final class WorldCreationProgressReporter {
                 playerRenderQueued.set(false);
             }
         };
-        if (Scheduler.runEntity(sender.player(), guardedRender)) {
+        if (sender.runOnViewerThread(guardedRender)) {
             return;
         }
         playerRenderQueued.set(false);
     }
 
     private void schedulePlayerTerminalRender(Runnable render) {
-        Scheduler.runEntity(sender.player(), render);
+        sender.runOnViewerThread(render);
     }
 
     private void cancel() {

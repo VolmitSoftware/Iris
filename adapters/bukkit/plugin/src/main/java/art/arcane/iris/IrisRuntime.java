@@ -73,13 +73,18 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.world.pregen.HybridPregenMethods;
+import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.protocol.IrisProtocolService;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.edit.EditSVC;
+import art.arcane.iris.studio.jigsaw.JigsawStudioMenuController;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.studio.object.ObjectStudioSaveService;
@@ -104,6 +109,9 @@ import art.arcane.iris.world.runtime.BukkitEnginePlatformHooks;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.safeguard.IrisSafeguard;
 import art.arcane.iris.world.safeguard.RuntimeLockNotice;
+import art.arcane.iris.world.task.LiveScheduler;
+import art.arcane.iris.world.task.RegionScheduler;
+import art.arcane.iris.RuntimeLifecycle.TeardownStage;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.tree.TreeFellerSVC;
 import art.arcane.iris.world.tree.TreeSVC;
@@ -159,7 +167,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -183,16 +190,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private static final Object TEARDOWN_LOCK = new Object();
-    private final AtomicBoolean alreadyDrained = new AtomicBoolean(false);
-    private final AtomicBoolean postStopFinisherStarted = new AtomicBoolean(false);
-    private final AtomicBoolean serverStopTeardownDeferred = new AtomicBoolean(false);
-    private final AtomicBoolean servicesDisabled = new AtomicBoolean(false);
-    private final AtomicBoolean runtimeTeardownFailed = new AtomicBoolean(false);
-    private final AtomicBoolean sharedRuntimeClosed = new AtomicBoolean(false);
-    private final AtomicBoolean startupBoundaryRestart = new AtomicBoolean(false);
-    private final AtomicBoolean terminalCleanupCompleted = new AtomicBoolean(false);
-    private volatile boolean generatorDrainCompleted;
-    private volatile boolean enableFailed;
+    private final RuntimeLifecycle lifecycle = new RuntimeLifecycle();
     private volatile PlaceholderRegistration papiRegistration;
     private volatile IrisPapiListener papiListener;
     private volatile IrisPapiState papiState;
@@ -203,6 +201,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final List<IrisService> enabledServices = new CopyOnWriteArrayList<>();
     private final List<PlatformChunkGenerator> deferredShutdownGenerators = new CopyOnWriteArrayList<>();
     private final Iris plugin;
+    private final RegionScheduler scheduler;
     private final IrisWorldGeneratorResolver generatorResolver;
     private final BukkitWorldReconciler worldReconciler;
     private final PendingWorldDeleteQueue pendingWorldDeletes;
@@ -216,11 +215,16 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private ChunkTickets tickets;
 
     IrisRuntime(Iris plugin) {
+        this(plugin, LiveScheduler.get());
+    }
+
+    IrisRuntime(Iris plugin, RegionScheduler scheduler) {
         this.plugin = plugin;
-        generatorResolver = new IrisWorldGeneratorResolver(plugin);
+        this.scheduler = scheduler;
+        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler);
         worldReconciler = new BukkitWorldReconciler(generatorResolver);
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
-        pendingWorldReplacements = new PendingWorldReplacementManager(plugin);
+        pendingWorldReplacements = new PendingWorldReplacementManager(plugin, scheduler);
     }
 
     public static IrisRuntime require() {
@@ -233,7 +237,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     static boolean isServerStopTeardownDeferred() {
         IrisRuntime runtime = current();
-        return runtime != null && runtime.serverStopTeardownDeferred.get();
+        return runtime != null && runtime.lifecycle.serverStopDeferred();
     }
 
     private static IrisRuntime current() {
@@ -255,9 +259,19 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 plugin::getDataFile,
                 plugin::getJarFile,
                 () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
-                IrisVersions::minecraftVersion));
+                IrisVersions::minecraftVersion,
+                BukkitChunkGenerator::new,
+                new HybridPregenMethods()));
         SlimJar.load();
         restoreAttachSignal();
+    }
+
+    /** Publishes the services core reaches through its own interfaces rather than the service classes. */
+    private void registerServicePorts() {
+        IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
+        IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
+        IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
+        IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
     }
 
     @SuppressWarnings("unchecked")
@@ -357,15 +371,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void enable() {
         EnableTimings timings = new EnableTimings();
-        alreadyDrained.set(false);
-        postStopFinisherStarted.set(false);
-        serverStopTeardownDeferred.set(false);
-        servicesDisabled.set(false);
-        runtimeTeardownFailed.set(false);
-        sharedRuntimeClosed.set(false);
-        startupBoundaryRestart.set(false);
-        terminalCleanupCompleted.set(false);
-        generatorDrainCompleted = false;
+        lifecycle.beginRuntimeCycle();
         deferredShutdownGenerators.clear();
         MultiBurst.burst.reopen();
         MultiBurst.hydrology.reopen();
@@ -393,21 +399,21 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new LogFilterSVC(),
                 new ExternalDataSVC(),
                 new EditSVC(),
-                new ObjectSVC(),
+                new ObjectSVC(scheduler),
                 new ObjectStudioSaveService(),
-                new JigsawStudioService(),
+                new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
                 new StudioSVC(),
                 new DatapackStructureScopeSVC(),
                 new IrisEngineSVC(),
                 new IrisTerrainSVC(),
-                new TreeSVC(),
+                new TreeSVC(scheduler),
                 new TreeFellerSVC(),
                 new EntityRiseSVC(),
                 new WandSVC(),
                 new BoardSVC(),
-                new IrisIntegrationService(),
+                new IrisIntegrationService(plugin, scheduler),
                 new MultiverseSVC(),
-                new IrisProtocolService(),
+                new IrisProtocolService(plugin, scheduler),
                 new IrisApiEventSVC(),
                 new CommandSVC()
         );
@@ -416,8 +422,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             services.put(serviceType, i);
             IrisServices.register(serviceType, i);
         }
-        IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
-        IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
+        registerServicePorts();
         IrisCompat compat = IrisCompat.configured(plugin.getDataFile("compat.json"));
         IrisServices.register(IrisCompat.class, compat);
         timings.mark("services");
@@ -441,9 +446,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(MultiverseCoreLink.class, multiverseCoreLink);
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
-        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks());
+        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler));
         IrisServices.register(EngineWorldManagerProvider.class,
-                (EngineWorldManagerProvider) IrisWorldManager::new);
+                (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
         IrisServices.register(ManagedWorldLoader.class, (ManagedWorldLoader) this::loadManagedWorld);
         SettingsHotloadWatch watch = new SettingsHotloadWatch(plugin.getDataFile("iris.json"));
@@ -486,21 +491,21 @@ public final class IrisRuntime implements IrisPluginRuntime {
         pendingWorldReplacements.processPendingStartupReplacements();
         pendingWorldDeletes.processPendingStartupWorldDeletes();
 
-        if (Scheduler.isFolia() && IrisStartupValidation.isReady()) {
-            Scheduler.s(this::reconcileStartupWorlds, 1);
+        if (scheduler.isFolia() && IrisStartupValidation.isReady()) {
+            scheduler.runOnServerThreadLater(this::reconcileStartupWorlds, 1);
         }
 
-        Scheduler.s(() -> {
+        scheduler.runOnServerThread(() -> {
             pendingWorldReplacements.captureVanillaLevelContext();
             pendingWorldReplacements.verifyLoadedPublishedWorlds();
-            Scheduler.a(this::bstats);
-            Scheduler.ar(watch::checkConfigHotload, 10);
-            Scheduler.s(this::setupPapi);
+            scheduler.runAsync(this::bstats);
+            scheduler.repeatAsync(watch::checkConfigHotload, 10);
+            scheduler.runOnServerThread(this::setupPapi);
             if (IrisStartupValidation.isReady()) {
-                Scheduler.a(DatapackIngestService::runPostStartupTasks, 60);
+                scheduler.runAsyncLater(DatapackIngestService::runPostStartupTasks, 60);
                 autoStartStudio();
             }
-            if (!Scheduler.isFolia() && IrisStartupValidation.isReady()) {
+            if (!scheduler.isFolia() && IrisStartupValidation.isReady()) {
                 reconcileStartupWorlds();
             }
             IrisToolbelt.retainMantleDataForSlice(String.class.getCanonicalName());
@@ -589,7 +594,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 Iris.reportError("Could not resume Iris startup world reconciliation.", failure);
                 return;
             }
-            Scheduler.s(() -> worldReconciler.checkForBukkitWorlds(s -> true));
+            scheduler.runOnServerThread(() -> worldReconciler.checkForBukkitWorlds(s -> true));
         });
     }
 
@@ -661,14 +666,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
                 Iris.service(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
-                    Scheduler.s(() -> {
+                    scheduler.runOnServerThread(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
                             final Runnable playerTask = () -> {
                                 i.setGameMode(GameMode.SPECTATOR);
                                 BukkitPlatform.teleportAsync(i, spawn);
                             };
-                            if (!Scheduler.runEntity(i, playerTask)) {
+                            if (!scheduler.runEntity(i, playerTask)) {
                                 playerTask.run();
                             }
                         }
@@ -682,7 +687,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     @Override
     public void onEnable() {
-        enableFailed = false;
+        lifecycle.beginEnable();
         shutdownProtectionInitialized = false;
         IrisStartupValidation.begin();
         Bukkit.getPluginManager().registerEvents(new IrisStartupAdmissionListener(), plugin);
@@ -698,23 +703,24 @@ public final class IrisRuntime implements IrisPluginRuntime {
             initializeShutdownProtection();
             enable();
         } catch (Throwable failure) {
-            enableFailed = true;
+            lifecycle.markEnableFailed();
             if (!FailedEnableLock.engage(failure, FailedEnableLock.irisWorldsPresent(),
                     generatorResolver.refusals().startupWorldsCreated())) {
                 throw failure;
             }
             return;
         }
-        BukkitGuiHost.install();
+        BukkitGuiHost.install(plugin, scheduler);
         // super.onEnable() already registers this instance as a listener.
         plugin.enablePlugin();
         if (IrisStartupValidation.isRestartRequired()) {
             String restartReason = IrisStartupValidation.denialReason()
                     .orElse("Iris startup validation requires a restart.");
-            startupBoundaryRestart.set(true);
+            lifecycle.markRestartingAtStartupBoundary();
             ServerConfigurator.restartAtStartupBoundary(restartReason);
             return;
         }
+        lifecycle.markEnabled();
         papiLifecycleActive = true;
         setupPapi();
         reportLockedRuntime();
@@ -738,13 +744,13 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 : bindFailure.getMessage()), bindFailure);
         if (FailedEnableLock.engage(failure, FailedEnableLock.irisWorldsPresent(),
                 generatorResolver.refusals().startupWorldsCreated())) {
-            enableFailed = true;
+            lifecycle.markEnableFailed();
             return;
         }
         Iris.error(failure.getMessage());
         // Deferred one tick: disablePlugin from inside onEnable re-enters onDisable
         // synchronously and the loader then continues registering the half-enabled plugin.
-        Scheduler.s(() -> Bukkit.getPluginManager().disablePlugin(plugin), 1);
+        scheduler.runOnServerThreadLater(() -> Bukkit.getPluginManager().disablePlugin(plugin), 1);
     }
 
     private static void reportLockedRuntime() {
@@ -791,9 +797,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
         IrisLanguage.shutdown();
         teardownPapi();
-        boolean deferToServerStop = FailedEnableLock.defersTeardownToServerStop(enableFailed, IrisToolbelt.isServerStopping())
+        boolean deferToServerStop = FailedEnableLock.defersTeardownToServerStop(lifecycle.enableFailed(), IrisToolbelt.isServerStopping())
                 && tryDeferPluginClassLoaderClose();
-        boolean restartingAtStartupBoundary = startupBoundaryRestart.get();
+        boolean restartingAtStartupBoundary = lifecycle.restartingAtStartupBoundary();
         if (restartingAtStartupBoundary) {
             teardownRuntime("startup-boundary-restart", 30L);
         } else if (deferToServerStop) {
@@ -830,7 +836,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             Iris.debug("Pre-unload hook deferred generator teardown until Paper closes its chunk schedulers.");
             return CompletableFuture.completedFuture(null);
         }
-        if (alreadyDrained.get()) {
+        if (lifecycle.hasReached(TeardownStage.GENERATORS_DRAINED)) {
             Iris.debug("Pre-unload hook skipped; Iris already drained.");
             return CompletableFuture.completedFuture(null);
         }
@@ -858,7 +864,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
      */
     private void drainOnce(String reason, long timeoutSeconds) {
         synchronized (TEARDOWN_LOCK) {
-            if (alreadyDrained.compareAndSet(false, true)) {
+            if (lifecycle.claim(TeardownStage.GENERATORS_DRAINED)) {
                 drainWorldGenerators(reason, timeoutSeconds);
             }
         }
@@ -870,28 +876,28 @@ public final class IrisRuntime implements IrisPluginRuntime {
      */
     private void teardownRuntime(String reason, long timeoutSeconds) {
         synchronized (TEARDOWN_LOCK) {
-            if (alreadyDrained.compareAndSet(false, true)) {
+            if (lifecycle.claim(TeardownStage.GENERATORS_DRAINED)) {
                 drainWorldGenerators(reason, timeoutSeconds);
             }
 
-            if (serverStopTeardownDeferred.get() && !generatorDrainCompleted) {
+            if (lifecycle.teardownBlockedByUnfinishedDrain()) {
                 return;
             }
 
-            if (services != null && servicesDisabled.compareAndSet(false, true)) {
+            if (lifecycle.claim(TeardownStage.SERVICES_DISABLED) && services != null) {
                 // Only services whose onEnable actually completed; disabling a service that
                 // never initialized runs teardown against uninitialized state.
                 for (IrisService service : enabledServices) {
                     try {
                         service.onDisable();
                     } catch (Throwable e) {
-                        runtimeTeardownFailed.set(true);
+                        lifecycle.recordTeardownFailure();
                         Iris.reportError("Failed to disable " + service.getClass().getSimpleName() + ".", e);
                     }
                 }
             }
 
-            if (!sharedRuntimeClosed.compareAndSet(false, true)) {
+            if (!lifecycle.claim(TeardownStage.SHARED_RUNTIME_CLOSED)) {
                 return;
             }
 
@@ -922,7 +928,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void quiesceRuntimeForServerShutdown(String reason) {
-        serverStopTeardownDeferred.set(true);
+        lifecycle.deferToServerStop();
         JigsawStudioService jigsawStudioService = IrisServices.getOrNull(JigsawStudioService.class);
         if (jigsawStudioService != null) {
             try {
@@ -937,7 +943,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
 
         try {
-            if (Scheduler.isFolia()) {
+            if (scheduler.isFolia()) {
                 PregeneratorJob.shutdownAndWait(SERVER_STOP_PREGEN_TIMEOUT_MILLIS);
             } else {
                 List<World> worlds = Bukkit.getWorlds();
@@ -965,7 +971,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void startPostStopFinisher() {
-        if (!postStopFinisherStarted.compareAndSet(false, true)) {
+        if (!lifecycle.claimPostStopFinisher()) {
             return;
         }
         Thread finisher = new Thread(() -> finishRuntimeAfterServerShutdown("post-server-stop"),
@@ -975,7 +981,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void runShutdownHook() {
-        if (startupBoundaryRestart.get()) {
+        if (lifecycle.restartingAtStartupBoundary()) {
             finishDeferredRuntimeTeardown("startup-boundary-restart-hook", 30L);
             return;
         }
@@ -1009,7 +1015,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void finishDeferredRuntimeTeardown(String reason, long timeoutSeconds) {
         teardownRuntime(reason, timeoutSeconds);
-        if (serverStopTeardownDeferred.get() && !generatorDrainCompleted) {
+        if (lifecycle.teardownBlockedByUnfinishedDrain()) {
             SHUTDOWN_ERRORS.println("[Iris] Runtime cleanup is incomplete; retaining services, pools and the plugin class loader until JVM exit.");
             return;
         }
@@ -1017,7 +1023,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void finishTerminalCleanup() {
-        if (!terminalCleanupCompleted.compareAndSet(false, true)) {
+        if (!lifecycle.claim(TeardownStage.TERMINAL_CLEANUP_DONE)) {
             return;
         }
         try {
@@ -1030,11 +1036,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
         try {
             plugin.runPostShutdown();
         } catch (Throwable e) {
-            runtimeTeardownFailed.set(true);
+            lifecycle.recordTeardownFailure();
             Iris.reportError("Failed to run Iris post-shutdown cleanup.", e);
         } finally {
-            boolean activeResources = serverStopTeardownDeferred.get()
-                    && (runtimeTeardownFailed.get() || hasActiveShutdownResources());
+            boolean activeResources = lifecycle.serverStopDeferred()
+                    && (lifecycle.teardownFailed() || hasActiveShutdownResources());
             IrisPlatforms.unbind();
             BukkitPlatform.releaseHost();
             if (activeResources) {
@@ -1081,7 +1087,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private void drainWorldGenerators(String reason, long timeoutSeconds) {
         List<World> irisWorlds = new ArrayList<>();
         List<PlatformChunkGenerator> generators = new ArrayList<>();
-        if (serverStopTeardownDeferred.get()) {
+        if (lifecycle.serverStopDeferred()) {
             generators.addAll(deferredShutdownGenerators);
         } else {
             for (World world : Bukkit.getWorlds()) {
@@ -1093,7 +1099,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
         }
         if (generators.isEmpty()) {
-            generatorDrainCompleted = true;
+            lifecycle.recordGeneratorDrain(true);
             Iris.debug("No Iris worlds to freeze.");
             return;
         }
@@ -1118,8 +1124,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
         try {
             CompletableFuture.allOf(closes.toArray(new CompletableFuture<?>[0]))
                     .get(timeoutSeconds, TimeUnit.SECONDS);
-            generatorDrainCompleted = closes.size() == generators.size();
-            if (generatorDrainCompleted) {
+            boolean everyGeneratorClosed = closes.size() == generators.size();
+            lifecycle.recordGeneratorDrain(everyGeneratorClosed);
+            if (everyGeneratorClosed) {
                 Iris.debug("All Iris chunk generators parked. Safe to unload.");
             }
         } catch (TimeoutException e) {

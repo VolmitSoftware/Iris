@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -102,7 +103,7 @@ public class TreeSVCLifecycleTest {
         private final World world = mock(World.class);
         private final IrisDimension dimension = new IrisDimension();
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
-        private final TreeSVC service = spy(new TreeSVC());
+        private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class)));
         private final AtomicInteger biomeReads = new AtomicInteger();
 
         private Fixture() {

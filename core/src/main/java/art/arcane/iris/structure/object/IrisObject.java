@@ -43,7 +43,7 @@ import art.arcane.iris.generation.geometry.AxisAlignedBB;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.geometry.IrisVector;
 import art.arcane.volmlib.util.math.Vector3i;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
@@ -237,7 +237,7 @@ public class IrisObject extends IrisRegistrant {
         IrisObjectIO.write(this, o);
     }
 
-    public void write(OutputStream o, VolmitSender sender) throws IOException {
+    public void write(OutputStream o, ProgressFeedback sender) throws IOException {
         IrisObjectIO.write(this, o, sender);
     }
 
@@ -245,7 +245,7 @@ public class IrisObject extends IrisRegistrant {
         IrisObjectIO.write(this, file);
     }
 
-    public void write(File file, VolmitSender sender) throws IOException {
+    public void write(File file, ProgressFeedback sender) throws IOException {
         IrisObjectIO.write(this, file, sender);
     }
 

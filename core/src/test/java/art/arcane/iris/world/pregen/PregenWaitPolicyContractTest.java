@@ -14,16 +14,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class PregenWaitPolicyContractTest {
+    private static final String PREGEN_PACKAGE = "art/arcane/iris/world/pregen";
+
     @Test
     public void noPregenSourceSleepPollsWhileWaitingForCapacity() throws IOException {
         List<String> offenders = new ArrayList<>();
-        Path pregenRoot = sourceRoot().resolve("art/arcane/iris/world/pregen");
-        try (Stream<Path> sources = Files.walk(pregenRoot)) {
-            for (Path source : sources.filter(path -> path.toString().endsWith(".java")).toList()) {
-                String text = Files.readString(source);
-                if (text.contains("Thread.sleep(") || text.contains("J.sleep(")) {
-                    offenders.add(source.getFileName().toString());
-                }
+        for (Path source : pregenSources()) {
+            String text = Files.readString(source);
+            if (text.contains("Thread.sleep(") || text.contains("J.sleep(")) {
+                offenders.add(source.getFileName().toString());
             }
         }
 
@@ -69,7 +68,23 @@ public class PregenWaitPolicyContractTest {
         assertTrue(shutdown, shutdown.contains("shutdownStep(\"parallelism\", PregenPerformanceProfile::restore)"));
     }
 
-    private static Path sourceRoot() throws IOException {
+    private static List<Path> pregenSources() throws IOException {
+        List<Path> sources = new ArrayList<>();
+        for (Path root : sourceRoots()) {
+            try (Stream<Path> files = Files.walk(root.resolve(PREGEN_PACKAGE))) {
+                files.filter(path -> path.toString().endsWith(".java")).forEach(sources::add);
+            }
+        }
+        return sources;
+    }
+
+    private static List<Path> sourceRoots() throws IOException {
+        Path coreModule = coreModule();
+        return List.of(coreModule.resolve("src/main/java"),
+                coreModule.resolveSibling("adapters/bukkit/plugin").resolve("src/main/java"));
+    }
+
+    private static Path coreModule() throws IOException {
         Path current;
         try {
             current = Path.of(PregenWaitPolicyContractTest.class.getProtectionDomain()
@@ -85,11 +100,17 @@ public class PregenWaitPolicyContractTest {
         if (current == null) {
             throw new IOException("Unable to locate the core source root");
         }
-        return current.resolve("src/main/java");
+        return current;
     }
 
     private static String read(String relativePath) throws IOException {
-        return Files.readString(sourceRoot().resolve(relativePath));
+        for (Path root : sourceRoots()) {
+            Path source = root.resolve(relativePath);
+            if (Files.isRegularFile(source)) {
+                return Files.readString(source);
+            }
+        }
+        throw new IOException("No core or Bukkit plugin source at " + relativePath);
     }
 
     private static String method(String source, String signature) {

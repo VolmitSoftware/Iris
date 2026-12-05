@@ -18,11 +18,11 @@
 
 package art.arcane.iris.pack.datapack;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Report;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.io.File;
@@ -187,7 +187,7 @@ final class DatapackStagingGuard {
     }
 
     static void recordInstallResult(
-            VolmitSender sender,
+            FeedbackSink sender,
             Report report,
             File stagedDir,
             KList<File> worldFolders,

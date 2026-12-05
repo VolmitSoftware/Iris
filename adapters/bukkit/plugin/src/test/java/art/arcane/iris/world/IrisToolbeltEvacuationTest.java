@@ -72,7 +72,7 @@ public class IrisToolbeltEvacuationTest {
         doReturn(new Location(target, 0.5D, 80D, 0.5D)).when(target).getSpawnLocation();
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
-             MockedStatic<INMS> nms = mockStatic(INMS.class);
+             MockedStatic<INMS> _ = mockStatic(INMS.class);
              MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
             bukkit.when(Bukkit::getWorlds).thenReturn(List.of(source, target));
             identity.when(() -> WorldIdentity.key(source)).thenReturn(new NamespacedKey("iris", "evacuate_source"));

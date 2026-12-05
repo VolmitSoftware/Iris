@@ -172,7 +172,7 @@ public class WorldLifecycleUnloadAsyncTest {
 
         try (MockedStatic<?> futures = mockStatic(CompletableFuture.class, CALLS_REAL_METHODS);
              MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
-             MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
+             MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class)) {
             futures.when(() -> CompletableFuture.delayedExecutor(120L, TimeUnit.SECONDS))
                     .thenReturn(captureTimeout);
 

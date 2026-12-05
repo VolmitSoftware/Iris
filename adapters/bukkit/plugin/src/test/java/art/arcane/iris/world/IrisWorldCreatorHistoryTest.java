@@ -117,7 +117,7 @@ public class IrisWorldCreatorHistoryTest {
         AtomicInteger hashes = new AtomicInteger();
         try (MockedStatic<IrisWorldStorage> storage = mockStatic(IrisWorldStorage.class);
              MockedStatic<WorldCreatorCompat> compatibility = mockStatic(WorldCreatorCompat.class);
-             MockedStatic<GenerationPackFingerprint> fingerprints = mockStatic(GenerationPackFingerprint.class, invocation -> {
+             MockedStatic<GenerationPackFingerprint> _ = mockStatic(GenerationPackFingerprint.class, invocation -> {
                  if (invocation.getMethod().getName().equals("compute")) {
                      hashes.incrementAndGet();
                  }

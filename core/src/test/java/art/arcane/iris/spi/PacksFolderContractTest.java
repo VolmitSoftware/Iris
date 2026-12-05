@@ -1,6 +1,6 @@
 package art.arcane.iris.spi;
 
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.pack.loading.IrisData;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -42,7 +42,7 @@ public class PacksFolderContractTest {
 
     @Test
     public void noCompiledCallSiteResolvesThePacksRootByHand() throws Exception {
-        Path classes = Path.of(IrisToolbelt.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path classes = Path.of(IrisData.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         assertTrue("core classes must be a directory to scan, got " + classes, Files.isDirectory(classes));
         List<String> violations = new ArrayList<>();
         int scanned = 0;

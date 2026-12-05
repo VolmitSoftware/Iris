@@ -161,7 +161,7 @@ public class StudioOpenCoordinatorCloseSequenceTest {
         CompletableFuture<Void> unload = new CompletableFuture<>();
         AtomicReference<Runnable> warning = new AtomicReference<>();
         try (MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
             CompletableFuture<Void> close = StudioOpenCoordinator.sequenceStudioClose(
                     () -> phase(phases, "evacuate"),
                     () -> phases.add("maintenance"),

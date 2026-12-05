@@ -64,7 +64,7 @@ public class StudioCloseRecoveryTest {
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
              MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
             CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close = close(provider, project);
@@ -94,7 +94,7 @@ public class StudioCloseRecoveryTest {
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
              MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
             CompletableFuture<StudioOpenCoordinator.StudioCloseResult> result = close(provider, project);

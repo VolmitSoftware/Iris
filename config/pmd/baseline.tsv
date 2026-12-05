@@ -350,9 +350,7 @@ CyclomaticComplexity	art.arcane.iris.pack.PackExportClosure	PackExportClosure#co
 CyclomaticComplexity	art.arcane.iris.pack.PackFingerprints	PackFingerprints#computePackContentSnapshot(File)	15
 CyclomaticComplexity	art.arcane.iris.pack.PackHydrologyValidator	PackHydrologyValidator#range(String, Object, Floor, boolean, List<String>)	16
 CyclomaticComplexity	art.arcane.iris.pack.PackLootValidator	PackLootValidator#validateLootReference(String, String, Object, Set<String>, List<String>, List<String>)	18
-CyclomaticComplexity	art.arcane.iris.pack.PackNativeStructureValidator	PackNativeStructureValidator#validateNativeStructureReplacements(File, Set<String>, Map<String, List<SampledVerticalEnvelope>>)	29
 ExcessiveParameterList	art.arcane.iris.pack.PackNativeStructureValidator	PackNativeStructureValidator#validateReplacementVerticalEnvelope	1
-NcssCount	art.arcane.iris.pack.PackNativeStructureValidator	PackNativeStructureValidator#validateNativeStructureReplacements(File, Set<String>, Map<String, List<SampledVerticalEnvelope>>)	67
 CyclomaticComplexity	art.arcane.iris.pack.PackSpawnValidator	PackSpawnValidator#validateCustomBiomeDerivativeSpawns(String, JSONObject, int, Function<String, SpawnCategoryResolution>, List<String>)	21
 CyclomaticComplexity	art.arcane.iris.pack.PackSpawnValidator	PackSpawnValidator#validateSpawnerSpawnEntries(String, JSONObject, String, Path, Set<Path>, Map<Path, String>, List<String>)	18
 CyclomaticComplexity	art.arcane.iris.pack.PackTerrain3DValidator	PackTerrain3DValidator#validateStyle(File, JsonElement, String, int, List<String>)	18

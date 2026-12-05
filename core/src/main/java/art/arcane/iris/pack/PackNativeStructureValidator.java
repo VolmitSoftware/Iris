@@ -43,11 +43,21 @@ final class PackNativeStructureValidator {
         if (packFolder == null || !packFolder.isDirectory()) {
             return blockingErrors;
         }
-        Set<String> viableStructures = replacementOutputStructures == null
-                ? Set.of() : replacementOutputStructures;
-        Map<String, List<StructureGraphPackValidator.SampledVerticalEnvelope>> verticalEnvelopes =
-                sampledVerticalEnvelopes == null ? Map.of() : sampledVerticalEnvelopes;
-        File structuresFolder = new File(packFolder, PackValidator.STRUCTURES_FOLDER);
+        ReplacementCatalog catalog = new ReplacementCatalog(
+                loadStructures(new File(packFolder, PackValidator.STRUCTURES_FOLDER)),
+                replacementOutputStructures == null ? Set.of() : replacementOutputStructures,
+                sampledVerticalEnvelopes == null ? Map.of() : sampledVerticalEnvelopes,
+                blockingErrors);
+        for (String folderName : PackValidator.STRUCTURE_HOST_FOLDERS) {
+            File resourceFolder = new File(packFolder, folderName);
+            if (resourceFolder.isDirectory()) {
+                validateHostFolder(resourceFolder, folderName, catalog);
+            }
+        }
+        return blockingErrors;
+    }
+
+    private static Map<String, JSONObject> loadStructures(File structuresFolder) {
         Map<String, JSONObject> structures = new HashMap<>();
         for (File structureFile : PackValidationIo.listJsonRecursive(structuresFolder)) {
             JSONObject structure = PackValidationIo.readJson(structureFile);
@@ -55,103 +65,121 @@ final class PackNativeStructureValidator {
                 structures.put(PackValidationIo.deriveKey(structuresFolder, structureFile), structure);
             }
         }
+        return structures;
+    }
 
-        for (String folderName : PackValidator.STRUCTURE_HOST_FOLDERS) {
-            File resourceFolder = new File(packFolder, folderName);
-            if (!resourceFolder.isDirectory()) {
+    private static void validateHostFolder(File resourceFolder, String folderName, ReplacementCatalog catalog) {
+        List<File> resourceFiles = PackValidationIo.listJsonRecursive(resourceFolder);
+        resourceFiles.sort(Comparator.comparing(File::getPath));
+        String resourceType = PackStructurePlacementValidator.structureHostType(folderName);
+        for (File resourceFile : resourceFiles) {
+            JSONObject resource = PackValidationIo.readJson(resourceFile);
+            JSONArray placements = resource == null ? null : resource.optJSONArray("structures");
+            if (placements == null) {
                 continue;
             }
-            List<File> resourceFiles = PackValidationIo.listJsonRecursive(resourceFolder);
-            resourceFiles.sort(Comparator.comparing(File::getPath));
-            String resourceType = PackStructurePlacementValidator.structureHostType(folderName);
-            for (File resourceFile : resourceFiles) {
-                JSONObject resource = PackValidationIo.readJson(resourceFile);
-                if (resource == null) {
-                    continue;
-                }
-                JSONArray placements = resource.optJSONArray("structures");
-                if (placements == null) {
-                    continue;
-                }
-                String resourceKey = PackValidationIo.deriveKey(resourceFolder, resourceFile);
-                for (int placementIndex = 0; placementIndex < placements.length(); placementIndex++) {
-                    JSONObject placement = placements.optJSONObject(placementIndex);
-                    if (placement == null || !placement.has("nativeSuppression")) {
-                        continue;
-                    }
-                    Object rawSuppression = placement.opt("nativeSuppression");
-                    if (!(rawSuppression instanceof String suppression)) {
-                        blockingErrors.add(resourceType + " '" + resourceKey + "' structures["
-                                + placementIndex + "].nativeSuppression must be NONE or REPLACE_SOURCE.");
-                        continue;
-                    }
-                    if ("NONE".equals(suppression)) {
-                        continue;
-                    }
-                    if (!"REPLACE_SOURCE".equals(suppression)) {
-                        blockingErrors.add(resourceType + " '" + resourceKey + "' structures["
-                                + placementIndex + "].nativeSuppression has unsupported value '"
-                                + suppression + "'. Use NONE or REPLACE_SOURCE.");
-                        continue;
-                    }
-                    if (!PackValidator.DIMENSIONS_FOLDER.equals(folderName)) {
-                        blockingErrors.add(resourceType + " '" + resourceKey + "' structures["
-                                + placementIndex + "] requests REPLACE_SOURCE, but native replacement is only"
-                                + " valid on dimension-level placements.");
-                        continue;
-                    }
-                    JSONArray references = placement.optJSONArray("structures");
-                    JSONArray nativeStructures = placement.optJSONArray("nativeStructures");
-                    if (nativeStructures != null && nativeStructures.length() > 0) {
-                        continue;
-                    }
-                    if (references == null || references.length() == 0) {
-                        blockingErrors.add("Dimension '" + resourceKey + "' structures[" + placementIndex
-                                + "] requests REPLACE_SOURCE without any structure backend.");
-                        continue;
-                    }
-                    for (int referenceIndex = 0; referenceIndex < references.length(); referenceIndex++) {
-                        Object rawReference = references.opt(referenceIndex);
-                        if (!(rawReference instanceof String structureKey) || structureKey.isBlank()) {
-                            blockingErrors.add("Dimension '" + resourceKey + "' structures[" + placementIndex
-                                    + "].structures[" + referenceIndex
-                                    + "] must name an Iris structure for REPLACE_SOURCE.");
-                            continue;
-                        }
-                        JSONObject structure = structures.get(structureKey);
-                        if (structure == null) {
-                            blockingErrors.add("Dimension '" + resourceKey + "' structures[" + placementIndex
-                                    + "] cannot REPLACE_SOURCE with missing or invalid structure '"
-                                    + structureKey + "'.");
-                            continue;
-                        }
-                        String vanillaSource = structure.optString("vanillaSource", "").trim();
-                        if (!PackValidator.RESOURCE_KEY_PATTERN.matcher(vanillaSource).matches()) {
-                            blockingErrors.add("Dimension '" + resourceKey + "' structures[" + placementIndex
-                                    + "] requests REPLACE_SOURCE for structure '" + structureKey
-                                    + "', but its vanillaSource is not a valid namespaced registry key.");
-                        }
-                        if (!viableStructures.contains(structureKey)) {
-                            blockingErrors.add("Dimension '" + resourceKey + "' structures[" + placementIndex
-                                    + "] requests REPLACE_SOURCE for structure '" + structureKey
-                                    + "', but that structure is not runtime-viable. Native generation will not"
-                                    + " be used as a fallback.");
-                            continue;
-                        }
-                        validateReplacementVerticalEnvelope(
-                                resourceKey,
-                                resource,
-                                placementIndex,
-                                placement,
-                                structureKey,
-                                structure,
-                                verticalEnvelopes.get(structureKey),
-                                blockingErrors);
-                    }
+            String resourceKey = PackValidationIo.deriveKey(resourceFolder, resourceFile);
+            for (int placementIndex = 0; placementIndex < placements.length(); placementIndex++) {
+                JSONObject placement = placements.optJSONObject(placementIndex);
+                if (placement != null && placement.has("nativeSuppression")) {
+                    validateSuppression(new HostPlacement(folderName, resourceType, resourceKey, resource,
+                            placementIndex, placement), catalog);
                 }
             }
         }
-        return blockingErrors;
+    }
+
+    private static void validateSuppression(HostPlacement host, ReplacementCatalog catalog) {
+        List<String> blockingErrors = catalog.blockingErrors();
+        Object rawSuppression = host.placement().opt("nativeSuppression");
+        if (!(rawSuppression instanceof String suppression)) {
+            blockingErrors.add(host.label() + ".nativeSuppression must be NONE or REPLACE_SOURCE.");
+            return;
+        }
+        if ("NONE".equals(suppression)) {
+            return;
+        }
+        if (!"REPLACE_SOURCE".equals(suppression)) {
+            blockingErrors.add(host.label() + ".nativeSuppression has unsupported value '"
+                    + suppression + "'. Use NONE or REPLACE_SOURCE.");
+            return;
+        }
+        if (!PackValidator.DIMENSIONS_FOLDER.equals(host.folderName())) {
+            blockingErrors.add(host.label() + " requests REPLACE_SOURCE, but native replacement is only"
+                    + " valid on dimension-level placements.");
+            return;
+        }
+        validateReplacementBackends(host, catalog);
+    }
+
+    private static void validateReplacementBackends(HostPlacement host, ReplacementCatalog catalog) {
+        JSONArray references = host.placement().optJSONArray("structures");
+        JSONArray nativeStructures = host.placement().optJSONArray("nativeStructures");
+        if (nativeStructures != null && nativeStructures.length() > 0) {
+            return;
+        }
+        if (references == null || references.length() == 0) {
+            catalog.blockingErrors().add(host.dimensionLabel() + " requests REPLACE_SOURCE without any structure backend.");
+            return;
+        }
+        for (int referenceIndex = 0; referenceIndex < references.length(); referenceIndex++) {
+            validateReplacementReference(host, referenceIndex, references.opt(referenceIndex), catalog);
+        }
+    }
+
+    private static void validateReplacementReference(HostPlacement host, int referenceIndex, Object rawReference,
+                                                     ReplacementCatalog catalog) {
+        List<String> blockingErrors = catalog.blockingErrors();
+        if (!(rawReference instanceof String structureKey) || structureKey.isBlank()) {
+            blockingErrors.add(host.dimensionLabel() + ".structures[" + referenceIndex
+                    + "] must name an Iris structure for REPLACE_SOURCE.");
+            return;
+        }
+        JSONObject structure = catalog.structures().get(structureKey);
+        if (structure == null) {
+            blockingErrors.add(host.dimensionLabel() + " cannot REPLACE_SOURCE with missing or invalid structure '"
+                    + structureKey + "'.");
+            return;
+        }
+        String vanillaSource = structure.optString("vanillaSource", "").trim();
+        if (!PackValidator.RESOURCE_KEY_PATTERN.matcher(vanillaSource).matches()) {
+            blockingErrors.add(host.dimensionLabel() + " requests REPLACE_SOURCE for structure '" + structureKey
+                    + "', but its vanillaSource is not a valid namespaced registry key.");
+        }
+        if (!catalog.viableStructures().contains(structureKey)) {
+            blockingErrors.add(host.dimensionLabel() + " requests REPLACE_SOURCE for structure '" + structureKey
+                    + "', but that structure is not runtime-viable. Native generation will not"
+                    + " be used as a fallback.");
+            return;
+        }
+        validateReplacementVerticalEnvelope(
+                host.resourceKey(),
+                host.resource(),
+                host.placementIndex(),
+                host.placement(),
+                structureKey,
+                structure,
+                catalog.verticalEnvelopes().get(structureKey),
+                blockingErrors);
+    }
+
+    private record ReplacementCatalog(
+            Map<String, JSONObject> structures,
+            Set<String> viableStructures,
+            Map<String, List<StructureGraphPackValidator.SampledVerticalEnvelope>> verticalEnvelopes,
+            List<String> blockingErrors
+    ) {
+    }
+
+    private record HostPlacement(String folderName, String resourceType, String resourceKey, JSONObject resource,
+                                 int placementIndex, JSONObject placement) {
+        private String label() {
+            return resourceType + " '" + resourceKey + "' structures[" + placementIndex + "]";
+        }
+
+        private String dimensionLabel() {
+            return "Dimension '" + resourceKey + "' structures[" + placementIndex + "]";
+        }
     }
 
     private static void validateReplacementVerticalEnvelope(

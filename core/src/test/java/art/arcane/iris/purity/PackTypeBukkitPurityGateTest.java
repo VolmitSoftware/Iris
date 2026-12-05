@@ -114,12 +114,11 @@ public class PackTypeBukkitPurityGateTest {
 
     /**
      * Bukkit-registry constant holders that a core pack type references, so their class initializer
-     * runs on the modded loaders too. {@code Particles} is statically imported by {@code IrisEntity}.
+     * runs on the modded loaders too. None are left: {@code Particles} lives in the Bukkit plugin now.
      * ({@code Materials} and {@code Attributes} have the same shape but are only reachable from the
      * Bukkit adapter, so they stay out of the gate.)
      */
-    private static final List<String> BUKKIT_STATIC_HOLDERS = List.of(
-            "art.arcane.iris.platform.registry.Particles");
+    private static final List<String> BUKKIT_STATIC_HOLDERS = List.of();
 
     @Test
     public void theGateActuallyHidesBukkit() throws Exception {

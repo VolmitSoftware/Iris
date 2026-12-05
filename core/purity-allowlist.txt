@@ -38,7 +38,6 @@ art/arcane/iris/platform/bukkit/plugin/VolmitSender.java
 art/arcane/iris/platform/reflect/KeyedType.java
 art/arcane/iris/platform/registry/KeyedRegistry.java
 art/arcane/iris/platform/registry/Materials.java
-art/arcane/iris/platform/registry/Particles.java
 art/arcane/iris/platform/registry/RegistryTypeAdapter.java
 art/arcane/iris/platform/registry/RegistryUtil.java
 art/arcane/iris/structure/BulkStructureImporter.java

@@ -215,8 +215,6 @@ NcssCount	art.arcane.iris.generation.noise.GeneratorProgram	GeneratorProgram#fil
 CyclomaticComplexity	art.arcane.iris.generation.noise.IrisGeneratorStyle	IrisGeneratorStyle#createNoCache(RNG, PackRuntime, int, int, boolean)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.DetachedRuntimes	DetachedRuntimes#buildDetachedGenerationRuntime	1
 CyclomaticComplexity	art.arcane.iris.generation.runtime.DimensionStackLayout	DimensionStackLayout#create(int, int, List<LayerInput>, int[])	22
-CyclomaticComplexity	art.arcane.iris.generation.runtime.DimensionTerrainContext	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	28
-NcssCount	art.arcane.iris.generation.runtime.DimensionTerrainContext	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	133
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedActuator	EngineAssignedActuator#actuate	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedModifier	EngineAssignedModifier#modify	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedWorldManager	EngineAssignedWorldManager#start	1

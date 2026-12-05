@@ -10,26 +10,18 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.locks.LockSupport;
 import java.util.function.Predicate;
 
 public final class GenerationHistory {
     private static final int MAXIMUM_CACHED_BOUNDARIES = 4;
     private static final int MAXIMUM_CACHED_TERRAIN_SIGNATURES = 4;
     private static final int MAXIMUM_CACHED_TRANSITION_PLANS = 4;
-    private static final int MAXIMUM_SEMANTIC_BATCH = 32;
-    private static final int MAXIMUM_PENDING_SEMANTIC_CLAIMS = 128;
-    private static final long SEMANTIC_CLAIM_PARK_NANOS = 10_000_000L;
 
     private final GenerationHistoryPaths paths;
     private final GenerationPackRepository packs;
@@ -44,10 +36,7 @@ public final class GenerationHistory {
     private final Map<Long, GenerationBoundary> boundaryCache;
     private final Map<Long, TerrainBoundarySignatureStore.Snapshot> terrainSignatureCache;
     private final Map<Long, TransitionGenerationPlan> transitionPlanCache;
-    private final ArrayBlockingQueue<PendingSemanticClaim> pendingSemanticClaims =
-            new ArrayBlockingQueue<>(MAXIMUM_PENDING_SEMANTIC_CLAIMS);
-    private final AtomicBoolean semanticWriter = new AtomicBoolean();
-    private final HistoryLock historyLock = this::holdingLock;
+    private final SemanticClaimQueue semanticClaims;
 
     private GenerationHistory(
             GenerationHistoryPaths paths,
@@ -67,6 +56,7 @@ public final class GenerationHistory {
         this.terrainSignatures = new TerrainBoundarySignatureStore(paths.dimensionRoot());
         this.semantics = GenerationSemanticIndex.loadRequired(paths.dimensionRoot(), unpublished);
         this.savedBiomes = SavedBiomeStore.open(paths.dimensionRoot(), unpublished);
+        this.semanticClaims = new SemanticClaimQueue(semantics, this::validateSemanticClaim, this::holdingLock);
         this.admission = new GenerationAdmission(paths.dimensionRoot());
         this.boundaryCache = boundedCache(MAXIMUM_CACHED_BOUNDARIES);
         this.terrainSignatureCache = boundedCache(MAXIMUM_CACHED_TERRAIN_SIGNATURES);
@@ -767,79 +757,16 @@ public final class GenerationHistory {
             GenerationStage stage,
             ChunkGenerationSemantics update
     ) throws IOException {
-        PendingSemanticClaim pending = new PendingSemanticClaim(
-                Objects.requireNonNull(stage, "generation stage"),
-                Objects.requireNonNull(update, "update"));
-        while (!pendingSemanticClaims.offer(pending)) {
-            historyLock.holding(this::persistPendingSemanticClaims);
-        }
-        while (!pending.settled) {
-            if (!semanticWriter.compareAndSet(false, true)) {
-                LockSupport.parkNanos(pending, SEMANTIC_CLAIM_PARK_NANOS);
-                continue;
-            }
-            try {
-                historyLock.holding(() -> {
-                    while (!pending.claim.completed) {
-                        persistPendingSemanticClaims();
-                    }
-                });
-            } finally {
-                semanticWriter.set(false);
-                PendingSemanticClaim next = pendingSemanticClaims.peek();
-                if (next != null) {
-                    LockSupport.unpark(next.owner);
-                }
-            }
-        }
-        return pending.claim.result();
+        return semanticClaims.claim(stage, update);
+    }
+
+    SemanticClaimQueue semanticClaims() {
+        return semanticClaims;
     }
 
     private void holdingLock(Runnable action) {
         synchronized (this) {
             action.run();
-        }
-    }
-
-    private void persistPendingSemanticClaims() {
-        List<PendingSemanticClaim> batch = new ArrayList<>(MAXIMUM_SEMANTIC_BATCH);
-        List<GenerationSemanticIndex.Claim> claims = new ArrayList<>(MAXIMUM_SEMANTIC_BATCH);
-        PendingSemanticClaim current = null;
-        try {
-            for (int count = 0; count < MAXIMUM_SEMANTIC_BATCH; count++) {
-                current = pendingSemanticClaims.poll();
-                if (current == null) {
-                    break;
-                }
-                batch.add(current);
-                try {
-                    validateSemanticClaim(current.stage, current.claim.update);
-                    claims.add(current.claim);
-                } catch (RuntimeException failure) {
-                    current.claim.fail(failure);
-                }
-                current = null;
-            }
-            semantics.claimAndPersistBatch(claims);
-        } catch (RuntimeException | Error failure) {
-            boolean reported = false;
-            if (current != null) {
-                reported = current.claim.fail(failure);
-            }
-            for (PendingSemanticClaim pending : batch) {
-                reported |= pending.claim.fail(failure);
-            }
-            while ((current = pendingSemanticClaims.poll()) != null) {
-                reported |= current.claim.fail(failure);
-                current.settle();
-            }
-            if (!reported) {
-                throw failure;
-            }
-        } finally {
-            for (PendingSemanticClaim pending : batch) {
-                pending.settle();
-            }
         }
     }
 
@@ -1069,26 +996,6 @@ public final class GenerationHistory {
     }
 
     private record FreshPublication(Path pack, GenerationEpoch epoch) {
-    }
-
-    private static final class PendingSemanticClaim {
-        private final GenerationStage stage;
-        private final GenerationSemanticIndex.Claim claim;
-        private final Thread owner = Thread.currentThread();
-        private volatile boolean settled;
-
-        private PendingSemanticClaim(GenerationStage stage, ChunkGenerationSemantics update) {
-            this.stage = stage;
-            this.claim = new GenerationSemanticIndex.Claim(update);
-        }
-
-        private void settle() {
-            if (!claim.completed || settled) {
-                return;
-            }
-            settled = true;
-            LockSupport.unpark(owner);
-        }
     }
 
     public static final class GenerationStage implements AutoCloseable {

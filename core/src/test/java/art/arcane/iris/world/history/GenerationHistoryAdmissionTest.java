@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.CountDownLatch;
@@ -298,13 +297,11 @@ public class GenerationHistoryAdmissionTest {
                     }));
                 }
                 assertTrue(started.await(5, TimeUnit.SECONDS));
-                Field queueField = GenerationHistory.class.getDeclaredField("pendingSemanticClaims");
-                queueField.setAccessible(true);
-                ArrayBlockingQueue<?> queue = (ArrayBlockingQueue<?>) queueField.get(history);
+                SemanticClaimQueue queue = history.semanticClaims();
                 Await.reached("the claim queue to reach capacity", Duration.ofSeconds(5L),
                         () -> queue.remainingCapacity() == 0);
                 assertEquals(0, queue.remainingCapacity());
-                assertEquals(128, queue.size());
+                assertEquals(128, queue.queuedClaims());
             }
             for (Future<Boolean> result : results) {
                 assertTrue(result.get(10, TimeUnit.SECONDS));
@@ -419,7 +416,7 @@ public class GenerationHistoryAdmissionTest {
             boolean writer = info.getThreadState() == Thread.State.BLOCKED
                     && info.getLockInfo().getIdentityHashCode() == System.identityHashCode(history);
             boolean follower = info.getThreadState() == Thread.State.TIMED_WAITING
-                    && info.getLockInfo().getClassName().endsWith("GenerationHistory$PendingSemanticClaim");
+                    && info.getLockInfo().getClassName().endsWith("SemanticClaimQueue$PendingSemanticClaim");
             if (writer || follower) {
                 queued++;
             }

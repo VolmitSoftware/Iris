@@ -473,13 +473,9 @@ final class PackDimensionValidator {
             }
         }
 
-        if (dimJson.has("logicalHeight") && !dimJson.isNull("logicalHeight")) {
-            double logicalHeightValue = dimJson.optDouble("logicalHeight", Double.NaN);
-            if (!Double.isFinite(logicalHeightValue) || logicalHeightValue != Math.rint(logicalHeightValue)
-                    || logicalHeightValue < Integer.MIN_VALUE || logicalHeightValue > Integer.MAX_VALUE) {
-                blockingErrors.add("Dimension '" + dimensionKey + "' logicalHeight must be an integer.");
-                return;
-            }
+        if (!hasIntegerLogicalHeight(dimJson)) {
+            blockingErrors.add("Dimension '" + dimensionKey + "' logicalHeight must be an integer.");
+            return;
         }
         int minY;
         int maxY;
@@ -492,7 +488,22 @@ final class PackDimensionValidator {
         }
         int height = maxY - minY;
         int logicalHeight = (int) dimJson.optDouble("logicalHeight", 256D);
+        checkSpan(dimensionKey, height, blockingErrors);
+        checkMinimumY(dimensionKey, minY, blockingErrors);
+        checkLogicalHeight(dimensionKey, logicalHeight, height, blockingErrors);
+    }
 
+    /** An absent or null logicalHeight is fine; a present one must be a whole number that fits an int. */
+    private static boolean hasIntegerLogicalHeight(JSONObject dimJson) {
+        if (!dimJson.has("logicalHeight") || dimJson.isNull("logicalHeight")) {
+            return true;
+        }
+        double logicalHeightValue = dimJson.optDouble("logicalHeight", Double.NaN);
+        return Double.isFinite(logicalHeightValue) && logicalHeightValue == Math.rint(logicalHeightValue)
+                && logicalHeightValue >= Integer.MIN_VALUE && logicalHeightValue <= Integer.MAX_VALUE;
+    }
+
+    private static void checkSpan(String dimensionKey, int height, List<String> blockingErrors) {
         if (height < IrisDimensionType.MIN_HEIGHT || height > IrisDimensionType.MAX_HEIGHT) {
             blockingErrors.add("Dimension '" + dimensionKey + "' dimensionHeight span (max - min) is " + height
                     + "; it must be between " + IrisDimensionType.MIN_HEIGHT + " and " + IrisDimensionType.MAX_HEIGHT + ".");
@@ -500,6 +511,9 @@ final class PackDimensionValidator {
             blockingErrors.add("Dimension '" + dimensionKey + "' dimensionHeight span (max - min) is " + height
                     + "; it must be a multiple of " + IrisDimensionType.HEIGHT_STEP + ".");
         }
+    }
+
+    private static void checkMinimumY(String dimensionKey, int minY, List<String> blockingErrors) {
         if (minY < IrisDimensionType.MIN_MIN_Y || minY > IrisDimensionType.MAX_MIN_Y) {
             blockingErrors.add("Dimension '" + dimensionKey + "' dimensionHeight.min is " + minY
                     + "; it must be between " + IrisDimensionType.MIN_MIN_Y + " and " + IrisDimensionType.MAX_MIN_Y + ".");
@@ -507,6 +521,9 @@ final class PackDimensionValidator {
             blockingErrors.add("Dimension '" + dimensionKey + "' dimensionHeight.min is " + minY
                     + "; it must be a multiple of " + IrisDimensionType.HEIGHT_STEP + ".");
         }
+    }
+
+    private static void checkLogicalHeight(String dimensionKey, int logicalHeight, int height, List<String> blockingErrors) {
         if (logicalHeight < 0) {
             blockingErrors.add("Dimension '" + dimensionKey + "' logicalHeight is " + logicalHeight + "; it cannot be negative.");
         } else if (logicalHeight > height) {

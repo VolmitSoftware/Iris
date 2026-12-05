@@ -320,7 +320,6 @@ CyclomaticComplexity	art.arcane.iris.modded.service.ModdedStudioHotloadService	M
 CyclomaticComplexity	art.arcane.iris.modded.service.ModdedTreeFellerService	ModdedTreeFellerService#prepare(NativeWorld, NativeProtocolPlayer, NativeBlockPoint, NativeBlockState)	18
 CyclomaticComplexity	art.arcane.iris.modded.service.ModdedTreeFellerService	ModdedTreeFellerService#processMember(FellingRun, Position)	21
 CyclomaticComplexity	art.arcane.iris.pack.ContentKeyValidator	ContentKeyValidator#validateBlockStateProperties(PlatformRegistries, Collection<String>)	17
-CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionValidator#validateDimensionHeights(File, String, JSONObject, List<String>)	23
 CyclomaticComplexity	art.arcane.iris.pack.PackDimensionValidator	PackDimensionValidator#validateDimensionStack(File, String, JSONObject, Set<String>, List<String>)	17
 AvoidCatchingThrowable	art.arcane.iris.pack.PackDownloadExecution	PackDownloadExecution#run	1
 CyclomaticComplexity	art.arcane.iris.pack.PackExportClosure	PackExportClosure#collectDimensionKeys(IrisDimension, Function<String, IrisDimension>)	15

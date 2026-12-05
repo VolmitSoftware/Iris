@@ -164,7 +164,7 @@ public class BoundarySamplingConcurrencyTest {
             assertEquals(512, distant.get(3, TimeUnit.SECONDS).getFirst().blockX());
             assertFalse(first.isDone());
             assertTrue(workers.submit(() -> snapshot.intersectsTerrainBand(
-                    new TerrainBoundarySignatureStore.BlockBounds(512, 512, 527, 527), 16))
+                    new BlockBounds(512, 512, 527, 527), 16))
                     .get(3, TimeUnit.SECONDS));
             blocked.release.countDown();
             assertEquals(0, first.get(3, TimeUnit.SECONDS).getFirst().blockX());

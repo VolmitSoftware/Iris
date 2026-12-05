@@ -128,7 +128,7 @@ public final class TransitionDisplacementField {
             }
         }
         long radius = (long) Math.ceil(maximumSupport);
-        plan.terrainSignatures().forEachSignature(new TerrainBoundarySignatureStore.BlockBounds(
+        plan.terrainSignatures().forEachSignature(new BlockBounds(
                 minimumX - radius, minimumZ - radius, minimumX + 15L + radius, minimumZ + 15L + radius),
                 signature -> accumulate(columns, signature));
         Sample[] samples = new Sample[256];

@@ -792,9 +792,6 @@ CyclomaticComplexity	art.arcane.iris.world.entity.IrisSpawner	IrisSpawner#isVali
 CyclomaticComplexity	art.arcane.iris.world.history.BoundaryColumnGeometry	BoundaryColumnGeometry#surfaceOffsetNear(double, WaterCap)	22
 CyclomaticComplexity	art.arcane.iris.world.history.ChunkGenerationOwnership	ChunkGenerationOwnership#anyMatchingInSquare(int, int, int, AssignmentPredicate)	15
 CyclomaticComplexity	art.arcane.iris.world.history.ChunkGenerationOwnership	ChunkGenerationOwnership#loadRegionCatalog()	19
-CyclomaticComplexity	art.arcane.iris.world.history.GenerationBoundaryStore	GenerationBoundaryStore#load(long)	38
-CyclomaticComplexity	art.arcane.iris.world.history.GenerationBoundaryStore	GenerationBoundaryStore.MaskShard#read(Path, String)	17
-NcssCount	art.arcane.iris.world.history.GenerationBoundaryStore	GenerationBoundaryStore#load(long)	71
 CyclomaticComplexity	art.arcane.iris.world.history.GenerationBuildRevision	GenerationBuildRevision#requireCanonicalEntries(String)	32
 AvoidCatchingThrowable	art.arcane.iris.world.history.GenerationHistory	GenerationHistory#openStage	1
 ExcessiveParameterList	art.arcane.iris.world.history.GenerationHistory	GenerationHistory#create	1
@@ -832,10 +829,6 @@ CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainRegionSnapshot	Sa
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainStatusCache	SavedTerrainStatusCache#decode(byte[])	23
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainStatusNbt	SavedTerrainStatusNbt#read(byte[], int, int, int, int)	23
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainStatusNbt	SavedTerrainStatusNbt#skip(int, int)	36
-CyclomaticComplexity	art.arcane.iris.world.history.TerrainBoundarySignatureStore	TerrainBoundarySignatureStore#load(long)	41
-CyclomaticComplexity	art.arcane.iris.world.history.TerrainBoundarySignatureStore	TerrainBoundarySignatureStore.CellShard#read(Path, String, int, int)	27
-CyclomaticComplexity	art.arcane.iris.world.history.TerrainBoundarySignatureStore	TerrainBoundarySignatureStore.CellShard#readSignature(Path, DataInputStream, int, int)	23
-NcssCount	art.arcane.iris.world.history.TerrainBoundarySignatureStore	TerrainBoundarySignatureStore#load(long)	71
 CyclomaticComplexity	art.arcane.iris.world.history.TransitionGeometryBlender	TransitionGeometryBlender#blendVoxel(ColumnProfile, List<WeightedProfile>, int, double)	16
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitPublicBackend	BukkitPublicBackend#create	1
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.BukkitStartupPaths	BukkitStartupPaths#parseArgument(String, String, ArgumentKind, String[])	15

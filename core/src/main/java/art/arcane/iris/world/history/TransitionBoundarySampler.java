@@ -84,7 +84,7 @@ final class TransitionBoundarySampler {
 
     boolean intersectsTerrainBand(int minimumX, int minimumZ, int maximumX, int maximumZ) {
         return signatures.intersectsTerrainBand(
-                new TerrainBoundarySignatureStore.BlockBounds(minimumX, minimumZ, maximumX, maximumZ),
+                new BlockBounds(minimumX, minimumZ, maximumX, maximumZ),
                 terrainWidth
         );
     }

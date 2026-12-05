@@ -148,7 +148,7 @@ public class TransitionBandIndexTest extends GenerationHistorySupport {
     public void negativeRegionChurnKeepsMemoryBoundedAndResultsIndependent() {
         TerrainBoundarySignatureStore.Snapshot snapshot = mock(TerrainBoundarySignatureStore.Snapshot.class);
         when(snapshot.intersectsTerrainBand(any(), anyInt()))
-                .thenAnswer(invocation -> ((TerrainBoundarySignatureStore.BlockBounds) invocation.getArgument(0))
+                .thenAnswer(invocation -> ((BlockBounds) invocation.getArgument(0))
                         .minimumX() < 0L);
         TransitionBandIndex index = new TransitionBandIndex(GenerationBoundary.freeze("empty", List.of()),
                 new TransitionBoundarySampler(32, snapshot));
@@ -175,8 +175,8 @@ public class TransitionBandIndexTest extends GenerationHistorySupport {
         verifyNoInteractions(snapshot);
     }
 
-    private static TerrainBoundarySignatureStore.BlockBounds bounds(int chunkX, int chunkZ) {
-        return new TerrainBoundarySignatureStore.BlockBounds(chunkX * 16, chunkZ * 16,
+    private static BlockBounds bounds(int chunkX, int chunkZ) {
+        return new BlockBounds(chunkX * 16, chunkZ * 16,
                 chunkX * 16 + 15, chunkZ * 16 + 15);
     }
 

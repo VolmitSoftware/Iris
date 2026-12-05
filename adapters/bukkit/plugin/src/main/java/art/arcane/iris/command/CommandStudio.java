@@ -64,7 +64,6 @@ import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.math.Spiraler;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.O;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -90,14 +89,25 @@ import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
+import art.arcane.iris.world.task.RegionScheduler;
+import java.util.function.Supplier;
 @Director(name = "studio", aliases = {"std", "s"}, description = "Studio Commands", descriptionKey = "iris.director.commandstudio.director.studio_commands")
 public class CommandStudio implements DirectorExecutor {
     private static final long CHUNK_SCAN_TIMEOUT_MS = 3_000;
     private static final String REGEN_STOP_COMMAND = "/iris std regen-stop";
+    private final StudioService studio;
+    private final BoardService board;
+    private final RegionScheduler scheduler;
+    private final Supplier<IrisSettings> settings;
     private CommandEdit edit;
     //private CommandDeepSearch deepSearch;
 
-    public CommandStudio(CommandEdit edit) {
+    public CommandStudio(StudioService studio, BoardService board, RegionScheduler scheduler, Supplier<IrisSettings> settings,
+                         CommandEdit edit) {
+        this.studio = studio;
+        this.board = board;
+        this.scheduler = scheduler;
+        this.settings = settings;
         this.edit = edit;
     }
 
@@ -114,7 +124,7 @@ public class CommandStudio implements DirectorExecutor {
             long seed,
             @Param(defaultValue = "false", description = "Attempt to open Studio before a required registry restart", aliases = "f")
             boolean force) {
-        Iris.service(StudioService.class).open(sender(), seed, dimension.getLoadKey(), force);
+        studio.open(sender(), seed, dimension.getLoadKey(), force);
     }
 
     @Director(description = "Import vanilla trees, mushrooms & objects (and structures/jigsaw) from the server into a pack's objects/vanilla folder", descriptionKey = "iris.director.commandstudio.director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s", aliases = {"importv", "iv"}, origin = DirectorOrigin.BOTH)
@@ -161,19 +171,19 @@ public class CommandStudio implements DirectorExecutor {
             IrisDimension dimension
     ) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_VSCODE_PACK, MessageArgument.untrusted("value", dimension.getName())));
-        Iris.service(StudioService.class).openVSCode(dimension.getLoadKey());
+        studio.openVSCode(dimension.getLoadKey());
     }
 
     @Director(description = "Close an open studio project", descriptionKey = "iris.director.commandstudio.director.close_open_studio_project", aliases = {"x"}, sync = true)
     public void close() {
         VolmitSender commandSender = sender();
-        if (!Iris.service(StudioService.class).isProjectOpen()) {
+        if (!studio.isProjectOpen()) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS));
             return;
         }
 
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_CLOSING_STUDIO));
-        Iris.service(StudioService.class).close().whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> {
+        studio.close().whenComplete((result, throwable) -> scheduler.runOnServerThread(() -> {
             if (throwable != null) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_CLOSE_FAILED, MessageArgument.untrusted("value", String.valueOf(throwable.getMessage()))));
                 return;
@@ -196,7 +206,7 @@ public class CommandStudio implements DirectorExecutor {
     @Director(description = "Hotload the active Studio pack", descriptionKey = "iris.director.commandstudio.director.hotload_active_studio_pack", aliases = {"refresh"}, origin = DirectorOrigin.BOTH)
     public void hotload() {
         VolmitSender commandSender = sender();
-        IrisProject project = Iris.service(StudioService.class).getActiveProject();
+        IrisProject project = studio.getActiveProject();
         if (project == null || !(project.getActiveProvider() instanceof PlatformChunkGenerator generator)) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS));
             return;
@@ -235,7 +245,7 @@ public class CommandStudio implements DirectorExecutor {
         int chunks = (radius * 2 + 1) * (radius * 2 + 1);
 
         // The player position must be read on the thread owning the player; the regenerator hops per chunk itself.
-        if (!Scheduler.runEntity(player, () -> {
+        if (!scheduler.runEntity(player, () -> {
             int centerX = player.getLocation().getBlockX() >> 4;
             int centerZ = player.getLocation().getBlockZ() >> 4;
 
@@ -294,14 +304,14 @@ public class CommandStudio implements DirectorExecutor {
     public void scoreboard() {
         Player target = player();
         VolmitSender commandSender = sender();
-        if (!Scheduler.runEntity(target, () -> {
+        if (!scheduler.runEntity(target, () -> {
             PlatformChunkGenerator generator = IrisToolbelt.access(target.getWorld());
             if (generator == null || !generator.isStudio()) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD_TOGGLE_DEBUG_SCOREBOARD));
                 return;
             }
 
-            boolean visible = Iris.service(BoardService.class).toggle(target);
+            boolean visible = board.toggle(target);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_DEBUG_SCOREBOARD, MessageArgument.trusted("value", visible ? LegacyChatColor.GREEN : LegacyChatColor.YELLOW), MessageArgument.trusted("value2", IrisLanguage.text(visible ? RuntimeUiMessages.STATUS_ENABLED : RuntimeUiMessages.STATUS_DISABLED))));
         })) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_COULD_NOT_UPDATE_STUDIO_DEBUG_SCOREBOARD_RIGHT_NOW));
@@ -321,9 +331,9 @@ public class CommandStudio implements DirectorExecutor {
             )
             IrisDimension template) {
         if (template != null) {
-            Iris.service(StudioService.class).create(sender(), name, template);
+            studio.create(sender(), name, template);
         } else {
-            Iris.service(StudioService.class).create(sender(), name);
+            studio.create(sender(), name);
         }
     }
 
@@ -394,10 +404,10 @@ public class CommandStudio implements DirectorExecutor {
         Player player = player();
         Engine engine = engine();
 
-        ta.set(Scheduler.repeatOnServerThread(() -> {
-            if (!Scheduler.runEntity(player, () -> {
+        ta.set(scheduler.repeatOnServerThread(() -> {
+            if (!scheduler.runEntity(player, () -> {
                 if (player.getOpenInventory().getTopInventory() != inv) {
-                    Scheduler.cancelRepeating(ta.get());
+                    scheduler.cancelRepeating(ta.get());
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_OPENED_INVENTORY));
                     return;
                 }
@@ -409,13 +419,13 @@ public class CommandStudio implements DirectorExecutor {
                     EngineBukkitOps.addItems(engine, true, inv, tables, InventorySlotType.STORAGE,
                             location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
                 } catch (RuntimeException | Error failure) {
-                    Scheduler.cancelRepeating(ta.get());
+                    scheduler.cancelRepeating(ta.get());
                     IrisLogging.reportError(failure);
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE,
                             MessageArgument.untrusted("value", String.valueOf(failure.getMessage()))));
                 }
-            }, 0, () -> Scheduler.cancelRepeating(ta.get()))) {
-                Scheduler.cancelRepeating(ta.get());
+            }, 0, () -> scheduler.cancelRepeating(ta.get()))) {
+                scheduler.cancelRepeating(ta.get());
             }
         }, fast ? 5 : 35));
 
@@ -471,7 +481,7 @@ public class CommandStudio implements DirectorExecutor {
                     AtomicInteger completedTasks = new AtomicInteger(0);
                     AtomicReference<Throwable> firstFailure = new AtomicReference<>();
                     progressShown = true;
-                    c = Scheduler.repeatAsync(() -> {
+                    c = scheduler.repeatAsync(() -> {
                         double jobProgress = (double) completedTasks.get() / totalTasks;
                         sender.sendProgress(jobProgress, IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS));
                         BukkitPlatform.showProgressLane(player, "iris:job", IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS) + " " + Form.pc(jobProgress, 0), jobProgress, 4000L);
@@ -509,7 +519,7 @@ public class CommandStudio implements DirectorExecutor {
                                 MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
                     } finally {
                         if (c != -1) {
-                            Scheduler.cancelRepeating(c);
+                            scheduler.cancelRepeating(c);
                         }
                         if (progressShown) {
                             sender.sendAction(" ");
@@ -584,7 +594,7 @@ public class CommandStudio implements DirectorExecutor {
             }
         };
         Runnable retired = () -> complete.accept(null);
-        if (!Scheduler.runEntity(opener, () -> complete.accept(opener.isOnline() ? opener : null), 0, retired)) {
+        if (!scheduler.runEntity(opener, () -> complete.accept(opener.isOnline() ? opener : null), 0, retired)) {
             retired.run();
         }
     }
@@ -623,15 +633,14 @@ public class CommandStudio implements DirectorExecutor {
 
         // Entity creation must run on the thread owning the destination chunk.
         Location at = new Location(world(), location.getX(), location.getY(), location.getZ());
-        if (!Scheduler.runAt(at, () -> entity.spawn(spawnEngine, at))) {
+        if (!scheduler.runAt(at, () -> entity.spawn(spawnEngine, at))) {
             Iris.warn("Could not schedule the entity spawn at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ() + ".");
         }
     }
 
     @Director(description = "Teleport to the active studio world", descriptionKey = "iris.director.commandstudio.director.teleport_active_studio_world", aliases = "stp", origin = DirectorOrigin.PLAYER, sync = true)
     public void tpstudio() {
-        StudioService studioService = Iris.service(StudioService.class);
-        if (!studioService.isProjectOpen()) {
+        if (!studio.isProjectOpen()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN));
             return;
         }
@@ -643,7 +652,7 @@ public class CommandStudio implements DirectorExecutor {
 
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_SENDING_YOU_STUDIO_WORLD));
         Player player = player();
-        studioService.teleportToActiveProject(player)
+        studio.teleportToActiveProject(player)
                 .whenComplete((teleported, failure) -> {
                     if (failure != null) {
                         IrisLogging.reportError("Studio teleport failed for player \"" + player.getName() + "\".", failure);
@@ -683,7 +692,7 @@ public class CommandStudio implements DirectorExecutor {
         CountDownLatch gathered = new CountDownLatch(1);
 
         // The raycast and the chunk loads need the thread owning the player; the report itself stays off it.
-        boolean scheduled = Scheduler.runEntity(reporter, () -> {
+        boolean scheduled = scheduler.runEntity(reporter, () -> {
             try {
                 int bx = reporter.getLocation().getChunk().getX();
                 int bz = reporter.getLocation().getChunk().getZ();
@@ -726,7 +735,7 @@ public class CommandStudio implements DirectorExecutor {
      * @return true if server GUIs are not enabled
      */
     private boolean noGUI() {
-        if (!IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
+        if (!settings.get().getGui().isUseServerLaunchedGuis()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_HAVE_SERVER_LAUNCHED_GUIS_ENABLED_SETTINGS));
             return true;
         }
@@ -745,7 +754,7 @@ public class CommandStudio implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PLAYERS_ONLY));
             return true;
         }
-        if (!Iris.service(StudioService.class).isProjectOpen()) {
+        if (!studio.isProjectOpen()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN_2));
             return true;
         }

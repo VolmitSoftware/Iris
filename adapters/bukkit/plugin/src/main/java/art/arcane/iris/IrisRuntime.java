@@ -309,6 +309,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
         ObjectService objects = new ObjectService(scheduler, externalData);
         StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
+        BoardService board = new BoardService(settings);
         return List.of(
                 preservation,
                 new GlobalCacheService(settings),
@@ -326,18 +327,18 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new TreeFellerSVC(settings),
                 new EntityRiseService(),
                 new WandSVC(),
-                new BoardService(settings),
+                board,
                 new IrisIntegrationService(plugin, scheduler, engines),
                 new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventService(),
-                new CommandService(settings, createCommandTree(objects, studio))
+                new CommandService(settings, createCommandTree(objects, studio, board))
         );
     }
 
-    private CommandIris createCommandTree(ObjectService objects, StudioService studio) {
+    private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board) {
         return new CommandIris(new CommandIris.Subcommands(
-                new CommandStudio(new CommandEdit(studio)),
+                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio)),
                 new CommandPregen(),
                 new CommandObject(),
                 new CommandStructure(scheduler, objects),

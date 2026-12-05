@@ -14,25 +14,22 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class CommandStudioDesktopTest {
-    private IrisSettings previousSettings;
     private boolean previousSuppressed;
     private RecordingSender sender;
     private CommandStudio command;
 
     @Before
     public void setup() {
-        previousSettings = IrisSettings.settings;
         previousSuppressed = GuiHost.isDesktopSuppressed();
-        IrisSettings.settings = new IrisSettings();
-        IrisSettings.settings.getGui().setUseServerLaunchedGuis(true);
+        IrisSettings settings = new IrisSettings();
+        settings.getGui().setUseServerLaunchedGuis(true);
         GuiHost.suppressDesktop(true);
         sender = new RecordingSender();
-        command = new TestCommand(sender);
+        command = new TestCommand(sender, settings);
     }
 
     @After
     public void restore() {
-        IrisSettings.settings = previousSettings;
         GuiHost.suppressDesktop(previousSuppressed);
     }
 
@@ -58,8 +55,8 @@ public class CommandStudioDesktopTest {
     private static final class TestCommand extends CommandStudio {
         private final VolmitSender sender;
 
-        private TestCommand(VolmitSender sender) {
-            super(null);
+        private TestCommand(VolmitSender sender, IrisSettings settings) {
+            super(null, null, null, () -> settings, null);
             this.sender = sender;
         }
 

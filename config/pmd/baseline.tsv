@@ -230,7 +230,6 @@ ExcessiveParameterList	art.arcane.iris.generation.stage.IrisBiomeActuator	IrisBi
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisBiomeActuator	IrisBiomeActuator#writeHistoricalColumn	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#addCrossChunkBoundaryWalls(Mantle<Matter>, CaveTerrainSnapshot, CarveWallBuffer, CarveColumnMask[], int, int, int[])	18
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#decorateNaturalCaves(int, int, Hunk<NativeBlockState>, ChunkContext)	23
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.CarveResolver#apply(int, int, int, MatterCavern, HydrologyCaveCell)	28
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#preserveSubterrain	1
 NcssCount	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	65
 UnusedPrivateField	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.WallPainter#data	1

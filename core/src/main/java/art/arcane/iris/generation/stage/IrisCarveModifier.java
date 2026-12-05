@@ -438,46 +438,61 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
             int localX = x & 15;
             int localZ = z & 15;
             int columnIndex = PowerOfTwoCoordinates.packLocal16(localX, localZ);
-            SubterrainCell feature = context.subterrainSampler() == null ? SubterrainCell.OUTSIDE
-                    : context.subterrainSampler().sampleCandidates(context.chunkBlockX() + localX, y + context.minimumY(),
-                    context.chunkBlockZ() + localZ);
+            SubterrainCell feature = sampleSubterrain(localX, y, localZ);
             CarveOwnership.Owner owner = carveOwner(hydrology, feature,
                     context.terrainColumns() == null ? null : context.terrainColumns()[columnIndex], y);
             if (owner == CarveOwnership.Owner.SUBTERRAIN) {
-                if (!feature.solid() && context.caveCeilings() != null && y > context.caveCeilings()[columnIndex]) {
-                    return;
-                }
-                context.output().setRaw(localX, y, localZ, SubterrainRasterizer.state(feature));
-                if (feature.carve()) {
-                    context.columnMasks()[columnIndex].add(y);
-                    if (!feature.room().biome().isEmpty()) {
-                        context.scratch().customCaveBiomePresent = true;
-                    }
-                }
+                placeSubterrain(feature, localX, y, localZ, columnIndex);
                 return;
             }
-
             if (hydrology != null && hydrology.action() == HydrologyCaveAction.SEAL_GUARD) {
-                NativeBlockState unsealed = context.output().getRaw(localX, y, localZ);
-                NativeBlockState sealed = sealGuardState(unsealed, context.chunkContext().getRock().get(localX, localZ));
-                if (sealed != unsealed) {
-                    context.output().setRaw(localX, y, localZ, sealed);
-                }
+                sealGuard(localX, y, localZ);
                 return;
             }
-            if (context.upperSurfaceHeights() != null && y >= context.upperSurfaceHeights()[columnIndex]) {
+            if (hostProtects(columnIndex, y) || owner == CarveOwnership.Owner.NATURAL_OPENING) {
                 return;
             }
-            if (context.stackLayouts() != null
-                    && context.stackLayouts()[columnIndex].isHostFeatureProtectedY(y)) {
-                return;
-            }
+            carve(localX, y, localZ, columnIndex, baseline, hydrology);
+        }
 
-            if (owner == CarveOwnership.Owner.NATURAL_OPENING) {
+        private SubterrainCell sampleSubterrain(int localX, int y, int localZ) {
+            return context.subterrainSampler() == null ? SubterrainCell.OUTSIDE
+                    : context.subterrainSampler().sampleCandidates(context.chunkBlockX() + localX, y + context.minimumY(),
+                    context.chunkBlockZ() + localZ);
+        }
+
+        private void placeSubterrain(SubterrainCell feature, int localX, int y, int localZ, int columnIndex) {
+            if (!feature.solid() && context.caveCeilings() != null && y > context.caveCeilings()[columnIndex]) {
                 return;
             }
+            context.output().setRaw(localX, y, localZ, SubterrainRasterizer.state(feature));
+            if (!feature.carve()) {
+                return;
+            }
+            context.columnMasks()[columnIndex].add(y);
+            if (!feature.room().biome().isEmpty()) {
+                context.scratch().customCaveBiomePresent = true;
+            }
+        }
+
+        private void sealGuard(int localX, int y, int localZ) {
+            NativeBlockState unsealed = context.output().getRaw(localX, y, localZ);
+            NativeBlockState sealed = sealGuardState(unsealed, context.chunkContext().getRock().get(localX, localZ));
+            if (sealed != unsealed) {
+                context.output().setRaw(localX, y, localZ, sealed);
+            }
+        }
+
+        /**
+         * Whether an upper dimension's surface or a stacked layer's host features own this cell.
+         */
+        private boolean hostProtects(int columnIndex, int y) {
+            return context.upperSurfaceHeights() != null && y >= context.upperSurfaceHeights()[columnIndex]
+                    || context.stackLayouts() != null && context.stackLayouts()[columnIndex].isHostFeatureProtectedY(y);
+        }
+
+        private void carve(int localX, int y, int localZ, int columnIndex, MatterCavern baseline, HydrologyCaveCell hydrology) {
             NativeBlockState current = context.output().getRaw(localX, y, localZ);
-
             MatterCavern cavern = composeCavern(baseline, hydrology);
             if (cavern == null || shouldPreserveExistingFluid(cavern, current)) {
                 return;
@@ -493,29 +508,30 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
                 return;
             }
 
-            NativeBlockState fluid = null;
-            if (isFluidIntent(cavern)) {
-                fluid = hydrology == null
-                        ? context.chunkContext().getFluid().get(localX, localZ)
-                        : context.complex().resolveCaveCellFluid(
-                                hydrology.fluidProfileKey(),
-                                context.chunkBlockX() + localX,
-                                context.chunkBlockZ() + localZ
-                        );
+            NativeBlockState fluid = isFluidIntent(cavern) ? caveFluid(hydrology, localX, localZ) : null;
+            context.output().setRaw(localX, y, localZ, carvedState(cavern, hydrology, current, fluid, explicitCarveIntent, y));
+        }
+
+        private NativeBlockState caveFluid(HydrologyCaveCell hydrology, int localX, int localZ) {
+            if (hydrology == null) {
+                return context.chunkContext().getFluid().get(localX, localZ);
             }
+            return context.complex().resolveCaveCellFluid(
+                    hydrology.fluidProfileKey(),
+                    context.chunkBlockX() + localX,
+                    context.chunkBlockZ() + localZ
+            );
+        }
+
+        private NativeBlockState carvedState(MatterCavern cavern, HydrologyCaveCell hydrology, NativeBlockState current,
+                                             NativeBlockState fluid, boolean explicitCarveIntent, int y) {
             if (hydrology != null) {
-                context.output().setRaw(localX, y, localZ,
-                        resolveHydrologyState(hydrology, current, fluid, AIR));
-                return;
+                return resolveHydrologyState(hydrology, current, fluid, AIR);
             }
             if (explicitCarveIntent) {
-                context.output().setRaw(localX, y, localZ,
-                        resolveExplicitCarveState(cavern, fluid, LAVA, AIR));
-            } else if (usesDefaultLava(context.caveLavaHeight(), y)) {
-                context.output().setRaw(localX, y, localZ, LAVA);
-            } else {
-                context.output().setRaw(localX, y, localZ, AIR);
+                return resolveExplicitCarveState(cavern, fluid, LAVA, AIR);
             }
+            return usesDefaultLava(context.caveLavaHeight(), y) ? LAVA : AIR;
         }
     }
 

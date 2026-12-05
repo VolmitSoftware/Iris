@@ -303,7 +303,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectSVC(scheduler, externalData),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
-                new StudioSVC(settings, datapacks, serverShutdown),
+                new StudioSVC(settings, datapacks, serverShutdown, externalData),
                 new DatapackStructureScopeSVC(datapacks.ingest()),
                 engines,
                 new IrisTerrainSVC(settings),
@@ -334,6 +334,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private void applyServerConfiguration() {
         new BukkitServerTimeouts(IrisSettings::get, IrisPlatforms.live()).apply();
         datapacks.installer().installAtStartup();
+    }
+
+    private <T extends IrisService> T enabledService(Class<T> type) {
+        KMap<Class<? extends IrisService>, IrisService> enabled = services;
+        return enabled == null ? null : type.cast(enabled.get(type));
     }
 
     @SuppressWarnings("unchecked")
@@ -514,7 +519,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
         timings.mark("serviceEnable");
         if (datapackValidation == StartupValidationOutcome.READY) {
-            IrisServices.get(ExternalDataSVC.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
+            enabledService(ExternalDataSVC.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
             generatorResolver.validateAllPacks();
         }
         timings.mark("packValidation");
@@ -696,7 +701,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             Iris.debug("Starting up auto Studio!");
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
-                Iris.service(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
+                enabledService(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
                     scheduler.runOnServerThread(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
@@ -950,11 +955,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void quiesceRuntimeForServerShutdown(String reason) {
         lifecycle.deferToServerStop();
-        JigsawStudioService jigsawStudioService = IrisServices.getOrNull(JigsawStudioService.class);
+        JigsawStudioService jigsawStudioService = enabledService(JigsawStudioService.class);
         if (jigsawStudioService != null) {
             CleanupFailures.report("Failed to quiesce Jigsaw Studio before server shutdown.", jigsawStudioService::quiesceForServerShutdown);
         }
-        StudioSVC studioService = IrisServices.getOrNull(StudioSVC.class);
+        StudioSVC studioService = enabledService(StudioSVC.class);
         if (studioService != null) {
             studioService.quiesceDownloadsForShutdown();
         }
@@ -1236,7 +1241,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void splash() {
-        File packFolder = Iris.service(StudioSVC.class).getWorkspaceFolder();
+        File packFolder = enabledService(StudioSVC.class).getWorkspaceFolder();
         List<IrisSplashPackScanner.SplashPackMetadata> packs = IrisSplashPackScanner.collect(packFolder, IrisLogging::reportError);
         List<List<IrisSplashComposer.Detail>> startupFacts = startupFacts(packs);
         if (IrisSettings.get().getGeneral().isSplashLogoStartup()) {

@@ -32,7 +32,6 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisPackageCompiler;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCloseGuard;
@@ -68,7 +67,8 @@ public class StudioSVC implements IrisService, StudioProjects {
     private final ServerShutdownState serverShutdown;
     private final Supplier<IrisSettings> irisSettings;
 
-    public StudioSVC(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown) {
+    public StudioSVC(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
+                     ExternalDataSVC externalData) {
         this.irisSettings = irisSettings;
         this.serverShutdown = serverShutdown;
         studio = new ServerStudio(
@@ -80,7 +80,7 @@ public class StudioSVC implements IrisService, StudioProjects {
                 new StudioOpenAdmission(
                         IrisToolbelt::getDimension,
                         datapacks.runtime(),
-                        () -> IrisServices.getOrNull(ExternalDataSVC.class)),
+                        () -> externalData),
                 LiveScheduler.get());
         downloads = new StudioPackDownloads(StudioSVC::workspaceFolder, studio::hasActiveProject, datapacks.runtime());
         creator = new StudioProjectCreator(StudioSVC::workspaceFolder, datapacks.installer());

@@ -6,7 +6,6 @@ import art.arcane.iris.generation.runtime.IrisTelemetrySnapshot;
 import art.arcane.iris.Iris;
 import art.arcane.iris.generation.runtime.EngineTelemetrySnapshot;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.volmlib.integration.IntegrationHandshakeRequest;
@@ -76,8 +75,8 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
             IntegrationMetricSchema.irisKeys().size(), 30_000L);
     private int snapshotTaskId = -1;
 
-    public IrisIntegrationService(Plugin plugin, RegionScheduler scheduler) {
-        this(plugin, scheduler, IrisIntegrationService::currentTelemetry);
+    public IrisIntegrationService(Plugin plugin, RegionScheduler scheduler, IrisEngineSVC engines) {
+        this(plugin, scheduler, engines::telemetrySnapshot);
     }
 
     IrisIntegrationService(Plugin plugin, RegionScheduler scheduler, Supplier<IrisTelemetrySnapshot> telemetrySupplier) {
@@ -415,10 +414,5 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
     private IrisTelemetrySnapshot safeSnapshot() {
         IrisTelemetrySnapshot snapshot = telemetrySupplier.get();
         return snapshot == null ? IrisTelemetrySnapshot.EMPTY : snapshot;
-    }
-
-    private static IrisTelemetrySnapshot currentTelemetry() {
-        IrisEngineSVC service = IrisServices.get(IrisEngineSVC.class);
-        return service == null ? IrisTelemetrySnapshot.EMPTY : service.telemetrySnapshot();
     }
 }

@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.Iris;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -36,7 +37,7 @@ public class CommandLanguageRoutingTest {
         Player player = mock(Player.class);
         String[] arguments = {"language", "self", "de_DE"};
 
-        new CommandSVC().executeRoot(player, "iris", arguments);
+        new CommandSVC(IrisSettings::new).executeRoot(player, "iris", arguments);
 
         verify(plugin).selectLanguage(player, new String[]{"self", "de_DE"});
         verify(player, never()).hasPermission("iris.all");
@@ -49,7 +50,7 @@ public class CommandLanguageRoutingTest {
         String[] languageArguments = {"self", "de"};
         when(plugin.completeLanguage(sender, languageArguments)).thenReturn(List.of("de_DE"));
 
-        assertEquals(List.of("de_DE"), new CommandSVC().tabCompleteRoot(sender, "iris", arguments));
+        assertEquals(List.of("de_DE"), new CommandSVC(IrisSettings::new).tabCompleteRoot(sender, "iris", arguments));
         verify(plugin).completeLanguage(sender, languageArguments);
     }
 }

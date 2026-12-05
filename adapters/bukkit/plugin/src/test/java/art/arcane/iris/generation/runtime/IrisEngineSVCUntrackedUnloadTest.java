@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -25,7 +26,7 @@ public class IrisEngineSVCUntrackedUnloadTest {
         BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class);
         when(generator.closeAsync()).thenReturn(CompletableFuture.completedFuture(null));
 
-        new IrisEngineSVC().onWorldUnload(new WorldUnloadEvent(irisWorld("mvtest", generator)));
+        new IrisEngineSVC(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("mvtest", generator)));
 
         verify(generator).closeAsync();
     }
@@ -36,7 +37,7 @@ public class IrisEngineSVCUntrackedUnloadTest {
         when(world.getName()).thenReturn("plots");
         when(world.getKey()).thenReturn(new NamespacedKey("minecraft", "plots"));
 
-        new IrisEngineSVC().onWorldUnload(new WorldUnloadEvent(world));
+        new IrisEngineSVC(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(world));
     }
 
     @Test
@@ -44,7 +45,7 @@ public class IrisEngineSVCUntrackedUnloadTest {
         BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class);
         when(generator.isClosing()).thenReturn(true);
 
-        new IrisEngineSVC().onWorldUnload(new WorldUnloadEvent(irisWorld("closing", generator)));
+        new IrisEngineSVC(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("closing", generator)));
 
         verify(generator, never()).closeAsync();
     }

@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.configuration.IrisSettings;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.Location;
@@ -72,6 +73,10 @@ public class PaperCommandRegistrarTest {
         private CommandSender sender;
         private String label;
         private String[] arguments;
+
+        private RecordingCommandService() {
+            super(IrisSettings::new);
+        }
 
         @Override
         public void executeRoot(CommandSender sender, String label, String[] args) {

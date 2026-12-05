@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import java.util.function.Supplier;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.world.lifecycle.WorldUnloadBoundaryRegistry;
@@ -8,7 +9,6 @@ import art.arcane.iris.world.pregen.MantleHeapPressure;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -63,6 +63,13 @@ public final class IrisEngineSVC implements IrisService {
     private final IrisWorldPhaseLedger phases = new IrisWorldPhaseLedger();
     private volatile ScheduledThreadPoolExecutor service;
     private volatile ScheduledFuture<?> metricsTask;
+    private final Supplier<IrisSettings> irisSettings;
+    private final PreservationSVC preservation;
+
+    public IrisEngineSVC(Supplier<IrisSettings> irisSettings, PreservationSVC preservation) {
+        this.irisSettings = irisSettings;
+        this.preservation = preservation;
+    }
 
     @Override
     public void onEnable() {
@@ -71,14 +78,14 @@ public final class IrisEngineSVC implements IrisService {
             return;
         }
 
-        IrisSettings.IrisSettingsEngineSVC settings = IrisSettings.get().getPerformance().getEngineSVC();
+        IrisSettings.IrisSettingsEngineSVC settings = irisSettings.get().getPerformance().getEngineSVC();
         ThreadFactory threadFactory = (settings.isUseVirtualThreads()
                 ? Thread.ofVirtual()
                 : Thread.ofPlatform().priority(settings.getPriority()))
                 .name("Iris EngineSVC-", 0)
                 .factory();
         ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(
-                EngineMaintenance.workerParallelism(IrisSettings.get()), threadFactory);
+                EngineMaintenance.workerParallelism(irisSettings.get()), threadFactory);
         executor.setRemoveOnCancelPolicy(true);
         executor.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
         executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
@@ -145,7 +152,7 @@ public final class IrisEngineSVC implements IrisService {
                 metricsRunning,
                 MAINTENANCE_PERIOD_MILLIS,
                 serviceRunning ? activeService.getCorePoolSize() : 0,
-                TimeUnit.SECONDS.toMillis(IrisSettings.get().getPerformance().getMantleKeepAlive()),
+                TimeUnit.SECONDS.toMillis(irisSettings.get().getPerformance().getMantleKeepAlive()),
                 MantleHeapPressure.usedFraction(),
                 metrics.get()));
     }
@@ -519,7 +526,6 @@ public final class IrisEngineSVC implements IrisService {
         IrisTelemetrySnapshot.CacheBucket stream2d = IrisTelemetrySnapshot.CacheBucket.EMPTY;
         IrisTelemetrySnapshot.CacheBucket stream3d = IrisTelemetrySnapshot.CacheBucket.EMPTY;
         IrisTelemetrySnapshot.CacheBucket other = IrisTelemetrySnapshot.CacheBucket.EMPTY;
-        PreservationSVC preservation = IrisServices.get(PreservationSVC.class);
         List<MeteredCache> caches = preservation == null ? List.of() : preservation.getCaches();
 
         for (MeteredCache cache : caches) {

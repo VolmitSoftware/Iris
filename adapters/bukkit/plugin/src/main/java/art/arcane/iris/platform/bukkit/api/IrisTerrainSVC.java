@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.bukkit.api;
 
+import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisBiomeInfo;
 import art.arcane.iris.api.terrain.IrisColumnField;
 import art.arcane.iris.api.terrain.IrisColumnQuery;
@@ -44,6 +45,11 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
     private final AtomicBoolean serviceEnabled = new AtomicBoolean();
     private final IrisApiFaultGuard queryFaults = new IrisApiFaultGuard(FAULT_REPORT_INTERVAL_MILLIS);
     private final IrisApiFaultGuard sinkFaults = new IrisApiFaultGuard(FAULT_REPORT_INTERVAL_MILLIS);
+    private final Supplier<IrisSettings> irisSettings;
+
+    public IrisTerrainSVC(Supplier<IrisSettings> irisSettings) {
+        this.irisSettings = irisSettings;
+    }
 
     @Override
     public void onEnable() {
@@ -372,8 +378,8 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
         return ProvisionalSampling.revision() != revision;
     }
 
-    private static int noiseCacheChunks() {
-        return IrisSettings.get().getPerformance().getNoiseCacheSize();
+    private int noiseCacheChunks() {
+        return irisSettings.get().getPerformance().getNoiseCacheSize();
     }
 
     static boolean answerable(boolean serviceEnabled, boolean worldPresent) {

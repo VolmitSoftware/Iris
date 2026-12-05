@@ -1,5 +1,6 @@
 package art.arcane.iris.world.tree;
 
+import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
@@ -103,7 +104,7 @@ public class TreeSVCLifecycleTest {
         private final World world = mock(World.class);
         private final IrisDimension dimension = new IrisDimension();
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
-        private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class)));
+        private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class), mock(ExternalDataSVC.class)));
         private final AtomicInteger biomeReads = new AtomicInteger();
 
         private Fixture() {

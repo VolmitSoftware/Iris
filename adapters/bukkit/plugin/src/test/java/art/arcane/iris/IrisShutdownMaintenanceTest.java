@@ -405,7 +405,7 @@ public class IrisShutdownMaintenanceTest {
         private final Engine engine = mock(Engine.class);
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
         private final FakeScheduler scheduler = new FakeScheduler().asFolia();
-        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler);
+        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null);
         private final INMSBinding binding = mock(INMSBinding.class);
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;

@@ -60,6 +60,11 @@ public class StudioSVC implements IrisService, StudioProjects {
     private final StudioPackDownloads downloads = new StudioPackDownloads(StudioSVC::workspaceFolder,
             session::hasActiveProject);
     private final StudioProjectCreator creator = new StudioProjectCreator(StudioSVC::workspaceFolder);
+    private final Supplier<IrisSettings> irisSettings;
+
+    public StudioSVC(Supplier<IrisSettings> irisSettings) {
+        this.irisSettings = irisSettings;
+    }
 
     public static void gateDownloadsOnStaleTempCleanup(CompletableFuture<Void> cleanup) {
         StudioPackDownloads.gateOnStaleTempCleanup(cleanup);
@@ -75,7 +80,7 @@ public class StudioSVC implements IrisService, StudioProjects {
     }
 
     private void warnWhenDefaultPackMissing() {
-        String configuredPack = IrisSettings.get().getGenerator().getDefaultWorldType();
+        String configuredPack = irisSettings.get().getGenerator().getDefaultWorldType();
         if (PackDownloader.isPackPresent(getWorkspaceFolder(), configuredPack)) {
             return;
         }

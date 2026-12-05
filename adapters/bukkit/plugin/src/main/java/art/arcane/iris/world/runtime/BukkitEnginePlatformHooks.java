@@ -21,7 +21,6 @@ package art.arcane.iris.world.runtime;
 import art.arcane.iris.api.world.IrisWorldPhase;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.integration.ExternalDataSVC;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
@@ -55,15 +54,16 @@ import org.bukkit.WorldBorder;
 
 public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     private final RegionScheduler scheduler;
+    private final ExternalDataSVC externalData;
 
-    public BukkitEnginePlatformHooks(RegionScheduler scheduler) {
+    public BukkitEnginePlatformHooks(RegionScheduler scheduler, ExternalDataSVC externalData) {
         this.scheduler = scheduler;
+        this.externalData = externalData;
     }
 
     @Override
     public boolean removeCustomBlock(Engine engine, NativeBlockPoint position, CustomBlockOwnership.Entry entry) {
-        ExternalDataSVC service = IrisServices.getOrNull(ExternalDataSVC.class);
-        return service != null && service.removeGenerated(
+        return externalData != null && externalData.removeGenerated(
                 BukkitWorldBinding.world(engine.getWorld()).getBlockAt(position.x(), position.y(), position.z()), entry);
     }
 

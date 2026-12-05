@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.bukkit.api;
 
+import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisColumnField;
 import art.arcane.iris.api.terrain.IrisColumnQuery;
 import art.arcane.iris.api.terrain.IrisRiverState;
@@ -58,7 +59,7 @@ public class IrisTerrainSVCTest {
     public void theServiceImplementsBothContracts() throws NoSuchMethodException {
         assertTrue(IrisService.class.isAssignableFrom(IrisTerrainSVC.class));
         assertTrue(IrisTerrainService.class.isAssignableFrom(IrisTerrainSVC.class));
-        IrisTerrainSVC.class.getDeclaredConstructor();
+        IrisTerrainSVC.class.getDeclaredConstructor(Supplier.class);
     }
 
     @Test
@@ -72,7 +73,7 @@ public class IrisTerrainSVCTest {
 
     @Test
     public void aServiceThatIsNotEnabledAnswersAbsenceInsteadOfThrowing() {
-        IrisTerrainSVC service = new IrisTerrainSVC();
+        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
 
         assertFalse(service.isIrisWorld(null));
         assertTrue(service.worldInfo(null).isEmpty());
@@ -101,7 +102,7 @@ public class IrisTerrainSVCTest {
 
     @Test
     public void anUnanswerableSampleNeverTouchesTheSink() {
-        IrisTerrainSVC service = new IrisTerrainSVC();
+        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
         AtomicInteger sinkCalls = new AtomicInteger();
 
         boolean answered = service.sampleColumns(null, SMALL, sample -> sinkCalls.incrementAndGet());
@@ -112,7 +113,7 @@ public class IrisTerrainSVCTest {
 
     @Test
     public void nullArgumentsAreRefusedRatherThanDereferenced() {
-        IrisTerrainSVC service = new IrisTerrainSVC();
+        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
 
         assertFalse(service.sampleColumns(null, null, null));
         assertFalse(service.sampleColumns(null, SMALL, null));
@@ -320,9 +321,7 @@ public class IrisTerrainSVCTest {
         AtomicInteger sinkCalls = new AtomicInteger();
         IllegalStateException failure = new IllegalStateException("Consumer failed");
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
-             MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
-            settings.when(IrisSettings::get).thenReturn(new IrisSettings());
+        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             assertFalse(service.sampleColumns(world, query, sample -> sinkCalls.incrementAndGet()));
             assertEquals(0, sinkCalls.get());
             logging.verifyNoInteractions();
@@ -348,10 +347,7 @@ public class IrisTerrainSVCTest {
                 IrisColumnField.RIVER_STATE, IrisColumnField.RIVER_DISTANCE, IrisColumnField.RIVER_FLOW,
                 IrisColumnField.RIVER_WATER_SURFACE_Y));
         List<IrisColumnSample> samples = new ArrayList<>();
-        try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
-            settings.when(IrisSettings::get).thenReturn(new IrisSettings());
-            assertTrue(enabledService().sampleColumns(world(engine), query, samples::add));
-        }
+        assertTrue(enabledService().sampleColumns(world(engine), query, samples::add));
         assertEquals(1, samples.size());
         IrisColumnSample sample = samples.get(0);
         return List.of(sample.surfaceKind().name(), sample.riverState().name(), String.valueOf(sample.riverDistance()),
@@ -364,13 +360,10 @@ public class IrisTerrainSVCTest {
         IrisColumnQuery query = IrisColumnQuery.rect(0, 0, 31, 0, 1, EnumSet.of(IrisColumnField.SURFACE_HEIGHT,
                 IrisColumnField.SURFACE_KIND, IrisColumnField.BIOME_KEY, IrisColumnField.RIVER_STATE));
         List<IrisColumnSample> samples = new ArrayList<>();
-        try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
-            settings.when(IrisSettings::get).thenReturn(new IrisSettings());
-            assertTrue(enabledService().sampleColumns(world(engine), query, sample -> {
-                samples.add(sample);
-                afterAccept.run();
-            }));
-        }
+        assertTrue(enabledService().sampleColumns(world(engine), query, sample -> {
+            samples.add(sample);
+            afterAccept.run();
+        }));
         return samples;
     }
 
@@ -427,7 +420,7 @@ public class IrisTerrainSVCTest {
     }
 
     private static IrisTerrainSVC enabledService() throws ReflectiveOperationException {
-        IrisTerrainSVC service = new IrisTerrainSVC();
+        IrisTerrainSVC service = new IrisTerrainSVC(IrisSettings::new);
         Field enabled = IrisTerrainSVC.class.getDeclaredField("serviceEnabled");
         enabled.setAccessible(true);
         ((AtomicBoolean) enabled.get(service)).set(true);

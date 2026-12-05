@@ -21,7 +21,6 @@ package art.arcane.iris.studio.object;
 import art.arcane.iris.integration.ExternalDataSVC;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.world.task.RegionScheduler;
@@ -41,9 +40,11 @@ public class ObjectSVC implements IrisService {
     // command arrives on an async pool thread; a plain ArrayDeque was mutated from both.
     private final Deque<Map<Block, BlockData>> undos = new ConcurrentLinkedDeque<>();
     private final RegionScheduler scheduler;
+    private final ExternalDataSVC externalData;
 
-    public ObjectSVC(RegionScheduler scheduler) {
+    public ObjectSVC(RegionScheduler scheduler, ExternalDataSVC externalData) {
         this.scheduler = scheduler;
+        this.externalData = externalData;
     }
 
 
@@ -109,10 +110,9 @@ public class ObjectSVC implements IrisService {
         });
     }
 
-    private static void restoreBlock(Block block, BlockData data) {
+    private void restoreBlock(Block block, BlockData data) {
         if (data instanceof IrisCustomData custom) {
-            ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
-            if (external != null && external.placeBlock(block, custom.getCustom())) {
+            if (externalData != null && externalData.placeBlock(block, custom.getCustom())) {
                 return;
             }
             block.setBlockData(custom.getBase(), false);

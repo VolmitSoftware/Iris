@@ -18,6 +18,7 @@
 
 package art.arcane.iris.command;
 
+import java.util.function.Supplier;
 import art.arcane.iris.Iris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.cache.AtomicCache;
@@ -72,6 +73,11 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
 
     private final transient AtomicCache<DirectorRuntimeEngine> directorCache = new AtomicCache<>();
     private final transient ThreadLocal<CommandSender> dispatchSenders = new ThreadLocal<>();
+    private final Supplier<IrisSettings> irisSettings;
+
+    public CommandSVC(Supplier<IrisSettings> irisSettings) {
+        this.irisSettings = irisSettings;
+    }
 
     @Override
     public void onEnable() {
@@ -211,7 +217,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         List<String> suggestions = args.length > 0 && args[0].equalsIgnoreCase("language")
                 ? Iris.instance.completeLanguage(sender, Arrays.copyOfRange(args, 1, args.length))
                 : runDirectorTab(sender, alias, args);
-        if (sender instanceof Player player && IrisSettings.get().getGeneral().isCommandSounds()) {
+        if (sender instanceof Player player && irisSettings.get().getGeneral().isCommandSounds()) {
             player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.25f, RNG.r.f(0.125f, 1.95f));
         }
         return suggestions;
@@ -307,7 +313,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
     }
 
     private void playFailureSound(CommandSender sender) {
-        if (!IrisSettings.get().getGeneral().isCommandSounds()) {
+        if (!irisSettings.get().getGeneral().isCommandSounds()) {
             return;
         }
 
@@ -318,7 +324,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
     }
 
     private void playSuccessSound(CommandSender sender) {
-        if (!IrisSettings.get().getGeneral().isCommandSounds()) {
+        if (!irisSettings.get().getGeneral().isCommandSounds()) {
             return;
         }
 

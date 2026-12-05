@@ -1,5 +1,6 @@
 package art.arcane.iris.world.tree;
 
+import java.util.function.Supplier;
 import art.arcane.iris.api.tree.IrisTreeFellerService;
 import art.arcane.iris.api.tree.TreeFellerAccess;
 import art.arcane.iris.api.tree.TreeFellerOptions;
@@ -56,6 +57,11 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
     private final Map<Engine, TreeDefinitionIndex> definitions = Collections.synchronizedMap(new WeakHashMap<>());
     private final TreeProvenance provenance = new TreeProvenance(definitions);
     private final TreeFellingRunner runner = new TreeFellingRunner(this, provenance);
+    private final Supplier<IrisSettings> irisSettings;
+
+    public TreeFellerSVC(Supplier<IrisSettings> irisSettings) {
+        this.irisSettings = irisSettings;
+    }
 
     @Override
     public void onEnable() {
@@ -261,7 +267,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
         if (access == TreeFellerAccess.INTEGRATION_OVERRIDE) {
             return true;
         }
-        IrisSettings.IrisSettingsTreeFeller settings = IrisSettings.get().getTreeFeller();
+        IrisSettings.IrisSettingsTreeFeller settings = irisSettings.get().getTreeFeller();
         return settings != null && settings.isEnabled() && player.hasPermission(PERMISSION);
     }
 
@@ -269,7 +275,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
         if (options.access() == TreeFellerAccess.INTEGRATION_OVERRIDE) {
             return options.durabilityPreservationChance();
         }
-        IrisSettings.IrisSettingsTreeFeller settings = IrisSettings.get().getTreeFeller();
+        IrisSettings.IrisSettingsTreeFeller settings = irisSettings.get().getTreeFeller();
         return settings == null ? 0 : settings.getDurabilityPreservationChance();
     }
 

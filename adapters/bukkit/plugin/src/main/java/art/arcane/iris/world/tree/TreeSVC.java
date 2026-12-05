@@ -21,7 +21,6 @@ package art.arcane.iris.world.tree;
 import art.arcane.iris.integration.ExternalDataSVC;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
@@ -72,9 +71,11 @@ public class TreeSVC implements IrisService {
     // is exact; a shared boolean let one region's growth suppress another's on Folia.
     private static final ThreadLocal<Boolean> REENTRANT = ThreadLocal.withInitial(() -> false);
     private final RegionScheduler scheduler;
+    private final ExternalDataSVC externalData;
 
-    public TreeSVC(RegionScheduler scheduler) {
+    public TreeSVC(RegionScheduler scheduler, ExternalDataSVC externalData) {
         this.scheduler = scheduler;
+        this.externalData = externalData;
     }
 
     @Override
@@ -211,7 +212,7 @@ public class TreeSVC implements IrisService {
 
                     if (d instanceof IrisCustomData data) {
                         block.setBlockData(data.getBase(), false);
-                        IrisServices.get(ExternalDataSVC.class).processUpdate(engine, block, data.getCustom());
+                        externalData.processUpdate(engine, block, data.getCustom());
                     } else block.setBlockData(d, false);
                     int mantleY = block.getY() - event.getWorld().getMinHeight();
                     // Lease-gated: the grow task can land after the engine started closing, and

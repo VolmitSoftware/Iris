@@ -18,6 +18,7 @@
 
 package art.arcane.iris;
 
+import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisTerrainService;
 import art.arcane.iris.command.CommandSVC;
 import art.arcane.iris.configuration.IrisSettings;
@@ -393,29 +394,33 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // Explicit, ordered service list: the previous reflective jar scan gave hash-ordered
         // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
         // engine/world services next, commands last.
+        Supplier<IrisSettings> settings = IrisSettings::get;
+        PreservationSVC preservation = new PreservationSVC();
+        ExternalDataSVC externalData = new ExternalDataSVC();
+        IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
         List<IrisService> orderedServices = List.of(
-                new PreservationSVC(),
-                new GlobalCacheSVC(IrisSettings::get),
+                preservation,
+                new GlobalCacheSVC(settings),
                 new LogFilterSVC(),
-                new ExternalDataSVC(),
+                externalData,
                 new EditSVC(),
-                new ObjectSVC(scheduler),
+                new ObjectSVC(scheduler, externalData),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
-                new StudioSVC(),
+                new StudioSVC(settings),
                 new DatapackStructureScopeSVC(),
-                new IrisEngineSVC(),
-                new IrisTerrainSVC(),
-                new TreeSVC(scheduler),
-                new TreeFellerSVC(),
+                engines,
+                new IrisTerrainSVC(settings),
+                new TreeSVC(scheduler, externalData),
+                new TreeFellerSVC(settings),
                 new EntityRiseSVC(),
                 new WandSVC(),
                 new BoardSVC(),
-                new IrisIntegrationService(plugin, scheduler),
+                new IrisIntegrationService(plugin, scheduler, engines),
                 new MultiverseSVC(),
                 new IrisProtocolService(plugin, scheduler),
                 new IrisApiEventSVC(),
-                new CommandSVC()
+                new CommandSVC(settings)
         );
         for (IrisService i : orderedServices) {
             Class<? extends IrisService> serviceType = i.getClass().asSubclass(IrisService.class);
@@ -446,7 +451,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(MultiverseCoreLink.class, multiverseCoreLink);
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
-        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler));
+        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler, externalData));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);

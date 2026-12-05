@@ -19,7 +19,7 @@ public class BukkitWorldBoundaryTest {
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(new IrisDimension());
 
-        new BukkitEnginePlatformHooks(new FakeScheduler()).applyWorldBoundary(engine);
+        new BukkitEnginePlatformHooks(new FakeScheduler(), null).applyWorldBoundary(engine);
 
         verify(engine, never()).getWorld();
     }

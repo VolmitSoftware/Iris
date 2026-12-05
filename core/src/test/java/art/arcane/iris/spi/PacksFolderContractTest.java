@@ -1,6 +1,6 @@
 package art.arcane.iris.spi;
 
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.world.IrisToolbelt;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 
 public class PacksFolderContractTest {
     private static final String PLATFORM_OWNER = "art/arcane/iris/spi/IrisPlatform";
-    private static final String PACKS_ROOT_NAME = StudioSVC.WORKSPACE_NAME;
+    private static final String PACKS_ROOT_NAME = "packs";
 
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
@@ -42,7 +42,7 @@ public class PacksFolderContractTest {
 
     @Test
     public void noCompiledCallSiteResolvesThePacksRootByHand() throws Exception {
-        Path classes = Path.of(StudioSVC.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path classes = Path.of(IrisToolbelt.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         assertTrue("core classes must be a directory to scan, got " + classes, Files.isDirectory(classes));
         List<String> violations = new ArrayList<>();
         int scanned = 0;

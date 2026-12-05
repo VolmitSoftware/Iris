@@ -1,6 +1,6 @@
 package art.arcane.iris.world;
 
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import org.bukkit.World;
@@ -21,7 +21,7 @@ public class IrisToolbeltPackReferenceTest {
 
     @After
     public void cleanServices() {
-        IrisServices.remove(StudioSVC.class);
+        IrisServices.remove(StudioProjects.class);
     }
 
     @Test
@@ -76,7 +76,7 @@ public class IrisToolbeltPackReferenceTest {
 
     @Test
     public void accessReturnsNullAfterStudioServiceIsRemoved() {
-        IrisServices.remove(StudioSVC.class);
+        IrisServices.remove(StudioProjects.class);
         World world = (World) Proxy.newProxyInstance(
                 World.class.getClassLoader(),
                 new Class<?>[]{World.class},

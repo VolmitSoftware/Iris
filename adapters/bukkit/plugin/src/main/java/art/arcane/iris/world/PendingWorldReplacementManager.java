@@ -21,7 +21,7 @@ import art.arcane.iris.world.lifecycle.WorldReplacementSeed;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -179,7 +179,7 @@ public final class PendingWorldReplacementManager implements Listener {
                             seedSelection
                     );
                     progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
-                    StudioSVC.GenerationPublication publication = Iris.service(StudioSVC.class).installIntoWorld(
+                    WorldPackPublishing.GenerationPublication publication = WorldPackPublishing.installIntoWorld(
                             requiredSender,
                             requiredDimension,
                             paths.stage().toFile(),

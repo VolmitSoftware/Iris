@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioProjects;
 
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.MaterializationWork;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer.VariantReloadRequest;
@@ -481,7 +481,7 @@ final class JigsawStudioVariantEditor {
             message(player, "Project deletion stopped because the Jigsaw Studio session changed.");
             return;
         }
-        IrisServices.get(StudioSVC.class).close().whenComplete((result, throwable) -> {
+        IrisServices.get(StudioProjects.class).close().whenComplete((result, throwable) -> {
             Throwable failure = throwable != null
                     ? throwable
                     : result == null ? new IllegalStateException("Studio close completed without a result")

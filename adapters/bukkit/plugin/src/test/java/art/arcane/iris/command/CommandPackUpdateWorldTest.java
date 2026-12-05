@@ -5,7 +5,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.director.compat.DirectorAnnotationCompatibility;
 import art.arcane.volmlib.util.director.runtime.DirectorNodeDescriptor;
@@ -91,18 +91,16 @@ public class CommandPackUpdateWorldTest {
         World world = mock(World.class);
         IrisDimension pack = new IrisDimension();
         File folder = new File("example");
-        StudioSVC studio = mock(StudioSVC.class);
         when(world.getName()).thenReturn("example");
         when(world.getWorldFolder()).thenReturn(folder);
         when(world.getSeed()).thenReturn(42L);
-        try (MockedStatic<Iris> iris = mockStatic(Iris.class);
+        try (MockedStatic<WorldPackPublishing> publishing = mockStatic(WorldPackPublishing.class);
              MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
-            iris.when(() -> Iris.service(StudioSVC.class)).thenReturn(studio);
             toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
 
             CommandPack.stageWorldUpdate(sender, world, pack, true);
 
-            verify(studio).replaceIntoWorld(sender, pack, folder, 42L);
+            publishing.verify(() -> WorldPackPublishing.replaceIntoWorld(sender, pack, folder, 42L));
         }
     }
 }

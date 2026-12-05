@@ -44,7 +44,7 @@ import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.volmlib.util.exceptions.IrisException;
@@ -328,14 +328,13 @@ public class IrisCreator {
     }
 
     private InstalledPack installWorldPack(IrisDimension resolvedDimension, File dimensionRoot) throws IrisException {
-        StudioSVC studioService = IrisServices.get(StudioSVC.class);
         long packPreparationStart = System.nanoTime();
         InstalledPack installed;
         if (benchmark && !studio) {
             installed = new InstalledPack(
-                    studioService.installIntoTransientWorld(sender, resolvedDimension, dimensionRoot), null);
+                    WorldPackPublishing.installIntoTransientWorld(sender, resolvedDimension, dimensionRoot), null);
         } else {
-            StudioSVC.GenerationPublication publication = studioService.installIntoWorld(
+            WorldPackPublishing.GenerationPublication publication = WorldPackPublishing.installIntoWorld(
                     sender, resolvedDimension, dimensionRoot, seed);
             installed = publication == null
                     ? new InstalledPack(null, null)

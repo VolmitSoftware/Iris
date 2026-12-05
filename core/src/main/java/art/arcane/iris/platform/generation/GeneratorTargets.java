@@ -26,7 +26,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.world.IrisWorld;
 import org.jetbrains.annotations.Nullable;
 
@@ -107,7 +107,7 @@ final class GeneratorTargets {
             throw new RuntimeException("Missing Dimension: " + dimensionKey);
         }
         IrisLogging.warn("Looks like " + dimensionKey + " exists in " + test.getLoadFile().getPath() + " ");
-        test = IrisServices.get(StudioSVC.class).installInto(BukkitPlatform.console(), dimensionKey, dataLocation);
+        test = WorldPackPublishing.installInto(BukkitPlatform.console(), dimensionKey, dataLocation);
         IrisLogging.warn("Attempted to install into " + data.getDataFolder().getPath());
 
         if (test == null) {

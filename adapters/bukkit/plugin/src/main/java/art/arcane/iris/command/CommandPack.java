@@ -30,6 +30,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.localization.LegacyChatColor;
@@ -92,7 +93,7 @@ public class CommandPack implements DirectorExecutor {
                 LifecycleOperationCoordinator.OperationKind.PACK_PUBLISH,
                 world.getName()
         )) {
-            Iris.service(StudioSVC.class).replaceIntoWorld(sender, pack, world.getWorldFolder(), world.getSeed());
+            WorldPackPublishing.replaceIntoWorld(sender, pack, world.getWorldFolder(), world.getSeed());
         } catch (LifecycleOperationCoordinator.BusyException e) {
             sender.sendMessage(LegacyChatColor.YELLOW + e.getMessage());
         }

@@ -80,6 +80,7 @@ import art.arcane.iris.platform.protocol.IrisProtocolService;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.edit.EditSVC;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuController;
@@ -265,6 +266,13 @@ public final class IrisRuntime implements IrisPluginRuntime {
         restoreAttachSignal();
     }
 
+    /** Publishes the services core reaches through its own interfaces rather than the service classes. */
+    private void registerServicePorts() {
+        IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
+        IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
+        IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
+    }
+
     @SuppressWarnings("unchecked")
     static <T> T service(Class<T> c) {
         IrisRuntime runtime = current();
@@ -421,8 +429,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             services.put(serviceType, i);
             IrisServices.register(serviceType, i);
         }
-        IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
-        IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
+        registerServicePorts();
         IrisCompat compat = IrisCompat.configured(plugin.getDataFile("compat.json"));
         IrisServices.register(IrisCompat.class, compat);
         timings.mark("services");

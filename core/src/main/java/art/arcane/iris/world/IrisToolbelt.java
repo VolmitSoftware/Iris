@@ -37,7 +37,7 @@ import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.pregen.CachedPregenMethod;
 import art.arcane.iris.generation.runtime.GlobalCacheSVC;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -268,7 +268,7 @@ public class IrisToolbelt {
             return ((PlatformChunkGenerator) world.getGenerator());
         }
 
-        StudioSVC studioService = IrisServices.getOrNull(StudioSVC.class);
+        StudioProjects studioService = IrisServices.getOrNull(StudioProjects.class);
         if (studioService != null && studioService.isProjectOpen()) {
             IrisProject activeProject = studioService.getActiveProject();
             if (activeProject != null) {

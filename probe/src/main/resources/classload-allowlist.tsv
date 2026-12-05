@@ -36,7 +36,6 @@ art.arcane.iris.platform.generation.EngineBukkitOps$2	BUKKIT_API	org.bukkit.bloc
 art.arcane.iris.structure.object.IrisObjectRotation$1	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.structure.object.IrisObjectRotation$Faces	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.studio.PackDownloadProgressReporter	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.studio.StudioSVC	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.studio.generation.ObjectStudioGenerator	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	BUKKIT_API	org.bukkit.entity.Entity

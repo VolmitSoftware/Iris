@@ -2,7 +2,7 @@ package art.arcane.iris.world;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
@@ -105,7 +105,7 @@ public class IrisWorldCreatorHistoryTest {
         when(dimension.getLoadKey()).thenReturn("overworld");
         when(dimension.getMinHeight()).thenReturn(-64);
         when(dimension.getMaxHeight()).thenReturn(320);
-        StudioSVC.GenerationPublication publication = new StudioSVC.GenerationPublication(dimension, history);
+        WorldPackPublishing.GenerationPublication publication = new WorldPackPublishing.GenerationPublication(dimension, history);
         IrisWorldCreator creator = new IrisWorldCreator(generators).name("created").dimension(publication.dimension())
                 .studio(studio).persistent(!studio).studioPackSource(authoring).seed(42L);
         if (handoff) {

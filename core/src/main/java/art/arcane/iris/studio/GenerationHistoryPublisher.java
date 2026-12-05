@@ -61,7 +61,7 @@ final class GenerationHistoryPublisher {
         STAGE_UPDATE
     }
 
-    static StudioSVC.GenerationPublication publish(
+    static WorldPackPublishing.GenerationPublication publish(
             VolmitSender sender,
             IrisDimension dimension,
             File dimensionRoot,
@@ -90,7 +90,7 @@ final class GenerationHistoryPublisher {
             if (change.restartRequired()) {
                 ServerConfigurator.restart("An Iris generation epoch update is pending activation.");
             }
-            return new StudioSVC.GenerationPublication(installed, change.history());
+            return new WorldPackPublishing.GenerationPublication(installed, change.history());
         } catch (Exception failure) {
             IrisLogging.reportError("Failed to publish generation history for dimension '"
                     + dimensionKey + "' into " + dimensionRoot.getPath(), failure);

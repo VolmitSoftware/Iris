@@ -35,7 +35,6 @@ import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisPackageCompiler;
 import art.arcane.iris.studio.workspace.IrisProject;
-import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.exceptions.IrisException;
@@ -52,7 +51,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class StudioSVC implements IrisService {
+public class StudioSVC implements IrisService, StudioProjects {
     public static final String WORKSPACE_NAME = "packs";
     private static final long DEFAULT_STUDIO_SEED = 1337L;
 
@@ -95,54 +94,6 @@ public class StudioSVC implements IrisService {
         StudioWorldShutdown.scheduleDeletion(worldNamesToDelete);
     }
 
-    public GenerationPublication installIntoWorld(
-            VolmitSender sender,
-            IrisDimension dimension,
-            File dimensionRoot,
-            long worldSeed
-    ) {
-        return GenerationHistoryPublisher.publish(sender, dimension, dimensionRoot, worldSeed,
-                GenerationHistoryPublisher.Mode.CREATE);
-    }
-
-    public IrisDimension replaceIntoWorld(
-            VolmitSender sender,
-            IrisDimension dimension,
-            File dimensionRoot,
-            long worldSeed
-    ) {
-        GenerationPublication publication = GenerationHistoryPublisher.publish(sender, dimension, dimensionRoot,
-                worldSeed, GenerationHistoryPublisher.Mode.STAGE_UPDATE);
-        return publication == null ? null : publication.dimension();
-    }
-
-    public IrisDimension installIntoTransientWorld(
-            VolmitSender sender,
-            IrisDimension dimension,
-            File dimensionRoot
-    ) {
-        return WorldPackInstallation.install(sender, dimension, new File(dimensionRoot, "iris/pack"), false);
-    }
-
-    public IrisDimension replaceIntoPackDirectory(VolmitSender sender, IrisDimension dimension, File folder) {
-        return WorldPackInstallation.install(sender, dimension, folder, true);
-    }
-
-    public IrisDimension installInto(VolmitSender sender, String type, File folder) {
-        if (Scheduler.isPrimaryThread()) {
-            sender.sendMessage(ChatReport.Tone.ERROR.paint("Iris refused to download or copy a pack on the Bukkit primary thread."));
-            return null;
-        }
-        sender.sendInfo(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_LOOKING_PACKAGE,MessageArgument.untrusted("type", String.valueOf(type))));
-        IrisDimension dimension = IrisData.loadAnyDimension(type, null);
-        if (dimension == null) {
-            sender.sendMessage(ChatReport.Tone.ERROR.paint("Iris cannot repair world pack '" + type
-                    + "' because no installed source contains it."));
-            return null;
-        }
-        return replaceIntoPackDirectory(sender, dimension, folder);
-    }
-
     public void downloadBuiltIn(VolmitSender sender, String key, boolean overwrite) {
         downloads.downloadBuiltIn(sender, key, overwrite);
     }
@@ -155,10 +106,12 @@ public class StudioSVC implements IrisService {
         downloads.quiesceForShutdown();
     }
 
+    @Override
     public boolean isProjectOpen() {
         return session.isProjectOpen();
     }
 
+    @Override
     public IrisProject getActiveProject() {
         return session.activeProject();
     }
@@ -262,6 +215,7 @@ public class StudioSVC implements IrisService {
         });
     }
 
+    @Override
     public CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close() {
         return studioTransitions.submit(session::close);
     }
@@ -358,13 +312,6 @@ public class StudioSVC implements IrisService {
                 }
                 return null;
             });
-        }
-    }
-
-    public record GenerationPublication(IrisDimension dimension, GenerationHistory history) {
-        public GenerationPublication {
-            Objects.requireNonNull(dimension, "Published dimension");
-            Objects.requireNonNull(history, "Published generation history");
         }
     }
 }

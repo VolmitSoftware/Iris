@@ -30,7 +30,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-public class StudioSVCWorldPackPublishTest {
+public class WorldPackPublishingTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
@@ -66,7 +66,7 @@ public class StudioSVCWorldPackPublishTest {
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
              MockedStatic<GenerationHistory> history = mockStatic(GenerationHistory.class);
              MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class)) {
-            assertNull(new StudioSVC().replaceIntoWorld(sender, dimension, world.toFile(), 42L));
+            assertNull(WorldPackPublishing.replaceIntoWorld(sender, dimension, world.toFile(), 42L));
 
             history.verifyNoInteractions();
             configurator.verifyNoInteractions();

@@ -887,13 +887,13 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         return closed;
     }
 
-    public void savePrefetch(Engine engine) {
+    public void savePrefetch(PrefetchIdentity identity) {
         BurstExecutor b = MultiBurst.ioBurst.burst(loaders.size());
 
         for (ResourceLoader<?> i : loaders.values()) {
             b.queue(() -> {
                 try {
-                    i.saveFirstAccess(engine);
+                    i.saveFirstAccess(identity);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -904,10 +904,10 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         IrisLogging.info("Saved Prefetch Cache to speed up future world startups");
     }
 
-    public void loadPrefetch(Engine engine) {
+    public void loadPrefetch(PrefetchIdentity identity) {
         for (ResourceLoader<?> loader : loaders.values()) {
             try {
-                loader.loadFirstAccess(engine);
+                loader.loadFirstAccess(identity);
             } catch (IOException exception) {
                 throw new RuntimeException(exception);
             }

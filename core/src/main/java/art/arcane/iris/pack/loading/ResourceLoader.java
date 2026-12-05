@@ -25,7 +25,6 @@ import art.arcane.iris.pack.schema.SchemaBuilder;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngineStreamType;
 import art.arcane.iris.generation.cache.MeteredCache;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -570,22 +569,22 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         return loadCache.get(name);
     }
 
-    private File prefetchFile(Engine engine) {
+    private File prefetchFile(PrefetchIdentity identity) {
         String dimensionIdentity = digestIdentity(
                 root.toPath().toAbsolutePath().normalize().toString(),
-                Long.toString(engine.getSeedManager().getSeed()),
-                Integer.toString(engine.getDimension().getVersion()),
-                Objects.requireNonNullElse(engine.getDimension().getLoadKey(), ""));
+                Long.toString(identity.seed()),
+                Integer.toString(identity.dimensionVersion()),
+                Objects.requireNonNullElse(identity.dimensionKey(), ""));
         String loaderIdentity = digestIdentity(getFolderName());
-        return engine.getEnvironment().platform().get().dataFile(
+        return identity.platform().get().dataFile(
                 "prefetch",
                 "v2",
                 dimensionIdentity,
                 loaderIdentity + ".ipfch");
     }
 
-    public void loadFirstAccess(Engine engine) throws IOException {
-        File file = prefetchFile(engine);
+    public void loadFirstAccess(PrefetchIdentity identity) throws IOException {
+        File file = prefetchFile(identity);
 
         if (!file.exists()) {
             return;
@@ -596,6 +595,20 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             return;
         }
 
+        KList<String> entries = readPrefetchEntries(file);
+        if (entries == null) {
+            return;
+        }
+
+        IrisLogging.info("Loading " + entries.size() + " prefetch " + getFolderName());
+        firstAccess = null;
+        for (String entry : entries) {
+            load(entry);
+        }
+    }
+
+    /** The keys a prefetch file lists, or null after discarding a file that is unreadable or malformed. */
+    private KList<String> readPrefetchEntries(File file) {
         KList<String> entries = new KList<>();
 
         try (FileInputStream fin = new FileInputStream(file);
@@ -620,32 +633,29 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             }
         } catch (IOException e) {
             discardPrefetch(file, e.getMessage());
-            return;
+            return null;
         }
-
-        IrisLogging.info("Loading " + entries.size() + " prefetch " + getFolderName());
-        firstAccess = null;
-        for (String entry : entries) {
-            load(entry);
-        }
+        return entries;
     }
 
-    public void saveFirstAccess(Engine engine) throws IOException {
+    private static boolean hasUnsavableKey(KList<String> keys) {
+        for (String key : keys) {
+            if (key == null || key.isBlank() || key.length() > PREFETCH_KEY_LENGTH_LIMIT) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void saveFirstAccess(PrefetchIdentity identity) throws IOException {
         KSet<String> set = firstAccess;
         if (set == null) return;
         KList<String> snapshot = new KList<>(set);
-        File file = prefetchFile(engine);
-        if (firstAccessOverflowed || snapshot.size() > prefetchEntryLimit()) {
+        File file = prefetchFile(identity);
+        if (firstAccessOverflowed || snapshot.size() > prefetchEntryLimit() || hasUnsavableKey(snapshot)) {
             Files.deleteIfExists(file.toPath());
             firstAccess = null;
             return;
-        }
-        for (String key : snapshot) {
-            if (key == null || key.isBlank() || key.length() > PREFETCH_KEY_LENGTH_LIMIT) {
-                Files.deleteIfExists(file.toPath());
-                firstAccess = null;
-                return;
-            }
         }
         File parent = file.getParentFile();
 

@@ -106,7 +106,7 @@ public class PackageLayeringGateTest {
             Map.entry("pack.loading -> generation.decoration", 1),
             Map.entry("pack.loading -> generation.image", 4),
             Map.entry("pack.loading -> generation.noise", 2),
-            Map.entry("pack.loading -> generation.runtime", 8),
+            Map.entry("pack.loading -> generation.runtime", 5),
             Map.entry("pack.loading -> generation.terrain", 4),
             Map.entry("pack.loading -> pack", 2),
             Map.entry("pack.loading -> pack.mod", 1),

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.pack.loading.PrefetchIdentity;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -170,7 +171,7 @@ public class IrisEngine implements Engine {
         this.bindings = new RuntimeBindings(this);
         this.host = new EngineHost(this, this.environment, platformHooks, studio);
         this.engineDataStore = new EngineDataStore(this.environment.platform(), requiredTarget.getWorld(),
-                () -> getDimension().getLoadKey(), () -> getData().savePrefetch(this));
+                () -> getDimension().getLoadKey(), () -> getData().savePrefetch(prefetchIdentity()));
         this.teardown = new RuntimeTeardown(lifecycle, runtimes, threadState, host,
                 bindings::bind);
         this.shutdownSequence = new EngineShutdownSequence(lifecycle, teardown, generationHistory, nativeStructures,
@@ -212,7 +213,7 @@ public class IrisEngine implements Engine {
         PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
                 getTarget(), environment.platform(), EngineRuntimeBuilder.selectRuntimeKernel(initialRuntime.kernelVersion()),
                 initialRuntime.transitionPlan(), studio);
-        getData().loadPrefetch(this);
+        getData().loadPrefetch(prefetchIdentity());
         IrisLogging.debug("[IrisEngine timing] loadPrefetch=" + (M.ms() - startedAtMillis) + "ms");
         diagnostics.logStudioInitializationPhase("load_prefetch", phaseStartedAt, false);
         writeStructureIndex();
@@ -1120,6 +1121,12 @@ public class IrisEngine implements Engine {
         public boolean warmGenerationCaches() {
             return warmGenerationCaches;
         }
+    }
+
+    private PrefetchIdentity prefetchIdentity() {
+        IrisDimension dimension = getDimension();
+        return new PrefetchIdentity(getSeedManager().getSeed(), dimension.getVersion(), dimension.getLoadKey(),
+                environment.platform());
     }
 
     public static final class GenerationRuntimeBinding {

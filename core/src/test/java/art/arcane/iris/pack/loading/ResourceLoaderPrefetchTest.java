@@ -1,13 +1,10 @@
 package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.testsupport.TestEngineEnvironment;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
@@ -28,7 +25,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPOutputStream;
 
-import static art.arcane.iris.testsupport.TestEngineEnvironment.withEnvironment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -46,7 +42,7 @@ public class ResourceLoaderPrefetchTest {
     private File platformRoot;
     private File packRoot;
     private IrisData manager;
-    private Engine engine;
+    private PrefetchIdentity identity;
 
     @Before
     public void setUp() throws Exception {
@@ -72,9 +68,7 @@ public class ResourceLoaderPrefetchTest {
         IrisDimension dimension = new IrisDimension();
         dimension.setLoadKey("overworld");
         dimension.setVersion(9);
-        engine = withEnvironment(mock(Engine.class), TestEngineEnvironment.of(settings, platform));
-        when(engine.getSeedManager()).thenReturn(new SeedManager(42L));
-        when(engine.getDimension()).thenReturn(dimension);
+        identity = new PrefetchIdentity(42L, dimension.getVersion(), dimension.getLoadKey(), PlatformSource.of(platform));
     }
 
     @Test
@@ -86,9 +80,9 @@ public class ResourceLoaderPrefetchTest {
         }
         writer.setFirstAccess(history);
 
-        writer.saveFirstAccess(engine);
+        writer.saveFirstAccess(identity);
         CountingLoader reader = loader(32);
-        reader.loadFirstAccess(engine);
+        reader.loadFirstAccess(identity);
 
         assertTrue(reader.loadedKeys().isEmpty());
     }
@@ -113,11 +107,11 @@ public class ResourceLoaderPrefetchTest {
             history.add("resource-" + index);
         }
         writer.setFirstAccess(history);
-        writer.saveFirstAccess(engine);
+        writer.saveFirstAccess(identity);
 
         CountingLoader reader = loader(32);
         String loadingThread = Thread.currentThread().getName();
-        reader.loadFirstAccess(engine);
+        reader.loadFirstAccess(identity);
 
         assertEquals(32, reader.loadedKeys().size());
         assertEquals(Set.of(loadingThread), reader.loadingThreads());
@@ -127,7 +121,7 @@ public class ResourceLoaderPrefetchTest {
     public void dataManagerLoadsHistoriesOnTheCallingThread() throws Exception {
         CountingLoader writer = loader(32);
         writer.setFirstAccess(new KSet<>("resource"));
-        writer.saveFirstAccess(engine);
+        writer.saveFirstAccess(identity);
         CountingLoader reader = loader(32);
         KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> loaders = new KMap<>();
         loaders.put(TestRegistrant.class, reader);
@@ -135,7 +129,7 @@ public class ResourceLoaderPrefetchTest {
         data.setLoaders(loaders);
         String loadingThread = Thread.currentThread().getName();
 
-        data.loadPrefetch(engine);
+        data.loadPrefetch(identity);
 
         assertEquals(List.of("resource"), reader.loadedKeys());
         assertEquals(Set.of(loadingThread), reader.loadingThreads());
@@ -143,9 +137,9 @@ public class ResourceLoaderPrefetchTest {
 
     @Test
     public void legacyIdentityIsNotRead() throws Exception {
-        String identity = "DIM" + Math.abs(42L + 9L + "overworld".hashCode());
+        String legacyIdentity = "DIM" + Math.abs(42L + 9L + "overworld".hashCode());
         File legacy = new File(platformRoot,
-                "prefetch/" + identity + "/" + Math.abs("test-resources".hashCode()) + ".ipfch");
+                "prefetch/" + legacyIdentity + "/" + Math.abs("test-resources".hashCode()) + ".ipfch");
         assertTrue(legacy.getParentFile().mkdirs());
         try (FileOutputStream output = new FileOutputStream(legacy);
              GZIPOutputStream gzip = new GZIPOutputStream(output);
@@ -155,7 +149,7 @@ public class ResourceLoaderPrefetchTest {
         }
 
         CountingLoader reader = loader(32);
-        reader.loadFirstAccess(engine);
+        reader.loadFirstAccess(identity);
 
         assertTrue(reader.loadedKeys().isEmpty());
     }
@@ -164,14 +158,14 @@ public class ResourceLoaderPrefetchTest {
     public void equalDimensionIdentitiesDoNotCrossPackRoots() throws Exception {
         CountingLoader writer = loader(32);
         writer.setFirstAccess(new KSet<>("source-only"));
-        writer.saveFirstAccess(engine);
+        writer.saveFirstAccess(identity);
         File otherRoot = temporaryFolder.newFolder("other-pack");
         IrisData otherManager = mock(IrisData.class);
         when(otherManager.getId()).thenReturn(8);
         when(otherManager.getDataFolder()).thenReturn(otherRoot);
 
         CountingLoader reader = loader(otherRoot, otherManager, 32);
-        reader.loadFirstAccess(engine);
+        reader.loadFirstAccess(identity);
 
         assertTrue(reader.loadedKeys().isEmpty());
     }

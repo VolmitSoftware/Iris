@@ -170,7 +170,6 @@ ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterG
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentAsync	1
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentTask	1
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentWithContext	1
-CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectContinuationBundle	ObjectContinuationBundle.Fragment#decode()	25
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction#commitFenced	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectHydrologyVeto	ObjectHydrologyVeto#keeps(int, int, int, boolean, ObjectWaterRule)	18
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectSourcePlan	ObjectSourcePlan#ObjectSourcePlan(MutationLog, int, List<PlacementRange>)	15

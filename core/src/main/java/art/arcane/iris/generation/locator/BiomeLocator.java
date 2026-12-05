@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.locator;
 
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
@@ -138,30 +139,30 @@ public final class BiomeLocator implements Locator<IrisBiome> {
         CompletableFuture<Position2> result = new CompletableFuture<>();
         CompletableFuture.runAsync(() -> {
             long deadline = System.nanoTime() + timeout * 1_000_000L;
-            try (GenerationSessionLease lease = engine.acquireGenerationLease("cave_biome_locator");
-                 IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-                BooleanSupplier running = () -> !result.isCancelled() && !engine.isClosing() && System.nanoTime() < deadline;
-                Map<SubterrainLocator.Result, SubterrainLocator.Result> safeTargets = new HashMap<>();
-                SubterrainLocator.Result found = GenerationSemanticQueries.nearestSubterrain(engine,
-                        new SubterrainLocator.Query("", null, key), (origin.getX() << 4) + 8,
-                        originWorldY, (origin.getZ() << 4) + 8, 32768,
-                        running, candidate -> {
-                            SubterrainLocator.Result safe = dryAuthoredTarget(engine, candidate, running);
-                            if (safe == null) {
-                                return false;
-                            }
-                            safeTargets.put(candidate, safe);
-                            return true;
-                        }).orElse(null);
-                if (found != null) {
-                    found = safeTargets.get(found);
-                    authoredTarget = new SubterrainPosition(found.x(), found.y(), found.z());
+            FutureCompletion.handOff(result, () -> {
+                try (GenerationSessionLease lease = engine.acquireGenerationLease("cave_biome_locator");
+                     IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                    BooleanSupplier running = () -> !result.isCancelled() && !engine.isClosing() && System.nanoTime() < deadline;
+                    Map<SubterrainLocator.Result, SubterrainLocator.Result> safeTargets = new HashMap<>();
+                    SubterrainLocator.Result found = GenerationSemanticQueries.nearestSubterrain(engine,
+                            new SubterrainLocator.Query("", null, key), (origin.getX() << 4) + 8,
+                            originWorldY, (origin.getZ() << 4) + 8, 32768,
+                            running, candidate -> {
+                                SubterrainLocator.Result safe = dryAuthoredTarget(engine, candidate, running);
+                                if (safe == null) {
+                                    return false;
+                                }
+                                safeTargets.put(candidate, safe);
+                                return true;
+                            }).orElse(null);
+                    if (found != null) {
+                        found = safeTargets.get(found);
+                        authoredTarget = new SubterrainPosition(found.x(), found.y(), found.z());
+                    }
+                    checks.accept(1);
+                    result.complete(found == null ? null : new Position2(found.x() >> 4, found.z() >> 4));
                 }
-                checks.accept(1);
-                result.complete(found == null ? null : new Position2(found.x() >> 4, found.z() >> 4));
-            } catch (Throwable error) {
-                result.completeExceptionally(error);
-            }
+            });
         });
         return result;
     }

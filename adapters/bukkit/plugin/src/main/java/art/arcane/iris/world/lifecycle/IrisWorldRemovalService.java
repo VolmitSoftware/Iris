@@ -1,6 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.WorldRemovalPathPolicy;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -373,20 +374,12 @@ public final class IrisWorldRemovalService {
             String restartReason = "World removal timed out during " + phaseName + ".";
             TimeoutException timeout = new TimeoutException("World removal phase "
                     + phaseName + " did not settle within " + phaseTimeoutMillis + " milliseconds.");
-            try {
-                restartRequester.accept(restartReason);
-            } catch (Throwable restartFailure) {
-                timeout.addSuppressed(restartFailure);
-            }
+            CleanupFailures.run(timeout, () -> restartRequester.accept(restartReason));
             if (coordinator.active(LifecycleOperationCoordinator.Domain.SERVER_LIFECYCLE).isEmpty()) {
                 coordinator.quiesceForRestart(() -> IrisLogging.error(
                         restartReason + " Automatic restart dispatch failed; restart the server manually."));
             }
-            try {
-                future.cancel(false);
-            } catch (Throwable cancellationFailure) {
-                timeout.addSuppressed(cancellationFailure);
-            }
+            CleanupFailures.run(timeout, () -> future.cancel(false));
             guarded.completeExceptionally(timeout);
         });
         return guarded.handle((value, throwable) -> {

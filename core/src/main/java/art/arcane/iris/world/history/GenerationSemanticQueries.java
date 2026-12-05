@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.locator.SubterrainLocator;
@@ -239,13 +240,13 @@ public final class GenerationSemanticQueries {
         if (search.isDone()) {
             return;
         }
-        try {
-            search.complete(nearestRiver(engine, type, blockX, blockZ, RIVER_SEARCH_DISTANCE, () -> !search.isDone()));
-        } catch (CancellationException stopped) {
-            search.completeExceptionally(new IllegalStateException(stopped.getMessage(), stopped));
-        } catch (Throwable failure) {
-            search.completeExceptionally(failure);
-        }
+        FutureCompletion.complete(search, () -> {
+            try {
+                return nearestRiver(engine, type, blockX, blockZ, RIVER_SEARCH_DISTANCE, () -> !search.isDone());
+            } catch (CancellationException stopped) {
+                throw new IllegalStateException(stopped.getMessage(), stopped);
+            }
+        });
     }
 
     private static int distanceCeiling(int blockX, int blockZ, RiverResult feature) {

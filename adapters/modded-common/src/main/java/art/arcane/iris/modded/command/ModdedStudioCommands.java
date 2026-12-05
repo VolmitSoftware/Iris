@@ -68,6 +68,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.CleanupFailures;
 public final class ModdedStudioCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
@@ -329,7 +330,7 @@ public final class ModdedStudioCommands {
             long seed,
             CompletableFuture<Void> transition
     ) {
-        try {
+        FutureCompletion.handOff(transition, () -> {
             File packFolder = new File(ModdedPackCommands.packsRoot(), pack);
             if (!new File(packFolder, "dimensions/" + pack + ".json").isFile()) {
                 throw new IllegalStateException("Required Studio pack '" + pack
@@ -350,9 +351,7 @@ public final class ModdedStudioCommands {
                     pack,
                     seed,
                     transition));
-        } catch (Throwable failure) {
-            transition.completeExceptionally(failure);
-        }
+        });
     }
 
     private static void executeStudioOpen(

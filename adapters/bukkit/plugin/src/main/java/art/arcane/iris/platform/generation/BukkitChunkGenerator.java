@@ -54,6 +54,7 @@ import art.arcane.iris.studio.StudioMode;
 import art.arcane.iris.studio.generation.StudioGenerator;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
@@ -386,7 +387,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     }
 
     private void updateSpawnLocation(World world) {
-        try {
+        FutureCompletion.handOff(initialSpawnReady, () -> {
             Location initialSpawn = getInitialSpawnLocation(world);
             CompletableFuture<Chunk> chunkFuture = requestInitialSpawnChunks(world, initialSpawn);
             if (chunkFuture == null) {
@@ -424,9 +425,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
                             callbackFailure));
                 }
             });
-        } catch (Throwable failure) {
-            initialSpawnReady.completeExceptionally(failure);
-        }
+        });
     }
 
     private CompletableFuture<Chunk> requestInitialSpawnChunks(World world, Location initialSpawn) {
@@ -445,12 +444,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     }
 
     private void completeSpawnLocation(World world, Location initialSpawn) {
-        try {
-            applySpawnLocation(world, initialSpawn);
-            initialSpawnReady.complete(null);
-        } catch (Throwable failure) {
-            initialSpawnReady.completeExceptionally(failure);
-        }
+        FutureCompletion.run(initialSpawnReady, () -> applySpawnLocation(world, initialSpawn));
     }
 
     private void applySpawnLocation(World world, Location initialSpawn) {

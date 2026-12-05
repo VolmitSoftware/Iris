@@ -20,6 +20,7 @@ package art.arcane.iris.world;
 
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.pack.datapack.ServerRestart;
 
@@ -405,11 +406,7 @@ public final class BukkitWorldReconciler {
             TimeoutException timeout = new TimeoutException(
                     "World load did not settle within " + timeoutMillis + " milliseconds for \""
                             + worldKey + "\".");
-            try {
-                timeoutAction.run();
-            } catch (Throwable failure) {
-                timeout.addSuppressed(failure);
-            }
+            CleanupFailures.run(timeout, timeoutAction::run);
             guarded.completeExceptionally(timeout);
         });
         return guarded;

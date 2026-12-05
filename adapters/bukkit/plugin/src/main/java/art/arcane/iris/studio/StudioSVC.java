@@ -31,6 +31,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
@@ -304,13 +305,8 @@ public class StudioSVC implements IrisService, StudioProjects {
                 Supplier<CompletableFuture<T>> operation,
                 CompletableFuture<T> result
         ) {
-            CompletableFuture<T> running;
-            try {
-                running = Objects.requireNonNull(operation.get(), "Studio transition returned no future.");
-            } catch (Throwable failure) {
-                result.completeExceptionally(failure);
-                return CompletableFuture.completedFuture(null);
-            }
+            CompletableFuture<T> running = FutureCompletion.start(
+                    () -> Objects.requireNonNull(operation.get(), "Studio transition returned no future."));
             return running.handle((value, failure) -> {
                 if (failure == null) {
                     result.complete(value);

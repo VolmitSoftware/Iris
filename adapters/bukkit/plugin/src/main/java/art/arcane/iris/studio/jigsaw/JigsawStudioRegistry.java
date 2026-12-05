@@ -5,6 +5,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.World;
@@ -34,25 +35,16 @@ final class JigsawStudioRegistry {
         if (!service.disableStarted.compareAndSet(false, true)) {
             return;
         }
-        try {
-            service.tileWatcher.finalizeAllJigsawTileWatches();
-        } catch (Throwable exception) {
-            IrisLogging.reportError("Failed to finalize Jigsaw Studio tile watches during shutdown.", exception);
-        }
-        try {
-            service.autosaveScheduler.drainAutosavesBeforeDisable();
-        } catch (Throwable exception) {
-            IrisLogging.reportError("Failed to drain Jigsaw Studio autosaves during shutdown.", exception);
-        }
+        CleanupFailures.report("Failed to finalize Jigsaw Studio tile watches during shutdown.",
+                () -> service.tileWatcher.finalizeAllJigsawTileWatches());
+        CleanupFailures.report("Failed to drain Jigsaw Studio autosaves during shutdown.",
+                () -> service.autosaveScheduler.drainAutosavesBeforeDisable());
         service.enabled = false;
         JigsawStudioService.Menus activeMenuController = service.toolbelt.menuController;
         service.toolbelt.menuController = null;
         if (activeMenuController != null) {
-            try {
-                activeMenuController.closeAll();
-            } catch (Throwable exception) {
-                IrisLogging.reportError("Failed to close Jigsaw Studio menus during shutdown.", exception);
-            }
+            CleanupFailures.report("Failed to close Jigsaw Studio menus during shutdown.",
+                    () -> activeMenuController.closeAll());
         }
         service.particlesDisabled.clear();
         service.visualization.visualizationLoops.clear();
@@ -64,11 +56,8 @@ final class JigsawStudioRegistry {
         service.toolbelt.toolConfirmations.clear();
         service.tripleSneakTracker.clearAll();
         service.evaluator.evaluations.clear();
-        try {
-            service.previewRenderer.removeAll();
-        } catch (Throwable exception) {
-            IrisLogging.reportError("Failed to remove Jigsaw Studio previews during shutdown.", exception);
-        }
+        CleanupFailures.report("Failed to remove Jigsaw Studio previews during shutdown.",
+                () -> service.previewRenderer.removeAll());
         service.saveLifecycle.reopenRequiredRequests.clear();
         unregisterRetries.clear();
         unregisterDrainWarnings.clear();

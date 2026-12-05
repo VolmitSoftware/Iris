@@ -509,7 +509,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                         + " are missing. Its terrain remains saved, but its Iris biome rules cannot run.", false);
             }
             IrisData data = IrisData.openRuntime(history.packRoot(activationId).toFile());
-            try {
+            return CleanupFailures.undoOnFailure(() -> {
                 data.bindGenerationRegistryContract(epoch.registryContract());
                 data.registerEngine(engine);
                 IrisDimension dimension = data.getDimensionLoader().load(epoch.dimensionContract().dimensionKey());
@@ -532,11 +532,10 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                 data.prepareBlockDropRules();
                 definitions.put(epochId, loaded);
                 return loaded;
-            } catch (Throwable failure) {
+            }, () -> {
                 data.unregisterEngine(engine);
                 data.close();
-                throw failure;
-            }
+            });
         }
     }
 

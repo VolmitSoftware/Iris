@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.format.Form;
@@ -127,19 +128,13 @@ public class PreservationSVC implements IrisService, PreservationRegistry {
         List<ExecutorService> ownedServices = List.copyOf(services);
         for (Thread thread : ownedThreads) {
             if (thread.isAlive() && thread != Thread.currentThread()) {
-                try {
-                    thread.interrupt();
-                } catch (Throwable failure) {
-                    IrisLogging.reportError("Failed to interrupt owned thread " + thread.getName(), failure);
-                }
+                CleanupFailures.report("Failed to interrupt owned thread " + thread.getName(),
+                        thread::interrupt);
             }
         }
         for (ExecutorService executor : ownedServices) {
-            try {
-                executor.shutdownNow();
-            } catch (Throwable failure) {
-                IrisLogging.reportError("Failed to stop owned executor " + executor, failure);
-            }
+            CleanupFailures.report("Failed to stop owned executor " + executor,
+                    executor::shutdownNow);
         }
         try {
             for (Thread thread : ownedThreads) {

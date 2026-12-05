@@ -24,6 +24,7 @@ import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -283,7 +284,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
         CompletableFuture<Void> aggregate = new CompletableFuture<>();
         try {
             prefetchPool.submit(() -> {
-                try {
+                FutureCompletion.handOff(aggregate, () -> {
                     try {
                         prefetchMantle(engine, x, z);
                     } catch (Throwable e) {
@@ -301,9 +302,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
                             aggregate.complete(null);
                         }
                     });
-                } catch (Throwable e) {
-                    aggregate.completeExceptionally(e);
-                }
+                });
             });
         } catch (RuntimeException rejected) {
             if (prefetchDisabled.compareAndSet(false, true)) {

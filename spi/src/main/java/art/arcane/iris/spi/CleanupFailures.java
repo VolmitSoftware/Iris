@@ -23,6 +23,9 @@ package art.arcane.iris.spi;
  * The first failure is kept and each later one is attached to it as suppressed, so the caller rethrows one
  * throwable and loses nothing. Errors are collected as well: a step skipped because an earlier one ran out of
  * stack would leak the lock, lease or file it was there to release.
+ * <p>
+ * The same holds for undoing half-finished work: {@link #undoOnFailure} rolls back whatever a step had already
+ * acquired when anything at all stops it, then rethrows the original failure unchanged.
  */
 public final class CleanupFailures {
     private CleanupFailures() {
@@ -41,6 +44,20 @@ public final class CleanupFailures {
     }
 
     /**
+     * Runs a cleanup {@code step} whose failure has nowhere to go but the log: anything it throws is reported under
+     * {@code context}, {@link Error}s included and not rethrown, so the steps after it still run. Returns whether the
+     * step completed.
+     */
+    public static boolean report(String context, CleanupStep step) {
+        Throwable failure = run(null, step);
+        if (failure == null) {
+            return true;
+        }
+        IrisLogging.reportError(context, failure);
+        return false;
+    }
+
+    /**
      * {@code added} attached to {@code failure} as suppressed, or {@code added} itself when there is no earlier
      * failure. A null or repeated {@code added} leaves {@code failure} unchanged.
      */
@@ -55,6 +72,24 @@ public final class CleanupFailures {
             failure.addSuppressed(added);
         }
         return failure;
+    }
+
+    /**
+     * Returns what {@code work} returns. When it throws anything, checked, unchecked or an {@link Error}, {@code undo}
+     * runs first, its own failure attached to the original as suppressed, and the original is rethrown unchanged.
+     */
+    public static <T, X extends Exception> T undoOnFailure(Work<T, X> work, CleanupStep undo) throws X {
+        try {
+            return work.run();
+        } catch (Throwable failure) {
+            run(failure, undo);
+            throw failure;
+        }
+    }
+
+    @FunctionalInterface
+    public interface Work<T, X extends Exception> {
+        T run() throws X;
     }
 
     @FunctionalInterface

@@ -1,5 +1,6 @@
 package art.arcane.iris.world.lifecycle;
 
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy;
 import art.arcane.iris.world.WorldSlotKey;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
@@ -253,15 +254,13 @@ public final class WorldReplacementBootstrap {
             ReplacementPaths paths,
             IOException failure
     ) {
-        try {
+        CleanupFailures.run(failure, () -> {
             WorldReplacementFilesystem.publish(
                     paths,
                     transaction.originalTargetPresent(),
                     transaction.packFingerprint()
             );
-        } catch (Throwable republishFailure) {
-            failure.addSuppressed(republishFailure);
-        }
+        });
     }
 
     private static IOException conflict(Transaction transaction, String detail) {

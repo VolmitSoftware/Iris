@@ -19,6 +19,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -507,34 +508,28 @@ public class IrisToolbelt {
         ArrayList<CompletableFuture<Boolean>> evacuations = new ArrayList<>(players.size());
         for (Player player : players) {
             CompletableFuture<Boolean> evacuation = new CompletableFuture<>();
-            Runnable teleportTask = () -> {
-                try {
-                    if (customMessage) {
-                        new VolmitSender(player, BukkitPlatform.volmitPlugin().getTag()).sendMessage(IrisLanguage.text(
-                                BukkitRuntimeMessages.IRIS_TOOLBELT_YOU_HAVE_BEEN_EVACUATED_FROM_THIS_WORLD_2,
-                                MessageArgument.untrusted("m", String.valueOf(message))));
-                    } else {
-                        new VolmitSender(player, BukkitPlatform.volmitPlugin().getTag()).sendMessage(IrisLanguage.text(
-                                BukkitRuntimeMessages.IRIS_TOOLBELT_YOU_HAVE_BEEN_EVACUATED_FROM_THIS_WORLD));
-                    }
-                    teleportAsyncSafely(player, target).whenComplete((teleported, throwable) -> {
-                        if (throwable == null) {
-                            evacuation.complete(Boolean.TRUE.equals(teleported));
-                        } else {
-                            evacuation.completeExceptionally(throwable);
-                        }
-                    });
-                } catch (Throwable failure) {
-                    evacuation.completeExceptionally(failure);
+            Runnable teleportTask = () -> FutureCompletion.handOff(evacuation, () -> {
+                if (customMessage) {
+                    new VolmitSender(player, BukkitPlatform.volmitPlugin().getTag()).sendMessage(IrisLanguage.text(
+                            BukkitRuntimeMessages.IRIS_TOOLBELT_YOU_HAVE_BEEN_EVACUATED_FROM_THIS_WORLD_2,
+                            MessageArgument.untrusted("m", String.valueOf(message))));
+                } else {
+                    new VolmitSender(player, BukkitPlatform.volmitPlugin().getTag()).sendMessage(IrisLanguage.text(
+                            BukkitRuntimeMessages.IRIS_TOOLBELT_YOU_HAVE_BEEN_EVACUATED_FROM_THIS_WORLD));
                 }
-            };
-            try {
+                teleportAsyncSafely(player, target).whenComplete((teleported, throwable) -> {
+                    if (throwable == null) {
+                        evacuation.complete(Boolean.TRUE.equals(teleported));
+                    } else {
+                        evacuation.completeExceptionally(throwable);
+                    }
+                });
+            });
+            FutureCompletion.handOff(evacuation, () -> {
                 if (!Scheduler.runEntity(player, teleportTask, 0, () -> evacuation.complete(false))) {
                     evacuation.complete(false);
                 }
-            } catch (Throwable failure) {
-                evacuation.completeExceptionally(failure);
-            }
+            });
             evacuations.add(evacuation);
         }
         return settleEvacuations(evacuations);

@@ -1,5 +1,7 @@
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.spi.FutureCompletion;
+
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -51,12 +53,7 @@ final class PregenChunkFlush {
                 }
                 pending = null;
             }
-            try {
-                flush.run();
-                batch.complete(null);
-            } catch (Throwable failure) {
-                batch.completeExceptionally(failure);
-            }
+            FutureCompletion.run(batch, flush::run);
         }
     }
 }

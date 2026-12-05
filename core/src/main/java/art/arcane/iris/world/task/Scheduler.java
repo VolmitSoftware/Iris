@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world.task;
 
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
@@ -309,14 +310,14 @@ public class Scheduler {
         if (isFolia()) {
             CompletableFuture<Void> future = new CompletableFuture<>();
             if (isOwnedByCurrentRegion(world, chunkX, chunkZ)) {
-                settle(future, runnable);
+                FutureCompletion.run(future, runnable::run);
                 return future;
             }
             if (!runRegionImmediate(
                     world,
                     chunkX,
                     chunkZ,
-                    () -> settle(future, runnable))) {
+                    () -> FutureCompletion.run(future, runnable::run))) {
                 future.completeExceptionally(new IllegalStateException(
                         "Failed to schedule region task for " + world.getName()
                                 + "@" + chunkX + "," + chunkZ + "."));
@@ -326,7 +327,7 @@ public class Scheduler {
 
         if (isPrimaryThread()) {
             CompletableFuture<Void> future = new CompletableFuture<>();
-            settle(future, runnable);
+            FutureCompletion.run(future, runnable::run);
             return future;
         }
         return sfut(runnable);
@@ -479,11 +480,7 @@ public class Scheduler {
             return f;
         }
 
-        try {
-            s(() -> settle(f, r));
-        } catch (Throwable e) {
-            f.completeExceptionally(e);
-        }
+        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.run(f, r::run)));
 
         return f;
     }
@@ -499,11 +496,7 @@ public class Scheduler {
             return f;
         }
 
-        try {
-            s(() -> settleSupplied(f, r));
-        } catch (Throwable e) {
-            f.completeExceptionally(e);
-        }
+        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.complete(f, r::get)));
 
         return f;
     }
@@ -519,11 +512,7 @@ public class Scheduler {
             return f;
         }
 
-        try {
-            s(() -> settle(f, r), delay);
-        } catch (Throwable e) {
-            f.completeExceptionally(e);
-        }
+        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.run(f, r::run), delay));
 
         return f;
     }
@@ -534,30 +523,9 @@ public class Scheduler {
     public static CompletableFuture<Void> afut(Runnable r) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
-        try {
-            Scheduler.a(() -> settle(f, r));
-        } catch (Throwable e) {
-            f.completeExceptionally(e);
-        }
+        FutureCompletion.handOff(f, () -> Scheduler.a(() -> FutureCompletion.run(f, r::run)));
 
         return f;
-    }
-
-    private static void settle(CompletableFuture<Void> f, Runnable r) {
-        try {
-            r.run();
-            f.complete(null);
-        } catch (Throwable e) {
-            f.completeExceptionally(e);
-        }
-    }
-
-    private static <T> void settleSupplied(CompletableFuture<T> f, Supplier<T> r) {
-        try {
-            f.complete(r.get());
-        } catch (Throwable e) {
-            f.completeExceptionally(e);
-        }
     }
 
     public static void s(Runnable r, int delay) {

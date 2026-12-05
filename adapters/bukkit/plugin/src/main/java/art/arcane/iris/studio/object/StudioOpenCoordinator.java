@@ -11,6 +11,8 @@ import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
@@ -252,13 +254,7 @@ public final class StudioOpenCoordinator {
             future.complete(new StudioOpenResult(world, entryLocation));
         } catch (Throwable e) {
             if (provider != null) {
-                try {
-                    provider.completeInitialEntry();
-                } catch (Throwable completionFailure) {
-                    if (completionFailure != e) {
-                        e.addSuppressed(completionFailure);
-                    }
-                }
+                CleanupFailures.run(e, provider::completeInitialEntry);
             }
             if (entryBootstrap != null) {
                 entryBootstrap.handle((ignored, failure) -> null).join();
@@ -378,11 +374,7 @@ public final class StudioOpenCoordinator {
             return;
         }
         if (Scheduler.isPrimaryThread()) {
-            try {
-                INMS.get().abandonStudioStructureBootstrap(world);
-            } catch (Throwable abandonmentFailure) {
-                failure.addSuppressed(abandonmentFailure);
-            }
+            CleanupFailures.run(failure, () -> INMS.get().abandonStudioStructureBootstrap(world));
             return;
         }
         CompletableFuture<Void> abandonment = Scheduler.sfut(
@@ -534,11 +526,7 @@ public final class StudioOpenCoordinator {
     }
 
     private static CompletableFuture<Void> invokePhase(Supplier<CompletableFuture<Void>> phase) {
-        try {
-            return Objects.requireNonNull(phase.get(), "Studio close phase completion");
-        } catch (Throwable failure) {
-            return CompletableFuture.failedFuture(failure);
-        }
+        return FutureCompletion.start(() -> Objects.requireNonNull(phase.get(), "Studio close phase completion"));
     }
 
     static void warnOnSlowClose(CompletableFuture<Void> completion, String worldName, Executor warningExecutor) {

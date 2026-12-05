@@ -1,5 +1,6 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.ServerRestart;
@@ -436,14 +437,12 @@ public final class PendingWorldReplacementManager implements Listener {
         int chunkX = requiredSafeEntry.getBlockX() >> 4;
         int chunkZ = requiredSafeEntry.getBlockZ() >> 4;
         boolean scheduled = scheduler.runRegion(world, chunkX, chunkZ, () -> {
-            try {
+            FutureCompletion.complete(applied, () -> {
                 if (!world.setSpawnLocation(requiredSafeEntry)) {
                     throw new IOException("The server rejected the replacement spawn location.");
                 }
-                applied.complete(requiredSafeEntry.clone());
-            } catch (Throwable failure) {
-                applied.completeExceptionally(failure);
-            }
+                return requiredSafeEntry.clone();
+            });
         });
         if (!scheduled) {
             applied.completeExceptionally(new IOException("Could not schedule the replacement spawn update."));
@@ -472,20 +471,17 @@ public final class PendingWorldReplacementManager implements Listener {
         int chunkX = location.getBlockX() >> 4;
         int chunkZ = location.getBlockZ() >> 4;
         boolean scheduled = scheduler.runRegion(world, chunkX, chunkZ, () -> {
-            try {
+            FutureCompletion.complete(inspected, () -> {
                 int blockY = location.getBlockY();
                 if (blockY < world.getMinHeight() || blockY + 1 >= world.getMaxHeight()) {
-                    inspected.complete(false);
-                    return;
+                    return false;
                 }
                 boolean feetPassable = world.getBlockAt(location.getBlockX(), blockY, location.getBlockZ())
                         .isPassable();
                 boolean headPassable = world.getBlockAt(location.getBlockX(), blockY + 1, location.getBlockZ())
                         .isPassable();
-                inspected.complete(feetPassable && headPassable);
-            } catch (Throwable failure) {
-                inspected.completeExceptionally(failure);
-            }
+                return feetPassable && headPassable;
+            });
         });
         if (!scheduled) {
             inspected.completeExceptionally(new IOException("Could not schedule the saved login collision check."));

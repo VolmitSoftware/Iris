@@ -211,16 +211,49 @@ final class SavedTerrainStatusCache {
         return buffer.toByteArray();
     }
 
-    private static Contents decode(byte[] bytes) throws IOException {
-        if (bytes.length < Long.BYTES) {
-            throw new IOException("cache file is truncated");
+    private static Region readRegion(DataInputStream input) throws IOException {
+        int x = input.readInt();
+        int z = input.readInt();
+        long size = input.readLong();
+        String fileKey = input.readUTF();
+        int count = input.readUnsignedShort();
+        if (size < HEADER_BYTES || count > SLOTS) {
+            throw new IOException("invalid region entry");
         }
+        int[] slots = new int[count];
+        int[] locations = new int[count];
+        int[] timestamps = new int[count];
+        BitSet terrain = new BitSet(count);
+        int previousSlot = -1;
+        for (int entry = 0; entry < count; entry++) {
+            int slot = input.readUnsignedShort();
+            if (slot >= SLOTS || slot <= previousSlot) {
+                throw new IOException("invalid chunk slot");
+            }
+            previousSlot = slot;
+            slots[entry] = slot;
+            locations[entry] = input.readInt();
+            timestamps[entry] = input.readInt();
+            terrain.set(entry, input.readBoolean());
+        }
+        return new Region(x, z, size, fileKey, slots, locations, timestamps, terrain);
+    }
+
+    /** The cache body ahead of its trailing CRC32, once the checksum matches. */
+    private static DataInputStream checksummedBody(byte[] bytes) throws IOException {
         CRC32 checksum = new CRC32();
         checksum.update(bytes, 0, bytes.length - Long.BYTES);
         if (ByteBuffer.wrap(bytes, bytes.length - Long.BYTES, Long.BYTES).getLong() != checksum.getValue()) {
             throw new IOException("cache checksum does not match");
         }
-        DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes, 0, bytes.length - Long.BYTES));
+        return new DataInputStream(new ByteArrayInputStream(bytes, 0, bytes.length - Long.BYTES));
+    }
+
+    private static Contents decode(byte[] bytes) throws IOException {
+        if (bytes.length < Long.BYTES) {
+            throw new IOException("cache file is truncated");
+        }
+        DataInputStream input = checksummedBody(bytes);
         if (input.readInt() != MAGIC) {
             throw new IOException("not a saved terrain status cache");
         }
@@ -235,32 +268,8 @@ final class SavedTerrainStatusCache {
         }
         Long2ObjectOpenHashMap<Region> regions = new Long2ObjectOpenHashMap<>(Math.min(regionCount, 65536));
         for (int index = 0; index < regionCount; index++) {
-            int x = input.readInt();
-            int z = input.readInt();
-            long size = input.readLong();
-            String fileKey = input.readUTF();
-            int count = input.readUnsignedShort();
-            if (size < HEADER_BYTES || count > SLOTS) {
-                throw new IOException("invalid region entry");
-            }
-            int[] slots = new int[count];
-            int[] locations = new int[count];
-            int[] timestamps = new int[count];
-            BitSet terrain = new BitSet(count);
-            int previousSlot = -1;
-            for (int entry = 0; entry < count; entry++) {
-                int slot = input.readUnsignedShort();
-                if (slot >= SLOTS || slot <= previousSlot) {
-                    throw new IOException("invalid chunk slot");
-                }
-                previousSlot = slot;
-                slots[entry] = slot;
-                locations[entry] = input.readInt();
-                timestamps[entry] = input.readInt();
-                terrain.set(entry, input.readBoolean());
-            }
-            if (regions.put(ChunkGenerationOwnership.packChunk(x, z),
-                    new Region(x, z, size, fileKey, slots, locations, timestamps, terrain)) != null) {
+            Region region = readRegion(input);
+            if (regions.put(ChunkGenerationOwnership.packChunk(region.x(), region.z()), region) != null) {
                 throw new IOException("duplicate region entry");
             }
         }

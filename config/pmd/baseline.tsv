@@ -701,7 +701,6 @@ CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainChunkReader	Saved
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainRecoveryScan	SavedTerrainRecoveryScan#await(List<Future<BitSet>>)	17
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainRecoveryScan	SavedTerrainRecoveryScan#filterRegion(Region, ChunkPredicate)	21
 CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainRegionSnapshot	SavedTerrainRegionSnapshot#payload(int)	16
-CyclomaticComplexity	art.arcane.iris.world.history.SavedTerrainStatusCache	SavedTerrainStatusCache#decode(byte[])	23
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitPublicBackend	BukkitPublicBackend#create	1
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.BukkitStartupPaths	BukkitStartupPaths#parseArgument(String, String, ArgumentKind, String[])	15
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.BukkitWorldConfiguration	BukkitWorldConfiguration#readIrisWorldCandidates(YamlConfiguration, String)	18

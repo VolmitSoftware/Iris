@@ -1,6 +1,6 @@
 package art.arcane.iris.world.lifecycle;
 
-import art.arcane.iris.world.IrisWorldStorage;
+import art.arcane.iris.world.IrisWorldFolders;
 import art.arcane.iris.world.WorldSlotKey;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
 
@@ -81,7 +81,7 @@ public final class HuskWorldQuarantine {
             }
             String worldName;
             try {
-                worldName = IrisWorldStorage.configuredWorldName(
+                worldName = IrisWorldFolders.configuredWorldName(
                         new WorldSlotKey(IRIS_NAMESPACE, key),
                         levelName);
             } catch (RuntimeException notAManagedWorld) {
@@ -114,7 +114,7 @@ public final class HuskWorldQuarantine {
         if (!isReadableDirectory(dimensionRoot)) {
             return false;
         }
-        if (IrisWorldStorage.holdsIrisContent(dimensionRoot)) {
+        if (IrisWorldFolders.holdsIrisContent(dimensionRoot)) {
             return false;
         }
         for (String directory : CHUNK_DATA_DIRECTORIES) {

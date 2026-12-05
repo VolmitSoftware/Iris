@@ -2,9 +2,9 @@ package art.arcane.iris.diagnostics;
 
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.agent.Agent;
-import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.pregen.PregenConcurrency;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -56,14 +57,14 @@ public final class SystemFacts {
     record Os(String name, String version, String architecture, boolean container) {
     }
 
-    public static DiagnosticSection current() {
+    public static DiagnosticSection current(Supplier<File> levelRoot) {
         return DiagnosticSection.gather(TITLE, List.of(
                 () -> cpu(currentCpu()),
                 () -> pools(currentPools()),
                 () -> memory(currentMemory()),
                 () -> jvm(currentJvm()),
                 () -> os(currentOs()),
-                () -> disk(IrisWorldStorage.levelRoot().getFreeSpace())));
+                () -> disk(levelRoot.get().getFreeSpace())));
     }
 
     static Optional<DiagnosticFact> cpu(Cpu cpu) {

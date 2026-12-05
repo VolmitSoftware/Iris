@@ -1,7 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
+import art.arcane.iris.world.IrisWorldFolders;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy;
-import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.WorldSlotKey;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
 
@@ -154,7 +154,7 @@ public final class WorldReplacementJournal {
         }
         String levelName = fileName.toString();
         if ("iris".equals(requiredWorldKey.namespace())) {
-            return IrisWorldStorage.configuredWorldName(requiredWorldKey, levelName);
+            return IrisWorldFolders.configuredWorldName(requiredWorldKey, levelName);
         }
         if (WorldSlotKey.minecraft("overworld").equals(requiredWorldKey)) {
             return levelName;

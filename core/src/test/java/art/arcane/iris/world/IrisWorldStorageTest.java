@@ -63,7 +63,7 @@ public class IrisWorldStorageTest {
         assertEquals("world_iris_moon", IrisWorldStorage.configuredWorldName(worldKey, "world"));
         assertEquals(
                 "world_iris_moon",
-                IrisWorldStorage.configuredWorldName(new WorldSlotKey("iris", "moon"), "world")
+                IrisWorldFolders.configuredWorldName(new WorldSlotKey("iris", "moon"), "world")
         );
         assertEquals(worldKey, IrisWorldStorage.keyFromConfiguredWorldName("world_iris_moon", "world"));
         assertEquals("moon", IrisWorldStorage.logicalName(worldKey, "world"));

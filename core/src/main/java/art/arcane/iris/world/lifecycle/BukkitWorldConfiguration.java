@@ -1,5 +1,6 @@
 package art.arcane.iris.world.lifecycle;
 
+import art.arcane.iris.world.IrisWorldFolders;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.WorldSlotKey;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
@@ -199,7 +200,7 @@ public final class BukkitWorldConfiguration {
             }
             for (NamespacedKey vanillaSlot : VANILLA_SLOTS) {
                 Path dimensionRoot = expectedDimensionRoot(requiredLevelRoot, vanillaSlot);
-                if (!IrisWorldStorage.holdsIrisContent(dimensionRoot)) {
+                if (!IrisWorldFolders.holdsIrisContent(dimensionRoot)) {
                     continue;
                 }
                 String configuredName = IrisWorldStorage.configuredWorldName(vanillaSlot, requiredLevelName);

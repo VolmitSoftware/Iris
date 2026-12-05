@@ -613,7 +613,7 @@ public final class IrisWorldGeneratorResolver {
         }
         NamespacedKey messageKey = messageWorldKey(worldName, levelRoot.getName());
         if (!IRIS_DIMENSION_NAMESPACE.equals(messageKey.getNamespace())) {
-            if (dimensionRoot != null && IrisWorldStorage.holdsIrisContent(dimensionRoot.toPath())) {
+            if (dimensionRoot != null && IrisWorldFolders.holdsIrisContent(dimensionRoot.toPath())) {
                 throw new IllegalStateException("'" + worldName + "' (" + messageKey + ") is an Iris world whose"
                         + " generation history is missing from "
                         + GenerationHistoryPaths.forDimension(dimensionRoot.toPath()).generationRoot()

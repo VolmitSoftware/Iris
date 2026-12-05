@@ -1,7 +1,6 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -230,32 +229,7 @@ public final class IrisWorldStorage {
 
     public static String configuredWorldName(NamespacedKey key, String levelName) {
         NamespacedKey worldKey = Objects.requireNonNull(key, "key");
-        String mainLevelName = Objects.requireNonNull(levelName, "levelName").trim();
-        if (mainLevelName.isEmpty()) {
-            throw new IllegalArgumentException("Level name cannot be empty.");
-        }
-        if (NamespacedKey.minecraft("overworld").equals(worldKey)) {
-            return mainLevelName;
-        }
-        if (NamespacedKey.minecraft("the_nether").equals(worldKey)) {
-            return mainLevelName + "_nether";
-        }
-        if (NamespacedKey.minecraft("the_end").equals(worldKey)) {
-            return mainLevelName + "_the_end";
-        }
-        if (!IRIS_NAMESPACE.equals(worldKey.getNamespace()) || !worldKey.getKey().matches("[a-z0-9_-]+")) {
-            throw new IllegalArgumentException("Only safe Iris-managed world keys have a Bukkit startup name.");
-        }
-        return mainLevelName + "_" + worldKey.getNamespace() + "_" + worldKey.getKey();
-    }
-
-    public static String configuredWorldName(WorldSlotKey key, String levelName) {
-        WorldSlotKey worldKey = Objects.requireNonNull(key, "key");
-        NamespacedKey namespacedKey = NamespacedKey.fromString(worldKey.toString());
-        if (namespacedKey == null) {
-            throw new IllegalArgumentException("World key is invalid: " + worldKey);
-        }
-        return configuredWorldName(namespacedKey, levelName);
+        return IrisWorldFolders.configuredWorldName(new WorldSlotKey(worldKey.getNamespace(), worldKey.getKey()), levelName);
     }
 
     public static String logicalName(WorldInfo world) {
@@ -339,35 +313,6 @@ public final class IrisWorldStorage {
         }
         return target.toFile();
     }
-
-    /**
-     * True when the world folder's {@code iris/} entry holds anything of Iris' own, which makes the folder an Iris
-     * world whatever its dimension namespace.
-     * <p>
-     * The desktop file managers recreate a directory to hold their own metadata while a delete is still in
-     * flight - on macOS a world folder can come back holding nothing but {@code iris/.DS_Store} - and a folder
-     * that holds only that is exactly as worthless as one with no {@code iris/} entry at all. Only files are
-     * ever treated as metadata: a directory, a symbolic link, an unreadable entry and anything that is not on
-     * the list all count as content.
-     */
-    public static boolean holdsIrisContent(Path dimensionRoot) {
-        Path irisRoot = Objects.requireNonNull(dimensionRoot, "dimensionRoot").resolve(IRIS_NAMESPACE);
-        if (Files.isSymbolicLink(irisRoot)) {
-            return true;
-        }
-        if (!Files.exists(irisRoot, LinkOption.NOFOLLOW_LINKS)) {
-            return false;
-        }
-        if (!Files.isDirectory(irisRoot, LinkOption.NOFOLLOW_LINKS)) {
-            return true;
-        }
-        try (Stream<Path> entries = Files.list(irisRoot)) {
-            return entries.anyMatch(entry -> !AtomicDirectoryPublisher.isOperatingSystemMetadata(entry));
-        } catch (IOException unreadable) {
-            return true;
-        }
-    }
-
 
     /**
      * True when the level root holds at least one Iris-managed world directory. Used by the failure paths

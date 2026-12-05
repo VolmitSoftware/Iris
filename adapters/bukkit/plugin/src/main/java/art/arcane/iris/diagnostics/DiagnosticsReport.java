@@ -1,5 +1,6 @@
 package art.arcane.iris.diagnostics;
 
+import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.pack.PackValidationResult;
 
 import java.util.List;
@@ -12,7 +13,7 @@ public final class DiagnosticsReport {
     }
 
     public static List<DiagnosticSection> sections(Predicate<PackValidationResult> awaitingExternalContent) {
-        return List.of(BuildFacts.current(awaitingExternalContent), SystemFacts.current());
+        return List.of(BuildFacts.current(awaitingExternalContent), SystemFacts.current(IrisWorldStorage::levelRoot));
     }
 
     public static String plainText(Predicate<PackValidationResult> awaitingExternalContent) {

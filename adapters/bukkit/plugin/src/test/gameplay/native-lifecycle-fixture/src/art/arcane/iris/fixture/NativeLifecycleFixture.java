@@ -5,7 +5,6 @@ import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
-import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorldStorage;
@@ -142,7 +141,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
         }
         return runAsync(() -> {
             try {
-                new IrisCreator().name(TREASURE_KEY.toString()).dimension("treasure-map-fixture")
+                IrisToolbelt.createWorld().name(TREASURE_KEY.toString()).dimension("treasure-map-fixture")
                         .seed(WORLD_SEED).create();
             } catch (Exception failure) {
                 throw new IllegalStateException("Treasure map fixture creation failed", failure);
@@ -373,7 +372,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
         }
         runAsync(() -> {
             try {
-                new IrisCreator().name(TERRAIN_KEY.toString()).dimension("native-terrain")
+                IrisToolbelt.createWorld().name(TERRAIN_KEY.toString()).dimension("native-terrain")
                         .seed(WORLD_SEED).create();
                 runGlobal(() -> checkTerrain(sender));
             } catch (Throwable failure) {

@@ -246,7 +246,6 @@ art/arcane/iris/studio/workspace/StudioOpenProgressReporter.java	SETTINGS	1
 art/arcane/iris/world/BukkitWorldReconciler.java	TOOLBELT	1
 art/arcane/iris/world/GeneratedWorlds.java	SERVICES	1
 art/arcane/iris/world/IrisCreator.java	SCHEDULER	9
-art/arcane/iris/world/IrisCreator.java	SERVICES	12
 art/arcane/iris/world/IrisCreator.java	SETTINGS	3
 art/arcane/iris/world/IrisCreator.java	TOOLBELT	6
 art/arcane/iris/world/IrisReflectiveAPI.java	TOOLBELT	5

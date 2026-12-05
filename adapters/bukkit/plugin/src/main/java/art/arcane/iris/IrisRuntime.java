@@ -69,6 +69,7 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.studio.BukkitStudioWorlds;
 import art.arcane.iris.studio.StudioWorldShutdown;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.WorldCreationServices;
 import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.pregen.HybridPregenMethods;
 import art.arcane.iris.world.pregen.PregenCaches;
@@ -143,6 +144,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final PendingWorldReplacementManager pendingWorldReplacements;
     private volatile StudioService openedStudio;
     private final GeneratedWorlds worlds = new GeneratedWorlds(() -> openedStudio);
+    private final MultiverseCoreLink multiverse = new MultiverseCoreLink();
+    private final WorldCreationServices worldCreation;
     private final WorldEvacuation evacuation;
     private final IrisWorldGeneratorResolver generatorResolver;
     private final RuntimeSession session;
@@ -164,6 +167,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
         pendingWorldReplacements = new PendingWorldReplacementManager(
                 plugin, scheduler, datapacks.installer(), datapacks.restart());
+        worldCreation = new WorldCreationServices(datapacks, multiverse, WorldRuntimeControlService::get, pendingWorldDeletes);
         session = new RuntimeSession(new PlaceholderApiHookup(plugin, () -> IrisServices.getOrNull(IrisTerrainService.class)));
         ShutdownProtection protection = new ShutdownProtection(plugin, nativeBinding, serverShutdown);
         StartupWorlds startupWorlds = new StartupWorlds(scheduler, datapacks, generatorResolver, worldReconciler,
@@ -234,10 +238,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private List<IrisService> buildServices() {
         PreservationService preservation = new PreservationService();
         ExternalDataService externalData = new ExternalDataService();
-        MultiverseCoreLink multiverse = new MultiverseCoreLink();
-        WorldRuntimeControlAccess runtimeControl = WorldRuntimeControlService::get;
         StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData,
-                new BukkitStudioWorlds(nativeBinding, worlds, evacuation, multiverse, runtimeControl),
+                new BukkitStudioWorlds(nativeBinding, worlds, evacuation, worldCreation),
                 new StudioWorldShutdown(worlds, evacuation, pendingWorldDeletes), pendingWorldDeletes);
         openedStudio = studio;
         IrisEngineService engines = new IrisEngineService(settings, preservation, worlds);
@@ -245,7 +247,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         BoardService board = new BoardService(settings, worlds);
         GlobalCacheService caches = new GlobalCacheService(settings, worlds);
         EditService edits = new EditService();
-        publishPorts(new PortServices(preservation, studio, caches, edits, externalData, multiverse, runtimeControl));
+        publishPorts(preservation, studio, caches, edits, externalData);
         return List.of(
                 preservation,
                 caches,
@@ -282,38 +284,38 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
                 new CommandWhat(scheduler, worlds, nativeBinding),
                 new CommandEdit(studio),
-                new CommandDeveloper(engines, datapacks.installer(), scheduler, worlds, plugin),
+                new CommandDeveloper(engines, worldCreation, scheduler, worlds, plugin),
                 new CommandPack(PackValidation.LIVE, studio, worlds, plugin),
                 new CommandFind(datapacks.ingest(), scheduler, new EngineBukkitOps(scheduler)),
                 new CommandDatapack(datapacks.ingest(), scheduler),
                 new CommandDebug(settings, plugin)
-        ), studio, datapacks, scheduler, settings, worlds, evacuation);
+        ), studio, worldCreation, scheduler, settings, worlds, evacuation);
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */
-    private void publishPorts(PortServices ports) {
+    private void publishPorts(PreservationService preservation, StudioService studio, GlobalCacheService caches,
+                              EditService edits, ExternalDataService externalData) {
         BukkitDatapackServices.register(datapacks);
-        IrisServices.register(BlockEditAccess.class, ports.edits());
-        IrisServices.register(PreservationRegistry.class, ports.preservation());
-        IrisServices.register(StudioProjects.class, ports.studio());
-        IrisServices.register(PregenCaches.class, ports.caches());
+        IrisServices.register(BlockEditAccess.class, edits);
+        IrisServices.register(PreservationRegistry.class, preservation);
+        IrisServices.register(StudioProjects.class, studio);
+        IrisServices.register(PregenCaches.class, caches);
         IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, nativeBinding));
-        IrisServices.register(WorldRuntimeControlAccess.class, ports.runtimeControl());
+        IrisServices.register(WorldRuntimeControlAccess.class, worldCreation.runtimeControl());
         IrisServices.register(IrisCompat.class, IrisCompat.configured(plugin.getDataFile("compat.json")));
-        IrisServices.register(MultiverseCoreLink.class, ports.multiverse());
+        IrisServices.register(MultiverseCoreLink.class, multiverse);
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
-                ports.externalData(), datapacks.ingest(), datapacks.installer(), worlds, nativeBinding));
+                externalData, datapacks.ingest(), datapacks.installer(), worlds, nativeBinding));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler, worlds));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
         IrisServices.register(ManagedWorldLoader.class, (ManagedWorldLoader) worldReconciler::loadManagedWorld);
     }
 
-    private record PortServices(PreservationService preservation, StudioService studio, GlobalCacheService caches,
-                                EditService edits, ExternalDataService externalData, MultiverseCoreLink multiverse,
-                                WorldRuntimeControlAccess runtimeControl) {
+    public WorldCreationServices worldCreation() {
+        return worldCreation;
     }
 
     public BukkitWorldReconciler worldReconciler() {

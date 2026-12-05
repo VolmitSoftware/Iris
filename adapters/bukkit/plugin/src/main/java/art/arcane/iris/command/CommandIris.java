@@ -22,7 +22,6 @@ import art.arcane.iris.command.action.SettingsReloadAction;
 import art.arcane.iris.command.specialhandlers.OpenSuggestionHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.IrisRuntime;
-import art.arcane.iris.pack.datapack.DatapackServices;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.BukkitWorldReconciler;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -34,6 +33,7 @@ import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.PendingWorldReplacementManager;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.world.WorldCreationServices;
 import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.lifecycle.IrisWorldRemovalService;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -110,6 +110,7 @@ public class CommandIris implements DirectorExecutor {
     private CommandDebug debug;
 
     private final StudioService studioService;
+    private final WorldCreationServices worldCreation;
     private final LoadedDatapackRuntime datapackRuntime;
     private final ServerRestart serverRestart;
     private final RegionScheduler scheduler;
@@ -117,14 +118,15 @@ public class CommandIris implements DirectorExecutor {
     private final GeneratedWorlds worlds;
     private final WorldEvacuation evacuation;
 
-    public CommandIris(Subcommands subcommands, StudioService studioService, DatapackServices datapacks,
+    public CommandIris(Subcommands subcommands, StudioService studioService, WorldCreationServices worldCreation,
                        RegionScheduler scheduler, Supplier<IrisSettings> settings, GeneratedWorlds worlds,
                        WorldEvacuation evacuation) {
         this.worlds = worlds;
         this.evacuation = evacuation;
         this.studioService = studioService;
-        this.datapackRuntime = datapacks.runtime();
-        this.serverRestart = datapacks.restart();
+        this.worldCreation = worldCreation;
+        this.datapackRuntime = worldCreation.datapacks().runtime();
+        this.serverRestart = worldCreation.datapacks().restart();
         this.scheduler = scheduler;
         this.settings = settings;
         this.studio = subcommands.studio();
@@ -227,7 +229,7 @@ public class CommandIris implements DirectorExecutor {
         }
 
         try {
-            new IrisCreator()
+            new IrisCreator(worldCreation)
                     .dimension(resolvedType)
                     .name(worldName)
                     .seed(seed)

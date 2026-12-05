@@ -36,6 +36,7 @@ import art.arcane.iris.command.CommandWhat;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.integration.ExternalDataService;
+import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.pack.datapack.DatapackServices;
@@ -48,7 +49,10 @@ import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.WorldCreationServices;
 import art.arcane.iris.world.WorldEvacuation;
+import art.arcane.iris.world.runtime.WorldDeletionQueue;
+import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 
 import static org.mockito.Mockito.mock;
 
@@ -77,13 +81,18 @@ public final class CommandTrees {
                 new CommandJigsaw(mock(StudioService.class), new FakeScheduler(), new CommandJigsawAdopt(new FakeScheduler())),
                 new CommandWhat(new FakeScheduler(), NO_STUDIO_WORLDS, () -> null),
                 new CommandEdit(mock(StudioService.class)),
-                new CommandDeveloper(mock(IrisEngineService.class), mock(IrisDatapackInstaller.class), new FakeScheduler(), NO_STUDIO_WORLDS, plugin),
+                new CommandDeveloper(mock(IrisEngineService.class), worldCreation(), new FakeScheduler(), NO_STUDIO_WORLDS, plugin),
                 new CommandPack(PackValidation.LIVE, mock(StudioService.class), NO_STUDIO_WORLDS, plugin),
                 new CommandFind(mock(DatapackIngestService.class), new FakeScheduler(), engineOps),
                 new CommandDatapack(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDebug(IrisSettings::new, plugin)
-        ), mock(StudioService.class), datapacks(), new FakeScheduler(), IrisSettings::new, NO_STUDIO_WORLDS,
+        ), mock(StudioService.class), worldCreation(), new FakeScheduler(), IrisSettings::new, NO_STUDIO_WORLDS,
                 mock(WorldEvacuation.class));
+    }
+
+    private static WorldCreationServices worldCreation() {
+        return new WorldCreationServices(datapacks(), mock(MultiverseCoreLink.class), mock(WorldRuntimeControlAccess.class),
+                mock(WorldDeletionQueue.class));
     }
 
     private static DatapackServices datapacks() {

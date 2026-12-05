@@ -1,6 +1,5 @@
 package art.arcane.iris.studio;
 
-import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.localization.PlayerIdentity;
 import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -16,10 +15,10 @@ import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.IrisWorldStorage;
+import art.arcane.iris.world.WorldCreationServices;
 import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.world.runtime.WorldRuntimeControl;
-import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
@@ -47,13 +46,11 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     private final Supplier<INMSBinding> nms;
     private final GeneratedWorlds worlds;
     private final WorldEvacuation evacuation;
-    private final MultiverseCoreLink multiverse;
-    private final WorldRuntimeControlAccess runtimeControl;
+    private final WorldCreationServices worldCreation;
 
     public BukkitStudioWorlds(Supplier<INMSBinding> nms, GeneratedWorlds worlds, WorldEvacuation evacuation,
-                              MultiverseCoreLink multiverse, WorldRuntimeControlAccess runtimeControl) {
-        this.multiverse = multiverse;
-        this.runtimeControl = runtimeControl;
+                              WorldCreationServices worldCreation) {
+        this.worldCreation = worldCreation;
         this.nms = nms;
         this.worlds = worlds;
         this.evacuation = evacuation;
@@ -66,7 +63,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
 
     @Override
     public NativeWorld createWorld(StudioWorldCreation creation) throws IrisException {
-        World world = new IrisCreator()
+        World world = new IrisCreator(worldCreation)
                 .seed(creation.seed())
                 .sender(requestingSender(creation.requester()))
                 .studio(true)
@@ -226,7 +223,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     @Override
     public CompletableFuture<Boolean> unload(NativeWorld world) {
         World bukkitWorld = bukkitWorld(world);
-        return Scheduler.supplyOnServerThread(() -> multiverse.removeIfPresent(bukkitWorld))
+        return Scheduler.supplyOnServerThread(() -> worldCreation.multiverse().removeIfPresent(bukkitWorld))
                 .thenCompose(ignored -> WorldLifecycleService.get().unloadSettledAsync(bukkitWorld, false));
     }
 
@@ -245,7 +242,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     }
 
     private WorldRuntimeControl currentRuntimeControl() {
-        return runtimeControl.current();
+        return worldCreation.runtimeControl().current();
     }
 
     private static Throwable unwrapFailure(Throwable throwable) {

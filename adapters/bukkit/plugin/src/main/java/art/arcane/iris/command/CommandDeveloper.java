@@ -21,9 +21,9 @@ package art.arcane.iris.command;
 import art.arcane.iris.spi.IrisLogging;
 import com.google.gson.JsonObject;
 import art.arcane.iris.Iris;
-import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.WorldCreationServices;
 import art.arcane.iris.world.runtime.ChunkClearer;
 import art.arcane.iris.generation.validation.GoldenHashScanner;
 import art.arcane.iris.generation.runtime.IrisEngineService;
@@ -66,16 +66,16 @@ import art.arcane.iris.world.task.RegionScheduler;
 @Director(name = "developer",origin = DirectorOrigin.BOTH, description = "Iris World Manager", descriptionKey = "iris.director.commanddeveloper.director.iris_world_manager", aliases = {"dev"})
 public class CommandDeveloper implements DirectorExecutor {
     private final IrisEngineService engines;
-    private final IrisDatapackInstaller datapackInstaller;
+    private final WorldCreationServices worldCreation;
     private final RegionScheduler scheduler;
     private final GeneratedWorlds worlds;
     private final Iris plugin;
 
-    public CommandDeveloper(IrisEngineService engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler, GeneratedWorlds worlds, Iris plugin) {
+    public CommandDeveloper(IrisEngineService engines, WorldCreationServices worldCreation, RegionScheduler scheduler, GeneratedWorlds worlds, Iris plugin) {
+        this.worldCreation = worldCreation;
         this.plugin = plugin;
         this.worlds = worlds;
         this.engines = engines;
-        this.datapackInstaller = datapackInstaller;
         this.scheduler = scheduler;
     }
 
@@ -235,14 +235,14 @@ public class CommandDeveloper implements DirectorExecutor {
             @Param(description = "Open GUI while benchmarking", descriptionKey = "iris.director.commanddeveloper.param.open_gui_while_benchmarking", defaultValue = "false")
             boolean gui
     ) {
-        new IrisPackBenchmarking(dimension, radius, gui);
+        new IrisPackBenchmarking(dimension, radius, gui, worldCreation);
     }
 
     @Director(description = "Upgrade to another Minecraft version", descriptionKey = "iris.director.commanddeveloper.director.upgrade_another_minecraft_version")
     public void upgrade(
             @Param(description = "The version to upgrade to", descriptionKey = "iris.director.commanddeveloper.param.version_upgrade", defaultValue = "latest") DataVersion version) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_UPGRADING, MessageArgument.untrusted("value", version.getVersion())));
-        datapackInstaller.installDataPacks(version.get(), false);
+        worldCreation.datapacks().installer().installDataPacks(version.get(), false);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_DONE_UPGRADING_YOU_CAN_NOW_UPDATE_YOUR_SERVER_VERSION, MessageArgument.untrusted("value", version.getVersion())));
     }
 

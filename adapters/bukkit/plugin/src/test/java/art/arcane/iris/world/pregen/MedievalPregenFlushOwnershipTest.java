@@ -152,7 +152,7 @@ public class MedievalPregenFlushOwnershipTest {
         try {
             Future<?> closed = closing.submit(() -> {
                 try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-                    scheduling.when(() -> Scheduler.sfut(any(Runnable.class))).thenAnswer(invocation -> {
+                    scheduling.when(() -> Scheduler.completeOnServerThread(any(Runnable.class))).thenAnswer(invocation -> {
                         ownerAction.set(invocation.getArgument(0));
                         scheduled.countDown();
                         return unloaded;

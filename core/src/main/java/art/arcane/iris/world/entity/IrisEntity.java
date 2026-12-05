@@ -328,7 +328,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
             if (Bukkit.isPrimaryThread()) {
                 riseStart.run();
             } else {
-                Scheduler.sfut(riseStart).get();
+                Scheduler.completeOnServerThread(riseStart).get();
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();

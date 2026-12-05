@@ -108,7 +108,7 @@ public final class IrisPackBenchmarking implements PregenBenchmark {
                 IrisLogging.reportError("Failed to write the Iris pack benchmark report.", e);
             }
 
-            Scheduler.sfut(() -> {
+            Scheduler.supplyOnServerThread(() -> {
                 World world = benchmarkWorld();
                 if (world == null) {
                     return null;

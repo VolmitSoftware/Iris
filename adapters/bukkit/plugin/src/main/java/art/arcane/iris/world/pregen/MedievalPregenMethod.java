@@ -149,7 +149,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
             return;
         }
 
-        CompletableFuture<Void> unload = Scheduler.sfut(() -> {
+        CompletableFuture<Void> unload = Scheduler.completeOnServerThread(() -> {
             if (world == null) {
                 IrisLogging.warn("World was null somehow...");
                 return;
@@ -357,7 +357,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     }
 
     private CompletableFuture<?> generateChunkSync(int x, int z, PregenListener listener) {
-        return Scheduler.sfut(() -> loadChunk(x, z, listener));
+        return Scheduler.completeOnServerThread(() -> loadChunk(x, z, listener));
     }
 
     private void loadChunk(int x, int z, PregenListener listener) {

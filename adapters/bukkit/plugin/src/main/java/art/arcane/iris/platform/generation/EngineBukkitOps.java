@@ -133,7 +133,7 @@ public final class EngineBukkitOps {
         }
 
         if (!Scheduler.isFolia() && !Scheduler.isPrimaryThread()) {
-            awaitMaterialization(Scheduler.sfut(() -> updateChunk(engine, c, mantle)));
+            awaitMaterialization(Scheduler.completeOnServerThread(() -> updateChunk(engine, c, mantle)));
             return;
         }
 

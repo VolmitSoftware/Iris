@@ -53,12 +53,12 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public CompletableFuture<Void> completeOnServerThread(Runnable task) {
-        return Scheduler.sfut(task);
+        return Scheduler.completeOnServerThread(task);
     }
 
     @Override
     public <T> CompletableFuture<T> supplyOnServerThread(Supplier<T> task) {
-        return Scheduler.sfut(task);
+        return Scheduler.supplyOnServerThread(task);
     }
 
     @Override

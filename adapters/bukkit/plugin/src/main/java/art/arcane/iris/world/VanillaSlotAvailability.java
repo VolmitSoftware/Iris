@@ -66,7 +66,7 @@ final class VanillaSlotAvailability {
     }
 
     private static VanillaLevelContext resolveVanillaLevelContext() throws IOException {
-        CompletableFuture<VanillaLevelContext> contextFuture = Scheduler.sfut(() -> new VanillaLevelContext(
+        CompletableFuture<VanillaLevelContext> contextFuture = Scheduler.supplyOnServerThread(() -> new VanillaLevelContext(
                 Iris.instance.getServer().getAllowNether(),
                 Iris.instance.getServer().getAllowEnd()
         ));

@@ -89,7 +89,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
                     "Studio runtime provider cannot finish its entry bootstrap."));
         }
         World bukkitWorld = bukkitWorld(world);
-        CompletableFuture<CompletableFuture<Void>> scheduledActivation = Scheduler.sfut(() -> {
+        CompletableFuture<CompletableFuture<Void>> scheduledActivation = Scheduler.supplyOnServerThread(() -> {
             try {
                 return Objects.requireNonNull(nms.get().completeStudioStructureBootstrap(bukkitWorld),
                         "Studio native structure activation completion");
@@ -100,7 +100,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
         });
         return scheduledActivation
                 .thenCompose(nativeActivation -> nativeActivation)
-                .thenCompose(ignored -> Scheduler.sfut(bukkitGenerator::endStudioEntryBootstrap));
+                .thenCompose(ignored -> Scheduler.completeOnServerThread(bukkitGenerator::endStudioEntryBootstrap));
     }
 
     @Override
@@ -110,7 +110,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
             CleanupFailures.run(failure, () -> nms.get().abandonStudioStructureBootstrap(bukkitWorld));
             return;
         }
-        CompletableFuture<Void> abandonment = Scheduler.sfut(
+        CompletableFuture<Void> abandonment = Scheduler.completeOnServerThread(
                 () -> nms.get().abandonStudioStructureBootstrap(bukkitWorld));
         try {
             abandonment.get();
@@ -127,7 +127,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     @Override
     public CompletableFuture<Boolean> applyStudioRules(NativeWorld world) {
         World bukkitWorld = bukkitWorld(world);
-        return Scheduler.sfut(() -> runtimeControl().applyStudioWorldRules(bukkitWorld));
+        return Scheduler.supplyOnServerThread(() -> runtimeControl().applyStudioWorldRules(bukkitWorld));
     }
 
     @Override
@@ -203,7 +203,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     @Override
     public CompletableFuture<Boolean> evacuate(NativeWorld world) {
         World bukkitWorld = bukkitWorld(world);
-        return Scheduler.sfut(() -> IrisToolbelt.evacuateAsync(bukkitWorld))
+        return Scheduler.supplyOnServerThread(() -> IrisToolbelt.evacuateAsync(bukkitWorld))
                 .thenCompose(evacuation -> evacuation);
     }
 
@@ -220,7 +220,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     @Override
     public CompletableFuture<Boolean> unload(NativeWorld world) {
         World bukkitWorld = bukkitWorld(world);
-        return Scheduler.sfut(() -> IrisServices.get(MultiverseCoreLink.class).removeIfPresent(bukkitWorld))
+        return Scheduler.supplyOnServerThread(() -> IrisServices.get(MultiverseCoreLink.class).removeIfPresent(bukkitWorld))
                 .thenCompose(ignored -> WorldLifecycleService.get().unloadSettledAsync(bukkitWorld, false));
     }
 

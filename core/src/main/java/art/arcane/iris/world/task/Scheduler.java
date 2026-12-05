@@ -287,7 +287,7 @@ public class Scheduler {
             FutureCompletion.run(future, runnable::run);
             return future;
         }
-        return sfut(runnable);
+        return completeOnServerThread(runnable);
     }
 
     public static boolean runGlobal(Runnable runnable) {
@@ -429,7 +429,7 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
-    public static CompletableFuture<Void> sfut(Runnable r) {
+    public static CompletableFuture<Void> completeOnServerThread(Runnable r) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
         if (!canSchedule()) {
@@ -445,7 +445,7 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the supplier throws or cannot be scheduled.
      */
-    public static <T> CompletableFuture<T> sfut(Supplier<T> r) {
+    public static <T> CompletableFuture<T> supplyOnServerThread(Supplier<T> r) {
         CompletableFuture<T> f = new CompletableFuture<>();
 
         if (!canSchedule()) {
@@ -461,7 +461,7 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
-    public static CompletableFuture<Void> sfut(Runnable r, int delay) {
+    public static CompletableFuture<Void> completeOnServerThreadLater(Runnable r, int delay) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
         if (!canSchedule()) {

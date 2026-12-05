@@ -390,11 +390,11 @@ public class IrisCreator {
         long nmsStartNanos = System.nanoTime();
         try {
             WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(wc, studio(), benchmark, lifecycleCaller());
-            World world = Scheduler.sfut(() -> WorldLifecycleService.createWorldAsync(wc, request))
+            World world = Scheduler.supplyOnServerThread(() -> WorldLifecycleService.createWorldAsync(wc, request))
                     .thenCompose(Function.identity())
                     .get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (!studio && !benchmark) {
-                Scheduler.sfut(() -> world.save()).get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                Scheduler.completeOnServerThread(() -> world.save()).get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
                 awaitInitialSpawnPreparation(access, name);
             }
             return world;
@@ -444,7 +444,7 @@ public class IrisCreator {
                 dimension,
                 seed
         ) == BukkitWorldConfiguration.Registration.CREATED;
-        CompletableFuture<Void> multiverseRegistration = Scheduler.sfut(
+        CompletableFuture<Void> multiverseRegistration = Scheduler.completeOnServerThread(
                 () -> IrisServices.get(MultiverseCoreLink.class)
                         .updateWorld(world, registrationName, dimension)
         );
@@ -938,7 +938,7 @@ public class IrisCreator {
         }
 
         private void removeMultiverseRegistration() throws Exception {
-            CompletableFuture<Boolean> multiverseRemoval = Scheduler.sfut(
+            CompletableFuture<Boolean> multiverseRemoval = Scheduler.supplyOnServerThread(
                     () -> IrisServices.get(MultiverseCoreLink.class).removeFromConfig(configuredWorldName())
             );
             if (multiverseRemoval == null) {

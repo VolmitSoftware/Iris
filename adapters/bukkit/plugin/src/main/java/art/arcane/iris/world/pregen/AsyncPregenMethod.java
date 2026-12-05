@@ -357,7 +357,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         if (foliaRuntime) {
             eviction = evictFoliaRegion(chunks);
         } else {
-            eviction = Scheduler.sfut(() -> {
+            eviction = Scheduler.completeOnServerThread(() -> {
                 for (Chunk chunk : chunks) {
                     if (chunk != null) {
                         unloadChunkSafely(chunk.getX(), chunk.getZ());

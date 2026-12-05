@@ -329,7 +329,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             IrisLogging.debug("Injected Iris Biome Source into " + world.getName());
             prefetchSpawnHydrology(engine, world);
             if (!studio) {
-                Scheduler.sfut(() -> updateSpawnLocation(world), 1)
+                Scheduler.completeOnServerThreadLater(() -> updateSpawnLocation(world), 1)
                         .whenComplete((ignored, failure) -> {
                             if (failure != null) {
                                 initialSpawnReady.completeExceptionally(failure);

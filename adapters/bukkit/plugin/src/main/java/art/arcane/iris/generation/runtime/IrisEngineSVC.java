@@ -303,7 +303,7 @@ public final class IrisEngineSVC implements IrisService {
             CompletionStage<Boolean> unloadBoundary
     ) {
         if (unloadBoundary == null) {
-            Scheduler.sfut(() -> startClose(registered, closing), 1)
+            Scheduler.completeOnServerThreadLater(() -> startClose(registered, closing), 1)
                     .whenComplete((ignored, failure) -> {
                         if (failure != null) {
                             Throwable cause = failure.getCause() == null ? failure : failure.getCause();
@@ -327,7 +327,7 @@ public final class IrisEngineSVC implements IrisService {
             closingGenerators.remove(closing);
         }
         closing.completion().complete(null);
-        Scheduler.sfut(() -> {
+        Scheduler.completeOnServerThreadLater(() -> {
             if (isCurrentWorld(world)) {
                 add(world);
             }

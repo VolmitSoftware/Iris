@@ -101,7 +101,7 @@ public class MMOItemsDataProvider extends ExternalDataProvider {
                         .toList();
 
                 if (Bukkit.isPrimaryThread()) yield supplier.get();
-                else yield Scheduler.sfut(supplier).join();
+                else yield Scheduler.supplyOnServerThread(supplier).join();
             }
         };
     }

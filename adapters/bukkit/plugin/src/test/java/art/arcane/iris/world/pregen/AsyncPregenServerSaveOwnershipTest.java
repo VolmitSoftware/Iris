@@ -224,7 +224,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             Future<?> flushed = executor.submit(() -> {
                 fixture.stopping.set(true);
                 try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-                    scheduling.when(() -> Scheduler.sfut(any(Runnable.class)))
+                    scheduling.when(() -> Scheduler.completeOnServerThread(any(Runnable.class)))
                             .thenReturn(CompletableFuture.completedFuture(null));
                     invoke(fixture.method, "flushAllRemainingChunks");
                     scheduling.verifyNoInteractions();
@@ -585,7 +585,7 @@ public class AsyncPregenServerSaveOwnershipTest {
 
         private SchedulingContext(Fixture fixture) {
             platform.when(BukkitPlatform::plugin).thenReturn(mock(Plugin.class));
-            scheduling.when(() -> Scheduler.sfut(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.completeOnServerThread(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable task = invocation.getArgument(0);
                 task.run();
                 return CompletableFuture.completedFuture(null);

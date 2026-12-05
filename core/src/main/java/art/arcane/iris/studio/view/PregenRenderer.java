@@ -400,19 +400,17 @@ public final class PregenRenderer extends JPanel {
 
     private void updateStatus(PregenRenderSnapshot snapshot) {
         PregeneratorJob.PregenProgress progress = snapshot.progress();
-        boolean initializing = snapshot.phase() == PregenRenderSnapshot.Phase.INITIALIZING;
-        boolean paused = snapshot.phase() == PregenRenderSnapshot.Phase.PAUSED;
+        updateHeader(snapshot, progress);
+        updatePauseButton(snapshot.phase());
+        updateRates(snapshot, progress);
+        updateMethod(snapshot, progress);
+        updateFailure(snapshot, progress);
+    }
+
+    private void updateHeader(PregenRenderSnapshot snapshot, PregeneratorJob.PregenProgress progress) {
         worldLabel.setText(progress.worldName() == null ? text(DesktopUiMessages.PREGEN_TITLE) : progress.worldName());
         worldLabel.setToolTipText(worldLabel.getText());
-        phaseLabel.setText(text(switch (snapshot.phase()) {
-            case INITIALIZING -> DesktopUiMessages.PREGEN_INITIALIZING;
-            case GENERATING -> DesktopUiMessages.PREGEN_GENERATING;
-            case PAUSED -> DesktopUiMessages.PREGEN_PAUSED;
-            case SAVING -> DesktopUiMessages.PREGEN_SAVING;
-            case STOPPING -> DesktopUiMessages.PREGEN_STOPPING;
-            case COMPLETED -> DesktopUiMessages.PREGEN_COMPLETED;
-            case ERROR -> DesktopUiMessages.PREGEN_ERROR;
-        }));
+        phaseLabel.setText(text(phaseMessage(snapshot.phase())));
         phaseLabel.setForeground(snapshot.phase() == PregenRenderSnapshot.Phase.ERROR ? ERROR : MUTED);
         countLabel.setText(text(DesktopUiMessages.PREGEN_PROGRESS,
                 MessageArgument.trusted("generated", Form.f(progress.generated())),
@@ -422,33 +420,63 @@ public final class PregenRenderer extends JPanel {
         progressBar.setValue((int) Math.max(0D, Math.min(10_000D, progress.percent() * 100D)));
         progressBar.getAccessibleContext().setAccessibleName(countLabel.getText());
         map.getAccessibleContext().setAccessibleDescription(countLabel.getText() + ". " + phaseLabel.getText());
+    }
+
+    private static TextKey phaseMessage(PregenRenderSnapshot.Phase phase) {
+        return switch (phase) {
+            case INITIALIZING -> DesktopUiMessages.PREGEN_INITIALIZING;
+            case GENERATING -> DesktopUiMessages.PREGEN_GENERATING;
+            case PAUSED -> DesktopUiMessages.PREGEN_PAUSED;
+            case SAVING -> DesktopUiMessages.PREGEN_SAVING;
+            case STOPPING -> DesktopUiMessages.PREGEN_STOPPING;
+            case COMPLETED -> DesktopUiMessages.PREGEN_COMPLETED;
+            case ERROR -> DesktopUiMessages.PREGEN_ERROR;
+        };
+    }
+
+    private void updatePauseButton(PregenRenderSnapshot.Phase phase) {
+        boolean paused = phase == PregenRenderSnapshot.Phase.PAUSED;
         pauseButton.setText(text(paused ? DesktopUiMessages.PREGEN_RESUME : DesktopUiMessages.PREGEN_PAUSE));
         pauseButton.setToolTipText(text(paused ? DesktopUiMessages.PREGEN_RESUME_HINT : DesktopUiMessages.PREGEN_PAUSE_HINT));
-        pauseButton.setEnabled(onPause != null && switch (snapshot.phase()) {
+        pauseButton.setEnabled(onPause != null && switch (phase) {
             case GENERATING, PAUSED, SAVING -> true;
             default -> false;
         });
+    }
+
+    private void updateRates(PregenRenderSnapshot snapshot, PregeneratorJob.PregenProgress progress) {
+        boolean initializing = snapshot.phase() == PregenRenderSnapshot.Phase.INITIALIZING;
         currentValue.setText(initializing ? pending() : rate(progress.chunksPerSecond()));
         overallValue.setText(initializing ? pending() : rate(progress.overallChunksPerSecond()));
         thirtyValue.setText(initializing ? pending() : rate(progress.thirtySecondChunksPerSecond()));
         sixtyValue.setText(initializing ? pending() : rate(progress.sixtySecondChunksPerSecond()));
-        etaValue.setText((snapshot.phase() != PregenRenderSnapshot.Phase.GENERATING
-                && snapshot.phase() != PregenRenderSnapshot.Phase.SAVING
-                && snapshot.phase() != PregenRenderSnapshot.Phase.COMPLETED) || progress.eta() < 0
-                || (progress.eta() == 0 && progress.chunksRemaining() > 0)
-                ? pending() : Form.duration(progress.eta(), 2));
+        etaValue.setText(etaKnown(snapshot.phase(), progress) ? Form.duration(progress.eta(), 2) : pending());
         elapsedValue.setText(initializing ? pending() : Form.duration(progress.elapsed(), 2));
         memoryValue.setText(snapshot.usedMemoryBytes() < 0 ? pending() : text(DesktopUiMessages.PREGEN_MEMORY_USAGE,
                 MessageArgument.trusted("used", Form.memSize(snapshot.usedMemoryBytes(), 1)),
                 MessageArgument.trusted("usage", Form.pc(snapshot.memoryUsage(), 0))));
         pressureValue.setText(text(DesktopUiMessages.PREGEN_PRESSURE_VALUE,
                 MessageArgument.trusted("rate", Form.memSize(snapshot.allocationBytesPerSecond(), 0))));
+    }
+
+    /** An ETA only means something while chunks are still being produced or saved, and once it has a value. */
+    private static boolean etaKnown(PregenRenderSnapshot.Phase phase, PregeneratorJob.PregenProgress progress) {
+        boolean producing = phase == PregenRenderSnapshot.Phase.GENERATING
+                || phase == PregenRenderSnapshot.Phase.SAVING
+                || phase == PregenRenderSnapshot.Phase.COMPLETED;
+        return producing && progress.eta() >= 0 && !(progress.eta() == 0 && progress.chunksRemaining() > 0);
+    }
+
+    private void updateMethod(PregenRenderSnapshot snapshot, PregeneratorJob.PregenProgress progress) {
         String method = progress.method() == null ? pending() : progress.method();
         if (snapshot.cached()) {
             method = text(DesktopUiMessages.PREGEN_CACHED, MessageArgument.untrusted("method", method));
         }
         methodLabel.setText(text(DesktopUiMessages.PREGEN_METHOD, MessageArgument.untrusted("method", method)));
         methodLabel.setToolTipText(methodLabel.getText());
+    }
+
+    private void updateFailure(PregenRenderSnapshot snapshot, PregeneratorJob.PregenProgress progress) {
         String failureSummary = progress.failed() > 0 ? text(DesktopUiMessages.PREGEN_FAILED,
                 MessageArgument.trusted("count", Form.f(progress.failed()))) : "";
         if (snapshot.failure() != null) {

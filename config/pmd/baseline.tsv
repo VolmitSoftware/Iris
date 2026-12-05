@@ -49,13 +49,10 @@ CyclomaticComplexity	art.arcane.iris.diagnostics.splash.IrisSplashRenderer	IrisS
 CyclomaticComplexity	art.arcane.iris.generation.bake.TerrainProgram	TerrainProgram#accumulate(IrisGenerator[], int, TerrainBatchScratch, double[], double[], int, double[], double[], double[])	19
 ExcessiveParameterList	art.arcane.iris.generation.bake.TerrainProgram	TerrainProgram#accumulate	2
 CyclomaticComplexity	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#carveSolidInterior(boolean[], boolean[], int, int, int, CarveSampler)	15
-CyclomaticComplexity	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#sampleEntry(IrisBiome, IrisFloatingChildBiomes, int, int, int, long, PackRuntime, FloatingIslandBoundarySampler, int, int)	36
 CyclomaticComplexity	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#sampleMerged(IrisBiome, KList<IrisFloatingChildBiomes>, int, int, int, long, PackRuntime, FloatingIslandBoundarySampler, int, int)	16
 ExcessiveParameterList	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#layerFootprintSolid	1
 ExcessiveParameterList	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#layerNeighborSupport	1
-ExcessiveParameterList	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#sampleEntry	1
 ExcessiveParameterList	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#sampleMerged	1
-NcssCount	art.arcane.iris.generation.biome.FloatingIslandSample	FloatingIslandSample#sampleEntry(IrisBiome, IrisFloatingChildBiomes, int, int, int, long, PackRuntime, FloatingIslandBoundarySampler, int, int)	115
 ExcessiveParameterList	art.arcane.iris.generation.biome.IrisBiome	IrisBiome#generateCeilingLayers	1
 ExcessiveParameterList	art.arcane.iris.generation.biome.IrisBiome	IrisBiome#generateLayers	1
 ExcessiveParameterList	art.arcane.iris.generation.biome.IrisBiome	IrisBiome#generateLayersWithSlope	1

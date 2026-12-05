@@ -68,9 +68,9 @@ final class StudioOpenAdmission {
     static BrokenPackException reportRefusal(
             FeedbackSink sender,
             String dimension,
-            StudioOpenCoordinator.StudioOpenKind openKind
+            StudioOpenKind openKind
     ) {
-        boolean force = openKind == StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD;
+        boolean force = openKind == StudioOpenKind.FORCED_STANDARD;
         Optional<String> unforcedStartupDenial = ServerConfigurator.worldCreationDenialReason(false);
         Optional<String> startupDenial = ServerConfigurator.worldCreationDenialReason(force);
         String packName = packNameOf(dimension);

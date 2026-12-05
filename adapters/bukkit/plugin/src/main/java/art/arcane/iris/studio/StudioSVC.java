@@ -136,9 +136,9 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     public void open(VolmitSender sender, long seed, String dimm, boolean force) {
         try {
-            StudioOpenCoordinator.StudioOpenKind openKind = force
-                    ? StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD
-                    : StudioOpenCoordinator.StudioOpenKind.STANDARD;
+            StudioOpenKind openKind = force
+                    ? StudioOpenKind.FORCED_STANDARD
+                    : StudioOpenKind.STANDARD;
             open(sender, seed, dimm, openKind, (w) -> {
             });
         } catch (Exception e) {
@@ -148,14 +148,14 @@ public class StudioSVC implements IrisService, StudioProjects {
     }
 
     public void open(VolmitSender sender, long seed, String dimm, Consumer<World> onDone) throws IrisException {
-        open(sender, seed, dimm, StudioOpenCoordinator.StudioOpenKind.STANDARD, onDone);
+        open(sender, seed, dimm, StudioOpenKind.STANDARD, onDone);
     }
 
     public void open(
             VolmitSender sender,
             long seed,
             String dimm,
-            StudioOpenCoordinator.StudioOpenKind openKind,
+            StudioOpenKind openKind,
             Consumer<World> onDone
     ) throws IrisException {
         StudioOpenRequest request = new StudioOpenRequest(seed, dimm, openKind, onDone, System.nanoTime());
@@ -189,7 +189,7 @@ public class StudioSVC implements IrisService, StudioProjects {
             VolmitSender sender,
             long seed,
             String dimension,
-            StudioOpenCoordinator.StudioOpenKind openKind,
+            StudioOpenKind openKind,
             Runnable beforeOpen,
             Consumer<World> onDone
     ) {

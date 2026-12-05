@@ -1,5 +1,7 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.world.DatapackPreparation;
+import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.jigsaw.JigsawPlanarArchetype;
@@ -93,12 +95,12 @@ public class CommandJigsawContractTest {
     @Test
     public void jigsawStudioUsesItsDedicatedOpenLifecycle() {
         assertEquals(
-                StudioOpenCoordinator.StudioOpenKind.JIGSAW,
+                StudioOpenKind.JIGSAW,
                 CommandJigsaw.STUDIO_OPEN_KIND);
         assertFalse(CommandJigsaw.STUDIO_OPEN_KIND.openWorkspace());
         assertFalse(CommandJigsaw.STUDIO_OPEN_KIND.teleportThroughStandardEntry());
         assertEquals(
-                IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY,
+                DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY,
                 CommandJigsaw.STUDIO_OPEN_KIND.datapackPreparation());
     }
 

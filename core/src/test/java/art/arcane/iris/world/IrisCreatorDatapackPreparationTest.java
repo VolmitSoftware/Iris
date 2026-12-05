@@ -20,21 +20,21 @@ import static org.mockito.Mockito.never;
 public class IrisCreatorDatapackPreparationTest {
     @Test
     public void explicitInstallModeAlwaysChecksDatapacks() {
-        assertTrue(IrisCreator.DatapackPreparation.INSTALL_IF_CHANGED.requiresInstall(false));
-        assertTrue(IrisCreator.DatapackPreparation.INSTALL_IF_CHANGED.requiresInstall(true));
+        assertTrue(DatapackPreparation.INSTALL_IF_CHANGED.requiresInstall(false));
+        assertTrue(DatapackPreparation.INSTALL_IF_CHANGED.requiresInstall(true));
     }
 
     @Test
     public void normalAndStudioCreationReuseOnlyAReadyLoadedRuntime() {
-        assertTrue(IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY.requiresInstall(false));
-        assertFalse(IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY.requiresInstall(true));
+        assertTrue(DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY.requiresInstall(false));
+        assertFalse(DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY.requiresInstall(true));
     }
 
     @Test
     public void forcedStudioCreationNeverInstallsDatapacks() {
-        assertFalse(IrisCreator.DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME.requiresInstall(false));
-        assertFalse(IrisCreator.DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME.requiresInstall(true));
-        assertTrue(IrisCreator.DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME.forcesLoadedRuntime());
+        assertFalse(DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME.requiresInstall(false));
+        assertFalse(DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME.requiresInstall(true));
+        assertTrue(DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME.forcesLoadedRuntime());
     }
 
     @Test
@@ -80,7 +80,7 @@ public class IrisCreatorDatapackPreparationTest {
 
     @Test
     public void explicitInstallRequestDoesNotReuseLoadedRegistries() throws Exception {
-        IrisCreator creator = creator().datapackPreparation(IrisCreator.DatapackPreparation.INSTALL_IF_CHANGED);
+        IrisCreator creator = creator().datapackPreparation(DatapackPreparation.INSTALL_IF_CHANGED);
         IrisDimension dimension = mock(IrisDimension.class);
         DatapackInstallResult result = DatapackInstallResult.readyResult();
         try (MockedStatic<ServerConfigurator> configuration = mockStatic(ServerConfigurator.class)) {

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.integration.WorldEditLink;
@@ -179,7 +180,7 @@ public class CommandObject implements DirectorExecutor {
                     commandSender,
                     seed,
                     hostDimension.getLoadKey(),
-                    StudioOpenCoordinator.StudioOpenKind.OBJECT,
+                    StudioOpenKind.OBJECT,
                     world -> {
                         if (world == null) return;
                         try {

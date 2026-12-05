@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.workspace;
 
+import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -42,7 +43,7 @@ public class IrisProject {
     private File path;
     private String name;
     private PlatformChunkGenerator activeProvider;
-    private StudioOpenCoordinator.StudioOpenKind activeOpenKind;
+    private StudioOpenKind activeOpenKind;
 
     public IrisProject(File path) {
         this.path = path;
@@ -72,7 +73,7 @@ public class IrisProject {
     }
 
     public void open(VolmitSender sender) throws IrisException {
-        open(sender, 1337, StudioOpenCoordinator.StudioOpenKind.STANDARD, (w) ->
+        open(sender, 1337, StudioOpenKind.STANDARD, (w) ->
         {
         });
     }
@@ -80,7 +81,7 @@ public class IrisProject {
     public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> open(
             VolmitSender sender,
             long seed,
-            StudioOpenCoordinator.StudioOpenKind openKind,
+            StudioOpenKind openKind,
             Consumer<World> onDone
     ) throws IrisException {
         return open(sender, seed, openKind, onDone, System.nanoTime());
@@ -89,7 +90,7 @@ public class IrisProject {
     public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> open(
             VolmitSender sender,
             long seed,
-            StudioOpenCoordinator.StudioOpenKind openKind,
+            StudioOpenKind openKind,
             Consumer<World> onDone,
             long requestedAtNanos
     ) throws IrisException {
@@ -108,7 +109,7 @@ public class IrisProject {
     private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openInternal(
             VolmitSender sender,
             long seed,
-            StudioOpenCoordinator.StudioOpenKind openKind,
+            StudioOpenKind openKind,
             Consumer<World> onDone,
             long requestedAtNanos
     ) {

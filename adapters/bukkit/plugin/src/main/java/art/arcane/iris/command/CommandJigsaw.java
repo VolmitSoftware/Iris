@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.command.specialhandlers.OpenSuggestionHandler;
 import art.arcane.iris.command.specialhandlers.RegisteredStructureKeyHandler;
 import art.arcane.iris.command.specialhandlers.ExportFormatHandler;
@@ -71,8 +72,8 @@ import java.util.concurrent.ConcurrentHashMap;
         origin = DirectorOrigin.PLAYER)
 public class CommandJigsaw implements DirectorExecutor {
     static final long DEFAULT_STUDIO_SEED = 1337L;
-    static final StudioOpenCoordinator.StudioOpenKind STUDIO_OPEN_KIND =
-            StudioOpenCoordinator.StudioOpenKind.JIGSAW;
+    static final StudioOpenKind STUDIO_OPEN_KIND =
+            StudioOpenKind.JIGSAW;
     static final Map<UUID, SessionBinding> PLAYER_PACKS = new ConcurrentHashMap<>();
     private CommandJigsawPiece piece;
     private CommandJigsawPool pool;

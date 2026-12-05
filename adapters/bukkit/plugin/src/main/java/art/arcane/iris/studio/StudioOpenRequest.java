@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 record StudioOpenRequest(
         long seed,
         String dimension,
-        StudioOpenCoordinator.StudioOpenKind openKind,
+        StudioOpenKind openKind,
         Consumer<World> onDone,
         long requestedAtNanos
 ) {

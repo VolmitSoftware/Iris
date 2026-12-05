@@ -20,6 +20,7 @@ package art.arcane.iris.modded.command;
 
 
 import art.arcane.iris.modded.ModdedIrisLog;
+import art.arcane.iris.studio.StudioTransitionQueue;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProjectCopier;
@@ -79,7 +80,7 @@ public final class ModdedStudioCommands {
     private static final String DEFAULT_TEMPLATE = "example";
     private static final UUID CONSOLE_OWNER = new UUID(0L, 0L);
     private static final Map<UUID, String> STUDIOS = new ConcurrentHashMap<>();
-    private static final ModdedStudioTransitionQueue TRANSITIONS = new ModdedStudioTransitionQueue();
+    private static final StudioTransitionQueue<UUID> TRANSITIONS = new StudioTransitionQueue<>();
     private ModdedStudioCommands() {
     }
 

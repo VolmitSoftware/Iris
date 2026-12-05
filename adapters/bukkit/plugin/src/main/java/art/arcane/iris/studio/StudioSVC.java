@@ -31,7 +31,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
@@ -56,8 +55,9 @@ import java.util.function.Supplier;
 public class StudioSVC implements IrisService, StudioProjects {
     public static final String WORKSPACE_NAME = "packs";
     private static final long DEFAULT_STUDIO_SEED = 1337L;
+    private static final String SERVER_STUDIO = "server";
 
-    private final StudioTransitionQueue studioTransitions = new StudioTransitionQueue();
+    private final StudioTransitionQueue<String> studioTransitions = new StudioTransitionQueue<>();
     private final StudioProjectSession session = new StudioProjectSession(name -> new File(workspaceFolder(), name));
     private final StudioPackDownloads downloads;
     private final StudioProjectCreator creator;
@@ -126,7 +126,7 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     public CompletableFuture<Boolean> teleportToActiveProject(Player player) {
         Player target = Objects.requireNonNull(player, "Studio teleport player");
-        return studioTransitions.submit(() -> session.teleport(target));
+        return studioTransitions.submit(SERVER_STUDIO, () -> session.teleport(target));
     }
 
     public void open(VolmitSender sender, String dimm) {
@@ -176,7 +176,7 @@ public class StudioSVC implements IrisService, StudioProjects {
         }
         StudioOpenAdmission.announceOpen(sender, request.dimension(), request.seed());
         Objects.requireNonNull(request.openKind(), "Studio open kind");
-        studioTransitions.submit(() -> session.replace(sender, request))
+        studioTransitions.submit(SERVER_STUDIO, () -> session.replace(sender, request))
                 .whenComplete((ignored, throwable) -> {
                     if (throwable == null) {
                         return;
@@ -215,7 +215,7 @@ public class StudioSVC implements IrisService, StudioProjects {
         if (failure != null) {
             return CompletableFuture.failedFuture(failure);
         }
-        return studioTransitions.submit(() -> {
+        return studioTransitions.submit(SERVER_STUDIO, () -> {
             Objects.requireNonNull(request.openKind(), "Studio open kind");
             Runnable requiredBeforeOpen = Objects.requireNonNull(beforeOpen, "Studio before-open callback");
             Objects.requireNonNull(request.onDone(), "Studio open completion callback");
@@ -225,7 +225,7 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     @Override
     public CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close() {
-        return studioTransitions.submit(session::close);
+        return studioTransitions.submit(SERVER_STUDIO, session::close);
     }
 
     public void openVSCode(String dim) {
@@ -280,41 +280,5 @@ public class StudioSVC implements IrisService, StudioProjects {
             return;
         }
         work.run();
-    }
-
-    static final class StudioTransitionQueue {
-        private final Object monitor;
-        private CompletableFuture<Void> tail;
-
-        StudioTransitionQueue() {
-            monitor = new Object();
-            tail = CompletableFuture.completedFuture(null);
-        }
-
-        <T> CompletableFuture<T> submit(Supplier<CompletableFuture<T>> operation) {
-            Supplier<CompletableFuture<T>> queuedOperation = Objects.requireNonNull(operation, "operation");
-            CompletableFuture<T> result = new CompletableFuture<>();
-            synchronized (monitor) {
-                tail = tail.handle((ignored, previousFailure) -> null)
-                        .thenCompose(ignored -> execute(queuedOperation, result));
-            }
-            return result;
-        }
-
-        private <T> CompletableFuture<Void> execute(
-                Supplier<CompletableFuture<T>> operation,
-                CompletableFuture<T> result
-        ) {
-            CompletableFuture<T> running = FutureCompletion.start(
-                    () -> Objects.requireNonNull(operation.get(), "Studio transition returned no future."));
-            return running.handle((value, failure) -> {
-                if (failure == null) {
-                    result.complete(value);
-                } else {
-                    result.completeExceptionally(failure);
-                }
-                return null;
-            });
-        }
     }
 }

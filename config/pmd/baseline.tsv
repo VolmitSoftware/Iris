@@ -101,7 +101,6 @@ CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeProfiles	Tre
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeProfiles	TreeProfiles#radiusScale(IrisTreeProfile)	16
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeSupport	TreeSupport#ensureLeavesSupported(TreeBlockCanvas, int)	16
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.HydrologyFeatureSearch	HydrologyFeatureSearch#disabledReason(HydrologySettings, HydrologyFeatureType)	21
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.HydrologyRuntime	HydrologyRuntime#HydrologyRuntime	209
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource	IrisHydrologyTerrainSource.Slice#run	1
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource	IrisHydrologyTerrainSource#sampleParallel(int[], int[], HydrologySampleBuffer, boolean, int)	15
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.BasinExtractor	BasinExtractor#basins(DemGrid, float[], float, float)	19

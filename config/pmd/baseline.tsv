@@ -524,7 +524,6 @@ CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectShaping	IrisObje
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectTransforms	IrisObjectTransforms#scaled(IrisObject, double, IrisObjectPlacementScaleInterpolator, ScaleOrigin)	17
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectVacuum	IrisObjectVacuum#columnInfluence	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectVacuum	IrisObjectVacuum#columnTargetY	1
-CyclomaticComplexity	art.arcane.iris.structure.object.IrisStaticObject	IrisStaticObject#validate(int, int)	23
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport#intersectsHydrology	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport#intersectsUnevenWater	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisSurfaceSupport	IrisSurfaceSupport#isUnsupported	2

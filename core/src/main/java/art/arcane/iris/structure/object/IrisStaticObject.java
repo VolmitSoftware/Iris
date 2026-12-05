@@ -58,10 +58,7 @@ public class IrisStaticObject {
     @Description("Fixed seed for block replacement palettes and probabilities, independent of the world seed and chunk generation order.")
     private long seed = 0L;
 
-    public void validate(int minY, int maxY) {
-        if (object == null || object.isBlank()) {
-            throw new IllegalArgumentException("object must be a nonblank object load key.");
-        }
+    private void validatePosition(int minY, int maxY) {
         if (position == null) {
             throw new IllegalArgumentException("position is required.");
         }
@@ -74,6 +71,13 @@ public class IrisStaticObject {
             throw new IllegalArgumentException("position.y must be within the dimension's world height "
                     + minY + " <= y < " + maxY + ".");
         }
+    }
+
+    public void validate(int minY, int maxY) {
+        if (object == null || object.isBlank()) {
+            throw new IllegalArgumentException("object must be a nonblank object load key.");
+        }
+        validatePosition(minY, maxY);
         if (rotation == null) {
             throw new IllegalArgumentException("rotation must be an object.");
         }

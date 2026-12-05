@@ -104,6 +104,31 @@ final class DatapackPackMetadata {
         if (metadata.length() > MAX_METADATA_BYTES) {
             throw new IOException("Datapack pack.mcmeta exceeds 1 MiB");
         }
+        JsonObject pack = readPackObject(metadata);
+        if (!declaresPackFormat(pack)) {
+            throw new IOException("Datapack pack.mcmeta must declare numeric pack_format or valid min_format/max_format");
+        }
+        if (!pack.has("description") || pack.get("description").isJsonNull()) {
+            throw new IOException("Datapack pack.mcmeta must declare a description");
+        }
+        requireRegularDataFolder(datapackRoot);
+    }
+
+    private static void requireRegularDataFolder(File datapackRoot) throws IOException {
+        File data = new File(datapackRoot, "data");
+        if (data.exists() && (!data.isDirectory() || Files.isSymbolicLink(data.toPath()))) {
+            throw new IOException("Datapack data path is not a regular directory");
+        }
+    }
+
+    /** A numeric pack_format, or a valid min_format and max_format pair. */
+    private static boolean declaresPackFormat(JsonObject pack) {
+        boolean hasPackFormat = pack.has("pack_format") && pack.get("pack_format").isJsonPrimitive()
+                && pack.getAsJsonPrimitive("pack_format").isNumber();
+        return hasPackFormat || validFormatValue(pack.get("min_format")) && validFormatValue(pack.get("max_format"));
+    }
+
+    private static JsonObject readPackObject(File metadata) throws IOException {
         JsonElement parsed;
         try {
             parsed = JsonParser.parseString(DatapackSupport.readBoundedUtf8(
@@ -118,20 +143,7 @@ final class DatapackPackMetadata {
         if (!root.has("pack") || !root.get("pack").isJsonObject()) {
             throw new IOException("Datapack pack.mcmeta must contain a pack object");
         }
-        JsonObject pack = root.getAsJsonObject("pack");
-        boolean hasPackFormat = pack.has("pack_format") && pack.get("pack_format").isJsonPrimitive()
-                && pack.getAsJsonPrimitive("pack_format").isNumber();
-        boolean hasRange = validFormatValue(pack.get("min_format")) && validFormatValue(pack.get("max_format"));
-        if (!hasPackFormat && !hasRange) {
-            throw new IOException("Datapack pack.mcmeta must declare numeric pack_format or valid min_format/max_format");
-        }
-        if (!pack.has("description") || pack.get("description").isJsonNull()) {
-            throw new IOException("Datapack pack.mcmeta must declare a description");
-        }
-        File data = new File(datapackRoot, "data");
-        if (data.exists() && (!data.isDirectory() || Files.isSymbolicLink(data.toPath()))) {
-            throw new IOException("Datapack data path is not a regular directory");
-        }
+        return root.getAsJsonObject("pack");
     }
 
     static boolean validFormatValue(JsonElement value) {

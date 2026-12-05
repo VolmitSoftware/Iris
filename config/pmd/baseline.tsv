@@ -820,13 +820,13 @@ AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitPublicBackend	Bukki
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.BukkitStartupPaths	BukkitStartupPaths#parseArgument(String, String, ArgumentKind, String[])	15
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.BukkitWorldConfiguration	BukkitWorldConfiguration#readIrisWorldCandidates(YamlConfiguration, String)	18
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.BukkitWorldConfiguration	BukkitWorldConfiguration#snapshot(YamlConfiguration, String)	18
+AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitWorldRemovalBackend	BukkitWorldRemovalBackend#onGlobal	1
+AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitWorldRemovalBackend	BukkitWorldRemovalBackend#teleport	1
+AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitWorldRemovalBackend	BukkitWorldRemovalBackend#unregister	1
 ExcessiveParameterList	art.arcane.iris.world.lifecycle.CapabilitySnapshot	CapabilitySnapshot#CapabilitySnapshot	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#completeAndRelease	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#phase	3
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#remove	2
-AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService.BukkitRemovalBackend#onGlobal	1
-AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService.BukkitRemovalBackend#teleport	1
-AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService.BukkitRemovalBackend#unregister	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.PaperLikeRuntimeBackend	PaperLikeRuntimeBackend#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#unloadSettledAsync	2

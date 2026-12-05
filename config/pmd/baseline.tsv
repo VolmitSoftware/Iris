@@ -292,7 +292,7 @@ AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimen
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedDimensionManager	ModdedDimensionManager#stagePersistentUpdate	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#levelUnloaded	1
-NcssCount	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind()	62
+NcssCount	art.arcane.iris.modded.ModdedEngineBootstrap	ModdedEngineBootstrap#bind()	60
 ExcessiveParameterList	art.arcane.iris.modded.ModdedEntitySpawner	ModdedEntitySpawner#applyConfig	1
 ExcessiveParameterList	art.arcane.iris.modded.ModdedEntitySpawner	ModdedEntitySpawner#applyPassengers	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#regenerate	1

@@ -178,9 +178,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.structure.object.IrisObjectReplace", "replaceData", "block states parsed from its own lists"),
             config("art.arcane.iris.structure.object.IrisObjectRotation", "stateRotations", "rotated block states keyed by state and rotation step"),
             config("art.arcane.iris.structure.object.IrisObjectVanillaLoot", "filterCache", "block states parsed from its own filter list"),
-            config("art.arcane.iris.world.entity.IrisEffect", "particleEffectResolved", "platform types resolved from the effect's own keys"),
-            config("art.arcane.iris.world.entity.IrisEffect", "pt", "platform types resolved from the effect's own keys"),
-            config("art.arcane.iris.world.entity.IrisEffect", "soundResolved", "platform types resolved from the effect's own keys"),
             config("art.arcane.iris.world.entity.IrisEntitySpawn", "ent", "entity resolved through the pack's IrisData"),
             config("art.arcane.iris.world.loot.IrisBlockDrops", "data", "block data parsed from its own list"),
             config("art.arcane.iris.world.loot.IrisLoot", "dyeColorResolved", "dye color parsed from its own key"),
@@ -312,9 +309,7 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.runtime.IrisEngineValueType", "getter", Kind.CONFIG,
                     "a function that takes the engine as its argument, stores none"),
             holder("art.arcane.iris.generation.terrain.IrisDimensionModeType", "factory", Kind.CONFIG,
-                    "a function that takes the engine as its argument, stores none"),
-            holder("art.arcane.iris.world.entity.IrisEntity$BukkitOps$1", "val$gen", Kind.UNRELATED,
-                    "loot table adapter attached to a spawned entity, never stored on the pack object")
+                    "a function that takes the engine as its argument, stores none")
     );
 
     private static final List<Entry> SETTLED_HOLDERS = List.of(

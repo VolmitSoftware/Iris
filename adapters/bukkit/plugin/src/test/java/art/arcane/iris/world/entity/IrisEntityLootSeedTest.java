@@ -41,7 +41,7 @@ public class IrisEntityLootSeedTest {
     private static LootTable bind(IrisEntity definition, RNG rng, World world) {
         Engine engine = mock(Engine.class);
         Lootable lootable = mock(Lootable.class);
-        IrisEntity.BukkitOps.bindLoot(definition, engine, lootable, new Location(world, -31.5, -63.5, 48.5), rng);
+        BukkitEntities.bindLoot(definition, engine, lootable, new Location(world, -31.5, -63.5, 48.5), rng);
         ArgumentCaptor<LootTable> table = ArgumentCaptor.forClass(LootTable.class);
         verify(lootable).setLootTable(table.capture());
         return table.getValue();

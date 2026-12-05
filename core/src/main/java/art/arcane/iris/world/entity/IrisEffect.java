@@ -20,8 +20,6 @@ package art.arcane.iris.world.entity;
 
 import art.arcane.iris.command.IrisCommandRegistry;
 
-import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.schema.annotation.DependsOn;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -29,31 +27,16 @@ import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListPotionEffect;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.platform.registry.RegistryUtil;
-import art.arcane.iris.world.task.Scheduler;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.bukkit.Location;
-import org.bukkit.HeightMap;
-import org.bukkit.World;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
-import org.bukkit.util.Vector;
 
 import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Snippet("effect")
 @Accessors(chain = true)
@@ -63,15 +46,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @Data
 public class IrisEffect {
     private static final String MASTER_SOUND_CATEGORY = "master";
-    private static final Set<String> UNKNOWN_SOUND_CATEGORIES = ConcurrentHashMap.newKeySet();
-
-    private final transient AtomicCache<PotionEffectType> pt = new AtomicCache<>();
-    private final transient AtomicCache<Particle> particleEffectResolved = new AtomicCache<>();
-    private final transient AtomicCache<Sound> soundResolved = new AtomicCache<>();
     @RegistryListPotionEffect
     @Description("The potion effect to apply in this area")
     private String potionEffect = "";
     @Description("The particle effect to apply in the area")
+    @Getter(AccessLevel.NONE)
     private String particleEffect = null;
     @DependsOn({"particleEffect"})
     @MinNumber(-32)
@@ -103,6 +82,7 @@ public class IrisEffect {
     @Description("Randomize the altZ by -altZ to altZ")
     private boolean randomAltZ = true;
     @Description("The sound to play")
+    @Getter(AccessLevel.NONE)
     private String sound = null;
     @DependsOn({"sound"})
     @MinNumber(0)
@@ -174,7 +154,6 @@ public class IrisEffect {
     @Description("Run commands, with configurable location parameters")
     private IrisCommandRegistry commandRegistry = null;
 
-
     public boolean canTick(PackRuntime runtime) {
         return runtime.effectLatch(this).flip();
     }
@@ -193,194 +172,5 @@ public class IrisEffect {
 
     public String getSoundCategoryKey() {
         return soundCategory == null || soundCategory.isBlank() ? MASTER_SOUND_CATEGORY : soundCategory.trim().toLowerCase(Locale.ROOT);
-    }
-
-    public Particle getParticleEffect() {
-        if (particleEffect == null) {
-            return null;
-        }
-        return particleEffectResolved.aquire(() -> resolveKeyed(Particle.class, particleEffect));
-    }
-
-    public Sound getSound() {
-        if (sound == null) {
-            return null;
-        }
-        return soundResolved.aquire(() -> resolveKeyed(Sound.class, sound));
-    }
-
-    static SoundCategory bukkitSoundCategory(String key) {
-        return switch (key) {
-            case "master" -> SoundCategory.MASTER;
-            case "music" -> SoundCategory.MUSIC;
-            case "record" -> SoundCategory.RECORDS;
-            case "weather" -> SoundCategory.WEATHER;
-            case "block" -> SoundCategory.BLOCKS;
-            case "hostile" -> SoundCategory.HOSTILE;
-            case "neutral" -> SoundCategory.NEUTRAL;
-            case "player" -> SoundCategory.PLAYERS;
-            case "ambient" -> SoundCategory.AMBIENT;
-            case "voice" -> SoundCategory.VOICE;
-            case "ui" -> SoundCategory.UI;
-            default -> null;
-        };
-    }
-
-    private SoundCategory resolveSoundCategory() {
-        String key = getSoundCategoryKey();
-        SoundCategory category = bukkitSoundCategory(key);
-        if (category == null && UNKNOWN_SOUND_CATEGORIES.add(key)) {
-            IrisLogging.warn("Unknown sound category: \"" + key + "\".");
-        }
-        return category;
-    }
-
-    private static <T> T resolveKeyed(Class<T> type, String key) {
-        NamespacedKey namespacedKey = NamespacedKey.fromString(key);
-        return namespacedKey == null ? null : RegistryUtil.lookup(type).get(namespacedKey);
-    }
-
-    public PotionEffectType getRealType() {
-        return pt.aquire(() ->
-        {
-            if (getPotionEffect() == null || getPotionEffect().isEmpty()) {
-                return PotionEffectType.LUCK;
-            }
-
-            try {
-                PotionEffectType resolved = PotionEffectTypes.resolve(getPotionEffect());
-                if (resolved != null) {
-                    return resolved;
-                }
-            } catch (Exception e) {
-                IrisLogging.reportError(e);
-            }
-
-            if (PotionEffectTypes.shouldWarn(getPotionEffect())) {
-                IrisLogging.warn("Unknown Potion Effect Type: \"" + getPotionEffect() + "\". Valid types: " + PotionEffectTypes.knownTypesList());
-            }
-
-            return PotionEffectType.LUCK;
-        });
-    }
-
-    private static final class BukkitFx {
-        private static void run(Player p, Runnable r) {
-            Scheduler.runEntity(p, r);
-        }
-    }
-
-    public void apply(Player p, Engine g) {
-        if (!shouldApplyNow(PackRuntime.of(g))) {
-            return;
-        }
-
-        BukkitFx.run(p, () -> {
-            Sound soundType = getSound();
-            Particle particleType = getParticleEffect();
-            SoundCategory category = soundType == null ? null : resolveSoundCategory();
-            if (category != null) {
-                Location part = p.getLocation().clone().add(RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance));
-                p.playSound(part, soundType, category, (float) volume, (float) RNG.r.d(minPitch, maxPitch));
-            }
-
-            if (particleType != null) {
-                Location part = p.getLocation().clone().add(p.getLocation().getDirection().clone().multiply(RNG.r.i(particleDistance) + particleAway)).clone().add(p.getLocation().getDirection().clone().rotateAroundY(Math.toRadians(90)).multiply(RNG.r.d(-particleDistanceWidth, particleDistanceWidth)));
-
-                applyParticles(p, particleType, part);
-            }
-
-            if (commandRegistry != null) {
-                commandRegistry.run(p);
-            }
-
-            if (potionStrength > -1) {
-                if (p.hasPotionEffect(getRealType())) {
-                    PotionEffect e = p.getPotionEffect(getRealType());
-                    if (e != null && e.getAmplifier() > getPotionStrength()) {
-                        return;
-                    }
-
-                    p.removePotionEffect(getRealType());
-                }
-
-                p.addPotionEffect(new PotionEffect(getRealType(),
-                        RNG.r.i(Math.min(potionTicksMax, potionTicksMin),
-                                Math.max(potionTicksMax, potionTicksMin)),
-                        getPotionStrength(),
-                        true, false, false));
-            }
-        });
-    }
-
-    void applyParticles(Player player, Particle particle, Location location) {
-        World world = location.getWorld();
-        if (Scheduler.isOwnedByCurrentRegion(world, location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
-            sampleParticleSurface(player, particle, location);
-        } else {
-            Scheduler.runAt(location, () -> sampleParticleSurface(player, particle, location));
-        }
-    }
-
-    private void sampleParticleSurface(Player player, Particle particle, Location location) {
-        World world = location.getWorld();
-        if (!world.isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
-            return;
-        }
-        location.setY(world.getHighestBlockYAt(location.getBlockX(), location.getBlockZ(), HeightMap.OCEAN_FLOOR) + 1);
-        location.add(RNG.r.d(), 0, RNG.r.d());
-        BukkitFx.run(player, () -> emitParticles(player, particle, location));
-    }
-
-    private void emitParticles(Player player, Particle particle, Location location) {
-        if (player.getWorld() != location.getWorld()) {
-            return;
-        }
-        double xOffset = randomAltX ? RNG.r.d(-particleAltX, particleAltX) : particleAltX;
-        double yOffset = randomAltY ? RNG.r.d(-particleAltY, particleAltY) : particleAltY;
-        double zOffset = randomAltZ ? RNG.r.d(-particleAltZ, particleAltZ) : particleAltZ;
-        if (extra != 0) {
-            player.spawnParticle(particle, location.getX(), location.getY() + RNG.r.i(particleOffset),
-                    location.getZ(), particleCount, xOffset, yOffset, zOffset, extra);
-        } else {
-            player.spawnParticle(particle, location.getX(), location.getY() + RNG.r.i(particleOffset),
-                    location.getZ(), particleCount, xOffset, yOffset, zOffset);
-        }
-    }
-
-    public void apply(Entity p, PackRuntime runtime) {
-        if (!shouldApplyNow(runtime)) {
-            return;
-        }
-
-        Scheduler.runEntity(p, () -> {
-            Sound soundType = getSound();
-            Particle particleType = getParticleEffect();
-            SoundCategory category = soundType == null ? null : resolveSoundCategory();
-            if (category != null) {
-                Location part = p.getLocation().clone().add(RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance), RNG.r.i(-soundDistance, soundDistance));
-                p.getWorld().playSound(part, soundType, category, (float) volume, (float) RNG.r.d(minPitch, maxPitch));
-            }
-
-            if (particleType != null) {
-                Location part = p.getLocation().clone().add(0, 0.25, 0).add(new Vector(1, 1, 1).multiply(RNG.r.d())).subtract(new Vector(1, 1, 1).multiply(RNG.r.d()));
-                part.add(RNG.r.d(), 0, RNG.r.d());
-                if (extra != 0) {
-                    p.getWorld().spawnParticle(particleType, part.getX(), part.getY() + RNG.r.i(particleOffset),
-                            part.getZ(),
-                            particleCount,
-                            randomAltX ? RNG.r.d(-particleAltX, particleAltX) : particleAltX,
-                            randomAltY ? RNG.r.d(-particleAltY, particleAltY) : particleAltY,
-                            randomAltZ ? RNG.r.d(-particleAltZ, particleAltZ) : particleAltZ,
-                            extra);
-                } else {
-                    p.getWorld().spawnParticle(particleType, part.getX(), part.getY() + RNG.r.i(particleOffset), part.getZ(),
-                            particleCount,
-                            randomAltX ? RNG.r.d(-particleAltX, particleAltX) : particleAltX,
-                            randomAltY ? RNG.r.d(-particleAltY, particleAltY) : particleAltY,
-                            randomAltZ ? RNG.r.d(-particleAltZ, particleAltZ) : particleAltZ);
-                }
-            }
-        });
     }
 }

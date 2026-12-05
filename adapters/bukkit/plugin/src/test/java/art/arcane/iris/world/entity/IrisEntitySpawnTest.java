@@ -37,7 +37,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
@@ -50,7 +49,7 @@ import static org.mockito.Mockito.atMost;
 public class IrisEntitySpawnTest {
     @Test
     public void caveSpawnWithoutSafeMarkerIsSkipped() {
-        assertNull(IrisEntitySpawn.selectCaveSpawnLocation(new KList<>(), null, new RNG(1L)));
+        assertNull(BukkitEntitySpawns.selectCaveSpawnLocation(new KList<>(), null, new RNG(1L)));
     }
 
     @Test
@@ -99,7 +98,7 @@ public class IrisEntitySpawnTest {
             scheduler.when(Scheduler::isFolia).thenReturn(true);
             scheduler.when(() -> Scheduler.isOwnedByCurrentRegion(world, -2, 3)).thenReturn(true);
 
-            Location location = IrisEntitySpawn.findCaveSpawnLocation(engine, chunk, new RNG(1L), IrisSurface.LAND);
+            Location location = BukkitEntitySpawns.findCaveSpawnLocation(engine, chunk, new RNG(1L), IrisSurface.LAND);
 
             assertEquals(-49, location.getBlockY());
             assertEquals(-2, location.getBlockX() >> 4);
@@ -145,7 +144,7 @@ public class IrisEntitySpawnTest {
         when(chunk.getWorld()).thenReturn(world);
         try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
             scheduler.when(Scheduler::isFolia).thenReturn(true);
-            assertNull(IrisEntitySpawn.findCaveSpawnLocation(mock(Engine.class), chunk, new RNG(1L), IrisSurface.LAND));
+            assertNull(BukkitEntitySpawns.findCaveSpawnLocation(mock(Engine.class), chunk, new RNG(1L), IrisSurface.LAND));
             verify(chunk, never()).getBlock(anyInt(), anyInt(), anyInt());
         }
     }
@@ -162,7 +161,7 @@ public class IrisEntitySpawnTest {
         when(solid.getType()).thenReturn(Material.STONE);
         when(chunk.getBlock(anyInt(), anyInt(), anyInt())).thenReturn(solid);
 
-        assertNull(IrisEntitySpawn.findLiveCaveSpawnLocation(chunk, new RNG(1L), IrisSurface.LAND));
+        assertNull(new BukkitEntitySpawns().findLiveCaveSpawnLocation(chunk, new RNG(1L), IrisSurface.LAND));
 
         verify(chunk, times(1024)).getBlock(anyInt(), anyInt(), anyInt());
         verify(world, atMost(8)).getHighestBlockYAt(anyInt(), anyInt(), eq(HeightMap.OCEAN_FLOOR));
@@ -206,8 +205,8 @@ public class IrisEntitySpawnTest {
         when(water.getType()).thenReturn(Material.WATER);
         when(chunk.getBlock(anyInt(), anyInt(), anyInt())).thenReturn(water);
 
-        assertNull(IrisEntitySpawn.findLiveCaveSpawnLocation(chunk, new RNG(1L), IrisSurface.LAVA));
-        assertNull(IrisEntitySpawn.findLiveCaveSpawnLocation(chunk, new RNG(1L), IrisSurface.LAND));
+        assertNull(new BukkitEntitySpawns().findLiveCaveSpawnLocation(chunk, new RNG(1L), IrisSurface.LAVA));
+        assertNull(new BukkitEntitySpawns().findLiveCaveSpawnLocation(chunk, new RNG(1L), IrisSurface.LAND));
     }
 
     @Test
@@ -220,7 +219,7 @@ public class IrisEntitySpawnTest {
             when(stone.isSolid()).thenReturn(true);
             when(fixture.world.getBlockAt(-1, 79, 0)).thenReturn(stone);
 
-            assertNull(fixture.entry.spawn(fixture.engine, new Location(fixture.world, 0, 79, 0)));
+            assertNull(fixture.spawns.spawn(fixture.entry, fixture.engine, new Location(fixture.world, 0, 79, 0)));
             assertTrue(fixture.positions.isEmpty());
         }
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.LAND, Material.WATER, 78, 78))) {
@@ -230,7 +229,7 @@ public class IrisEntitySpawnTest {
             when(stone.getType()).thenReturn(Material.STONE);
             when(fixture.world.getBlockAt(0, 81, 0)).thenReturn(stone);
 
-            assertNull(fixture.entry.spawn(fixture.engine, new Location(fixture.world, 0, 79, 0)));
+            assertNull(fixture.spawns.spawn(fixture.entry, fixture.engine, new Location(fixture.world, 0, 79, 0)));
             assertTrue(fixture.positions.isEmpty());
         }
     }
@@ -275,7 +274,7 @@ public class IrisEntitySpawnTest {
             fixture.platform.when(() -> BukkitPlatform.entityBoundingBox(EntityType.TADPOLE))
                     .thenReturn(new Vector3d(4D, 1D, 4D));
 
-            assertNull(fixture.entry.spawn(fixture.engine, new Location(fixture.world, 0, 79, 0)));
+            assertNull(fixture.spawns.spawn(fixture.entry, fixture.engine, new Location(fixture.world, 0, 79, 0)));
 
             verify(fixture.world, never()).getBlockAt(eq(-2), anyInt(), anyInt());
             assertTrue(fixture.positions.isEmpty());
@@ -303,7 +302,7 @@ public class IrisEntitySpawnTest {
     @Test
     public void waterEntityCannotSpawnInAirAboveWater() {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.WATER, Material.WATER, 77, 78))) {
-            assertNull(fixture.entry.spawn(fixture.engine, new Location(fixture.world, 0, 79, 0)));
+            assertNull(fixture.spawns.spawn(fixture.entry, fixture.engine, new Location(fixture.world, 0, 79, 0)));
             assertTrue(fixture.positions.isEmpty());
         }
     }
@@ -339,10 +338,10 @@ public class IrisEntitySpawnTest {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.WATER, Material.WATER, 77, 78))) {
             fixture.platform.when(() -> BukkitPlatform.entityBoundingBox(EntityType.TADPOLE))
                     .thenReturn(new Vector3d(0.4, 0.8, 0.4));
-            assertNull(fixture.entry.spawn(fixture.engine, new Location(fixture.world, 0, 78, 0)));
+            assertNull(fixture.spawns.spawn(fixture.entry, fixture.engine, new Location(fixture.world, 0, 78, 0)));
             fixture.platform.when(() -> BukkitPlatform.entityBoundingBox(EntityType.TADPOLE))
                     .thenReturn(new Vector3d(0.4, 0.5, 0.4));
-            fixture.entry.spawn(fixture.engine, new Location(fixture.world, 0, 78, 0));
+            fixture.spawns.spawn(fixture.entry, fixture.engine, new Location(fixture.world, 0, 78, 0));
             assertEquals(1, fixture.positions.size());
         }
     }
@@ -359,7 +358,7 @@ public class IrisEntitySpawnTest {
             when(obstruction.getType()).thenReturn(Material.OAK_FENCE);
             when(obstruction.isSolid()).thenReturn(true);
             when(fixture.world.getBlockAt(-2, 78, -1)).thenReturn(obstruction);
-            assertNull(fixture.entry.spawn(fixture.engine, new Location(fixture.world, -1, 78, -1)));
+            assertNull(fixture.spawns.spawn(fixture.entry, fixture.engine, new Location(fixture.world, -1, 78, -1)));
         }
     }
 
@@ -370,7 +369,7 @@ public class IrisEntitySpawnTest {
         when(block.getType()).thenReturn(Material.SEA_PICKLE);
         when(block.getBlockData()).thenReturn(data);
         when(data.isWaterlogged()).thenReturn(true);
-        assertTrue(IrisSurface.WATER.matches(block));
+        assertTrue(BukkitEntitySpawns.surfaceMatches(IrisSurface.WATER, block));
     }
 
     @Test
@@ -384,8 +383,8 @@ public class IrisEntitySpawnTest {
                         IrisPosition position = invocation.getArgument(0);
                         return new Location(fixture.world, position.getX(), position.getY(), position.getZ());
                     });
-            assertEquals(0, fixture.entry.spawn(fixture.engine, new IrisPosition(0, 78, 0), new RNG(1L), new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
-            assertEquals(3, fixture.entry.spawn(fixture.engine, new IrisPosition(0, 77, 0), new RNG(1L), new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
+            assertEquals(0, fixture.spawns.spawn(fixture.entry, fixture.engine, new IrisPosition(0, 78, 0), new RNG(1L), new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
+            assertEquals(3, fixture.spawns.spawn(fixture.entry, fixture.engine, new IrisPosition(0, 77, 0), new RNG(1L), new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
         }
     }
 
@@ -393,8 +392,8 @@ public class IrisEntitySpawnTest {
     public void repeatedExplicitSpawnsDoNotMoveTheCallerLocation() {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.LAND, Material.WATER, 78, 78))) {
             Location location = new Location(fixture.world, 0, 79, 0);
-            fixture.entry.spawn(fixture.engine, location);
-            fixture.entry.spawn(fixture.engine, location);
+            fixture.spawns.spawn(fixture.entry, fixture.engine, location);
+            fixture.spawns.spawn(fixture.entry, fixture.engine, location);
             assertEquals(new Location(fixture.world, 0, 79, 0), location);
             assertEquals(List.of(new Location(fixture.world, 0.5, 79, 0.5),
                     new Location(fixture.world, 0.5, 79, 0.5)), fixture.positions);
@@ -440,12 +439,12 @@ public class IrisEntitySpawnTest {
                     });
             IrisEntitySpawn.SpawnContext context = new IrisEntitySpawn.SpawnContext(
                     new IrisSpawner().setGroup(IrisSpawnGroup.CAVE), null, true);
-            assertEquals(3, fixture.entry.spawn(fixture.engine, fixture.chunk, new RNG(1337L), 3, context));
+            assertEquals(3, fixture.spawns.spawn(fixture.entry, fixture.engine, fixture.chunk, new RNG(1337L), 3, context));
             List<Location> expected = new ArrayList<>(fixture.positions);
             List<Long> expectedSeeds = new ArrayList<>(fixture.customizationSeeds);
             fixture.positions.clear();
             fixture.customizationSeeds.clear();
-            assertEquals(3, fixture.entry.spawn(fixture.engine, fixture.chunk, new RNG(1337L), 3, context));
+            assertEquals(3, fixture.spawns.spawn(fixture.entry, fixture.engine, fixture.chunk, new RNG(1337L), 3, context));
             assertEquals(expected, fixture.positions);
             assertEquals(expectedSeeds, fixture.customizationSeeds);
             verify(mantle, times(2)).findMarkers(0, 0, MarkerMatter.CAVE_FLOOR);
@@ -457,9 +456,9 @@ public class IrisEntitySpawnTest {
         try (SpawnFixture fixture = new SpawnFixture(new SpawnOptions(IrisSurface.LAND, Material.WATER, 78, 78))) {
             fixture.lightLevel = 15;
             IrisSpawner spawner = new IrisSpawner().setAllowedLightLevels(new IrisRange(0, 0));
-            assertEquals(0, fixture.entry.spawn(fixture.engine, fixture.chunk, new RNG(1337L), 3,
+            assertEquals(0, fixture.spawns.spawn(fixture.entry, fixture.engine, fixture.chunk, new RNG(1337L), 3,
                     new IrisEntitySpawn.SpawnContext(spawner, null, false)));
-            assertEquals(3, fixture.entry.spawn(fixture.engine, fixture.chunk, new RNG(1337L), 3,
+            assertEquals(3, fixture.spawns.spawn(fixture.entry, fixture.engine, fixture.chunk, new RNG(1337L), 3,
                     new IrisEntitySpawn.SpawnContext(spawner, null, true)));
         }
     }
@@ -480,15 +479,18 @@ public class IrisEntitySpawnTest {
         SeedManager seeds = mock(SeedManager.class);
         when(engine.getSeedManager()).thenReturn(seeds);
         when(seeds.getEntity()).thenReturn(1337L);
-        IrisEntity entity = spy(new IrisEntity());
+        IrisEntity entity = new IrisEntity();
         List<Long> captured = new ArrayList<>();
-        doAnswer(invocation -> {
-            RNG rng = invocation.getArgument(2);
-            captured.add(rng.getSeed());
-            return null;
-        }).when(entity).spawn(eq(engine), any(Location.class), any(RNG.class));
-        entity.spawn(engine, new Location(mock(World.class), -31.5, -63.5, 48.5));
-        entity.spawn(engine, new Location(mock(World.class), -31.5, -63.5, 48.5));
+        try (MockedStatic<BukkitEntities> entities = mockStatic(BukkitEntities.class)) {
+            entities.when(() -> BukkitEntities.spawn(eq(entity), eq(engine), any(Location.class))).thenCallRealMethod();
+            entities.when(() -> BukkitEntities.spawn(eq(entity), eq(engine), any(Location.class), any(RNG.class))).thenAnswer(invocation -> {
+                RNG rng = invocation.getArgument(3);
+                captured.add(rng.getSeed());
+                return null;
+            });
+            BukkitEntities.spawn(entity, engine, new Location(mock(World.class), -31.5, -63.5, 48.5));
+            BukkitEntities.spawn(entity, engine, new Location(mock(World.class), -31.5, -63.5, 48.5));
+        }
         assertEquals(List.of(8373759002518926811L, 8373759002518926811L), captured);
     }
 
@@ -500,10 +502,12 @@ public class IrisEntitySpawnTest {
         private final World world = mock(World.class);
         private final Chunk chunk = mock(Chunk.class);
         private final IrisEntitySpawn entry = spy(new IrisEntitySpawn());
+        private final BukkitEntitySpawns spawns = new BukkitEntitySpawns();
         private final List<Location> positions = new ArrayList<>();
         private final List<Long> customizationSeeds = new ArrayList<>();
         private int lightLevel;
         private final MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
+        private final MockedStatic<BukkitEntities> entities = mockStatic(BukkitEntities.class);
         private Material airMaterial = Material.AIR;
         private int remainingCapacity = Integer.MAX_VALUE;
 
@@ -514,7 +518,7 @@ public class IrisEntitySpawnTest {
             int top = options.top();
             IrisEntity definition = mock(IrisEntity.class);
             when(definition.getSurface()).thenReturn(surface);
-            when(definition.getBukkitType()).thenReturn(EntityType.TADPOLE);
+            entities.when(() -> BukkitEntities.bukkitType(definition)).thenReturn(EntityType.TADPOLE);
             when(engine.getSeedManager()).thenReturn(mock(SeedManager.class));
             when(chunk.getWorld()).thenReturn(world);
             when(world.getMaxHeight()).thenReturn(256);
@@ -532,10 +536,10 @@ public class IrisEntitySpawnTest {
                 Location location = invocation.getArgument(0);
                 return world.getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ());
             });
-            when(definition.spawn(eq(engine), any(Location.class), any(RNG.class))).thenAnswer(invocation -> {
-                Location location = invocation.getArgument(1);
+            entities.when(() -> BukkitEntities.spawn(eq(definition), eq(engine), any(Location.class), any(RNG.class))).thenAnswer(invocation -> {
+                Location location = invocation.getArgument(2);
                 positions.add(location.clone());
-                RNG customization = invocation.getArgument(2);
+                RNG customization = invocation.getArgument(3);
                 customizationSeeds.add(customization.getSeed());
                 Entity spawned = mock(Entity.class);
                 when(spawned.getLocation()).thenReturn(location.clone());
@@ -549,12 +553,13 @@ public class IrisEntitySpawnTest {
         }
 
         private int spawn(IrisSpawnGroup group) {
-            return entry.spawn(engine, chunk, new RNG(1337L), remainingCapacity,
+            return spawns.spawn(entry, engine, chunk, new RNG(1337L), remainingCapacity,
                     new IrisEntitySpawn.SpawnContext(new IrisSpawner().setGroup(group), null, false));
         }
 
         @Override
         public void close() {
+            entities.close();
             platform.close();
         }
     }

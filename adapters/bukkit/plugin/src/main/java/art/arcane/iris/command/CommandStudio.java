@@ -42,6 +42,7 @@ import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.world.entity.BukkitEntities;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.world.loot.IrisLootTable;
@@ -633,7 +634,7 @@ public class CommandStudio implements DirectorExecutor {
 
         // Entity creation must run on the thread owning the destination chunk.
         Location at = new Location(world(), location.getX(), location.getY(), location.getZ());
-        if (!scheduler.runAt(at, () -> entity.spawn(spawnEngine, at))) {
+        if (!scheduler.runAt(at, () -> BukkitEntities.spawn(entity, spawnEngine, at))) {
             Iris.warn("Could not schedule the entity spawn at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ() + ".");
         }
     }

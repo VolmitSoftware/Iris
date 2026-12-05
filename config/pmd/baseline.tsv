@@ -706,7 +706,7 @@ CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	Pendin
 NcssCount	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	60
 CyclomaticComplexity	art.arcane.iris.world.StartupReplacementRecovery	StartupReplacementRecovery#settle(Transaction, Target, Path)	16
 AvoidCatchingThrowable	art.arcane.iris.world.WorldRefusalReporter	WorldRefusalReporter#report	1
-CyclomaticComplexity	art.arcane.iris.world.entity.IrisEntitySpawn	IrisEntitySpawn#isAreaClearForSpawn(Location, Vector3d, IrisSurface)	15
+CyclomaticComplexity	art.arcane.iris.world.entity.BukkitEntitySpawns	BukkitEntitySpawns#isAreaClearForSpawn(Location, Vector3d, IrisSurface)	15
 CyclomaticComplexity	art.arcane.iris.world.entity.IrisSpawner	IrisSpawner#isValid(IrisBiome)	17
 CyclomaticComplexity	art.arcane.iris.world.history.ChunkGenerationOwnership	ChunkGenerationOwnership#anyMatchingInSquare(int, int, int, AssignmentPredicate)	15
 CyclomaticComplexity	art.arcane.iris.world.history.ChunkGenerationOwnership	ChunkGenerationOwnership#loadRegionCatalog()	19

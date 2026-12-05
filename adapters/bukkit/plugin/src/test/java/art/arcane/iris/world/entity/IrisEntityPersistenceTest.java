@@ -19,7 +19,7 @@ public class IrisEntityPersistenceTest {
 
         assertTrue(options.isRemovable());
         assertFalse(new IrisSettings.IrisSettingsWorld().isForcePersistEntities());
-        options.applyPersistence(entity, false);
+        BukkitEntities.applyPersistence(options, entity, false);
 
         verify(entity).setPersistent(true);
         verify(entity).setRemoveWhenFarAway(true);
@@ -33,7 +33,7 @@ public class IrisEntityPersistenceTest {
                     IrisEntity options = new IrisEntity().setKeepEntity(keep).setRemovable(removable);
                     LivingEntity entity = mock(LivingEntity.class);
 
-                    options.applyPersistence(entity, force);
+                    BukkitEntities.applyPersistence(options, entity, force);
 
                     verify(entity).setPersistent(true);
                     verify(entity).setRemoveWhenFarAway(removable && !keep && !force);
@@ -46,7 +46,7 @@ public class IrisEntityPersistenceTest {
     public void nonMobEntitiesStillSaveNormally() {
         Entity entity = mock(Entity.class);
 
-        new IrisEntity().applyPersistence(entity, false);
+        BukkitEntities.applyPersistence(new IrisEntity(), entity, false);
 
         verify(entity).setPersistent(true);
     }

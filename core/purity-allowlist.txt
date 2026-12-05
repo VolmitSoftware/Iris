@@ -1,4 +1,3 @@
-art/arcane/iris/command/IrisCommandRegistry.java
 art/arcane/iris/generation/biome/IrisBiome.java
 art/arcane/iris/generation/biome/IrisBiomeDerivatives.java
 art/arcane/iris/generation/block/BlockDataMergeSupport.java
@@ -10,7 +9,6 @@ art/arcane/iris/generation/chunk/LinkedTerrainChunk.java
 art/arcane/iris/generation/chunk/TerrainChunk.java
 art/arcane/iris/generation/decoration/DecoratorCore.java
 art/arcane/iris/generation/decoration/IrisSpeleothems.java
-art/arcane/iris/generation/decoration/IrisSurface.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataService.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java
@@ -53,13 +51,8 @@ art/arcane/iris/studio/generation/ObjectStudioGenerator.java
 art/arcane/iris/studio/object/ObjectStudioSaveService.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/RuntimeSchedulerModeResolver.java
-art/arcane/iris/world/entity/EntityRiseStamp.java
 art/arcane/iris/world/entity/IrisAttributeModifier.java
-art/arcane/iris/world/entity/IrisEffect.java
 art/arcane/iris/world/entity/IrisEnchantment.java
-art/arcane/iris/world/entity/IrisEntity.java
-art/arcane/iris/world/entity/IrisEntitySpawn.java
-art/arcane/iris/world/entity/PotionEffectTypes.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java
 art/arcane/iris/world/loot/IrisBlockDrops.java
 art/arcane/iris/world/loot/IrisLoot.java

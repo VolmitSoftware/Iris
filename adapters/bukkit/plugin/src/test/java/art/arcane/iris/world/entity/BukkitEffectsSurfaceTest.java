@@ -24,7 +24,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class IrisEffectSurfaceTest {
+public class BukkitEffectsSurfaceTest {
     @Test
     public void samplesLiveHeightOnTargetRegionThenEmitsOnPlayerThread() {
         World world = mock(World.class);
@@ -46,7 +46,7 @@ public class IrisEffectSurfaceTest {
                 return true;
             });
 
-            new IrisEffect().applyParticles(player, Particle.FLAME, location);
+            BukkitEffects.applyParticles(new IrisEffect(), player, Particle.FLAME, location);
             assertNotNull(regionTask.get());
             assertNull(playerTask.get());
             verify(world, never()).getHighestBlockYAt(anyInt(), anyInt(), any(HeightMap.class));
@@ -66,7 +66,7 @@ public class IrisEffectSurfaceTest {
         Location location = new Location(world, 0, 100, 0);
         try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
             scheduler.when(() -> Scheduler.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
-            new IrisEffect().applyParticles(player, Particle.FLAME, location);
+            BukkitEffects.applyParticles(new IrisEffect(), player, Particle.FLAME, location);
             verify(world, never()).getHighestBlockYAt(anyInt(), anyInt(), any(HeightMap.class));
             scheduler.verify(() -> Scheduler.runEntity(eq(player), any(Runnable.class)), never());
         }

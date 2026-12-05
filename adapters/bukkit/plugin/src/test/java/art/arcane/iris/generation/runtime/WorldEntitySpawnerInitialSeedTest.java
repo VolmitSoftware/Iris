@@ -6,6 +6,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.world.entity.IrisEntity;
+import art.arcane.iris.world.entity.BukkitEntitySpawns;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisEntitySpawn.SpawnContext;
 import art.arcane.iris.world.entity.IrisSpawner;
@@ -19,7 +20,6 @@ import org.bukkit.GameRules;
 import org.bukkit.World;
 import org.junit.Test;
 import org.junit.BeforeClass;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -37,7 +37,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.mockStatic;
 
 public class WorldEntitySpawnerInitialSeedTest {
     @BeforeClass
@@ -78,13 +77,11 @@ public class WorldEntitySpawnerInitialSeedTest {
             when(fixture.engine.getBiomeOrMantleEnvironment(anyInt(), anyInt(), anyInt())).thenReturn(fixture.environment);
             when(fixture.engine.openBiomeEnvironmentScope(fixture.environment)).thenReturn(mock(BiomeEnvironment.Scope.class));
             Location candidate = new Location(fixture.world, 35, -20, -45);
-            when(undergroundEntry.spawn(eq(fixture.engine), eq(candidate), any(RNG.class), eq(4), any(SpawnContext.class)))
+            when(fixture.entitySpawns.spawn(eq(undergroundEntry), eq(fixture.engine), eq(candidate), any(RNG.class), eq(4), any(SpawnContext.class)))
                     .thenReturn(undergroundSuccesses);
-            try (MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
-                positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(any(Chunk.class), any(RNG.class), eq(IrisSurface.LAND)))
-                        .thenReturn(candidate);
-                fixture.spawn(2, -3);
-            }
+            when(fixture.entitySpawns.findLiveCaveSpawnLocation(any(Chunk.class), any(RNG.class), eq(IrisSurface.LAND)))
+                    .thenReturn(candidate);
+            fixture.spawn(2, -3);
             assertEquals(4 - undergroundSuccesses, fixture.observed.get("2,-3").capacity());
             verify(fixture.lastChunk, never()).getEntities();
         }
@@ -126,6 +123,7 @@ public class WorldEntitySpawnerInitialSeedTest {
         private final World world = mock(World.class);
         private final IrisSpawner definition = spy(new IrisSpawner().setMaxEntitiesPerChunk(4));
         private final IrisEntitySpawn entry = mock(IrisEntitySpawn.class);
+        private final BukkitEntitySpawns entitySpawns = mock(BukkitEntitySpawns.class);
         private final Map<String, Observation> observed = new HashMap<>();
         private final BiomeEnvironment environment;
         private final Method spawn;
@@ -156,17 +154,17 @@ public class WorldEntitySpawnerInitialSeedTest {
             when(entity.spawnCategory()).thenReturn("creature");
             when(entry.getRealEntity(engine)).thenReturn(entity);
             when(world.getGameRuleValue(GameRules.SPAWN_MOBS)).thenReturn(true);
-            when(entry.spawn(eq(engine), any(Chunk.class), any(RNG.class), anyInt(), any(SpawnContext.class)))
+            when(entitySpawns.spawn(eq(entry), eq(engine), any(Chunk.class), any(RNG.class), anyInt(), any(SpawnContext.class)))
                     .thenAnswer(invocation -> {
-                        Chunk chunk = invocation.getArgument(1);
-                        RNG rng = invocation.getArgument(2);
-                        int capacity = invocation.getArgument(3);
-                        SpawnContext context = invocation.getArgument(4);
+                        Chunk chunk = invocation.getArgument(2);
+                        RNG rng = invocation.getArgument(3);
+                        int capacity = invocation.getArgument(4);
+                        SpawnContext context = invocation.getArgument(5);
                         observed.put(chunk.getX() + "," + chunk.getZ(), new Observation(rng.getSeed(), capacity, context.initial()));
                         return capacity;
                     });
             environment = new BiomeEnvironment(1L, biome, region, dimension, data);
-            spawner = new WorldEntitySpawner(manager, new FakeScheduler());
+            spawner = new WorldEntitySpawner(manager, new FakeScheduler(), entitySpawns);
             spawn = WorldEntitySpawner.class.getDeclaredMethod("spawnAmbient", Chunk.class, boolean.class, BiomeEnvironment.class);
             spawn.setAccessible(true);
         }

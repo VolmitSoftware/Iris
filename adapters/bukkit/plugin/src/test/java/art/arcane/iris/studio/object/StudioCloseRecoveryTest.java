@@ -1,6 +1,7 @@
 package art.arcane.iris.studio.object;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.workspace.IrisProject;
@@ -37,7 +38,7 @@ public class StudioCloseRecoveryTest {
         when(coordinator.acquire(any(), any(), anyString())).thenReturn(lease);
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
-             MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
+             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
@@ -47,7 +48,7 @@ public class StudioCloseRecoveryTest {
             logging.verify(() -> IrisLogging.reportError(
                     contains("unloadCompletedLive=true, folderDeletionCompletedLive=true, startupCleanupQueued=false"),
                     same(failure)));
-            configurator.verifyNoInteractions();
+            verifyNoInteractions(restart.service());
             verify(lease, never()).close();
         }
     }
@@ -63,7 +64,7 @@ public class StudioCloseRecoveryTest {
         when(coordinator.acquire(any(), any(), anyString())).thenReturn(lease);
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
-             MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
+             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
              MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
@@ -78,7 +79,7 @@ public class StudioCloseRecoveryTest {
             verify(project).setActiveProvider(null);
             verify(project).setActiveOpenKind(null);
             verify(lease).close();
-            configurator.verifyNoInteractions();
+            verifyNoInteractions(restart.service());
         }
     }
 
@@ -93,7 +94,7 @@ public class StudioCloseRecoveryTest {
         when(coordinator.acquire(any(), any(), anyString())).thenReturn(lease);
 
         try (MockedStatic<LifecycleOperationCoordinator> lifecycle = mockStatic(LifecycleOperationCoordinator.class);
-             MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
+             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
              MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
             lifecycle.when(LifecycleOperationCoordinator::get).thenReturn(coordinator);
 
@@ -109,7 +110,7 @@ public class StudioCloseRecoveryTest {
             verify(project).setActiveProvider(null);
             verify(project).setActiveOpenKind(null);
             verify(lease).close();
-            configurator.verifyNoInteractions();
+            verifyNoInteractions(restart.service());
         }
     }
 

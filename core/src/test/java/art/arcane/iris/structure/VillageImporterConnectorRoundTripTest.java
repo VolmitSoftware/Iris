@@ -94,7 +94,7 @@ public class VillageImporterConnectorRoundTripTest {
                 graph.structure,
                 graph
         );
-        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                 VanillaJigsawExportRequest.builder(source, output)
                         .namespace("roundtrip")
                         .resourcePath("metadata")

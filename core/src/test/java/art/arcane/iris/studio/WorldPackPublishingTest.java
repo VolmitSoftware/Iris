@@ -1,6 +1,6 @@
 package art.arcane.iris.studio;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
@@ -11,6 +11,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
+import art.arcane.iris.testsupport.RegisteredService;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -28,6 +29,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class WorldPackPublishingTest {
@@ -65,11 +67,11 @@ public class WorldPackPublishingTest {
         try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
              MockedStatic<GenerationHistory> history = mockStatic(GenerationHistory.class);
-             MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class)) {
+             RegisteredService<IrisDatapackInstaller> installer = RegisteredService.mocked(IrisDatapackInstaller.class)) {
             assertNull(WorldPackPublishing.replaceIntoWorld(sender, dimension, world.toFile(), 42L));
 
             history.verifyNoInteractions();
-            configurator.verifyNoInteractions();
+            verifyNoInteractions(installer.service());
             assertFalse(Files.exists(world.resolve("iris")));
             assertEquals("world-state", Files.readString(world.resolve("level.dat")));
             assertTrue(PackValidationRegistry.isBroken(source));

@@ -39,10 +39,6 @@ ExcessiveParameterList	art.arcane.iris.command.CommandJigsawOpen	CommandJigsawOp
 CyclomaticComplexity	art.arcane.iris.command.CommandObject	CommandObject#studio(IrisDimension, long)	18
 AvoidCatchingThrowable	art.arcane.iris.command.CommandPack	CommandPack#runValidate	1
 AvoidCatchingThrowable	art.arcane.iris.command.CommandStudio	CommandStudio#regions	2
-CyclomaticComplexity	art.arcane.iris.command.CommandStudio	CommandStudio#objects()	21
-CyclomaticComplexity	art.arcane.iris.command.CommandStudio	CommandStudio#profile(IrisDimension)	20
-NcssCount	art.arcane.iris.command.CommandStudio	CommandStudio#objects()	97
-NcssCount	art.arcane.iris.command.CommandStudio	CommandStudio#profile(IrisDimension)	104
 ExcessiveParameterList	art.arcane.iris.diagnostics.LogFilterSVC	LogFilterSVC#filter	7
 CyclomaticComplexity	art.arcane.iris.diagnostics.splash.IrisSplashRenderer	IrisSplashRenderer#splashFinGlyph(int, int, double[][][], double[][][], double)	16
 CyclomaticComplexity	art.arcane.iris.generation.bake.TerrainProgram	TerrainProgram#accumulate(IrisGenerator[], int, TerrainBatchScratch, double[], double[], int, double[], double[], double[])	19
@@ -361,8 +357,8 @@ CyclomaticComplexity	art.arcane.iris.modded.command.ModdedReplaceTarget	ModdedRe
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#closeTransition	1
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#executeStudioOpen	1
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#prepareStudioOpen	1
-CyclomaticComplexity	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#compilePackage(File, String)	32
-NcssCount	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#compilePackage(File, String)	111
+CyclomaticComplexity	art.arcane.iris.modded.command.ModdedStudioPackageCompiler	ModdedStudioPackageCompiler#compilePackage(File, String)	32
+NcssCount	art.arcane.iris.modded.command.ModdedStudioPackageCompiler	ModdedStudioPackageCompiler#compilePackage(File, String)	111
 ExcessiveParameterList	art.arcane.iris.modded.service.ModdedChunkUpdateService	ModdedChunkUpdateService#update	1
 ExcessiveParameterList	art.arcane.iris.modded.service.ModdedLogFilterService	ModdedLogFilterService#filter	7
 AvoidCatchingThrowable	art.arcane.iris.modded.service.ModdedStudioHotloadService	ModdedStudioHotloadService#applyWorldBoundary	3
@@ -411,8 +407,6 @@ ExcessiveParameterList	art.arcane.iris.pack.datapack.InstallExecution	InstallExe
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#resolve(String, String)	22
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#selectFile(JsonObject)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.Ownership	Ownership#Ownership	1
-AvoidCatchingThrowable	art.arcane.iris.pack.datapack.ServerConfigurator	ServerConfigurator#restartAtStartupBoundary	1
-CyclomaticComplexity	art.arcane.iris.pack.datapack.ServerConfigurator	ServerConfigurator#installDataPacksIfChanged(boolean, BiConsumer<String, Long>)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.VerifiedStagingInstall	VerifiedStagingInstall#VerifiedStagingInstall	1
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.VanillaBlockState	VanillaBlockState#parse(String)	24
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.biome.BiomePools	BiomePools#load(IrisDimension, IrisData)	17
@@ -449,6 +443,7 @@ CyclomaticComplexity	art.arcane.iris.pack.value.IrisDirection	IrisDirection#getD
 AvoidCatchingThrowable	art.arcane.iris.platform.agent.AttachSignal	AttachSignal#restoreJvmHandler	1
 CyclomaticComplexity	art.arcane.iris.platform.bootstrap.WebCache	WebCache#transfer(String, String, Path, long, Duration, TransferProgressListener)	23
 CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitBlockState	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
+AvoidCatchingThrowable	art.arcane.iris.platform.bukkit.BukkitServerRestart	BukkitServerRestart#restartAtStartupBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#closeAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#completeSpawnLocation	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoise	1

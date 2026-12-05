@@ -826,8 +826,9 @@ tasks.named('check').configure {
     dependsOn(pmdBaselineCheck)
 }
 
-// Line and branch coverage for core, without a threshold. `./gradlew :core:jacocoTestReport` runs the core tests
-// with the JaCoCo agent and writes core/build/reports/jacoco/test/html and jacocoTestReport.xml.
+// Line and branch coverage for core. `./gradlew :core:jacocoTestReport` runs the core tests with the JaCoCo agent and
+// writes core/build/reports/jacoco/test/html and jacocoTestReport.xml. `:core:coverageFloorCheck` fails when the
+// report falls below config/coverage/core-floor.properties, and `:core:coverageFloorRaise` records higher values.
 // The agent more than doubles the suite time, so tests only record coverage in builds that ask for the report.
 project(':core') {
     apply plugin: 'jacoco'
@@ -841,6 +842,22 @@ project(':core') {
             xml.required = true
             html.required = true
         }
+    }
+    Provider<RegularFile> coverageXml = coverageReport.map { JacocoReport report -> report.reports.xml.outputLocation.get() }
+    RegularFile coverageFloor = rootProject.layout.projectDirectory.file('config/coverage/core-floor.properties')
+    tasks.register('coverageFloorCheck', CoverageFloorCheck) {
+        group = 'verification'
+        description = 'Fails when core test coverage drops below config/coverage/core-floor.properties.'
+        dependsOn(coverageReport)
+        report.set(coverageXml)
+        floor.set(coverageFloor)
+    }
+    tasks.register('coverageFloorRaise', CoverageFloorRaise) {
+        group = 'verification'
+        description = 'Raises config/coverage/core-floor.properties to the measured core test coverage.'
+        dependsOn(coverageReport)
+        report.set(coverageXml)
+        floor.set(coverageFloor)
     }
     gradle.taskGraph.whenReady { TaskExecutionGraph graph ->
         boolean coverageRequested = graph.hasTask(coverageReport.get())

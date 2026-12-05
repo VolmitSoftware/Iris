@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.export;
 
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.AtomicDatapackPublisher;
 import com.google.gson.Gson;
@@ -14,14 +15,21 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public final class VanillaJigsawDatapackExporter {
     private static final String STAGING_PREFIX = ".iris-jigsaw-export-";
     private static final String PACK_METADATA = "pack.mcmeta";
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
 
+    private final PlatformSource platforms;
+
+    public VanillaJigsawDatapackExporter(PlatformSource platforms) {
+        this.platforms = Objects.requireNonNull(platforms, "platforms");
+    }
+
     public VanillaJigsawExportValidation validate(VanillaJigsawExportRequest request) {
-        DataVersion target = DataVersion.getRuntime();
+        DataVersion target = DataVersion.forPlatform(platforms);
         VanillaJigsawExportCompiler.Compilation compilation = new VanillaJigsawExportCompiler(target).compile(request.unit());
         List<String> resources = new ArrayList<>(files(request, target, compilation).keySet());
         resources.sort(String::compareTo);
@@ -42,7 +50,7 @@ public final class VanillaJigsawDatapackExporter {
                     List.of(diagnostic));
         }
 
-        DataVersion target = DataVersion.getRuntime();
+        DataVersion target = DataVersion.forPlatform(platforms);
         VanillaJigsawExportCompiler.Compilation compilation = new VanillaJigsawExportCompiler(target).compile(request.unit());
         if (compilation.hasErrors()) {
             return new VanillaJigsawExportResult(

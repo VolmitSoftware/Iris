@@ -1,7 +1,8 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.pack.datapack.ServerRestart;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy.SlotKind;
@@ -69,6 +70,8 @@ public final class PendingWorldReplacementManager implements Listener {
 
     private final Iris plugin;
     private final RegionScheduler scheduler;
+    private final IrisDatapackInstaller datapackInstaller;
+    private final ServerRestart serverRestart;
     private final Set<UUID> cleanupInFlight = new HashSet<>();
     private final Set<UUID> verificationInFlight = new HashSet<>();
     private final ConcurrentHashMap<UUID, UUID> pendingEntryAcknowledgements = new ConcurrentHashMap<>();
@@ -83,9 +86,16 @@ public final class PendingWorldReplacementManager implements Listener {
     private boolean stagingAdmissionOpen = true;
     private StagingAdmission activeStaging;
 
-    public PendingWorldReplacementManager(Iris plugin, RegionScheduler scheduler) {
+    public PendingWorldReplacementManager(
+            Iris plugin,
+            RegionScheduler scheduler,
+            IrisDatapackInstaller datapackInstaller,
+            ServerRestart serverRestart
+    ) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.datapackInstaller = Objects.requireNonNull(datapackInstaller, "datapackInstaller");
+        this.serverRestart = Objects.requireNonNull(serverRestart, "serverRestart");
     }
 
     public void registerPlatformEntryListener() {
@@ -160,7 +170,7 @@ public final class PendingWorldReplacementManager implements Listener {
                 WorldReplacementFilesystem.requireExistingTarget(paths);
                 String worldName = WorldReplacementJournal.logicalWorldName(target.levelRoot(), requiredWorldSlotKey);
                 progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_DATAPACKS);
-                DatapackInstallResult datapacks = ServerConfigurator.installDataPacksIfChanged(true);
+                DatapackInstallResult datapacks = datapackInstaller.installDataPacksIfChanged(true);
                 if (!datapacks.succeeded()) {
                     throw new IOException("Iris could not compile the dimension datapacks.");
                 }
@@ -851,7 +861,7 @@ public final class PendingWorldReplacementManager implements Listener {
             Iris.reportError("Failed to arm Iris world replacement rollback for "
                     + transaction.worldKey() + ". Stop the server and preserve the replacement artifacts.", rollbackFailure);
         } finally {
-            ServerConfigurator.restart("An Iris world replacement failed verification and requires a cold restart.");
+            serverRestart.restart("An Iris world replacement failed verification and requires a cold restart.");
         }
     }
 

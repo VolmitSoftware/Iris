@@ -28,7 +28,9 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.PendingWorldReplacementManager;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.lifecycle.IrisWorldRemovalService;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
@@ -148,7 +150,7 @@ public class CommandIris implements DirectorExecutor {
             return;
         }
 
-        Optional<String> startupDenial = ServerConfigurator.worldCreationDenialReason(false);
+        Optional<String> startupDenial = IrisServices.get(LoadedDatapackRuntime.class).worldCreationDenialReason(false);
         if (startupDenial.isPresent()) {
             sender().sendMessage(LegacyChatColor.YELLOW + startupDenial.get());
             return;
@@ -589,7 +591,7 @@ public class CommandIris implements DirectorExecutor {
             TimeoutException timeout = new TimeoutException(
                     "World unload did not settle within " + WORLD_UNLOAD_TIMEOUT_SECONDS
                             + " seconds for \"" + worldName + "\".");
-            ServerConfigurator.restart("World unload timed out for \"" + worldName + "\".");
+            IrisServices.get(ServerRestart.class).restart("World unload timed out for \"" + worldName + "\".");
             guarded.completeExceptionally(timeout);
         });
         return guarded;

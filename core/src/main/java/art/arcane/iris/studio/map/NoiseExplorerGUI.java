@@ -39,17 +39,11 @@ import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.EventQueue;
 import java.awt.Graphics;
-import java.awt.AlphaComposite;
-import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseWheelEvent;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -67,12 +61,7 @@ public final class NoiseExplorerGUI extends JPanel {
     private static final double TEXTURE_PIXELS_MAX_BLOCKS_PER_PIXEL = 0.25D;
     private static final int FULL_DETAIL_SAMPLE_STEP = 1;
     private static final double PALETTE_START_BLOCKS_PER_PIXEL = 1D / 16D;
-    private static final long COARSE_SAMPLE_BUDGET = 4_096L;
-    private static final double REFINEMENT_TARGET_MILLIS = 250D;
-    private static final double PALETTE_REFINEMENT_TARGET_MILLIS = 2_000D;
-    private static final double INTERACTIVE_FRAME_TARGET_MILLIS = 33D;
     private static final int RESIZE_SETTLE_MILLIS = 45;
-    private static final double WHEEL_ZOOM_EXPONENT = 0.08D;
     private static final int MOST_TERRAIN_WORKERS = 8;
     private static final String TERRAIN_CAMERA_HINT = "Drag to orbit · Right-drag to pan · Scroll to zoom · R resets";
     private final ExplorerMode mode;
@@ -85,12 +74,14 @@ public final class NoiseExplorerGUI extends JPanel {
     private final ThreadPoolExecutor sourceExecutor;
     private final ThreadPoolExecutor catalogExecutor;
     private final NoiseRenderCoordinator renderCoordinator;
+    private final NoiseSampleBudget renderBudget;
     private final Timer refinementTimer;
     private final Timer resizeTimer;
     private final FrameCrossfade crossfade;
     private final AtomicLong sourceLoadRevision = new AtomicLong();
     private final AtomicLong catalogLoadRevision = new AtomicLong();
     private final Runnable hotloadHook = this::handleHotload;
+    private final NoiseViewportMouse viewportMouse = new NoiseViewportMouse(new ViewportMouseListener());
     private final NoiseSourceList sourceList = new NoiseSourceList(this::selectSource, this::populateSourceList);
     private final JTextField seedField = new JTextField(9);
     private final JLabel selectedLabel = new JLabel("No source selected");
@@ -123,8 +114,6 @@ public final class NoiseExplorerGUI extends JPanel {
     private NoiseRenderCoordinator.Result lastTimedFrame;
     private NoiseRenderCoordinator.Request interactiveFrame;
     private boolean interactiveFramePending;
-    private Point pointer;
-    private Point dragPoint;
     private long seed;
     private long viewRevision;
     private boolean catalogLoading;
@@ -157,6 +146,7 @@ public final class NoiseExplorerGUI extends JPanel {
         this.sourceExecutor = ExplorerWorkers.latestOnly("Iris Noise Source Loader");
         this.catalogExecutor = ExplorerWorkers.latestOnly("Iris Noise Catalog Loader");
         this.renderCoordinator = new NoiseRenderCoordinator(new RenderListener());
+        this.renderBudget = mode == ExplorerMode.PALETTES ? NoiseSampleBudget.forPalettes() : NoiseSampleBudget.forNoise();
         this.terrainWorkers = ExplorerWorkers.workers("Iris Noise Terrain Worker", terrainWorkerCount);
         this.terrainSamplers = ExplorerWorkers.workers("Iris Noise Terrain Sampler", terrainWorkerCount);
         this.terrainView = new NoiseTerrainView(terrainViewport, terrainWorkers, terrainSamplers, terrainWorkerCount);
@@ -305,26 +295,10 @@ public final class NoiseExplorerGUI extends JPanel {
                 paletteNavigator.showUntracked();
             }
         }
-        NoiseSource initial = findInitialSource();
+        NoiseSource initial = NoiseSourceCatalog.initialSource(fixedSources, customFactory != null);
         if (initial != null && !sourceList.select(initial.id())) {
             selectSource(initial);
         }
-    }
-
-    private NoiseSource findInitialSource() {
-        if (customFactory != null) {
-            for (NoiseSource source : fixedSources) {
-                if (source.category() == NoiseCategory.CUSTOM) {
-                    return source;
-                }
-            }
-        }
-        for (NoiseSource source : fixedSources) {
-            if (source.id().equals("style:SIMPLEX")) {
-                return source;
-            }
-        }
-        return fixedSources.isEmpty() ? null : fixedSources.get(0);
     }
 
     private List<NoiseSource> buildFixedSources() {
@@ -645,7 +619,7 @@ public final class NoiseExplorerGUI extends JPanel {
         int sampleStep = NoiseRenderCoordinator.sampleStepForBudget(
                 getWidth(),
                 renderHeight(),
-                interactiveSampleBudget()
+                renderBudget.interactive(lastTimedFrame, getWidth(), renderHeight())
         );
         interactiveFrame = requestRender(sampleStep);
     }
@@ -719,16 +693,6 @@ public final class NoiseExplorerGUI extends JPanel {
         return interactiveFrame != null && interactiveFrame.revision() == viewRevision;
     }
 
-    // The last frame's speed predicts this one, so cheap views draw sharp straight away instead of starting blocky. It
-    // outlives a switch to another source, which samples about as fast.
-    private long interactiveSampleBudget() {
-        NoiseRenderCoordinator.Result lastResult = lastTimedFrame;
-        if (lastResult == null) {
-            return COARSE_SAMPLE_BUDGET;
-        }
-        return timedSampleBudget(lastResult, INTERACTIVE_FRAME_TARGET_MILLIS);
-    }
-
     private void requestRefinement() {
         if (disposed || sampler == null || getWidth() < 1 || renderHeight() < 1) {
             return;
@@ -737,7 +701,7 @@ public final class NoiseExplorerGUI extends JPanel {
         if (currentResult == null || currentResult.request().revision() != viewRevision) {
             return;
         }
-        long sampleBudget = refinedSampleBudget(currentResult);
+        long sampleBudget = renderBudget.refined(currentResult, getWidth(), renderHeight());
         int sampleStep = NoiseRenderCoordinator.nextRefinementStep(
                 getWidth(),
                 renderHeight(),
@@ -748,31 +712,6 @@ public final class NoiseExplorerGUI extends JPanel {
             return;
         }
         requestRender(sampleStep);
-    }
-
-    // Blocks and their textures are slower to sample, so palettes get longer refinement passes than plain noise.
-    private long refinedSampleBudget(NoiseRenderCoordinator.Result currentResult) {
-        double targetMilliseconds = mode == ExplorerMode.PALETTES ? PALETTE_REFINEMENT_TARGET_MILLIS : REFINEMENT_TARGET_MILLIS;
-        return timedSampleBudget(currentResult, targetMilliseconds);
-    }
-
-    private long timedSampleBudget(NoiseRenderCoordinator.Result lastResult, double targetMilliseconds) {
-        BufferedImage lastImage = lastResult.image();
-        long renderedPixels = (long) lastImage.getWidth() * lastImage.getHeight();
-        if (lastResult.milliseconds() <= 0D) {
-            return maximumSampleBudget();
-        }
-        return NoiseRenderCoordinator.timeBoundSampleBudget(
-                renderedPixels,
-                lastResult.milliseconds(),
-                targetMilliseconds,
-                COARSE_SAMPLE_BUDGET,
-                maximumSampleBudget()
-        );
-    }
-
-    private long maximumSampleBudget() {
-        return Math.max(COARSE_SAMPLE_BUDGET, (long) getWidth() * renderHeight());
     }
 
     private NoiseRenderCoordinator.Request requestRender(int sampleStep) {
@@ -790,66 +729,9 @@ public final class NoiseExplorerGUI extends JPanel {
     }
 
     private void installInputHandlers() {
-        MouseAdapter mouseHandler = new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                requestFocusInWindow();
-                dragPoint = event.getPoint();
-                pointer = event.getPoint();
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent event) {
-                boolean wasDragging = dragPoint != null;
-                dragPoint = null;
-                if (wasDragging) {
-                    requestInteractiveFrame();
-                }
-            }
-
-            @Override
-            public void mouseDragged(MouseEvent event) {
-                Point nextPoint = event.getPoint();
-                pointer = nextPoint;
-                if (dragPoint != null) {
-                    double deltaX = nextPoint.getX() - dragPoint.getX();
-                    double deltaZ = nextPoint.getY() - dragPoint.getY();
-                    viewport = viewport.panPixels(deltaX, deltaZ);
-                    dragPoint = nextPoint;
-                    requestInteractiveFrame();
-                }
-            }
-
-            @Override
-            public void mouseMoved(MouseEvent event) {
-                pointer = event.getPoint();
-                refreshPointerStatus();
-            }
-
-            @Override
-            public void mouseExited(MouseEvent event) {
-                pointer = null;
-                refreshPointerStatus();
-            }
-
-            @Override
-            public void mouseWheelMoved(MouseWheelEvent event) {
-                pointer = event.getPoint();
-                double factor = Math.pow(2D, event.getPreciseWheelRotation() * WHEEL_ZOOM_EXPONENT);
-                viewport = viewport.zoomAt(
-                        event.getX(),
-                        Math.min(event.getY(), renderHeight()),
-                        getWidth(),
-                        renderHeight(),
-                        factor
-                );
-                requestInteractiveFrame();
-                event.consume();
-            }
-        };
-        addMouseListener(mouseHandler);
-        addMouseMotionListener(mouseHandler);
-        addMouseWheelListener(mouseHandler);
+        addMouseListener(viewportMouse);
+        addMouseMotionListener(viewportMouse);
+        addMouseWheelListener(viewportMouse);
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent event) {
@@ -921,9 +803,9 @@ public final class NoiseExplorerGUI extends JPanel {
             int renderHeight = renderHeight();
             NoiseExplorerOverlay.drawEmptyState(canvas, getWidth(), renderHeight);
             if (renderResult != null) {
-                drawLatestFrame(canvas, renderResult, getWidth(), renderHeight);
+                NoiseFramePainter.drawLatestFrame(canvas, renderResult, viewport, getWidth(), renderHeight, mode == ExplorerMode.PALETTES);
             }
-            drawOutgoingFrame(canvas, getWidth(), renderHeight);
+            NoiseFramePainter.drawOutgoingFrame(canvas, crossfade, viewport, getWidth(), renderHeight, mode == ExplorerMode.PALETTES);
             NoiseExplorerOverlay.drawCrosshair(canvas, getWidth(), renderHeight);
             NoiseExplorerOverlay.drawLegend(canvas, getWidth(), activeColorScale());
         } finally {
@@ -945,35 +827,6 @@ public final class NoiseExplorerGUI extends JPanel {
         return true;
     }
 
-    private void drawOutgoingFrame(Graphics2D canvas, int width, int renderHeight) {
-        NoiseRenderCoordinator.Result outgoing = crossfade.outgoing();
-        if (outgoing == null) {
-            return;
-        }
-        Composite opaque = canvas.getComposite();
-        canvas.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, crossfade.outgoingOpacity()));
-        drawLatestFrame(canvas, outgoing, width, renderHeight);
-        canvas.setComposite(opaque);
-    }
-
-    // Moves and scales the last finished frame to the current view, so the map follows the mouse before the next frame lands.
-    private void drawLatestFrame(Graphics2D canvas, NoiseRenderCoordinator.Result frame, int width, int renderHeight) {
-        NoiseRenderCoordinator.Request request = frame.request();
-        BufferedImage image = frame.image();
-        NoiseViewport frameViewport = request.viewport();
-        double frameScreenWidth = image.getWidth() * (double) request.sampleStep();
-        double frameScreenHeight = image.getHeight() * (double) request.sampleStep();
-        int left = (int) Math.round(viewport.screenX(frameViewport.worldX(0D, request.width()), width));
-        int top = (int) Math.round(viewport.screenZ(frameViewport.worldZ(0D, request.height()), renderHeight));
-        int right = (int) Math.round(viewport.screenX(frameViewport.worldX(frameScreenWidth, request.width()), width));
-        int bottom = (int) Math.round(viewport.screenZ(frameViewport.worldZ(frameScreenHeight, request.height()), renderHeight));
-        Object interpolation = request.sampleStep() == 1 || mode == ExplorerMode.PALETTES
-                ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
-                : RenderingHints.VALUE_INTERPOLATION_BILINEAR;
-        canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interpolation);
-        canvas.drawImage(image, left, top, right - left, bottom - top, null);
-    }
-
     private void refreshStatus() {
         if (errorMessage != null) {
             statusBar.showError("Error: " + errorMessage);
@@ -991,7 +844,7 @@ public final class NoiseExplorerGUI extends JPanel {
             return;
         }
         int renderHeight = renderHeight();
-        Point currentPointer = pointer;
+        Point currentPointer = viewportMouse.pointer();
         double screenX = currentPointer == null ? getWidth() / 2D : currentPointer.getX();
         double screenZ = currentPointer == null ? renderHeight / 2D : Math.min(currentPointer.getY(), renderHeight);
         double worldX = viewport.worldX(screenX, getWidth());
@@ -1035,6 +888,33 @@ public final class NoiseExplorerGUI extends JPanel {
         }
     }
 
+    private final class ViewportMouseListener implements NoiseViewportMouse.Listener {
+        @Override
+        public void pressed() {
+            requestFocusInWindow();
+        }
+
+        @Override
+        public void panned(double deltaX, double deltaZ) {
+            viewport = viewport.panPixels(deltaX, deltaZ);
+        }
+
+        @Override
+        public void zoomed(int screenX, int screenZ, double factor) {
+            viewport = viewport.zoomAt(screenX, Math.min(screenZ, renderHeight()), getWidth(), renderHeight(), factor);
+        }
+
+        @Override
+        public void redrawNeeded() {
+            requestInteractiveFrame();
+        }
+
+        @Override
+        public void pointerMoved() {
+            refreshPointerStatus();
+        }
+    }
+
     private final class RenderListener implements NoiseRenderCoordinator.Listener {
         @Override
         public void onRenderStarted(NoiseRenderCoordinator.Request request) {
@@ -1065,7 +945,7 @@ public final class NoiseExplorerGUI extends JPanel {
                 if (result.request().sampleStep() <= 1) {
                     return;
                 }
-                long nextBudget = refinedSampleBudget(result);
+                long nextBudget = renderBudget.refined(result, getWidth(), renderHeight());
                 int nextStep = NoiseRenderCoordinator.nextRefinementStep(
                         result.request().width(),
                         result.request().height(),
@@ -1101,30 +981,4 @@ public final class NoiseExplorerGUI extends JPanel {
         NOISE,
         PALETTES
     }
-
-    private enum NoiseDisplay {
-        FLAT("2D", "The noise from above, coloured by value"),
-        TERRAIN("3D", "The noise as terrain built from blocks, the way Minecraft would place it");
-
-        private final String label;
-        private final String description;
-
-        NoiseDisplay(String label, String description) {
-            this.label = label;
-            this.description = description;
-        }
-
-        private String label() {
-            return label;
-        }
-
-        private String description() {
-            return description;
-        }
-
-        private boolean showsTerrain() {
-            return this == TERRAIN;
-        }
-    }
-
 }

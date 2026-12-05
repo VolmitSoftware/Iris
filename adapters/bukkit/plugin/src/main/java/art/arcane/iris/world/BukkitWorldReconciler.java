@@ -21,7 +21,7 @@ package art.arcane.iris.world;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
@@ -68,8 +68,8 @@ public final class BukkitWorldReconciler {
     private final Backend backend;
     private final LifecycleOperationCoordinator coordinator;
 
-    public BukkitWorldReconciler(IrisWorldGeneratorResolver generatorResolver) {
-        this(new BukkitBackend(generatorResolver), LifecycleOperationCoordinator.get());
+    public BukkitWorldReconciler(IrisWorldGeneratorResolver generatorResolver, ServerRestart serverRestart) {
+        this(new BukkitBackend(generatorResolver, serverRestart), LifecycleOperationCoordinator.get());
     }
 
     BukkitWorldReconciler(Backend backend, LifecycleOperationCoordinator coordinator) {
@@ -320,7 +320,7 @@ public final class BukkitWorldReconciler {
                 created,
                 worldKey,
                 TimeUnit.SECONDS.toMillis(WORLD_CREATE_TIMEOUT_SECONDS),
-                () -> ServerConfigurator.restart("World load timed out for \"" + worldKey + "\"."));
+                () -> backend.restartServer("World load timed out for \"" + worldKey + "\"."));
         return guardedCreation.handle((createdWorld, failure) -> {
             if (failure != null) {
                 return classifyCreationFailure(worldKey, unwrap(failure));
@@ -467,6 +467,8 @@ public final class BukkitWorldReconciler {
         DimensionResolution resolveDimension(NamespacedKey worldKey);
 
         void requireDimensionLoadable(NamespacedKey worldKey, String dimension);
+
+        void restartServer(String reason);
     }
 
     enum LoadedRuntimeStatus {
@@ -689,9 +691,16 @@ public final class BukkitWorldReconciler {
 
     private static final class BukkitBackend implements Backend {
         private final IrisWorldGeneratorResolver generatorResolver;
+        private final ServerRestart serverRestart;
 
-        private BukkitBackend(IrisWorldGeneratorResolver generatorResolver) {
+        private BukkitBackend(IrisWorldGeneratorResolver generatorResolver, ServerRestart serverRestart) {
             this.generatorResolver = Objects.requireNonNull(generatorResolver, "generatorResolver");
+            this.serverRestart = Objects.requireNonNull(serverRestart, "serverRestart");
+        }
+
+        @Override
+        public void restartServer(String reason) {
+            serverRestart.restart(reason);
         }
 
         @Override

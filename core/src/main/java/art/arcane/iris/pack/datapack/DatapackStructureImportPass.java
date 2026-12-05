@@ -25,6 +25,7 @@ final class DatapackStructureImportPass {
     private final File root;
     private final Manifest manifest;
     private final boolean autoImportEnabled;
+    private final DatapackImportSources importSources;
     private final Map<String, Entry> manifestEntriesByUrl = new HashMap<>();
     private final Map<String, Entry> entriesByUrl = new HashMap<>();
     private final Set<String> completedUrls = new HashSet<>();
@@ -35,10 +36,12 @@ final class DatapackStructureImportPass {
     private int completedPacks;
     private int cleanupTargets;
 
-    DatapackStructureImportPass(File root, Manifest manifest, boolean autoImportEnabled) {
+    DatapackStructureImportPass(File root, Manifest manifest, boolean autoImportEnabled,
+                                DatapackImportSources importSources) {
         this.root = root;
         this.manifest = manifest;
         this.autoImportEnabled = autoImportEnabled;
+        this.importSources = importSources;
         for (Entry entry : manifest.entries) {
             if (entry.url != null) {
                 manifestEntriesByUrl.put(entry.url, entry);
@@ -48,7 +51,7 @@ final class DatapackStructureImportPass {
 
     /** Whether the pass changed anything on disk, counting the transaction recovery that ran before it. */
     boolean run(List<IrisData> packs, boolean recovered) {
-        if (!autoImportEnabled && !DatapackStructureImports.hasRemovedImportState(packs, manifest.entries)) {
+        if (!autoImportEnabled && !hasRemovedImportState(packs)) {
             return recovered;
         }
         indexUsableStaging();
@@ -57,6 +60,19 @@ final class DatapackStructureImportPass {
         }
         applySourceOutcomes();
         return persist(recovered);
+    }
+
+    private boolean hasRemovedImportState(List<IrisData> packs) {
+        for (IrisData data : packs) {
+            Set<String> configured = importSources.configuredImports(data);
+            String targetId = data.getDataFolder().toPath().toAbsolutePath().normalize().toString();
+            for (Entry entry : manifest.entries) {
+                if (!configured.contains(entry.url) && DatapackStructureImports.hasImportState(entry, targetId)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void indexUsableStaging() {
@@ -75,7 +91,7 @@ final class DatapackStructureImportPass {
     }
 
     private void reconcilePack(IrisData data) {
-        Set<String> configured = DatapackImportSources.configuredImports(data);
+        Set<String> configured = importSources.configuredImports(data);
         String targetId = data.getDataFolder().toPath().toAbsolutePath().normalize().toString();
         cleanupRemovedSources(data, targetId, configured);
         if (!autoImportEnabled) {

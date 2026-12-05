@@ -1,5 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.testsupport.UnboundNms;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -28,7 +30,7 @@ public class WorldLifecycleDiagnosticsTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalErr = System.err;
         System.setErr(new PrintStream(output, true, StandardCharsets.UTF_8));
-        try {
+        try (RegisteredService<LoadedDatapackRuntime> _ = RegisteredService.mocked(LoadedDatapackRuntime.class)) {
             try {
                 service.create(request).join();
                 fail("Expected lifecycle create to fail when paper_like_runtime is unavailable.");

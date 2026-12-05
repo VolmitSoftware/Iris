@@ -1,6 +1,7 @@
 package art.arcane.iris.studio.object;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.testsupport.RegisteredService;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -16,6 +17,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 public class StudioOpenCoordinatorCloseSequenceTest {
     @Test
@@ -160,7 +162,7 @@ public class StudioOpenCoordinatorCloseSequenceTest {
         ArrayList<String> phases = new ArrayList<>();
         CompletableFuture<Void> unload = new CompletableFuture<>();
         AtomicReference<Runnable> warning = new AtomicReference<>();
-        try (MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
+        try (RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
              MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
             CompletableFuture<Void> close = StudioOpenCoordinator.sequenceStudioClose(
                     () -> phase(phases, "evacuate"),
@@ -178,13 +180,13 @@ public class StudioOpenCoordinatorCloseSequenceTest {
             assertFalse(close.isDone());
             assertFalse(unload.isDone());
             assertEquals(List.of("evacuate", "maintenance", "quiesce-updates", "unload"), phases);
-            configurator.verifyNoInteractions();
+            verifyNoInteractions(restart.service());
 
             unload.complete(null);
             close.join();
 
             assertEquals(List.of("evacuate", "maintenance", "quiesce-updates", "unload", "close-generator", "delete-folders"), phases);
-            configurator.verifyNoInteractions();
+            verifyNoInteractions(restart.service());
         }
     }
 

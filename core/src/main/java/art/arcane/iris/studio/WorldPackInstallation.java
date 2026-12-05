@@ -27,7 +27,8 @@ import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackFingerprints;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
@@ -140,7 +141,7 @@ final class WorldPackInstallation {
         }
         commit();
         if (activeRuntime) {
-            ServerConfigurator.restart("An active Iris world pack was replaced.");
+            IrisServices.get(ServerRestart.class).restart("An active Iris world pack was replaced.");
         }
         return installedDimension;
     }

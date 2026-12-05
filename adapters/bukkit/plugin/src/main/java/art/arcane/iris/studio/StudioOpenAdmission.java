@@ -28,7 +28,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.world.IrisToolbelt;
@@ -71,8 +71,8 @@ final class StudioOpenAdmission {
             StudioOpenKind openKind
     ) {
         boolean force = openKind == StudioOpenKind.FORCED_STANDARD;
-        Optional<String> unforcedStartupDenial = ServerConfigurator.worldCreationDenialReason(false);
-        Optional<String> startupDenial = ServerConfigurator.worldCreationDenialReason(force);
+        Optional<String> unforcedStartupDenial = IrisServices.get(LoadedDatapackRuntime.class).worldCreationDenialReason(false);
+        Optional<String> startupDenial = IrisServices.get(LoadedDatapackRuntime.class).worldCreationDenialReason(force);
         String packName = packNameOf(dimension);
         BrokenPackException failure = resolveFailure(packName, startupDenial, PackValidationRegistry.get(packName));
         if (failure == null) {

@@ -20,8 +20,6 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.StructureImporter;
@@ -42,10 +40,15 @@ import java.util.stream.Stream;
 final class DatapackStructureImports {
     static final int STRUCTURE_IMPORT_FORMAT_REVISION = 3;
 
-    private DatapackStructureImports() {
+    private final DatapackEnvironment environment;
+    private final DatapackImportSources importSources;
+
+    DatapackStructureImports(DatapackEnvironment environment, DatapackImportSources importSources) {
+        this.environment = Objects.requireNonNull(environment, "environment");
+        this.importSources = Objects.requireNonNull(importSources, "importSources");
     }
 
-    static boolean autoImportDatapackStructures() {
+    boolean autoImportDatapackStructures() {
         DatapackTransactions.TRANSACTION_LOCK.lock();
         try {
             return autoImportDatapackStructuresLocked();
@@ -54,12 +57,13 @@ final class DatapackStructureImports {
         }
     }
 
-    static boolean autoImportDatapackStructuresLocked() {
-        boolean autoImportEnabled = IrisSettings.get().getGeneral().autoImportDatapackStructures;
-        File root = IrisPlatforms.get().dataFolder("datapacks");
+    boolean autoImportDatapackStructuresLocked() {
+        boolean autoImportEnabled = environment.general().autoImportDatapackStructures;
+        DatapackLocations locations = environment.locations();
+        File root = locations.managedRoot();
         boolean recovered;
         try {
-            recovered = DatapackScratchRecovery.recoverTransactions(root, ServerConfigurator.getDatapacksFolder());
+            recovered = DatapackScratchRecovery.recoverTransactions(root, locations.worldDatapackFolders());
         } catch (IOException e) {
             IrisLogging.reportError("Automatic datapack structure import blocked by incomplete transaction recovery.", e);
             return false;
@@ -68,25 +72,12 @@ final class DatapackStructureImports {
         if (manifest.entries.isEmpty()) {
             return recovered;
         }
-        DatapackStructureImportPass pass = new DatapackStructureImportPass(root, manifest, autoImportEnabled);
+        DatapackStructureImportPass pass = new DatapackStructureImportPass(root, manifest, autoImportEnabled, importSources);
         List<IrisData> packs;
-        try (Stream<IrisData> stream = ServerConfigurator.allPacks()) {
+        try (Stream<IrisData> stream = environment.packs().all()) {
             packs = stream.filter(Objects::nonNull).toList();
         }
         return pass.run(packs, recovered);
-    }
-
-    static boolean hasRemovedImportState(List<IrisData> packs, List<Entry> entries) {
-        for (IrisData data : packs) {
-            Set<String> configured = DatapackImportSources.configuredImports(data);
-            String targetId = data.getDataFolder().toPath().toAbsolutePath().normalize().toString();
-            for (Entry entry : entries) {
-                if (!configured.contains(entry.url) && hasImportState(entry, targetId)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     static String importRevision(Entry entry) {

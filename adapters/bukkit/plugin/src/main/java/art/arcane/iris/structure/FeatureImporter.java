@@ -19,7 +19,7 @@
 package art.arcane.iris.structure;
 
 import art.arcane.iris.world.IrisWorldStorage;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.world.WorldCreatorCompat;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
@@ -366,7 +366,7 @@ public final class FeatureImporter {
                 queueScratchCleanup(reservation.name(), failure);
             }
             if (containsTimeout(failure)) {
-                ServerConfigurator.restart("Feature-import scratch world creation timed out for \""
+                IrisServices.get(ServerRestart.class).restart("Feature-import scratch world creation timed out for \""
                         + (reservation == null ? "unreserved" : reservation.name()) + "\".");
             }
             if (sender != null) {
@@ -432,7 +432,7 @@ public final class FeatureImporter {
                 queueScratchCleanup(expectedReservation.name(), creationFailure);
             }
             if (containsTimeout(cause) || WorldIdentity.resolve(actualReservation.key()).isPresent()) {
-                ServerConfigurator.restart("Feature-import scratch cleanup did not reach a safe boundary for \""
+                IrisServices.get(ServerRestart.class).restart("Feature-import scratch cleanup did not reach a safe boundary for \""
                         + actualReservation.name() + "\".");
             }
             return false;
@@ -475,7 +475,7 @@ public final class FeatureImporter {
             failure = unwrapFailure(e);
             queueScratchCleanup(state.reservation().name(), failure);
             if (containsTimeout(failure) || WorldIdentity.resolve(state.reservation().key()).isPresent()) {
-                ServerConfigurator.restart("Feature-import scratch cleanup did not reach a safe boundary for \""
+                IrisServices.get(ServerRestart.class).restart("Feature-import scratch cleanup did not reach a safe boundary for \""
                         + state.reservation().name() + "\".");
             }
             IrisLogging.reportError("Feature-import scratch world cleanup failed for \""
@@ -676,7 +676,7 @@ public final class FeatureImporter {
             TimeoutException timeout = new TimeoutException(
                     "Scratch world cleanup did not settle within " + SCRATCH_TEARDOWN_TIMEOUT_SECONDS
                             + " seconds for \"" + worldName + "\".");
-            ServerConfigurator.restart("Feature-import scratch cleanup timed out for \"" + worldName + "\".");
+            IrisServices.get(ServerRestart.class).restart("Feature-import scratch cleanup timed out for \"" + worldName + "\".");
             guarded.completeExceptionally(timeout);
         });
         return guarded;

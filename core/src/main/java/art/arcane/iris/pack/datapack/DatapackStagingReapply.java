@@ -21,7 +21,6 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.pack.datapack.DatapackIngestService.ReapplyOutcome;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.io.File;
@@ -47,18 +46,19 @@ final class DatapackStagingReapply {
     private DatapackStagingReapply() {
     }
 
-    static ReapplyOutcome reapplyFromStagingLocked(KList<File> worldFolders) {
-        File root = IrisPlatforms.get().dataFolder("datapacks");
+    static ReapplyOutcome reapplyFromStagingLocked(DatapackEnvironment environment, KList<File> worldFolders) {
+        DatapackLocations locations = environment.locations();
+        File root = locations.managedRoot();
         ReapplyOutcome recovery = recoverBeforeReapplyOutcome(root, worldFolders);
         if (!recovery.succeeded()) {
             return reportReapplyFailure(recovery);
         }
-        File stagingDir = IrisPlatforms.get().dataFolderNoCreate("datapacks", "staging");
+        File stagingDir = locations.stagingRootIfPresent();
         ReapplyOutcome repair = reapplyStagingRootOutcome(
                 root,
                 stagingDir,
                 worldFolders,
-                DatapackPackMetadata.resolveStripOverrides());
+                DatapackPackMetadata.resolveStripOverrides(environment.packs()));
         if (!repair.succeeded()) {
             return reportReapplyFailure(repair);
         }

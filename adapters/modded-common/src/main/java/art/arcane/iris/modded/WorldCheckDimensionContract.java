@@ -19,6 +19,7 @@
 package art.arcane.iris.modded;
 
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -77,7 +78,7 @@ final class WorldCheckDimensionContract {
     }
 
     static Dimension expectedDimensionContract(IrisDimension dimension) {
-        JSONObject json = new JSONObject(dimension.getDimensionType().toJson(DataVersion.getRuntime().get()));
+        JSONObject json = new JSONObject(dimension.getDimensionType().toJson(DataVersion.forPlatform(IrisPlatforms.live()).get()));
         return new Dimension(
                 json.getInt("min_y"),
                 json.getInt("height"),

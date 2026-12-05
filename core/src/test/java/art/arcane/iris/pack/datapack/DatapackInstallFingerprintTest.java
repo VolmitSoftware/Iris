@@ -10,7 +10,6 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +23,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-public class ServerConfiguratorDatapackFingerprintTest {
+public class DatapackInstallFingerprintTest {
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
@@ -241,23 +240,23 @@ public class ServerConfiguratorDatapackFingerprintTest {
         Path dimension = packsDir.toPath().resolve("testpack/dimensions/overworld.json");
         Files.createDirectories(dimension.getParent());
         Files.writeString(dimension, "aaaa", StandardCharsets.UTF_8);
-        ServerConfigurator.PackFingerprint first =
-                ServerConfigurator.resolvePackFingerprint(packsDir, "", "");
+        PackFingerprint first =
+                PackFingerprint.resolve(packsDir, "", "");
         assertEquals(PackFingerprints.computePackFingerprint(packsDir), first.content());
         assertNotEquals("", first.metadata());
 
         FileTime originalMtime = Files.getLastModifiedTime(dimension);
         Files.writeString(dimension, "bbbb", StandardCharsets.UTF_8);
         Files.setLastModifiedTime(dimension, originalMtime);
-        ServerConfigurator.PackFingerprint reused =
-                ServerConfigurator.resolvePackFingerprint(packsDir, first.metadata(), first.content());
+        PackFingerprint reused =
+                PackFingerprint.resolve(packsDir, first.metadata(), first.content());
 
         assertEquals("Unchanged metadata must reuse the cached content fingerprint",
                 first.content(), reused.content());
 
         Files.setLastModifiedTime(dimension, FileTime.fromMillis(originalMtime.toMillis() + 5000L));
-        ServerConfigurator.PackFingerprint rehashed =
-                ServerConfigurator.resolvePackFingerprint(packsDir, first.metadata(), first.content());
+        PackFingerprint rehashed =
+                PackFingerprint.resolve(packsDir, first.metadata(), first.content());
 
         assertNotEquals("Changed metadata must re-hash pack contents",
                 first.content(), rehashed.content());
@@ -270,21 +269,21 @@ public class ServerConfiguratorDatapackFingerprintTest {
         Path dimension = packsDir.toPath().resolve("testpack/dimensions/overworld.json");
         Files.createDirectories(dimension.getParent());
         Files.writeString(dimension, "aaaa", StandardCharsets.UTF_8);
-        ServerConfigurator.PackFingerprint cached =
-                ServerConfigurator.resolvePackFingerprint(packsDir, "", "");
+        PackFingerprint cached =
+                PackFingerprint.resolve(packsDir, "", "");
         FileTime originalMtime = Files.getLastModifiedTime(dimension);
 
         Files.writeString(dimension, "bbbb", StandardCharsets.UTF_8);
         Files.setLastModifiedTime(dimension, originalMtime);
 
-        ServerConfigurator.PackFingerprint reused =
-                ServerConfigurator.resolvePostRecoveryPackFingerprint(
+        PackFingerprint reused =
+                PackFingerprint.resolveAfterRecovery(
                         packsDir,
                         cached.metadata(),
                         cached.content(),
                         DatapackIngestService.ReapplyOutcome.success(false, false));
-        ServerConfigurator.PackFingerprint recovered =
-                ServerConfigurator.resolvePostRecoveryPackFingerprint(
+        PackFingerprint recovered =
+                PackFingerprint.resolveAfterRecovery(
                         packsDir,
                         cached.metadata(),
                         cached.content(),
@@ -299,27 +298,27 @@ public class ServerConfiguratorDatapackFingerprintTest {
     public void fullInstallRequiresRestartWhenRecoveryOrRepairChangedFiles() {
         assertEquals(
                 DatapackInstallResult.Status.UNCHANGED,
-                ServerConfigurator.resultForUnchangedFingerprint(
+                IrisDatapackInstaller.resultForUnchangedFingerprint(
                         true,
                         DatapackIngestService.ReapplyOutcome.success(false, false)).status());
         assertEquals(
                 DatapackInstallResult.Status.RESTART_REQUIRED,
-                ServerConfigurator.resultForUnchangedFingerprint(
+                IrisDatapackInstaller.resultForUnchangedFingerprint(
                         true,
                         DatapackIngestService.ReapplyOutcome.success(true, false)).status());
         assertEquals(
                 DatapackInstallResult.Status.RESTART_REQUIRED,
-                ServerConfigurator.resultForUnchangedFingerprint(
+                IrisDatapackInstaller.resultForUnchangedFingerprint(
                         true,
                         DatapackIngestService.ReapplyOutcome.success(false, true)).status());
         assertEquals(
                 DatapackInstallResult.Status.READY,
-                ServerConfigurator.resultForUnchangedFingerprint(
+                IrisDatapackInstaller.resultForUnchangedFingerprint(
                         false,
                         DatapackIngestService.ReapplyOutcome.success(true, true)).status());
         assertEquals(
                 DatapackInstallResult.Status.FAILED,
-                ServerConfigurator.resultForUnchangedFingerprint(
+                IrisDatapackInstaller.resultForUnchangedFingerprint(
                         true,
                         DatapackIngestService.ReapplyOutcome.failed(
                                 new IOException("recovery failed"))).status());
@@ -422,10 +421,10 @@ public class ServerConfiguratorDatapackFingerprintTest {
 
     @Test
     public void loadedRuntimeReuseRequiresAnExactPinnedCompilerInputFingerprint() {
-        assertTrue(ServerConfigurator.reusableRuntimeFingerprint("abc", "abc"));
-        assertFalse(ServerConfigurator.reusableRuntimeFingerprint("abc", "def"));
-        assertFalse(ServerConfigurator.reusableRuntimeFingerprint("", ""));
-        assertFalse(ServerConfigurator.reusableRuntimeFingerprint(null, "abc"));
+        assertTrue(LoadedDatapackRuntime.reusableRuntimeFingerprint("abc", "abc"));
+        assertFalse(LoadedDatapackRuntime.reusableRuntimeFingerprint("abc", "def"));
+        assertFalse(LoadedDatapackRuntime.reusableRuntimeFingerprint("", ""));
+        assertFalse(LoadedDatapackRuntime.reusableRuntimeFingerprint(null, "abc"));
     }
 
     @Test
@@ -435,73 +434,55 @@ public class ServerConfiguratorDatapackFingerprintTest {
                 "worldgen/biome/overworld:forest", "biome-a",
                 "dimension/iris:ow", "level-stem-a");
 
-        assertTrue(ServerConfigurator.loadedRegistrySatisfies(
+        assertTrue(LoadedDatapackRuntime.loadedRegistrySatisfies(
                 loaded,
                 Map.of(
                         "dimension_type/iris:overworld", "dimension-a",
                         "worldgen/biome/overworld:forest", "biome-a")));
-        assertFalse(ServerConfigurator.loadedRegistrySatisfies(
+        assertFalse(LoadedDatapackRuntime.loadedRegistrySatisfies(
                 loaded,
                 Map.of("dimension_type/iris:overworld", "dimension-b")));
-        assertFalse(ServerConfigurator.loadedRegistrySatisfies(
+        assertFalse(LoadedDatapackRuntime.loadedRegistrySatisfies(
                 loaded,
                 Map.of("worldgen/biome/overworld:new", "biome-new")));
-        assertFalse(ServerConfigurator.runtimeRequiresRegistryRestart(
+        assertFalse(LoadedDatapackRuntime.runtimeRequiresRegistryRestart(
                 loaded,
                 Map.of(
                         "dimension_type/iris:overworld", "dimension-a",
                         "worldgen/biome/overworld:forest", "biome-a")));
-        assertTrue(ServerConfigurator.runtimeRequiresRegistryRestart(
+        assertTrue(LoadedDatapackRuntime.runtimeRequiresRegistryRestart(
                 loaded,
                 Map.of("dimension_type/iris:overworld", "dimension-b")));
-        assertFalse(ServerConfigurator.runtimeRequiresRegistryRestart(loaded, Map.of()));
+        assertFalse(LoadedDatapackRuntime.runtimeRequiresRegistryRestart(loaded, Map.of()));
     }
 
     @Test
-    public void restoredCompilerInputFingerprintRequiresReadyNonRestartingRuntime() throws Exception {
-        Field ready = ServerConfigurator.class.getDeclaredField("loadedDatapackRuntimeReady");
-        Field fingerprint = ServerConfigurator.class.getDeclaredField(
-                "loadedDatapackCompilerInputFingerprint");
-        Field restartRequired = ServerConfigurator.class.getDeclaredField("loadedDatapackRestartRequired");
-        ready.setAccessible(true);
-        fingerprint.setAccessible(true);
-        restartRequired.setAccessible(true);
-        boolean previousReady = ready.getBoolean(null);
-        String previousFingerprint = (String) fingerprint.get(null);
-        boolean previousRestartRequired = restartRequired.getBoolean(null);
+    public void restoredCompilerInputFingerprintRequiresReadyNonRestartingRuntime() {
+        LoadedDatapackRuntime runtime = TestDatapacks.runtime();
+        runtime.pinCompilerInputFingerprint("restored-fingerprint");
 
-        try {
-            ready.setBoolean(null, true);
-            fingerprint.set(null, "restored-fingerprint");
-            restartRequired.setBoolean(null, false);
-            assertEquals("restored-fingerprint", ServerConfigurator.restoredCompilerInputFingerprint());
+        runtime.markReady(true);
+        assertEquals("restored-fingerprint", runtime.restoredCompilerInputFingerprint());
 
-            restartRequired.setBoolean(null, true);
-            assertEquals("", ServerConfigurator.restoredCompilerInputFingerprint());
+        runtime.markReady(false);
+        assertEquals("", runtime.restoredCompilerInputFingerprint());
 
-            restartRequired.setBoolean(null, false);
-            ready.setBoolean(null, false);
-            assertEquals("", ServerConfigurator.restoredCompilerInputFingerprint());
-        } finally {
-            ready.setBoolean(null, previousReady);
-            fingerprint.set(null, previousFingerprint);
-            restartRequired.setBoolean(null, previousRestartRequired);
-        }
+        runtime.requireWorldCreationRestart();
+        runtime.markReady(true);
+        assertEquals("", runtime.restoredCompilerInputFingerprint());
     }
 
     @Test
-    public void externalDatapackMutationInvalidatesReadinessAndRetainsComparisonPin() throws Exception {
-        Field ready = ServerConfigurator.class.getDeclaredField("loadedDatapackRuntimeReady");
-        Field fingerprint = ServerConfigurator.class.getDeclaredField(
-                "loadedDatapackCompilerInputFingerprint");
-        ready.setAccessible(true);
-        fingerprint.setAccessible(true);
-        ready.setBoolean(null, true);
-        fingerprint.set(null, "abc");
+    public void externalDatapackMutationInvalidatesReadinessAndRetainsComparisonPin() {
+        LoadedDatapackRuntime runtime = TestDatapacks.runtime();
+        runtime.pinCompilerInputFingerprint("abc");
+        runtime.markReady(true);
 
-        ServerConfigurator.invalidateLoadedDatapackRuntime();
+        LoadedDatapackRuntime.Invalidation invalidation = runtime.invalidate();
 
-        assertFalse(ready.getBoolean(null));
-        assertEquals("abc", fingerprint.get(null));
+        assertTrue(invalidation.wasReady());
+        assertEquals("abc", invalidation.fingerprint());
+        assertEquals("", runtime.restoredCompilerInputFingerprint());
+        assertEquals("abc", runtime.compilerInputFingerprint());
     }
 }

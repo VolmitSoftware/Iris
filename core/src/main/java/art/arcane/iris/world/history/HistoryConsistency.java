@@ -16,6 +16,21 @@ final class HistoryConsistency {
         ));
     }
 
+    static void requireInitialAdoptionState(GenerationManifest manifest, GenerationEpoch expectedEpoch) throws IOException {
+        if (manifest.epochs().size() != 1
+                || manifest.activations().size() != 1
+                || manifest.pendingActivation().isPresent()
+                || !manifest.activeEpoch().equals(expectedEpoch)) {
+            throw new IOException("Legacy pack adoption does not match the initialized generation history.");
+        }
+    }
+
+    static GenerationEpoch requireEpoch(GenerationHistoryStore store, String epochId) {
+        return store.epoch(epochId).orElseThrow(() -> new IllegalStateException(
+                "Generation activation references missing epoch " + epochId + "."
+        ));
+    }
+
     static GenerationActivation resolveActivation(
             GenerationHistoryStore store,
             ChunkGenerationOwnership ownership,

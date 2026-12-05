@@ -73,6 +73,23 @@ final class NoiseSourceCatalog {
         return List.copyOf(sources);
     }
 
+    // A custom generator opens on itself; otherwise the explorer opens on plain simplex noise.
+    static NoiseSource initialSource(List<NoiseSource> fixedSources, boolean preferCustom) {
+        if (preferCustom) {
+            for (NoiseSource source : fixedSources) {
+                if (source.category() == NoiseCategory.CUSTOM) {
+                    return source;
+                }
+            }
+        }
+        for (NoiseSource source : fixedSources) {
+            if (source.id().equals("style:SIMPLEX")) {
+                return source;
+            }
+        }
+        return fixedSources.isEmpty() ? null : fixedSources.get(0);
+    }
+
     static List<NoiseSource> packGenerators(Engine engine) {
         List<NoiseSource> sources = new ArrayList<>();
         NoiseSource overlayNoise = overlayNoise(engine);

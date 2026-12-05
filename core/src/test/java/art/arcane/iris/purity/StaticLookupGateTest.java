@@ -32,22 +32,7 @@ public class StaticLookupGateTest {
             "art/arcane/iris/diagnostics/splash/",
             "art/arcane/iris/generation/",
             "art/arcane/iris/integration/data/",
-            "art/arcane/iris/pack/datapack/export/compile/biome/",
-            "art/arcane/iris/pack/datapack/export/compile/cave/",
-            "art/arcane/iris/pack/datapack/export/compile/decoration/",
-            "art/arcane/iris/pack/datapack/export/compile/noise/",
-            "art/arcane/iris/pack/datapack/export/compile/structure/",
-            "art/arcane/iris/pack/datapack/export/compile/subterrain/",
-            "art/arcane/iris/pack/datapack/export/compile/surface/",
-            "art/arcane/iris/pack/datapack/export/compile/terrain/",
-            "art/arcane/iris/pack/datapack/export/emit/",
-            "art/arcane/iris/pack/datapack/export/ir/",
-            "art/arcane/iris/pack/datapack/export/lower/",
-            "art/arcane/iris/pack/datapack/v1192/",
-            "art/arcane/iris/pack/datapack/v1206/",
-            "art/arcane/iris/pack/datapack/v1213/",
-            "art/arcane/iris/pack/datapack/v1217/",
-            "art/arcane/iris/pack/datapack/v263/",
+            "art/arcane/iris/pack/datapack/",
             "art/arcane/iris/pack/ingest/",
             "art/arcane/iris/pack/loading/",
             "art/arcane/iris/pack/mod/",
@@ -94,7 +79,9 @@ public class StaticLookupGateTest {
             Map.entry("art/arcane/iris/pack/loading/UnknownFieldReport", EnumSet.of(Lookup.PLATFORM)),
             // A gate asked for without a pack, as IrisBiomeCustom.generateJson does when its caller has no gate,
             // reads the registries of the platform bound to the process.
-            Map.entry("art/arcane/iris/pack/validation/ContentGate", EnumSet.of(Lookup.PLATFORM)));
+            Map.entry("art/arcane/iris/pack/validation/ContentGate", EnumSet.of(Lookup.PLATFORM)),
+            // An offline export reads whatever settings the process already loaded and must not load them from disk.
+            Map.entry("art/arcane/iris/pack/datapack/export/compile/object/ObjectStage", EnumSet.of(Lookup.SETTINGS)));
 
     private static final int MINIMUM_SCANNED_CLASSES = 500;
 

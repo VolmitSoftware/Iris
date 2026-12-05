@@ -1,5 +1,7 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy.SlotKind;
 import art.arcane.iris.world.lifecycle.WorldReplacementBootstrapMarker;
@@ -107,7 +109,8 @@ public class PendingWorldReplacementManagerPolicyTest {
         IrisStartupValidation.markDatapacksReady();
         IrisStartupValidation.markPacksReady();
         IrisStartupValidation.requireRestart("restart boundary");
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class),
+                mock(IrisDatapackInstaller.class), mock(ServerRestart.class));
         VolmitSender sender = mock(VolmitSender.class);
         IrisDimension dimension = mock(IrisDimension.class);
 

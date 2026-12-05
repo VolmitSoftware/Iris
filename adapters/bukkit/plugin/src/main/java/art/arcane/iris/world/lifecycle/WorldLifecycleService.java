@@ -1,9 +1,11 @@
 package art.arcane.iris.world.lifecycle;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisToolbelt;
@@ -118,9 +120,9 @@ public final class WorldLifecycleService {
         try {
             RuntimeInjection.installIfDeferred();
             if (request.callerKind() == WorldLifecycleCaller.FORCED_STUDIO) {
-                ServerConfigurator.requireWorldCreationReady(true);
+                IrisServices.get(LoadedDatapackRuntime.class).requireWorldCreationReady(true);
             } else {
-                ServerConfigurator.requireWorldCreationReady(false);
+                IrisServices.get(LoadedDatapackRuntime.class).requireWorldCreationReady(false);
             }
             backend = selectCreateBackend(request);
         } catch (Throwable e) {
@@ -222,7 +224,7 @@ public final class WorldLifecycleService {
                 if (!guarded.completeExceptionally(timeout) || IrisToolbelt.isServerStopping()) {
                     return;
                 }
-                ServerConfigurator.restart("World unload timed out for \"" + worldName + "\".");
+                IrisServices.get(ServerRestart.class).restart("World unload timed out for \"" + worldName + "\".");
             });
         }
         return guarded;

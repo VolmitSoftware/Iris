@@ -271,7 +271,7 @@ public class IrisDatapackCompilerTest {
 
         assertNotEquals(loadedCompilerInputs, afterWorldCreationCompilerInputs);
         assertEquals(loaded, afterWorldCreation);
-        assertTrue(ServerConfigurator.loadedRegistrySatisfies(loaded, afterWorldCreation));
+        assertTrue(LoadedDatapackRuntime.loadedRegistrySatisfies(loaded, afterWorldCreation));
     }
 
     @Test
@@ -287,13 +287,13 @@ public class IrisDatapackCompilerTest {
         Map<String, String> changedDimensionType = IrisDatapackCompiler.computeRegistryRequirements(
                 List.of(pack.toFile()),
                 fixer);
-        assertFalse(ServerConfigurator.loadedRegistrySatisfies(loaded, changedDimensionType));
+        assertFalse(LoadedDatapackRuntime.loadedRegistrySatisfies(loaded, changedDimensionType));
 
         createPack(pack, "overworld", "new_custom", "NORMAL");
         Map<String, String> changedCustomBiome = IrisDatapackCompiler.computeRegistryRequirements(
                 List.of(pack.toFile()),
                 fixer);
-        assertFalse(ServerConfigurator.loadedRegistrySatisfies(loaded, changedCustomBiome));
+        assertFalse(LoadedDatapackRuntime.loadedRegistrySatisfies(loaded, changedCustomBiome));
 
         createPack(pack, "overworld", "forest_custom", "NORMAL");
         Path biomeFile = pack.resolve("biomes/test.json");
@@ -303,7 +303,7 @@ public class IrisDatapackCompilerTest {
         Map<String, String> changedBiomeTags = IrisDatapackCompiler.computeRegistryRequirements(
                 List.of(pack.toFile()),
                 fixer);
-        assertFalse(ServerConfigurator.loadedRegistrySatisfies(loaded, changedBiomeTags));
+        assertFalse(LoadedDatapackRuntime.loadedRegistrySatisfies(loaded, changedBiomeTags));
     }
 
     @Test

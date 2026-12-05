@@ -1,6 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.WorldRemovalPathPolicy;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
@@ -35,7 +36,7 @@ public final class IrisWorldRemovalService {
         this(coordinator, new ServiceOptions(
                 backend,
                 TimeUnit.SECONDS.toMillis(PHASE_TIMEOUT_SECONDS),
-                ServerConfigurator::restart
+                reason -> IrisServices.get(ServerRestart.class).restart(reason)
         ));
     }
 

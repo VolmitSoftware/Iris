@@ -54,10 +54,10 @@ import art.arcane.iris.integration.MultiverseSVC;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.pack.datapack.DatapackIngestService;
+import art.arcane.iris.pack.datapack.BukkitDatapackServices;
 import art.arcane.iris.pack.datapack.DatapackIngestService.StartupValidationOutcome;
+import art.arcane.iris.pack.datapack.DatapackServices;
 import art.arcane.iris.pack.datapack.DatapackStructureScopeSVC;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.validation.IrisCompat;
 import art.arcane.iris.platform.agent.Agent;
 import art.arcane.iris.platform.agent.AttachSignal;
@@ -71,6 +71,8 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitRegistries;
 import art.arcane.iris.platform.bukkit.BukkitScheduler;
 import art.arcane.iris.platform.bukkit.BukkitStructureHooks;
+import art.arcane.iris.platform.bukkit.BukkitServerRestart;
+import art.arcane.iris.platform.bukkit.BukkitServerTimeouts;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
 import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
@@ -214,6 +216,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final BukkitWorldReconciler worldReconciler;
     private final PendingWorldDeleteQueue pendingWorldDeletes;
     private final PendingWorldReplacementManager pendingWorldReplacements;
+    private final DatapackServices datapacks;
     private BukkitLanguageSwitcher languageSwitcher;
     private IrisUpdateNotifier updateNotifier;
     private BukkitDebugDump debugDump;
@@ -229,10 +232,12 @@ public final class IrisRuntime implements IrisPluginRuntime {
     IrisRuntime(Iris plugin, RegionScheduler scheduler) {
         this.plugin = plugin;
         this.scheduler = scheduler;
+        datapacks = BukkitDatapackServices.create(scheduler);
         generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, IrisSettings::get, IrisPlatforms.live());
-        worldReconciler = new BukkitWorldReconciler(generatorResolver);
+        worldReconciler = new BukkitWorldReconciler(generatorResolver, datapacks.restart());
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
-        pendingWorldReplacements = new PendingWorldReplacementManager(plugin, scheduler);
+        pendingWorldReplacements = new PendingWorldReplacementManager(
+                plugin, scheduler, datapacks.installer(), datapacks.restart());
     }
 
     public static IrisRuntime require() {
@@ -291,8 +296,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectSVC(scheduler, externalData),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
-                new StudioSVC(settings),
-                new DatapackStructureScopeSVC(),
+                new StudioSVC(settings, datapacks),
+                new DatapackStructureScopeSVC(datapacks.ingest()),
                 engines,
                 new IrisTerrainSVC(settings),
                 new TreeSVC(scheduler, externalData),
@@ -310,12 +315,18 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */
     private void registerServicePorts() {
+        BukkitDatapackServices.register(datapacks);
         IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
         IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods());
         IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
+    }
+
+    private void applyServerConfiguration() {
+        new BukkitServerTimeouts(IrisSettings::get, IrisPlatforms.live()).apply();
+        datapacks.installer().installAtStartup();
     }
 
     @SuppressWarnings("unchecked")
@@ -444,9 +455,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisCompat compat = IrisCompat.configured(plugin.getDataFile("compat.json"));
         IrisServices.register(IrisCompat.class, compat);
         timings.mark("services");
-        ServerConfigurator.configure();
+        applyServerConfiguration();
         timings.mark("serverConfig");
-        StartupValidationOutcome datapackValidation = DatapackIngestService.validateOnStartup();
+        StartupValidationOutcome datapackValidation = datapacks.ingest().validateOnStartup();
         timings.mark("datapacks");
         IrisSafeguard.execute();
         timings.mark("safeguard");
@@ -465,7 +476,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
-                (ExternalDataSVC) services.get(ExternalDataSVC.class)));
+                (ExternalDataSVC) services.get(ExternalDataSVC.class), datapacks.ingest(), datapacks.installer()));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
@@ -521,7 +532,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             scheduler.repeatAsync(watch::checkConfigHotload, 10);
             scheduler.runOnServerThread(this::setupPapi);
             if (IrisStartupValidation.isReady()) {
-                scheduler.runAsyncLater(DatapackIngestService::runPostStartupTasks, 60);
+                scheduler.runAsyncLater(datapacks.ingest()::runPostStartupTasks, 60);
                 autoStartStudio();
             }
             if (!scheduler.isFolia() && IrisStartupValidation.isReady()) {
@@ -736,7 +747,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             String restartReason = IrisStartupValidation.denialReason()
                     .orElse("Iris startup validation requires a restart.");
             lifecycle.markRestartingAtStartupBoundary();
-            ServerConfigurator.restartAtStartupBoundary(restartReason);
+            BukkitServerRestart.restartAtStartupBoundary(restartReason);
             return;
         }
         lifecycle.markEnabled();
@@ -937,6 +948,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
             IrisRuntimeStatics.reset();
             WorldRuntimeControlService.reset();
+            datapacks.runtime().reset();
             releaseStatics();
         }
     }

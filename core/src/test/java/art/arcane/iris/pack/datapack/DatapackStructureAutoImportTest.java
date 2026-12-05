@@ -5,10 +5,9 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.StructureImporter;
-import art.arcane.volmlib.util.collection.KList;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -38,15 +37,13 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
     private static final String TEMPLATE = "nova_structures:building/house";
 
     private final List<String> importCalls = new ArrayList<>();
-    private MockedStatic<IrisSettings> settings;
-    private MockedStatic<ServerConfigurator> server;
     private MockedStatic<BukkitPlatform> bukkit;
     private MockedStatic<BulkStructureImporter> importer;
     private MockedStatic<DatapackStagingGuard> staging;
     private MockedStatic<DatapackScratchRecovery> recovery;
-    private MockedStatic<DatapackImportSources> sources;
     private MockedStatic<IrisLogging> logging;
     private IrisSettings irisSettings;
+    private DatapackStructureImports structureImports;
     private File root;
     private IrisData pack;
     private String targetId;
@@ -60,17 +57,22 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         targetId = packFolder.toPath().toAbsolutePath().normalize().toString();
         pack = mock(IrisData.class);
         when(pack.getDataFolder()).thenReturn(packFolder);
-        IrisPlatforms.unbind();
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.dataFolder("datapacks")).thenReturn(root);
-        IrisPlatforms.bind(platform);
         irisSettings = new IrisSettings();
         irisSettings.getGeneral().autoImportDatapackStructures = true;
-        settings = mockStatic(IrisSettings.class);
-        settings.when(IrisSettings::get).thenReturn(irisSettings);
-        server = mockStatic(ServerConfigurator.class);
-        server.when(ServerConfigurator::getDatapacksFolder).thenReturn(new KList<File>());
-        server.when(ServerConfigurator::allPacks).thenAnswer(invocation -> Stream.of(pack));
+        InstalledIrisPacks packs = mock(InstalledIrisPacks.class);
+        when(packs.all()).thenAnswer(invocation -> Stream.of(pack));
+        PlatformSource platformSource = PlatformSource.of(platform);
+        DatapackEnvironment environment = new DatapackEnvironment(
+                () -> irisSettings,
+                platformSource,
+                new DatapackLocations(platformSource, () -> temporaryFolder.getRoot()),
+                packs,
+                () -> null);
+        DatapackImportSources sources = mock(DatapackImportSources.class);
+        when(sources.configuredImports(pack)).thenReturn(Set.of(url("configured")));
+        structureImports = new DatapackStructureImports(environment, sources);
         bukkit = mockStatic(BukkitPlatform.class);
         importer = mockStatic(BulkStructureImporter.class);
         importer.when(() -> BulkStructureImporter.importManagedDatapackStructures(
@@ -87,29 +89,23 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
                 .thenReturn(new StagingInspection(true, false, false));
         recovery = mockStatic(DatapackScratchRecovery.class);
         recovery.when(() -> DatapackScratchRecovery.recoverTransactions(any(), any())).thenReturn(false);
-        sources = mockStatic(DatapackImportSources.class);
-        sources.when(() -> DatapackImportSources.configuredImports(pack)).thenReturn(Set.of(url("configured")));
         logging = mockStatic(IrisLogging.class);
     }
 
     @After
     public void unbindServer() {
         logging.close();
-        sources.close();
         recovery.close();
         staging.close();
         importer.close();
         bukkit.close();
-        server.close();
-        settings.close();
-        IrisPlatforms.unbind();
     }
 
     @Test
     public void emptyManifestReportsOnlyRecovery() {
         writeEntries();
 
-        assertFalse(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertFalse(structureImports.autoImportDatapackStructuresLocked());
         assertEquals(List.of(), importCalls);
     }
 
@@ -118,7 +114,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         irisSettings.getGeneral().autoImportDatapackStructures = false;
         writeEntries(source("configured"));
 
-        assertFalse(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertFalse(structureImports.autoImportDatapackStructuresLocked());
         assertEquals(List.of(), importCalls);
         importer.verify(() -> BulkStructureImporter.importManagedDatapackStructures(any(), any(), any(), anySet(), anySet()), never());
     }
@@ -132,7 +128,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         removed.structuresImported = true;
         writeEntries(source("configured"), removed);
 
-        assertTrue(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertTrue(structureImports.autoImportDatapackStructuresLocked());
 
         assertEquals(List.of(), importCalls);
         assertEquals("""
@@ -149,7 +145,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         report = new BulkStructureImporter.Report(2, 2, 0, 0,
                 DatapackStructureImports.importBundleInventory(source("configured")), false, Set.of());
 
-        assertTrue(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertTrue(structureImports.autoImportDatapackStructuresLocked());
 
         assertEquals(List.of("[" + STRUCTURE + "] [" + TEMPLATE + "]"), importCalls);
         assertEquals(("""
@@ -163,7 +159,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         writeEntries(source("configured"));
         report = new BulkStructureImporter.Report(2, 1, 0, 1, Map.of(), false, Set.of());
 
-        assertTrue(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertTrue(structureImports.autoImportDatapackStructuresLocked());
 
         assertEquals(("""
                 https://example.test/configured.zip imported=false targets={} attempts={TARGET=v3:v1:sha} bundles={}
@@ -175,7 +171,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         writeEntries(source("configured"));
         report = new BulkStructureImporter.Report(2, 1, 0, 1, Map.of(), true, Set.of());
 
-        assertTrue(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertTrue(structureImports.autoImportDatapackStructuresLocked());
 
         assertEquals("""
                 https://example.test/configured.zip imported=false targets={} attempts={} bundles={}
@@ -189,7 +185,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         writeEntries(configured);
         importFailure = new IllegalStateException("registry frozen");
 
-        assertTrue(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertTrue(structureImports.autoImportDatapackStructuresLocked());
 
         assertEquals("""
                 https://example.test/configured.zip imported=false targets={} attempts={} bundles={}
@@ -203,7 +199,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         configured.structuresImported = true;
         writeEntries(configured);
 
-        assertFalse(DatapackStructureImports.autoImportDatapackStructuresLocked());
+        assertFalse(structureImports.autoImportDatapackStructuresLocked());
 
         assertEquals(List.of(), importCalls);
     }

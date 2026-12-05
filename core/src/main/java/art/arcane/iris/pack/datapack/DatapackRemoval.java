@@ -21,7 +21,6 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.authoring.StructureKey;
 import art.arcane.iris.structure.authoring.StructureSource;
 import art.arcane.iris.structure.authoring.StructureTransactionWriter;
@@ -47,11 +46,6 @@ import java.util.UUID;
 final class DatapackRemoval {
 
     private DatapackRemoval() {
-    }
-
-    static RemoveOutcome removeOutcomeLocked(FeedbackSink sender, String id) {
-        File root = IrisPlatforms.get().dataFolder("datapacks");
-        return removeOutcomeLocked(sender, id, root, ServerConfigurator.getDatapacksFolder());
     }
 
     static boolean removeLocked(FeedbackSink sender, String id, File root, List<File> worldFolders) {

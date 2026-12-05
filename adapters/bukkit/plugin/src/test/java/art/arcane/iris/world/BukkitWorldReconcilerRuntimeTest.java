@@ -3,6 +3,7 @@ package art.arcane.iris.world;
 import art.arcane.iris.Iris;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.world.history.GenerationActivation;
@@ -170,9 +171,9 @@ public class BukkitWorldReconcilerRuntimeTest {
 
     private static BukkitWorldReconciler.Backend backend(IrisWorldGeneratorResolver resolver) throws Exception {
         Class<?> backendClass = Class.forName(BukkitWorldReconciler.class.getName() + "$BukkitBackend");
-        Constructor<?> constructor = backendClass.getDeclaredConstructor(IrisWorldGeneratorResolver.class);
+        Constructor<?> constructor = backendClass.getDeclaredConstructor(IrisWorldGeneratorResolver.class, ServerRestart.class);
         constructor.setAccessible(true);
-        return (BukkitWorldReconciler.Backend) constructor.newInstance(resolver);
+        return (BukkitWorldReconciler.Backend) constructor.newInstance(resolver, mock(ServerRestart.class));
     }
 
     private record RuntimeFixture(BukkitWorldReconciler.Backend backend, World world, NamespacedKey key,

@@ -41,8 +41,8 @@ final class DatapackPackMetadata {
     private DatapackPackMetadata() {
     }
 
-    static boolean resolveStripOverrides() {
-        try (Stream<IrisData> stream = ServerConfigurator.allPacks()) {
+    static boolean resolveStripOverrides(InstalledIrisPacks packs) {
+        try (Stream<IrisData> stream = packs.all()) {
             return stream.anyMatch(DatapackPackMetadata::packDisablesOverrides);
         }
     }

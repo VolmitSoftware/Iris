@@ -92,7 +92,7 @@ public class VanillaJigsawDatapackExporterTest {
                 .resourcePath("village/test")
                 .build();
 
-        VanillaJigsawDatapackExporter exporter = new VanillaJigsawDatapackExporter();
+        VanillaJigsawDatapackExporter exporter = new VanillaJigsawDatapackExporter(IrisPlatforms.live());
         VanillaJigsawExportValidation validation = exporter.validate(request);
         assertTrue(validation.diagnostics().toString(), validation.isExportable());
         assertEquals(8, validation.plannedResources().size());
@@ -153,7 +153,7 @@ public class VanillaJigsawDatapackExporterTest {
             Path output = temporaryFolder.getRoot().toPath().resolve("village-1211");
             VanillaJigsawExportSettings settings = VanillaJigsawExportSettings.builder()
                     .maxDistanceVertical(graph.structure.getMaxSizeChunks() * 16).build();
-            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                     request(graph, output).namespace("studio").resourcePath("village/test").settings(settings).build());
             assertTrue(result.diagnostics().toString(), result.isSuccess());
             JsonObject pack = json(output.resolve("pack.mcmeta")).getAsJsonObject("pack");
@@ -179,7 +179,7 @@ public class VanillaJigsawDatapackExporterTest {
                 .resourcePath("village/test")
                 .build();
 
-        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(request);
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(request);
         VanillaJigsawExportCompiler.Compilation explicit = new VanillaJigsawExportCompiler(DataVersion.V26_3).compile(request.unit());
 
         assertTrue(result.diagnostics().toString(), result.isSuccess());
@@ -202,14 +202,14 @@ public class VanillaJigsawDatapackExporterTest {
         when(IrisPlatforms.get().minecraftVersion()).thenReturn("1.21.1");
         try {
             TestGraph graph = connectorGraph();
-            VanillaJigsawExportResult staticDefaults = new VanillaJigsawDatapackExporter().export(
+            VanillaJigsawExportResult staticDefaults = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                     request(graph, temporaryFolder.getRoot().toPath().resolve("static-defaults-1211"))
                             .settings(VanillaJigsawExportSettings.defaults()).build());
             assertTrue(hasCode(staticDefaults, VanillaJigsawExportDiagnostic.Code.INVALID_MAX_DISTANCE));
 
             Path output = temporaryFolder.getRoot().toPath().resolve("runtime-defaults-1211");
-            VanillaJigsawExportSettings settings = VanillaJigsawExportSettings.runtimeDefaults(graph.structure);
-            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+            VanillaJigsawExportSettings settings = VanillaJigsawExportSettings.runtimeDefaults(graph.structure, IrisPlatforms.live());
+            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                     request(graph, output).namespace("studio").resourcePath("village/test").settings(settings).build());
 
             assertEquals(graph.structure.getMaxSizeChunks() * 16, settings.maxDistanceVertical());
@@ -221,7 +221,7 @@ public class VanillaJigsawDatapackExporterTest {
             when(IrisPlatforms.get().minecraftVersion()).thenReturn("26.2");
         }
         assertEquals(VanillaJigsawExportSettings.defaults().maxDistanceVertical(),
-                VanillaJigsawExportSettings.runtimeDefaults(connectorGraph().structure).maxDistanceVertical());
+                VanillaJigsawExportSettings.runtimeDefaults(connectorGraph().structure, IrisPlatforms.live()).maxDistanceVertical());
     }
 
     @Test
@@ -229,7 +229,7 @@ public class VanillaJigsawDatapackExporterTest {
         when(IrisPlatforms.get().minecraftVersion()).thenReturn("1.21.1");
         try {
             Path output = temporaryFolder.getRoot().toPath().resolve("unequal-1211");
-            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                     request(connectorGraph(), output).settings(VanillaJigsawExportSettings.builder()
                             .maxDistanceVertical(127).build()).build());
             assertFalse(result.isSuccess());
@@ -245,7 +245,7 @@ public class VanillaJigsawDatapackExporterTest {
         when(IrisPlatforms.get().minecraftVersion()).thenReturn("26.3.0");
         try {
             Path output = temporaryFolder.getRoot().toPath().resolve("village-263");
-            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+            VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                     request(connectorGraph(), output).namespace("studio").resourcePath("village/test").build());
             assertTrue(result.diagnostics().toString(), result.isSuccess());
             JsonObject pack = json(output.resolve("pack.mcmeta")).getAsJsonObject("pack");
@@ -274,7 +274,7 @@ public class VanillaJigsawDatapackExporterTest {
                 .format(DatapackExportFormat.ZIP)
                 .build();
 
-        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(request);
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(request);
 
         assertTrue(result.diagnostics().toString(), result.isSuccess());
         assertTrue(Files.isRegularFile(output));
@@ -317,7 +317,7 @@ public class VanillaJigsawDatapackExporterTest {
         graph.pools.put("pools/terminal", pool(emptyEntry(1)));
         Path output = temporaryFolder.getRoot().toPath().resolve("final-state-pack");
 
-        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                 request(graph, output).build());
 
         assertTrue(result.diagnostics().toString(), result.isSuccess());
@@ -342,7 +342,7 @@ public class VanillaJigsawDatapackExporterTest {
         graph.objects.get("objects/start").setUnsignedTile(0, 0, 0, mock(TileData.class));
         Path output = temporaryFolder.getRoot().toPath().resolve("rejected-pack");
 
-        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                 request(graph, output).build());
 
         assertEquals(VanillaJigsawExportResult.Status.REJECTED, result.status());
@@ -357,7 +357,7 @@ public class VanillaJigsawDatapackExporterTest {
         graph.structure.setBranchFailurePolicy(IrisJigsawBranchFailurePolicy.FAIL_ASSEMBLY);
         Path output = temporaryFolder.getRoot().toPath().resolve("strict-policy-pack");
 
-        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                 request(graph, output).build());
 
         assertEquals(VanillaJigsawExportResult.Status.REJECTED, result.status());
@@ -374,14 +374,14 @@ public class VanillaJigsawDatapackExporterTest {
         Path sentinel = output.resolve("owner-data.txt");
         Files.writeString(sentinel, "preserve", StandardCharsets.UTF_8);
 
-        VanillaJigsawExportResult rejected = new VanillaJigsawDatapackExporter().export(
+        VanillaJigsawExportResult rejected = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                 request(graph, output).build());
 
         assertEquals(VanillaJigsawExportResult.Status.REJECTED, rejected.status());
         assertTrue(hasCode(rejected, VanillaJigsawExportDiagnostic.Code.OUTPUT_EXISTS));
         assertEquals("preserve", Files.readString(sentinel, StandardCharsets.UTF_8));
 
-        VanillaJigsawExportResult replaced = new VanillaJigsawDatapackExporter().export(
+        VanillaJigsawExportResult replaced = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                 request(graph, output).replaceExisting(true).build());
 
         assertTrue(replaced.diagnostics().toString(), replaced.isSuccess());
@@ -412,7 +412,7 @@ public class VanillaJigsawDatapackExporterTest {
                 .getPieces().getFirst().setWeight(151).setChance(0.5D);
         Path output = temporaryFolder.getRoot().toPath().resolve("incompatible-pack");
 
-        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(
                 request(graph, output).build());
 
         assertEquals(VanillaJigsawExportResult.Status.REJECTED, result.status());

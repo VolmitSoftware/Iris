@@ -19,7 +19,6 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.collection.KList;
@@ -35,13 +34,34 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
 final class DatapackImportSources {
-    static final String LOCAL_IMPORT_DIRECTORY = "imports";
+    private final DatapackLocations locations;
+    private final InstalledIrisPacks packs;
 
-    private DatapackImportSources() {
+    DatapackImportSources(DatapackLocations locations, InstalledIrisPacks packs) {
+        this.locations = Objects.requireNonNull(locations, "locations");
+        this.packs = Objects.requireNonNull(packs, "packs");
+    }
+
+    /** Every source the installed packs import, followed by the archives in the local import directory. */
+    KList<String> allConfiguredImports() {
+        LinkedHashSet<String> sources = new LinkedHashSet<>();
+        try (Stream<IrisData> stream = packs.all()) {
+            stream.forEach(data -> collectImports(data, sources));
+        }
+        sources.addAll(localDatapackImports());
+        KList<String> result = new KList<>();
+        result.addAll(sources);
+        return result;
+    }
+
+    Set<String> configuredImports(IrisDimension dimension) {
+        Iterable<String> explicit = dimension == null ? List.of() : dimension.getDatapackImports();
+        return mergeConfiguredImports(explicit, localDatapackImports());
     }
 
     static Set<String> mergeConfiguredImports(
@@ -86,8 +106,8 @@ final class DatapackImportSources {
         return !name.startsWith(".") && name.toLowerCase(Locale.ROOT).endsWith(".zip");
     }
 
-    static List<String> localDatapackImports() {
-        File directory = IrisPlatforms.get().dataFolder("datapacks", LOCAL_IMPORT_DIRECTORY);
+    List<String> localDatapackImports() {
+        File directory = locations.localImportDirectory();
         try {
             return discoverLocalDatapackImports(directory);
         } catch (IOException exception) {
@@ -133,14 +153,14 @@ final class DatapackImportSources {
         return normalized;
     }
 
-    static Set<String> configuredImports(IrisData data) {
+    Set<String> configuredImports(IrisData data) {
         LinkedHashSet<String> urls = new LinkedHashSet<>();
         collectImports(data, urls);
         urls.addAll(localDatapackImports());
         return urls;
     }
 
-    static boolean hasImports(IrisData data) {
+    boolean hasImports(IrisData data) {
         return !configuredImports(data).isEmpty();
     }
 }

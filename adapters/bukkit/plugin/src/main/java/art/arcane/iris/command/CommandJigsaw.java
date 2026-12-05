@@ -1,6 +1,7 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.studio.StudioOpenKind;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.command.specialhandlers.OpenSuggestionHandler;
 import art.arcane.iris.command.specialhandlers.RegisteredStructureKeyHandler;
 import art.arcane.iris.command.specialhandlers.ExportFormatHandler;
@@ -453,7 +454,7 @@ public class CommandJigsaw implements DirectorExecutor {
                     .resourcePath(context.request().structureKey())
                     .format(exportFormat)
                     .replaceExisting(replace)
-                    .settings(VanillaJigsawExportSettings.runtimeDefaults(source.loadStructure()))
+                    .settings(VanillaJigsawExportSettings.runtimeDefaults(source.loadStructure(), IrisPlatforms.live()))
                     .build();
         } catch (IllegalArgumentException exception) {
             sendError(exception.getMessage());

@@ -1,5 +1,7 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator.BusyException;
@@ -28,7 +30,8 @@ import static org.mockito.Mockito.mock;
 public class PendingWorldReplacementAdmissionTest {
     @Test
     public void busyReplacementRejectsBeforeWaitingForTheManagerMonitor() throws Exception {
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class),
+                mock(IrisDatapackInstaller.class), mock(ServerRestart.class));
         VolmitSender sender = mock(VolmitSender.class);
         IrisDimension dimension = mock(IrisDimension.class);
         NamespacedKey worldKey = NamespacedKey.minecraft("overworld");
@@ -50,7 +53,8 @@ public class PendingWorldReplacementAdmissionTest {
 
     @Test
     public void shutdownRejectsReplacementsThatStartAfterIt() {
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class),
+                mock(IrisDatapackInstaller.class), mock(ServerRestart.class));
         manager.awaitStagingForShutdown();
 
         IOException rejected = assertThrows(IOException.class, () -> manager.stageReplacement(
@@ -62,7 +66,8 @@ public class PendingWorldReplacementAdmissionTest {
 
     @Test
     public void shutdownWaitsForTheReplacementBeingStaged() throws Exception {
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class),
+                mock(IrisDatapackInstaller.class), mock(ServerRestart.class));
         AtomicReference<Throwable> stagingFailure = new AtomicReference<>();
         Thread staging = new Thread(() -> {
             try {

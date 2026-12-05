@@ -207,7 +207,7 @@ public class IrisObjectIoWriteLimitsTest {
         IrisObjectIO.write(objectWithDistinctStates(3), file);
         byte[] before = Files.readAllBytes(file.toPath());
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.afut(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.completeAsync(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable work = invocation.getArgument(0);
                 work.run();
                 return CompletableFuture.completedFuture(null);
@@ -233,7 +233,7 @@ public class IrisObjectIoWriteLimitsTest {
         doThrow(new IllegalStateException("Tile serialization failed")).when(tile).toBinary(any(DataOutputStream.class));
         object.states.put(new IrisBlockVector(0, 0, 0), tile);
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.afut(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.completeAsync(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable work = invocation.getArgument(0);
                 work.run();
                 return CompletableFuture.completedFuture(null);
@@ -256,7 +256,7 @@ public class IrisObjectIoWriteLimitsTest {
         IrisObjectIO.write(objectWithDistinctStates(3), file);
         byte[] before = Files.readAllBytes(file.toPath());
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.afut(any(Runnable.class))).thenReturn(
+            scheduling.when(() -> Scheduler.completeAsync(any(Runnable.class))).thenReturn(
                     CompletableFuture.failedFuture(new RejectedExecutionException("Rejected object save")));
             try {
                 IrisObjectIO.write(objectWithDistinctStates(1), file, mock(VolmitSender.class));

@@ -78,7 +78,7 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public CompletableFuture<Void> completeAsync(Runnable task) {
-        return Scheduler.afut(task);
+        return Scheduler.completeAsync(task);
     }
 
     @Override

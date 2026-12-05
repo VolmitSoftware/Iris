@@ -103,7 +103,7 @@ final class WorldLifecycleSupport {
         }
 
         public CompletableFuture<Void> runAsync(Runnable task) {
-            return Scheduler.afut(task);
+            return Scheduler.completeAsync(task);
         }
 
         public void reportFailure(String message, Throwable failure) {

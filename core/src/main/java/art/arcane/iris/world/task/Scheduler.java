@@ -474,7 +474,7 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
-    public static CompletableFuture<Void> afut(Runnable r) {
+    public static CompletableFuture<Void> completeAsync(Runnable r) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
         FutureCompletion.handOff(f, () -> Scheduler.runAsync(() -> FutureCompletion.run(f, r::run)));

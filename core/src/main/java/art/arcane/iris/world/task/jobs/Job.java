@@ -67,7 +67,7 @@ public interface Job {
 
     default CompletableFuture<Void> execute(ProgressFeedback sender, boolean silentMsg, Runnable whenComplete) {
         PrecisionStopwatch p = PrecisionStopwatch.start();
-        CompletableFuture<Void> f = Scheduler.afut(this::execute);
+        CompletableFuture<Void> f = Scheduler.completeAsync(this::execute);
         int c = Scheduler.ar(() -> {
             if (sender.isPlayer()) {
                 sender.sendProgress(getProgress(), getName());

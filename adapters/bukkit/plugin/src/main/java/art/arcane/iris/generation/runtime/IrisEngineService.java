@@ -64,9 +64,9 @@ public final class IrisEngineService implements IrisService {
     private volatile ScheduledThreadPoolExecutor service;
     private volatile ScheduledFuture<?> metricsTask;
     private final Supplier<IrisSettings> irisSettings;
-    private final PreservationSVC preservation;
+    private final PreservationService preservation;
 
-    public IrisEngineService(Supplier<IrisSettings> irisSettings, PreservationSVC preservation) {
+    public IrisEngineService(Supplier<IrisSettings> irisSettings, PreservationService preservation) {
         this.irisSettings = irisSettings;
         this.preservation = preservation;
     }

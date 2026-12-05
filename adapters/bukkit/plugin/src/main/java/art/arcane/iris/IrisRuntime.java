@@ -59,7 +59,7 @@ import art.arcane.iris.generation.runtime.IrisEngineEffects;
 import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
-import art.arcane.iris.generation.runtime.PreservationSVC;
+import art.arcane.iris.generation.runtime.PreservationService;
 import art.arcane.iris.generation.simd.SimdSupport;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.integration.IrisIntegrationService;
@@ -305,7 +305,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // Explicit, ordered service list: the previous reflective jar scan gave hash-ordered
         // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
         // engine/world services next, commands last.
-        PreservationSVC preservation = new PreservationSVC();
+        PreservationService preservation = new PreservationService();
         ExternalDataSVC externalData = new ExternalDataSVC();
         IrisEngineService engines = new IrisEngineService(settings, preservation);
         ObjectService objects = new ObjectService(scheduler, externalData);
@@ -359,7 +359,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private void registerServicePorts() {
         BukkitDatapackServices.register(datapacks);
         IrisServices.register(BlockEditAccess.class, services.get(EditService.class));
-        IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
+        IrisServices.register(PreservationRegistry.class, services.get(PreservationService.class));
         IrisServices.register(StudioProjects.class, services.get(StudioService.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheService.class));
         IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, INMS::get));
@@ -1119,7 +1119,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return true;
         }
         return services != null
-                && services.get(PreservationSVC.class) instanceof PreservationSVC preservation
+                && services.get(PreservationService.class) instanceof PreservationService preservation
                 && preservation.hasActiveResources();
     }
 

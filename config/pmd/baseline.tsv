@@ -211,7 +211,7 @@ CyclomaticComplexity	art.arcane.iris.generation.runtime.IrisEngineService	IrisEn
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.MarkerSpawnScanner	MarkerSpawnScanner#scanMarkerSpawners	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.NativeStructureBootstrapBarrier	NativeStructureBootstrapBarrier#start	1
 ExcessiveParameterList	art.arcane.iris.generation.runtime.PreparedHydrologyCacheIdentity	PreparedHydrologyCacheIdentity#fromInputs	1
-CyclomaticComplexity	art.arcane.iris.generation.runtime.PreservationSVC	PreservationSVC#shutdownResources(long)	23
+CyclomaticComplexity	art.arcane.iris.generation.runtime.PreservationService	PreservationService#shutdownResources(long)	23
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.WorldBlockDropRouter	WorldBlockDropRouter#finish	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.WorldChunkMaintenance	WorldChunkMaintenance#applyInitialSpawn	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.WorldChunkMaintenance	WorldChunkMaintenance#prepareInitialSpawnFlag	1

@@ -35,7 +35,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
-public class PreservationSVC implements IrisService, PreservationRegistry {
+public class PreservationService implements IrisService, PreservationRegistry {
     private static final long SHUTDOWN_TIMEOUT_MILLIS = 10_000L;
     private final List<Thread> threads = new CopyOnWriteArrayList<>();
     private final List<ExecutorService> services = new CopyOnWriteArrayList<>();

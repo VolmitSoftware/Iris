@@ -23,10 +23,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-public class PreservationSVCTest {
+public class PreservationServiceTest {
     @Test
     public void retainsShutdownExecutorsUntilTheyActuallyTerminate() {
-        PreservationSVC preservation = new PreservationSVC();
+        PreservationService preservation = new PreservationService();
         ExecutorService executor = mock(ExecutorService.class);
         when(executor.isShutdown()).thenReturn(true);
         when(executor.isTerminated()).thenReturn(false);
@@ -44,7 +44,7 @@ public class PreservationSVCTest {
 
     @Test
     public void tracksOwnedThreadsUntilTheyExit() throws Exception {
-        PreservationSVC preservation = new PreservationSVC();
+        PreservationService preservation = new PreservationService();
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch stop = new CountDownLatch(1);
         Thread worker = new Thread(() -> awaitStop(started, stop), "preservation-shutdown-test");
@@ -63,12 +63,12 @@ public class PreservationSVCTest {
 
     @Test
     public void emptyPreservationDoesNotPreventLoaderRelease() {
-        assertFalse(new PreservationSVC().hasActiveResources());
+        assertFalse(new PreservationService().hasActiveResources());
     }
 
     @Test(timeout = 10_000L)
     public void postShutdownWaitsForInterruptedThreadsAndExecutorsToFinish() throws Exception {
-        PreservationSVC preservation = spy(new PreservationSVC());
+        PreservationService preservation = spy(new PreservationService());
         AtomicReference<Runnable> postShutdown = new AtomicReference<>();
         doAnswer(invocation -> {
             postShutdown.set(invocation.getArgument(0));
@@ -109,7 +109,7 @@ public class PreservationSVCTest {
 
     @Test(timeout = 10_000L)
     public void timedOutWorkersRemainTrackedWithTheirIdentityInTheFailure() throws Exception {
-        PreservationSVC preservation = new PreservationSVC();
+        PreservationService preservation = new PreservationService();
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch interrupted = new CountDownLatch(1);
         CountDownLatch finish = new CountDownLatch(1);
@@ -132,7 +132,7 @@ public class PreservationSVCTest {
 
     @Test(timeout = 5_000L)
     public void shutdownNeverInterruptsOrWaitsForItsCallingThread() {
-        PreservationSVC preservation = new PreservationSVC();
+        PreservationService preservation = new PreservationService();
         preservation.register(Thread.currentThread());
 
         preservation.shutdownResources(1_000L);

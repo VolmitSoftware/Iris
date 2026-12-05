@@ -62,7 +62,6 @@ public class PackageLayeringGateTest {
             Map.entry("generation.chunk -> platform.bukkit", 4),
             Map.entry("generation.context -> world.history", 1),
             Map.entry("generation.decoration -> platform.bukkit", 1),
-            Map.entry("generation.geometry -> platform.bukkit", 1),
             Map.entry("generation.hydrology -> studio.generation", 1),
             Map.entry("generation.hydrology -> world", 1),
             Map.entry("generation.locator -> studio.generation", 1),

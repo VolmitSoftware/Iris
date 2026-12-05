@@ -29,6 +29,7 @@ import art.arcane.iris.command.CommandPregen;
 import art.arcane.iris.command.CommandObject;
 import art.arcane.iris.command.CommandStructure;
 import art.arcane.iris.command.CommandJigsaw;
+import art.arcane.iris.command.CommandJigsawAdopt;
 import art.arcane.iris.command.CommandWhat;
 import art.arcane.iris.command.CommandEdit;
 import art.arcane.iris.command.CommandDeveloper;
@@ -343,7 +344,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandPregen(),
                 new CommandObject(studio, objects, externalData, scheduler),
                 new CommandStructure(scheduler, objects, externalData),
-                new CommandJigsaw(),
+                new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
                 new CommandWhat(scheduler),
                 new CommandEdit(studio),
                 new CommandDeveloper(),

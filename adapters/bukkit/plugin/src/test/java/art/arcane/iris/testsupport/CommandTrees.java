@@ -25,6 +25,7 @@ import art.arcane.iris.command.CommandEdit;
 import art.arcane.iris.command.CommandFind;
 import art.arcane.iris.command.CommandIris;
 import art.arcane.iris.command.CommandJigsaw;
+import art.arcane.iris.command.CommandJigsawAdopt;
 import art.arcane.iris.command.CommandObject;
 import art.arcane.iris.command.CommandPack;
 import art.arcane.iris.command.CommandPregen;
@@ -50,7 +51,7 @@ public final class CommandTrees {
                 new CommandPregen(),
                 new CommandObject(mock(StudioService.class), mock(ObjectService.class), mock(ExternalDataSVC.class), new FakeScheduler()),
                 new CommandStructure(new FakeScheduler(), mock(ObjectService.class), mock(ExternalDataSVC.class)),
-                new CommandJigsaw(),
+                new CommandJigsaw(mock(StudioService.class), new FakeScheduler(), new CommandJigsawAdopt(new FakeScheduler())),
                 new CommandWhat(new FakeScheduler()),
                 new CommandEdit(mock(StudioService.class)),
                 new CommandDeveloper(),

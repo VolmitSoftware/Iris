@@ -180,6 +180,28 @@ final class DatapackScratchRecovery {
             return false;
         }
         DatapackSupport.verifyDirectoryContainerIfPresent(stagingDirectory, "datapack staging");
+        StagingScan scan = scanStaging(stagingRoot, listStagingChildren(stagingRoot));
+        verifyBackups(stagingRoot, scan.backups());
+        boolean changed = false;
+        for (List<StagingScratch> matches : scan.backups().values()) {
+            StagingScratch backup = matches.getFirst();
+            Path target = stagingRoot.resolve(backup.id()).normalize();
+            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                DatapackCoordinatorResolution.deleteVerifiedDirectory(backup.path().toFile());
+            } else {
+                DatapackSupport.moveNew(backup.path(), target);
+            }
+            changed = true;
+        }
+        for (StagingScratch scratch : scan.pending()) {
+            DatapackCoordinatorResolution.deleteVerifiedDirectory(scratch.path().toFile());
+            changed = true;
+        }
+        DatapackSupport.forceDirectoryIfSupported(stagingRoot);
+        return changed;
+    }
+
+    private static List<Path> listStagingChildren(Path stagingRoot) throws IOException {
         List<Path> children;
         try (Stream<Path> paths = Files.list(stagingRoot)) {
             children = paths.limit(DatapackOwnership.MAX_MANAGED_PATHS + 1L).sorted().toList();
@@ -187,7 +209,14 @@ final class DatapackScratchRecovery {
         if (children.size() > DatapackOwnership.MAX_MANAGED_PATHS) {
             throw new IOException("Datapack staging contains too many entries");
         }
+        return children;
+    }
 
+    private record StagingScan(List<StagingScratch> pending, Map<String, List<StagingScratch>> backups) {
+    }
+
+    /** Sorts the staging scratch directories into pending installs and backups grouped by datapack id. */
+    private static StagingScan scanStaging(Path stagingRoot, List<Path> children) throws IOException {
         List<StagingScratch> pending = new ArrayList<>();
         Map<String, List<StagingScratch>> backups = new TreeMap<>();
         for (Path child : children) {
@@ -205,7 +234,11 @@ final class DatapackScratchRecovery {
                 backups.computeIfAbsent(scratch.id(), ignored -> new ArrayList<>()).add(scratch);
             }
         }
+        return new StagingScan(pending, backups);
+    }
 
+    /** Every backup must be unique per id, stay under the staging root and match the datapack it would restore over. */
+    private static void verifyBackups(Path stagingRoot, Map<String, List<StagingScratch>> backups) throws IOException {
         for (Map.Entry<String, List<StagingScratch>> entry : backups.entrySet()) {
             if (entry.getValue().size() != 1) {
                 throw new IOException("Ambiguous datapack staging backups for '" + entry.getKey() + "'");
@@ -223,24 +256,6 @@ final class DatapackScratchRecovery {
                 }
             }
         }
-
-        boolean changed = false;
-        for (List<StagingScratch> matches : backups.values()) {
-            StagingScratch backup = matches.getFirst();
-            Path target = stagingRoot.resolve(backup.id()).normalize();
-            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-                DatapackCoordinatorResolution.deleteVerifiedDirectory(backup.path().toFile());
-            } else {
-                DatapackSupport.moveNew(backup.path(), target);
-            }
-            changed = true;
-        }
-        for (StagingScratch scratch : pending) {
-            DatapackCoordinatorResolution.deleteVerifiedDirectory(scratch.path().toFile());
-            changed = true;
-        }
-        DatapackSupport.forceDirectoryIfSupported(stagingRoot);
-        return changed;
     }
 
     static StagingScratch parseStagingScratch(Path stagingRoot, Path child) throws IOException {

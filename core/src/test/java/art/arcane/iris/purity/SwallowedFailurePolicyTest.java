@@ -67,7 +67,7 @@ public class SwallowedFailurePolicyTest {
             "src/main/java/art/arcane/iris/studio/WorldPackInstallation.java",
             "src/main/java/art/arcane/iris/studio/PackDownloadProgressReporter.java",
             "src/main/java/art/arcane/iris/generation/runtime/EngineMaintenance.java",
-            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/generation/runtime/GlobalCacheSVC.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/generation/runtime/GlobalCacheService.java",
             "src/main/java/art/arcane/iris/generation/runtime/PreservationSVC.java",
             "src/main/java/art/arcane/iris/diagnostics/LogFilterSVC.java",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/platform/bukkit/BoardSVC.java",

@@ -27,7 +27,7 @@ import java.lang.ref.WeakReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class GlobalCacheSVC implements IrisService, PregenCaches {
+public class GlobalCacheService implements IrisService, PregenCaches {
     private static final long TRIMMER_JOIN_MS = 2_000;
     private static final KMap<String, Reference<PregenCache>> REFERENCE_CACHE = new KMap<>();
     private final KMap<String, PregenCache> globalCache = new KMap<>();
@@ -36,7 +36,7 @@ public class GlobalCacheSVC implements IrisService, PregenCaches {
     private final Supplier<IrisSettings> settings;
     private Looper trimmer;
 
-    public GlobalCacheSVC(Supplier<IrisSettings> settings) {
+    public GlobalCacheService(Supplier<IrisSettings> settings) {
         this.settings = settings;
     }
 
@@ -124,7 +124,7 @@ public class GlobalCacheSVC implements IrisService, PregenCaches {
     private void createCache(World world) {
         if (!IrisToolbelt.isIrisWorld(world)) return;
         String worldIdentity = WorldIdentity.serialize(world);
-        globalCache.computeIfAbsent(worldIdentity, GlobalCacheSVC::createDefault);
+        globalCache.computeIfAbsent(worldIdentity, GlobalCacheService::createDefault);
     }
 
     private boolean isDisabled() {
@@ -160,7 +160,7 @@ public class GlobalCacheSVC implements IrisService, PregenCaches {
 
     @NonNull
     public static PregenCache createDefault(@NonNull String worldIdentity) {
-        return createCache(worldIdentity, GlobalCacheSVC::createDefault0);
+        return createCache(worldIdentity, GlobalCacheService::createDefault0);
     }
 
     private static PregenCache createDefault0(String worldIdentity) {

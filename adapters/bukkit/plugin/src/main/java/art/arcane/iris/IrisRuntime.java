@@ -40,7 +40,7 @@ import art.arcane.iris.generation.runtime.EngineEffectsProvider;
 import art.arcane.iris.generation.runtime.EnginePanic;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
-import art.arcane.iris.generation.runtime.GlobalCacheSVC;
+import art.arcane.iris.generation.runtime.GlobalCacheService;
 import art.arcane.iris.generation.runtime.IrisEngineEffects;
 import art.arcane.iris.generation.runtime.IrisEngineSVC;
 import art.arcane.iris.generation.runtime.IrisWorldManager;
@@ -296,7 +296,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
         return List.of(
                 preservation,
-                new GlobalCacheSVC(settings),
+                new GlobalCacheService(settings),
                 new LogFilterSVC(),
                 externalData,
                 new EditSVC(),
@@ -326,7 +326,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
-        IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
+        IrisServices.register(PregenCaches.class, services.get(GlobalCacheService.class));
         IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, INMS::get));
         IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
     }

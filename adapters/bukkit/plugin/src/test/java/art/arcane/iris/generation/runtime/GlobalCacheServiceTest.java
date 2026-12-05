@@ -12,7 +12,7 @@ import java.nio.file.Files;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
-public class GlobalCacheSVCTest {
+public class GlobalCacheServiceTest {
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -29,7 +29,7 @@ public class GlobalCacheSVCTest {
 
         assertEquals(
                 configuredDimensionRoot,
-                GlobalCacheSVC.requireCacheDimensionRoot(worldContainer, levelRoot, worldKey)
+                GlobalCacheService.requireCacheDimensionRoot(worldContainer, levelRoot, worldKey)
         );
     }
 
@@ -46,7 +46,7 @@ public class GlobalCacheSVCTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> GlobalCacheSVC.requireCacheDimensionRoot(worldContainer, levelRoot, worldKey)
+                () -> GlobalCacheService.requireCacheDimensionRoot(worldContainer, levelRoot, worldKey)
         );
     }
 
@@ -58,7 +58,7 @@ public class GlobalCacheSVCTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> GlobalCacheSVC.requireCacheDimensionRoot(worldContainer, levelRoot, worldKey)
+                () -> GlobalCacheService.requireCacheDimensionRoot(worldContainer, levelRoot, worldKey)
         );
     }
 }

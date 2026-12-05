@@ -23,7 +23,6 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisMessage;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.pack.IrisPackBenchmarking;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.format.Form;
@@ -79,13 +78,13 @@ public class IrisPregenerator {
     private final ChronoLatch saveLatch;
     private final ChronoLatch heapReclaimLatch;
     private final AtomicLong failed;
-    private final IrisPackBenchmarking benchmarking;
+    private final PregenBenchmark benchmarking;
     private volatile PregenRates rates;
     private boolean progressClosed;
 
     public IrisPregenerator(PregenTask task, PregeneratorMethod generator, PregenListener listener, PregenSavedChunkStatus savedChunks) {
         this.jobId = JOB_SEQUENCE.incrementAndGet();
-        benchmarking = IrisPackBenchmarking.getInstance();
+        benchmarking = PregenBenchmarkSession.active();
         this.listener = listenify(listener);
         cl = new ChronoLatch(30000, false);
         saveLatch = new ChronoLatch(IrisSettings.get().getPregen().getSaveIntervalMs());

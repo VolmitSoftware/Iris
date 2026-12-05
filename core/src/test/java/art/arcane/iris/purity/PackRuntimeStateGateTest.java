@@ -352,7 +352,7 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.pack.loading.IrisData", "dataLoaders", Kind.STATIC, "pack data by folder; pack data drops each engine that closes (EngineReleaseProbeTest)"),
             holder("art.arcane.iris.studio.object.ObjectStudioActivation", "SOURCES", Kind.STATIC, "studio object source packs, removed when the studio pack deactivates; pack data holds no closed engine"),
             holder("art.arcane.iris.generation.runtime.EnginePanic$Diagnostics", "current", Kind.UNRELATED, "panic diagnostics strings for crash reports"),
-            holder("art.arcane.iris.pack.IrisPackBenchmarking", "instance", Kind.UNRELATED, "benchmark command session")
+            holder("art.arcane.iris.world.pregen.PregenBenchmarkSession", "ACTIVE", Kind.UNRELATED, "benchmark command session")
     );
 
     private static Entry holder(String owner, String field, Kind kind, String reason) {

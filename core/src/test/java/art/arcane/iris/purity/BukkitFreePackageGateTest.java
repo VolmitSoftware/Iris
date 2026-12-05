@@ -82,7 +82,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/generation/decoration/IrisSurface", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/decoration/tree/IrisTree", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/geometry/AxisAlignedBB", BUKKIT_BLOCK_EDGE),
-            Map.entry("art/arcane/iris/pack/IrisPackBenchmarking", "benchmarks a pack by creating a Bukkit world"),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/ServerConfigurator", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/validation/IrisCompat", PACK_TYPE_EDGE),

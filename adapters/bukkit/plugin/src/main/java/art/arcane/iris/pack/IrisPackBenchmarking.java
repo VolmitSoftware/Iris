@@ -8,6 +8,8 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.world.pregen.PregenTask;
+import art.arcane.iris.world.pregen.PregenBenchmark;
+import art.arcane.iris.world.pregen.PregenBenchmarkSession;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -30,8 +32,7 @@ import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 
 
-public final class IrisPackBenchmarking {
-    private static final ThreadLocal<IrisPackBenchmarking> instance = new ThreadLocal<>();
+public final class IrisPackBenchmarking implements PregenBenchmark {
     private final PrecisionStopwatch stopwatch = new PrecisionStopwatch();
     private final IrisDimension dimension;
     private final int radius;
@@ -42,10 +43,6 @@ public final class IrisPackBenchmarking {
         this.radius = radius;
         this.gui = gui;
         runBenchmark();
-    }
-
-    public static IrisPackBenchmarking getInstance() {
-        return instance.get();
     }
 
     private void runBenchmark() {
@@ -67,6 +64,7 @@ public final class IrisPackBenchmarking {
 
     }
 
+    @Override
     public void finishedBenchmark(KList<Integer> cps, double overallCps) {
         try {
             String time = Form.duration((long) stopwatch.getMilliseconds());
@@ -155,18 +153,13 @@ public final class IrisPackBenchmarking {
     }
 
     private void startBenchmark() {
-        try {
-            instance.set(this);
-            IrisToolbelt.pregenerate(PregenTask
-                    .builder()
-                    .gui(gui)
-                    .radiusX(radius)
-                    .radiusZ(radius)
-                    .build(), benchmarkWorld()
-            );
-        } finally {
-            instance.remove();
-        }
+        PregenBenchmarkSession.run(this, () -> IrisToolbelt.pregenerate(PregenTask
+                .builder()
+                .gui(gui)
+                .radiusX(radius)
+                .radiusZ(radius)
+                .build(), benchmarkWorld()
+        ));
     }
 
     private static World benchmarkWorld() {

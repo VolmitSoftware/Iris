@@ -18,7 +18,6 @@ art/arcane/iris/generation/geometry/AxisAlignedBB.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataSVC.java
 art/arcane/iris/integration/MultiverseCoreLink.java
-art/arcane/iris/pack/IrisPackBenchmarking.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java
 art/arcane/iris/pack/datapack/ServerConfigurator.java
 art/arcane/iris/pack/validation/IrisCompat.java

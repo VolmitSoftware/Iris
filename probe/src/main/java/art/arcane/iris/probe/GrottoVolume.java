@@ -5,6 +5,7 @@ import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -12,6 +13,17 @@ import java.util.concurrent.ConcurrentHashMap;
 final class GrottoVolume {
     static final int LEVELS = 110;
     static final int WATER_COLOR = 0x2f62c8;
+    private static final int OTHER_SOLID_COLOUR = 0x9a8a6a;
+    private static final List<SolidColour> SOLID_COLOURS = List.of(
+            new SolidColour(0x5f9f3f, "grass_block", "moss"),
+            new SolidColour(0xd8cc90, "sand"),
+            new SolidColour(0x908880, "gravel"),
+            new SolidColour(0x706860, "mud", "clay"),
+            new SolidColour(0x806040, "dirt", "podzol", "mycelium"),
+            new SolidColour(0x604020, "log", "wood"),
+            new SolidColour(0xe8eef8, "snow", "ice"),
+            new SolidColour(0x5c5c62, "deepslate", "tuff"),
+            new SolidColour(0x8a8a8a, "stone", "andesite", "diorite", "granite"));
 
     final int bottom;
     final Map<Long, int[]> colors = new ConcurrentHashMap<>();
@@ -87,29 +99,22 @@ final class GrottoVolume {
         if (!state.isSolid() || key.contains("leaves")) {
             return key.contains("leaves") ? 4 << 24 | 0x2f6a22 : 0;
         }
-        int rgb;
-        if (key.contains("grass_block") || key.contains("moss")) {
-            rgb = 0x5f9f3f;
-        } else if (key.contains("sand")) {
-            rgb = 0xd8cc90;
-        } else if (key.contains("gravel")) {
-            rgb = 0x908880;
-        } else if (key.contains("mud") || key.contains("clay")) {
-            rgb = 0x706860;
-        } else if (key.contains("dirt") || key.contains("podzol") || key.contains("mycelium")) {
-            rgb = 0x806040;
-        } else if (key.contains("log") || key.contains("wood")) {
-            rgb = 0x604020;
-        } else if (key.contains("snow") || key.contains("ice")) {
-            rgb = 0xe8eef8;
-        } else if (key.contains("deepslate") || key.contains("tuff")) {
-            rgb = 0x5c5c62;
-        } else if (key.contains("stone") || key.contains("andesite") || key.contains("diorite") || key.contains("granite")) {
-            rgb = 0x8a8a8a;
-        } else {
-            rgb = 0x9a8a6a;
+        return 0xFF << 24 | solidColour(key);
+    }
+
+    /** The first listed colour whose fragments the material key contains, so earlier entries win over later ones. */
+    private static int solidColour(String key) {
+        for (SolidColour colour : SOLID_COLOURS) {
+            for (String fragment : colour.fragments()) {
+                if (key.contains(fragment)) {
+                    return colour.rgb();
+                }
+            }
         }
-        return 0xFF << 24 | rgb;
+        return OTHER_SOLID_COLOUR;
+    }
+
+    private record SolidColour(int rgb, String... fragments) {
     }
 
     static long key(int x, int z) {

@@ -34,7 +34,6 @@ public interface MatterGenerator {
     MultiBurst DISPATCHER = MultiBurst.burst;
     ConcurrentHashMap<MatterTaskKey, MatterComponentTask> IN_FLIGHT_COMPONENTS = new ConcurrentHashMap<>();
     int COMPONENT_SUBMISSION_LIMIT = Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()));
-    long COMPONENT_TASK_POLL_MS = 1000L;
     long COMPONENT_TASK_TIMEOUT_MS = Long.getLong("iris.mantle.componentTimeout", 120000L);
 
     Engine getEngine();
@@ -46,6 +45,10 @@ public interface MatterGenerator {
     int getRealRadius();
 
     List<MantlePass> getComponents();
+
+    default ComponentTaskPoll getComponentTaskPoll() {
+        return ComponentTaskPoll.WALL_CLOCK;
+    }
 
     @ChunkCoordinates
     default void generateMatter(int x, int z, boolean multicore, ChunkContext context) {
@@ -416,7 +419,7 @@ public interface MatterGenerator {
     ) {
         MantleFlag flag = component.getFlag();
         MatterTaskKey key = new MatterTaskKey(getMantle(), chunkX, chunkZ, flag);
-        MatterComponentTask task = new MatterComponentTask(key);
+        MatterComponentTask task = new MatterComponentTask(key, getComponentTaskPoll());
         if (chunk.isFlagged(flag)) {
             task.finish(null);
             return task;
@@ -685,6 +688,7 @@ public interface MatterGenerator {
 
     final class MatterComponentTask {
         private final MatterTaskKey key;
+        private final ComponentTaskPoll poll;
         private final CompletableFuture<Void> future = new CompletableFuture<>();
         private volatile Future<?> submission;
         private volatile Runnable queuedWork;
@@ -695,8 +699,9 @@ public interface MatterGenerator {
         private Thread runningThread;
         private long startedNanos;
 
-        MatterComponentTask(MatterTaskKey key) {
+        MatterComponentTask(MatterTaskKey key, ComponentTaskPoll poll) {
             this.key = key;
+            this.poll = poll;
         }
 
         synchronized boolean start() {
@@ -767,7 +772,7 @@ public interface MatterGenerator {
             try {
                 while (true) {
                     try {
-                        future.get(COMPONENT_TASK_POLL_MS, TimeUnit.MILLISECONDS);
+                        poll.awaitCompletion(future);
                         return;
                     } catch (InterruptedException interruption) {
                         // The writer cannot close while this task still writes through it, so the wait is

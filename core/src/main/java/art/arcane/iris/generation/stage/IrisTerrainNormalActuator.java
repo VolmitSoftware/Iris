@@ -174,6 +174,29 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
         private NativeBlockState runState;
         private int runTop = -1;
         private int runBottom;
+        private int realX;
+        private int realZ;
+        private IrisBiome biome;
+        private int he;
+        private int hf;
+        private boolean submerged;
+        private boolean seaFloor;
+        private boolean openUnderFall;
+        private int seaLayerDepth;
+        private Terrain3DColumn terrainColumn;
+        private int terrainSpan;
+        private int layerSurfaceY;
+        private int layerCeilingY;
+        private boolean keepGravityAway;
+        private IrisMaterialPalette rolePalette;
+        private int paintDepth;
+        private NativeBlockState fluid;
+        private NativeBlockState rock;
+        private NativeBlockState mappedSurfaceBlock;
+        private int bedrockFloor;
+        private KList<NativeBlockState> blocks;
+        private KList<NativeBlockState> ceilingBlocks;
+        private KList<NativeBlockState> fblocks;
 
         private ColumnPainter(int x, int z, Hunk<NativeBlockState> h, ChunkContext context) {
             this.x = x;
@@ -202,40 +225,56 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
         }
 
         private void paint(int xf, int zf) {
-            int realX = xf + x;
-            int realZ = zf + z;
-            IrisBiome biome = biomeCache.get(xf, zf);
-            IrisRegion region = regionCache.get(xf, zf);
-            int he = Math.min(chunkHeight, context.getRoundedHeight(xf, zf));
-            int waterHead = (int) Math.round(waterHeadStream.getDouble(realX, realZ));
-            int surfaceFluidHeight = Math.min(chunkHeight, waterHead);
-            int hf = Math.max(surfaceFluidHeight, he);
-            if (hf < 0) {
+            if (!beginColumn(xf, zf)) {
                 return;
             }
 
-            int topY = Math.min(hf, chunkHeight - 1);
+            for (int i = Math.min(hf, chunkHeight - 1); i >= 0; i--) {
+                i = paintY(i);
+            }
+            flush();
+
+            if (upperContext != null) {
+                paintUpper(realX, realZ);
+                flush();
+            }
+        }
+
+        private boolean beginColumn(int xf, int zf) {
+            realX = xf + x;
+            realZ = zf + z;
+            biome = biomeCache.get(xf, zf);
+            IrisRegion region = regionCache.get(xf, zf);
+            he = Math.min(chunkHeight, context.getRoundedHeight(xf, zf));
+            int waterHead = (int) Math.round(waterHeadStream.getDouble(realX, realZ));
+            int surfaceFluidHeight = Math.min(chunkHeight, waterHead);
+            hf = Math.max(surfaceFluidHeight, he);
+            if (hf < 0) {
+                return false;
+            }
+
             WaterRole role = waterRoleStream.get(realX, realZ);
             boolean wet = role.wet();
-            boolean submerged = wet && he < surfaceFluidHeight;
-            boolean seaFloor = !wet || role == WaterRole.INLET || role == WaterRole.MOUTH;
-            boolean openUnderFall = wet && seaFloor && receivesFall(realX, realZ, waterHead);
+            submerged = wet && he < surfaceFluidHeight;
+            seaFloor = !wet || role == WaterRole.INLET || role == WaterRole.MOUTH;
+            openUnderFall = wet && seaFloor && receivesFall(realX, realZ, waterHead);
+            seaLayerDepth = role == WaterRole.INLET ? INLET_SEA_LAYERS : hf - he;
             IrisHydrologyMaterials materials = role == WaterRole.NONE || role == WaterRole.INLET ? null
                     : complex.resolveWaterMaterials(realX, realZ);
-            Terrain3DColumn terrainColumn = complex.terrainColumn(realX, realZ);
-            int terrainSpan = terrainColumn == null ? -1 : terrainColumn.spanCount() - 1;
-            int layerSurfaceY = he;
-            int layerCeilingY = 0;
-            boolean keepGravityAway = materials != null && !materials.isAllowGravityBlocks();
-            IrisMaterialPalette rolePalette = rolePalette(role, materials);
-            int paintDepth = rolePalette == null ? 0 : roleDepth(role, materials);
-            NativeBlockState fluid = wet
+            terrainColumn = complex.terrainColumn(realX, realZ);
+            terrainSpan = terrainColumn == null ? -1 : terrainColumn.spanCount() - 1;
+            layerSurfaceY = he;
+            layerCeilingY = 0;
+            keepGravityAway = materials != null && !materials.isAllowGravityBlocks();
+            rolePalette = rolePalette(role, materials);
+            paintDepth = rolePalette == null ? 0 : roleDepth(role, materials);
+            fluid = wet
                     ? complex.resolveWaterFluid(realX, realZ)
                     : transitionDisplaced
                     ? complex.resolveSeaFluid(realX, realZ)
                     : fluidCache.get(xf, zf);
-            NativeBlockState rock = rockCache.get(xf, zf);
-            NativeBlockState mappedSurfaceBlock = complex.getImageMapRuntime().sampleSurfaceBlock(realX, realZ);
+            rock = rockCache.get(xf, zf);
+            mappedSurfaceBlock = complex.getImageMapRuntime().sampleSurfaceBlock(realX, realZ);
             biomeSurfaceOres = ores(hideOres ? IrisOreBands.EMPTY : biome.getSurfaceOreBands(), biomeSurfaceOres);
             regionSurfaceOres = ores(hideOres ? IrisOreBands.EMPTY : region.getSurfaceOreBands(), regionSurfaceOres);
             biomeUndergroundOres = ores(hideOres ? IrisOreBands.EMPTY : biome.getUndergroundOreBands(), biomeUndergroundOres);
@@ -246,104 +285,123 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
             undergroundOreFloor = oreFloor(biomeUndergroundOres, regionUndergroundOres, dimensionUndergroundOres);
             columnX = xf;
             columnZ = zf;
-            int bedrockFloor = bedrockEnabled ? 1 : 0;
-            KList<NativeBlockState> blocks = null;
-            KList<NativeBlockState> ceilingBlocks = null;
-            KList<NativeBlockState> fblocks = null;
+            bedrockFloor = bedrockEnabled ? 1 : 0;
+            blocks = null;
+            ceilingBlocks = null;
+            fblocks = null;
+            return true;
+        }
 
-            for (int i = topY; i >= 0; i--) {
-                if (i == 0 && bedrockEnabled) {
-                    put(i, bedrock);
-                    continue;
-                }
-
-                if (terrainColumn != null && i <= he) {
-                    while (terrainSpan >= 0 && i < terrainColumn.ceiling(terrainSpan)) {
-                        terrainSpan--;
-                        blocks = null;
-                        ceilingBlocks = null;
-                    }
-                    if (terrainSpan < 0 || i > terrainColumn.floor(terrainSpan)) {
-                        put(i, air);
-                        continue;
-                    }
-                    layerSurfaceY = terrainColumn.floor(terrainSpan);
-                    layerCeilingY = terrainColumn.ceiling(terrainSpan);
-                }
-
-                NativeBlockState ore = i <= surfaceOreTop && i >= surfaceOreFloor ? surfaceOre(realX, i, realZ) : null;
-                if (ore != null) {
-                    put(i, ore);
-                    continue;
-                }
-
-                if (i > he && i <= hf) {
-                    int fdepth = hf - i;
-                    if (seaFloor && fblocks == null) {
-                        fblocks = biome.generateSeaLayers(realX, realZ, rng, role == WaterRole.INLET ? INLET_SEA_LAYERS : hf - he, runtime);
-                    }
-                    put(i, HydrologyFluidLayerSelector.select(
-                            fblocks,
-                            fdepth,
-                            fluid,
-                            !seaFloor || openUnderFall
-                    ));
-                    continue;
-                }
-
-                if (i <= he) {
-                    int depth = layerSurfaceY - i;
-                    if (depth == 0 && mappedSurfaceBlock != null) {
-                        put(i, submerged && layerSurfaceY == he ? submergedSoil(mappedSurfaceBlock) : mappedSurfaceBlock);
-                        continue;
-                    }
-                    if (blocks == null) {
-                        blocks = biome.generateLayers(dimension, realX, realZ, rng,
-                                layerSurfaceY + 1 - bedrockFloor, layerSurfaceY, runtime, complex);
-                    }
-
-                    int deepFloor = Math.max(bedrockFloor, layerCeilingY > 0 ? layerCeilingY + 2 : 0);
-                    if (i >= deepFloor && depth >= Math.max(blocks.size(), paintDepth)) {
-                        paintDeep(realX, realZ, i, deepFloor, rock);
-                        i = deepFloor;
-                        continue;
-                    }
-
-                    if (layerCeilingY > 0 && depth >= 2 && i - layerCeilingY < 2) {
-                        if (ceilingBlocks == null) {
-                            ceilingBlocks = biome.generateCeilingLayers(dimension, realX, realZ, rng,
-                                    2, layerCeilingY, runtime, complex);
-                        }
-                        int ceilingDepth = i - layerCeilingY;
-                        put(i, ceilingBlocks.hasIndex(ceilingDepth)
-                                ? ceilingBlocks.get(ceilingDepth) : rock);
-                        continue;
-                    }
-
-                    NativeBlockState layerBlock = paintWaterMaterial(
-                            blocks.hasIndex(depth) ? blocks.get(depth) : null,
-                            rolePalette, paintDepth, depth, rng, realX, i, realZ, runtime);
-                    if (submerged && layerSurfaceY == he) {
-                        layerBlock = submergedSoil(layerBlock);
-                    }
-                    if (layerBlock != null) {
-                        if (keepGravityAway && IrisProceduralBlocks.isGravityAffected(layerBlock)) {
-                            layerBlock = rock;
-                        }
-                        put(i, layerBlock);
-                        continue;
-                    }
-
-                    ore = i <= undergroundOreTop && i >= undergroundOreFloor ? undergroundOre(realX, i, realZ) : null;
-                    put(i, ore != null ? ore : rock);
-                }
+        /** Paints height {@code i} and returns the height painting continues below, lower when a whole run was painted. */
+        private int paintY(int i) {
+            if (i == 0 && bedrockEnabled) {
+                put(i, bedrock);
+                return i;
             }
-            flush();
 
-            if (upperContext != null) {
-                paintUpper(realX, realZ);
-                flush();
+            if (terrainColumn != null && i <= he && !enterTerrainSpan(i)) {
+                put(i, air);
+                return i;
             }
+
+            NativeBlockState ore = i <= surfaceOreTop && i >= surfaceOreFloor ? surfaceOre(realX, i, realZ) : null;
+            if (ore != null) {
+                put(i, ore);
+                return i;
+            }
+
+            if (i > he && i <= hf) {
+                paintFluid(i);
+                return i;
+            }
+
+            if (i <= he) {
+                return paintGround(i);
+            }
+            return i;
+        }
+
+        /** Moves down to the terrain span holding {@code i}; false when {@code i} lies in the air between spans. */
+        private boolean enterTerrainSpan(int i) {
+            while (terrainSpan >= 0 && i < terrainColumn.ceiling(terrainSpan)) {
+                terrainSpan--;
+                blocks = null;
+                ceilingBlocks = null;
+            }
+            if (terrainSpan < 0 || i > terrainColumn.floor(terrainSpan)) {
+                return false;
+            }
+            layerSurfaceY = terrainColumn.floor(terrainSpan);
+            layerCeilingY = terrainColumn.ceiling(terrainSpan);
+            return true;
+        }
+
+        private void paintFluid(int i) {
+            int fdepth = hf - i;
+            if (seaFloor && fblocks == null) {
+                fblocks = biome.generateSeaLayers(realX, realZ, rng, seaLayerDepth, runtime);
+            }
+            put(i, HydrologyFluidLayerSelector.select(
+                    fblocks,
+                    fdepth,
+                    fluid,
+                    !seaFloor || openUnderFall
+            ));
+        }
+
+        private int paintGround(int i) {
+            int depth = layerSurfaceY - i;
+            if (depth == 0 && mappedSurfaceBlock != null) {
+                put(i, submerged && layerSurfaceY == he ? submergedSoil(mappedSurfaceBlock) : mappedSurfaceBlock);
+                return i;
+            }
+            if (blocks == null) {
+                blocks = biome.generateLayers(dimension, realX, realZ, rng,
+                        layerSurfaceY + 1 - bedrockFloor, layerSurfaceY, runtime, complex);
+            }
+
+            int deepFloor = Math.max(bedrockFloor, layerCeilingY > 0 ? layerCeilingY + 2 : 0);
+            if (i >= deepFloor && depth >= Math.max(blocks.size(), paintDepth)) {
+                paintDeep(realX, realZ, i, deepFloor, rock);
+                return deepFloor;
+            }
+
+            if (layerCeilingY > 0 && depth >= 2 && i - layerCeilingY < 2) {
+                paintCeiling(i);
+                return i;
+            }
+
+            paintLayer(i, depth);
+            return i;
+        }
+
+        private void paintCeiling(int i) {
+            if (ceilingBlocks == null) {
+                ceilingBlocks = biome.generateCeilingLayers(dimension, realX, realZ, rng,
+                        2, layerCeilingY, runtime, complex);
+            }
+            int ceilingDepth = i - layerCeilingY;
+            put(i, ceilingBlocks.hasIndex(ceilingDepth)
+                    ? ceilingBlocks.get(ceilingDepth) : rock);
+        }
+
+        private void paintLayer(int i, int depth) {
+            NativeBlockState layerBlock = paintWaterMaterial(
+                    blocks.hasIndex(depth) ? blocks.get(depth) : null,
+                    rolePalette, paintDepth, depth, rng, realX, i, realZ, runtime);
+            if (submerged && layerSurfaceY == he) {
+                layerBlock = submergedSoil(layerBlock);
+            }
+            if (layerBlock != null) {
+                if (keepGravityAway && IrisProceduralBlocks.isGravityAffected(layerBlock)) {
+                    layerBlock = rock;
+                }
+                put(i, layerBlock);
+                return;
+            }
+
+            NativeBlockState ore = i <= undergroundOreTop && i >= undergroundOreFloor ? undergroundOre(realX, i, realZ) : null;
+            put(i, ore != null ? ore : rock);
         }
 
         private boolean receivesFall(int realX, int realZ, int head) {
@@ -515,3 +573,4 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
         }
     }
 }
+

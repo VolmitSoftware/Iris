@@ -292,9 +292,7 @@ ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeMo
 NcssCount	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	65
 UnusedPrivateMethod	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#usesBottomPalette(IrisFloatingChildBiomes)	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisPerfectionModifier	IrisPerfectionModifier#perfectColumn	1
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisTerrainNormalActuator	IrisTerrainNormalActuator.ColumnPainter#paint(int, int)	54
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisTerrainNormalActuator	IrisTerrainNormalActuator#paintWaterMaterial	1
-NcssCount	art.arcane.iris.generation.stage.IrisTerrainNormalActuator	IrisTerrainNormalActuator.ColumnPainter#paint(int, int)	98
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisTransitionGeometryActuator	IrisTransitionGeometryActuator#blendGeometry(int, int, Hunk<NativeBlockState>, ChunkContext, GeometrySource, TransitionGenerationPlan)	16
 CyclomaticComplexity	art.arcane.iris.generation.subterrain.SubterrainPlan	SubterrainPlan#anchor()	18
 CyclomaticComplexity	art.arcane.iris.generation.subterrain.SubterrainPlan	SubterrainPlan#tube(int, int, int)	15

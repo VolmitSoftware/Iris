@@ -18,58 +18,26 @@
 
 package art.arcane.iris.generation.runtime;
 
-
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
-
-
-
-import art.arcane.iris.studio.render.Renderer;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.world.IrisWorld;
-import art.arcane.volmlib.nativelib.terrain.NativeBiome;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.iris.generation.context.ChunkContext;
-import art.arcane.iris.pack.loading.DataProvider;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
-import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.iris.generation.concurrent.MultiBurst;
 
-import java.awt.Color;
-import java.nio.file.Path;
-import java.util.concurrent.CompletableFuture;
 
-public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, Hotloadable, EngineLifecycleControl,
-        EnginePersistence, EngineMetricsSource, EngineBiomeQueries, EngineObjectPlacements {
-    /** The runtime objects this engine derived from its pack, or null while no runtime is active. */
-    PackRuntime getPackRuntime();
-
-    EngineMode getMode();
-
-    EnginePlatformHooks getPlatformHooks();
-
-    EngineEnvironment getEnvironment();
-
-    /**
-     * World-space native structure piece bounds overlapping the given XZ rect. The answer is a pure function of the
-     * seed, the registries and this pack's structure policy, so it never depends on generation order.
-     */
+public interface Engine extends EngineWorldAccess, EnginePackAccess, EngineGeneration, EngineTerrainQueries, EngineBiomeQueries,
+        EngineObjectPlacements, EngineLifecycleControl, EnginePersistence, EngineMetricsSource, EnginePreview, Fallible,
+        BlockUpdater, Hotloadable {
+    @Override
     default KList<NativeStructureVolume> getNativeStructureVolumes(int minX, int minZ, int maxX, int maxZ) {
         EnginePlatformHooks hooks = getPlatformHooks();
         return hooks == null ? NativeStructureVolume.NONE : hooks.nativeStructureVolumes(this, minX, minZ, maxX, maxZ);
     }
-
-    double getMaxBiomeObjectDensity();
-
-    double getMaxBiomeDecoratorDensity();
-
-    double getMaxBiomeLayerDensity();
 
     @Override
     default GenerationSessionLease acquireGenerationLease(String operation) throws GenerationSessionException {
@@ -77,56 +45,15 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
         return generationSessions == null ? GenerationSessionLease.noop() : generationSessions.leaseFor(this, operation);
     }
 
-    EngineWorldManager getWorldManager();
-
-    int getParallelism();
-
-    void setParallelism(int parallelism);
-
-    EngineTarget getTarget();
-
-    default int getMaxHeight() {
-        return getTarget().getWorld().maxHeight();
-    }
-
-    default int getMinHeight() {
-        return getTarget().getWorld().minHeight();
-    }
-
-    default void setMinHeight(int min) {
-        getTarget().getWorld().minHeight(min);
-    }
-
-    @BlockCoordinates
-    void generate(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, boolean multicore) throws WrongEngineBroException;
-
-    SeedManager getSeedManager();
-
-    default String getName() {
-        return getDimension().getName();
-    }
-
+    @Override
     default IrisData getData() {
         return getTarget().getData();
-    }
-
-    Path getPackSource();
-
-    default IrisWorld getWorld() {
-        return getTarget().getWorld();
     }
 
     @Override
     default IrisDimension getDimension() {
         return getTarget().getDimension();
     }
-
-    @BlockCoordinates
-    default Color drawForPreview(int x, int z) throws InterruptedException {
-        return draw(x, z);
-    }
-
-    void generateMatter(int x, int z, boolean multicore, ChunkContext context);
 
     @BlockCoordinates
     @Override
@@ -195,27 +122,9 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
                 : Math.max(terrainHeight, mantle.getFluidHeight(x, z));
     }
 
-    EngineEffects getEffects();
-
-    default MultiBurst burst() {
-        return getTarget().getBurster();
-    }
-
     default void clean() {
         burst().lazy(() -> getMantle().trim(10));
     }
-
-    IrisBiome getFocus();
-
-    IrisRegion getFocusRegion();
-
-    CompletableFuture<Long> getHash32();
-
-    default int getHeight() {
-        return getWorld().getHeight();
-    }
-
-    boolean isStudio();
 
     @Override
     default IrisBiome getBiome(int x, int y, int z) {
@@ -226,6 +135,4 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     default IrisBiome getBiomeOrMantle(int x, int y, int z) {
         return EngineVolumeBiomes.biomeAt(this, x, y, z, EngineVolumeBiomes.CaveBiomeSource.CARVING_OR_MANTLE);
     }
-
-    int getCacheID();
 }

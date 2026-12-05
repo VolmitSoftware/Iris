@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.iris.pack.loading.DataProvider;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -37,6 +39,12 @@ public interface EngineObjectPlacements extends DataProvider {
     IrisDimension getDimension();
 
     EngineMantle getMantle();
+
+    /**
+     * World-space native structure piece bounds overlapping the given XZ rect. The answer is a pure function of the
+     * seed, the registries and this pack's structure policy, so it never depends on generation order.
+     */
+    KList<NativeStructureVolume> getNativeStructureVolumes(int minX, int minZ, int maxX, int maxZ);
 
     @ChunkCoordinates
     Set<String> getObjectsAt(int x, int z);

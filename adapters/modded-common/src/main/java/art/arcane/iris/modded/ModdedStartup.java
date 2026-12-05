@@ -23,13 +23,13 @@ import art.arcane.iris.pack.PackFingerprints;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackBootReporter;
 import art.arcane.iris.pack.PackDirectoryResolver;
-import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.command.ModdedPackCommands;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
@@ -87,8 +87,7 @@ public final class ModdedStartup {
                 ModdedDimensionInjection.start(dimensions, new PersistentRestoreSteps(server));
         RESTORE.set(restore);
         restore.awaitPreparations();
-        ModdedIrisLog.info("Iris prepared {} persistent dimension(s) during world load in {}ms",
-                dimensions.size(), System.currentTimeMillis() - startedAt);
+        IrisLogging.info("Iris prepared %s persistent dimension(s) during world load in %sms", dimensions.size(), System.currentTimeMillis() - startedAt);
     }
 
     /**
@@ -106,7 +105,7 @@ public final class ModdedStartup {
         try {
             ModdedForcedDatapack.regenerateIfStale("boot");
         } catch (Exception failure) {
-            ModdedIrisLog.error("Iris could not refresh the forced datapack at boot", failure);
+            IrisLogging.reportError("Iris could not refresh the forced datapack at boot", failure);
         }
     }
 
@@ -134,8 +133,7 @@ public final class ModdedStartup {
         List<File> packDirs = PackDirectoryResolver.listVisiblePackDirectories(packsRoot);
         PackValidationRegistry.clear();
         if (packDirs.isEmpty()) {
-            ModdedIrisLog.info("Iris found no packs to validate under {}; install one with /iris download pack=overworld, /iris download pack=underworld, or /iris download link=<zip-url>",
-                    packsRoot.getAbsolutePath());
+            IrisLogging.info("Iris found no packs to validate under %s; install one with /iris download pack=overworld, /iris download pack=underworld, or /iris download link=<zip-url>", packsRoot.getAbsolutePath());
             return;
         }
         for (File packDir : packDirs) {
@@ -148,7 +146,7 @@ public final class ModdedStartup {
                     PackBootReporter.logBroken(result, minecraftVersion);
                 }
             } catch (Exception e) {
-                ModdedIrisLog.error("Iris pack validation failed for '{}'", packDir.getName(), e);
+                IrisLogging.reportError(IrisLogging.format("Iris pack validation failed for '%s'", packDir.getName()), e);
                 String detail = e.getMessage();
                 if (detail == null || detail.isBlank()) {
                     detail = e.getClass().getSimpleName();
@@ -183,7 +181,7 @@ public final class ModdedStartup {
         } catch (BrokenPackException e) {
             throw e;
         } catch (Exception e) {
-            ModdedIrisLog.error("Iris required world-creation validation failed for '{}'", pack, e);
+            IrisLogging.reportError(IrisLogging.format("Iris required world-creation validation failed for '%s'", pack), e);
             String detail = e.getMessage();
             if (detail == null || detail.isBlank()) {
                 detail = e.getClass().getSimpleName();
@@ -210,7 +208,7 @@ public final class ModdedStartup {
         try {
             result = PackValidator.validate(packDir);
         } catch (Exception failure) {
-            ModdedIrisLog.error("Iris pack validation failed for '{}'", packDir.getName(), failure);
+            IrisLogging.reportError(IrisLogging.format("Iris pack validation failed for '%s'", packDir.getName()), failure);
             String detail = failure.getMessage();
             if (detail == null || detail.isBlank()) {
                 detail = failure.getClass().getSimpleName();
@@ -260,9 +258,7 @@ public final class ModdedStartup {
             Throwable failure = result.failure();
             if (failure == null) {
                 injected++;
-                ModdedIrisLog.info("Iris re-injected {}/{} '{}' (pack={} dim={}): prepared {}ms, engine {}ms",
-                        index, results.size(), dimension.id(), dimension.pack(), dimension.dimension(),
-                        result.preparedMillis(), result.builtMillis());
+                IrisLogging.info("Iris re-injected %s/%s '%s' (pack=%s dim=%s): prepared %sms, engine %sms", index, results.size(), dimension.id(), dimension.pack(), dimension.dimension(), result.preparedMillis(), result.builtMillis());
                 continue;
             }
             reportDimensionFailure(dimension, failure);
@@ -270,8 +266,7 @@ public final class ModdedStartup {
                 outOfMemory = fatal;
             }
         }
-        ModdedIrisLog.info("Iris re-injected {}/{} persistent dimension(s) at startup; server thread waited {}ms",
-                injected, results.size(), waited);
+        IrisLogging.info("Iris re-injected %s/%s persistent dimension(s) at startup; server thread waited %sms", injected, results.size(), waited);
         if (outOfMemory != null) {
             throw outOfMemory;
         }
@@ -288,10 +283,9 @@ public final class ModdedStartup {
                         "It stays unloaded. Fix the cause, then start the server again."
                 ));
         for (String line : notice) {
-            ModdedIrisLog.error(line);
+            IrisLogging.error(line);
         }
-        ModdedIrisLog.error("Iris failed to re-inject persistent dimension '{}' (pack={} dim={} seed={})",
-                dimension.id(), dimension.pack(), dimension.dimension(), dimension.seed(), failure);
+        IrisLogging.reportError(IrisLogging.format("Iris failed to re-inject persistent dimension '%s' (pack=%s dim=%s seed=%s)", dimension.id(), dimension.pack(), dimension.dimension(), dimension.seed()), failure);
         DIMENSION_FAILURES.add("Iris dimension '" + dimension.id() + "' did not load and refuses to generate: "
                 + GenerationRefusalNotice.summary(failure));
     }

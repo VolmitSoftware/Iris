@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldTeleport;
@@ -149,8 +150,7 @@ public final class ModdedPrimaryWorldRouter {
             teleport.whenComplete((success, failure) -> {
                 if (failure != null) {
                     if (route.completeExceptionally(failure)) {
-                        ModdedIrisLog.error("Iris failed to route player {} to primary world '{}'",
-                                id, primary, failure);
+                        IrisLogging.reportError(IrisLogging.format("Iris failed to route player %s to primary world '%s'", id, primary), failure);
                     }
                 } else {
                     route.complete(Boolean.TRUE.equals(success));
@@ -158,7 +158,7 @@ public final class ModdedPrimaryWorldRouter {
             });
         } catch (Throwable failure) {
             if (route.completeExceptionally(failure)) {
-                ModdedIrisLog.error("Iris failed to route player {} to primary world '{}'", id, primary, failure);
+                IrisLogging.reportError(IrisLogging.format("Iris failed to route player %s to primary world '%s'", id, primary), failure);
             }
         }
     }
@@ -173,7 +173,7 @@ public final class ModdedPrimaryWorldRouter {
         }
         if (loginRefusal == null && !expectedInThisSave(server, primary)) {
             absentPrimary = primary;
-            ModdedIrisLog.warn("Iris primary world '" + primary + "' from config/irisworldgen/modded.json does not"
+            IrisLogging.warn("Iris primary world '" + primary + "' from config/irisworldgen/modded.json does not"
                     + " exist in this save, so players are not routed. Create it here with /iris world replace-overworld"
                     + " <pack> or clear primaryWorld.");
             return;
@@ -185,7 +185,7 @@ public final class ModdedPrimaryWorldRouter {
         try {
             return ModdedDimensionRegistryStore.get(server, primary) != null;
         } catch (RuntimeException unreadable) {
-            ModdedIrisLog.error("Iris could not read this save's dimension registry to judge primary world '"
+            IrisLogging.reportError("Iris could not read this save's dimension registry to judge primary world '"
                     + primary + "'", unreadable);
             return true;
         }
@@ -209,7 +209,7 @@ public final class ModdedPrimaryWorldRouter {
                             "Fix the dimension (see the Iris errors above) or clear primaryWorld in"
                                     + " config/irisworldgen/modded.json, then start the server again."
                     ))) {
-                ModdedIrisLog.error(line);
+                IrisLogging.error(line);
             }
         }
         loginRefusal = refusal;

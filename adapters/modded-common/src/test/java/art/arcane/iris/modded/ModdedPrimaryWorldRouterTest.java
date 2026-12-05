@@ -1,5 +1,7 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldTeleport;
@@ -18,12 +20,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -63,7 +65,7 @@ public class ModdedPrimaryWorldRouterTest {
              MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
              MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
              MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             LogCapture logs = LogCapture.open()) {
             configs.when(ModdedModConfig::get).thenReturn(routed);
             manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
             registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY)).thenReturn(persisted());
@@ -73,8 +75,8 @@ public class ModdedPrimaryWorldRouterTest {
             evaluate(server);
 
             verify(online, times(2)).disconnect(contains(PRIMARY));
-            log.verify(() -> ModdedIrisLog.error(argThat((String line) -> line != null && line.startsWith("Cause: ")
-                    && line.contains(PRIMARY))), times(1));
+            assertEquals(1, logs.messages(LogLevel.ERROR).stream()
+                    .filter(line -> line.startsWith("Cause: ") && line.contains(PRIMARY)).count());
             NativeProtocolPlayer joining = mock(NativeProtocolPlayer.class);
             assertTrue(ModdedPrimaryWorldRouter.refuseIfUnavailable(joining));
             verify(joining).disconnect(contains(PRIMARY));
@@ -96,7 +98,7 @@ public class ModdedPrimaryWorldRouterTest {
              MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
              MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
              MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             LogCapture logs = LogCapture.open()) {
             configs.when(ModdedModConfig::get).thenReturn(routed);
             manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
             registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY)).thenReturn(null);
@@ -107,8 +109,8 @@ public class ModdedPrimaryWorldRouterTest {
 
             verify(online, never()).disconnect(anyString());
             assertFalse(ModdedPrimaryWorldRouter.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
-            log.verify(() -> ModdedIrisLog.warn(argThat((String line) -> line != null && line.contains(PRIMARY))), times(1));
-            log.verify(() -> ModdedIrisLog.error(anyString()), never());
+            assertEquals(1, logs.messages(LogLevel.WARN).stream().filter(line -> line.contains(PRIMARY)).count());
+            assertTrue(logs.messages(LogLevel.ERROR).isEmpty());
         }
     }
 
@@ -125,8 +127,7 @@ public class ModdedPrimaryWorldRouterTest {
 
         try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
              MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class)) {
             configs.when(ModdedModConfig::get).thenReturn(routed);
             manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
             startup.when(ModdedStartup::dimensionsRestored).thenReturn(false);
@@ -150,8 +151,7 @@ public class ModdedPrimaryWorldRouterTest {
         try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
              MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
              MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class)) {
             registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY)).thenReturn(persisted());
             startup.when(ModdedStartup::dimensionsRestored).thenReturn(true);
             configs.when(ModdedModConfig::get).thenReturn(routed);
@@ -183,8 +183,7 @@ public class ModdedPrimaryWorldRouterTest {
         try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
              MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
              MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class)) {
             configs.when(ModdedModConfig::get).thenReturn(routed);
             manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
             registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY))

@@ -46,8 +46,7 @@ public class ModdedStartupLifecycleTest {
              MockedStatic<ModdedDimensionRegistryStore> store = mockStatic(ModdedDimensionRegistryStore.class);
              MockedStatic<ModdedDimensionInjection> injection = mockStatic(ModdedDimensionInjection.class);
              MockedStatic<ModdedForcedDatapack> datapack = mockStatic(ModdedForcedDatapack.class);
-             MockedStatic<ModdedMixinAudit> audit = mockStatic(ModdedMixinAudit.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             MockedStatic<ModdedMixinAudit> audit = mockStatic(ModdedMixinAudit.class)) {
             startup.when(ModdedStartup::prepareForStartup).thenAnswer(invocation -> null);
             store.when(() -> ModdedDimensionRegistryStore.loadForStartup(server)).thenReturn(List.of(dimension));
             injection.when(() -> ModdedDimensionInjection.start(eq(List.of(dimension)), any())).thenReturn(restore);

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureInjectionPolicy;
 import art.arcane.volmlib.nativelib.terrain.StructureFrequencyControl;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureReferencePolicy;
@@ -418,7 +419,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         // Bind time: a feature-order cycle is reported here, once, and degrades to features-off. Non-waiting for
         // the same reason as repointAndBind: this method owns the generator monitor.
         importedFeatures.prepareWithoutWaiting(bound);
-        ModdedIrisLog.info("Iris bound {}: chunk system {}", level.name(), ModdedGenPool.describeChunkSystem());
+        IrisLogging.info("Iris bound %s: chunk system %s", level.name(), ModdedGenPool.describeChunkSystem());
     }
 
     private Engine bindEngine(NativeWorld level) {
@@ -486,13 +487,12 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     private void recordBindFailure(NativeWorld level, Throwable error) {
         // A runtime that is stopping says nothing about the world: fail this call, let the next bind try again.
         if (GenerationFailures.isShutdownFailure(error)) {
-            ModdedIrisLog.warn("Iris bind of {} ({}) stopped with its runtime: {}", level.name(), dimensionKey,
-                    error.toString());
+            IrisLogging.warn("Iris bind of %s (%s) stopped with its runtime: %s", level.name(), dimensionKey, error.toString());
             return;
         }
         engineBinding.fail(error);
         for (String line : bindFailureNotice(level.name(), dimensionKey, error)) {
-            ModdedIrisLog.error(line);
+            IrisLogging.error(line);
         }
     }
 
@@ -625,8 +625,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         try {
             heightMetadata = configuredPack().metadata();
         } catch (Exception e) {
-            ModdedIrisLog.warn("Iris generator '{}' could not pre-resolve pack heights for {}:{}: {}",
-                    dimensionKey, activePack, activeDimensionKey, e.toString());
+            IrisLogging.warn("Iris generator '%s' could not pre-resolve pack heights for %s:%s: %s", dimensionKey, activePack, activeDimensionKey, e.toString());
         }
     }
 
@@ -944,8 +943,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     @Override
     public Terrain generate(Engine current, int chunkX, int chunkZ) throws Exception {
         if (announced.compareAndSet(false, true)) {
-            ModdedIrisLog.info("Iris generating {} through IrisModdedChunkGenerator (dim={} first chunk {},{})",
-                    dimensionKey, current.getDimension().getLoadKey(), chunkX, chunkZ);
+            IrisLogging.info("Iris generating %s through IrisModdedChunkGenerator (dim=%s first chunk %s,%s)", dimensionKey, current.getDimension().getLoadKey(), chunkX, chunkZ);
         }
         int minimumY = current.getMinHeight();
         int height = current.getMaxHeight() - minimumY;
@@ -963,7 +961,7 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     @Override
     public void generating(int x, int z) {
         lastChunkGenAt = System.currentTimeMillis();
-        ModdedIrisLog.debug("Iris generating chunk {},{}", x, z);
+        IrisLogging.debug("Iris generating chunk %s,%s", x, z);
     }
 
     @Override

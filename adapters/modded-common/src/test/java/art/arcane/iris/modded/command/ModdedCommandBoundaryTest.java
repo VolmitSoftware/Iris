@@ -72,7 +72,7 @@ public class ModdedCommandBoundaryTest {
     @Test
     public void everyIrisCommandRunsInsideTheBoundary() {
         List<String> unguarded = new ArrayList<>();
-        collectUnguardedCommands(ModdedCommandTree.rootTree().build(), "/iris", unguarded);
+        collectUnguardedCommands(new ModdedCommandTree().rootTree().build(), "/iris", unguarded);
 
         assertTrue("commands registered without ModdedCommandBoundary.guard:\n  " + String.join("\n  ", unguarded),
                 unguarded.isEmpty());

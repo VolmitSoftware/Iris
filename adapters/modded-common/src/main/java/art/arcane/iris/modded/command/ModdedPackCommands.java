@@ -27,7 +27,6 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackResourceCleanup;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.modded.ModdedEngineBootstrap;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -46,10 +45,8 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 public final class ModdedPackCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
 
-    private ModdedPackCommands() {
-    }
 
-    public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+    public LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
         root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
@@ -110,7 +107,7 @@ public final class ModdedPackCommands {
         return IrisPlatforms.get().packsFolderNoCreate();
     }
 
-    private static int validate(NativeCommandSource source, String pack) {
+    private int validate(NativeCommandSource source, String pack) {
         File packsRoot = packsRoot();
         if (!packsRoot.isDirectory()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACKS_FOLDER_NOT_FOUND, MessageArgument.untrusted("value", packsRoot.getAbsolutePath())));
@@ -158,7 +155,7 @@ public final class ModdedPackCommands {
         return 1;
     }
 
-    private static int cleanup(NativeCommandSource source, String pack, boolean apply) {
+    private int cleanup(NativeCommandSource source, String pack, boolean apply) {
         File packFolder = PackDirectoryResolver.resolveExisting(packsRoot(), pack);
         if (packFolder == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACK_NOT_FOUND_UNDER_2, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("value", packsRoot().getAbsolutePath())));
@@ -178,7 +175,7 @@ public final class ModdedPackCommands {
         return 1;
     }
 
-    private static int restore(NativeCommandSource source, String pack, boolean apply) {
+    private int restore(NativeCommandSource source, String pack, boolean apply) {
         File packFolder = PackDirectoryResolver.resolveExisting(packsRoot(), pack);
         if (packFolder == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACK_NOT_FOUND_UNDER_3, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("value", packsRoot().getAbsolutePath())));
@@ -198,7 +195,7 @@ public final class ModdedPackCommands {
         return 1;
     }
 
-    private static int status(NativeCommandSource source, String pack) {
+    private int status(NativeCommandSource source, String pack) {
         if (pack == null || pack.isBlank()) {
             Map<String, PackValidationResult> snapshot = PackValidationRegistry.snapshot();
             if (snapshot.isEmpty()) {
@@ -221,7 +218,7 @@ public final class ModdedPackCommands {
         return 1;
     }
 
-    private static int compat(NativeCommandSource source, String pack) {
+    private int compat(NativeCommandSource source, String pack) {
         if (pack == null || pack.isBlank()) {
             Map<String, PackValidationResult> snapshot = PackValidationRegistry.snapshot();
             if (snapshot.isEmpty()) {
@@ -250,7 +247,7 @@ public final class ModdedPackCommands {
      * The compat listing for one pack, straight from the persisted validation so no pack is reloaded. Every key is
      * printed with every subject; the boot listing is the capped form of the same data.
      */
-    static List<String> compatOutput(String pack, PackValidationResult result) {
+    List<String> compatOutput(String pack, PackValidationResult result) {
         List<String> lines = new ArrayList<>();
         if (result == null) {
             lines.add(IrisLanguage.plain(
@@ -281,7 +278,7 @@ public final class ModdedPackCommands {
     }
 
     /** The live Minecraft version, falling back to the one the validation ran against. */
-    static String compatVersion(PackValidationResult result) {
+    String compatVersion(PackValidationResult result) {
         if (IrisPlatforms.isBound()) {
             String live = IrisPlatforms.get().minecraftVersion();
             if (live != null && !live.isBlank()) {
@@ -292,7 +289,7 @@ public final class ModdedPackCommands {
         return persisted == null || persisted.isBlank() ? "unknown" : persisted;
     }
 
-    private static void report(NativeCommandSource source, PackValidationResult result) {
+    private void report(NativeCommandSource source, PackValidationResult result) {
         if (result.isLoadable()) {
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACK_IS_LOADABLE_WARNINGS, MessageArgument.untrusted("value", result.getPackName()), MessageArgument.untrusted("value2", result.getWarnings().size())));
         } else {
@@ -310,7 +307,7 @@ public final class ModdedPackCommands {
         }
     }
 
-    private static void reportCleanupPreview(NativeCommandSource source, String pack, PackResourceCleanup.Preview result) {
+    private void reportCleanupPreview(NativeCommandSource source, String pack, PackResourceCleanup.Preview result) {
         if (!result.success()) {
             IrisModdedCommands.fail(source, result.error());
             return;
@@ -324,7 +321,7 @@ public final class ModdedPackCommands {
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RUN_IRIS_PACK_CLEANUP_APPLY_QUARANTINE_AFTER_FRESH_SCAN, MessageArgument.untrusted("pack", pack)));
     }
 
-    private static void reportCleanupApply(NativeCommandSource source, String pack, PackResourceCleanup.ApplyResult result) {
+    private void reportCleanupApply(NativeCommandSource source, String pack, PackResourceCleanup.ApplyResult result) {
         if (!result.success()) {
             IrisModdedCommands.fail(source, result.error());
             reportPaths(source, result.quarantinedPaths(), "still quarantined");
@@ -338,7 +335,7 @@ public final class ModdedPackCommands {
         reportPaths(source, result.quarantinedPaths(), "quarantined");
     }
 
-    private static void reportRestorePreview(NativeCommandSource source, String pack, PackResourceCleanup.RestorePreview result) {
+    private void reportRestorePreview(NativeCommandSource source, String pack, PackResourceCleanup.RestorePreview result) {
         if (!result.success()) {
             IrisModdedCommands.fail(source, result.error());
             return;
@@ -357,7 +354,7 @@ public final class ModdedPackCommands {
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RUN_IRIS_PACK_RESTORE_APPLY_RESTORE_AFTER_FRESH_CONFLICT_CHECK, MessageArgument.untrusted("pack", pack)));
     }
 
-    private static void reportRestoreApply(NativeCommandSource source, String pack, PackResourceCleanup.RestoreResult result) {
+    private void reportRestoreApply(NativeCommandSource source, String pack, PackResourceCleanup.RestoreResult result) {
         if (!result.conflicts().isEmpty()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RESTORE_REFUSED_BECAUSE_DESTINATION_S_ALREADY_EXIST, MessageArgument.untrusted("value", result.conflicts().size())));
             reportPaths(source, result.conflicts(), "conflict");
@@ -375,7 +372,7 @@ public final class ModdedPackCommands {
         reportPaths(source, result.restoredPaths(), "restored");
     }
 
-    private static void reportPaths(NativeCommandSource source, List<String> paths, String label) {
+    private void reportPaths(NativeCommandSource source, List<String> paths, String label) {
         int max = Math.min(10, paths.size());
         for (int i = 0; i < max; i++) {
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_MESSAGE_3, MessageArgument.untrusted("label", label), MessageArgument.untrusted("value", paths.get(i))));

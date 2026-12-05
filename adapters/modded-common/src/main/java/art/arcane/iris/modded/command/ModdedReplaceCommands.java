@@ -69,20 +69,24 @@ final class ModdedReplaceCommands {
     private static final String STAGE_FAILURE = "Could not stage the world replacement: ";
     private static final List<String> TARGET_NAMES = List.of("main", "nether", "end");
     private static final List<String> KEYS = List.of("target=", "type=", "seed=");
+    private final ModdedWorldCommands worldCommands;
 
-    private ModdedReplaceCommands() {
+    ModdedReplaceCommands(ModdedWorldCommands worldCommands) {
+        this.worldCommands = worldCommands;
     }
 
-    static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+
+
+    LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
                 .then(NativeCommandRegistration.argument(ARGUMENTS, StringArgumentType.greedyString())
-                        .suggests(ModdedReplaceCommands::suggest)
+                        .suggests(this::suggest)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> replace(
                                 context.getSource(),
                                 StringArgumentType.getString(context, ARGUMENTS)))));
     }
 
-    private static int replace(NativeCommandSource source, String raw) {
+    private int replace(NativeCommandSource source, String raw) {
         NativeModdedServer server = source.server();
         ModdedReplaceArguments arguments;
         ModdedReplaceTarget target;
@@ -109,7 +113,7 @@ final class ModdedReplaceCommands {
             reportDimensionNotFound(source, resolvedType);
             return 0;
         }
-        if (ModdedWorldCommands.blockIfPackBroken(source, target.levelKey(), pack)) {
+        if (worldCommands.blockIfPackBroken(source, target.levelKey(), pack)) {
             return 0;
         }
         try {
@@ -137,7 +141,7 @@ final class ModdedReplaceCommands {
         }
     }
 
-    private static ModdedDimensionReplacement stageLevel(NativeModdedServer server, ModdedDimensionReplacement requested)
+    private ModdedDimensionReplacement stageLevel(NativeModdedServer server, ModdedDimensionReplacement requested)
             throws IOException {
         NativeWorld level = server.world(requested.levelKey());
         if (level == null) {
@@ -162,7 +166,7 @@ final class ModdedReplaceCommands {
         return staged;
     }
 
-    private static ModdedDimensionReplacement stageIrisWorld(NativeModdedServer server, ModdedDimensionReplacement requested)
+    private ModdedDimensionReplacement stageIrisWorld(NativeModdedServer server, ModdedDimensionReplacement requested)
             throws IOException {
         ModdedDimensionRegistryStore.PersistentDimension registered =
                 ModdedDimensionRegistryStore.get(server, requested.levelKey());
@@ -176,7 +180,7 @@ final class ModdedReplaceCommands {
         return staged;
     }
 
-    private static void requireReplaceableLevel(Path worldRoot, String levelKey) throws IOException {
+    private void requireReplaceableLevel(Path worldRoot, String levelKey) throws IOException {
         Optional<WorldgenCatalog> catalog = ModdedWorldgenCatalogs.latest();
         Set<String> applied = ModdedReplacementReconciler.applied(worldRoot, levelKey).isPresent()
                 ? Set.of(levelKey)
@@ -196,14 +200,14 @@ final class ModdedReplaceCommands {
                 MessageArgument.untrusted("dimensionId", levelKey)));
     }
 
-    private static void requireNothingPending(Path worldRoot, String levelKey) throws IOException {
+    private void requireNothingPending(Path worldRoot, String levelKey) throws IOException {
         Map<String, ModdedDimensionReplacement> configured = ModdedModConfig.get().dimensionReplacements();
         if (ModdedReplacementReconciler.pending(worldRoot, levelKey, configured)) {
             throw new IllegalArgumentException("A replacement is already pending for " + levelKey + ".");
         }
     }
 
-    private static int turnOff(NativeCommandSource source, NativeModdedServer server, ModdedReplaceTarget target) {
+    private int turnOff(NativeCommandSource source, NativeModdedServer server, ModdedReplaceTarget target) {
         String levelKey = target.levelKey();
         try {
             Path worldRoot = server.root();
@@ -239,12 +243,12 @@ final class ModdedReplaceCommands {
         }
     }
 
-    private static String levelName(NativeModdedServer server) {
+    private String levelName(NativeModdedServer server) {
         Path levelFolder = server.root().toAbsolutePath().normalize().getFileName();
         return levelFolder == null ? "" : levelFolder.toString();
     }
 
-    private static IrisDimension installedDimension(String pack, String packDimension) {
+    private IrisDimension installedDimension(String pack, String packDimension) {
         if (!pack.matches("[A-Za-z0-9_.-]+") || pack.contains("..")
                 || !packDimension.matches("[A-Za-z0-9_/.-]+") || packDimension.contains("..")) {
             return null;
@@ -256,7 +260,7 @@ final class ModdedReplaceCommands {
         return IrisData.get(packFolder).getDimensionLoader().load(packDimension);
     }
 
-    private static void reportDimensionNotFound(NativeCommandSource source, String resolvedType) {
+    private void reportDimensionNotFound(NativeCommandSource source, String resolvedType) {
         IrisModdedCommands.fail(source, IrisLanguage.plain(
                 BukkitCommandMessagesExtended.COMMAND_IRIS_DIMENSION_NOT_FOUND,
                 MessageArgument.untrusted("dimension", resolvedType)));
@@ -306,19 +310,19 @@ final class ModdedReplaceCommands {
         return keys;
     }
 
-    private static String packOf(String type) {
+    private String packOf(String type) {
         String value = type.trim();
         int colon = value.indexOf(':');
         return colon >= 0 ? value.substring(0, colon) : value;
     }
 
-    private static String packDimensionOf(String type) {
+    private String packDimensionOf(String type) {
         String value = type.trim();
         int colon = value.indexOf(':');
         return colon >= 0 ? value.substring(colon + 1) : value;
     }
 
-    private static CompletableFuture<Suggestions> suggest(CommandContext<NativeCommandSource> context,
+    private CompletableFuture<Suggestions> suggest(CommandContext<NativeCommandSource> context,
                                                           SuggestionsBuilder builder) throws CommandSyntaxException {
         String remaining = builder.getRemaining();
         int tokenStart = remaining.lastIndexOf(' ') + 1;
@@ -351,7 +355,7 @@ final class ModdedReplaceCommands {
         return NativeCommandRegistration.suggest(List.of(ModdedReplaceArguments.PRESERVE_SEED), tokenBuilder);
     }
 
-    private static CompletableFuture<Suggestions> typeSuggestions(CommandContext<NativeCommandSource> context,
+    private CompletableFuture<Suggestions> typeSuggestions(CommandContext<NativeCommandSource> context,
                                                                   SuggestionsBuilder builder)
             throws CommandSyntaxException {
         if (ModdedReplaceArguments.OFF.startsWith(builder.getRemainingLowerCase())) {
@@ -360,7 +364,7 @@ final class ModdedReplaceCommands {
         return ModdedCommandSuggestions.PACK_NAMES.getSuggestions(context, builder);
     }
 
-    private static List<String> targetNames(NativeCommandSource source) {
+    private List<String> targetNames(NativeCommandSource source) {
         List<String> names = new ArrayList<>(TARGET_NAMES);
         for (NativeWorld level : source.server().worlds()) {
             names.add(level.name());

@@ -58,36 +58,34 @@ final class ModdedCatalogCommands {
     private static final int LIST_FEATURE_TYPES = 3;
     private static final int DETAIL_LIMIT = 24;
     private static final String NONE = "-";
-    private static final AtomicReference<NamespaceCache> NAMESPACE_CACHE = new AtomicReference<>();
-    private static final SuggestionProvider<NativeCommandSource> NAMESPACES = (CommandContext<NativeCommandSource> context,
+    private final AtomicReference<NamespaceCache> namespaceCache = new AtomicReference<>();
+    private final SuggestionProvider<NativeCommandSource> namespaces = (CommandContext<NativeCommandSource> context,
                                                                              SuggestionsBuilder builder) ->
             NativeCommandRegistration.suggest(contentNamespaces(), builder);
-    private static final SuggestionProvider<NativeCommandSource> INGEST_ARGUMENTS = ModdedCatalogCommands::suggestIngestArguments;
+    private final SuggestionProvider<NativeCommandSource> ingestArguments = this::suggestIngestArguments;
 
-    private ModdedCatalogCommands() {
-    }
 
-    static LiteralArgumentBuilder<NativeCommandSource> catalogTree() {
+    LiteralArgumentBuilder<NativeCommandSource> catalogTree() {
         return NativeCommandRegistration.literal("catalog").requires(GATE)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> list(context.getSource())))
                 .then(NativeCommandRegistration.literal("refresh")
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> refresh(context.getSource()))))
-                .then(NativeCommandRegistration.argument("namespace", StringArgumentType.word()).suggests(NAMESPACES)
+                .then(NativeCommandRegistration.argument("namespace", StringArgumentType.word()).suggests(namespaces)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                 detail(context.getSource(), StringArgumentType.getString(context, "namespace")))));
     }
 
-    static LiteralArgumentBuilder<NativeCommandSource> ingestTree() {
+    LiteralArgumentBuilder<NativeCommandSource> ingestTree() {
         return NativeCommandRegistration.literal("ingest").requires(GATE)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "ingest")))
                 .then(NativeCommandRegistration.literal("mods")
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ingest(context.getSource(), "")))
-                        .then(NativeCommandRegistration.argument("arguments", StringArgumentType.greedyString()).suggests(INGEST_ARGUMENTS)
+                        .then(NativeCommandRegistration.argument("arguments", StringArgumentType.greedyString()).suggests(ingestArguments)
                                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                                         ingest(context.getSource(), StringArgumentType.getString(context, "arguments"))))));
     }
 
-    private static int list(NativeCommandSource source) {
+    private int list(NativeCommandSource source) {
         Optional<WorldgenCatalog> latest = ModdedWorldgenCatalogs.latest();
         if (latest.isEmpty()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.MISSING));
@@ -117,7 +115,7 @@ final class ModdedCatalogCommands {
         return 1;
     }
 
-    private static int detail(NativeCommandSource source, String namespace) {
+    private int detail(NativeCommandSource source, String namespace) {
         Optional<WorldgenCatalog> latest = ModdedWorldgenCatalogs.latest();
         if (latest.isEmpty()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.MISSING));
@@ -154,7 +152,7 @@ final class ModdedCatalogCommands {
         return 1;
     }
 
-    private static int refresh(NativeCommandSource source) {
+    private int refresh(NativeCommandSource source) {
         NativeModdedServer server = source.server();
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCatalogMessages.REFRESHING));
         ModdedWorldgenCatalogs.capture(server).whenComplete((CaptureResult result, Throwable failure) ->
@@ -162,7 +160,7 @@ final class ModdedCatalogCommands {
         return 1;
     }
 
-    private static void reportRefresh(NativeCommandSource source, CaptureResult result, Throwable failure) {
+    private void reportRefresh(NativeCommandSource source, CaptureResult result, Throwable failure) {
         if (failure != null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.REFRESH_FAILED,
                     MessageArgument.untrusted("reason", reason(failure))));
@@ -173,7 +171,7 @@ final class ModdedCatalogCommands {
                 MessageArgument.untrusted("path", result.file().toString())));
     }
 
-    private static int ingest(NativeCommandSource source, String raw) {
+    private int ingest(NativeCommandSource source, String raw) {
         ModIngestArguments arguments;
         try {
             arguments = ModIngestArguments.parse(raw);
@@ -208,7 +206,7 @@ final class ModdedCatalogCommands {
         return 1;
     }
 
-    private static void runIngest(NativeCommandSource source, ModIngestRequest request) {
+    private void runIngest(NativeCommandSource source, ModIngestRequest request) {
         try {
             ModIngestReport report = ModIngester.ingest(request);
             source.execute(() -> reportIngest(source, report));
@@ -223,7 +221,7 @@ final class ModdedCatalogCommands {
         }
     }
 
-    private static void reportIngest(NativeCommandSource source, ModIngestReport report) {
+    private void reportIngest(NativeCommandSource source, ModIngestReport report) {
         for (String line : report.summaryLines()) {
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_LINE, MessageArgument.untrusted("summary", line)));
         }
@@ -231,7 +229,7 @@ final class ModdedCatalogCommands {
                 MessageArgument.untrusted("path", report.targetPack().toString())));
     }
 
-    private static String namespaceLine(NamespaceSummary summary) {
+    private String namespaceLine(NamespaceSummary summary) {
         String version = summary.namespace().version().isEmpty() ? NONE : summary.namespace().version();
         return IrisLanguage.plain(ModdedCatalogMessages.NAMESPACE,
                 MessageArgument.untrusted("name", summary.namespace().namespace()),
@@ -244,22 +242,22 @@ final class ModdedCatalogCommands {
                 MessageArgument.untrusted("value5", summary.levelStems().size()));
     }
 
-    private static String orNone(String value) {
+    private String orNone(String value) {
         return value.isEmpty() ? NONE : value;
     }
 
-    private static String reason(Throwable failure) {
+    private String reason(Throwable failure) {
         Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
         String message = cause.getMessage();
         return message == null || message.isBlank() ? cause.getClass().getSimpleName() : message;
     }
 
-    private static List<String> contentNamespaces() {
+    private List<String> contentNamespaces() {
         Optional<WorldgenCatalog> latest = ModdedWorldgenCatalogs.latest();
         if (latest.isEmpty()) {
             return List.of();
         }
-        NamespaceCache cached = NAMESPACE_CACHE.get();
+        NamespaceCache cached = namespaceCache.get();
         if (cached != null && cached.catalog() == latest.get()) {
             return cached.namespaces();
         }
@@ -270,11 +268,11 @@ final class ModdedCatalogCommands {
             }
         }
         NamespaceCache created = new NamespaceCache(latest.get(), List.copyOf(namespaces));
-        NAMESPACE_CACHE.set(created);
+        namespaceCache.set(created);
         return created.namespaces();
     }
 
-    private static CompletableFuture<Suggestions> suggestIngestArguments(CommandContext<NativeCommandSource> context,
+    private CompletableFuture<Suggestions> suggestIngestArguments(CommandContext<NativeCommandSource> context,
                                                                          SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
         int lastSpace = remaining.lastIndexOf(' ');

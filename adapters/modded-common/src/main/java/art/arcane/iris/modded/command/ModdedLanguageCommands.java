@@ -20,10 +20,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 final class ModdedLanguageCommands {
-    private ModdedLanguageCommands() {
-    }
 
-    static LiteralArgumentBuilder<NativeCommandSource> tree() {
+    LiteralArgumentBuilder<NativeCommandSource> tree() {
         return NativeCommandRegistration.literal("language")
                 .executes(ModdedCommandBoundary.guard(context -> open(context.getSource())))
                 .then(scope("self", false))
@@ -32,14 +30,14 @@ final class ModdedLanguageCommands {
                         .executes(ModdedCommandBoundary.guard(context -> update(context.getSource()))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> scope(String name, boolean server) {
+    private LiteralArgumentBuilder<NativeCommandSource> scope(String name, boolean server) {
         return NativeCommandRegistration.literal(name)
                 .then(NativeCommandRegistration.argument("locale", StringArgumentType.word())
                         .suggests((context, builder) -> NativeCommandRegistration.suggest(IrisLanguage.availableLocales(), builder))
                         .executes(ModdedCommandBoundary.guard(context -> select(context.getSource(), server, StringArgumentType.getString(context, "locale")))));
     }
 
-    private static int open(NativeCommandSource source) {
+    private int open(NativeCommandSource source) {
         ModdedCommandFeedback.clear(source);
         ModdedCommandFeedback.send(source, ModdedCommandFeedback.banner("/iris language"));
         ModdedCommandFeedback.send(source, ModdedCommandFeedback.button(
@@ -60,13 +58,13 @@ final class ModdedLanguageCommands {
         return 1;
     }
 
-    private static int update(NativeCommandSource source) {
+    private int update(NativeCommandSource source) {
         source.sendSuccess(() -> NativeCommandText.literal(updateMessage(BukkitLanguageMessages.UPDATE_CHECKING)), false);
         IrisLanguage.checkUpstream().whenComplete((report, failure) -> source.execute(() -> reportUpdate(source, report, failure)));
         return 1;
     }
 
-    private static void reportUpdate(NativeCommandSource source, LanguageUpstreamSync.SyncReport report, Throwable failure) {
+    private void reportUpdate(NativeCommandSource source, LanguageUpstreamSync.SyncReport report, Throwable failure) {
         if (failure != null || report == null) {
             if (failure != null) {
                 IrisLogging.reportError(failure);
@@ -103,14 +101,14 @@ final class ModdedLanguageCommands {
         }
     }
 
-    private static String updateMessage(TextKey key, MessageArgument... arguments) {
+    private String updateMessage(TextKey key, MessageArgument... arguments) {
         MessageArgument[] resolved = new MessageArgument[arguments.length + 1];
         resolved[0] = MessageArgument.untrusted("plugin", "Iris");
         System.arraycopy(arguments, 0, resolved, 1, arguments.length);
         return IrisLanguage.plain(key, resolved);
     }
 
-    private static int select(NativeCommandSource source, boolean server, String locale) {
+    private int select(NativeCommandSource source, boolean server, String locale) {
         PluginLanguageService service = IrisLanguage.selections();
         if (service == null) {
             source.sendFailure(NativeCommandText.literal("Iris language service is unavailable."));

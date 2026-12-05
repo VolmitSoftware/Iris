@@ -53,13 +53,19 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 public final class ModdedStructureCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
 
-    private static final SuggestionProvider<NativeCommandSource> IRIS_STRUCTURE_KEYS = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> suggestIrisStructureKeys(context, builder);
-    private static final SuggestionProvider<NativeCommandSource> ALL_STRUCTURE_KEYS = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> IrisModdedCommands.suggestStructureKeys(context, builder);
+    private final SuggestionProvider<NativeCommandSource> irisStructureKeys = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> suggestIrisStructureKeys(context, builder);
+    private final SuggestionProvider<NativeCommandSource> allStructureKeys = this::suggestAllStructureKeys;
+    private final IrisModdedCommands irisCommands;
+    private final ModdedObjectCommands objectCommands;
 
-    private ModdedStructureCommands() {
+    ModdedStructureCommands(IrisModdedCommands irisCommands, ModdedObjectCommands objectCommands) {
+        this.irisCommands = irisCommands;
+        this.objectCommands = objectCommands;
     }
 
-    public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+
+
+    public LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
         root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
@@ -70,14 +76,14 @@ public final class ModdedStructureCommands {
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
 
         root.then(NativeCommandRegistration.literal("info")
-                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(IRIS_STRUCTURE_KEYS)
+                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(irisStructureKeys)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> info(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(NativeCommandRegistration.literal("place")
-                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(IRIS_STRUCTURE_KEYS)
+                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(irisStructureKeys)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> place(context.getSource(), StringArgumentType.getString(context, "key"))))));
         root.then(NativeCommandRegistration.literal("p")
-                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(IRIS_STRUCTURE_KEYS)
+                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(irisStructureKeys)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> place(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(message("import", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
@@ -93,15 +99,15 @@ public final class ModdedStructureCommands {
         return root;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> verifyTree(String name) {
+    private LiteralArgumentBuilder<NativeCommandSource> verifyTree(String name) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.verifyStructures(context.getSource(), null)))
-                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(ALL_STRUCTURE_KEYS)
-                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.verifyStructures(
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> irisCommands.verifyStructures(context.getSource(), null)))
+                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(allStructureKeys)
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> irisCommands.verifyStructures(
                                 context.getSource(), StringArgumentType.getString(context, "key")))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
+    private LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                     IrisModdedCommands.fail(context.getSource(), text);
@@ -114,7 +120,7 @@ public final class ModdedStructureCommands {
                         })));
     }
 
-    private static IrisData dataFor(NativeCommandSource source) {
+    private IrisData dataFor(NativeCommandSource source) {
         Engine engine = IrisModdedCommands.engineFor(source.world());
         if (engine == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_RUN_THIS_FROM));
@@ -123,7 +129,7 @@ public final class ModdedStructureCommands {
         return engine.getData();
     }
 
-    private static int list(NativeCommandSource source) {
+    private int list(NativeCommandSource source) {
         IrisData data = dataFor(source);
         if (data == null) {
             return 0;
@@ -133,7 +139,7 @@ public final class ModdedStructureCommands {
         return 1;
     }
 
-    private static int info(NativeCommandSource source, String keyRaw) {
+    private int info(NativeCommandSource source, String keyRaw) {
         IrisData data = dataFor(source);
         if (data == null) {
             return 0;
@@ -166,7 +172,7 @@ public final class ModdedStructureCommands {
         return 1;
     }
 
-    private static int place(NativeCommandSource source, String keyRaw) {
+    private int place(NativeCommandSource source, String keyRaw) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_STRUCTURE_IS));
@@ -216,12 +222,12 @@ public final class ModdedStructureCommands {
             return 0;
         }
         ModdedObjectUndo.record(owner, placer.undoSnapshot());
-        String tileNote = ModdedObjectCommands.tileNote(placer);
+        String tileNote = objectCommands.tileNote(placer);
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_PLACED_PIECES_WRITE_S_AT_YOUR_LOCATION_IRIS_OBJECT_UNDO, MessageArgument.untrusted("key", key), MessageArgument.untrusted("value", pieces.size()), MessageArgument.untrusted("value2", placer.writes()), MessageArgument.untrusted("tileNote", tileNote)));
         return 1;
     }
 
-    private static CompletableFuture<Suggestions> suggestIrisStructureKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestIrisStructureKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {
         ModdedCommandFeedback.tab(context.getSource());
         try {
             Engine engine = IrisModdedCommands.engineFor(context.getSource().world());
@@ -231,5 +237,9 @@ public final class ModdedStructureCommands {
         } catch (RuntimeException ignored) {
         }
         return builder.buildFuture();
+    }
+
+    private CompletableFuture<Suggestions> suggestAllStructureKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {
+        return irisCommands.suggestStructureKeys(context, builder);
     }
 }

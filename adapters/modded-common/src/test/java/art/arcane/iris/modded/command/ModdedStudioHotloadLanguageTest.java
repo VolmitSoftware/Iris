@@ -32,6 +32,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class ModdedStudioHotloadLanguageTest {
+    private final ModdedStudioCommands studioCommands = studioCommands();
+
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -52,12 +54,12 @@ public class ModdedStudioHotloadLanguageTest {
                 "\"iris.modded.moddedstudiocommands.you_do_not_have_open_studio_use_iris_studio_open\" = \"Kein Studio geöffnet.\"\n");
         IrisLanguage.start();
         IrisLanguage.selections().selectPlayer(playerId, "de_DE").get(5L, TimeUnit.SECONDS);
-        ModdedStudioCommands.clear();
+        studioCommands.clear();
     }
 
     @After
     public void tearDown() {
-        ModdedStudioCommands.clear();
+        studioCommands.clear();
         IrisLanguage.shutdown();
         assertTrue(IrisLanguage.reload(dataFolder, "en_US"));
     }
@@ -96,7 +98,7 @@ public class ModdedStudioHotloadLanguageTest {
             return null;
         }).when(source).sendFailure(any());
         CommandDispatcher<NativeCommandSource> dispatcher = new CommandDispatcher<>();
-        dispatcher.register(ModdedStudioCommands.tree("studio"));
+        dispatcher.register(studioCommands.tree("studio"));
 
         assertEquals(1, dispatcher.execute(command, source));
         assertTrue(messages.isEmpty());
@@ -109,5 +111,10 @@ public class ModdedStudioHotloadLanguageTest {
             }
         }
         return messages;
+    }
+
+    private static ModdedStudioCommands studioCommands() {
+        IrisModdedCommands irisCommands = new IrisModdedCommands(new ModdedLocateCommands());
+        return new ModdedStudioCommands(irisCommands, new ModdedStudioViewCommands(irisCommands));
     }
 }

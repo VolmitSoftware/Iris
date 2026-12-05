@@ -64,12 +64,10 @@ public final class ModdedWorldCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
     private static final String DEFAULT_NAMESPACE = "irisworldgen";
     private static final long DEFAULT_SEED = 1337L;
-    private static final SuggestionProvider<NativeCommandSource> LOADED_DIMENSIONS = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> NativeCommandRegistration.suggest(loadedIrisDimensions(context.getSource().server()), builder);
+    private final SuggestionProvider<NativeCommandSource> loadedDimensions = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> NativeCommandRegistration.suggest(loadedIrisDimensions(context.getSource().server()), builder);
 
-    private ModdedWorldCommands() {
-    }
 
-    public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+    public LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
         root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
@@ -95,7 +93,7 @@ public final class ModdedWorldCommands {
         return root;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> enableTree(String name) {
+    private LiteralArgumentBuilder<NativeCommandSource> enableTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier())
                         .then(NativeCommandRegistration.argument("pack", StringArgumentType.string()).suggests(IrisModdedCommands.PACK_NAMES)
@@ -110,15 +108,15 @@ public final class ModdedWorldCommands {
                                                 StringArgumentType.getString(context, "seed")))))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> disableTree() {
+    private LiteralArgumentBuilder<NativeCommandSource> disableTree() {
         return NativeCommandRegistration.literal("disable")
-                .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier()).suggests(LOADED_DIMENSIONS)
+                .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier()).suggests(loadedDimensions)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> disable(context.getSource(), dimensionArgument(context), false))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> updateTree() {
+    private LiteralArgumentBuilder<NativeCommandSource> updateTree() {
         return NativeCommandRegistration.literal("update")
-                .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier()).suggests(LOADED_DIMENSIONS)
+                .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier()).suggests(loadedDimensions)
                         .then(NativeCommandRegistration.argument("pack", StringArgumentType.string())
                                 .suggests(IrisModdedCommands.PACK_NAMES)
                                 .executes(ModdedCommandBoundary.guard(
@@ -130,13 +128,13 @@ public final class ModdedWorldCommands {
                                 ))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> deleteTree(String name) {
+    private LiteralArgumentBuilder<NativeCommandSource> deleteTree(String name) {
         return NativeCommandRegistration.literal(name)
-                .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier()).suggests(LOADED_DIMENSIONS)
+                .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier()).suggests(loadedDimensions)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> disable(context.getSource(), dimensionArgument(context), true))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> replaceOverworldTree() {
+    private LiteralArgumentBuilder<NativeCommandSource> replaceOverworldTree() {
         return NativeCommandRegistration.literal("replace-overworld")
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.string()).suggests(IrisModdedCommands.PACK_NAMES)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> replaceOverworld(context.getSource(),
@@ -148,7 +146,7 @@ public final class ModdedWorldCommands {
                                         StringArgumentType.getString(context, "seed"))))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> mainWorldTree() {
+    private LiteralArgumentBuilder<NativeCommandSource> mainWorldTree() {
         return NativeCommandRegistration.literal("mainworld")
                 .then(NativeCommandRegistration.literal("off")
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> clearMainWorld(context.getSource()))))
@@ -231,14 +229,14 @@ public final class ModdedWorldCommands {
         IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_FAILED_INJECT_IRIS_WORLD, MessageArgument.untrusted("dimensionId", request.dimensionId()), MessageArgument.untrusted("value", cause.getClass().getSimpleName()), MessageArgument.trusted("errorMessage", IrisLanguage.errorDetail(cause))));
     }
 
-    private static void clearPrimaryWorldRouting() {
+    private void clearPrimaryWorldRouting() {
         ModdedPrimaryWorldRouter router = ModdedEngineBootstrap.services().service(ModdedPrimaryWorldRouter.class);
         if (router != null) {
             router.clear();
         }
     }
 
-    private static void reportPrimaryCreation(NativeCommandSource source, CreationRequest request, Throwable failure) {
+    private void reportPrimaryCreation(NativeCommandSource source, CreationRequest request, Throwable failure) {
         Throwable cause = creationCause(failure);
         if (cause == null) {
             ModdedModConfig.setPrimaryWorld(request.dimensionId());
@@ -275,7 +273,7 @@ public final class ModdedWorldCommands {
         return cause;
     }
 
-    private static int update(NativeCommandSource source, String targetDimension, String packRaw) {
+    private int update(NativeCommandSource source, String targetDimension, String packRaw) {
         String dimensionId;
         try {
             dimensionId = normalizeDimensionId(targetDimension);
@@ -316,7 +314,7 @@ public final class ModdedWorldCommands {
         }
     }
 
-    private static int replaceOverworld(NativeCommandSource source, String packRaw, String seedRaw) {
+    private int replaceOverworld(NativeCommandSource source, String packRaw, String seedRaw) {
         NativeModdedServer server = source.server();
         Long seed = parseSeed(source, seedRaw);
         if (seed == null) {
@@ -334,17 +332,17 @@ public final class ModdedWorldCommands {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_PACK_WAS_NOT_FOUND_UNDER, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("value", ModdedPackCommands.packsRoot().getAbsolutePath())));
             return 0;
         }
-        return create(source, server, new CreationRequest(dimensionId, pack, packDimension, seed), ModdedWorldCommands::reportPrimaryCreation);
+        return create(source, server, new CreationRequest(dimensionId, pack, packDimension, seed), this::reportPrimaryCreation);
     }
 
-    private static int clearMainWorld(NativeCommandSource source) {
+    private int clearMainWorld(NativeCommandSource source) {
         ModdedModConfig.setMainWorld("", 0L);
         MainWorldService.clearOverride();
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_IRIS_MAIN_WORLD_OVERRIDE_CLEARED_OVERWORLD_KEEPS_ITS_CURRENT_GENERATOR));
         return 1;
     }
 
-    private static int mainWorld(NativeCommandSource source, String packRaw, String seedRaw) {
+    private int mainWorld(NativeCommandSource source, String packRaw, String seedRaw) {
         NativeModdedServer server = source.server();
         long seed;
         if (seedRaw == null || seedRaw.isBlank()) {
@@ -376,7 +374,7 @@ public final class ModdedWorldCommands {
         return 0;
     }
 
-    private static int applyMainWorld(NativeCommandSource source, String pack, String packDimension, String packRef, long seed) {
+    private int applyMainWorld(NativeCommandSource source, String pack, String packDimension, String packRef, long seed) {
         if (blockIfPackBroken(source, "the main world", pack)) {
             return 0;
         }
@@ -414,7 +412,7 @@ public final class ModdedWorldCommands {
         return 1;
     }
 
-    static boolean blockIfPackBroken(NativeCommandSource source, String dimensionId, String pack) {
+    boolean blockIfPackBroken(NativeCommandSource source, String dimensionId, String pack) {
         try {
             ModdedStartup.requirePackForWorldCreation(pack);
             return false;
@@ -432,7 +430,7 @@ public final class ModdedWorldCommands {
         IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE, MessageArgument.untrusted("pack", pack)));
     }
 
-    private static boolean loadPackDimension(NativeCommandSource source, String pack, String packDimension) {
+    private boolean loadPackDimension(NativeCommandSource source, String pack, String packDimension) {
         File packFolder = new File(ModdedPackCommands.packsRoot(), pack);
         if (!packFolder.isDirectory()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_PACK_WAS_NOT_FOUND_UNDER, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("value", ModdedPackCommands.packsRoot().getAbsolutePath())));
@@ -481,7 +479,7 @@ public final class ModdedWorldCommands {
         }
     }
 
-    private static int disable(NativeCommandSource source, String targetDimension, boolean wipeStorage) {
+    private int disable(NativeCommandSource source, String targetDimension, boolean wipeStorage) {
         NativeModdedServer server = source.server();
         String dimensionId;
         try {
@@ -519,7 +517,7 @@ public final class ModdedWorldCommands {
         return 1;
     }
 
-    private static int status(NativeCommandSource source) {
+    private int status(NativeCommandSource source) {
         NativeModdedServer server = source.server();
         int loaded = 0;
         for (NativeWorld level : server.worlds()) {
@@ -539,7 +537,7 @@ public final class ModdedWorldCommands {
         return loaded > 0 ? 1 : 0;
     }
 
-    private static int list(NativeCommandSource source) {
+    private int list(NativeCommandSource source) {
         List<String> dimensions = loadedIrisDimensions(source.server());
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_LOADED_IRIS_DIMENSIONS, MessageArgument.untrusted("value", dimensions.size())));
         for (String dimension : dimensions) {
@@ -551,7 +549,7 @@ public final class ModdedWorldCommands {
         return 1;
     }
 
-    private static List<String> loadedIrisDimensions(NativeModdedServer server) {
+    private List<String> loadedIrisDimensions(NativeModdedServer server) {
         List<String> dimensions = new ArrayList<>();
         for (NativeWorld level : server.worlds()) {
             if (NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class) != null) {
@@ -561,7 +559,7 @@ public final class ModdedWorldCommands {
         return dimensions;
     }
 
-    private static String dimensionArgument(CommandContext<NativeCommandSource> context) {
+    private String dimensionArgument(CommandContext<NativeCommandSource> context) {
         for (ParsedCommandNode<NativeCommandSource> node : context.getNodes()) {
             if ("dimension".equals(node.getNode().getName())) {
                 return node.getRange().get(context.getInput());

@@ -36,10 +36,8 @@ import java.io.File;
 
 final class ModdedEditCommands {
 
-    private ModdedEditCommands() {
-    }
 
-    static int editBiome(NativeCommandSource source, String key) {
+    int editBiome(NativeCommandSource source, String key) {
         Engine engine = IrisModdedCommands.engineFor(source.world());
         if (engine == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS));
@@ -69,7 +67,7 @@ final class ModdedEditCommands {
         return openJson(source, biome);
     }
 
-    static int editRegion(NativeCommandSource source, String key) {
+    int editRegion(NativeCommandSource source, String key) {
         Engine engine = IrisModdedCommands.engineFor(source.world());
         if (engine == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_2));
@@ -100,7 +98,7 @@ final class ModdedEditCommands {
         return openJson(source, region);
     }
 
-    static int editDimension(NativeCommandSource source) {
+    int editDimension(NativeCommandSource source) {
         Engine engine = IrisModdedCommands.engineFor(source.world());
         if (engine == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_3));
@@ -109,7 +107,7 @@ final class ModdedEditCommands {
         return openJson(source, engine.getDimension());
     }
 
-    private static int openJson(NativeCommandSource source, IrisRegistrant registrant) {
+    private int openJson(NativeCommandSource source, IrisRegistrant registrant) {
         if (!GuiHost.isAvailable() || !Desktop.isDesktopSupported()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_CANNOT_OPEN_FILES_HERE, MessageArgument.untrusted("value", ModdedGuiHost.guiUnavailableReason())));
             return 0;

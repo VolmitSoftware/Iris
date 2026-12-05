@@ -51,7 +51,6 @@ import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -62,12 +61,10 @@ import java.util.concurrent.ExecutionException;
 final class ModdedLocateCommands {
     private static final long LOCATE_TIMEOUT_MS = 120000L;
     private static final int NATIVE_STRUCTURE_LOCATE_RADIUS = 100;
-    private static final ConcurrentHashMap<UUID, CompletableFuture<Position2>> ACTIVE_LOCATE_REQUESTS = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, CompletableFuture<Position2>> activeLocateRequests = new ConcurrentHashMap<>();
 
-    private ModdedLocateCommands() {
-    }
 
-    static int gotoBiome(NativeCommandSource source, String key) {
+    int gotoBiome(NativeCommandSource source, String key) {
         NativeProtocolPlayer player = source.player();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_3));
@@ -88,7 +85,7 @@ final class ModdedLocateCommands {
         return 1;
     }
 
-    static int gotoRegion(NativeCommandSource source, String key) {
+    int gotoRegion(NativeCommandSource source, String key) {
         NativeProtocolPlayer player = source.player();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_4));
@@ -109,7 +106,7 @@ final class ModdedLocateCommands {
         return 1;
     }
 
-    static int gotoObject(NativeCommandSource source, String keyRaw) {
+    int gotoObject(NativeCommandSource source, String keyRaw) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
@@ -193,7 +190,7 @@ final class ModdedLocateCommands {
                 + (error.getMessage() == null ? "" : " - " + error.getMessage()));
     }
 
-    static int gotoStructure(NativeCommandSource source, String keyRaw) {
+    int gotoStructure(NativeCommandSource source, String keyRaw) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
@@ -295,7 +292,7 @@ final class ModdedLocateCommands {
                 + "density or a Y band outside this world's height range.";
     }
 
-    private static void locateIrisStructure(NativeCommandSource source, NativeWorld level, Engine engine,
+    private void locateIrisStructure(NativeCommandSource source, NativeWorld level, Engine engine,
                                             NativeProtocolPlayer player, String key) {
         NativeModdedServer server = source.server();
         int blockX = player.blockX();
@@ -327,7 +324,7 @@ final class ModdedLocateCommands {
         thread.start();
     }
 
-    private static void runNativeStructureLocate(NativeCommandSource source, NativeWorld level,
+    private void runNativeStructureLocate(NativeCommandSource source, NativeWorld level,
                                                  NativeProtocolPlayer player, NativeStructureTarget target) {
         NativeModdedServer server = source.server();
         Runnable locateTask = () -> locateNativeStructure(source, level, player, target);
@@ -338,7 +335,7 @@ final class ModdedLocateCommands {
         server.execute(locateTask);
     }
 
-    private static void locateNativeStructure(NativeCommandSource source, NativeWorld level,
+    private void locateNativeStructure(NativeCommandSource source, NativeWorld level,
                                               NativeProtocolPlayer player, NativeStructureTarget target) {
         try {
             NativeStructureQueries queries = new NativeStructureQueries(level);
@@ -380,7 +377,7 @@ final class ModdedLocateCommands {
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_TELEPORTED_AT, MessageArgument.untrusted("label", label), MessageArgument.untrusted("targetX", targetX), MessageArgument.untrusted("clampedY", clampedY), MessageArgument.untrusted("targetZ", targetZ)));
     }
 
-    static int verifyStructures(NativeCommandSource source, String keyRaw) {
+    int verifyStructures(NativeCommandSource source, String keyRaw) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
@@ -417,7 +414,7 @@ final class ModdedLocateCommands {
         return 1;
     }
 
-    private static int verifyStructure(NativeCommandSource source, NativeWorld level, Engine engine, String key) {
+    private int verifyStructure(NativeCommandSource source, NativeWorld level, Engine engine, String key) {
         Optional<NativeStructureTarget> target = resolveNativeStructure(source, level, engine, key);
         if (target.isEmpty()) {
             if (IrisStructureLocator.isPlaced(engine, key)) {
@@ -440,7 +437,7 @@ final class ModdedLocateCommands {
         return 1;
     }
 
-    private static Optional<NativeStructureTarget> resolveNativeStructure(NativeCommandSource source,
+    private Optional<NativeStructureTarget> resolveNativeStructure(NativeCommandSource source,
                                                                            NativeWorld level,
                                                                            Engine engine,
                                                                            String keyRaw) {
@@ -514,7 +511,7 @@ final class ModdedLocateCommands {
         };
     }
 
-    static int gotoPoi(NativeCommandSource source, String typeRaw) {
+    int gotoPoi(NativeCommandSource source, String typeRaw) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
@@ -531,7 +528,7 @@ final class ModdedLocateCommands {
         return 1;
     }
 
-    private static void locate(NativeCommandSource source, NativeWorld level, Engine engine, NativeProtocolPlayer player, Locator<?> locator, String label) {
+    private void locate(NativeCommandSource source, NativeWorld level, Engine engine, NativeProtocolPlayer player, Locator<?> locator, String label) {
         NativeModdedServer server = source.server();
         int chunkX = player.blockX() >> 4;
         int chunkZ = player.blockZ() >> 4;
@@ -545,7 +542,7 @@ final class ModdedLocateCommands {
             return;
         }
         UUID playerId = player.id();
-        CompletableFuture<Position2> previous = ACTIVE_LOCATE_REQUESTS.put(playerId, search);
+        CompletableFuture<Position2> previous = activeLocateRequests.put(playerId, search);
         if (previous != null && previous != search) {
             previous.cancel(true);
         }
@@ -553,21 +550,21 @@ final class ModdedLocateCommands {
                 source, level, engine, player, label, server, playerId, search, locator, at, error));
     }
 
-    private static void completeLocate(NativeCommandSource source, NativeWorld level, Engine engine,
+    private void completeLocate(NativeCommandSource source, NativeWorld level, Engine engine,
                                        NativeProtocolPlayer player, String label, NativeModdedServer server, UUID playerId,
                                        CompletableFuture<Position2> search, Locator<?> locator, Position2 at, Throwable error) {
-        if (ACTIVE_LOCATE_REQUESTS.get(playerId) != search) {
+        if (activeLocateRequests.get(playerId) != search) {
             return;
         }
         Throwable failure = unwrapCompletionFailure(error);
         if (failure instanceof CancellationException) {
-            ACTIVE_LOCATE_REQUESTS.remove(playerId, search);
+            activeLocateRequests.remove(playerId, search);
             return;
         }
         if (failure != null) {
             ModdedIrisLog.error("Iris locate failed for {}", label, failure);
             server.execute(() -> {
-                if (ACTIVE_LOCATE_REQUESTS.remove(playerId, search)) {
+                if (activeLocateRequests.remove(playerId, search)) {
                     IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_SEARCH_FAILED_2, MessageArgument.untrusted("failure", failure)));
                 }
             });
@@ -575,7 +572,7 @@ final class ModdedLocateCommands {
         }
         if (at == null) {
             server.execute(() -> {
-                if (ACTIVE_LOCATE_REQUESTS.remove(playerId, search)) {
+                if (activeLocateRequests.remove(playerId, search)) {
                     IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_COULD_NOT_FIND_WITHIN_SEARCH_TIMEOUT, MessageArgument.untrusted("label", label)));
                 }
             });
@@ -587,18 +584,18 @@ final class ModdedLocateCommands {
             return;
         }
         server.execute(() -> {
-            if (ACTIVE_LOCATE_REQUESTS.remove(playerId, search)) {
+            if (activeLocateRequests.remove(playerId, search)) {
                 teleportToLocateResult(source, level, engine, player, label, locator, at, Optional.empty());
             }
         });
     }
 
-    private static void prepareCaveLocate(CaveLocateRequest request) {
+    private void prepareCaveLocate(CaveLocateRequest request) {
         CompletableFuture.supplyAsync(() -> resolveCavePosition(request))
                 .whenComplete((target, error) -> request.server().execute(() -> loadCaveDestination(request, target, error)));
     }
 
-    private static SubterrainPosition resolveCavePosition(CaveLocateRequest request) {
+    private SubterrainPosition resolveCavePosition(CaveLocateRequest request) {
         try (GenerationSessionLease lease = request.engine().acquireGenerationLease("modded_cave_position");
              IrisContext.Scope ignored = IrisContext.open(request.engine(), lease.sessionId(), null)) {
             return request.locator().position(request.engine(), request.at());
@@ -607,8 +604,8 @@ final class ModdedLocateCommands {
         }
     }
 
-    private static void loadCaveDestination(CaveLocateRequest request, SubterrainPosition target, Throwable error) {
-        if (ACTIVE_LOCATE_REQUESTS.get(request.playerId()) != request.search()) {
+    private void loadCaveDestination(CaveLocateRequest request, SubterrainPosition target, Throwable error) {
+        if (activeLocateRequests.get(request.playerId()) != request.search()) {
             return;
         }
         if (error != null) {
@@ -616,7 +613,7 @@ final class ModdedLocateCommands {
             return;
         }
         if (target == null || !request.player().connected() || !request.player().inWorld(request.level())) {
-            if (ACTIVE_LOCATE_REQUESTS.remove(request.playerId(), request.search())) {
+            if (activeLocateRequests.remove(request.playerId(), request.search())) {
                 IrisModdedCommands.fail(request.source(), "The cave destination is no longer available.");
             }
             return;
@@ -630,21 +627,21 @@ final class ModdedLocateCommands {
         }
     }
 
-    private static void finishCaveLocate(CaveLocateRequest request, SubterrainPosition target,
+    private void finishCaveLocate(CaveLocateRequest request, SubterrainPosition target,
                                          Optional<SavedBiomeRuntime.ReadSession> read, Throwable error) {
         if (error != null) {
             failCaveLocate(request, error);
             return;
         }
-        if (ACTIVE_LOCATE_REQUESTS.remove(request.playerId(), request.search())) {
+        if (activeLocateRequests.remove(request.playerId(), request.search())) {
             teleportToLocateResult(request.source(), request.level(), request.engine(), request.player(),
                     request.label(), request.locator(), request.at(), Optional.of(new CaveDestination(target, read)));
         }
     }
 
-    private static void failCaveLocate(CaveLocateRequest request, Throwable error) {
+    private void failCaveLocate(CaveLocateRequest request, Throwable error) {
         ModdedIrisLog.error("Iris cave locate failed for {}", request.label(), error);
-        if (ACTIVE_LOCATE_REQUESTS.remove(request.playerId(), request.search())) {
+        if (activeLocateRequests.remove(request.playerId(), request.search())) {
             IrisModdedCommands.fail(request.source(), "Could not prepare the cave destination. See the server log for details.");
         }
     }
@@ -695,7 +692,7 @@ final class ModdedLocateCommands {
         }
     }
 
-    private static Throwable unwrapCompletionFailure(Throwable error) {
+    private Throwable unwrapCompletionFailure(Throwable error) {
         Throwable failure = error;
         while ((failure instanceof CompletionException || failure instanceof ExecutionException)
                 && failure.getCause() != null) {

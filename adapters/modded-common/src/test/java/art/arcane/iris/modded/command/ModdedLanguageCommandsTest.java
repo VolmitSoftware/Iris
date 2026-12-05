@@ -68,7 +68,7 @@ public class ModdedLanguageCommandsTest {
             language.when(() -> IrisLanguage.displayName("de_DE")).thenReturn("German (Germany)");
             language.when(() -> IrisLanguage.plain(DirectorHelpMessages.BACK)).thenReturn("Back");
             CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
-            new NativeCommandRegistration(dispatcher).register(NativeCommandRegistration.literal("iris").then(ModdedLanguageCommands.tree()));
+            new NativeCommandRegistration(dispatcher).register(NativeCommandRegistration.literal("iris").then(new ModdedLanguageCommands().tree()));
 
             assertEquals(1, dispatcher.execute("iris language", source));
         }
@@ -115,7 +115,7 @@ public class ModdedLanguageCommandsTest {
         try (MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
             language.when(IrisLanguage::selections).thenReturn(service);
             CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
-            new NativeCommandRegistration(dispatcher).register(NativeCommandRegistration.literal("iris").then(ModdedLanguageCommands.tree()));
+            new NativeCommandRegistration(dispatcher).register(NativeCommandRegistration.literal("iris").then(new ModdedLanguageCommands().tree()));
             assertEquals(1, dispatcher.execute("iris language self " + requested, source));
             assertTrue(rendered.isEmpty());
             selection.complete(null);

@@ -42,7 +42,7 @@ public class ModdedCatalogCommandsTest {
     @Test
     public void catalogAndIngestCommandsAreRegistered() {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
-        IrisModdedCommands.register(new NativeCommandRegistration(dispatcher));
+        new ModdedCommandTree().register(new NativeCommandRegistration(dispatcher));
 
         CommandNode<CommandSourceStack> iris = child(dispatcher.getRoot(), "iris");
         CommandNode<CommandSourceStack> catalog = child(iris, "catalog");

@@ -41,45 +41,41 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import java.util.concurrent.CompletableFuture;
+import com.mojang.brigadier.suggestion.Suggestions;
 
 /** The studio commands that open the noise explorer, the map and the image-map studio on the server display. */
 final class ModdedStudioViewCommands {
-    private static final SuggestionProvider<NativeCommandSource> GENERATOR_KEYS = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> {
-        ModdedCommandFeedback.tab(context.getSource());
-        try {
-            Engine engine = IrisModdedCommands.engineFor(context.getSource().world());
-            if (engine != null) {
-                return NativeCommandRegistration.suggest(engine.getData().getGeneratorLoader().getPossibleKeys(), builder);
-            }
-        } catch (Exception e) {
-            IrisModdedCommands.warnTabFailure("generator keys", context.getSource(), e);
-        }
-        return builder.buildFuture();
-    };
+    private final SuggestionProvider<NativeCommandSource> generatorKeys = this::suggestGeneratorKeys;
 
-    private ModdedStudioViewCommands() {
+    private final IrisModdedCommands irisCommands;
+
+    ModdedStudioViewCommands(IrisModdedCommands irisCommands) {
+        this.irisCommands = irisCommands;
     }
 
-    static LiteralArgumentBuilder<NativeCommandSource> noiseTree(String name) {
+
+
+    LiteralArgumentBuilder<NativeCommandSource> noiseTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), null, 12345L)))
-                .then(NativeCommandRegistration.argument("generator", StringArgumentType.word()).suggests(GENERATOR_KEYS)
+                .then(NativeCommandRegistration.argument("generator", StringArgumentType.word()).suggests(generatorKeys)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), StringArgumentType.getString(context, "generator"), 12345L)))
                         .then(NativeCommandRegistration.argument("seed", LongArgumentType.longArg())
                                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), StringArgumentType.getString(context, "generator"), LongArgumentType.getLong(context, "seed"))))));
     }
 
-    static LiteralArgumentBuilder<NativeCommandSource> mapTree(String name) {
+    LiteralArgumentBuilder<NativeCommandSource> mapTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> map(context.getSource())));
     }
 
-    static LiteralArgumentBuilder<NativeCommandSource> imageMapTree(String name) {
+    LiteralArgumentBuilder<NativeCommandSource> imageMapTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> imageMap(context.getSource())));
     }
 
-    private static int noise(NativeCommandSource source, String generatorKey, long seed) {
+    private int noise(NativeCommandSource source, String generatorKey, long seed) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (!GuiHost.isAvailable() || !IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
@@ -111,7 +107,7 @@ final class ModdedStudioViewCommands {
         return 1;
     }
 
-    private static int map(NativeCommandSource source) {
+    private int map(NativeCommandSource source) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
@@ -130,7 +126,7 @@ final class ModdedStudioViewCommands {
     }
 
     // Modded worlds have no Bukkit world id; the map finds the engine again through the bound GUI context.
-    private static PaletteExplorerStart mapStart(Engine engine, NativeProtocolPlayer player) {
+    private PaletteExplorerStart mapStart(Engine engine, NativeProtocolPlayer player) {
         IrisWorld world = engine.getWorld();
         NativeWorld level = world == null ? null : world.platformWorld();
         boolean inWorld = player != null && player.connected() && level != null && player.inWorld(level);
@@ -138,7 +134,7 @@ final class ModdedStudioViewCommands {
                 inWorld ? player.x() : 0D, inWorld ? player.z() : 0D);
     }
 
-    private static int imageMap(NativeCommandSource source) {
+    private int imageMap(NativeCommandSource source) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
@@ -161,7 +157,7 @@ final class ModdedStudioViewCommands {
         return 1;
     }
 
-    static String guiUnavailableMessage() {
+    String guiUnavailableMessage() {
         if (GuiHost.isDesktopSuppressed()) {
             return "Iris desktop GUIs are disabled in singleplayer/client to avoid crashing the game client; use the in-game map and chat output instead.";
         }
@@ -171,7 +167,19 @@ final class ModdedStudioViewCommands {
         return "Server-launched GUIs are disabled (gui.useServerLaunchedGuis=false in Iris settings).";
     }
 
-    static WorldView worldView(NativeModdedServer server, NativeWorld level) {
+    WorldView worldView(NativeModdedServer server, NativeWorld level) {
         return new NativeWorldView(server, level);
+    }
+    private CompletableFuture<Suggestions> suggestGeneratorKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {
+        ModdedCommandFeedback.tab(context.getSource());
+        try {
+            Engine engine = IrisModdedCommands.engineFor(context.getSource().world());
+            if (engine != null) {
+                return NativeCommandRegistration.suggest(engine.getData().getGeneratorLoader().getPossibleKeys(), builder);
+            }
+        } catch (Exception e) {
+            irisCommands.warnTabFailure("generator keys", context.getSource(), e);
+        }
+        return builder.buildFuture();
     }
 }

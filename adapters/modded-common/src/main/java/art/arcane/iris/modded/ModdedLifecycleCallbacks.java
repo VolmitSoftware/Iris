@@ -1,10 +1,7 @@
 package art.arcane.iris.modded;
 
-import art.arcane.iris.modded.command.IrisModdedCommands;
 import art.arcane.iris.modded.command.ModdedWandService;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedCallbacks;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 
 public final class ModdedLifecycleCallbacks {
     private ModdedLifecycleCallbacks() {
@@ -23,7 +20,7 @@ public final class ModdedLifecycleCallbacks {
                 ModdedProtocolHandler::onPlayerJoin,
                 ModdedProtocolHandler::onPlayerDisconnect,
                 ModdedForcedDatapack::repositorySource,
-                IrisModdedCommands::register,
+                ModdedEngineBootstrap::registerCommands,
                 ModdedBlockBreakHandler::prepare,
                 ModdedBlockBreakHandler::cancel,
                 ModdedBlockBreakHandler::clearPlacedProvenance,

@@ -67,10 +67,8 @@ public final class ModdedDatapackCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
     private static final String WORLD_PACK_NAME = "iris";
 
-    private ModdedDatapackCommands() {
-    }
 
-    public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+    public LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
         root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
@@ -100,7 +98,7 @@ public final class ModdedDatapackCommands {
         return root;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
+    private LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                     IrisModdedCommands.fail(context.getSource(), text);
@@ -113,15 +111,15 @@ public final class ModdedDatapackCommands {
                         })));
     }
 
-    private static File worldDatapacksFolder(NativeModdedServer server) {
+    private File worldDatapacksFolder(NativeModdedServer server) {
         return server.datapacks().toFile();
     }
 
-    private static File overrideFile(NativeModdedServer server, String dimensionKey) {
+    private File overrideFile(NativeModdedServer server, String dimensionKey) {
         return new File(worldDatapacksFolder(server), WORLD_PACK_NAME + "/data/irisworldgen/dimension_type/" + IrisDimension.sanitizeDimensionTypeKeyValue(dimensionKey) + ".json");
     }
 
-    private static int status(NativeCommandSource source) {
+    private int status(NativeCommandSource source) {
         NativeModdedServer server = source.server();
         int irisLevels = 0;
         int mismatches = 0;
@@ -164,7 +162,7 @@ public final class ModdedDatapackCommands {
         return 1;
     }
 
-    private static int install(NativeCommandSource source) {
+    private int install(NativeCommandSource source) {
         NativeModdedServer server = source.server();
         List<String> written = new ArrayList<>();
         for (NativeWorld level : server.worlds()) {
@@ -231,7 +229,7 @@ public final class ModdedDatapackCommands {
         return 1;
     }
 
-    private static int list(NativeCommandSource source) {
+    private int list(NativeCommandSource source) {
         NativeModdedServer server = source.server();
         LinkedHashSet<String> configured = new LinkedHashSet<>();
         File packsRoot = ModdedPackCommands.packsRoot();
@@ -294,7 +292,7 @@ public final class ModdedDatapackCommands {
         return 1;
     }
 
-    private static String resolveRepositoryId(String filename, Set<String> availableIds) {
+    private String resolveRepositoryId(String filename, Set<String> availableIds) {
         String direct = "file/" + filename;
         if (availableIds.contains(direct)) {
             return direct;
@@ -307,7 +305,7 @@ public final class ModdedDatapackCommands {
         return null;
     }
 
-    private static int export(NativeCommandSource source, String raw) {
+    private int export(NativeCommandSource source, String raw) {
         ModdedDatapackExportArguments arguments;
         try {
             arguments = ModdedDatapackExportArguments.parse(raw);
@@ -322,21 +320,21 @@ public final class ModdedDatapackCommands {
             return 0;
         }
         WorldgenExportRequest request = arguments.toRequest(pack.toPath(), exportRoot());
-        DatapackExportAction export = new DatapackExportAction(WorldgenExportServices.get(), ModdedDatapackCommands::startExportWorker);
+        DatapackExportAction export = new DatapackExportAction(WorldgenExportServices.get(), this::startExportWorker);
         return export.start(new ModdedCommandCaller(source), request, result -> reportExport(source, result)) ? 1 : 0;
     }
 
-    private static void startExportWorker(Runnable export) {
+    private void startExportWorker(Runnable export) {
         Thread worker = new Thread(export, "Iris Datapack Export");
         worker.setDaemon(true);
         worker.start();
     }
 
-    private static Path exportRoot() {
+    private Path exportRoot() {
         return ModdedEngineBootstrap.loader().configDir().resolve("irisworldgen").resolve("exports").resolve("datapacks");
     }
 
-    private static void reportExport(NativeCommandSource source, WorldgenExportResult result) {
+    private void reportExport(NativeCommandSource source, WorldgenExportResult result) {
         for (ExportDiagnostic diagnostic : result.diagnostics()) {
             String line = IrisLanguage.plain(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_DIAGNOSTIC, MessageArgument.untrusted("key", DatapackExportAction.diagnosticLabel(diagnostic)), MessageArgument.untrusted("message", diagnostic.message()));
             ModdedCommandFeedback.send(source, NativeCommandText.literal(line).withStyle(diagnosticFormat(diagnostic.severity())));
@@ -349,7 +347,7 @@ public final class ModdedDatapackCommands {
         IrisModdedCommands.fail(source, outcome);
     }
 
-    private static NativeCommandText.Format diagnosticFormat(ExportDiagnostic.Severity severity) {
+    private NativeCommandText.Format diagnosticFormat(ExportDiagnostic.Severity severity) {
         return switch (severity) {
             case ERROR -> NativeCommandText.Format.RED;
             case WARNING -> NativeCommandText.Format.YELLOW;

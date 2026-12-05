@@ -48,7 +48,6 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,10 +69,8 @@ public final class ModdedWhatCommands {
     private static final int MARKER_BATCH_SIZE = 128;
     private static final ConcurrentHashMap<UUID, MarkerRun> ACTIVE_MARKER_RUNS = new ConcurrentHashMap<>();
 
-    private ModdedWhatCommands() {
-    }
 
-    public static LiteralArgumentBuilder<NativeCommandSource> tree() {
+    public LiteralArgumentBuilder<NativeCommandSource> tree() {
         return NativeCommandRegistration.literal("what").requires(GATE)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                         inspectHere(context.getSource())))
@@ -108,7 +105,7 @@ public final class ModdedWhatCommands {
         ACTIVE_MARKER_RUNS.clear();
     }
 
-    private static int inspectHere(NativeCommandSource source) {
+    private int inspectHere(NativeCommandSource source) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             return playerRequired(source, ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_2);
@@ -146,7 +143,7 @@ public final class ModdedWhatCommands {
         return result;
     }
 
-    private static int inspectBiome(NativeCommandSource source) {
+    private int inspectBiome(NativeCommandSource source) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             return playerRequired(source, ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_2);
@@ -191,7 +188,7 @@ public final class ModdedWhatCommands {
         }
     }
 
-    private static int inspectRegion(NativeCommandSource source) {
+    private int inspectRegion(NativeCommandSource source) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             return playerRequired(source, ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_2);
@@ -227,7 +224,7 @@ public final class ModdedWhatCommands {
         }
     }
 
-    private static int inspectHand(NativeCommandSource source) {
+    private int inspectHand(NativeCommandSource source) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             return playerRequired(source, ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_IT_INSPECTS);
@@ -253,7 +250,7 @@ public final class ModdedWhatCommands {
         return 1;
     }
 
-    private static int inspectBlock(NativeCommandSource source) {
+    private int inspectBlock(NativeCommandSource source) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             return playerRequired(source, ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_IT_INSPECTS_2);
@@ -279,7 +276,7 @@ public final class ModdedWhatCommands {
         return 1;
     }
 
-    private static void sendPosition(NativeCommandSource source, NativeBlockPoint pos) {
+    private void sendPosition(NativeCommandSource source, NativeBlockPoint pos) {
         IrisModdedCommands.ok(source, IrisLanguage.plain(
                 RuntimeUiMessages.WHAT_POSITION,
                 MessageArgument.trusted("x", pos.x()),
@@ -289,7 +286,7 @@ public final class ModdedWhatCommands {
                 MessageArgument.trusted("chunkZ", pos.z() >> 4)));
     }
 
-    private static void sendProperties(NativeCommandSource source, NativeBlockState platform) {
+    private void sendProperties(NativeCommandSource source, NativeBlockState platform) {
         List<String> flags = propertyNames(platform);
         if (flags.isEmpty()) {
             IrisModdedCommands.ok(source, IrisLanguage.plain(IrisMessages.MODDED_PROPERTIES_NONE));
@@ -300,7 +297,7 @@ public final class ModdedWhatCommands {
                 MessageArgument.untrusted("properties", String.join(", ", flags))));
     }
 
-    static List<String> propertyNames(NativeBlockState platform) {
+    List<String> propertyNames(NativeBlockState platform) {
         List<String> flags = new ArrayList<>();
         addFlag(flags, platform.isSolid(), RuntimeUiMessages.WHAT_FLAG_SOLID);
         addFlag(flags, platform.isFluid(), RuntimeUiMessages.WHAT_FLAG_FLUID);
@@ -316,14 +313,14 @@ public final class ModdedWhatCommands {
         return List.copyOf(flags);
     }
 
-    private static void addFlag(List<String> flags, boolean enabled,
+    private void addFlag(List<String> flags, boolean enabled,
                                 TextKey message) {
         if (enabled) {
             flags.add(IrisLanguage.plain(message));
         }
     }
 
-    private static void sendObject(NativeCommandSource source, NativeWorld level, NativeBlockPoint pos) {
+    private void sendObject(NativeCommandSource source, NativeWorld level, NativeBlockPoint pos) {
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
             return;
@@ -342,7 +339,7 @@ public final class ModdedWhatCommands {
         }
     }
 
-    private static void sendBlockEntity(NativeCommandSource source,
+    private void sendBlockEntity(NativeCommandSource source,
                                         NativeWorld level, NativeBlockPoint pos) {
         NativeWorldInspection.BlockEntityDetails details = new NativeWorldInspection(level).blockEntity(pos);
         if (details == null) {
@@ -360,7 +357,7 @@ public final class ModdedWhatCommands {
         }
     }
 
-    private static int inspectMarkers(NativeCommandSource source, String markerRaw) {
+    private int inspectMarkers(NativeCommandSource source, String markerRaw) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             return playerRequired(source, ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_MARKERS_RENDER);
@@ -395,7 +392,7 @@ public final class ModdedWhatCommands {
         return 1;
     }
 
-    private static void scanMarkers(NativeCommandSource source,
+    private void scanMarkers(NativeCommandSource source,
                                     ModdedScheduler scheduler, MarkerRun run) {
         List<NativeBlockPoint> hits = new ArrayList<>();
         MatterMarker marker = new MatterMarker(run.marker());
@@ -426,7 +423,7 @@ public final class ModdedWhatCommands {
         }
     }
 
-    private static void renderMarkerBatch(NativeCommandSource source,
+    private void renderMarkerBatch(NativeCommandSource source,
                                           ModdedScheduler scheduler, MarkerRun run,
                                           List<NativeBlockPoint> hits, int from) {
         if (!active(run)) {
@@ -451,7 +448,7 @@ public final class ModdedWhatCommands {
                 MessageArgument.untrusted("marker", run.marker())));
     }
 
-    private static boolean active(MarkerRun run) {
+    private boolean active(MarkerRun run) {
         return !run.cancelled().get()
                 && ACTIVE_MARKER_RUNS.get(run.playerId()) == run
                 && run.player().activeIn(new NativeEditWorld(run.level()))
@@ -459,7 +456,7 @@ public final class ModdedWhatCommands {
                 && !run.engine().isClosed();
     }
 
-    private static void markerFailure(NativeCommandSource source,
+    private void markerFailure(NativeCommandSource source,
                                       ModdedScheduler scheduler, MarkerRun run, Throwable error) {
         ModdedIrisLog.error("Iris marker scan failed for {}", run.marker(), error);
         scheduler.global(() -> {
@@ -471,19 +468,19 @@ public final class ModdedWhatCommands {
         });
     }
 
-    private static NativeBiome nativeBiome(NativeWorld level, NativeBlockPoint pos) {
+    private NativeBiome nativeBiome(NativeWorld level, NativeBlockPoint pos) {
         NativeEditWorld.BiomeIdentity identity = new NativeEditWorld(level).biome(pos);
         String key = identity.key() == null ? IrisLanguage.plain(RuntimeUiMessages.STATUS_UNREGISTERED) : identity.key();
         return new NativeBiome(key, identity.id());
     }
 
-    private static int playerRequired(NativeCommandSource source,
+    private int playerRequired(NativeCommandSource source,
                                       TextKey message) {
         IrisModdedCommands.fail(source, IrisLanguage.plain(message));
         return 0;
     }
 
-    private static void logLookupFailure(NativeCommandSource source,
+    private void logLookupFailure(NativeCommandSource source,
                                          String operation, Throwable error,
                                          TextKey message) {
         ModdedIrisLog.error("Iris /what {} lookup failed in {}", operation,

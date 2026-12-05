@@ -33,10 +33,8 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 final class ModdedPregenCommands {
-    private ModdedPregenCommands() {
-    }
 
-    static int pregenStart(CommandContext<NativeCommandSource> context, boolean withDimension, boolean withCenter, boolean gui, boolean sync, boolean nocache) throws CommandSyntaxException {
+    int pregenStart(CommandContext<NativeCommandSource> context, boolean withDimension, boolean withCenter, boolean gui, boolean sync, boolean nocache) throws CommandSyntaxException {
         NativeCommandSource source = context.getSource();
         int radius = IntegerArgumentType.getInteger(context, "radius");
         int centerX = withCenter ? IntegerArgumentType.getInteger(context, "x") : 0;
@@ -78,7 +76,7 @@ final class ModdedPregenCommands {
         return 1;
     }
 
-    static int pregenStop(NativeCommandSource source) {
+    int pregenStop(NativeCommandSource source) {
         if (ModdedPregenJob.stop()) {
             ModdedPregenBossBar.clear();
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_STOPPING_PREGENERATION_FINISHING_UP_CURRENT_REGION));
@@ -88,7 +86,7 @@ final class ModdedPregenCommands {
         return 0;
     }
 
-    static int pregenPause(NativeCommandSource source) {
+    int pregenPause(NativeCommandSource source) {
         Boolean paused = ModdedPregenJob.pauseResume();
         if (paused == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_NO_ACTIVE_PREGENERATION_TASK_PAUSE_RESUME));
@@ -98,7 +96,7 @@ final class ModdedPregenCommands {
         return 1;
     }
 
-    static int pregenStatus(NativeCommandSource source) {
+    int pregenStatus(NativeCommandSource source) {
         NativeCommandText status = ModdedPregenJob.statusComponent();
         if (status == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_NO_ACTIVE_PREGENERATION_TASK));

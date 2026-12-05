@@ -47,7 +47,6 @@ import art.arcane.volmlib.nativelib.modded.EntityBehaviorTags;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityBehavior;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeStateMerger;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedServerAccess;
 
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.localization.IrisLanguage;
@@ -62,12 +61,10 @@ import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.modded.api.ModdedCustomContentRegistry;
 import art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs;
-import art.arcane.iris.modded.command.IrisModdedCommands;
 import art.arcane.iris.modded.command.ModdedGuiHost;
 import art.arcane.iris.modded.command.ModdedObjectUndo;
 import art.arcane.iris.modded.command.ModdedPregenBossBar;
 import art.arcane.iris.modded.command.ModdedPregenJob;
-import art.arcane.iris.modded.command.ModdedStudioCommands;
 import art.arcane.iris.modded.command.ModdedWandService;
 import art.arcane.iris.modded.service.ModdedChunkUpdateService;
 import art.arcane.iris.modded.service.ModdedEngineMaintenanceService;
@@ -88,6 +85,8 @@ import java.util.ArrayDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.function.Consumer;
+import art.arcane.iris.modded.command.ModdedCommandTree;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
 
 public final class ModdedEngineBootstrap {
     private static final String[] CORE_SELF_TEST_CLASSES = {
@@ -108,6 +107,10 @@ public final class ModdedEngineBootstrap {
     public static ModdedServiceManager services() {
         BoundRuntime bound = runtime;
         return bound == null ? UNBOUND_SERVICE_MANAGER : bound.services();
+    }
+
+    public static void registerCommands(NativeCommandRegistration dispatcher) {
+        boundRuntime().commands().register(dispatcher);
     }
 
     static ModdedProtocolSessions protocolSessions() {
@@ -160,7 +163,7 @@ public final class ModdedEngineBootstrap {
         if (scheduler != null) {
             scheduler.reset();
         }
-        IrisModdedCommands.openDownloadAdmission();
+        boundRuntime().commands().openDownloadAdmission();
         ModdedStartup.prepareForStartup();
         ModdedStartup.prepareDimensionRestore(server);
         IrisModdedChunkGenerator.startGenPool();
@@ -236,7 +239,7 @@ public final class ModdedEngineBootstrap {
     public static void stop() {
         NativeModdedServer stoppingServer = SERVER.beginStop();
         Throwable failure = null;
-        failure = runStopStage(failure, "pack downloads", IrisModdedCommands::shutdownDownloads);
+        failure = runStopStage(failure, "pack downloads", () -> whileBound(bound -> bound.commands().shutdownDownloads()));
         failure = runStopStage(failure, "dimension creations", ModdedDimensionCreations::cancelAll);
         failure = runStopStage(failure, "world check", () -> ModdedWorldCheck.serverStopped(stoppingServer));
         failure = runStopStage(failure, "protocol", () -> whileBound(bound -> bound.protocol().stop()));
@@ -244,7 +247,7 @@ public final class ModdedEngineBootstrap {
         failure = runStopStage(failure, "object undo", ModdedObjectUndo::clearAll);
         failure = runStopStage(failure, "wand service", ModdedWandService::clearAll);
         failure = runStopStage(failure, "block break handler", ModdedBlockBreakHandler::clear);
-        failure = runStopStage(failure, "studio commands", ModdedStudioCommands::clear);
+        failure = runStopStage(failure, "studio commands", () -> whileBound(bound -> bound.commands().clearStudios()));
         failure = runStopStage(failure, "gui windows", GuiHost::shutdown);
         failure = runStopStage(failure, "gui host", ModdedGuiHost::clear);
         failure = runStopStage(failure, "services", () -> services().disableAll());
@@ -531,10 +534,12 @@ public final class ModdedEngineBootstrap {
     }
 
     private record BoundRuntime(ModdedPlatform platform, ModdedServiceManager services,
-                                ModdedReplacementEntry replacementEntry, ModdedProtocolSessions protocol) {
+                                ModdedReplacementEntry replacementEntry, ModdedProtocolSessions protocol,
+                                ModdedCommandTree commands) {
         static BoundRuntime create(ModdedPlatform platform, ModdedServiceManager services) {
             ModdedReplacementEntry replacementEntry = new ModdedReplacementEntry();
-            return new BoundRuntime(platform, services, replacementEntry, new ModdedProtocolSessions(replacementEntry));
+            return new BoundRuntime(platform, services, replacementEntry, new ModdedProtocolSessions(replacementEntry),
+                    new ModdedCommandTree());
         }
     }
 

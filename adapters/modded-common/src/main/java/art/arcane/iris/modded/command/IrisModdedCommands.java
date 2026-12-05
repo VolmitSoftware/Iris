@@ -41,15 +41,12 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedLoader;
 import art.arcane.iris.modded.ModdedScheduler;
 import art.arcane.iris.modded.ModdedTeleportDeadline;
 import art.arcane.iris.modded.ModdedWorldgenIds;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KMap;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -70,26 +67,23 @@ import java.util.concurrent.CompletionException;
 import art.arcane.volmlib.util.localization.MessageArgument;
 
 public final class IrisModdedCommands {
-    private static final PackDownloadAdmission DOWNLOADS = new PackDownloadAdmission();
+    private final PackDownloadAdmission downloads = new PackDownloadAdmission();
 
     static final SuggestionProvider<NativeCommandSource> PACK_NAMES = ModdedCommandSuggestions.PACK_NAMES;
+    private final ModdedLocateCommands locateCommands;
 
-    private IrisModdedCommands() {
+    IrisModdedCommands(ModdedLocateCommands locateCommands) {
+        this.locateCommands = locateCommands;
     }
 
-    public static void register(NativeCommandRegistration dispatcher) {
-        LiteralCommandNode<NativeCommandSource> root = dispatcher.register(ModdedCommandTree.rootTree());
-        dispatcher.register(NativeCommandRegistration.literal("ir").redirect(root));
-        dispatcher.register(NativeCommandRegistration.literal("irs").redirect(root));
-        IrisLogging.debug("Iris /iris command tree registered");
+
+
+    public void openDownloadAdmission() {
+        downloads.open();
     }
 
-    public static void openDownloadAdmission() {
-        DOWNLOADS.open();
-    }
-
-    public static void shutdownDownloads() {
-        DOWNLOADS.quiesceForShutdown();
+    public void shutdownDownloads() {
+        downloads.quiesceForShutdown();
     }
 
     static int tp(NativeCommandSource source, NativeWorld level, NativeProtocolPlayer target) {
@@ -151,7 +145,7 @@ public final class IrisModdedCommands {
         return message == null || message.isBlank() ? cause.getClass().getSimpleName() : message;
     }
 
-    static int evacuate(NativeCommandSource source, NativeWorld target) {
+    int evacuate(NativeCommandSource source, NativeWorld target) {
         NativeModdedServer server = source.server();
         NativeWorld level = target != null ? target : source.world();
         if (NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class) == null) {
@@ -168,7 +162,7 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    static int debug(NativeCommandSource source) {
+    int debug(NativeCommandSource source) {
         boolean to = !IrisSettings.get().getGeneral().isDebug();
         IrisSettings.get().getGeneral().setDebug(to);
         IrisSettings.get().forceSave();
@@ -176,7 +170,7 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    static int reload(NativeCommandSource source) {
+    int reload(NativeCommandSource source) {
         SettingsReloadAction.reloadSettings();
         // Forced-datapack regeneration trigger. Async: staging revalidates every pack and must never run on
         // the server thread.
@@ -184,7 +178,7 @@ public final class IrisModdedCommands {
         return SettingsReloadAction.reloadLanguage(new ModdedCommandCaller(source)) ? 1 : 0;
     }
 
-    static int height(NativeCommandSource source) {
+    int height(NativeCommandSource source) {
         NativeWorld level = source.world();
         IrisModdedCommands.ok(source, IrisLanguage.plain(
                 RuntimeUiMessages.WORLD_HEIGHT_RANGE,
@@ -196,7 +190,7 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    static int regen(NativeCommandSource source, int radius) {
+    int regen(NativeCommandSource source, int radius) {
         NativeProtocolPlayer player = source.player();
         if (player == null) {
             fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS));
@@ -217,7 +211,7 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    static int version(NativeCommandSource source) {
+    int version(NativeCommandSource source) {
         NativeModdedLoader loader = ModdedEngineBootstrap.loader();
         int engines = engineCount(source.server());
         ok(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_IRIS_BY_VOLMIT_SOFTWARE_ON_MINECRAFT_IRIS_DIMENSION_S, MessageArgument.untrusted("value", loader.modVersion()), MessageArgument.untrusted("value2", loader.platformName()), MessageArgument.untrusted("value3", loader.minecraftVersion()), MessageArgument.untrusted("engines", engines)));
@@ -286,7 +280,7 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    static int goldenhash(NativeCommandSource source, int radius, int threads, ModdedGoldenHash.Mode mode) {
+    int goldenhash(NativeCommandSource source, int radius, int threads, ModdedGoldenHash.Mode mode) {
         NativeWorld level = source.world();
         Engine engine = engineFor(level);
         if (engine == null) {
@@ -297,7 +291,7 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    static int download(NativeCommandSource source, String rawRequest) {
+    int download(NativeCommandSource source, String rawRequest) {
         DownloadRequest request = parseDownloadRequest(rawRequest);
         if (request == null) {
             fail(source, "Use /iris download pack=overworld, /iris download pack=underworld, or /iris download link=<zip-url>.");
@@ -310,7 +304,7 @@ public final class IrisModdedCommands {
             failDownload(source, target, downloadSource);
             return 0;
         }
-        Optional<PackDownloadExecution> admitted = DOWNLOADS.admit(
+        Optional<PackDownloadExecution> admitted = downloads.admit(
                 () -> failDownload(source, target, downloadSource),
                 () -> acquireDownloadLease(source, target).map(lease -> new PackDownloadExecution(
                         lease,
@@ -326,7 +320,7 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    private static Optional<LifecycleOperationCoordinator.Lease> acquireDownloadLease(
+    private Optional<LifecycleOperationCoordinator.Lease> acquireDownloadLease(
             NativeCommandSource source,
             String target
     ) {
@@ -342,7 +336,7 @@ public final class IrisModdedCommands {
         }
     }
 
-    private static boolean dispatchDownload(
+    private boolean dispatchDownload(
             ModdedScheduler scheduler,
             PackDownloadExecution execution,
             NativeCommandSource source,
@@ -367,14 +361,14 @@ public final class IrisModdedCommands {
         return true;
     }
 
-    private static void failDownload(NativeCommandSource source, String target, String downloadSource) {
+    private void failDownload(NativeCommandSource source, String target, String downloadSource) {
         fail(source, IrisLanguage.plain(
                 ModdedCommandMessages.IRIS_MODDED_COMMANDS_PACK_DOWNLOAD_FAILED_SEE_CONSOLE,
                 MessageArgument.untrusted("pack", target),
                 MessageArgument.untrusted("downloadSource", downloadSource)));
     }
 
-    private static void executeDownload(
+    private void executeDownload(
             NativeCommandSource source,
             DownloadRequest request,
             String target,
@@ -425,7 +419,7 @@ public final class IrisModdedCommands {
                 MessageArgument.untrusted("downloadSource", downloadSource))));
     }
 
-    private static void dispatchDownloadFeedback(NativeCommandSource source, Runnable feedback) {
+    private void dispatchDownloadFeedback(NativeCommandSource source, Runnable feedback) {
         source.server().execute(feedback);
     }
 
@@ -477,7 +471,7 @@ public final class IrisModdedCommands {
                 : new DownloadRequest(pack, url, Boolean.TRUE.equals(overwrite));
     }
 
-    static int metrics(NativeCommandSource source) {
+    int metrics(NativeCommandSource source) {
         NativeWorld level = source.world();
         Engine engine = engineFor(level);
         if (engine == null) {
@@ -496,15 +490,15 @@ public final class IrisModdedCommands {
         return 1;
     }
 
-    static int verifyStructures(NativeCommandSource source, String keyRaw) {
-        return ModdedLocateCommands.verifyStructures(source, keyRaw);
+    int verifyStructures(NativeCommandSource source, String keyRaw) {
+        return locateCommands.verifyStructures(source, keyRaw);
     }
 
-    static CompletableFuture<Suggestions> suggestStructureKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {
+    CompletableFuture<Suggestions> suggestStructureKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {
         return ModdedCommandSuggestions.suggestStructureKeys(context, builder);
     }
 
-    static void warnTabFailure(String suggestion, NativeCommandSource source, Throwable error) {
+    void warnTabFailure(String suggestion, NativeCommandSource source, Throwable error) {
         ModdedCommandSuggestions.warnTabFailure(suggestion, source, error);
     }
 
@@ -521,7 +515,7 @@ public final class IrisModdedCommands {
         return null;
     }
 
-    private static int engineCount(NativeModdedServer server) {
+    private int engineCount(NativeModdedServer server) {
         int count = 0;
         for (NativeWorld level : server.worlds()) {
             if (NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class) != null) {

@@ -40,10 +40,8 @@ import java.util.function.Predicate;
 
 final class ModdedUnregisteredStructures {
 
-    private ModdedUnregisteredStructures() {
-    }
 
-    static int print(NativeCommandSource source) {
+    int print(NativeCommandSource source) {
         NativeWorld level = source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {
@@ -84,7 +82,7 @@ final class ModdedUnregisteredStructures {
         }
     }
 
-    static List<ExcludedStructure> collect(NativeCommandSource source, NativeWorld level, Engine engine) {
+    List<ExcludedStructure> collect(NativeCommandSource source, NativeWorld level, Engine engine) {
         boolean nativeGenerationEnabled =
                 source.server().generateStructures();
         Set<String> reachableNativeKeys = StructureReachability.reachableKeys(engine);

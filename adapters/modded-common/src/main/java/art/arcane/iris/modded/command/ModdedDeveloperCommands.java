@@ -37,10 +37,8 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 final class ModdedDeveloperCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
 
-    private ModdedDeveloperCommands() {
-    }
 
-    static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+    LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "developer")))
                 .then(NativeCommandRegistration.literal("network")
@@ -49,7 +47,7 @@ final class ModdedDeveloperCommands {
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> network(context.getSource()))));
     }
 
-    private static int network(NativeCommandSource source) {
+    private int network(NativeCommandSource source) {
         try {
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
             for (NetworkInterface networkInterface : Collections.list(interfaces)) {

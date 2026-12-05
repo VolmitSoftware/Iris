@@ -79,12 +79,18 @@ public final class ModdedStudioCommands {
     private static final String STUDIO_PREFIX = "studio_";
     private static final String DEFAULT_TEMPLATE = "example";
     private static final UUID CONSOLE_OWNER = new UUID(0L, 0L);
-    private static final Map<UUID, String> STUDIOS = new ConcurrentHashMap<>();
-    private static final StudioTransitionQueue<UUID> TRANSITIONS = new StudioTransitionQueue<>();
-    private ModdedStudioCommands() {
+    private final Map<UUID, String> studios = new ConcurrentHashMap<>();
+    private final StudioTransitionQueue<UUID> transitions = new StudioTransitionQueue<>();
+    private final IrisModdedCommands irisCommands;
+    private final ModdedStudioViewCommands studioViewCommands;
+
+    ModdedStudioCommands(IrisModdedCommands irisCommands, ModdedStudioViewCommands studioViewCommands) {
+        this.irisCommands = irisCommands;
+        this.studioViewCommands = studioViewCommands;
     }
 
-    public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+
+    public LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
         root.executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
@@ -129,12 +135,12 @@ public final class ModdedStudioCommands {
         root.then(message("importvanilla", "Vanilla tree/object/structure capture generates features in throwaway Bukkit worlds via NMS; run /iris studio importvanilla on a Bukkit server against this pack, then copy the pack folder over."));
         root.then(message("importv", "Vanilla tree/object/structure capture generates features in throwaway Bukkit worlds via NMS; run /iris studio importvanilla on a Bukkit server against this pack, then copy the pack folder over."));
         root.then(message("iv", "Vanilla tree/object/structure capture generates features in throwaway Bukkit worlds via NMS; run /iris studio importvanilla on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(ModdedStudioViewCommands.noiseTree("noise"));
-        root.then(ModdedStudioViewCommands.noiseTree("nmap"));
-        root.then(ModdedStudioViewCommands.mapTree("map"));
-        root.then(ModdedStudioViewCommands.mapTree("render"));
-        root.then(ModdedStudioViewCommands.imageMapTree("imagemap"));
-        root.then(ModdedStudioViewCommands.imageMapTree("imap"));
+        root.then(studioViewCommands.noiseTree("noise"));
+        root.then(studioViewCommands.noiseTree("nmap"));
+        root.then(studioViewCommands.mapTree("map"));
+        root.then(studioViewCommands.mapTree("render"));
+        root.then(studioViewCommands.imageMapTree("imagemap"));
+        root.then(studioViewCommands.imageMapTree("imap"));
         root.then(message("loot", "Loot simulation opens a Bukkit chest inventory GUI; it is not available on modded servers."));
         root.then(message("profile", "Pack performance profiling is part of the Bukkit studio toolchain and is not ported to modded servers."));
         root.then(message("spawn", "Iris entity spawning uses the Bukkit entity pipeline and is not ported to modded servers."));
@@ -145,7 +151,7 @@ public final class ModdedStudioCommands {
         return root;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> createTree(String name) {
+    private LiteralArgumentBuilder<NativeCommandSource> createTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) ->
                         create(context.getSource(), "studio", DEFAULT_TEMPLATE)))
@@ -160,7 +166,7 @@ public final class ModdedStudioCommands {
                                                 StringArgumentType.getString(context, "template"))))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> packageTree(String name) {
+    private LiteralArgumentBuilder<NativeCommandSource> packageTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> pkg(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word())
@@ -169,19 +175,19 @@ public final class ModdedStudioCommands {
                                 pkg(context.getSource(), StringArgumentType.getString(context, "pack")))));
     }
 
-    public static void clear() {
-        TRANSITIONS.clear();
-        STUDIOS.clear();
+    public void clear() {
+        transitions.clear();
+        studios.clear();
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> regenTree(String name) {
+    private LiteralArgumentBuilder<NativeCommandSource> regenTree(String name) {
         return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.regen(context.getSource(), 0)))
+                .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> irisCommands.regen(context.getSource(), 0)))
                 .then(NativeCommandRegistration.argument("radius", IntegerArgumentType.integer(0, 64))
-                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.regen(context.getSource(), IntegerArgumentType.getInteger(context, "radius")))));
+                        .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> irisCommands.regen(context.getSource(), IntegerArgumentType.getInteger(context, "radius")))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> openTree(String name) {
+    private LiteralArgumentBuilder<NativeCommandSource> openTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> openHelp(context.getSource())))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
@@ -190,19 +196,19 @@ public final class ModdedStudioCommands {
                                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> open(context.getSource(), StringArgumentType.getString(context, "pack"), LongArgumentType.getLong(context, "seed"))))));
     }
 
-    private static int openHelp(NativeCommandSource source) {
+    private int openHelp(NativeCommandSource source) {
         IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PROVIDE_DIMENSION_PACK_IRIS_STUDIO_OPEN_PACK_SEED));
         return 0;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> workspaceTree(String name, boolean open) {
+    private LiteralArgumentBuilder<NativeCommandSource> workspaceTree(String name, boolean open) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> workspace(context.getSource(), null, open)))
                 .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> workspace(context.getSource(), StringArgumentType.getString(context, "pack"), open))));
     }
 
-    private static int workspace(NativeCommandSource source, String pack, boolean open) {
+    private int workspace(NativeCommandSource source, String pack, boolean open) {
         File folder = resolvePack(source, pack);
         if (folder == null) {
             return 0;
@@ -220,7 +226,7 @@ public final class ModdedStudioCommands {
             return 1;
         }
         if (!GuiHost.isAvailable() || !Desktop.isDesktopSupported()) {
-            IrisModdedCommands.fail(source, ModdedStudioViewCommands.guiUnavailableMessage());
+            IrisModdedCommands.fail(source, studioViewCommands.guiUnavailableMessage());
             return 0;
         }
         try {
@@ -234,7 +240,7 @@ public final class ModdedStudioCommands {
         return 1;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
+    private LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                     IrisModdedCommands.fail(context.getSource(), text);
@@ -247,7 +253,7 @@ public final class ModdedStudioCommands {
                         })));
     }
 
-    private static File resolvePack(NativeCommandSource source, String pack) {
+    private File resolvePack(NativeCommandSource source, String pack) {
         String name = pack;
         if (name == null || name.isBlank()) {
             Engine engine = IrisModdedCommands.engineFor(source.world());
@@ -265,7 +271,7 @@ public final class ModdedStudioCommands {
         return folder;
     }
 
-    private static String studioDimensionId(NativeProtocolPlayer player) {
+    private String studioDimensionId(NativeProtocolPlayer player) {
         String base = STUDIO_ID_SANITIZER.matcher(player.name().toLowerCase(Locale.ROOT)).replaceAll("_");
         if (base.isBlank()) {
             base = player.id().toString().replace("-", "");
@@ -273,11 +279,11 @@ public final class ModdedStudioCommands {
         return STUDIO_NAMESPACE + ":" + STUDIO_PREFIX + base;
     }
 
-    private static String studioConsoleDimensionId() {
+    private String studioConsoleDimensionId() {
         return STUDIO_NAMESPACE + ":" + STUDIO_PREFIX + "console";
     }
 
-    private static int open(NativeCommandSource source, String pack, long seed) {
+    private int open(NativeCommandSource source, String pack, long seed) {
         if (pack == null || pack.isBlank()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PROVIDE_DIMENSION_PACK_IRIS_STUDIO_OPEN_PACK_SEED_2));
             return 0;
@@ -287,14 +293,14 @@ public final class ModdedStudioCommands {
         String dimensionId = player == null ? studioConsoleDimensionId() : studioDimensionId(player);
         NativeModdedServer server = source.server();
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_STUDIO_SEED, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("seed", seed)));
-        CompletableFuture<Void> transition = TRANSITIONS.submit(
+        CompletableFuture<Void> transition = transitions.submit(
                 owner,
                 () -> openTransition(source, server, owner, dimensionId, pack, seed));
         reportOpenFailure(source, server, dimensionId, pack, transition);
         return 1;
     }
 
-    private static CompletableFuture<Void> openTransition(
+    private CompletableFuture<Void> openTransition(
             NativeCommandSource source,
             NativeModdedServer server,
             UUID owner,
@@ -322,7 +328,7 @@ public final class ModdedStudioCommands {
         return transition;
     }
 
-    private static void prepareStudioOpen(
+    private void prepareStudioOpen(
             NativeCommandSource source,
             NativeModdedServer server,
             UUID owner,
@@ -355,7 +361,7 @@ public final class ModdedStudioCommands {
         });
     }
 
-    private static void executeStudioOpen(
+    private void executeStudioOpen(
             NativeCommandSource source,
             NativeModdedServer server,
             UUID owner,
@@ -368,7 +374,7 @@ public final class ModdedStudioCommands {
         try {
             replaceExistingStudio(server, owner, dimensionId);
             handle = ModdedDimensionManager.createTransientStudio(server, dimensionId, pack, pack, seed);
-            STUDIOS.put(owner, dimensionId);
+            studios.put(owner, dimensionId);
             if (owner.equals(CONSOLE_OWNER)) {
                 completeConsoleOpen(source, dimensionId, pack, seed, handle);
                 transition.complete(null);
@@ -414,15 +420,15 @@ public final class ModdedStudioCommands {
         }
     }
 
-    private static void replaceExistingStudio(NativeModdedServer server, UUID owner, String dimensionId) {
+    private void replaceExistingStudio(NativeModdedServer server, UUID owner, String dimensionId) {
         if (ModdedDimensionManager.level(server, dimensionId) != null
                 || ModdedDimensionManager.handle(dimensionId) != null) {
             ModdedDimensionManager.remove(server, dimensionId, true);
         }
-        STUDIOS.remove(owner, dimensionId);
+        studios.remove(owner, dimensionId);
     }
 
-    private static void cleanupFailedOpen(
+    private void cleanupFailedOpen(
             NativeModdedServer server,
             UUID owner,
             String dimensionId,
@@ -430,7 +436,7 @@ public final class ModdedStudioCommands {
     ) {
         Throwable cleanupFailure = CleanupFailures.run(null, () -> {
             ModdedDimensionManager.remove(server, dimensionId, true);
-            STUDIOS.remove(owner, dimensionId);
+            studios.remove(owner, dimensionId);
         });
         if (cleanupFailure == null) {
             return;
@@ -439,7 +445,7 @@ public final class ModdedStudioCommands {
         ModdedIrisLog.error("Iris failed to clean up Studio '{}' after open failure", dimensionId, cleanupFailure);
     }
 
-    private static void completeConsoleOpen(
+    private void completeConsoleOpen(
             NativeCommandSource source,
             String dimensionId,
             String pack,
@@ -458,7 +464,7 @@ public final class ModdedStudioCommands {
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_REMOVE_IT_WITH_IRIS_STUDIO_CLOSE));
     }
 
-    private static void reportOpenFailure(
+    private void reportOpenFailure(
             NativeCommandSource source,
             NativeModdedServer server,
             String dimensionId,
@@ -478,22 +484,22 @@ public final class ModdedStudioCommands {
         });
     }
 
-    private static int close(NativeCommandSource source) {
+    private int close(NativeCommandSource source) {
         NativeProtocolPlayer player = source.player();
         NativeModdedServer server = source.server();
         UUID owner = player == null ? CONSOLE_OWNER : player.id();
-        TRANSITIONS.submit(owner, () -> closeTransition(source, server, owner));
+        transitions.submit(owner, () -> closeTransition(source, server, owner));
         return 1;
     }
 
-    private static CompletableFuture<Void> closeTransition(
+    private CompletableFuture<Void> closeTransition(
             NativeCommandSource source,
             NativeModdedServer server,
             UUID owner
     ) {
         CompletableFuture<Void> transition = new CompletableFuture<>();
         server.execute(() -> {
-            String dimensionId = STUDIOS.get(owner);
+            String dimensionId = studios.get(owner);
             if (dimensionId == null) {
                 IrisModdedCommands.fail(source, IrisLanguage.plain(
                         ModdedCommandMessages.MODDED_STUDIO_COMMANDS_YOU_DO_NOT_HAVE_OPEN_STUDIO_USE_IRIS_STUDIO_OPEN));
@@ -502,7 +508,7 @@ public final class ModdedStudioCommands {
             }
             try {
                 ModdedDimensionManager.remove(server, dimensionId, true);
-                STUDIOS.remove(owner, dimensionId);
+                studios.remove(owner, dimensionId);
                 IrisModdedCommands.ok(source, IrisLanguage.plain(
                         ModdedCommandMessages.MODDED_STUDIO_COMMANDS_STUDIO_CLOSED_WAS_EVACUATED_UNLOADED_ITS_REGION_DATA_DELETED,
                         MessageArgument.untrusted("dimensionId", dimensionId)));
@@ -519,13 +525,13 @@ public final class ModdedStudioCommands {
         return transition;
     }
 
-    private static int hotload(NativeCommandSource source) {
+    private int hotload(NativeCommandSource source) {
         NativeProtocolPlayer player = source.player();
         NativeModdedServer server = source.server();
         UUID owner = player == null ? CONSOLE_OWNER : player.id();
         UUID audience = source.playerId();
         Executor feedback = task -> server.execute(() -> LanguageAudience.run(audience, task));
-        CompletableFuture<Void> transition = TRANSITIONS.submit(owner, () -> hotloadTransition(source, owner, feedback));
+        CompletableFuture<Void> transition = transitions.submit(owner, () -> hotloadTransition(source, owner, feedback));
         transition.whenComplete((ignored, failure) -> {
             if (failure == null) {
                 return;
@@ -539,7 +545,7 @@ public final class ModdedStudioCommands {
         return 1;
     }
 
-    private static CompletableFuture<Void> hotloadTransition(
+    private CompletableFuture<Void> hotloadTransition(
             NativeCommandSource source,
             UUID owner,
             Executor feedback
@@ -548,12 +554,12 @@ public final class ModdedStudioCommands {
                 .thenCompose(request -> request);
     }
 
-    private static CompletableFuture<Void> hotloadStudio(
+    private CompletableFuture<Void> hotloadStudio(
             NativeCommandSource source,
             UUID owner,
             Executor feedback
     ) {
-        String dimensionId = STUDIOS.get(owner);
+        String dimensionId = studios.get(owner);
         if (dimensionId == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(
                     ModdedCommandMessages.MODDED_STUDIO_COMMANDS_YOU_DO_NOT_HAVE_OPEN_STUDIO_USE_IRIS_STUDIO_OPEN));
@@ -561,7 +567,7 @@ public final class ModdedStudioCommands {
         }
         NativeWorld studio = ModdedDimensionManager.level(source.server(), dimensionId);
         if (studio == null) {
-            STUDIOS.remove(owner, dimensionId);
+            studios.remove(owner, dimensionId);
             IrisModdedCommands.fail(source, IrisLanguage.plain(
                     ModdedCommandMessages.MODDED_STUDIO_COMMANDS_YOUR_STUDIO_DIMENSION_IS_NO_LONGER_LOADED_USE_IRIS_STUDIO));
             return CompletableFuture.completedFuture(null);
@@ -575,7 +581,7 @@ public final class ModdedStudioCommands {
                 .thenAcceptAsync(completed -> sendHotloadResult(source, completed), feedback);
     }
 
-    private static void sendHotloadResult(NativeCommandSource source, boolean completed) {
+    private void sendHotloadResult(NativeCommandSource source, boolean completed) {
         if (completed) {
             IrisModdedCommands.ok(source, IrisLanguage.plain(
                     ModdedCommandMessages.MODDED_STUDIO_COMMANDS_STUDIO_HOTLOAD_COMPLETE));
@@ -585,7 +591,7 @@ public final class ModdedStudioCommands {
         }
     }
 
-    private static int status(NativeCommandSource source) {
+    private int status(NativeCommandSource source) {
         NativeModdedServer server = source.server();
         List<ModdedDimensionManager.Handle> handles = ModdedDimensionManager.handles();
         List<ModdedDimensionManager.Handle> studios = new ArrayList<>();
@@ -607,8 +613,8 @@ public final class ModdedStudioCommands {
         return 1;
     }
 
-    private static UUID ownerOf(String dimensionId) {
-        for (Map.Entry<UUID, String> entry : STUDIOS.entrySet()) {
+    private UUID ownerOf(String dimensionId) {
+        for (Map.Entry<UUID, String> entry : studios.entrySet()) {
             if (entry.getValue().equals(dimensionId)) {
                 return entry.getKey();
             }
@@ -616,7 +622,7 @@ public final class ModdedStudioCommands {
         return null;
     }
 
-    private static String ownerName(NativeModdedServer server, UUID owner) {
+    private String ownerName(NativeModdedServer server, UUID owner) {
         if (owner.equals(CONSOLE_OWNER)) {
             return "console";
         }
@@ -624,7 +630,7 @@ public final class ModdedStudioCommands {
         return player == null ? owner.toString() : player.name();
     }
 
-    private static int tpStudio(NativeCommandSource source) {
+    private int tpStudio(NativeCommandSource source) {
         NativeProtocolPlayer player = source.player();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS));
@@ -632,14 +638,14 @@ public final class ModdedStudioCommands {
         }
         NativeModdedServer server = source.server();
         UUID owner = player.id();
-        CompletableFuture<Void> transition = TRANSITIONS.submit(
+        CompletableFuture<Void> transition = transitions.submit(
                 owner,
                 () -> teleportToStudio(source, server, owner));
         reportTeleportFailure(source, server, transition);
         return 1;
     }
 
-    private static CompletableFuture<Void> teleportToStudio(
+    private CompletableFuture<Void> teleportToStudio(
             NativeCommandSource source,
             NativeModdedServer server,
             UUID owner
@@ -649,7 +655,7 @@ public final class ModdedStudioCommands {
             if (transition.isDone()) {
                 return;
             }
-            String dimensionId = STUDIOS.get(owner);
+            String dimensionId = studios.get(owner);
             if (dimensionId == null) {
                 IrisModdedCommands.fail(source, IrisLanguage.plain(
                         ModdedCommandMessages.MODDED_STUDIO_COMMANDS_YOU_DO_NOT_HAVE_OPEN_STUDIO_USE_IRIS_STUDIO_OPEN_2));
@@ -658,7 +664,7 @@ public final class ModdedStudioCommands {
             }
             NativeWorld studio = ModdedDimensionManager.level(server, dimensionId);
             if (studio == null) {
-                STUDIOS.remove(owner, dimensionId);
+                studios.remove(owner, dimensionId);
                 IrisModdedCommands.fail(source, IrisLanguage.plain(
                         ModdedCommandMessages.MODDED_STUDIO_COMMANDS_YOUR_STUDIO_DIMENSION_IS_NO_LONGER_LOADED_USE_IRIS_STUDIO));
                 transition.complete(null);
@@ -696,7 +702,7 @@ public final class ModdedStudioCommands {
         return transition;
     }
 
-    private static void reportTeleportFailure(
+    private void reportTeleportFailure(
             NativeCommandSource source,
             NativeModdedServer server,
             CompletableFuture<Void> transition
@@ -714,7 +720,7 @@ public final class ModdedStudioCommands {
         });
     }
 
-    private static Throwable unwrapFailure(Throwable failure) {
+    private Throwable unwrapFailure(Throwable failure) {
         Throwable cause = failure;
         while (cause instanceof CompletionException && cause.getCause() != null) {
             cause = cause.getCause();
@@ -722,7 +728,7 @@ public final class ModdedStudioCommands {
         return cause;
     }
 
-    private static int version(NativeCommandSource source, String pack) {
+    private int version(NativeCommandSource source, String pack) {
         File folder = resolvePack(source, pack);
         if (folder == null) {
             return 0;
@@ -737,7 +743,7 @@ public final class ModdedStudioCommands {
         return 1;
     }
 
-    private static int create(NativeCommandSource source, String nameRaw, String template) {
+    private int create(NativeCommandSource source, String nameRaw, String template) {
         String name = nameRaw.toLowerCase(Locale.ROOT);
         if (!PROJECT_NAME.matcher(name).matches()) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_INVALID_PROJECT_NAME_ALLOWED_Z_0_9, MessageArgument.untrusted("nameRaw", nameRaw)));
@@ -780,7 +786,7 @@ public final class ModdedStudioCommands {
         return 1;
     }
 
-    private static int pkg(NativeCommandSource source, String pack) {
+    private int pkg(NativeCommandSource source, String pack) {
         File folder = resolvePack(source, pack);
         if (folder == null) {
             return 0;
@@ -802,7 +808,7 @@ public final class ModdedStudioCommands {
         return 1;
     }
 
-    private static int regions(NativeCommandSource source, int radius) {
+    private int regions(NativeCommandSource source, int radius) {
         NativeProtocolPlayer player = source.player();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_SAMPLING_IS));

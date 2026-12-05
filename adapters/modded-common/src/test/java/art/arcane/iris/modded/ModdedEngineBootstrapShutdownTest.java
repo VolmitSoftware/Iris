@@ -3,7 +3,6 @@ package art.arcane.iris.modded;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.modded.command.IrisModdedCommands;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeServerSpawn;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -52,7 +51,6 @@ public class ModdedEngineBootstrapShutdownTest {
     @After
     public void restoreRuntime() {
         reopenBurstPools();
-        IrisModdedCommands.openDownloadAdmission();
         IrisSettings.settings = previousSettings;
     }
 

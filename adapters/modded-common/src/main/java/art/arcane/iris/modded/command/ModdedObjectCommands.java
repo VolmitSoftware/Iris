@@ -31,8 +31,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.generation.block.TileData;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.iris.modded.ModdedTileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.world.task.Scheduler;
@@ -62,30 +60,26 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import java.util.concurrent.CompletableFuture;
+import com.mojang.brigadier.suggestion.Suggestions;
 public final class ModdedObjectCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
     private static final long MAX_SAVE_VOLUME = 500000L;
     private static final long MAX_AUTOSELECT_VOLUME = 100000L;
     private static final double TARGET_RANGE = 256.0D;
 
-    private static final SuggestionProvider<NativeCommandSource> OBJECT_KEYS = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> {
-        ModdedCommandFeedback.tab(context.getSource());
-        try {
-            Engine engine = IrisModdedCommands.engineFor(context.getSource().world());
-            if (engine != null) {
-                return NativeCommandRegistration.suggest(engine.getData().getObjectLoader().getPossibleKeys(), builder);
-            }
-        } catch (Exception e) {
-            IrisModdedCommands.warnTabFailure("object keys", context.getSource(), e);
-        }
-        return builder.buildFuture();
-    };
+    private final SuggestionProvider<NativeCommandSource> objectKeys = this::suggestObjectKeys;
+
 
     private static final SuggestionProvider<NativeCommandSource> ROTATIONS = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) ->
             NativeCommandRegistration.suggest(List.of("0", "90", "180", "270"), builder);
+    private final IrisModdedCommands irisCommands;
 
-    private ModdedObjectCommands() {
+    ModdedObjectCommands(IrisModdedCommands irisCommands) {
+        this.irisCommands = irisCommands;
     }
+
+
 
     private enum ResizeOp {
         EXPAND,
@@ -93,7 +87,7 @@ public final class ModdedObjectCommands {
         SHIFT
     }
 
-    public static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
+    public LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         ModdedObjectUndo.init();
         LiteralArgumentBuilder<NativeCommandSource> root = NativeCommandRegistration.literal(name).requires(GATE);
 
@@ -135,11 +129,11 @@ public final class ModdedObjectCommands {
         root.then(positionTree("p2", false));
 
         root.then(NativeCommandRegistration.literal("analyze")
-                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
+                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(objectKeys)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> analyze(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(NativeCommandRegistration.literal("shrink")
-                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
+                .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(objectKeys)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> shrink(context.getSource(), StringArgumentType.getString(context, "key"))))));
 
         root.then(NativeCommandRegistration.literal("undo")
@@ -155,19 +149,19 @@ public final class ModdedObjectCommands {
         root.then(bukkitOnly("studio", "The object studio world requires the Bukkit studio toolchain; it is not available on modded servers."));
         root.then(bukkitOnly("convert", "Schematic conversion (.schem -> .iob) requires the Bukkit plugin."));
         root.then(NativeCommandRegistration.literal("plausibilize")
-                .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
+                .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString()).suggests(objectKeys)
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> plausibilize(context.getSource(), StringArgumentType.getString(context, "args"))))));
 
         return root;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> pasteTree() {
+    private LiteralArgumentBuilder<NativeCommandSource> pasteTree() {
         LiteralArgumentBuilder<NativeCommandSource> paste = NativeCommandRegistration.literal("paste");
-        paste.then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
+        paste.then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(objectKeys)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"), 0, null))));
         paste.then(NativeCommandRegistration.literal("rotate")
                 .then(NativeCommandRegistration.argument("degrees", IntegerArgumentType.integer(-270, 270)).suggests(ROTATIONS)
-                        .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
+                        .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(objectKeys)
                                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"),
                                         IntegerArgumentType.getInteger(context, "degrees"), null))))));
         paste.then(NativeCommandRegistration.literal("at")
@@ -176,31 +170,31 @@ public final class ModdedObjectCommands {
                                 .then(NativeCommandRegistration.argument("z", IntegerArgumentType.integer())
                                         .then(NativeCommandRegistration.literal("rotate")
                                                 .then(NativeCommandRegistration.argument("degrees", IntegerArgumentType.integer(-270, 270)).suggests(ROTATIONS)
-                                                        .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
+                                                        .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(objectKeys)
                                                                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"),
                                                                         IntegerArgumentType.getInteger(context, "degrees"),
                                                                         new NativeBlockPoint(IntegerArgumentType.getInteger(context, "x"), IntegerArgumentType.getInteger(context, "y"), IntegerArgumentType.getInteger(context, "z"))))))))
-                                        .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(OBJECT_KEYS)
+                                        .then(NativeCommandRegistration.argument("key", StringArgumentType.greedyString()).suggests(objectKeys)
                                                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> paste(context.getSource(), StringArgumentType.getString(context, "key"), 0,
                                                         new NativeBlockPoint(IntegerArgumentType.getInteger(context, "x"), IntegerArgumentType.getInteger(context, "y"), IntegerArgumentType.getInteger(context, "z"))))))))));
         return paste;
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> resizeTree(String name, ResizeOp op) {
+    private LiteralArgumentBuilder<NativeCommandSource> resizeTree(String name, ResizeOp op) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> resize(context.getSource(), 1, op)))
                 .then(NativeCommandRegistration.argument("amount", IntegerArgumentType.integer(1, 256))
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> resize(context.getSource(), IntegerArgumentType.getInteger(context, "amount"), op))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> positionTree(String name, boolean first) {
+    private LiteralArgumentBuilder<NativeCommandSource> positionTree(String name, boolean first) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> position(context.getSource(), first, false)))
                 .then(NativeCommandRegistration.literal("look")
                         .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> position(context.getSource(), first, true))));
     }
 
-    private static LiteralArgumentBuilder<NativeCommandSource> bukkitOnly(String name, String message) {
+    private LiteralArgumentBuilder<NativeCommandSource> bukkitOnly(String name, String message) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandBoundary.guard((CommandContext<NativeCommandSource> context) -> {
                     IrisModdedCommands.fail(context.getSource(), message);
@@ -208,7 +202,7 @@ public final class ModdedObjectCommands {
                 }));
     }
 
-    public static int giveWand(NativeCommandSource source) {
+    public int giveWand(NativeCommandSource source) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_WAND_IS));
@@ -222,7 +216,7 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    static int giveDust(NativeCommandSource source) {
+    int giveDust(NativeCommandSource source) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_DUST_IS));
@@ -236,7 +230,7 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static int save(NativeCommandSource source, String nameRaw, boolean overwrite) {
+    private int save(NativeCommandSource source, String nameRaw, boolean overwrite) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_SAVING_CAPTURES));
@@ -324,13 +318,13 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static IrisObject capture(NativeEditWorld level, NativeBlockPoint min, NativeBlockPoint max, int w, int h, int d, int[] tilesSkipped, int[] tilesSaved) {
+    private IrisObject capture(NativeEditWorld level, NativeBlockPoint min, NativeBlockPoint max, int w, int h, int d, int[] tilesSkipped, int[] tilesSaved) {
         IrisObject object = new IrisObject(w, h, d);
         level.capture(new NativeEditWorld.Bounds(min, max), new ObjectCapture(object, tilesSkipped, tilesSaved));
         return object;
     }
 
-    private static int paste(NativeCommandSource source, String keyRaw, int rotation, NativeBlockPoint at) {
+    private int paste(NativeCommandSource source, String keyRaw, int rotation, NativeBlockPoint at) {
         NativeEditWorld level = new NativeEditWorld(source.world());
         Engine engine = IrisModdedCommands.engineFor(level.world());
         String key = keyRaw.trim();
@@ -381,7 +375,7 @@ public final class ModdedObjectCommands {
         return placer.writes() > 0 ? 1 : 0;
     }
 
-    private static int resize(NativeCommandSource source, int amount, ResizeOp op) {
+    private int resize(NativeCommandSource source, int amount, ResizeOp op) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS));
@@ -428,7 +422,7 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static int position(NativeCommandSource source, boolean first, boolean look) {
+    private int position(NativeCommandSource source, boolean first, boolean look) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_2));
@@ -461,7 +455,7 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static int autoSelect(NativeCommandSource source, boolean down) {
+    private int autoSelect(NativeCommandSource source, boolean down) {
         NativeEditPlayer player = source.editingPlayer();
         if (player == null) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_3));
@@ -530,11 +524,11 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static boolean boxOnlyAir(NativeEditWorld level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    private boolean boxOnlyAir(NativeEditWorld level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         return level.boxOnlyAir(new NativeEditWorld.Bounds(new NativeBlockPoint(minX, minY, minZ), new NativeBlockPoint(maxX, maxY, maxZ)));
     }
 
-    private static int analyze(NativeCommandSource source, String keyRaw) {
+    private int analyze(NativeCommandSource source, String keyRaw) {
         NativeEditWorld level = new NativeEditWorld(source.world());
         Engine engine = IrisModdedCommands.engineFor(level.world());
         String key = keyRaw.trim();
@@ -574,7 +568,7 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static int shrink(NativeCommandSource source, String keyRaw) {
+    private int shrink(NativeCommandSource source, String keyRaw) {
         NativeEditWorld level = new NativeEditWorld(source.world());
         Engine engine = IrisModdedCommands.engineFor(level.world());
         String key = keyRaw.trim();
@@ -606,7 +600,7 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static int plausibilize(NativeCommandSource source, String raw) {
+    private int plausibilize(NativeCommandSource source, String raw) {
         Engine engine = IrisModdedCommands.engineFor(source.world());
         IrisData data = engine == null ? null : engine.getData();
         boolean dryRun = false;
@@ -651,7 +645,7 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static int undo(NativeCommandSource source, int amount) {
+    private int undo(NativeCommandSource source, int amount) {
         NativeEditPlayer player = source.editingPlayer();
         UUID owner = player == null ? ModdedObjectUndo.CONSOLE : player.id();
         int available = ModdedObjectUndo.size(owner);
@@ -664,12 +658,12 @@ public final class ModdedObjectCommands {
         return 1;
     }
 
-    private static String describe(NativeBlockPoint first, NativeBlockPoint second) {
+    private String describe(NativeBlockPoint first, NativeBlockPoint second) {
         return "(" + first.x() + "," + first.y() + "," + first.z() + ") -> ("
                 + second.x() + "," + second.y() + "," + second.z() + ")";
     }
 
-    static String tileNote(ModdedObjectPlacer placer) {
+    String tileNote(ModdedObjectPlacer placer) {
         StringBuilder note = new StringBuilder();
         if (placer.restoredTiles() > 0) {
             note.append(", ").append(placer.restoredTiles()).append(" tile entity state(s) restored");
@@ -706,5 +700,17 @@ public final class ModdedObjectCommands {
             NativeBlockPoint pos = failure.position();
             ModdedIrisLog.error("Iris tile capture failed at {} {} {}", pos.x(), pos.y(), pos.z(), failure.error());
         }
+    }
+    private CompletableFuture<Suggestions> suggestObjectKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {
+        ModdedCommandFeedback.tab(context.getSource());
+        try {
+            Engine engine = IrisModdedCommands.engineFor(context.getSource().world());
+            if (engine != null) {
+                return NativeCommandRegistration.suggest(engine.getData().getObjectLoader().getPossibleKeys(), builder);
+            }
+        } catch (Exception e) {
+            irisCommands.warnTabFailure("object keys", context.getSource(), e);
+        }
+        return builder.buildFuture();
     }
 }

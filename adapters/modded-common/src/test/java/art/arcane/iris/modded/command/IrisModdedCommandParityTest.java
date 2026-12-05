@@ -29,7 +29,7 @@ public class IrisModdedCommandParityTest {
         Bootstrap.bootStrap();
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
 
-        IrisModdedCommands.register(new NativeCommandRegistration(dispatcher));
+        new ModdedCommandTree().register(new NativeCommandRegistration(dispatcher));
 
         CommandNode<CommandSourceStack> iris = child(dispatcher.getRoot(), "iris");
         CommandNode<CommandSourceStack> language = child(iris, "language");
@@ -194,7 +194,7 @@ public class IrisModdedCommandParityTest {
         Bootstrap.bootStrap();
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
 
-        IrisModdedCommands.register(new NativeCommandRegistration(dispatcher));
+        new ModdedCommandTree().register(new NativeCommandRegistration(dispatcher));
 
         CommandNode<CommandSourceStack> iris = child(dispatcher.getRoot(), "iris");
         assertNotNull("iris", iris.getCommand());
@@ -213,7 +213,7 @@ public class IrisModdedCommandParityTest {
         Bootstrap.bootStrap();
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
 
-        IrisModdedCommands.register(new NativeCommandRegistration(dispatcher));
+        new ModdedCommandTree().register(new NativeCommandRegistration(dispatcher));
 
         CommandNode<CommandSourceStack> iris = child(dispatcher.getRoot(), "iris");
         assertNotNull("std regen", child(child(iris, "std"), "regen").getCommand());

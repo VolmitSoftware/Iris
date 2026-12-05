@@ -51,33 +51,27 @@ public class CommandPackValidationPublicationTest {
         File content = new File(root, "dimension.json");
         Files.writeString(content.toPath(), "original");
         File cacheFile = new File(temporaryFolder.getRoot(), "validation-cache.json");
-        Iris previousPlugin = Iris.instance;
         Iris plugin = mock(Iris.class);
-        Iris.instance = plugin;
         when(plugin.getDataFile("cache", "pack-validation.json")).thenReturn(cacheFile);
-        try {
-            PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
-            PackValidationRegistry.publish(valid);
-            PackValidationRegistry.publish(root.toPath(), valid,
-                    PackFingerprints.computePackTreeFingerprint(root), "context", "context");
-            Files.writeString(content.toPath(), "changed");
-            Method persist = CommandPack.class.getDeclaredMethod("persistValidationCache", File.class);
-            persist.setAccessible(true);
+        PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
+        PackValidationRegistry.publish(valid);
+        PackValidationRegistry.publish(root.toPath(), valid,
+                PackFingerprints.computePackTreeFingerprint(root), "context", "context");
+        Files.writeString(content.toPath(), "changed");
+        Method persist = CommandPack.class.getDeclaredMethod("persistValidationCache", File.class);
+        persist.setAccessible(true);
 
-            persist.invoke(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)), packs);
+        persist.invoke(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null), plugin), packs);
 
-            assertFalse(cacheFile.exists());
-            Files.writeString(content.toPath(), "original");
+        assertFalse(cacheFile.exists());
+        Files.writeString(content.toPath(), "original");
 
-            persist.invoke(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)), packs);
+        persist.invoke(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null), plugin), packs);
 
-            assertTrue(cacheFile.exists());
-            assertTrue(PackValidationCache.load(cacheFile.toPath(),
-                    PackFingerprints.computePackContentSnapshot(packs).content(), "context",
-                    List.of(root.getName())).orElseThrow().getFirst().isLoadable());
-        } finally {
-            Iris.instance = previousPlugin;
-        }
+        assertTrue(cacheFile.exists());
+        assertTrue(PackValidationCache.load(cacheFile.toPath(),
+                PackFingerprints.computePackContentSnapshot(packs).content(), "context",
+                List.of(root.getName())).orElseThrow().getFirst().isLoadable());
     }
 
     @Test
@@ -86,7 +80,7 @@ public class CommandPackValidationPublicationTest {
         PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
         when(validation.validate(root)).thenReturn(valid);
 
-        assertSame(valid, new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)).runValidate(root));
+        assertSame(valid, new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null), mock(Iris.class)).runValidate(root));
 
         assertSame(valid, PackValidationRegistry.get(root.toPath()));
         assertSame(valid, PackValidationRegistry.get(root.getName()));
@@ -101,7 +95,7 @@ public class CommandPackValidationPublicationTest {
             }
         });
 
-        assertFalse(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)).runValidate(root).isLoadable());
+        assertFalse(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null), mock(Iris.class)).runValidate(root).isLoadable());
         assertNull(PackValidationRegistry.get(root.toPath()));
         assertNull(PackValidationRegistry.get(root.getName()));
     }
@@ -116,7 +110,7 @@ public class CommandPackValidationPublicationTest {
             return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
         });
 
-        assertFalse(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null)).runValidate(root).isLoadable());
+        assertFalse(new CommandPack(validation, mock(StudioService.class), new GeneratedWorlds(() -> null), mock(Iris.class)).runValidate(root).isLoadable());
         assertFalse(PackValidationRegistry.get(root.toPath()).isLoadable());
     }
 }

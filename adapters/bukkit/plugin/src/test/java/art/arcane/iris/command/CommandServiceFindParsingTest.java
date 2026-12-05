@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.Iris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.generation.runtime.Engine;
@@ -134,7 +135,7 @@ public class CommandServiceFindParsingTest {
         private final DirectorRuntimeEngine director;
 
         private TestCommandService(DirectorExecutionDispatcher dispatcher) {
-            super(IrisSettings::new, CommandTrees.root());
+            super(IrisSettings::new, CommandTrees.root(), mock(Iris.class));
             director = DirectorEngineFactory.create(CommandTrees.root(), DirectorEngineOptions.builder()
                     .dispatcher(dispatcher)
                     .invocationHook(this)

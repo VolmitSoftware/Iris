@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.Iris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.command.CommandService;
@@ -61,7 +62,7 @@ public class CommandDebugTest {
         CommandSender sender = mock(CommandSender.class);
 
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            new CommandService(IrisSettings::new, CommandTrees.root()).executeRoot(sender, "iris", new String[]{"debug", "dump", "upload=false"});
+            new CommandService(IrisSettings::new, CommandTrees.root(), mock(Iris.class)).executeRoot(sender, "iris", new String[]{"debug", "dump", "upload=false"});
 
             scheduling.verify(() -> Scheduler.runAsyncOnServerScheduler(any(Runnable.class)));
             verify(sender, never()).hasPermission("iris.all");
@@ -74,7 +75,7 @@ public class CommandDebugTest {
 
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<ComponentMessenger> _ = mockStatic(ComponentMessenger.class)) {
-            CommandService commands = new CommandService(IrisSettings::new, CommandTrees.root());
+            CommandService commands = new CommandService(IrisSettings::new, CommandTrees.root(), mock(Iris.class));
             commands.executeRoot(sender, "iris", new String[]{"debug", "version"});
             commands.executeRoot(sender, "iris", new String[]{"debug", "toggle"});
             commands.executeRoot(sender, "iris", new String[]{"debug", "ver"});

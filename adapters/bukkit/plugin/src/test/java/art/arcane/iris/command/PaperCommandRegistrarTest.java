@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.Iris;
 import art.arcane.iris.configuration.IrisSettings;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -12,6 +13,7 @@ import java.lang.reflect.Proxy;
 import java.util.List;
 import art.arcane.iris.testsupport.CommandTrees;
 
+import static org.mockito.Mockito.mock;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -76,7 +78,7 @@ public class PaperCommandRegistrarTest {
         private String[] arguments;
 
         private RecordingCommandService() {
-            super(IrisSettings::new, CommandTrees.root());
+            super(IrisSettings::new, CommandTrees.root(), mock(Iris.class));
         }
 
         @Override

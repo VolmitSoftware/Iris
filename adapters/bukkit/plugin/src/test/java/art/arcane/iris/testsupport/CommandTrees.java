@@ -18,6 +18,7 @@
 
 package art.arcane.iris.testsupport;
 
+import art.arcane.iris.Iris;
 import art.arcane.iris.command.CommandDatapack;
 import art.arcane.iris.command.CommandDebug;
 import art.arcane.iris.command.CommandDeveloper;
@@ -51,26 +52,31 @@ import art.arcane.iris.world.WorldEvacuation;
 import static org.mockito.Mockito.mock;
 
 public final class CommandTrees {
+    private static final Iris PLUGIN = mock(Iris.class);
     private static final GeneratedWorlds NO_STUDIO_WORLDS = new GeneratedWorlds(() -> null);
 
     private CommandTrees() {
     }
 
     public static CommandIris root() {
+        return root(PLUGIN);
+    }
+
+    public static CommandIris root(Iris plugin) {
         return new CommandIris(new CommandIris.Subcommands(
                 new CommandStudio(mock(StudioService.class), mock(BoardService.class), new FakeScheduler(), IrisSettings::new,
                         new CommandEdit(mock(StudioService.class)), NO_STUDIO_WORLDS),
                 new CommandPregen(),
-                new CommandObject(mock(StudioService.class), mock(ObjectService.class), mock(ExternalDataService.class), new FakeScheduler()),
+                new CommandObject(mock(StudioService.class), mock(ObjectService.class), mock(ExternalDataService.class), new FakeScheduler(), plugin),
                 new CommandStructure(new FakeScheduler(), mock(ObjectService.class), mock(ExternalDataService.class), NO_STUDIO_WORLDS),
                 new CommandJigsaw(mock(StudioService.class), new FakeScheduler(), new CommandJigsawAdopt(new FakeScheduler())),
                 new CommandWhat(new FakeScheduler(), NO_STUDIO_WORLDS, () -> null),
                 new CommandEdit(mock(StudioService.class)),
-                new CommandDeveloper(mock(IrisEngineService.class), mock(IrisDatapackInstaller.class), new FakeScheduler(), NO_STUDIO_WORLDS),
-                new CommandPack(PackValidation.LIVE, mock(StudioService.class), NO_STUDIO_WORLDS),
+                new CommandDeveloper(mock(IrisEngineService.class), mock(IrisDatapackInstaller.class), new FakeScheduler(), NO_STUDIO_WORLDS, plugin),
+                new CommandPack(PackValidation.LIVE, mock(StudioService.class), NO_STUDIO_WORLDS, plugin),
                 new CommandFind(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDatapack(mock(DatapackIngestService.class), new FakeScheduler()),
-                new CommandDebug(IrisSettings::new)
+                new CommandDebug(IrisSettings::new, plugin)
         ), mock(StudioService.class), datapacks(), new FakeScheduler(), IrisSettings::new, NO_STUDIO_WORLDS,
                 mock(WorldEvacuation.class));
     }

@@ -69,8 +69,10 @@ public class CommandDeveloper implements DirectorExecutor {
     private final IrisDatapackInstaller datapackInstaller;
     private final RegionScheduler scheduler;
     private final GeneratedWorlds worlds;
+    private final Iris plugin;
 
-    public CommandDeveloper(IrisEngineService engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler, GeneratedWorlds worlds) {
+    public CommandDeveloper(IrisEngineService engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler, GeneratedWorlds worlds, Iris plugin) {
+        this.plugin = plugin;
         this.worlds = worlds;
         this.engines = engines;
         this.datapackInstaller = datapackInstaller;
@@ -163,7 +165,7 @@ public class CommandDeveloper implements DirectorExecutor {
         result.add("histogram", hist);
         result.add("chunkHashes", chunkHashes);
 
-        File out = new File(Iris.instance.getDataFolder(), "genhash.json");
+        File out = new File(plugin.getDataFolder(), "genhash.json");
         try {
             Files.writeString(out.toPath(), result.toString());
         } catch (IOException e) {
@@ -205,8 +207,8 @@ public class CommandDeveloper implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_TARGET_IRIS_WORLD_BEFORE_READING_MANTLE_DUMP));
             return;
         }
-        File base = Iris.instance.getDataFile("dump", "pv." + name + ".ttp.lz4b.bin");
-        File section = Iris.instance.getDataFile("dump", "pv." + name + ".section.bin");
+        File base = plugin.getDataFile("dump", "pv." + name + ".ttp.lz4b.bin");
+        File section = plugin.getDataFile("dump", "pv." + name + ".section.bin");
 
         try (IrisMatterContext.Scope _ = IrisMatterContext.open(activeEngine.getData())) {
             if (plate) {

@@ -29,9 +29,7 @@ public class CommandVersionTest {
     @SuppressWarnings("deprecation")
     @Test
     public void nestedVersionAndHiddenShortcutUseTheSameInstalledVersion() {
-        Iris previousPlugin = Iris.instance;
         Iris plugin = mock(Iris.class);
-        Iris.instance = plugin;
         CommandSender sender = mock(CommandSender.class);
         DirectorSender invocationSender = mock(DirectorSender.class);
         when(plugin.getDescription()).thenReturn(new PluginDescriptionFile("Iris", "3.2.1-test", "test.Plugin"));
@@ -39,7 +37,7 @@ public class CommandVersionTest {
         DirectorContextRegistry contexts = new DirectorContextRegistry();
         contexts.register(CommandSender.class, (invocation, arguments) -> sender);
         try (MockedStatic<ComponentMessenger> messages = mockStatic(ComponentMessenger.class)) {
-            DirectorRuntimeEngine engine = DirectorEngineFactory.create(CommandTrees.root(),
+            DirectorRuntimeEngine engine = DirectorEngineFactory.create(CommandTrees.root(plugin),
                     DirectorEngineOptions.builder().contexts(contexts).build());
 
             assertTrue(engine.execute(new DirectorInvocation(invocationSender, "iris", List.of("debug", "version"))).isSuccess());
@@ -52,8 +50,6 @@ public class CommandVersionTest {
                     .anyMatch(entry -> entry.getDescriptor().getName().equals("version")));
             assertTrue(DirectorMiniMenu.resolveHelp(engine, List.of("debug")).orElseThrow().entries().stream()
                     .anyMatch(entry -> entry.getDescriptor().getName().equals("toggle")));
-        } finally {
-            Iris.instance = previousPlugin;
         }
     }
 }

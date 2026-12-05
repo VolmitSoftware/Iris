@@ -342,7 +342,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new MultiverseService(plugin, worlds),
                 new IrisProtocolService(plugin, scheduler, preservation, worlds),
                 new IrisApiEventService(),
-                new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines, worlds))
+                new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines, worlds), plugin)
         );
     }
 
@@ -351,16 +351,16 @@ public final class IrisRuntime implements IrisPluginRuntime {
         return new CommandIris(new CommandIris.Subcommands(
                 new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio), worlds),
                 new CommandPregen(),
-                new CommandObject(studio, objects, externalData, scheduler),
+                new CommandObject(studio, objects, externalData, scheduler, plugin),
                 new CommandStructure(scheduler, objects, externalData, worlds),
                 new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
                 new CommandWhat(scheduler, worlds, nativeBinding),
                 new CommandEdit(studio),
-                new CommandDeveloper(engines, datapacks.installer(), scheduler, worlds),
-                new CommandPack(PackValidation.LIVE, studio, worlds),
+                new CommandDeveloper(engines, datapacks.installer(), scheduler, worlds, plugin),
+                new CommandPack(PackValidation.LIVE, studio, worlds, plugin),
                 new CommandFind(datapacks.ingest(), scheduler),
                 new CommandDatapack(datapacks.ingest(), scheduler),
-                new CommandDebug(settings)
+                new CommandDebug(settings, plugin)
         ), studio, datapacks, scheduler, settings, worlds, evacuation);
     }
 

@@ -97,8 +97,10 @@ public class CommandObject implements DirectorExecutor {
     private final ObjectService objects;
     private final ExternalDataService externalData;
     private final RegionScheduler scheduler;
+    private final Iris plugin;
 
-    public CommandObject(StudioService studio, ObjectService objects, ExternalDataService externalData, RegionScheduler scheduler) {
+    public CommandObject(StudioService studio, ObjectService objects, ExternalDataService externalData, RegionScheduler scheduler, Iris plugin) {
+        this.plugin = plugin;
         this.studio = studio;
         this.objects = objects;
         this.externalData = externalData;
@@ -430,9 +432,9 @@ public class CommandObject implements DirectorExecutor {
                         : LegacyChatColor.GRAY + "  " + output.text())));
     }
 
-    private static List<TreePlausibilizeBatch.Target> resolveFromPacks(String target) {
+    private List<TreePlausibilizeBatch.Target> resolveFromPacks(String target) {
         List<TreePlausibilizeBatch.Target> out = new ArrayList<>();
-        File packsFolder = Iris.instance.getDataFolder("packs");
+        File packsFolder = plugin.getDataFolder("packs");
         for (File pack : PackDirectoryResolver.listVisiblePackDirectories(packsFolder)) {
             File objectsRoot = new File(pack, "objects");
             if (!objectsRoot.isDirectory()) {

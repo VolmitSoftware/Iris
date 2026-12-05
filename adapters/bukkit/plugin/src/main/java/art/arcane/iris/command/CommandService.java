@@ -75,8 +75,10 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
     private final transient ThreadLocal<CommandSender> dispatchSenders = new ThreadLocal<>();
     private final Supplier<IrisSettings> irisSettings;
     private final CommandIris root;
+    private final Iris plugin;
 
-    public CommandService(Supplier<IrisSettings> irisSettings, CommandIris root) {
+    public CommandService(Supplier<IrisSettings> irisSettings, CommandIris root, Iris plugin) {
+        this.plugin = plugin;
         this.irisSettings = irisSettings;
         this.root = root;
     }
@@ -195,7 +197,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
 
     public void executeRoot(CommandSender sender, String label, String[] args) {
         if (args.length > 0 && args[0].equalsIgnoreCase("language")) {
-            Iris.instance.selectLanguage(sender, Arrays.copyOfRange(args, 1, args.length));
+            plugin.selectLanguage(sender, Arrays.copyOfRange(args, 1, args.length));
             return;
         }
         if (!(args.length > 1 && args[0].equalsIgnoreCase("debug") && args[1].equalsIgnoreCase("dump"))
@@ -210,14 +212,21 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
         Scheduler.runAsyncOnServerScheduler(() -> executeCommand(sender, label, args));
     }
 
-    private static void sendTaggedError(CommandSender sender, String message) {
-        String tag = Iris.instance == null ? "" : Iris.instance.getTag();
+    private void sendTaggedError(CommandSender sender, String message) {
+        sendTaggedError(sender, tag(), message);
+    }
+
+    private static void sendTaggedError(CommandSender sender, String tag, String message) {
         ComponentMessenger.sendSection(sender, tag + ChatReport.Tone.ERROR.paint(message));
+    }
+
+    private String tag() {
+        return plugin == null ? "" : plugin.getTag();
     }
 
     public List<String> tabCompleteRoot(CommandSender sender, String alias, String[] args) {
         List<String> suggestions = args.length > 0 && args[0].equalsIgnoreCase("language")
-                ? Iris.instance.completeLanguage(sender, Arrays.copyOfRange(args, 1, args.length))
+                ? plugin.completeLanguage(sender, Arrays.copyOfRange(args, 1, args.length))
                 : runDirectorTab(sender, alias, args);
         if (sender instanceof Player player && irisSettings.get().getGeneral().isCommandSounds()) {
             player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.25f, RNG.r.f(0.125f, 1.95f));
@@ -227,7 +236,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
 
     private PluginCommand findBukkitCommand() {
         try {
-            return Iris.instance.getCommand(ROOT_COMMAND);
+            return plugin.getCommand(ROOT_COMMAND);
         } catch (UnsupportedOperationException ignored) {
             return null;
         }
@@ -241,7 +250,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
                     getClass().getClassLoader()
             );
             Method register = registrarType.getDeclaredMethod("register", Iris.class, CommandService.class);
-            register.invoke(null, Iris.instance, this);
+            register.invoke(null, plugin, this);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
             throw new IllegalStateException("Paper command registration failed", cause);
@@ -292,7 +301,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
         dispatchSenders.set(sender);
         DirectorContext.touch(new VolmitSender(sender));
         try (LanguageAudience.Scope _ = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
-            return getDirector().execute(new DirectorInvocation(new BukkitDirectorSender(sender), label, Arrays.asList(args)));
+            return getDirector().execute(new DirectorInvocation(new BukkitDirectorSender(sender, tag()), label, Arrays.asList(args)));
         } catch (Exception e) {
             Iris.warn("Director command execution failed: " + e.getClass().getSimpleName() + " " + e.getMessage());
             return DirectorExecutionResult.notHandled();
@@ -305,7 +314,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
     private List<String> runDirectorTab(CommandSender sender, String alias, String[] args) {
         DirectorContext.touch(new VolmitSender(sender));
         try (LanguageAudience.Scope _ = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
-            return getDirector().tabComplete(new DirectorInvocation(new BukkitDirectorSender(sender), alias, Arrays.asList(args)));
+            return getDirector().tabComplete(new DirectorInvocation(new BukkitDirectorSender(sender, tag()), alias, Arrays.asList(args)));
         } catch (Exception e) {
             Iris.warn("Director tab completion failed: " + e.getClass().getSimpleName() + " " + e.getMessage());
             return List.of();
@@ -345,7 +354,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
         } catch (Exception e) {
             if (SOUND_LOGGED.compareAndSet(false, true)) {
                 try {
-                    java.io.File f = Iris.instance.getDataFile("adventure-debug.txt");
+                    java.io.File f = plugin.getDataFile("adventure-debug.txt");
                     java.nio.file.Files.writeString(f.toPath(), "SOUND FAIL: " + e.getClass().getName() + ": " + e.getMessage() + "\n", java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
                 } catch (IOException | RuntimeException ignored) {
                 }
@@ -353,7 +362,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
         }
     }
 
-    private record BukkitDirectorSender(CommandSender sender) implements DirectorSender {
+    private record BukkitDirectorSender(CommandSender sender, String tag) implements DirectorSender {
         @Override
         public String getName() {
             return sender.getName();
@@ -368,7 +377,7 @@ public class CommandService implements IrisService, CommandExecutor, TabComplete
         @Override
         public void sendMessage(String message) {
             if (message != null && !message.trim().isEmpty()) {
-                sendTaggedError(sender, message);
+                sendTaggedError(sender, tag, message);
             }
         }
     }

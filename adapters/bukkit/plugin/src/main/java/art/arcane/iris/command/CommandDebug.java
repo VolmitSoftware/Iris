@@ -21,8 +21,10 @@ import java.util.function.Supplier;
 @Director(name = "debug", description = "Iris diagnostic tools", descriptionKey = "iris.director.commanddebug.description")
 public final class CommandDebug implements DirectorExecutor {
     private final Supplier<IrisSettings> settings;
+    private final Iris plugin;
 
-    public CommandDebug(Supplier<IrisSettings> settings) {
+    public CommandDebug(Supplier<IrisSettings> settings, Iris plugin) {
+        this.plugin = plugin;
         this.settings = settings;
     }
 
@@ -37,7 +39,7 @@ public final class CommandDebug implements DirectorExecutor {
     @Director(sync = true, description = "Print version information", descriptionKey = "iris.director.commandiris.director.print_version_information")
     public void version(@Param(name = "sender", contextual = true) CommandSender sender) {
         ComponentMessenger.sendMarkup(sender, DirectorMiniMenu.version(
-                "Iris", VolmitPlugin.versionOf(Iris.instance), DirectorMiniMenu.Theme.irisGreen()));
+                "Iris", VolmitPlugin.versionOf(plugin), DirectorMiniMenu.Theme.irisGreen()));
     }
 
     @Director(sync = true, description = "Print build and system facts", descriptionKey = "iris.director.commanddebug.director.info")

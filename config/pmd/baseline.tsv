@@ -174,20 +174,8 @@ CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleCarvingComponent	Ma
 CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleCarvingComponent	MantleCarvingComponent#resolveDimensionCarvingProfiles(int, int, State, BlendScratch)	20
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MantleCarvingComponent	MantleCarvingComponent#carveProfile	1
 NcssCount	art.arcane.iris.generation.mantle.MantleCarvingComponent	MantleCarvingComponent#resolveWeightedProfiles(int, int, IrisComplex, State)	63
-AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceAnchoredChunk	1
-AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceFloatingChunk	1
-AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceInvertedChunk	1
-CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#generateLayer(MantleWriter, int, int, ChunkContext)	28
-CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceAnchoredChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	20
-CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceFloatingChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	17
-CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceInvertedChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	23
+AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#placeOrDiscard	1
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#isFootprintFlatBottom	1
-ExcessiveParameterList	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceAnchoredChunk	1
-ExcessiveParameterList	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceFloatingChunk	1
-ExcessiveParameterList	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceInvertedChunk	1
-NcssCount	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#generateLayer(MantleWriter, int, int, ChunkContext)	69
-NcssCount	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceAnchoredChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	63
-NcssCount	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	MantleFloatingObjectComponent#tryPlaceInvertedChunk(MantleWriter, IrisComplex, RNG, IrisData, IrisObjectPlacement, FloatingIslandSample[], SampleProvider, KList<Integer>, KList<Integer>, int, int, IrisFloatingChildBiomes, PlacementSequence)	78
 CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleWriter	MantleWriter#setData(int, int, int, T)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentAsync	2
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentTask	1

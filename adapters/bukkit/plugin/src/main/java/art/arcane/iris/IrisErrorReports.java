@@ -58,7 +58,7 @@ final class IrisErrorReports {
             return;
         }
         if (IrisRuntime.isServerStopTeardownDeferred()) {
-            e.printStackTrace(IrisRuntime.SHUTDOWN_ERRORS);
+            e.printStackTrace(RuntimeShutdown.SHUTDOWN_ERRORS);
             return;
         }
 
@@ -108,8 +108,8 @@ final class IrisErrorReports {
         Throwable error = e == null ? new IllegalStateException("Unknown Iris failure") : e;
         String message = context == null || context.isBlank() ? "Unhandled Iris failure." : context;
         if (IrisRuntime.isServerStopTeardownDeferred()) {
-            IrisRuntime.SHUTDOWN_ERRORS.println("[Iris] " + message);
-            error.printStackTrace(IrisRuntime.SHUTDOWN_ERRORS);
+            RuntimeShutdown.SHUTDOWN_ERRORS.println("[Iris] " + message);
+            error.printStackTrace(RuntimeShutdown.SHUTDOWN_ERRORS);
             return;
         }
 

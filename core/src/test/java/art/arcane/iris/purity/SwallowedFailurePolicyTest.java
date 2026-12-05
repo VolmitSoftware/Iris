@@ -89,6 +89,15 @@ public class SwallowedFailurePolicyTest {
             "../spi/src/main/java",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/Iris.java",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/IrisRuntime.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/RuntimeStartup.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/RuntimeShutdown.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/RuntimeSession.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/ShutdownProtection.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/GeneratorShutdown.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/StartupWorlds.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/StartupSplash.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/EnableTimings.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/integration/PlaceholderApiHookup.java",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/PendingWorldReplacementManager.java"
     );
     private static final List<String> PRODUCTION_ROOTS = List.of(

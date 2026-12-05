@@ -1,18 +1,26 @@
 # Process-wide lookups per production source, held by GlobalLookupLedgerTest. Rows only go down.
 # Columns: path below src/main/java, lookup kind, count. Lower a row (or drop it at zero) when a file loses a lookup.
+art/arcane/iris/GeneratorShutdown.java	SCHEDULER	1
 art/arcane/iris/IrisConsole.java	PLATFORMS	1
 art/arcane/iris/IrisConsole.java	PLUGIN_INSTANCE	3
 art/arcane/iris/IrisConsole.java	SETTINGS	5
 art/arcane/iris/IrisErrorReports.java	PLUGIN_INSTANCE	3
 art/arcane/iris/IrisErrorReports.java	SCHEDULER	2
 art/arcane/iris/IrisErrorReports.java	SETTINGS	4
+art/arcane/iris/IrisPluginRuntime.java	PLUGIN_INSTANCE	1
+art/arcane/iris/IrisPluginRuntime.java	SCHEDULER	2
 art/arcane/iris/IrisRuntime.java	NMS	1
-art/arcane/iris/IrisRuntime.java	PLATFORMS	4
-art/arcane/iris/IrisRuntime.java	PLUGIN_INSTANCE	4
-art/arcane/iris/IrisRuntime.java	SCHEDULER	5
-art/arcane/iris/IrisRuntime.java	SERVICES	16
+art/arcane/iris/IrisRuntime.java	PLATFORMS	1
+art/arcane/iris/IrisRuntime.java	PLUGIN_INSTANCE	1
+art/arcane/iris/IrisRuntime.java	SERVICES	15
 art/arcane/iris/IrisRuntime.java	SETTINGS	1
-art/arcane/iris/IrisRuntime.java	TOOLBELT	2
+art/arcane/iris/RuntimeShutdown.java	PLATFORMS	1
+art/arcane/iris/RuntimeShutdown.java	PLUGIN_INSTANCE	1
+art/arcane/iris/RuntimeStartup.java	PLATFORMS	2
+art/arcane/iris/RuntimeStartup.java	PLUGIN_INSTANCE	1
+art/arcane/iris/RuntimeStartup.java	SCHEDULER	2
+art/arcane/iris/RuntimeStartup.java	SERVICES	1
+art/arcane/iris/RuntimeStartup.java	TOOLBELT	2
 art/arcane/iris/command/BukkitCommandCaller.java	SCHEDULER	1
 art/arcane/iris/command/CommandDatapack.java	PLATFORMS	1
 art/arcane/iris/command/CommandFind.java	PLATFORMS	1

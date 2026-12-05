@@ -1,6 +1,11 @@
 package art.arcane.iris;
 
+import art.arcane.iris.generation.runtime.EnginePanic;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.spi.FailurePropagation;
+import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.TaskBoundary;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.integration.ReloadAware;
 import art.arcane.volmlib.util.function.NastyRunnable;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
@@ -13,6 +18,14 @@ import org.bukkit.generator.ChunkGenerator;
 
 import java.util.List;
 import java.util.concurrent.CompletionStage;
+import org.bukkit.Bukkit;
+import art.arcane.volmlib.util.math.M;
+import art.arcane.volmlib.util.math.RNG;
+import org.bukkit.plugin.IllegalPluginAccessException;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.util.Map;
 
 interface IrisPluginRuntime {
     static IrisPluginRuntime create(Iris plugin) {
@@ -31,8 +44,20 @@ interface IrisPluginRuntime {
         return IrisRuntime.service(type);
     }
 
-    static void callEvent(Event event) {
-        IrisRuntime.callEvent(event);
+    static void callEvent(Event e) {
+        Runnable dispatcher = () -> {
+            try {
+                Bukkit.getPluginManager().callEvent(e);
+            } catch (Throwable ex) {
+                IrisLogging.reportError("Event dispatch failed for \"" + e.getEventName() + "\".", ex);
+                throw FailurePropagation.unchecked(ex, IllegalStateException::new);
+            }
+        };
+        if (!e.isAsynchronous()) {
+            Scheduler.runOnServerThread(dispatcher);
+        } else {
+            dispatcher.run();
+        }
     }
 
     static void msg(String message) {
@@ -67,8 +92,20 @@ interface IrisPluginRuntime {
         IrisConsole.info(format, args);
     }
 
-    static void later(NastyRunnable task) {
-        IrisRuntime.later(task);
+    static void later(NastyRunnable object) {
+        try {
+            Scheduler.runAsyncLater(() -> {
+                try {
+                    object.run();
+                } catch (Throwable e) {
+                    TaskBoundary.report("Deferred Iris task failed.", e);
+                }
+            }, RNG.r.i(100, 1200));
+        } catch (IllegalPluginAccessException ex) {
+            Iris.verbose("Skipping deferred task registration because plugin access is unavailable: "
+                    + ex.getClass().getSimpleName()
+                    + (ex.getMessage() == null ? "" : " - " + ex.getMessage()));
+        }
     }
 
     static void reportErrorChunk(int x, int z, Throwable failure, String extra) {
@@ -76,11 +113,34 @@ interface IrisPluginRuntime {
     }
 
     static void dump() {
-        IrisRuntime.dump();
+        try {
+            File fi = Iris.instance.getDataFile("dump", "td-" + new java.sql.Date(M.ms()) + ".txt");
+            FileOutputStream fos = new FileOutputStream(fi);
+            Map<Thread, StackTraceElement[]> f = Thread.getAllStackTraces();
+            PrintWriter pw = new PrintWriter(fos);
+            for (Thread i : f.keySet()) {
+                pw.println("========================================");
+                pw.println("Thread: '" + i.getName() + "' ID: " + i.threadId() + " STATUS: " + i.getState().name());
+
+                for (StackTraceElement j : f.get(i)) {
+                    pw.println("    @ " + j.toString());
+                }
+
+                pw.println("========================================");
+                pw.println();
+                pw.println();
+            }
+            pw.println("[%%__USER__%%,%%__RESOURCE__%%,%%__PRODUCT__%%,%%__BUILTBYBIT__%%]");
+
+            pw.close();
+            Iris.info("DUMPED! See " + fi.getAbsolutePath());
+        } catch (Exception e) {
+            IrisLogging.reportError("Failed to write the Iris thread dump.", e);
+        }
     }
 
     static void panic() {
-        IrisRuntime.panic();
+        EnginePanic.panic();
     }
 
     static String tag(String subTag) {

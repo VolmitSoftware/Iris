@@ -8,7 +8,6 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.IrisStartupAdmissionListener;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.IrisWorldGeneratorResolver;
-import art.arcane.iris.world.PendingWorldReplacementManager;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -151,16 +150,15 @@ public class FailedEnableLockTest {
         try (EnableFixture _ = new EnableFixture(false)) {
             IllegalStateException failure = assertThrows(IllegalStateException.class, plugin::onEnable);
             assertTrue(failure.getMessage(), failure.getMessage().contains("already bound"));
-            Field lifecycle = IrisRuntime.class.getDeclaredField("lifecycle");
-            lifecycle.setAccessible(true);
-            assertTrue(((RuntimeLifecycle) lifecycle.get(plugin.runtime())).enableFailed());
+            Field session = IrisRuntime.class.getDeclaredField("session");
+            session.setAccessible(true);
+            assertTrue(((RuntimeSession) session.get(plugin.runtime())).lifecycle().enableFailed());
         }
     }
 
     @Test
     public void anUnsupportedServerWithIrisWorldsLocksInsteadOfDisablingIris() throws Exception {
         Iris plugin = plugin();
-        set(IrisRuntime.class, plugin.runtime(), "pendingWorldReplacements", mock(PendingWorldReplacementManager.class));
 
         try (EnableFixture _ = new EnableFixture(true);
              MockedStatic<INMS> nms = mockStatic(INMS.class)) {

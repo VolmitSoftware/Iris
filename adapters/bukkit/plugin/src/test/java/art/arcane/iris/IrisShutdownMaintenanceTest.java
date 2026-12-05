@@ -1,5 +1,6 @@
 package art.arcane.iris;
 
+import art.arcane.iris.integration.PlaceholderApiHookup;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.pack.datapack.DatapackServices;
 import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
@@ -17,9 +18,9 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.PendingWorldReplacementManager;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
-import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
@@ -41,12 +42,9 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -54,17 +52,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import art.arcane.iris.testsupport.FakeScheduler;
-import art.arcane.iris.world.ServerShutdownState;
-import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.doAnswer;
@@ -94,7 +90,7 @@ public class IrisShutdownMaintenanceTest {
                 assertTrue(release.await(5, TimeUnit.SECONDS));
                 return false;
             });
-            setField(fixture.runtime, "serverShutdownBoundary", boundary);
+            fixture.useServerShutdownBoundary(boundary);
             fixture.quiesce();
             fixture.startFinisher();
             try {
@@ -118,9 +114,7 @@ public class IrisShutdownMaintenanceTest {
     @Test
     public void missingShutdownBoundaryDoesNotAuthorizeResourceRelease() throws Exception {
         try (Fixture fixture = new Fixture()) {
-            Method method = IrisRuntime.class.getDeclaredMethod("awaitServerShutdownBoundary");
-            method.setAccessible(true);
-            assertEquals(false, method.invoke(fixture.runtime));
+            assertFalse(fixture.protection.awaitServerShutdownBoundary());
         }
     }
 
@@ -189,7 +183,7 @@ public class IrisShutdownMaintenanceTest {
                 assertSame(fixture.plugin.getClass().getClassLoader(), invocation.getArgument(0));
                 return null;
             }).when(fixture.binding).initializeLifecycle(fixture.plugin.getClass().getClassLoader());
-            invoke(fixture.runtime, "initializeShutdownProtection");
+            fixture.unprotected().install();
             verify(fixture.binding).initializeLifecycle(fixture.plugin.getClass().getClassLoader());
             verify(fixture.binding, never()).injectBukkit();
         }
@@ -199,9 +193,8 @@ public class IrisShutdownMaintenanceTest {
     public void unavailableAgentStopsLifecycleInitialization() throws Exception {
         try (Fixture fixture = new Fixture(); MockedStatic<Agent> _ = mockStatic(Agent.class)) {
             when(fixture.binding.supportsIrisWorldGeneration()).thenReturn(true);
-            InvocationTargetException failure = assertThrows(InvocationTargetException.class,
-                    () -> invoke(fixture.runtime, "initializeShutdownProtection"));
-            assertTrue(failure.getCause() instanceof IllegalStateException);
+            ShutdownProtection protection = fixture.unprotected();
+            assertThrows(IllegalStateException.class, protection::install);
             verify(fixture.binding, never()).initializeLifecycle(fixture.plugin.getClass().getClassLoader());
         }
     }
@@ -220,8 +213,7 @@ public class IrisShutdownMaintenanceTest {
             IllegalStateException failure = new IllegalStateException("world hook teardown failed");
             fixture.nms.when(INMS::isBound).thenReturn(true);
             doThrow(failure).when(fixture.binding).uninjectBukkit();
-            setField(fixture.runtime, "services", new KMap<Class<? extends IrisService>, IrisService>());
-            setField(fixture.runtime, "enabledServices", List.of(service));
+            fixture.enable(service);
             doAnswer(invocation -> {
                 platforms.verify(IrisPlatforms::unbind);
                 bukkitPlatform.verify(BukkitPlatform::releaseHost);
@@ -271,8 +263,7 @@ public class IrisShutdownMaintenanceTest {
             IrisService service = mock(IrisService.class);
             IllegalStateException failure = new IllegalStateException("service teardown failed");
             doThrow(failure).when(service).onDisable();
-            setField(fixture.runtime, "services", new KMap<Class<? extends IrisService>, IrisService>());
-            setField(fixture.runtime, "enabledServices", List.of(service));
+            fixture.enable(service);
             fixture.quiesce();
             fixture.finish(5L);
             verify(service).onDisable();
@@ -339,8 +330,7 @@ public class IrisShutdownMaintenanceTest {
     public void incompleteDrainRetainsServicesWorkersAndClassLoader() throws Exception {
         try (Fixture fixture = new Fixture(); MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             IrisService service = mock(IrisService.class);
-            setField(fixture.runtime, "services", new KMap<Class<? extends IrisService>, IrisService>());
-            setField(fixture.runtime, "enabledServices", List.of(service));
+            fixture.enable(service);
             when(fixture.generator.closeAsync()).thenReturn(new CompletableFuture<>());
             fixture.quiesce();
             fixture.finish(0L);
@@ -386,8 +376,7 @@ public class IrisShutdownMaintenanceTest {
 
     @Test
     public void serverStopPreUnloadDrainsInlineWithoutInitializedProtection() throws Exception {
-        try (Fixture fixture = new Fixture()) {
-            setField(fixture.runtime, "shutdownProtectionInitialized", false);
+        try (Fixture fixture = new Fixture(false)) {
             try {
                 fixture.commitReloadDuringServerStop();
                 verify(fixture.binding, never()).deferPluginClassLoaderClose();
@@ -400,22 +389,8 @@ public class IrisShutdownMaintenanceTest {
         }
     }
 
-    private static void invoke(IrisRuntime runtime, String name) throws ReflectiveOperationException {
-        Method method = IrisRuntime.class.getDeclaredMethod(name);
-        method.setAccessible(true);
-        method.invoke(runtime);
-    }
-
-    private static void setField(IrisRuntime runtime, String name, Object value) throws ReflectiveOperationException {
-        Field field = IrisRuntime.class.getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(runtime, value);
-    }
-
     private static final class Fixture implements AutoCloseable {
         private final Iris plugin = mock(Iris.class);
-        private final IrisRuntime runtime = mock(IrisRuntime.class);
-        private final RuntimeLifecycle lifecycle = new RuntimeLifecycle();
         private final World world = mock(World.class);
         private final IrisWorld irisWorld = mock(IrisWorld.class);
         private final Engine engine = mock(Engine.class);
@@ -430,26 +405,30 @@ public class IrisShutdownMaintenanceTest {
                 mock(DatapackIngestService.class));
         private final INMSBinding binding = mock(INMSBinding.class);
         private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null, datapacks.ingest(), datapacks.installer(), generatedWorlds, () -> binding);
+        private final AtomicBoolean serverStopping = new AtomicBoolean();
+        private final RuntimeSession session = new RuntimeSession(new PlaceholderApiHookup(plugin, () -> null));
+        private final RuntimeLifecycle lifecycle = session.lifecycle();
+        private final ShutdownProtection protection = new ShutdownProtection(plugin, () -> binding, serverStopping::get);
+        private final GeneratorShutdown generators = new GeneratorShutdown(scheduler, session, generatedWorlds, () -> binding);
+        private final RuntimeShutdown shutdown = new RuntimeShutdown(plugin, session, protection, generators,
+                mock(PendingWorldReplacementManager.class), datapacks.runtime());
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
         private final MockedStatic<BukkitWorldBinding> worlds = mockStatic(BukkitWorldBinding.class);
         private final MockedStatic<INMS> nms = mockStatic(INMS.class);
         private final MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
-        private final AtomicBoolean serverStopping = new AtomicBoolean();
         private int quiesces;
 
-        private Fixture() throws ReflectiveOperationException {
+        private Fixture() {
+            this(true);
+        }
+
+        private Fixture(boolean protectionInstalled) {
             IrisSettings.settings = new IrisSettings();
-            setField(runtime, "plugin", plugin);
-            setField(runtime, "scheduler", scheduler);
-            setField(runtime, "shutdownProtectionInitialized", true);
-            setField(runtime, "lifecycle", lifecycle);
-            setField(runtime, "datapacks", datapacks);
-            setField(runtime, "worlds", generatedWorlds);
-            setField(runtime, "nativeBinding", (Supplier<INMSBinding>) () -> binding);
-            setField(runtime, "serverShutdown", (ServerShutdownState) serverStopping::get);
-            setField(runtime, "deferredShutdownGenerators", new CopyOnWriteArrayList<PlatformChunkGenerator>());
+            if (protectionInstalled) {
+                installProtection();
+            }
             when(world.getKey()).thenReturn(NamespacedKey.fromString(identity));
             when(engine.getWorld()).thenReturn(irisWorld);
             when(irisWorld.hasPlatformWorld()).thenReturn(true);
@@ -461,23 +440,43 @@ public class IrisShutdownMaintenanceTest {
             nms.when(INMS::get).thenReturn(binding);
         }
 
-        private void quiesce() throws ReflectiveOperationException {
-            Method method = IrisRuntime.class.getDeclaredMethod("quiesceRuntimeForServerShutdown", String.class);
-            method.setAccessible(true);
-            method.invoke(runtime, "server_stop");
+        private void installProtection() {
+            when(binding.supportsIrisWorldGeneration()).thenReturn(true);
+            try (MockedStatic<Agent> agent = mockStatic(Agent.class)) {
+                agent.when(Agent::install).thenReturn(true);
+                protection.install();
+            }
+            clearInvocations(binding);
+        }
+
+        private ShutdownProtection unprotected() {
+            return new ShutdownProtection(plugin, () -> binding, serverStopping::get);
+        }
+
+        private void useServerShutdownBoundary(ServerShutdownBoundary boundary) {
+            when(binding.createServerShutdownBoundary()).thenReturn(boundary);
+            nms.when(INMS::isBound).thenReturn(true);
+            protection.captureServerShutdownBoundary();
+            nms.when(INMS::isBound).thenReturn(false);
+        }
+
+        private void enable(IrisService service) {
+            session.adoptServices(List.of(service));
+            session.markEnabled(service);
+        }
+
+        private void quiesce() {
+            shutdown.quiesceForServerShutdown("server_stop");
             quiesces++;
         }
 
-        private void drain() throws ReflectiveOperationException {
-            Method method = IrisRuntime.class.getDeclaredMethod("drainWorldGenerators", String.class, long.class);
-            method.setAccessible(true);
-            method.invoke(runtime, "manual_disable", 5L);
+        private void drain() {
+            generators.drain("manual_disable", 5L);
         }
 
-        private void commitReloadDuringServerStop() throws ReflectiveOperationException {
+        private void commitReloadDuringServerStop() {
             serverStopping.set(true);
-            doCallRealMethod().when(runtime).commitReload(any());
-            runtime.commitReload(ReloadAware.PreUnloadReason.HOT_UNLOAD);
+            shutdown.commitReload(ReloadAware.PreUnloadReason.HOT_UNLOAD);
         }
 
         private boolean serverStopTeardownDeferred() {
@@ -485,16 +484,12 @@ public class IrisShutdownMaintenanceTest {
         }
 
 
-        private void finish(long timeoutSeconds) throws ReflectiveOperationException {
-            Method method = IrisRuntime.class.getDeclaredMethod("finishDeferredRuntimeTeardown", String.class, long.class);
-            method.setAccessible(true);
-            method.invoke(runtime, "test_shutdown", timeoutSeconds);
+        private void finish(long timeoutSeconds) {
+            shutdown.finishDeferredTeardown("test_shutdown", timeoutSeconds);
         }
 
-        private void startFinisher() throws ReflectiveOperationException {
-            Method method = IrisRuntime.class.getDeclaredMethod("startPostStopFinisher");
-            method.setAccessible(true);
-            method.invoke(runtime);
+        private void startFinisher() {
+            shutdown.startPostStopFinisher();
         }
 
         @Override

@@ -6,7 +6,6 @@ import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.world.IrisWorldStorage;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.platform.bukkit.nms.INMS;

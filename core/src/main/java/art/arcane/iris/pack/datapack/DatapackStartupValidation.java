@@ -20,9 +20,7 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.IrisStartupValidation;
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.io.File;
@@ -50,9 +48,56 @@ final class DatapackStartupValidation {
 
     static final int STARTUP_VALIDATION_SCHEMA = 1;
 
-    static volatile StartupValidationCache activeStartupValidation;
+    private final DatapackEnvironment environment;
+    private final DatapackImportSources importSources;
+    private volatile StartupValidationCache active;
 
-    private DatapackStartupValidation() {
+    DatapackStartupValidation(DatapackEnvironment environment, DatapackImportSources importSources) {
+        this.environment = Objects.requireNonNull(environment, "environment");
+        this.importSources = Objects.requireNonNull(importSources, "importSources");
+    }
+
+    /** What a startup validation depends on right now: the configured sources, settings and versions. */
+    Context currentContext() {
+        KList<String> configured = importSources.allConfiguredImports();
+        List<String> urls = configured.stream().sorted().toList();
+        boolean autoIngest = environment.general().autoIngestDatapacks;
+        boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides(environment.packs());
+        String mcVersion = environment.serverMinecraftVersion().get();
+        int irisVersion = environment.platform().get().irisVersionNumber();
+        DatapackLocations locations = environment.locations();
+        return new Context(configured, urls, autoIngest, stripOverrides, mcVersion, irisVersion,
+                locations.managedRoot(), locations.worldDatapackFolders());
+    }
+
+    void forget() {
+        active = null;
+    }
+
+    /** Adopts the validation persisted by an earlier start when nothing it depends on has changed since. */
+    boolean reusePersisted(Context context) {
+        try {
+            StartupValidationCache cached = readStartupValidationCache(context.cacheFile());
+            if (!context.matches(cached)) {
+                return false;
+            }
+            String localFingerprint = startupValidationFingerprint(context.root(), context.worldFolders(), context.urls());
+            if (!startupValidationCacheMatches(cached, context.mcVersion(), context.irisVersion(), context.autoIngest(),
+                    context.stripOverrides(), context.urls(), localFingerprint)) {
+                return false;
+            }
+            active = cached;
+            return true;
+        } catch (IOException | RuntimeException exception) {
+            IrisLogging.warn("Persisted external datapack validation could not be reused: "
+                    + DatapackSupport.failureMessage(exception));
+            return false;
+        }
+    }
+
+    void persist(Context context) {
+        active = cacheStartupValidation(context.root(), context.worldFolders(), context.cacheFile(), context.mcVersion(),
+                context.irisVersion(), context.autoIngest(), context.stripOverrides(), context.urls());
     }
 
     static StartupValidationCache cacheStartupValidation(
@@ -82,34 +127,25 @@ final class DatapackStartupValidation {
         }
     }
 
-    static void refreshStartupValidationAfterMaintenance(boolean maintenanceChanged) {
+    void refreshAfterMaintenance(boolean maintenanceChanged) {
         if (!maintenanceChanged) {
             return;
         }
-        StartupValidationCache validated = activeStartupValidation;
+        StartupValidationCache validated = active;
         if (validated == null || !IrisStartupValidation.isReady()) {
             return;
         }
-        KList<String> configured = DatapackIngestService.collectConfiguredImports();
-        List<String> urls = configured.stream().sorted().toList();
-        boolean autoIngest = IrisSettings.get().getGeneral().autoIngestDatapacks;
-        boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides();
-        String mcVersion = DatapackIngestService.serverMcVersion();
-        int irisVersion = IrisPlatforms.get().irisVersionNumber();
-        if (!startupValidationContextMatches(
-                validated, mcVersion, irisVersion, autoIngest, stripOverrides, urls)) {
+        Context context = currentContext();
+        if (!context.matches(validated)) {
             return;
         }
-        File root = IrisPlatforms.get().dataFolder("datapacks");
-        KList<File> worldFolders = ServerConfigurator.getDatapacksFolder();
-        Path cacheFile = new File(root, STARTUP_VALIDATION_CACHE).toPath();
         DatapackTransactions.TRANSACTION_LOCK.lock();
         try {
-            DatapackScratchRecovery.recoverTransactions(root, worldFolders);
+            DatapackScratchRecovery.recoverTransactions(context.root(), context.worldFolders());
             StartupValidationCache refreshed = refreshStartupValidationCache(
-                    validated, root, worldFolders);
-            writeStartupValidationCache(cacheFile, refreshed);
-            activeStartupValidation = refreshed;
+                    validated, context.root(), context.worldFolders());
+            writeStartupValidationCache(context.cacheFile(), refreshed);
+            active = refreshed;
         } catch (IOException | RuntimeException exception) {
             IrisLogging.warn("Could not refresh external datapack validation after startup maintenance: "
                     + DatapackSupport.failureMessage(exception));
@@ -380,5 +416,24 @@ final class DatapackStartupValidation {
         byte[] bytes = Objects.requireNonNullElse(value, "").getBytes(StandardCharsets.UTF_8);
         DatapackSupport.updateDigestInt(digest, bytes.length);
         digest.update(bytes);
+    }
+
+    record Context(
+            KList<String> configured,
+            List<String> urls,
+            boolean autoIngest,
+            boolean stripOverrides,
+            String mcVersion,
+            int irisVersion,
+            File root,
+            KList<File> worldFolders
+    ) {
+        Path cacheFile() {
+            return new File(root, STARTUP_VALIDATION_CACHE).toPath();
+        }
+
+        boolean matches(StartupValidationCache cache) {
+            return startupValidationContextMatches(cache, mcVersion, irisVersion, autoIngest, stripOverrides, urls);
+        }
     }
 }

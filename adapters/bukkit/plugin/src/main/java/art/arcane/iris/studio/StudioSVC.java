@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.pack.datapack.DatapackServices;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -57,9 +58,13 @@ public class StudioSVC implements IrisService, StudioProjects {
 
     private final StudioTransitionQueue studioTransitions = new StudioTransitionQueue();
     private final StudioProjectSession session = new StudioProjectSession(name -> new File(workspaceFolder(), name));
-    private final StudioPackDownloads downloads = new StudioPackDownloads(StudioSVC::workspaceFolder,
-            session::hasActiveProject);
-    private final StudioProjectCreator creator = new StudioProjectCreator(StudioSVC::workspaceFolder);
+    private final StudioPackDownloads downloads;
+    private final StudioProjectCreator creator;
+
+    public StudioSVC(DatapackServices datapacks) {
+        downloads = new StudioPackDownloads(StudioSVC::workspaceFolder, session::hasActiveProject, datapacks.runtime());
+        creator = new StudioProjectCreator(StudioSVC::workspaceFolder, datapacks.installer());
+    }
 
     public static void gateDownloadsOnStaleTempCleanup(CompletableFuture<Void> cleanup) {
         StudioPackDownloads.gateOnStaleTempCleanup(cleanup);

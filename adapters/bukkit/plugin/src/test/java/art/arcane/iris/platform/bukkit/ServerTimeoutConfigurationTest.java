@@ -1,6 +1,5 @@
-package art.arcane.iris.pack.datapack;
+package art.arcane.iris.platform.bukkit;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator.ServerTimeoutConfiguration;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.io.AtomicFileIO;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -33,10 +32,10 @@ public class ServerTimeoutConfigurationTest {
     public void originalValuesSurviveRestartsAndRestoreIndependently() throws Exception {
         Path spigot = configuration("spigot.yml", "settings:\n  timeout-time: 60\n");
         Path paper = configuration("paper-global.yml", "watchdog:\n  early-warning-delay: 10000\n  early-warning-every: 5000\n");
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(spigot, load(spigot), timeouts());
-            ServerConfigurator.increasePaperWatchdog(paper, timeouts());
-            ServerConfigurator.increaseKeepAliveSpigot(spigot, load(spigot), timeouts());
+        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            BukkitServerTimeouts.increaseKeepAliveSpigot(spigot, load(spigot), timeouts());
+            BukkitServerTimeouts.increasePaperWatchdog(paper, timeouts());
+            BukkitServerTimeouts.increaseKeepAliveSpigot(spigot, load(spigot), timeouts());
             YamlConfiguration live = load(spigot);
             timeouts().restore(SPIGOT_KEY, spigot, live);
             assertEquals(60L, load(spigot).getLong(SPIGOT_KEY));
@@ -57,8 +56,8 @@ public class ServerTimeoutConfigurationTest {
     public void restoringAbsentSettingRemovesTheOverride() throws Exception {
         Path file = configuration("spigot.yml", "settings:\n  unrelated: retained\n");
         YamlConfiguration live = load(file);
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(file, live, timeouts());
+        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, live, timeouts());
             timeouts().restore(SPIGOT_KEY, file, live);
             assertFalse(load(file).isSet(SPIGOT_KEY));
             assertFalse(live.isSet(SPIGOT_KEY));
@@ -69,13 +68,13 @@ public class ServerTimeoutConfigurationTest {
     @Test
     public void restorePreservesOperatorChangesAndOtherSettings() throws Exception {
         Path file = configuration("spigot.yml", "settings:\n  timeout-time: 60\n");
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(file, load(file), timeouts());
+        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, load(file), timeouts());
             Files.writeString(file, "# Operator settings\nsettings:\n  timeout-time: 90\n  unrelated: retained\n");
             String changed = Files.readString(file);
             timeouts().restore(SPIGOT_KEY, file, load(file));
             assertEquals(changed, Files.readString(file));
-            ServerConfigurator.increaseKeepAliveSpigot(file, load(file), timeouts());
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, load(file), timeouts());
             timeouts().restore(SPIGOT_KEY, file, load(file));
             assertEquals(90L, load(file).getLong(SPIGOT_KEY));
             assertEquals("retained", load(file).getString("settings.unrelated"));
@@ -87,8 +86,8 @@ public class ServerTimeoutConfigurationTest {
         Path target = configuration("shared-spigot.yml", "settings:\n  timeout-time: 60\n");
         Path link = temporaryFolder.getRoot().toPath().resolve("spigot.yml");
         Files.createSymbolicLink(link, target.getFileName());
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(link, load(link), timeouts());
+        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            BukkitServerTimeouts.increaseKeepAliveSpigot(link, load(link), timeouts());
             timeouts().restore(SPIGOT_KEY, link, load(link));
             assertTrue(Files.isSymbolicLink(link));
             assertEquals(60L, load(target).getLong(SPIGOT_KEY));
@@ -98,10 +97,10 @@ public class ServerTimeoutConfigurationTest {
     @Test
     public void aLaterAdjustmentRecordsTheOperatorsNewOriginal() throws Exception {
         Path file = configuration("spigot.yml", "settings:\n  timeout-time: 60\n");
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(file, load(file), timeouts());
+        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, load(file), timeouts());
             Files.writeString(file, "settings:\n  timeout-time: 90\n");
-            ServerConfigurator.increaseKeepAliveSpigot(file, load(file), timeouts());
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, load(file), timeouts());
             timeouts().restore(SPIGOT_KEY, file, load(file));
             assertEquals(90L, load(file).getLong(SPIGOT_KEY));
         }
@@ -135,8 +134,8 @@ public class ServerTimeoutConfigurationTest {
     @Test
     public void interruptedRestoreRetriesWithoutOverwritingLaterOperatorEdits() throws Exception {
         Path file = configuration("spigot.yml", "settings:\n  timeout-time: 60\n");
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(file, load(file), timeouts());
+        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, load(file), timeouts());
             try (MockedStatic<AtomicFileIO> writes = mockStatic(AtomicFileIO.class, CALLS_REAL_METHODS)) {
                 writes.when(() -> AtomicFileIO.writeString(eq(recoveryFile()), anyString()))
                         .thenThrow(new IOException("interrupted recovery write"));

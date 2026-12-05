@@ -516,6 +516,10 @@ public class BukkitWorldReconcilerTest {
         }
 
         @Override
+        public void restartServer(String reason) {
+        }
+
+        @Override
         public void requireDimensionLoadable(NamespacedKey requestedWorldKey, String dimension) {
             validationCount++;
             if (validationFailure != null) {

@@ -411,8 +411,6 @@ ExcessiveParameterList	art.arcane.iris.pack.datapack.InstallExecution	InstallExe
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#resolve(String, String)	22
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#selectFile(JsonObject)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.Ownership	Ownership#Ownership	1
-AvoidCatchingThrowable	art.arcane.iris.pack.datapack.ServerConfigurator	ServerConfigurator#restartAtStartupBoundary	1
-CyclomaticComplexity	art.arcane.iris.pack.datapack.ServerConfigurator	ServerConfigurator#installDataPacksIfChanged(boolean, BiConsumer<String, Long>)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.VerifiedStagingInstall	VerifiedStagingInstall#VerifiedStagingInstall	1
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.VanillaBlockState	VanillaBlockState#parse(String)	24
 CyclomaticComplexity	art.arcane.iris.pack.datapack.export.compile.biome.BiomePools	BiomePools#load(IrisDimension, IrisData)	17
@@ -449,6 +447,7 @@ CyclomaticComplexity	art.arcane.iris.pack.value.IrisDirection	IrisDirection#getD
 AvoidCatchingThrowable	art.arcane.iris.platform.agent.AttachSignal	AttachSignal#restoreJvmHandler	1
 CyclomaticComplexity	art.arcane.iris.platform.bootstrap.WebCache	WebCache#transfer(String, String, Path, long, Duration, TransferProgressListener)	23
 CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitBlockState	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
+AvoidCatchingThrowable	art.arcane.iris.platform.bukkit.BukkitServerRestart	BukkitServerRestart#restartAtStartupBoundary	1
 AvoidCatchingThrowable	art.arcane.iris.platform.bukkit.nms.INMSBinding	INMSBinding#createWorldAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#closeAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#completeSpawnLocation	1

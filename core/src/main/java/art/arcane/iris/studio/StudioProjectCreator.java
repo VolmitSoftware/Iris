@@ -26,7 +26,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -49,9 +49,11 @@ final class StudioProjectCreator {
     private static final String REFUSED = "Studio project creation refused: ";
 
     private final Supplier<File> workspaceFolder;
+    private final IrisDatapackInstaller datapackInstaller;
 
-    StudioProjectCreator(Supplier<File> workspaceFolder) {
+    StudioProjectCreator(Supplier<File> workspaceFolder, IrisDatapackInstaller datapackInstaller) {
         this.workspaceFolder = workspaceFolder;
+        this.datapackInstaller = datapackInstaller;
     }
 
     /** Returns the created project's name when it can be opened right away. */
@@ -73,7 +75,8 @@ final class StudioProjectCreator {
                     StudioProjectNames.normalize(requestedName),
                     requestedTemplate == null ? null : StudioProjectNames.normalize(requestedTemplate),
                     StudioProjectNames.requireSafeWorkspace(workspaceFolder.get()),
-                    selectedTemplatePack
+                    selectedTemplatePack,
+                    datapackInstaller
             );
         } catch (IOException e) {
             sender.sendMessage(ChatReport.Tone.ERROR.paint(REFUSED + FailureDetail.of(e)));
@@ -102,6 +105,7 @@ final class StudioProjectCreator {
         private final File workspace;
         private final String templateName;
         private final File selectedTemplatePack;
+        private final IrisDatapackInstaller datapackInstaller;
         private String projectName;
         private File projectPack;
         private boolean published;
@@ -111,9 +115,11 @@ final class StudioProjectCreator {
                 String projectName,
                 String templateName,
                 File workspace,
-                File selectedTemplatePack
+                File selectedTemplatePack,
+                IrisDatapackInstaller datapackInstaller
         ) {
             this.sender = sender;
+            this.datapackInstaller = datapackInstaller;
             this.workspace = workspace;
             this.projectName = projectName;
             this.templateName = templateName;
@@ -189,8 +195,8 @@ final class StudioProjectCreator {
             return false;
         }
 
-        private static CreationOutcome installDatapacks() {
-            DatapackInstallResult installResult = ServerConfigurator.installDataPacksIfChanged(true);
+        private CreationOutcome installDatapacks() {
+            DatapackInstallResult installResult = datapackInstaller.installDataPacksIfChanged(true);
             return switch (installResult.status()) {
                 case FAILED -> CreationOutcome.FAILED;
                 case RESTART_REQUIRED -> CreationOutcome.RESTART;

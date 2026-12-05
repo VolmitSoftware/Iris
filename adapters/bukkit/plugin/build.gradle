@@ -29,6 +29,7 @@ dependencies {
     testImplementation(libs.paper.api)
     testImplementation(libs.bstats)
     testImplementation(libs.paperlib)
+    testImplementation(libs.asm)
     testImplementation(project(':core'))
     testImplementation(testFixtures(project(':core')))
     // Tests of the generator that moved out of core still build on core's generation-history test support,

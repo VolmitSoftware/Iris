@@ -1,4 +1,4 @@
-package art.arcane.iris.pack.datapack;
+package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.spi.IrisLogging;
 import org.bukkit.Bukkit;
@@ -16,12 +16,12 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 
-public class ServerConfiguratorStartupRestartTest {
+public class BukkitServerRestartTest {
     @Test
     public void startupBoundaryRestartsImmediatelyAndStopsIfRestartReturns() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.restartAtStartupBoundary(" updated external datapacks ");
+            BukkitServerRestart.restartAtStartupBoundary(" updated external datapacks ");
 
             bukkit.verify(Bukkit::restart, times(1));
             bukkit.verify(Bukkit::shutdown, times(1));
@@ -39,7 +39,7 @@ public class ServerConfiguratorStartupRestartTest {
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             bukkit.when(Bukkit::restart).thenThrow(failure);
 
-            ServerConfigurator.restartAtStartupBoundary(null);
+            BukkitServerRestart.restartAtStartupBoundary(null);
 
             bukkit.verify(Bukkit::restart, times(1));
             bukkit.verify(Bukkit::shutdown, times(1));
@@ -52,15 +52,15 @@ public class ServerConfiguratorStartupRestartTest {
     public void immediateRestartCapabilityIsOptional() throws ReflectiveOperationException {
         RestartCapableApi.restarted = false;
 
-        assertTrue(ServerConfigurator.invokeImmediateRestartIfSupported(RestartCapableApi.class));
+        assertTrue(BukkitServerRestart.invokeImmediateRestartIfSupported(RestartCapableApi.class));
         assertTrue(RestartCapableApi.restarted);
-        assertFalse(ServerConfigurator.invokeImmediateRestartIfSupported(ShutdownOnlyApi.class));
+        assertFalse(BukkitServerRestart.invokeImmediateRestartIfSupported(ShutdownOnlyApi.class));
     }
 
     @Test
     public void productionBytecodeDoesNotLinkBukkitRestartDirectly() throws Exception {
         AtomicBoolean directRestartInvocation = new AtomicBoolean(false);
-        ClassReader reader = new ClassReader(ServerConfigurator.class.getName());
+        ClassReader reader = new ClassReader(BukkitServerRestart.class.getName());
         reader.accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public MethodVisitor visitMethod(

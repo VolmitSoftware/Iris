@@ -23,7 +23,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.iris.pack.PackDownloadExecution;
 import art.arcane.iris.pack.PackDownloader;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.TaskBoundary;
@@ -52,22 +52,24 @@ final class StudioPackDownloads {
 
     private final Supplier<File> workspaceFolder;
     private final BooleanSupplier studioActive;
+    private final LoadedDatapackRuntime datapackRuntime;
     private final Object admissionMonitor = new Object();
     private PackDownloadExecution activeDownload;
     private boolean admissionOpen;
 
-    StudioPackDownloads(Supplier<File> workspaceFolder, BooleanSupplier studioActive) {
+    StudioPackDownloads(Supplier<File> workspaceFolder, BooleanSupplier studioActive, LoadedDatapackRuntime datapackRuntime) {
         this.workspaceFolder = workspaceFolder;
         this.studioActive = studioActive;
+        this.datapackRuntime = datapackRuntime;
     }
 
     static void gateOnStaleTempCleanup(CompletableFuture<Void> cleanup) {
         staleTempCleanup = cleanup == null ? CompletableFuture.completedFuture(null) : cleanup;
     }
 
-    static void retainPackRestartRequirement(PackDownloader.PackInstallResult result) {
+    void retainPackRestartRequirement(PackDownloader.PackInstallResult result) {
         if (result != null && result.restartRequired()) {
-            ServerConfigurator.requireWorldCreationRestart();
+            datapackRuntime.requireWorldCreationRestart();
         }
     }
 
@@ -172,7 +174,7 @@ final class StudioPackDownloads {
         }
     }
 
-    private static void finish(PackDownloadProgressReporter reporter, PackDownloader.PackInstallResult result) {
+    private void finish(PackDownloadProgressReporter reporter, PackDownloader.PackInstallResult result) {
         if (result == null) {
             reporter.fail(null);
             return;

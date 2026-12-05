@@ -18,6 +18,7 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.command.specialhandlers.SubterrainFeatureHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.localization.BukkitCommandMessages;
@@ -402,7 +403,7 @@ public class CommandFind implements DirectorExecutor {
         Scheduler.a(() -> {
             try {
                 StructureExclusionReport report = includeManagedDatapackStructures(
-                        snapshot, DatapackIngestService.installed());
+                        snapshot, IrisServices.get(DatapackIngestService.class).installed());
                 printStructureExclusionReport(worldName, report);
                 sendStructureMessage(target, commandSender, LegacyChatColor.GREEN + "Printed " + report.entries().size()
                         + " non-generating structure candidate(s) and their reasons to the server console. "
@@ -491,7 +492,7 @@ public class CommandFind implements DirectorExecutor {
         }
 
         Set<String> configuredImportUrls = normalizedImportUrls(
-                DatapackIngestService.configuredImports(engine.getDimension()));
+                IrisServices.get(DatapackIngestService.class).configuredImports(engine.getDimension()));
         return new StructureExclusionReport(
                 List.copyOf(exclusions), Set.copyOf(registeredKeys.keySet()),
                 configuredImportUrls, registeredExcluded, configuredUnregistered,

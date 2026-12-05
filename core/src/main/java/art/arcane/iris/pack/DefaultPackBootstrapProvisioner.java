@@ -1,5 +1,6 @@
 package art.arcane.iris.pack;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.datapack.IrisDatapackCompiler;
 import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
@@ -106,7 +107,7 @@ public final class DefaultPackBootstrapProvisioner {
             if (!Integer.toString(BootstrapMarker.SCHEMA).equals(marker.getProperty("schema"))) {
                 return false;
             }
-            IDataFixer fixer = DataVersion.getRuntime().get();
+            IDataFixer fixer = DataVersion.forPlatform(IrisPlatforms.live()).get();
             if (fixer == null
                     || !IrisDatapackCompiler.compilerIdentity(fixer)
                     .equals(marker.getProperty("compilerIdentity"))) {

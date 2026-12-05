@@ -1,12 +1,13 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.world.IrisStartupValidation;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.pack.datapack.TestDatapacks;
 import art.arcane.iris.pack.PackDownloader;
 import org.junit.After;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
+import java.io.File;
 
 import static org.junit.Assert.assertTrue;
 
@@ -17,23 +18,17 @@ public class StudioPackDownloadsTest {
     }
 
     @Test
-    public void completedPackDownloadRetainsTheCreationGateWithoutDenyingLogin() throws Exception {
-        Field restartRequired = ServerConfigurator.class.getDeclaredField("loadedDatapackRestartRequired");
-        restartRequired.setAccessible(true);
-        boolean previous = restartRequired.getBoolean(null);
+    public void completedPackDownloadRetainsTheCreationGateWithoutDenyingLogin() {
+        LoadedDatapackRuntime datapackRuntime = TestDatapacks.runtime();
+        StudioPackDownloads downloads = new StudioPackDownloads(() -> new File("."), () -> false, datapackRuntime);
         IrisStartupValidation.begin();
         IrisStartupValidation.markDatapacksReady();
         IrisStartupValidation.markPacksReady();
 
-        try {
-            StudioPackDownloads.retainPackRestartRequirement(
-                    new PackDownloader.PackInstallResult("overworld", true, true));
+        downloads.retainPackRestartRequirement(new PackDownloader.PackInstallResult("overworld", true, true));
 
-            assertTrue(ServerConfigurator.worldCreationDenialReason(false).isPresent());
-            assertTrue(ServerConfigurator.worldCreationDenialReason(true).isEmpty());
-            assertTrue(IrisStartupValidation.denialReason().isEmpty());
-        } finally {
-            restartRequired.setBoolean(null, previous);
-        }
+        assertTrue(datapackRuntime.worldCreationDenialReason(false).isPresent());
+        assertTrue(datapackRuntime.worldCreationDenialReason(true).isEmpty());
+        assertTrue(IrisStartupValidation.denialReason().isEmpty());
     }
 }

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.command.action.DatapackExportAction;
 import art.arcane.iris.command.specialhandlers.ExportVersionHandler;
 import art.arcane.iris.command.specialhandlers.InstalledDatapackHandler;
@@ -57,14 +58,14 @@ public class CommandDatapack implements DirectorExecutor {
     ) {
         VolmitSender sender = sender();
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DATAPACK_STARTING_DATAPACK_INGEST));
-        Scheduler.a(() -> DatapackIngestService.ingestAll(sender, restart));
+        Scheduler.a(() -> IrisServices.get(DatapackIngestService.class).ingestAll(sender, restart));
     }
 
     @Director(description = "List configured datapack imports and their installed versions", descriptionKey = "iris.director.commanddatapack.director.list_configured_datapack_imports_their_installed_versions", aliases = {"ls"})
     public void list() {
         VolmitSender sender = sender();
-        KList<String> configured = DatapackIngestService.collectConfiguredImports();
-        List<DatapackIngestService.Entry> installed = DatapackIngestService.installed();
+        KList<String> configured = IrisServices.get(DatapackIngestService.class).collectConfiguredImports();
+        List<DatapackIngestService.Entry> installed = IrisServices.get(DatapackIngestService.class).installed();
 
         ChatReport.Builder imports = ChatReport.of(ChatReport.Tone.INFO,
                         IrisLanguage.text(BukkitCommandMessages.COMMAND_DATAPACK_CONFIGURED_DATAPACK_IMPORTS, MessageArgument.untrusted("value", configured.size())))
@@ -89,7 +90,7 @@ public class CommandDatapack implements DirectorExecutor {
             @Param(description = "The datapack id (folder name) shown by /iris datapack list", descriptionKey = "iris.director.commanddatapack.param.datapack_id_folder_name_shown_by_iris_datapack_list", customHandler = InstalledDatapackHandler.class)
             String id
     ) {
-        DatapackIngestService.remove(sender(), id);
+        IrisServices.get(DatapackIngestService.class).remove(sender(), id);
     }
 
     @Director(description = "Export a dimension as a vanilla worldgen datapack", descriptionKey = "iris.director.commanddatapack.director.export_dimension_vanilla_worldgen_datapack")

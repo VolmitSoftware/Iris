@@ -22,7 +22,7 @@ art/arcane/iris/integration/ExternalDataSVC.java
 art/arcane/iris/integration/MultiverseCoreLink.java
 art/arcane/iris/pack/IrisPackBenchmarking.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java
-art/arcane/iris/pack/datapack/ServerConfigurator.java
+art/arcane/iris/pack/datapack/InstalledDatapackVerifier.java
 art/arcane/iris/pack/validation/IrisCompat.java
 art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter.java
 art/arcane/iris/pack/validation/IrisCompatabilityItemFilter.java

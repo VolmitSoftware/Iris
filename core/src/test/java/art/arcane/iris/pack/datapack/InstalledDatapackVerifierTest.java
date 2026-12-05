@@ -9,14 +9,14 @@ import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
-import org.bukkit.Bukkit;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.io.File;
-import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,25 +24,26 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-public class ServerConfiguratorRegistryVerificationTest {
+public class InstalledDatapackVerifierTest {
     @Test
     public void freshlyCompiledRegistryMissReportsOneRestartWarning() {
         VerificationFixture fixture = missingRegistryFixture();
         String packPath = new File("packs/overworld").getPath();
 
+        AtomicInteger notices = new AtomicInteger();
+
         try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
-             MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<INMS> nms = mockStatic(INMS.class)) {
             nms.when(INMS::get).thenReturn(fixture.binding());
-            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of());
             logging.clearInvocations();
 
-            assertTrue(ServerConfigurator.verifyDataPacksPost(Stream.of(fixture.data())));
+            assertTrue(verifier(notices::incrementAndGet).restartRequiredAfterCompile(Stream.of(fixture.data())));
 
             logging.verify(() -> IrisLogging.debug("Checking Pack: " + packPath));
-            logging.verify(() -> IrisLogging.warn(ServerConfigurator.POST_COMPILE_RESTART_WARNING));
+            logging.verify(() -> IrisLogging.warn(InstalledDatapackVerifier.POST_COMPILE_RESTART_WARNING));
             logging.verifyNoMoreInteractions();
         }
+        assertEquals(1, notices.get());
     }
 
     @Test
@@ -55,7 +56,8 @@ public class ServerConfiguratorRegistryVerificationTest {
             nms.when(INMS::get).thenReturn(fixture.binding());
             logging.clearInvocations();
 
-            assertFalse(ServerConfigurator.verifyDataPackInstalled(fixture.dimension()));
+            assertFalse(verifier(() -> {
+            }).verifyInstalled(fixture.dimension()));
 
             logging.verify(() -> IrisLogging.warn(
                     "The Biome overworld:missing is not registered on the server."));
@@ -67,6 +69,11 @@ public class ServerConfiguratorRegistryVerificationTest {
                     "If not done automatically, restart your server before generating with this pack!"));
             logging.verifyNoMoreInteractions();
         }
+    }
+
+    private static InstalledDatapackVerifier verifier(InstalledDatapackVerifier.RestartNotice notice) {
+        DatapackEnvironment environment = TestDatapacks.unboundEnvironment();
+        return new InstalledDatapackVerifier(environment.packs(), environment.locations(), notice);
     }
 
     @SuppressWarnings("unchecked")

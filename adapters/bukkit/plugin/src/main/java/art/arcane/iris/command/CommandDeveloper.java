@@ -20,7 +20,8 @@ package art.arcane.iris.command;
 
 import com.google.gson.JsonObject;
 import art.arcane.iris.Iris;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.world.runtime.ChunkClearer;
 import art.arcane.iris.generation.validation.GoldenHashScanner;
@@ -228,7 +229,7 @@ public class CommandDeveloper implements DirectorExecutor {
     public void upgrade(
             @Param(description = "The version to upgrade to", descriptionKey = "iris.director.commanddeveloper.param.version_upgrade", defaultValue = "latest") DataVersion version) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_UPGRADING, MessageArgument.untrusted("value", version.getVersion())));
-        ServerConfigurator.installDataPacks(version.get(), false);
+        IrisServices.get(IrisDatapackInstaller.class).installDataPacks(version.get(), false);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_DONE_UPGRADING_YOU_CAN_NOW_UPDATE_YOUR_SERVER_VERSION, MessageArgument.untrusted("value", version.getVersion())));
     }
 

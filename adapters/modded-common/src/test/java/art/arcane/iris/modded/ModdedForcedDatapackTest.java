@@ -88,7 +88,7 @@ public class ModdedForcedDatapackTest {
             ModdedForcedDatapack.writePackMeta(packDirectory);
             JSONObject pack = new JSONObject(Files.readString(packDirectory.resolve("pack.mcmeta")))
                     .getJSONObject("pack");
-            assertEquals(DataVersion.getRuntime().getPackFormat(), pack.getInt("pack_format"));
+            assertEquals(DataVersion.forPlatform(IrisPlatforms.live()).getPackFormat(), pack.getInt("pack_format"));
             assertEquals(DataVersion.V26_2.getPackFormat(), pack.getInt("pack_format"));
         } finally {
             IrisPlatforms.unbind();

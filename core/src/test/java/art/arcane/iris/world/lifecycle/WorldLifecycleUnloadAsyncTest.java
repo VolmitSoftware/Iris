@@ -1,6 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
@@ -171,7 +172,7 @@ public class WorldLifecycleUnloadAsyncTest {
         Executor captureTimeout = timeouts::add;
 
         try (MockedStatic<?> futures = mockStatic(CompletableFuture.class, CALLS_REAL_METHODS);
-             MockedStatic<ServerConfigurator> configurator = mockStatic(ServerConfigurator.class);
+             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
              MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
             futures.when(() -> CompletableFuture.delayedExecutor(120L, TimeUnit.SECONDS))
                     .thenReturn(captureTimeout);
@@ -184,7 +185,7 @@ public class WorldLifecycleUnloadAsyncTest {
 
             CompletionException failure = assertThrows(CompletionException.class, result::join);
             assertTrue(failure.getCause() instanceof TimeoutException);
-            configurator.verify(() -> ServerConfigurator.restart("World unload timed out for \"late_settlement\"."));
+            verify(restart.service()).restart("World unload timed out for \"late_settlement\".");
             assertFalse(boundary.toCompletableFuture().isDone());
             assertEquals("remembered", service.backendNameForWorld(worldKey));
 

@@ -3,7 +3,11 @@ package art.arcane.iris.world;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.testsupport.RegisteredService;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -16,8 +20,25 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 public class IrisCreatorDatapackPreparationTest {
+    private RegisteredService<LoadedDatapackRuntime> runtime;
+    private RegisteredService<IrisDatapackInstaller> installer;
+
+    @Before
+    public void registerDatapackServices() {
+        runtime = RegisteredService.mocked(LoadedDatapackRuntime.class);
+        installer = RegisteredService.mocked(IrisDatapackInstaller.class);
+    }
+
+    @After
+    public void removeDatapackServices() {
+        installer.close();
+        runtime.close();
+    }
+
     @Test
     public void explicitInstallModeAlwaysChecksDatapacks() {
         assertTrue(IrisCreator.DatapackPreparation.INSTALL_IF_CHANGED.requiresInstall(false));
@@ -41,14 +62,12 @@ public class IrisCreatorDatapackPreparationTest {
     public void defaultCreationSkipsInstallationWhenRequiredRegistriesAreLoaded() throws Exception {
         IrisCreator creator = creator();
         IrisDimension dimension = mock(IrisDimension.class);
-        try (MockedStatic<ServerConfigurator> configuration = mockStatic(ServerConfigurator.class)) {
-            configuration.when(() -> ServerConfigurator.isLoadedDatapackRuntimeReady(dimension)).thenReturn(true);
+        when(runtime.service().isReadyFor(dimension)).thenReturn(true);
 
-            assertEquals(DatapackInstallResult.unchangedResult(), prepare(creator, dimension));
+        assertEquals(DatapackInstallResult.unchangedResult(), prepare(creator, dimension));
 
-            configuration.verify(() -> ServerConfigurator.isLoadedDatapackRuntimeReady(dimension));
-            configuration.verify(() -> ServerConfigurator.installDataPacksIfChanged(true, null), never());
-        }
+        verify(runtime.service()).isReadyFor(dimension);
+        verify(installer.service(), never()).installDataPacksIfChanged(true, null);
     }
 
     @Test
@@ -56,14 +75,12 @@ public class IrisCreatorDatapackPreparationTest {
         IrisCreator creator = creator();
         IrisDimension dimension = mock(IrisDimension.class);
         DatapackInstallResult result = DatapackInstallResult.restartRequiredResult();
-        try (MockedStatic<ServerConfigurator> configuration = mockStatic(ServerConfigurator.class)) {
-            configuration.when(() -> ServerConfigurator.isLoadedDatapackRuntimeReady(dimension)).thenReturn(false);
-            configuration.when(() -> ServerConfigurator.installDataPacksIfChanged(true, null)).thenReturn(result);
+        when(runtime.service().isReadyFor(dimension)).thenReturn(false);
+        when(installer.service().installDataPacksIfChanged(true, null)).thenReturn(result);
 
-            assertSame(result, prepare(creator, dimension));
+        assertSame(result, prepare(creator, dimension));
 
-            configuration.verify(() -> ServerConfigurator.installDataPacksIfChanged(true, null));
-        }
+        verify(installer.service()).installDataPacksIfChanged(true, null);
     }
 
     @Test
@@ -71,11 +88,9 @@ public class IrisCreatorDatapackPreparationTest {
         IrisCreator creator = creator();
         IrisDimension dimension = mock(IrisDimension.class);
         DatapackInstallResult result = DatapackInstallResult.failedResult();
-        try (MockedStatic<ServerConfigurator> configuration = mockStatic(ServerConfigurator.class)) {
-            configuration.when(() -> ServerConfigurator.installDataPacksIfChanged(true, null)).thenReturn(result);
+        when(installer.service().installDataPacksIfChanged(true, null)).thenReturn(result);
 
-            assertSame(result, prepare(creator, dimension));
-        }
+        assertSame(result, prepare(creator, dimension));
     }
 
     @Test
@@ -83,13 +98,11 @@ public class IrisCreatorDatapackPreparationTest {
         IrisCreator creator = creator().datapackPreparation(IrisCreator.DatapackPreparation.INSTALL_IF_CHANGED);
         IrisDimension dimension = mock(IrisDimension.class);
         DatapackInstallResult result = DatapackInstallResult.readyResult();
-        try (MockedStatic<ServerConfigurator> configuration = mockStatic(ServerConfigurator.class)) {
-            configuration.when(() -> ServerConfigurator.installDataPacksIfChanged(true, null)).thenReturn(result);
+        when(installer.service().installDataPacksIfChanged(true, null)).thenReturn(result);
 
-            assertSame(result, prepare(creator, dimension));
+        assertSame(result, prepare(creator, dimension));
 
-            configuration.verify(() -> ServerConfigurator.isLoadedDatapackRuntimeReady(dimension), never());
-        }
+        verify(runtime.service(), never()).isReadyFor(dimension);
     }
 
     private static IrisCreator creator() {

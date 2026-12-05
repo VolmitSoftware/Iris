@@ -1,6 +1,5 @@
 package art.arcane.iris.world.lifecycle;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
@@ -15,7 +14,6 @@ public final class IrisRuntimeStatics {
         WorldLifecycleService.reset();
         WorldRuntimeControlService.reset();
         RuntimeInjection.reset();
-        ServerConfigurator.resetLoadedDatapackRuntime();
         IrisLanguage.shutdown();
     }
 }

@@ -23,7 +23,7 @@ import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.studio.view.PregeneratorJob;
@@ -56,9 +56,17 @@ import org.bukkit.WorldBorder;
 
 public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     private final RegionScheduler scheduler;
+    private final DatapackIngestService datapackIngest;
+    private final IrisDatapackInstaller datapackInstaller;
 
-    public BukkitEnginePlatformHooks(RegionScheduler scheduler) {
+    public BukkitEnginePlatformHooks(
+            RegionScheduler scheduler,
+            DatapackIngestService datapackIngest,
+            IrisDatapackInstaller datapackInstaller
+    ) {
         this.scheduler = scheduler;
+        this.datapackIngest = datapackIngest;
+        this.datapackInstaller = datapackInstaller;
     }
 
     @Override
@@ -92,7 +100,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     public void refreshDatapackWorkspace(Engine engine) {
         IrisData data = IrisData.openRuntime(engine.getPackSource().toFile());
         try {
-            DatapackIngestService.refreshWorkspace(data);
+            datapackIngest.refreshWorkspace(data);
         } finally {
             data.close();
         }
@@ -100,9 +108,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
 
     @Override
     public void reloadDatapacks(Engine engine) {
-        synchronized (ServerConfigurator.class) {
-            ServerConfigurator.installDataPacks(false);
-        }
+        datapackInstaller.installDataPacks(false);
     }
 
     @Override

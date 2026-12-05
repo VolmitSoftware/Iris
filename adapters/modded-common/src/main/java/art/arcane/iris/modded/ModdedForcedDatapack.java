@@ -307,7 +307,7 @@ public final class ModdedForcedDatapack {
         } catch (NoSuchAlgorithmException missing) {
             throw new IllegalStateException("SHA-256 is unavailable", missing);
         }
-        DataVersion dataVersion = DataVersion.getRuntime();
+        DataVersion dataVersion = DataVersion.forPlatform(IrisPlatforms.live());
         digest.update((HASH_SALT + '|' + ModdedEngineBootstrap.loader().platformName()
                 + '|' + dataVersion.getPackFormat() + '\n').getBytes(StandardCharsets.UTF_8));
         String inputFingerprint = IrisDatapackCompiler.computeInputFingerprint(
@@ -326,7 +326,7 @@ public final class ModdedForcedDatapack {
 
     private static void writeStagedPack(Path stagingDirectory) throws IOException {
         Map<String, KSet<String>> seenBiomes = new LinkedHashMap<>();
-        IDataFixer fixer = DataVersion.getRuntime().get();
+        IDataFixer fixer = DataVersion.forPlatform(IrisPlatforms.live()).get();
 
         int packCount = 0;
         KList<String> presetIds = new KList<>();
@@ -715,7 +715,7 @@ public final class ModdedForcedDatapack {
     }
 
     static void writePackMeta(Path packDirectory) throws IOException {
-        int packFormat = DataVersion.getRuntime().getPackFormat();
+        int packFormat = DataVersion.forPlatform(IrisPlatforms.live()).getPackFormat();
         String json = "{\n"
                 + "  \"pack\": {\n"
                 + "    \"description\": \"Iris world generation biomes and dimension types for installed packs.\",\n"

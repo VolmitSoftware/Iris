@@ -19,9 +19,7 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.IrisStartupValidation;
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.datapack.ModrinthResolver.ResolvedDatapack;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
@@ -32,7 +30,6 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.io.IO;
-import org.bukkit.Bukkit;
 import org.bukkit.Server;
 
 import java.io.File;
@@ -42,7 +39,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -52,82 +48,71 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 
 public final class DatapackIngestService {
+    private final DatapackEnvironment environment;
+    private final LoadedDatapackRuntime runtime;
+    private final ServerRestart serverRestart;
+    private final DatapackImportSources importSources;
+    private final DatapackStructureImports structureImports;
+    private final DatapackStartupValidation startupValidation;
 
-    private DatapackIngestService() {
+    DatapackIngestService(
+            DatapackEnvironment environment,
+            LoadedDatapackRuntime runtime,
+            ServerRestart serverRestart,
+            DatapackImportSources importSources
+    ) {
+        this.environment = Objects.requireNonNull(environment, "environment");
+        this.runtime = Objects.requireNonNull(runtime, "runtime");
+        this.serverRestart = Objects.requireNonNull(serverRestart, "serverRestart");
+        this.importSources = Objects.requireNonNull(importSources, "importSources");
+        this.structureImports = new DatapackStructureImports(environment, importSources);
+        this.startupValidation = new DatapackStartupValidation(environment, importSources);
     }
 
-    public static Report ingestAll(VolmitSender sender, boolean restart) {
+    public Report ingestAll(VolmitSender sender, boolean restart) {
         return ingest(sender, collectConfiguredImports(), restart);
     }
 
-    public static void autoIngestOnStartup() {
-        StartupValidationOutcome outcome = validateOnStartup();
-        if (outcome == StartupValidationOutcome.READY) {
-            runPostStartupTasks();
+    public StartupValidationOutcome validateOnStartup() {
+        startupValidation.forget();
+        IrisStartupValidation.beginDatapackValidation();
+        DatapackStartupValidation.Context context = startupValidation.currentContext();
+        if (startupValidation.reusePersisted(context)) {
+            IrisLogging.debug("External datapacks match the persisted startup validation; remote resolution and full revalidation were skipped.");
+            IrisStartupValidation.markDatapacksReady();
+            return StartupValidationOutcome.READY;
         }
+        if (context.autoIngest() && !context.configured().isEmpty()) {
+            return validateByIngest(context);
+        }
+        return validateByReapply(context);
     }
 
-    public static StartupValidationOutcome validateOnStartup() {
-        DatapackStartupValidation.activeStartupValidation = null;
-        IrisStartupValidation.beginDatapackValidation();
-        KList<String> configured = collectConfiguredImports();
-        List<String> urls = configured.stream().sorted().toList();
-        boolean autoIngest = IrisSettings.get().getGeneral().autoIngestDatapacks;
-        boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides();
-        String mcVersion = serverMcVersion();
-        int irisVersion = IrisPlatforms.get().irisVersionNumber();
-        File root = IrisPlatforms.get().dataFolder("datapacks");
-        KList<File> worldFolders = ServerConfigurator.getDatapacksFolder();
-        Path cacheFile = new File(root, DatapackStartupValidation.STARTUP_VALIDATION_CACHE).toPath();
-
-        try {
-            StartupValidationCache cached = DatapackStartupValidation.readStartupValidationCache(cacheFile);
-            if (DatapackStartupValidation.startupValidationContextMatches(
-                    cached, mcVersion, irisVersion, autoIngest, stripOverrides, urls)) {
-                String localFingerprint = DatapackStartupValidation.startupValidationFingerprint(root, worldFolders, urls);
-                if (DatapackStartupValidation.startupValidationCacheMatches(
-                        cached,
-                        mcVersion,
-                        irisVersion,
-                        autoIngest,
-                        stripOverrides,
-                        urls,
-                        localFingerprint)) {
-                    DatapackStartupValidation.activeStartupValidation = cached;
-                    IrisLogging.debug("External datapacks match the persisted startup validation; remote resolution and full revalidation were skipped.");
-                    IrisStartupValidation.markDatapacksReady();
-                    return StartupValidationOutcome.READY;
-                }
-            }
-        } catch (IOException | RuntimeException exception) {
-            IrisLogging.warn("Persisted external datapack validation could not be reused: "
-                    + DatapackSupport.failureMessage(exception));
+    private StartupValidationOutcome validateByIngest(DatapackStartupValidation.Context context) {
+        KList<String> configured = context.configured();
+        IrisLogging.info("Validating " + configured.size()
+                + " configured external datapack import(s) before player admission...");
+        Report report = ingest(null, configured, true, true);
+        if (!report.getFailed().isEmpty()) {
+            String failure = report.getFailed().getFirst();
+            IrisStartupValidation.markDatapacksInvalid(failure);
+            return StartupValidationOutcome.FAILED;
         }
-
-        if (autoIngest && !configured.isEmpty()) {
-            IrisLogging.info("Validating " + configured.size()
-                    + " configured external datapack import(s) before player admission...");
-            Report report = ingest(null, configured, true, true);
-            if (!report.getFailed().isEmpty()) {
-                String failure = report.getFailed().getFirst();
-                IrisStartupValidation.markDatapacksInvalid(failure);
-                return StartupValidationOutcome.FAILED;
-            }
-            StartupValidationOutcome outcome = report.changed()
-                    ? StartupValidationOutcome.RESTART_REQUIRED
-                    : StartupValidationOutcome.READY;
-            DatapackStartupValidation.activeStartupValidation = DatapackStartupValidation.cacheStartupValidation(root, worldFolders, cacheFile, mcVersion, irisVersion,
-                    autoIngest, stripOverrides, urls);
-            if (outcome == StartupValidationOutcome.RESTART_REQUIRED) {
-                IrisStartupValidation.requireRestart(
-                        "Iris installed updated external datapacks; restart must complete before player admission or world creation.");
-            } else {
-                IrisStartupValidation.markDatapacksReady();
-            }
-            return outcome;
+        StartupValidationOutcome outcome = report.changed()
+                ? StartupValidationOutcome.RESTART_REQUIRED
+                : StartupValidationOutcome.READY;
+        startupValidation.persist(context);
+        if (outcome == StartupValidationOutcome.RESTART_REQUIRED) {
+            IrisStartupValidation.requireRestart(
+                    "Iris installed updated external datapacks; restart must complete before player admission or world creation.");
+        } else {
+            IrisStartupValidation.markDatapacksReady();
         }
+        return outcome;
+    }
 
-        ReapplyOutcome reapply = reapplyFromStaging(worldFolders);
+    private StartupValidationOutcome validateByReapply(DatapackStartupValidation.Context context) {
+        ReapplyOutcome reapply = reapplyFromStaging(context.worldFolders());
         if (!reapply.succeeded()) {
             String failure = reapply.failure()
                     .map(DatapackSupport::failureMessage)
@@ -135,8 +120,7 @@ public final class DatapackIngestService {
             IrisStartupValidation.markDatapacksInvalid(failure);
             return StartupValidationOutcome.FAILED;
         }
-        DatapackStartupValidation.activeStartupValidation = DatapackStartupValidation.cacheStartupValidation(root, worldFolders, cacheFile, mcVersion, irisVersion,
-                autoIngest, stripOverrides, urls);
+        startupValidation.persist(context);
         if (reapply.changed()) {
             IrisStartupValidation.requireRestart(
                     "Iris repaired external datapack files; restart must complete before player admission or world creation.");
@@ -146,29 +130,25 @@ public final class DatapackIngestService {
         return StartupValidationOutcome.READY;
     }
 
-    public static void runPostStartupTasks() {
+    public void runPostStartupTasks() {
         refreshWorkspaces();
-        boolean maintenanceChanged = DatapackStructureImports.autoImportDatapackStructures();
-        DatapackStartupValidation.refreshStartupValidationAfterMaintenance(maintenanceChanged);
+        boolean maintenanceChanged = structureImports.autoImportDatapackStructures();
+        startupValidation.refreshAfterMaintenance(maintenanceChanged);
     }
 
-    static String serverMcVersion() {
-        return serverMcVersion(Bukkit.getServer());
-    }
-
-    static String serverMcVersion(Server server) {
+    public static String serverMcVersion(Server server) {
         MinecraftVersion detected = MinecraftVersion.detect(server);
         return detected == null ? null : detected.value();
     }
 
-    public static void refreshWorkspaces() {
-        try (Stream<IrisData> stream = ServerConfigurator.allPacks()) {
-            stream.forEach(DatapackIngestService::refreshWorkspace);
+    public void refreshWorkspaces() {
+        try (Stream<IrisData> stream = environment.packs().all()) {
+            stream.forEach(this::refreshWorkspace);
         }
     }
 
-    public static void refreshWorkspace(IrisData data) {
-        if (data == null || !DatapackImportSources.hasImports(data)) {
+    public void refreshWorkspace(IrisData data) {
+        if (data == null || !importSources.hasImports(data)) {
             return;
         }
         try {
@@ -178,7 +158,7 @@ public final class DatapackIngestService {
         }
     }
 
-    public static Report ingest(VolmitSender sender, KList<String> urls, boolean restart) {
+    public Report ingest(VolmitSender sender, KList<String> urls, boolean restart) {
         return ingest(sender, urls, restart, false);
     }
 
@@ -187,19 +167,18 @@ public final class DatapackIngestService {
      * runtime admin command must never flip it: a transient download failure there would lock
      * every login until restart, and the PENDING window would close logins for the whole
      * (potentially very slow) download. World-creation safety on the ungated path is carried
-     * by the loaded-runtime invalidation plus requireDatapackRestart when files change.
+     * by the loaded-runtime invalidation plus requireRestart when files change.
      */
-    private static Report ingest(VolmitSender sender, KList<String> urls, boolean restart, boolean gateAdmission) {
+    private Report ingest(VolmitSender sender, KList<String> urls, boolean restartWhenChanged, boolean gateAdmission) {
         if (gateAdmission) {
             IrisStartupValidation.beginDatapackValidation();
         }
-        ServerConfigurator.LoadedDatapackRuntimeInvalidation invalidation =
-                ServerConfigurator.invalidateLoadedDatapackRuntime();
+        LoadedDatapackRuntime.Invalidation invalidation = runtime.invalidate();
         Report report;
         boolean settled = false;
         DatapackTransactions.TRANSACTION_LOCK.lock();
         try {
-            report = ingestLocked(sender, urls, restart);
+            report = ingestLocked(sender, urls, restartWhenChanged);
             settled = true;
         } finally {
             DatapackTransactions.TRANSACTION_LOCK.unlock();
@@ -210,12 +189,12 @@ public final class DatapackIngestService {
             }
         }
         if (!report.changed() && report.getFailed().isEmpty()) {
-            ServerConfigurator.restoreLoadedDatapackRuntimeIfUnchanged(invalidation);
+            runtime.restoreIfUnchanged(invalidation);
         } else if (report.changed()) {
-            if (restart) {
-                ServerConfigurator.restart();
+            if (restartWhenChanged) {
+                serverRestart.restart();
             } else {
-                ServerConfigurator.requireDatapackRestart();
+                runtime.requireRestart();
             }
         }
         if (gateAdmission) {
@@ -228,14 +207,14 @@ public final class DatapackIngestService {
         return report;
     }
 
-    private static Report ingestLocked(VolmitSender sender, KList<String> urls, boolean restart) {
+    private Report ingestLocked(VolmitSender sender, KList<String> urls, boolean restart) {
         Report report = new Report();
         if (urls == null || urls.isEmpty()) {
             DatapackSupport.message(sender, LegacyChatColor.YELLOW + "No external datapacks found. Add an HTTP(S) or file URL to a dimension's 'datapackImports', or place a ZIP in Iris/datapacks/imports, then run /iris datapack ingest.");
             return report;
         }
 
-        File root = IrisPlatforms.get().dataFolder("datapacks");
+        File root = environment.locations().managedRoot();
         File cacheDir = new File(root, "cache");
         File stagingDir = new File(root, "staging");
         try {
@@ -248,8 +227,8 @@ public final class DatapackIngestService {
             return report;
         }
 
-        KList<File> worldFolders = ServerConfigurator.getDatapacksFolder();
-        String mcVersion = serverMcVersion();
+        KList<File> worldFolders = environment.locations().worldDatapackFolders();
+        String mcVersion = environment.serverMinecraftVersion().get();
         try {
             DatapackScratchRecovery.recoverTransactions(root, worldFolders);
         } catch (IOException e) {
@@ -259,7 +238,7 @@ public final class DatapackIngestService {
             return report;
         }
         Manifest manifest = DatapackManifestStore.readManifest(root);
-        boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides();
+        boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides(environment.packs());
         List<InstallExecution> installs = new ArrayList<>();
 
         DatapackSupport.message(sender, LegacyChatColor.GRAY + "Ingesting " + LegacyChatColor.WHITE + urls.size() + LegacyChatColor.GRAY + " datapack import(s)" + (mcVersion == null ? "" : " for MC " + mcVersion) + (stripOverrides ? LegacyChatColor.GRAY + " (datapackOverrides=false: minecraft-namespaced structure overrides will be stripped)" : "") + "...");
@@ -343,20 +322,19 @@ public final class DatapackIngestService {
         return report;
     }
 
-    public static ReapplyOutcome reapplyFromStaging(KList<File> worldFolders) {
-        ServerConfigurator.LoadedDatapackRuntimeInvalidation invalidation =
-                ServerConfigurator.invalidateLoadedDatapackRuntime();
+    public ReapplyOutcome reapplyFromStaging(KList<File> worldFolders) {
+        LoadedDatapackRuntime.Invalidation invalidation = runtime.invalidate();
         ReapplyOutcome outcome;
         DatapackTransactions.TRANSACTION_LOCK.lock();
         try {
-            outcome = DatapackStagingReapply.reapplyFromStagingLocked(worldFolders);
+            outcome = DatapackStagingReapply.reapplyFromStagingLocked(environment, worldFolders);
         } finally {
             DatapackTransactions.TRANSACTION_LOCK.unlock();
         }
         if (outcome.succeeded() && !outcome.changed()) {
-            ServerConfigurator.restoreLoadedDatapackRuntimeIfUnchanged(invalidation);
+            runtime.restoreIfUnchanged(invalidation);
         } else if (outcome.changed()) {
-            ServerConfigurator.requireDatapackRestart();
+            runtime.requireRestart();
         } else {
             IrisStartupValidation.markDatapacksInvalid(outcome.failure()
                     .map(DatapackSupport::failureMessage)
@@ -365,49 +343,43 @@ public final class DatapackIngestService {
         return outcome;
     }
 
-    public static boolean remove(VolmitSender sender, String id) {
-        ServerConfigurator.LoadedDatapackRuntimeInvalidation invalidation =
-                ServerConfigurator.invalidateLoadedDatapackRuntime();
+    public boolean remove(VolmitSender sender, String id) {
+        LoadedDatapackRuntime.Invalidation invalidation = runtime.invalidate();
         RemoveOutcome outcome;
         DatapackTransactions.TRANSACTION_LOCK.lock();
         try {
-            outcome = DatapackRemoval.removeOutcomeLocked(sender, id);
+            DatapackLocations locations = environment.locations();
+            outcome = DatapackRemoval.removeOutcomeLocked(
+                    sender, id, locations.managedRoot(), locations.worldDatapackFolders());
         } finally {
             DatapackTransactions.TRANSACTION_LOCK.unlock();
         }
         if (outcome == RemoveOutcome.REMOVED) {
-            ServerConfigurator.requireDatapackRestart();
+            runtime.requireRestart();
         } else if (outcome == RemoveOutcome.REJECTED) {
             // Rejected before any mutation: nothing on disk changed, so the loaded runtime is
             // still valid. Leaving it invalidated forced a full datapack reinstall on every
             // later world creation for the rest of the session.
-            ServerConfigurator.restoreLoadedDatapackRuntimeIfUnchanged(invalidation);
+            runtime.restoreIfUnchanged(invalidation);
         }
         return outcome == RemoveOutcome.REMOVED;
     }
 
-    public static KList<String> collectConfiguredImports() {
-        LinkedHashSet<String> sources = new LinkedHashSet<>();
-        try (Stream<IrisData> stream = ServerConfigurator.allPacks()) {
-            stream.forEach(data -> DatapackImportSources.collectImports(data, sources));
-        }
-        sources.addAll(DatapackImportSources.localDatapackImports());
-        KList<String> result = new KList<>();
-        result.addAll(sources);
-        return result;
+    public KList<String> collectConfiguredImports() {
+        return importSources.allConfiguredImports();
     }
 
-    public static Set<String> configuredImports(IrisDimension dimension) {
-        Iterable<String> explicit = dimension == null ? List.of() : dimension.getDatapackImports();
-        return DatapackImportSources.mergeConfiguredImports(explicit, DatapackImportSources.localDatapackImports());
+    public Set<String> configuredImports(IrisDimension dimension) {
+        return importSources.configuredImports(dimension);
     }
 
-    public static List<Entry> installed() {
+    public List<Entry> installed() {
         DatapackTransactions.TRANSACTION_LOCK.lock();
         try {
-            File root = IrisPlatforms.get().dataFolder("datapacks");
+            DatapackLocations locations = environment.locations();
+            File root = locations.managedRoot();
             try {
-                DatapackScratchRecovery.recoverTransactions(root, ServerConfigurator.getDatapacksFolder());
+                DatapackScratchRecovery.recoverTransactions(root, locations.worldDatapackFolders());
             } catch (IOException e) {
                 IrisLogging.reportError("Could not recover datapack transactions before listing installed packs.", e);
                 return List.of();
@@ -418,12 +390,12 @@ public final class DatapackIngestService {
         }
     }
 
-    public static List<StructureScopeResources> installedStructureScopeResources() throws IOException {
+    public List<StructureScopeResources> installedStructureScopeResources() throws IOException {
         DatapackTransactions.TRANSACTION_LOCK.lock();
         try {
-            File root = IrisPlatforms.get().dataFolder("datapacks");
-            Manifest manifest = DatapackManifestStore.readManifest(root);
-            KList<File> datapackFolders = ServerConfigurator.getDatapacksFolder();
+            DatapackLocations locations = environment.locations();
+            Manifest manifest = DatapackManifestStore.readManifest(locations.managedRoot());
+            KList<File> datapackFolders = locations.worldDatapackFolders();
             List<StructureScopeResources> resources = new ArrayList<>();
             for (Entry entry : manifest.entries) {
                 boolean found = false;

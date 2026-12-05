@@ -1,5 +1,7 @@
 package art.arcane.iris.world.runtime;
 
+import art.arcane.iris.pack.datapack.DatapackIngestService;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.IrisWorldBoundary;
@@ -19,7 +21,7 @@ public class BukkitWorldBoundaryTest {
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(new IrisDimension());
 
-        new BukkitEnginePlatformHooks(new FakeScheduler()).applyWorldBoundary(engine);
+        new BukkitEnginePlatformHooks(new FakeScheduler(), mock(DatapackIngestService.class), mock(IrisDatapackInstaller.class)).applyWorldBoundary(engine);
 
         verify(engine, never()).getWorld();
     }

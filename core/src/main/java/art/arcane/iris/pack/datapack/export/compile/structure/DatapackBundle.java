@@ -63,7 +63,7 @@ final class DatapackBundle {
             if (source == null || source.isBlank()) {
                 continue;
             }
-            DatapackArchiveReader.Pack pack = read(source.trim(), target);
+            DatapackArchiveReader.Pack pack = read(source.trim(), target, context);
             checkFormats(context, source.trim(), pack);
             for (Map.Entry<String, byte[]> file : pack.data().entrySet()) {
                 String path = file.getKey();
@@ -112,9 +112,9 @@ final class DatapackBundle {
         }
     }
 
-    private static DatapackArchiveReader.Pack read(String source, DataVersion target) {
+    private static DatapackArchiveReader.Pack read(String source, DataVersion target, PackCompileContext context) {
         try {
-            Path archive = DatapackExportArchives.resolve(source, target);
+            Path archive = DatapackExportArchives.resolve(source, target, context.platform());
             return DatapackArchiveReader.read(archive, target);
         } catch (IOException exception) {
             throw new IllegalStateException("Datapack import '" + source + "' could not be bundled for Minecraft "

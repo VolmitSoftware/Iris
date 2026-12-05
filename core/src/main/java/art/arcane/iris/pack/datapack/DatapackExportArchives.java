@@ -4,7 +4,7 @@ import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
 import art.arcane.iris.pack.datapack.ModrinthResolver.ResolvedDatapack;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.volmlib.util.io.IO;
 
 import java.io.File;
@@ -21,7 +21,7 @@ public final class DatapackExportArchives {
     private DatapackExportArchives() {
     }
 
-    public static Path resolve(String source, DataVersion target) throws IOException {
+    public static Path resolve(String source, DataVersion target, PlatformSource platforms) throws IOException {
         String normalized = DatapackImportSources.normalizeConfiguredSource(Objects.requireNonNull(source, "datapack import source"));
         URI uri = DatapackStartupValidation.parseSourceUri(normalized);
         if (uri == null) {
@@ -30,7 +30,7 @@ public final class DatapackExportArchives {
         if ("file".equalsIgnoreCase(uri.getScheme())) {
             return DatapackArchive.requireLocalDatapackPath(uri);
         }
-        IrisPlatform platform = IrisPlatforms.get();
+        IrisPlatform platform = platforms.get();
         File root = platform.dataFolder("datapacks");
         File cacheDir = new File(root, "cache");
         boolean running = DataVersion.forMinecraftVersion(platform.minecraftVersion()) == target;

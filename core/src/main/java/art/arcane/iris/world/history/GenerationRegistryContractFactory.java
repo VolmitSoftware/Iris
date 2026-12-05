@@ -60,7 +60,7 @@ public final class GenerationRegistryContractFactory {
                 data,
                 dimension,
                 packFingerprint,
-                DataVersion.getRuntime().get(),
+                DataVersion.forPlatform(IrisPlatforms.live()).get(),
                 registries,
                 registries.generationRegistry(),
                 aliasPolicy
@@ -121,7 +121,7 @@ public final class GenerationRegistryContractFactory {
                 data,
                 dimension,
                 customBiome,
-                DataVersion.getRuntime().get(),
+                DataVersion.forPlatform(IrisPlatforms.live()).get(),
                 registry
         );
     }
@@ -253,7 +253,7 @@ public final class GenerationRegistryContractFactory {
     ) throws IOException {
         return captureRequiredDefinitions(
                 requiredContracts,
-                DataVersion.getRuntime().get(),
+                DataVersion.forPlatform(IrisPlatforms.live()).get(),
                 IrisPlatforms.get().registries().generationRegistry()
         );
     }
@@ -264,7 +264,7 @@ public final class GenerationRegistryContractFactory {
     ) throws IOException {
         return captureRequiredDefinitions(
                 requiredContracts,
-                DataVersion.getRuntime().get(),
+                DataVersion.forPlatform(IrisPlatforms.live()).get(),
                 generationRegistry
         );
     }

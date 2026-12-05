@@ -1,6 +1,7 @@
 package art.arcane.iris.world;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import org.bukkit.Chunk;
@@ -9,7 +10,6 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.junit.Test;
 import org.mockito.InOrder;
-import org.mockito.MockedStatic;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -25,8 +25,8 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 public class IrisCreatorTeleportTest {
@@ -225,7 +225,7 @@ public class IrisCreatorTeleportTest {
     public void awaitTeleportFailure_cancelsTimedOutTeleportWithoutRestartingServer() {
         CompletableFuture<Boolean> teleport = new CompletableFuture<>();
 
-        try (MockedStatic<ServerConfigurator> serverConfigurator = mockStatic(ServerConfigurator.class)) {
+        try (RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class)) {
             Throwable failure = IrisCreator.awaitTeleportFailure(
                     teleport,
                     "ParthOP69",
@@ -235,7 +235,7 @@ public class IrisCreatorTeleportTest {
 
             assertTrue(failure instanceof TimeoutException);
             assertTrue(teleport.isCancelled());
-            serverConfigurator.verifyNoInteractions();
+            verifyNoInteractions(restart.service());
         }
     }
 }

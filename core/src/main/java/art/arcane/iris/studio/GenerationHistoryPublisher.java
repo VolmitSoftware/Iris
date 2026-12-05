@@ -25,7 +25,8 @@ import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -88,7 +89,7 @@ final class GenerationHistoryPublisher {
                 reportStagedUpdate(sender, dimensionRoot, installed, change.restartRequired());
             }
             if (change.restartRequired()) {
-                ServerConfigurator.restart("An Iris generation epoch update is pending activation.");
+                IrisServices.get(ServerRestart.class).restart("An Iris generation epoch update is pending activation.");
             }
             return new WorldPackPublishing.GenerationPublication(installed, change.history());
         } catch (Exception failure) {

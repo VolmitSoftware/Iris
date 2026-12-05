@@ -1,6 +1,5 @@
-package art.arcane.iris.pack.datapack;
+package art.arcane.iris.platform.bukkit;
 
-import art.arcane.iris.pack.datapack.ServerConfigurator.ServerTimeoutConfiguration;
 import art.arcane.iris.spi.IrisLogging;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
@@ -26,7 +25,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
-public class ServerConfiguratorTimeoutTest {
+public class BukkitServerTimeoutsTest {
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -42,7 +41,7 @@ public class ServerConfiguratorTimeoutTest {
                 return null;
             });
 
-            ServerConfigurator.increaseKeepAliveSpigot(file, live, timeouts());
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, live, timeouts());
 
             assertEquals(300L, live.getLong("settings.timeout-time"));
             live.set("world-settings.default.sample-world-setting", true);
@@ -63,7 +62,7 @@ public class ServerConfiguratorTimeoutTest {
         YamlConfiguration live = load(file);
 
         try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(file, live, timeouts());
+            BukkitServerTimeouts.increaseKeepAliveSpigot(file, live, timeouts());
 
             assertEquals(600L, live.getLong("settings.timeout-time"));
             assertEquals(original, Files.readString(file));
@@ -81,8 +80,8 @@ public class ServerConfiguratorTimeoutTest {
         Files.createSymbolicLink(link, relativeTarget);
         YamlConfiguration live = load(link);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increaseKeepAliveSpigot(link, live, timeouts());
+        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            BukkitServerTimeouts.increaseKeepAliveSpigot(link, live, timeouts());
 
             assertTrue(Files.isSymbolicLink(link));
             assertEquals(relativeTarget, Files.readSymbolicLink(link));
@@ -100,7 +99,7 @@ public class ServerConfiguratorTimeoutTest {
                 + "misc:\n  sample-setting: retained\n");
 
         try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increasePaperWatchdog(file, timeouts());
+            BukkitServerTimeouts.increasePaperWatchdog(file, timeouts());
 
             YamlConfiguration persisted = load(file);
             assertEquals(180000L, persisted.getLong("watchdog.early-warning-delay"));
@@ -118,7 +117,7 @@ public class ServerConfiguratorTimeoutTest {
         Files.writeString(file, original);
 
         try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            ServerConfigurator.increasePaperWatchdog(file, timeouts());
+            BukkitServerTimeouts.increasePaperWatchdog(file, timeouts());
 
             assertEquals(original, Files.readString(file));
             logging.verifyNoInteractions();
@@ -132,7 +131,7 @@ public class ServerConfiguratorTimeoutTest {
         Files.writeString(file, malformed);
 
         try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            assertThrows(InvalidConfigurationException.class, () -> ServerConfigurator.increasePaperWatchdog(file, timeouts()));
+            assertThrows(InvalidConfigurationException.class, () -> BukkitServerTimeouts.increasePaperWatchdog(file, timeouts()));
 
             assertEquals(malformed, Files.readString(file));
             logging.verifyNoInteractions();
@@ -148,7 +147,7 @@ public class ServerConfiguratorTimeoutTest {
         live.set("settings.sample-setting", "retained");
 
         try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            assertThrows(IOException.class, () -> ServerConfigurator.increaseKeepAliveSpigot(
+            assertThrows(IOException.class, () -> BukkitServerTimeouts.increaseKeepAliveSpigot(
                     blockedParent.resolve("spigot.yml"), live, timeouts()));
 
             assertEquals(60L, live.getLong("settings.timeout-time"));
@@ -170,9 +169,9 @@ public class ServerConfiguratorTimeoutTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getServer).thenReturn(server);
 
-            assertEquals(spigot.toPath().toAbsolutePath().normalize(), ServerConfigurator.serverConfigurationOption("spigot-settings"));
-            assertEquals(paper.toPath().toAbsolutePath().normalize(), ServerConfigurator.serverConfigurationOption("paper-settings-directory"));
-            assertThrows(IOException.class, () -> ServerConfigurator.serverConfigurationOption("missing-option"));
+            assertEquals(spigot.toPath().toAbsolutePath().normalize(), BukkitServerTimeouts.serverConfigurationOption("spigot-settings"));
+            assertEquals(paper.toPath().toAbsolutePath().normalize(), BukkitServerTimeouts.serverConfigurationOption("paper-settings-directory"));
+            assertThrows(IOException.class, () -> BukkitServerTimeouts.serverConfigurationOption("missing-option"));
         }
     }
 

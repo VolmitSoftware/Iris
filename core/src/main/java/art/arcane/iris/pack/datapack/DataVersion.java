@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack;
 
-import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.pack.datapack.v1217.DataFixerV1217;
 import art.arcane.iris.pack.datapack.v1206.DataFixerV1206;
 import art.arcane.volmlib.util.collection.KMap;
@@ -38,10 +39,6 @@ public enum DataVersion {
         return cache.computeIfAbsent(this, k -> constructor.get());
     }
 
-    public static IDataFixer getDefault() {
-        return getRuntime().get();
-    }
-
     public static DataVersion forMinecraftVersion(String version) {
         if (version == null) {
             return UNSUPPORTED;
@@ -55,13 +52,16 @@ public enum DataVersion {
         };
     }
 
-    public static DataVersion getRuntime() {
-        if (!IrisPlatforms.isBound() || IrisPlatforms.get().minecraftVersion() == null) {
+    /** The version of the Minecraft the platform runs, or the latest one when no platform is bound. */
+    public static DataVersion forPlatform(PlatformSource platforms) {
+        IrisPlatform platform = platforms.getOrNull();
+        String minecraftVersion = platform == null ? null : platform.minecraftVersion();
+        if (minecraftVersion == null) {
             return getLatest();
         }
-        DataVersion version = forMinecraftVersion(IrisPlatforms.get().minecraftVersion());
+        DataVersion version = forMinecraftVersion(minecraftVersion);
         if (version == UNSUPPORTED) {
-            throw new IllegalStateException("Unsupported Minecraft datapack version: " + IrisPlatforms.get().minecraftVersion());
+            throw new IllegalStateException("Unsupported Minecraft datapack version: " + minecraftVersion);
         }
         return version;
     }

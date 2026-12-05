@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.export;
 
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.structure.placement.IrisStructure;
 
@@ -45,7 +46,7 @@ public final class VanillaJigsawExportSettings {
     }
 
     public static VanillaJigsawExportSettings runtimeDefaults(IrisStructure structure) {
-        if (structure == null || DataVersion.getRuntime() != DataVersion.V1_21_1) {
+        if (structure == null || DataVersion.forPlatform(IrisPlatforms.live()) != DataVersion.V1_21_1) {
             return defaults();
         }
         return builder().maxDistanceVertical(structure.getMaxSizeChunks() * 16).build();

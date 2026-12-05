@@ -31,7 +31,10 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.pack.datapack.ServerConfigurator;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.WorldLifecycleCaller;
@@ -188,7 +191,7 @@ public class IrisCreator {
                 throw new IrisException("Dimension cannot be found for id " + dimension());
             }
             reportCreationProgress(creationReporter, 0.06D, "validate_pack");
-            ServerConfigurator.requireWorldCreationReady(datapackPreparation.forcesLoadedRuntime());
+            IrisServices.get(LoadedDatapackRuntime.class).requireWorldCreationReady(datapackPreparation.forcesLoadedRuntime());
             PackValidationRegistry.requireLoadable(
                     resolvedDimension.getLoader().getDataFolder().getName());
             worldLease = coordinator.acquire(
@@ -321,7 +324,7 @@ public class IrisCreator {
         }
         if (!datapackPreparation.forcesLoadedRuntime()
                 && (datapackResult.restartRequired()
-                || !ServerConfigurator.verifyDataPackInstalled(resolvedDimension))) {
+                || !IrisServices.get(InstalledDatapackVerifier.class).verifyInstalled(resolvedDimension))) {
             throw new IrisException("The dimension types for pack \"" + dimension() + "\" are not loaded yet. "
                     + "Restart the server, then run the command again.");
         }
@@ -415,7 +418,7 @@ public class IrisCreator {
 
     private IrisException worldCreationFailure(Exception e) {
         if (e instanceof TimeoutException) {
-            ServerConfigurator.restart("World creation timed out for \"" + name + "\".");
+            IrisServices.get(ServerRestart.class).restart("World creation timed out for \"" + name + "\".");
         }
         if (Scheduler.isFolia() && containsCreateWorldUnsupportedOperation(e)) {
             return new IrisException("Runtime world creation is blocked and the selected world lifecycle backend could not create the world.", e);
@@ -450,7 +453,7 @@ public class IrisCreator {
         try {
             multiverseRegistration.get(MULTIVERSE_REGISTRATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
-            ServerConfigurator.restart("Multiverse registration timed out for \"" + name + "\".");
+            IrisServices.get(ServerRestart.class).restart("Multiverse registration timed out for \"" + name + "\".");
             throw e;
         }
     }
@@ -654,13 +657,13 @@ public class IrisCreator {
                 datapackPreparation,
                 "Datapack preparation mode");
         boolean runtimeReady = preparation == DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY
-                && ServerConfigurator.isLoadedDatapackRuntimeReady(resolvedDimension);
+                && IrisServices.get(LoadedDatapackRuntime.class).isReadyFor(resolvedDimension);
         if (!preparation.requiresInstall(runtimeReady)) {
             long reuseStart = System.nanoTime();
             reportStudioTiming("datapack_reuse_loaded_runtime", reuseStart);
             return DatapackInstallResult.unchangedResult();
         }
-        return ServerConfigurator.installDataPacksIfChanged(true, studioTimingConsumer);
+        return IrisServices.get(IrisDatapackInstaller.class).installDataPacksIfChanged(true, studioTimingConsumer);
     }
 
     private AtomicInteger startCreateProgressReporter(
@@ -906,7 +909,7 @@ public class IrisCreator {
             failure.addSuppressed(cause);
             safeToDelete = false;
             if (cause instanceof TimeoutException) {
-                ServerConfigurator.restart("World creation rollback timed out for \"" + worldName + "\".");
+                IrisServices.get(ServerRestart.class).restart("World creation rollback timed out for \"" + worldName + "\".");
             }
         }
 
@@ -965,7 +968,7 @@ public class IrisCreator {
             try {
                 multiverseRemoval.get(MULTIVERSE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (TimeoutException timeout) {
-                ServerConfigurator.restart("Multiverse rollback timed out for \"" + worldName + "\".");
+                IrisServices.get(ServerRestart.class).restart("Multiverse rollback timed out for \"" + worldName + "\".");
                 throw timeout;
             }
         }

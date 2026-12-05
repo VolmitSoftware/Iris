@@ -1,5 +1,11 @@
 package art.arcane.iris;
 
+import art.arcane.iris.pack.datapack.DatapackIngestService;
+import art.arcane.iris.pack.datapack.DatapackServices;
+import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.pack.datapack.TestDatapacks;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.runtime.Engine;
@@ -405,7 +411,13 @@ public class IrisShutdownMaintenanceTest {
         private final Engine engine = mock(Engine.class);
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
         private final FakeScheduler scheduler = new FakeScheduler().asFolia();
-        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler);
+        private final DatapackServices datapacks = new DatapackServices(
+                TestDatapacks.runtime(),
+                mock(ServerRestart.class),
+                mock(IrisDatapackInstaller.class),
+                mock(InstalledDatapackVerifier.class),
+                mock(DatapackIngestService.class));
+        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, datapacks.ingest(), datapacks.installer());
         private final INMSBinding binding = mock(INMSBinding.class);
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;
@@ -423,6 +435,7 @@ public class IrisShutdownMaintenanceTest {
             setField(runtime, "scheduler", scheduler);
             setField(runtime, "shutdownProtectionInitialized", true);
             setField(runtime, "lifecycle", lifecycle);
+            setField(runtime, "datapacks", datapacks);
             setField(runtime, "deferredShutdownGenerators", new CopyOnWriteArrayList<PlatformChunkGenerator>());
             when(world.getKey()).thenReturn(NamespacedKey.fromString(identity));
             when(engine.getWorld()).thenReturn(irisWorld);

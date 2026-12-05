@@ -17,16 +17,22 @@ import org.bukkit.event.world.WorldInitEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.Set;
 
 public final class DatapackStructureScopeSVC implements IrisService {
+    private final DatapackIngestService ingest;
     private DatapackStructureScopeIndex scopeIndex = DatapackStructureScopeIndex.create(null);
+
+    public DatapackStructureScopeSVC(DatapackIngestService ingest) {
+        this.ingest = Objects.requireNonNull(ingest, "ingest");
+    }
 
     @Override
     public void onEnable() {
         try {
             scopeIndex = DatapackStructureScopeIndex.create(
-                    DatapackIngestService.installedStructureScopeResources());
+                    ingest.installedStructureScopeResources());
         } catch (IOException e) {
             // A missing manifest entry is the condition validateOnStartup already classified as
             // non-fatal; degrade to an empty scope and lock world creation instead of aborting
@@ -114,6 +120,6 @@ public final class DatapackStructureScopeSVC implements IrisService {
             return Set.of();
         }
         return scopeIndex.declaredSources(
-                DatapackIngestService.configuredImports(generator.getTarget().getDimension()));
+                ingest.configuredImports(generator.getTarget().getDimension()));
     }
 }

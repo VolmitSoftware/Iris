@@ -29,6 +29,7 @@ import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -57,7 +58,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * @author cyberpwn
  */
-public class VolmitSender implements CommandSender {
+public class VolmitSender implements CommandSender, FeedbackSink {
     private final CommandSender s;
     private String tag;
     @Getter
@@ -292,10 +293,12 @@ public class VolmitSender implements CommandSender {
         deliver(createComponent(message));
     }
 
+    @Override
     public void sendSuccess(String message) {
         sendToned(ChatReport.Tone.SUCCESS, message);
     }
 
+    @Override
     public void sendInfo(String message) {
         sendToned(ChatReport.Tone.INFO, message);
     }
@@ -312,6 +315,7 @@ public class VolmitSender implements CommandSender {
         sendMessage(isPlayer() ? tone.paint(message) : tone.marked(tone.consolePaint(message)));
     }
 
+    @Override
     public void sendReport(ChatReport report) {
         if (!isPlayer()) {
             report.consoleLines().forEach(this::sendMessage);

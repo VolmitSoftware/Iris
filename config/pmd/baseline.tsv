@@ -432,7 +432,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	Datapa
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackOwnership	DatapackOwnership#readOwnershipOrNull(File)	19
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackPackMetadata	DatapackPackMetadata#validatePackMetadata(File)	23
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#finishCommittedRemoval(String, ManifestWrite, DirectoryRemoval, EditableImportRemoval, DatapackCoordinator, Throwable)	20
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#removeOutcomeLocked(VolmitSender, String, File, List<File>)	15
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	DatapackScratchRecovery#recoverInstallScratchRoot(Path)	17
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	DatapackScratchRecovery#recoverStagingScratch(File)	21
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingGuard	DatapackStagingGuard#validateInstallParticipants(List<File>, VerifiedStagingInstall, Entry)	16

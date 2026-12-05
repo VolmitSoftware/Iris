@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
@@ -26,7 +27,6 @@ import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.history.GenerationActivation;
@@ -62,7 +62,7 @@ final class GenerationHistoryPublisher {
     }
 
     static WorldPackPublishing.GenerationPublication publish(
-            VolmitSender sender,
+            FeedbackSink sender,
             IrisDimension dimension,
             File dimensionRoot,
             long worldSeed,
@@ -212,7 +212,7 @@ final class GenerationHistoryPublisher {
     }
 
     private static void reportStagedUpdate(
-            VolmitSender sender,
+            FeedbackSink sender,
             File dimensionRoot,
             IrisDimension installed,
             boolean restartRequired

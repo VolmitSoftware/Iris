@@ -220,8 +220,8 @@ public class StudioSVC implements IrisService, StudioProjects {
         return studioTransitions.submit(session::close);
     }
 
-    public void openVSCode(VolmitSender sender, String dim) {
-        new IrisCodeWorkspace(new IrisProject(new File(getWorkspaceFolder(), dim))).openVSCode(sender);
+    public void openVSCode(String dim) {
+        new IrisCodeWorkspace(new IrisProject(new File(getWorkspaceFolder(), dim))).openVSCode();
     }
 
     public void updateWorkspace() {

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
@@ -26,7 +27,6 @@ import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -56,7 +56,7 @@ final class StudioProjectCreator {
 
     /** Returns the created project's name when it can be opened right away. */
     Optional<String> create(
-            VolmitSender sender,
+            FeedbackSink sender,
             String requestedName,
             String requestedTemplate,
             File selectedTemplatePack
@@ -98,7 +98,7 @@ final class StudioProjectCreator {
     }
 
     private static final class ProjectCreation {
-        private final VolmitSender sender;
+        private final FeedbackSink sender;
         private final File workspace;
         private final String templateName;
         private final File selectedTemplatePack;
@@ -107,7 +107,7 @@ final class StudioProjectCreator {
         private boolean published;
 
         private ProjectCreation(
-                VolmitSender sender,
+                FeedbackSink sender,
                 String projectName,
                 String templateName,
                 File workspace,

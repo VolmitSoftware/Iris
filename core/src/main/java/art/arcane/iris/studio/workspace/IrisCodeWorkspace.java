@@ -26,7 +26,6 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.io.IO;
@@ -53,7 +52,7 @@ public class IrisCodeWorkspace {
         this.project = project;
     }
 
-    public void openVSCode(VolmitSender sender) {
+    public void openVSCode() {
         Scheduler.attemptAsync(this::prepareAndOpenVSCode);
     }
 

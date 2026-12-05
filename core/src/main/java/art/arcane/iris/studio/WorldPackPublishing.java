@@ -1,11 +1,11 @@
 package art.arcane.iris.studio;
 
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -19,7 +19,7 @@ public final class WorldPackPublishing {
     }
 
     public static GenerationPublication installIntoWorld(
-            VolmitSender sender,
+            FeedbackSink sender,
             IrisDimension dimension,
             File dimensionRoot,
             long worldSeed
@@ -29,7 +29,7 @@ public final class WorldPackPublishing {
     }
 
     public static IrisDimension replaceIntoWorld(
-            VolmitSender sender,
+            FeedbackSink sender,
             IrisDimension dimension,
             File dimensionRoot,
             long worldSeed
@@ -40,18 +40,18 @@ public final class WorldPackPublishing {
     }
 
     public static IrisDimension installIntoTransientWorld(
-            VolmitSender sender,
+            FeedbackSink sender,
             IrisDimension dimension,
             File dimensionRoot
     ) {
         return WorldPackInstallation.install(sender, dimension, new File(dimensionRoot, "iris/pack"), false);
     }
 
-    public static IrisDimension replaceIntoPackDirectory(VolmitSender sender, IrisDimension dimension, File folder) {
+    public static IrisDimension replaceIntoPackDirectory(FeedbackSink sender, IrisDimension dimension, File folder) {
         return WorldPackInstallation.install(sender, dimension, folder, true);
     }
 
-    public static IrisDimension installInto(VolmitSender sender, String type, File folder) {
+    public static IrisDimension installInto(FeedbackSink sender, String type, File folder) {
         if (Scheduler.isPrimaryThread()) {
             sender.sendMessage(ChatReport.Tone.ERROR.paint("Iris refused to download or copy a pack on the Bukkit primary thread."));
             return null;

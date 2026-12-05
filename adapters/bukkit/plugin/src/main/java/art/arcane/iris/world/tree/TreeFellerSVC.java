@@ -255,7 +255,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
             }
         };
         if (!Scheduler.runAt(location, cleanup, 1) && !Scheduler.isFolia()) {
-            Scheduler.s(cleanup, 1);
+            Scheduler.runOnServerThreadLater(cleanup, 1);
         }
     }
 
@@ -284,7 +284,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
     }
 
     private void releaseManagedLater(BlockBreakEvent event) {
-        Scheduler.s(() -> managedEvents.remove(event), 1);
+        Scheduler.runOnServerThreadLater(() -> managedEvents.remove(event), 1);
     }
 
     private void deferSuccessfulBreakCleanup(BlockBreakEvent event) {
@@ -299,7 +299,7 @@ public final class TreeFellerSVC implements IrisService, IrisTreeFellerService {
             }
         };
         if (!Scheduler.runAt(location, cleanup, 1) && !Scheduler.isFolia()) {
-            Scheduler.s(cleanup, 1);
+            Scheduler.runOnServerThreadLater(cleanup, 1);
         }
     }
 

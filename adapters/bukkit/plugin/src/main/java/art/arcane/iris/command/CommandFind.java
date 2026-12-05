@@ -351,7 +351,7 @@ public class CommandFind implements DirectorExecutor {
 
         Location origin = target.getLocation();
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_FIND_LOCATING, MessageArgument.untrusted("structureKey", structureKey)));
-        Scheduler.s(() -> {
+        Scheduler.runOnServerThread(() -> {
             try {
                 StructureSearchResult result = targetWorld.locateNearestStructure(
                         origin, nativeStructure, 100, false);

@@ -67,8 +67,8 @@ public class Scheduler {
     }
 
     static {
-        SchedulerBridge.setSyncScheduler(Scheduler::s);
-        SchedulerBridge.setDelayedSyncScheduler(Scheduler::s);
+        SchedulerBridge.setSyncScheduler(Scheduler::runOnServerThread);
+        SchedulerBridge.setDelayedSyncScheduler(Scheduler::runOnServerThreadLater);
         SchedulerBridge.setAsyncScheduler(Scheduler::a);
         SchedulerBridge.setDelayedAsyncScheduler(Scheduler::a);
         SchedulerBridge.setSyncRepeatingScheduler(Scheduler::sr);
@@ -183,7 +183,7 @@ public class Scheduler {
             return true;
         }
 
-        s(runnable);
+        runOnServerThread(runnable);
         return true;
     }
 
@@ -200,7 +200,7 @@ public class Scheduler {
             return true;
         }
 
-        s(() -> runEntity(entity, runnable), delayTicks);
+        runOnServerThreadLater(() -> runEntity(entity, runnable), delayTicks);
         return true;
     }
 
@@ -249,7 +249,7 @@ public class Scheduler {
             return false;
         }
 
-        s(runnable);
+        runOnServerThread(runnable);
         return true;
     }
 
@@ -347,7 +347,7 @@ public class Scheduler {
             return false;
         }
 
-        s(runnable, delayTicks);
+        runOnServerThreadLater(runnable, delayTicks);
         return true;
     }
 
@@ -394,7 +394,7 @@ public class Scheduler {
         }
     }
 
-    public static void s(Runnable r) {
+    public static void runOnServerThread(Runnable r) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 IrisPlatforms.get().scheduler().global(r);
@@ -437,7 +437,7 @@ public class Scheduler {
             return f;
         }
 
-        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.run(f, r::run)));
+        FutureCompletion.handOff(f, () -> runOnServerThread(() -> FutureCompletion.run(f, r::run)));
 
         return f;
     }
@@ -453,7 +453,7 @@ public class Scheduler {
             return f;
         }
 
-        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.complete(f, r::get)));
+        FutureCompletion.handOff(f, () -> runOnServerThread(() -> FutureCompletion.complete(f, r::get)));
 
         return f;
     }
@@ -469,7 +469,7 @@ public class Scheduler {
             return f;
         }
 
-        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.run(f, r::run), delay));
+        FutureCompletion.handOff(f, () -> runOnServerThreadLater(() -> FutureCompletion.run(f, r::run), delay));
 
         return f;
     }
@@ -485,7 +485,7 @@ public class Scheduler {
         return f;
     }
 
-    public static void s(Runnable r, int delay) {
+    public static void runOnServerThreadLater(Runnable r, int delay) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 IrisPlatforms.get().scheduler().laterGlobal(r, delay);
@@ -498,7 +498,7 @@ public class Scheduler {
         }
 
         if (delay <= 0) {
-            s(r);
+            runOnServerThread(r);
             return;
         }
 
@@ -509,7 +509,7 @@ public class Scheduler {
 
             a(() -> {
                 if (sleep(ticksToMilliseconds(delay))) {
-                    s(r);
+                    runOnServerThread(r);
                 }
             });
             return;
@@ -558,14 +558,14 @@ public class Scheduler {
                 if (state.cancelled || !canSchedule()) {
                     REPEATING_CANCELLERS.remove(taskId);
                 } else {
-                    s(loop[0], safeInterval);
+                    runOnServerThreadLater(loop[0], safeInterval);
                 }
             }
         };
 
         // Delay 1, never inline: an immediate first run can execute before the caller has
         // stored the returned id, making the body's own cancel() target a nonexistent id.
-        s(loop[0], 1);
+        runOnServerThreadLater(loop[0], 1);
         return taskId;
     }
 

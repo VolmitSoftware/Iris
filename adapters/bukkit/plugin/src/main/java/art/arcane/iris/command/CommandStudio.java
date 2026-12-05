@@ -169,7 +169,7 @@ public class CommandStudio implements DirectorExecutor {
         }
 
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_CLOSING_STUDIO));
-        Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.s(() -> {
+        Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> {
             if (throwable != null) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_CLOSE_FAILED, MessageArgument.untrusted("value", String.valueOf(throwable.getMessage()))));
                 return;

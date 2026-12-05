@@ -52,7 +52,7 @@ public class MMOItemsDataProvider extends ExternalDataProvider {
             throw new MissingResourceException("Failed to find ItemData!", itemId.namespace(), itemId.key());
         FutureTask<ItemStack> lookup = new FutureTask<>(() -> createItem(parts[1], itemId.key(), customNbt));
         if (Bukkit.isPrimaryThread()) lookup.run();
-        else Scheduler.s(lookup);
+        else Scheduler.runOnServerThread(lookup);
         ItemStack item = null;
         try {
             item = lookup.get();

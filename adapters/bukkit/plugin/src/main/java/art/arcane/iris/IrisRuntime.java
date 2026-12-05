@@ -360,7 +360,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
         };
         if (!e.isAsynchronous()) {
-            Scheduler.s(dispatcher);
+            Scheduler.runOnServerThread(dispatcher);
         } else {
             dispatcher.run();
         }

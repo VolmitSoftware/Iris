@@ -148,7 +148,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
             }
             return;
         }
-        Scheduler.s(runnable);
+        Scheduler.runOnServerThread(runnable);
     }
 
     @Override

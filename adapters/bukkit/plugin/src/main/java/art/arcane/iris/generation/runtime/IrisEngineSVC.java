@@ -418,7 +418,7 @@ public final class IrisEngineSVC implements IrisService {
                 return;
             }
             try {
-                Scheduler.s(() -> add(world), 1);
+                Scheduler.runOnServerThreadLater(() -> add(world), 1);
             } catch (Exception exception) {
                 if (service != null) {
                     reportFailure("Failed to retry engine maintenance registration for " + world.getName(), exception);

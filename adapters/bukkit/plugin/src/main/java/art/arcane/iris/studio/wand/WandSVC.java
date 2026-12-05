@@ -388,7 +388,7 @@ public class WandSVC implements IrisService {
         activePlayers.clear();
         ticksUntilPlayerRescan = 0;
         taskId = Scheduler.ar(this::tickAll, 1);
-        Scheduler.s(() -> {
+        Scheduler.runOnServerThread(() -> {
             wand = createWand();
             dust = createDust();
         });

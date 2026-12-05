@@ -295,7 +295,7 @@ public class CommandStructure implements DirectorExecutor {
         if (target != null) {
             Scheduler.runEntity(target, send);
         } else {
-            Scheduler.s(send);
+            Scheduler.runOnServerThread(send);
         }
     }
 

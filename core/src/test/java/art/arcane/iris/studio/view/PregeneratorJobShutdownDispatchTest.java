@@ -185,7 +185,7 @@ public class PregeneratorJobShutdownDispatchTest {
             BukkitPlatform.hostPlugin(plugin);
             PregenApiSink sink = (phase, progress) -> {
                 dispatchEntered.countDown();
-                Scheduler.s(() -> delivered.add(phase));
+                Scheduler.runOnServerThread(() -> delivered.add(phase));
             };
             IrisServices.register(PregenApiSink.class, sink);
             set("bounds", new PregenRenderSnapshot.Bounds(0, 0, 0, 0));

@@ -577,7 +577,7 @@ final class TreeFellingRunner {
     private void continueRun(FellingRun run) {
         int processed = run.processed.incrementAndGet();
         if (processed % run.blocksPerPulse == 0) {
-            Scheduler.s(() -> runTask(run, "Failed to continue an Iris tree-feller run.", () -> processNext(run)), 1);
+            Scheduler.runOnServerThreadLater(() -> runTask(run, "Failed to continue an Iris tree-feller run.", () -> processNext(run)), 1);
         } else {
             processNext(run);
         }

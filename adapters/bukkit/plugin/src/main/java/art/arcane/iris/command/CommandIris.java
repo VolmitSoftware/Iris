@@ -377,7 +377,7 @@ public class CommandIris implements DirectorExecutor {
             if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
                 return;
             }
-            Scheduler.s(response);
+            Scheduler.runOnServerThread(response);
         });
     }
 
@@ -554,7 +554,7 @@ public class CommandIris implements DirectorExecutor {
                         if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
                             return;
                         }
-                        Scheduler.s(response);
+                        Scheduler.runOnServerThread(response);
                     });
         } catch (Exception e) {
             if (maintenanceEntered.get()) {
@@ -650,7 +650,7 @@ public class CommandIris implements DirectorExecutor {
                     if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
                         return;
                     }
-                    Scheduler.s(response);
+                    Scheduler.runOnServerThread(response);
                 });
     }
 

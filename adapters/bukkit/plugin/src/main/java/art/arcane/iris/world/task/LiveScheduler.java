@@ -43,12 +43,12 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public void runOnServerThread(Runnable task) {
-        Scheduler.s(task);
+        Scheduler.runOnServerThread(task);
     }
 
     @Override
     public void runOnServerThreadLater(Runnable task, int delayTicks) {
-        Scheduler.s(task, delayTicks);
+        Scheduler.runOnServerThreadLater(task, delayTicks);
     }
 
     @Override

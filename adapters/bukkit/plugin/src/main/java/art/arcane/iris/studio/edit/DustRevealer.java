@@ -124,7 +124,7 @@ public class DustRevealer {
         };
         Location at = hits.get(from).toBlock(world).getLocation();
         if (!Scheduler.runAt(at, batch, 1) && !Scheduler.isFolia()) {
-            Scheduler.s(batch, 1);
+            Scheduler.runOnServerThreadLater(batch, 1);
         }
     }
 

@@ -135,7 +135,7 @@ final class CommandJigsawOpen {
                             CommandJigsaw.STUDIO_OPEN_KIND,
                             () -> beginStagedOpen(staged),
                             world -> finishOpen(targetPlayer, world, staged, studioService))
-                    .whenComplete((result, throwable) -> Scheduler.s(() -> finishOpenAttempt(
+                    .whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> finishOpenAttempt(
                             commandSender,
                             playerId,
                             structure,

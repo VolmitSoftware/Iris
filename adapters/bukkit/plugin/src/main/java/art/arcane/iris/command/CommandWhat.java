@@ -264,7 +264,7 @@ public class CommandWhat implements DirectorExecutor {
             Location at = hits.get(i);
             BlockSignal.of(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), 100);
         }
-        Scheduler.s(() -> emitMarkerSignals(player, engine, hits, to), 1);
+        Scheduler.runOnServerThreadLater(() -> emitMarkerSignals(player, engine, hits, to), 1);
     }
 
     /**

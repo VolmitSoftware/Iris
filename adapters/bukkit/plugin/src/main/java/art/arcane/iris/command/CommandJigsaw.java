@@ -237,7 +237,7 @@ public class CommandJigsaw implements DirectorExecutor {
         }
         VolmitSender commandSender = sender();
         try {
-            Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.s(() -> {
+            Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> {
                 if (throwable != null || result == null || result.failureCause() != null) {
                     studioService.cancelClose(requestId);
                     Throwable failure = throwable != null ? throwable : result == null ? null : result.failureCause();

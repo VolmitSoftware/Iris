@@ -1,4 +1,4 @@
-art.arcane.iris.diagnostics.LogFilterSVC	BUKKIT_API	org.bukkit.event.Listener
+art.arcane.iris.diagnostics.LogFilterService	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.generation.block.IrisCustomData	BUKKIT_API	org.bukkit.block.data.BlockData
 art.arcane.iris.generation.block.LegacyTileData$BannerHandler	BUKKIT_API	org.bukkit.Keyed
 art.arcane.iris.generation.block.LegacyTileData$Handlers	BUKKIT_API	org.bukkit.block.BlockState

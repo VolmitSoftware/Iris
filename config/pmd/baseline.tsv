@@ -37,7 +37,7 @@ ExcessiveParameterList	art.arcane.iris.command.CommandJigsawOpen	CommandJigsawOp
 CyclomaticComplexity	art.arcane.iris.command.CommandObject	CommandObject#studio(IrisDimension, long)	18
 AvoidCatchingThrowable	art.arcane.iris.command.CommandPack	CommandPack#runValidate	1
 AvoidCatchingThrowable	art.arcane.iris.command.CommandStudio	CommandStudio#regions	2
-ExcessiveParameterList	art.arcane.iris.diagnostics.LogFilterSVC	LogFilterSVC#filter	7
+ExcessiveParameterList	art.arcane.iris.diagnostics.LogFilterService	LogFilterService#filter	7
 CyclomaticComplexity	art.arcane.iris.diagnostics.splash.IrisSplashRenderer	IrisSplashRenderer#splashFinGlyph(int, int, double[][][], double[][][], double)	16
 CyclomaticComplexity	art.arcane.iris.generation.bake.TerrainProgram	TerrainProgram#accumulate(IrisGenerator[], int, TerrainBatchScratch, double[], double[], int, double[], double[], double[])	19
 ExcessiveParameterList	art.arcane.iris.generation.bake.TerrainProgram	TerrainProgram#accumulate	2

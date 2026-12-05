@@ -20,7 +20,7 @@ dependencies {
     compileOnly(libs.paper.api)
     compileOnly(libs.paperlib)
     compileOnly(libs.bstats)
-    // LogFilterSVC (constructed in Iris.enable's explicit service list) implements the
+    // LogFilterService (constructed in Iris.enable's explicit service list) implements the
     // log4j-core Filter interface, so its constructor reference needs the type resolvable.
     compileOnly(libs.log4j.core)
     compileOnly(libs.commons.io)

@@ -12,13 +12,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class LogFilterSVCTest {
+public class LogFilterServiceTest {
     @Test
     public void removesFilterFromItsOriginalLoggerAfterLoggingShutdown() {
         Logger logger = mock(Logger.class);
         LoggerConfig configuration = mock(LoggerConfig.class);
         when(logger.get()).thenReturn(configuration);
-        LogFilterSVC service = new LogFilterSVC();
+        LogFilterService service = new LogFilterService();
 
         try (MockedStatic<LogManager> logging = mockStatic(LogManager.class)) {
             logging.when(LogManager::getRootLogger).thenReturn(logger);
@@ -43,7 +43,7 @@ public class LogFilterSVCTest {
         LoggerConfig secondConfiguration = mock(LoggerConfig.class);
         when(firstLogger.get()).thenReturn(firstConfiguration);
         when(secondLogger.get()).thenReturn(secondConfiguration);
-        LogFilterSVC service = new LogFilterSVC();
+        LogFilterService service = new LogFilterService();
 
         try (MockedStatic<LogManager> logging = mockStatic(LogManager.class)) {
             logging.when(LogManager::getRootLogger).thenReturn(firstLogger, secondLogger);

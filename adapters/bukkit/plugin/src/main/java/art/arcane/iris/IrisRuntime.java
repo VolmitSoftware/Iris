@@ -42,7 +42,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.configuration.SettingsHotloadWatch;
 import art.arcane.iris.diagnostics.BuildChannel;
 import art.arcane.iris.diagnostics.DiagnosticsReport;
-import art.arcane.iris.diagnostics.LogFilterSVC;
+import art.arcane.iris.diagnostics.LogFilterService;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.diagnostics.splash.IrisSplashPackScanner;
 import art.arcane.iris.pack.DefaultPackBootstrapProvisioner;
@@ -314,7 +314,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         return List.of(
                 preservation,
                 new GlobalCacheService(settings),
-                new LogFilterSVC(),
+                new LogFilterService(),
                 externalData,
                 new EditService(),
                 objects,

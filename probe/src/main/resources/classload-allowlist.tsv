@@ -5,13 +5,7 @@ art.arcane.iris.generation.block.LegacyTileData$Handlers	BUKKIT_API	org.bukkit.b
 art.arcane.iris.generation.block.LegacyTileData$SignHandler	BUKKIT_API	org.bukkit.Keyed
 art.arcane.iris.generation.block.LegacyTileData$SignTags	BUKKIT_API	org.bukkit.Tag
 art.arcane.iris.generation.block.LegacyTileData$SignTags$1	BUKKIT_API	org.bukkit.Tag
-art.arcane.iris.generation.runtime.EngineAssignedWorldManager	BUKKIT_API	org.bukkit.event.Listener
-art.arcane.iris.generation.runtime.GlobalCacheSVC	BUKKIT_API	org.bukkit.event.Listener
-art.arcane.iris.generation.runtime.IrisWorldManager	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.generation.runtime.PreservationSVC	BUKKIT_API	org.bukkit.event.Listener
-art.arcane.iris.generation.runtime.WorldChunkMaintenance	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.generation.runtime.WorldEntitySpawner	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.generation.runtime.WorldTeleportWarmup	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.integration.ExternalDataProvider	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.integration.ExternalDataSVC	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.integration.MultiverseCoreLink	BUKKIT_API	org.bukkit.generator.WorldInfo

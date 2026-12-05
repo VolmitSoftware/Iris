@@ -50,7 +50,7 @@ public class EngineAssignedWorldManagerTeleportTest {
             when(harness.engine.isShuttingDown()).thenReturn(false);
             Location destination = harness.event.getTo();
             Future<?> cutover = reloader.submit(() -> {
-                try (GenerationTransitionGate.Transition ignored = harness.sessions.transitionGate().beginTransition(2_000L)) {
+                try (GenerationTransitionGate.Transition _ = harness.sessions.transitionGate().beginTransition(2_000L)) {
                     harness.sessions.sealAndAwait("Studio generation cutover", 2_000L);
                     entered.countDown();
                     assertTrue(release.await(2L, TimeUnit.SECONDS));

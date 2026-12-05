@@ -81,7 +81,7 @@ public class WorldEntitySpawnerInitialSeedTest {
             Location candidate = new Location(fixture.world, 35, -20, -45);
             when(undergroundEntry.spawn(eq(fixture.engine), eq(candidate), any(RNG.class), eq(4), any(SpawnContext.class)))
                     .thenReturn(undergroundSuccesses);
-            try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
+            try (MockedStatic<Scheduler> _ = mockStatic(Scheduler.class);
                  MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
                 positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(any(Chunk.class), any(RNG.class), eq(IrisSurface.LAND)))
                         .thenReturn(candidate);

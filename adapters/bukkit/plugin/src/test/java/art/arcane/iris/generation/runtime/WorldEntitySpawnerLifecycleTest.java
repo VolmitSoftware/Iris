@@ -233,7 +233,7 @@ public class WorldEntitySpawnerLifecycleTest {
     private static void waitForSeal(GenerationSessionManager sessions) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1L);
         while (System.nanoTime() < deadline) {
-            try (GenerationSessionLease ignored = sessions.acquire("seal_probe")) {
+            try (GenerationSessionLease _ = sessions.acquire("seal_probe")) {
                 Thread.onSpinWait();
             } catch (GenerationSessionException expected) {
                 return;
@@ -305,10 +305,10 @@ public class WorldEntitySpawnerLifecycleTest {
                 settings.getWorld().setTargetSpawnEntitiesPerChunk(0.0D);
                 try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
                      MockedStatic<BukkitWorldBinding> bindings = mockStatic(BukkitWorldBinding.class);
-                     MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-                     MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
+                     MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class);
+                     MockedStatic<PregeneratorJob> _ = mockStatic(PregeneratorJob.class);
                      MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
-                     MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+                     MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
                     bindings.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
                     configured.when(IrisSettings::get).thenReturn(settings);
                     scheduler.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
@@ -327,10 +327,19 @@ public class WorldEntitySpawnerLifecycleTest {
         }
 
         @Override
-        public void close() throws Exception {
+        public void close() {
             caller.shutdownNow();
-            assertTrue(caller.awaitTermination(2L, TimeUnit.SECONDS));
+            assertTrue(callerTerminated());
             manager.close();
+        }
+
+        private boolean callerTerminated() {
+            try {
+                return caller.awaitTermination(2L, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError("Interrupted while waiting for the spawn caller to stop", interrupted);
+            }
         }
     }
 }

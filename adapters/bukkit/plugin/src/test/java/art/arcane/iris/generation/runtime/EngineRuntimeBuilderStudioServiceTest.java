@@ -55,7 +55,7 @@ public class EngineRuntimeBuilderStudioServiceTest {
                 }
             };
 
-            try (GenerationTransitionGate.Transition ignored = fixture.sessions.transitionGate().beginTransition(2_000L)) {
+            try (GenerationTransitionGate.Transition _ = fixture.sessions.transitionGate().beginTransition(2_000L)) {
                 fixture.sessions.sealAndAwait("Studio generation cutover", 2_000L);
                 fixture.builder.refreshStudioRuntimeServices();
             }
@@ -82,7 +82,7 @@ public class EngineRuntimeBuilderStudioServiceTest {
         try (Fixture fixture = new Fixture()) {
             fixture.replacement.failRegistration = true;
             EngineRuntime previous = fixture.runtimes.active();
-            try (GenerationTransitionGate.Transition ignored = fixture.sessions.transitionGate().beginTransition(2_000L)) {
+            try (GenerationTransitionGate.Transition _ = fixture.sessions.transitionGate().beginTransition(2_000L)) {
                 fixture.sessions.sealAndAwait("Studio generation cutover", 2_000L);
 
                 assertThrows(IllegalStateException.class, fixture.builder::refreshStudioRuntimeServices);

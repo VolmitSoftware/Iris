@@ -75,6 +75,7 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.world.pregen.HybridPregenMethods;
+import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.protocol.IrisProtocolService;
 import art.arcane.iris.spi.IrisLogging;
@@ -271,6 +272,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
+        IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
     }
 
     @SuppressWarnings("unchecked")

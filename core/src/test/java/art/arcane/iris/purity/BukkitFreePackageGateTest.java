@@ -55,8 +55,6 @@ public class BukkitFreePackageGateTest {
             "reads or writes Bukkit block data on the Bukkit placement path";
     private static final String BUKKIT_CHUNK_BUFFER =
             "chunk buffer over the Bukkit ChunkData the Bukkit chunk generator fills";
-    private static final String BUKKIT_WORLD_SERVICE =
-            "per-world Bukkit service the Bukkit chunk generator starts";
     private static final String BUKKIT_SENDER =
             "commands run for a Bukkit sender until the command system has a platform sender";
     private static final String BUKKIT_SERVER_INSTALL =
@@ -84,15 +82,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/generation/decoration/IrisSurface", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/decoration/tree/IrisTree", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/geometry/AxisAlignedBB", BUKKIT_BLOCK_EDGE),
-            Map.entry("art/arcane/iris/generation/runtime/BukkitEngineWorldManager", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/EngineAssignedWorldManager", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/GlobalCacheSVC", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/IrisWorldManager", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/MarkerSpawnScanner", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldBlockDropRouter", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldChunkMaintenance", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldEntitySpawner", BUKKIT_WORLD_SERVICE),
-            Map.entry("art/arcane/iris/generation/runtime/WorldTeleportWarmup", BUKKIT_WORLD_SERVICE),
             Map.entry("art/arcane/iris/pack/IrisPackBenchmarking", "benchmarks a pack by creating a Bukkit world"),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/ServerConfigurator", BUKKIT_SERVER_INSTALL),

@@ -308,6 +308,7 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         blockDropRouter.onBlockPlace(e);
     }
 
+    @Override
     public CompletableFuture<Void> flushPendingBlockDropsAsync() {
         return blockDropRouter.flushAsync();
     }

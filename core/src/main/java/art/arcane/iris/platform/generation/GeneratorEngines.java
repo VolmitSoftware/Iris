@@ -21,7 +21,6 @@ package art.arcane.iris.platform.generation;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
@@ -84,9 +83,9 @@ final class GeneratorEngines {
 
     /** Block drops an engine still holds for its world, written out before the engine may close. */
     static CompletableFuture<Void> flushPendingBlockDropsAsync(@Nullable Engine engine) {
-        if (engine != null && engine.getWorldManager() instanceof IrisWorldManager manager) {
-            return manager.flushPendingBlockDropsAsync();
+        if (engine == null || engine.getWorldManager() == null) {
+            return CompletableFuture.completedFuture(null);
         }
-        return CompletableFuture.completedFuture(null);
+        return engine.getWorldManager().flushPendingBlockDropsAsync();
     }
 }

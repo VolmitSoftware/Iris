@@ -116,7 +116,7 @@ public class WorldChunkMaintenanceInitialSpawnTest {
             fixture.start(spawned::incrementAndGet);
             fixture.async.remove().run();
             try (GenerationSessionLease owner = fixture.sessions.acquire("initial_spawn_owner");
-                 IrisContext.Scope ignored = IrisContext.open(fixture.engine, owner.sessionId(), null)) {
+                 IrisContext.Scope _ = IrisContext.open(fixture.engine, owner.sessionId(), null)) {
                 fixture.regions.remove().run();
             }
             assertEquals(1, spawned.get());

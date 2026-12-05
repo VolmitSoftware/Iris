@@ -477,7 +477,7 @@ final class WorldChunkMaintenance {
     }
 
     private void persistInitialSpawnFlag(int chunkX, int chunkZ, long key, GenerationSessionLease lease) {
-        try (lease; IrisContext.Scope ignored = IrisContext.open(manager.getEngine(), lease.sessionId(), null)) {
+        try (lease; IrisContext.Scope _ = IrisContext.open(manager.getEngine(), lease.sessionId(), null)) {
             manager.getMantle().flag(chunkX, chunkZ, MantleFlag.INITIAL_SPAWNED_MARKER, true);
         } catch (Exception failure) {
             IrisLogging.reportError("Failed to save initial Iris entity completion in chunk " + chunkX + "," + chunkZ + ".", failure);
@@ -618,7 +618,7 @@ final class WorldChunkMaintenance {
                 }
                 Chunk chunk = world.getChunkAt(target.x(), target.z());
                 boolean completed;
-                try (SavedChunkMantle.Scope ignored = active.openScope()) {
+                try (SavedChunkMantle.Scope _ = active.openScope()) {
                     Mantle<Matter> mantle = active.mantle();
                     if (!materializeChunk(chunk, mantle)) {
                         return;

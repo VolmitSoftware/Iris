@@ -337,7 +337,7 @@ final class WorldEntitySpawner {
         try {
             BiomeEnvironment environment = manager.getEngine().getSurfaceBiomeEnvironment(
                     (c.getX() << 4) + 8, (c.getZ() << 4) + 8);
-            try (BiomeEnvironment.Scope ignored = manager.getEngine().openBiomeEnvironmentScope(environment)) {
+            try (BiomeEnvironment.Scope _ = manager.getEngine().openBiomeEnvironmentScope(environment)) {
                 spawnAmbient(c, initial, environment);
             }
         } catch (SavedBiomeUnavailableException e) {
@@ -381,7 +381,7 @@ final class WorldEntitySpawner {
             }
             if (preparedEnvironment.isPresent()) {
                 BiomeEnvironment selected = preparedEnvironment.get();
-                try (BiomeEnvironment.Scope ignored = manager.getEngine().openBiomeEnvironmentScope(selected)) {
+                try (BiomeEnvironment.Scope _ = manager.getEngine().openBiomeEnvironmentScope(selected)) {
                     spawnAmbient(chunk, true, selected);
                 }
             }
@@ -402,7 +402,7 @@ final class WorldEntitySpawner {
         if (spawner == null) {
             return;
         }
-        try (BiomeEnvironment.Scope ignored = manager.getEngine().openBiomeEnvironmentScope(marker.environment())) {
+        try (BiomeEnvironment.Scope _ = manager.getEngine().openBiomeEnvironmentScope(marker.environment())) {
             spawnMarker(marker.position(), spawner, marker.marker(), random, initial);
         }
     }
@@ -462,7 +462,7 @@ final class WorldEntitySpawner {
             } catch (SavedBiomeUnavailableException unavailable) {
                 continue;
             }
-            try (BiomeEnvironment.Scope ignored = engine.openBiomeEnvironmentScope(environment)) {
+            try (BiomeEnvironment.Scope _ = engine.openBiomeEnvironmentScope(environment)) {
                 List<SpawnSelection> pool = new ArrayList<>();
                 collectSpawns(pool, environment.data().getSpawnerLoader().loadAll(environment.dimension().getEntitySpawners()),
                         environment.biome(), chunk, initial, counter, true);

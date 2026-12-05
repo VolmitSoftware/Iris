@@ -36,7 +36,7 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.pregen.CachedPregenMethod;
-import art.arcane.iris.generation.runtime.GlobalCacheSVC;
+import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
@@ -335,12 +335,7 @@ public class IrisToolbelt {
         if (worldIdentity == null) {
             throw new IllegalStateException("Pregeneration requires a namespaced world identity.");
         }
-        PregenCache cache = IrisServices.get(GlobalCacheSVC.class).get(worldIdentity);
-        if (cache == null) {
-            IrisLogging.debug("Could not find existing cache for " + worldIdentity + " creating fallback");
-            cache = GlobalCacheSVC.createDefault(worldIdentity);
-        }
-        return cache;
+        return IrisServices.get(PregenCaches.class).forWorld(worldIdentity);
     }
 
     public static boolean applyPregenPerformanceProfile() {

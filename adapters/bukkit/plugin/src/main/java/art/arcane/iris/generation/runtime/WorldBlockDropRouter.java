@@ -273,7 +273,7 @@ final class WorldBlockDropRouter {
     }
 
     private DropResult rollDrops(BlockData state, BiomeEnvironment environment) {
-        try (BiomeEnvironment.Scope ignored = manager.getEngine().openBiomeEnvironmentScope(environment)) {
+        try (BiomeEnvironment.Scope _ = manager.getEngine().openBiomeEnvironmentScope(environment)) {
             KList<ItemStack> items = new KList<>();
             boolean replaceVanilla = false;
             for (IrisBlockDrops provider : resolveDropProviders(state, environment)) {

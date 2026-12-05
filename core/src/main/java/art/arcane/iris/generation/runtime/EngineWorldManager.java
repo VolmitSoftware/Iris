@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.runtime;
 
+import java.util.concurrent.CompletableFuture;
+
 @SuppressWarnings("EmptyMethod")
 public interface EngineWorldManager {
     default void start() {
@@ -34,4 +36,9 @@ public interface EngineWorldManager {
     void onTick();
 
     void onSave();
+
+    /** Block drops still held for the world, written out before the engine may close. */
+    default CompletableFuture<Void> flushPendingBlockDropsAsync() {
+        return CompletableFuture.completedFuture(null);
+    }
 }

@@ -98,7 +98,7 @@ public class WorldEntitySpawnerUndergroundOwnershipTest {
         assertSame(region, environment.region());
         BiomeEnvironment.Scope scope = mock(BiomeEnvironment.Scope.class);
         when(engine.openBiomeEnvironmentScope(environment)).thenReturn(scope);
-        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
+        try (MockedStatic<Scheduler> _ = mockStatic(Scheduler.class);
              MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
             positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(eq(chunk), any(RNG.class), eq(IrisSurface.LAND)))
                     .thenReturn(candidate);

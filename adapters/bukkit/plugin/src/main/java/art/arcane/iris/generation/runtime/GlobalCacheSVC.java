@@ -4,6 +4,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.pregen.PregenCache;
+import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.collection.KMap;
@@ -26,7 +27,7 @@ import java.lang.ref.WeakReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class GlobalCacheSVC implements IrisService {
+public class GlobalCacheSVC implements IrisService, PregenCaches {
     private static final long TRIMMER_JOIN_MS = 2_000;
     private static final KMap<String, Reference<PregenCache>> REFERENCE_CACHE = new KMap<>();
     private final KMap<String, PregenCache> globalCache = new KMap<>();
@@ -88,6 +89,16 @@ public class GlobalCacheSVC implements IrisService {
     @Nullable
     public PregenCache get(@NonNull String world) {
         return globalCache.get(world);
+    }
+
+    @Override
+    public PregenCache forWorld(@NonNull String worldIdentity) {
+        PregenCache cache = get(worldIdentity);
+        if (cache != null) {
+            return cache;
+        }
+        IrisLogging.debug("Could not find existing cache for " + worldIdentity + " creating fallback");
+        return createDefault(worldIdentity);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

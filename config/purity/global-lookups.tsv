@@ -252,7 +252,7 @@ art/arcane/iris/world/IrisReflectiveAPI.java	TOOLBELT	5
 art/arcane/iris/world/IrisToolbelt.java	PLATFORMS	1
 art/arcane/iris/world/IrisToolbelt.java	SERVICES	2
 art/arcane/iris/world/IrisToolbelt.java	SETTINGS	3
-art/arcane/iris/world/IrisWorldGeneratorResolver.java	SERVICES	4
+art/arcane/iris/world/IrisWorldGeneratorResolver.java	SERVICES	1
 art/arcane/iris/world/IrisWorlds.java	PLATFORMS	1
 art/arcane/iris/world/IrisWorlds.java	SETTINGS	1
 art/arcane/iris/world/PendingWorldReplacementManager.java	TOOLBELT	1

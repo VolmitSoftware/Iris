@@ -159,16 +159,16 @@ public final class IrisRuntime implements IrisPluginRuntime {
     IrisRuntime(Iris plugin, RegionScheduler scheduler) {
         this.plugin = plugin;
         this.scheduler = scheduler;
+        session = new RuntimeSession(new PlaceholderApiHookup(plugin, () -> IrisServices.getOrNull(IrisTerrainService.class)));
         evacuation = new WorldEvacuation(scheduler, serverShutdown);
         datapacks = BukkitDatapackServices.create(scheduler);
         generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, settings, IrisPlatforms.live(),
-                PackValidation.LIVE);
+                PackValidation.LIVE, () -> session.service(ExternalDataService.class));
         worldReconciler = new BukkitWorldReconciler(generatorResolver, datapacks.restart());
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
         pendingWorldReplacements = new PendingWorldReplacementManager(
                 plugin, scheduler, datapacks.installer(), datapacks.restart());
         worldCreation = new WorldCreationServices(datapacks, multiverse, WorldRuntimeControlService::get, pendingWorldDeletes);
-        session = new RuntimeSession(new PlaceholderApiHookup(plugin, () -> IrisServices.getOrNull(IrisTerrainService.class)));
         ShutdownProtection protection = new ShutdownProtection(plugin, nativeBinding, serverShutdown);
         StartupWorlds startupWorlds = new StartupWorlds(scheduler, datapacks, generatorResolver, worldReconciler,
                 pendingWorldReplacements, pendingWorldDeletes);

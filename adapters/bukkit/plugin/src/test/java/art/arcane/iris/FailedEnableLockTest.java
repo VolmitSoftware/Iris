@@ -71,7 +71,7 @@ public class FailedEnableLockTest {
             assertTrue(denial, denial.contains("service graph exploded"));
 
             ChunkGenerator generator = new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world", "overworld");
             assertNotNull("a null generator is the vanilla generator", generator);
             IllegalStateException refusal = assertThrows(IllegalStateException.class,

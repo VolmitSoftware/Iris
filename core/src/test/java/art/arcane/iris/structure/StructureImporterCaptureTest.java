@@ -18,6 +18,8 @@
 
 package art.arcane.iris.structure;
 
+import art.arcane.iris.testsupport.BukkitTestServer;
+import org.junit.BeforeClass;
 import art.arcane.iris.structure.authoring.StructureCapability;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -37,6 +39,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class StructureImporterCaptureTest {
+    @BeforeClass
+    public static void installServer() {
+        BukkitTestServer.install();
+    }
+
     @Test
     public void captureReturnsAnInMemorySnapshotWithDistinctBlockMarkerLoss() {
         Structure structure = mock(Structure.class);

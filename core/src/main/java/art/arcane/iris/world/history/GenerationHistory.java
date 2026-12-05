@@ -47,6 +47,7 @@ public final class GenerationHistory {
     private final ArrayBlockingQueue<PendingSemanticClaim> pendingSemanticClaims =
             new ArrayBlockingQueue<>(MAXIMUM_PENDING_SEMANTIC_CLAIMS);
     private final AtomicBoolean semanticWriter = new AtomicBoolean();
+    private final HistoryLock historyLock = this::holdingLock;
 
     private GenerationHistory(
             GenerationHistoryPaths paths,
@@ -770,9 +771,7 @@ public final class GenerationHistory {
                 Objects.requireNonNull(stage, "generation stage"),
                 Objects.requireNonNull(update, "update"));
         while (!pendingSemanticClaims.offer(pending)) {
-            synchronized (this) {
-                persistPendingSemanticClaims();
-            }
+            historyLock.holding(this::persistPendingSemanticClaims);
         }
         while (!pending.settled) {
             if (!semanticWriter.compareAndSet(false, true)) {
@@ -780,11 +779,11 @@ public final class GenerationHistory {
                 continue;
             }
             try {
-                synchronized (this) {
+                historyLock.holding(() -> {
                     while (!pending.claim.completed) {
                         persistPendingSemanticClaims();
                     }
-                }
+                });
             } finally {
                 semanticWriter.set(false);
                 PendingSemanticClaim next = pendingSemanticClaims.peek();
@@ -794,6 +793,12 @@ public final class GenerationHistory {
             }
         }
         return pending.claim.result();
+    }
+
+    private void holdingLock(Runnable action) {
+        synchronized (this) {
+            action.run();
+        }
     }
 
     private void persistPendingSemanticClaims() {

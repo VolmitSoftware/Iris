@@ -3,9 +3,10 @@ package art.arcane.iris.platform.bukkit.nms;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
+import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.structure.nativegen.IrisStructurePolicy;
 import art.arcane.iris.structure.nativegen.ImportedFeaturePolicy;
 import art.arcane.iris.structure.nativegen.IrisStructureVolumePolicy;
@@ -56,11 +57,19 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
     }
 
     private <H, V> NativeBiomeRegistry<H, V> worldBiomeRegistry(NativeBiomeRegistry<H, V> registry) {
-        World world = BukkitWorldBinding.world(current().getWorld());
+        World world = boundWorld();
         if (world == null) {
             throw new IllegalStateException("Iris biome source has no bound Bukkit world");
         }
         return registry.forWorld(world);
+    }
+
+    private World boundWorld() {
+        IrisWorld target = current().getWorld();
+        if (target == null || !target.hasPlatformWorld()) {
+            return null;
+        }
+        return BukkitPlatform.unwrapWorld(target.platformWorld());
     }
 
     @Override

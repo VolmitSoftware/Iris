@@ -18,21 +18,16 @@
 
 package art.arcane.iris.world.entity;
 
-import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListPotionEffect;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
-import art.arcane.iris.spi.IrisLogging;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 
 @Accessors(chain = true)
 @NoArgsConstructor
@@ -42,7 +37,6 @@ import org.bukkit.potion.PotionEffectType;
 @Description("An iris potion effect")
 @Data
 public class IrisPotionEffect {
-    private final transient AtomicCache<PotionEffectType> pt = new AtomicCache<>();
     @Required
     @RegistryListPotionEffect
     @Description("The potion effect to apply in this area")
@@ -60,43 +54,4 @@ public class IrisPotionEffect {
     private boolean ambient = false;
     @Description("Is the effect showing particles")
     private boolean particles = true;
-
-    public PotionEffectType getRealType() {
-        return pt.aquire(() ->
-        {
-            if (getPotionEffect() == null || getPotionEffect().isEmpty()) {
-                return PotionEffectType.LUCK;
-            }
-
-            try {
-                PotionEffectType resolved = PotionEffectTypes.resolve(getPotionEffect());
-                if (resolved != null) {
-                    return resolved;
-                }
-            } catch (Exception e) {
-                IrisLogging.reportError(e);
-            }
-
-            if (PotionEffectTypes.shouldWarn(getPotionEffect())) {
-                IrisLogging.warn("Unknown Potion Effect Type: \"" + getPotionEffect() + "\". Valid types: " + PotionEffectTypes.knownTypesList());
-            }
-
-            return PotionEffectType.LUCK;
-        });
-    }
-
-    public void apply(LivingEntity p) {
-        if (strength > -1) {
-            if (p.hasPotionEffect(getRealType())) {
-                PotionEffect e = p.getPotionEffect(getRealType());
-                if (e.getAmplifier() > strength) {
-                    return;
-                }
-
-                p.removePotionEffect(getRealType());
-            }
-
-            p.addPotionEffect(new PotionEffect(getRealType(), ticks, strength, ambient, particles, false));
-        }
-    }
 }

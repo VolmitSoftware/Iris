@@ -33,7 +33,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.modded.ModdedTileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.math.RNG;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -290,7 +290,7 @@ public final class ModdedObjectCommands {
         // async-safe), but the disk write of a local, unshared object is not tick work.
         IrisObject object = capture(level, min, max, w, h, d, tilesSkipped, tilesSaved);
         boolean finalClaimed = claimed;
-        Scheduler.runAsync(() -> {
+        Scheduling.runAsync(() -> {
             try {
                 object.write(file);
             } catch (IOException e) {
@@ -640,7 +640,7 @@ public final class ModdedObjectCommands {
         ));
         boolean dry = dryRun;
         int reachFinal = reach;
-        Scheduler.runAsync(() -> TreePlausibilizeBatch.run(targets, dry, reachFinal, data, (TreePlausibilizeBatch.Output output) ->
+        Scheduling.runAsync(() -> TreePlausibilizeBatch.run(targets, dry, reachFinal, data, (TreePlausibilizeBatch.Output output) ->
                 source.execute(() -> IrisModdedCommands.ok(source, output.text()))));
         return 1;
     }

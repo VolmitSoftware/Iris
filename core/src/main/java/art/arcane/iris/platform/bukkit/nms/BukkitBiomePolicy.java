@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.bukkit.nms;
 
+import art.arcane.iris.platform.generation.ChunkGenerationHost;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.context.IrisContext;
@@ -19,11 +20,13 @@ import art.arcane.iris.platform.biome.BiomeResolver;
 import art.arcane.iris.platform.biome.EngineQueryScope;
 import art.arcane.iris.platform.biome.QuartArea;
 import art.arcane.iris.platform.biome.QuartKeys;
-import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
+import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
+import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.math.RNG;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Biome;
 
 import java.io.IOException;
@@ -31,6 +34,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -40,7 +44,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     private final RNG biomeRng;
     private final Engine engine;
-    private final BukkitWorldGenerator platformGenerator;
+    private final ChunkGenerationHost platformGenerator;
     private final NativeBiomeRegistry<H, V> biomeRegistry;
     private final Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry;
     private final BukkitBiomeCatalog<H, V> catalog;
@@ -52,6 +56,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     private final RuntimeBiomeMemo<H> structureBiomes = new RuntimeBiomeMemo<>();
     private final RuntimeBiomeMemo<H> surfaceStructureBiomes = new RuntimeBiomeMemo<>();
     private final RuntimeBiomeMemo<H> naturalSurfaceStructureBiomes = new RuntimeBiomeMemo<>();
+    private final ConcurrentHashMap<String, AtomicCache<Biome>> authoredVanillaBiomes = new ConcurrentHashMap<>();
 
     public BukkitBiomePolicy(RuntimeOptions<H, V> options, NativeBiomeRegistry<H, V> registry) {
         this.engine = options.engine();
@@ -63,7 +68,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         this.fallbackBiome = catalog.fallbackBiome();
         this.resolver = new BiomeResolver(engine);
         this.engineColumns = BiomeColumns.of(engine);
-        this.runtimeBiomes = new BukkitRuntimeBiomes<>(registry, catalog, fallbackBiome);
+        this.runtimeBiomes = new BukkitRuntimeBiomes<>(registry, catalog, fallbackBiome, this::vanillaDerivativeHolder);
         if (engine instanceof IrisEngine irisEngine) {
             irisEngine.addGenerationRuntimeRetirementListener(this::evictRuntimeCaches);
         }
@@ -72,6 +77,18 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     public static String customBiomeKey(IrisDimension dimension, String customBiomeId) {
         return dimension.getCustomBiomeKey(customBiomeId);
+    }
+
+    /**
+     * The Bukkit biome a pack names, resolved exactly as Bukkit's registry resolves the spelling: nothing is trimmed
+     * or lowercased, so a spelling Bukkit rejects names no biome and the caller's fallback applies.
+     */
+    public static Biome authoredVanillaBiome(String authoredBiome) {
+        if (authoredBiome == null) {
+            return null;
+        }
+        NamespacedKey key = NamespacedKey.fromString(authoredBiome);
+        return key == null ? null : RegistryUtil.lookup(Biome.class).get(key);
     }
 
     @Override
@@ -401,11 +418,29 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     private H vanillaBiomeHolder(BiomeResolution resolution) {
         IrisBiome irisBiome = resolution.irisBiome();
-        Biome vanillaBiome = resolution.underground()
-                ? irisBiome.getGroundBiome(biomeRng, engine, resolution.blockX(), resolution.blockY(), resolution.blockZ())
-                : irisBiome.getSkyBiome(biomeRng, engine, resolution.blockX(), resolution.blockY(), resolution.blockZ());
-        H holder = biomeRegistry.lookup(vanillaBiome);
+        String authoredBiome = resolution.underground()
+                ? irisBiome.getAuthoredGroundBiome(biomeRng, engine, resolution.blockX(), resolution.blockY(), resolution.blockZ())
+                : irisBiome.getAuthoredSkyBiome(biomeRng, engine, resolution.blockX(), resolution.blockY(), resolution.blockZ());
+        H holder = biomeRegistry.lookup(resolvedVanillaBiome(authoredBiome));
         return holder != null ? holder : getFallbackBiome();
+    }
+
+    private H vanillaDerivativeHolder(IrisBiome irisBiome) {
+        Biome vanillaDerivative = irisBiome.resolveVanillaDerivative(this::resolvedVanillaBiome);
+        return biomeRegistry.lookup(vanillaDerivative);
+    }
+
+    /**
+     * {@link #authoredVanillaBiome} remembered per spelling once it names a biome. A spelling that names none, or
+     * whose lookup fails while the server registry is not ready yet, resolves to no biome and is tried again on the
+     * next call.
+     */
+    private Biome resolvedVanillaBiome(String authoredBiome) {
+        if (authoredBiome == null) {
+            return null;
+        }
+        return authoredVanillaBiomes.computeIfAbsent(authoredBiome, spelling -> new AtomicCache<>())
+                .aquire(() -> authoredVanillaBiome(authoredBiome));
     }
 
     private H customBiomeHolder(BiomeResolution resolution, CustomBiomeLookup<H> customBiomes) {
@@ -489,7 +524,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         }
     }
 
-    public record RuntimeOptions<H, V>(long seed, Engine engine, BukkitWorldGenerator platformGenerator,
+    public record RuntimeOptions<H, V>(long seed, Engine engine, ChunkGenerationHost platformGenerator,
                                       Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry) {
         public RuntimeOptions {
             Objects.requireNonNull(engine, "engine");

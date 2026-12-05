@@ -18,123 +18,66 @@
 
 package art.arcane.iris.world.task;
 
+import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.generation.cache.PreservationRegistry;
-import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.volmlib.util.function.NastyRunnable;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
-import art.arcane.volmlib.util.scheduling.JSupport;
-import art.arcane.volmlib.util.scheduling.SchedulerBridge;
-import art.arcane.iris.spi.TaskBoundary;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
-@SuppressWarnings("ALL")
-public class Scheduler {
-    private static final long TICK_MS = 50L;
-    private static final String ASYNC_TASK_FAILURE = "Failed to run async task";
-    private static final String REPEATING_TASK_FAILURE = "Failed to run repeating task";
-    private static final AtomicInteger TASK_IDS = new AtomicInteger(1);
-    private static final Map<Integer, Runnable> REPEATING_CANCELLERS = new ConcurrentHashMap<>();
-    private static final boolean BUKKIT_PRESENT = detectBukkit();
-
-    private static boolean detectBukkit() {
-        try {
-            Class.forName("org.bukkit.Bukkit", false, Scheduler.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
-    }
-
-    static {
-        SchedulerBridge.setSyncScheduler(Scheduler::runOnServerThread);
-        SchedulerBridge.setDelayedSyncScheduler(Scheduler::runOnServerThreadLater);
-        SchedulerBridge.setAsyncScheduler(Scheduler::runAsync);
-        SchedulerBridge.setDelayedAsyncScheduler(Scheduler::runAsyncLater);
-        SchedulerBridge.setSyncRepeatingScheduler(Scheduler::repeatOnServerThread);
-        SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::repeatAsync);
-        SchedulerBridge.setCancelScheduler(Scheduler::cancelRepeating);
-        SchedulerBridge.setErrorHandler(e -> {
-            IrisLogging.reportError(e);
-        });
-        SchedulerBridge.setInfoLogger(IrisLogging::debug);
-        SchedulerBridge.setThreadRegistrar(thread -> {
-            try {
-                IrisServices.get(PreservationRegistry.class).register(thread);
-            } catch (Exception e) {
-                IrisLogging.reportError(e);
-            }
-        });
+/**
+ * {@link Scheduling} for Bukkit code, plus the hops to the thread owning an entity, a chunk or a location, which is
+ * that entity's or chunk's region thread on Folia and the server thread elsewhere.
+ */
+public final class Scheduler {
+    private Scheduler() {
     }
 
     public static void runAsync(Runnable a) {
-        MultiBurst.burst.lazy(TaskBoundary.guard(ASYNC_TASK_FAILURE, a));
+        Scheduling.runAsync(a);
     }
 
     public static void runAsyncOnServerScheduler(Runnable a) {
-        if (!usesBukkitScheduler()) {
-            if (IrisPlatforms.isBound()) {
-                IrisPlatforms.get().scheduler().async(a);
-            }
-            return;
-        }
-
-        if (!isPluginEnabled()) {
-            return;
-        }
-
-        if (!runAsyncImmediate(a)) {
-            runAsyncLater(a, 0);
-        }
+        Scheduling.runAsyncOnServerScheduler(a);
     }
 
     public static <T> Future<T> submitAsync(Callable<T> a) {
-        return MultiBurst.burst.lazySubmit(a);
+        return Scheduling.submitAsync(a);
     }
 
     public static void attemptAsync(NastyRunnable r) {
-        JSupport.attemptAsync(r::run, Scheduler::runAsync);
+        Scheduling.attemptAsync(r);
     }
 
     public static boolean sleep(long ms) {
-        return JSupport.sleep(ms);
+        return Scheduling.sleep(ms);
     }
 
     public static boolean attempt(NastyRunnable r) {
-        return JSupport.attempt(r::run);
+        return Scheduling.attempt(r);
     }
 
     public static Throwable attemptCatch(NastyRunnable r) {
-        return JSupport.attemptCatch(r::run);
+        return Scheduling.attemptCatch(r);
     }
 
     public static <T> T attempt(Supplier<T> t, T i) {
-        return JSupport.attempt(t::get, i, IrisLogging::reportError);
+        return Scheduling.attempt(t, i);
     }
 
     public static boolean isFolia() {
-        return usesBukkitScheduler() && FoliaScheduler.isFolia(Bukkit.getServer());
+        return Scheduling.isRegionized();
     }
 
     public static boolean isPrimaryThread() {
-        return FoliaScheduler.isPrimaryThread();
+        return Scheduling.isPrimaryThread();
     }
 
     public static boolean isOwnedByCurrentRegion(Entity entity) {
@@ -233,7 +176,7 @@ public class Scheduler {
             runnable.run();
             return true;
         }
-        if (!canSchedule()) {
+        if (!Scheduling.canSchedule()) {
             return false;
         }
 
@@ -288,38 +231,7 @@ public class Scheduler {
     }
 
     public static boolean runGlobal(Runnable runnable) {
-        if (runnable == null) {
-            return false;
-        }
-
-        if (!usesBukkitScheduler()) {
-            if (!IrisPlatforms.isBound()) {
-                return false;
-            }
-            IrisPlatforms.get().scheduler().global(runnable);
-            return true;
-        }
-
-        if (!isPluginEnabled()) {
-            return false;
-        }
-
-        if (isFolia()) {
-            return FoliaScheduler.runGlobal(BukkitPlatform.plugin(), runnable);
-        }
-
-        if (Bukkit.isPrimaryThread()) {
-            runnable.run();
-            return true;
-        }
-
-        try {
-            Bukkit.getScheduler().runTask(BukkitPlatform.plugin(), runnable);
-            return true;
-        } catch (UnsupportedOperationException e) {
-            FoliaScheduler.forceFoliaThreading(Bukkit.getServer());
-            return FoliaScheduler.runGlobal(BukkitPlatform.plugin(), runnable);
-        }
+        return Scheduling.runGlobal(runnable);
     }
 
     public static boolean runRegion(World world, int chunkX, int chunkZ, Runnable runnable, int delayTicks) {
@@ -330,7 +242,7 @@ public class Scheduler {
         if (delayTicks <= 0) {
             return runRegion(world, chunkX, chunkZ, runnable);
         }
-        if (!canSchedule()) {
+        if (!Scheduling.canSchedule()) {
             return false;
         }
 
@@ -365,332 +277,59 @@ public class Scheduler {
     }
 
     public static void cancelPluginTasks() {
-        cancelTrackedRepeatingTasks();
-        if (!usesBukkitScheduler() || !BukkitPlatform.hasPlugin()) {
-            return;
-        }
-
-        FoliaScheduler.cancelTasks(BukkitPlatform.plugin());
-
-        try {
-            Bukkit.getScheduler().cancelTasks(BukkitPlatform.plugin());
-        } catch (UnsupportedOperationException ex) {
-            // Folia blocks BukkitScheduler usage.
-            IrisLogging.debug("Skipping BukkitScheduler#cancelTasks for Iris on this server.");
-        }
-    }
-
-    static void cancelTrackedRepeatingTasks() {
-        List<Runnable> cancelActions;
-        synchronized (REPEATING_CANCELLERS) {
-            cancelActions = new ArrayList<>(REPEATING_CANCELLERS.values());
-            REPEATING_CANCELLERS.clear();
-        }
-        for (Runnable cancelAction : cancelActions) {
-            cancelAction.run();
-        }
+        Scheduling.cancelPluginTasks();
     }
 
     public static void runOnServerThread(Runnable r) {
-        if (!usesBukkitScheduler()) {
-            if (IrisPlatforms.isBound()) {
-                IrisPlatforms.get().scheduler().global(r);
-            }
-            return;
-        }
-
-        if (!isPluginEnabled()) {
-            return;
-        }
-
-        if (isFolia()) {
-            if (runGlobalImmediate(r)) {
-                return;
-            }
-
-            throw new IllegalStateException("Failed to schedule sync task on Folia runtime.");
-        }
-
-        try {
-            Bukkit.getScheduler().scheduleSyncDelayedTask(BukkitPlatform.plugin(), r);
-        } catch (UnsupportedOperationException e) {
-            FoliaScheduler.forceFoliaThreading(Bukkit.getServer());
-            if (runGlobalImmediate(r)) {
-                return;
-            }
-
-            throw new IllegalStateException("Failed to schedule sync task (Folia scheduler unavailable, BukkitScheduler unsupported).", e);
-        }
+        Scheduling.runOnServerThread(r);
     }
 
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
     public static CompletableFuture<Void> completeOnServerThread(Runnable r) {
-        CompletableFuture<Void> f = new CompletableFuture<>();
-
-        if (!canSchedule()) {
-            f.completeExceptionally(new IllegalStateException("Cannot schedule sync task, no scheduler available."));
-            return f;
-        }
-
-        FutureCompletion.handOff(f, () -> runOnServerThread(() -> FutureCompletion.run(f, r::run)));
-
-        return f;
+        return Scheduling.completeOnServerThread(r);
     }
 
     /**
      * Never returns null; the future always completes, exceptionally if the supplier throws or cannot be scheduled.
      */
     public static <T> CompletableFuture<T> supplyOnServerThread(Supplier<T> r) {
-        CompletableFuture<T> f = new CompletableFuture<>();
-
-        if (!canSchedule()) {
-            f.completeExceptionally(new IllegalStateException("Cannot schedule sync task, no scheduler available."));
-            return f;
-        }
-
-        FutureCompletion.handOff(f, () -> runOnServerThread(() -> FutureCompletion.complete(f, r::get)));
-
-        return f;
+        return Scheduling.supplyOnServerThread(r);
     }
 
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
     public static CompletableFuture<Void> completeOnServerThreadLater(Runnable r, int delay) {
-        CompletableFuture<Void> f = new CompletableFuture<>();
-
-        if (!canSchedule()) {
-            f.completeExceptionally(new IllegalStateException("Cannot schedule delayed sync task, no scheduler available."));
-            return f;
-        }
-
-        FutureCompletion.handOff(f, () -> runOnServerThreadLater(() -> FutureCompletion.run(f, r::run), delay));
-
-        return f;
+        return Scheduling.completeOnServerThreadLater(r, delay);
     }
 
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
     public static CompletableFuture<Void> completeAsync(Runnable r) {
-        CompletableFuture<Void> f = new CompletableFuture<>();
-
-        FutureCompletion.handOff(f, () -> Scheduler.runAsync(() -> FutureCompletion.run(f, r::run)));
-
-        return f;
+        return Scheduling.completeAsync(r);
     }
 
     public static void runOnServerThreadLater(Runnable r, int delay) {
-        if (!usesBukkitScheduler()) {
-            if (IrisPlatforms.isBound()) {
-                IrisPlatforms.get().scheduler().laterGlobal(r, delay);
-            }
-            return;
-        }
-
-        if (!isPluginEnabled()) {
-            return;
-        }
-
-        if (delay <= 0) {
-            runOnServerThread(r);
-            return;
-        }
-
-        if (isFolia()) {
-            if (runGlobalDelayed(r, delay)) {
-                return;
-            }
-
-            runAsync(() -> {
-                if (sleep(ticksToMilliseconds(delay))) {
-                    runOnServerThread(r);
-                }
-            });
-            return;
-        }
-
-        try {
-            Bukkit.getScheduler().scheduleSyncDelayedTask(BukkitPlatform.plugin(), r, delay);
-        } catch (UnsupportedOperationException e) {
-            FoliaScheduler.forceFoliaThreading(Bukkit.getServer());
-            if (runGlobalDelayed(r, delay)) {
-                return;
-            }
-
-            throw new IllegalStateException("Failed to schedule delayed sync task (Folia scheduler unavailable, BukkitScheduler unsupported).", e);
-        } catch (Exception e) {
-            IrisLogging.reportError(e);
-        }
+        Scheduling.runOnServerThreadLater(r, delay);
     }
 
     public static int repeatOnServerThread(Runnable r, int interval) {
-        if (!canSchedule()) {
-            return -1;
-        }
-
-        int safeInterval = Math.max(1, interval);
-        RepeatingState state = new RepeatingState();
-        int taskId = trackRepeatingTask(() -> state.cancelled = true);
-
-        Runnable[] loop = new Runnable[1];
-        loop[0] = () -> {
-            if (state.cancelled || !canSchedule()) {
-                REPEATING_CANCELLERS.remove(taskId);
-                return;
-            }
-
-            // A throwing body must not kill the loop (Bukkit's own runTaskTimer survives
-            // throws) or leak the canceller entry, so the re-arm runs even when a fatal
-            // error leaves the boundary.
-            try {
-                TaskBoundary.run(REPEATING_TASK_FAILURE, r);
-            } finally {
-                if (state.cancelled || !canSchedule()) {
-                    REPEATING_CANCELLERS.remove(taskId);
-                } else {
-                    runOnServerThreadLater(loop[0], safeInterval);
-                }
-            }
-        };
-
-        // Delay 1, never inline: an immediate first run can execute before the caller has
-        // stored the returned id, making the body's own cancel() target a nonexistent id.
-        runOnServerThreadLater(loop[0], 1);
-        return taskId;
+        return Scheduling.repeatOnServerThread(r, interval);
     }
 
     public static void runAsyncLater(Runnable r, int delay) {
-        if (!usesBukkitScheduler()) {
-            if (IrisPlatforms.isBound()) {
-                if (delay <= 0) {
-                    IrisPlatforms.get().scheduler().async(r);
-                } else {
-                    IrisPlatforms.get().scheduler().laterGlobal(() -> IrisPlatforms.get().scheduler().async(r), delay);
-                }
-            }
-            return;
-        }
-
-        if (!isPluginEnabled()) {
-            return;
-        }
-
-        if (delay <= 0) {
-            if (!runAsyncImmediate(r)) {
-                runAsync(r);
-            }
-            return;
-        }
-
-        if (!runAsyncDelayed(r, delay)) {
-            runAsync(() -> {
-                if (sleep(ticksToMilliseconds(delay))) {
-                    r.run();
-                }
-            });
-        }
+        Scheduling.runAsyncLater(r, delay);
     }
 
     public static void cancelRepeating(int id) {
-        cancelRepeatingTask(id);
+        Scheduling.cancelRepeating(id);
     }
 
     public static int repeatAsync(Runnable r, int interval) {
-        if (!canSchedule()) {
-            return -1;
-        }
-
-        int safeInterval = Math.max(1, interval);
-        RepeatingState state = new RepeatingState();
-        int taskId = trackRepeatingTask(() -> state.cancelled = true);
-
-        Runnable[] loop = new Runnable[1];
-        loop[0] = () -> {
-            if (state.cancelled || !canSchedule()) {
-                REPEATING_CANCELLERS.remove(taskId);
-                return;
-            }
-
-            // A throwing body must not kill the loop (Bukkit's own runTaskTimer survives
-            // throws) or leak the canceller entry, so the re-arm runs even when a fatal
-            // error leaves the boundary.
-            try {
-                TaskBoundary.run(REPEATING_TASK_FAILURE, r);
-            } finally {
-                if (state.cancelled || !canSchedule()) {
-                    REPEATING_CANCELLERS.remove(taskId);
-                } else {
-                    runAsyncLater(loop[0], safeInterval);
-                }
-            }
-        };
-
-        runAsyncLater(loop[0], 1);
-        return taskId;
-    }
-
-    private static int trackRepeatingTask(Runnable cancelAction) {
-        synchronized (REPEATING_CANCELLERS) {
-            int id = TASK_IDS.getAndIncrement();
-            REPEATING_CANCELLERS.put(id, cancelAction);
-            return id;
-        }
-    }
-
-    private static void cancelRepeatingTask(int id) {
-        Runnable cancelAction;
-        synchronized (REPEATING_CANCELLERS) {
-            cancelAction = REPEATING_CANCELLERS.remove(id);
-        }
-        if (cancelAction != null) {
-            cancelAction.run();
-        }
-    }
-
-    private static boolean isPluginEnabled() {
-        return usesBukkitScheduler() && BukkitPlatform.hasPlugin() && BukkitPlatform.plugin().isEnabled();
-    }
-
-    private static boolean canSchedule() {
-        return usesBukkitScheduler() ? isPluginEnabled() : IrisPlatforms.isBound();
-    }
-
-    static boolean usesBukkitScheduler() {
-        return BUKKIT_PRESENT
-                && IrisPlatforms.isBound()
-                && IrisPlatforms.get() instanceof BukkitPlatform;
-    }
-
-    private static long ticksToMilliseconds(int ticks) {
-        return Math.max(0L, ticks) * TICK_MS;
-    }
-
-    private static boolean runGlobalImmediate(Runnable runnable) {
-        if (!isFolia()) {
-            return false;
-        }
-
-        if (isPrimaryThread()) {
-            runnable.run();
-            return true;
-        }
-
-        return FoliaScheduler.runGlobal(BukkitPlatform.plugin(), runnable);
-    }
-
-    private static boolean runGlobalDelayed(Runnable runnable, int delayTicks) {
-        if (!isFolia()) {
-            return false;
-        }
-
-        if (delayTicks <= 0) {
-            return runGlobalImmediate(runnable);
-        }
-
-        return FoliaScheduler.runGlobal(BukkitPlatform.plugin(), runnable, Math.max(0, delayTicks));
+        return Scheduling.repeatAsync(r, interval);
     }
 
     private static boolean runRegionImmediate(World world, int chunkX, int chunkZ, Runnable runnable) {
@@ -709,42 +348,6 @@ public class Scheduler {
         return FoliaScheduler.runRegion(BukkitPlatform.plugin(), world, chunkX, chunkZ, runnable, Math.max(0, delayTicks));
     }
 
-    private static boolean runAsyncImmediate(Runnable runnable) {
-        if (!isPluginEnabled()) {
-            return false;
-        }
-
-        if (!isFolia()) {
-            try {
-                Bukkit.getScheduler().runTaskAsynchronously(BukkitPlatform.plugin(), runnable);
-                return true;
-            } catch (Exception e) {
-                IrisLogging.reportError(e);
-                return false;
-            }
-        }
-
-        return FoliaScheduler.runAsync(BukkitPlatform.plugin(), runnable);
-    }
-
-    private static boolean runAsyncDelayed(Runnable runnable, int delayTicks) {
-        if (!isPluginEnabled()) {
-            return false;
-        }
-
-        if (!isFolia()) {
-            try {
-                Bukkit.getScheduler().runTaskLaterAsynchronously(BukkitPlatform.plugin(), runnable, Math.max(0, delayTicks));
-                return true;
-            } catch (Exception e) {
-                IrisLogging.reportError(e);
-                return false;
-            }
-        }
-
-        return FoliaScheduler.runAsync(BukkitPlatform.plugin(), runnable, Math.max(0, delayTicks));
-    }
-
     private static boolean runEntityImmediate(Entity entity, Runnable runnable) {
         if (!isFolia()) {
             return false;
@@ -759,9 +362,5 @@ public class Scheduler {
         }
 
         return FoliaScheduler.runEntity(BukkitPlatform.plugin(), entity, runnable, Math.max(0, delayTicks));
-    }
-
-    private static final class RepeatingState {
-        private volatile boolean cancelled;
     }
 }

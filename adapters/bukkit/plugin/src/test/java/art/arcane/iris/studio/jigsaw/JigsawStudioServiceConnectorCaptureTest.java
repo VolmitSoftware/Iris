@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
@@ -124,8 +125,8 @@ public class JigsawStudioServiceConnectorCaptureTest extends JigsawStudioService
         JigsawStudioCapture.ChunkCaptureArea area = JigsawStudioCapture.chunkIntersections(bounds).getFirst();
 
         JigsawStudioCapture.ChunkSnapshot snapshot;
-        try (MockedStatic<TileData> tiles = mockStatic(TileData.class)) {
-            tiles.when(() -> TileData.getTileState(block, false)).thenReturn(tileData);
+        try (MockedStatic<BukkitTiles> tiles = mockStatic(BukkitTiles.class)) {
+            tiles.when(() -> BukkitTiles.capture(block, false)).thenReturn(tileData);
             snapshot = JigsawStudioWorldCapture.captureChunkIntersection(
                     world,
                     bounds,

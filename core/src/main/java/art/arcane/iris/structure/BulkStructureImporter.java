@@ -25,7 +25,6 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KList;
-import org.bukkit.NamespacedKey;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -91,7 +90,7 @@ public final class BulkStructureImporter {
         feed.start(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_IMPORTING_VANILLA_DATAPACK_STRUCTURES_MODE_INCLUDENONJIGSAW, MessageArgument.untrusted("total", String.valueOf(total)), MessageArgument.untrusted("mode", String.valueOf(mode)), MessageArgument.untrusted("includeNonJigsaw", String.valueOf(includeNonJigsaw))));
 
         for (String keyString : vanilla) {
-            NamespacedKey nk = NamespacedKey.fromString(keyString.toLowerCase());
+            String nk = BoundStructureTemplates.require().registryKey(keyString);
             if (nk == null) {
                 failed++;
                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_INVALID_KEY, MessageArgument.untrusted("keyString", String.valueOf(keyString))));
@@ -217,7 +216,7 @@ public final class BulkStructureImporter {
         feed.start(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_IMPORTING_STRUCTURE_TEMPLATES_MODE, MessageArgument.untrusted("total", String.valueOf(total)), MessageArgument.untrusted("mode", String.valueOf(mode))));
 
         for (String keyString : all) {
-            NamespacedKey nk = NamespacedKey.fromString(keyString.toLowerCase());
+            String nk = BoundStructureTemplates.require().registryKey(keyString);
             if (nk == null) {
                 failed++;
                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_INVALID_KEY_2, MessageArgument.untrusted("keyString", String.valueOf(keyString))));
@@ -307,7 +306,7 @@ public final class BulkStructureImporter {
                 feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_8, MessageArgument.untrusted("keyString", missingKey), MessageArgument.untrusted("message", "allowed structure key is absent from the live registry")));
             }
             for (String keyString : datapack) {
-                NamespacedKey nk = NamespacedKey.fromString(keyString.toLowerCase());
+                String nk = BoundStructureTemplates.require().registryKey(keyString);
                 if (nk == null) {
                     failed++;
                     feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_INVALID_KEY_3, MessageArgument.untrusted("keyString", String.valueOf(keyString))));
@@ -395,7 +394,7 @@ public final class BulkStructureImporter {
                 if (!datapackTemplates.isEmpty()) {
                     feed.start(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_IMPORTING_DATAPACK_STRUCTURE_TEMPLATES, MessageArgument.untrusted("size", String.valueOf(datapackTemplates.size()))));
                     for (String keyString : datapackTemplates) {
-                        NamespacedKey nk = NamespacedKey.fromString(keyString.toLowerCase());
+                        String nk = BoundStructureTemplates.require().registryKey(keyString);
                         if (nk == null) {
                             failed++;
                             feed.problem(IrisLanguage.text(BukkitRuntimeMessages.BULK_STRUCTURE_IMPORTER_FAIL_INVALID_KEY_2, MessageArgument.untrusted("keyString", String.valueOf(keyString))));

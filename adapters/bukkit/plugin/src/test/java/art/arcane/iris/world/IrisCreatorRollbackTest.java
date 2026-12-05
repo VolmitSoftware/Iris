@@ -8,6 +8,7 @@ import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
@@ -70,7 +71,8 @@ public class IrisCreatorRollbackTest {
     private static WorldCreationServices services(WorldDeletionQueue queue) {
         DatapackServices datapacks = new DatapackServices(mock(LoadedDatapackRuntime.class), mock(ServerRestart.class),
                 mock(IrisDatapackInstaller.class), mock(InstalledDatapackVerifier.class), mock(DatapackIngestService.class));
-        return new WorldCreationServices(datapacks, mock(MultiverseCoreLink.class), mock(WorldRuntimeControlAccess.class), queue);
+        return new WorldCreationServices(datapacks, mock(MultiverseCoreLink.class), mock(WorldRuntimeControlAccess.class), queue,
+                mock(BukkitWorldGenerator.Factory.class));
     }
 
     private static void rollback(Path storage, CompletableFuture<Void> close, Throwable failure,

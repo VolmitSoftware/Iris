@@ -73,9 +73,8 @@ import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.iris.generation.context.IrisContext;
 import lombok.AccessLevel;
 import lombok.Data;
@@ -595,7 +594,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                 r = (ResourceLoader<T>) new ImageResourceLoader(dataFolder, this, rr.getFolderName(),
                         rr.getTypeName(), options);
             } else {
-                Scheduler.attempt(() -> registrant.getConstructor().newInstance().registerTypeAdapters(builder));
+                Scheduling.attempt(() -> registrant.getConstructor().newInstance().registerTypeAdapters(builder));
                 r = new ResourceLoader<>(dataFolder, this, rr.getFolderName(), rr.getTypeName(), registrant, options);
             }
 
@@ -650,7 +649,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         this.structureLoader = registerLoader(IrisStructure.class, replacement);
         this.jigsawPoolLoader = registerLoader(IrisJigsawPool.class, replacement);
         this.jigsawPieceLoader = registerLoader(IrisJigsawPiece.class, replacement);
-        builder.registerTypeAdapterFactory(KeyedType::createTypeAdapter);
 
         gson = builder.create();
         loaders = replacement;
@@ -678,7 +676,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         expressionLoader = registerLoader(IrisExpression.class, replacement);
         imageLoader = registerLoader(IrisImage.class, replacement);
         imageMapLoader = registerLoader(IrisImageMap.class, replacement);
-        builder.registerTypeAdapterFactory(KeyedType::createTypeAdapter);
         gson = builder.create();
         loaders = replacement;
         if (biomeLoader == null || regionLoader == null || dimensionLoader == null

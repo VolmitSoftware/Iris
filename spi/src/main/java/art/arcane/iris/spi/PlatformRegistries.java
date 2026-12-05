@@ -156,6 +156,15 @@ public interface PlatformRegistries {
     List<String> lootTableKeys();
 
     /**
+     * The key of the loot table {@code key} names, in the platform's own {@code namespace:path} form, or null when the
+     * platform has no such table. The default looks the key up in {@link #lootTableKeys()}; a platform whose list
+     * leaves out tables it can still find, such as datapack tables, answers itself.
+     */
+    default String lootTableKeyOrNull(String key) {
+        return lootTableKeys().contains(key) ? key : null;
+    }
+
+    /**
      * Block key to its declared state properties, used to generate pack schema enums and numeric ranges.
      * Keyed by material-level block key. Never null.
      */

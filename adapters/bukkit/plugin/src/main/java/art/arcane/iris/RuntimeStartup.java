@@ -16,6 +16,7 @@ import art.arcane.iris.platform.bootstrap.Bindings;
 import art.arcane.iris.platform.bootstrap.SlimJar;
 import art.arcane.iris.platform.bukkit.BukkitBiomeWriter;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.BukkitPlatformHooks;
 import art.arcane.iris.platform.bukkit.BukkitRegistries;
 import art.arcane.iris.platform.bukkit.BukkitScheduler;
 import art.arcane.iris.platform.bukkit.BukkitStructureHooks;
@@ -59,7 +60,6 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import java.util.List;
-import art.arcane.iris.platform.generation.BukkitChunkGeneratorFactory;
 
 /**
  * The enable sequence: binds the platform, refuses what this server cannot run, starts the services the
@@ -103,8 +103,7 @@ final class RuntimeStartup {
                 plugin::getDataFile,
                 plugin::getJarFile,
                 () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
-                IrisVersions::minecraftVersion,
-                new BukkitChunkGeneratorFactory(plugin, scheduler)));
+                IrisVersions::minecraftVersion));
         SlimJar.load();
         INMS.install(NmsBindingSelection::select);
         restoreAttachSignal();
@@ -119,6 +118,7 @@ final class RuntimeStartup {
         try {
             worlds.refuseUnservedWorlds(plugin);
             IrisPlatforms.bind(new BukkitPlatform(new BukkitRegistries(() -> session.service(ExternalDataService.class)), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter()));
+            BukkitPlatformHooks.bind();
             worlds.listenForReplacements(plugin);
             if (!INMS.isBound()) {
                 refuseUnsupportedServer();

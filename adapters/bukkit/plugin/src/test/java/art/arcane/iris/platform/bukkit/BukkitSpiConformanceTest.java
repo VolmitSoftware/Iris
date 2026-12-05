@@ -114,7 +114,6 @@ public class BukkitSpiConformanceTest {
     @Test
     public void mantleValuesUseStableBukkitInterfaceSlices() {
         BukkitPlatform platform = new BukkitPlatform(new BukkitRegistries(() -> null), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter());
-        assertTrue(platform.supportsMatterWorldIo());
         assertSame(World.class, platform.classifyMantleValue(mock(World.class)));
         assertSame(BlockData.class, platform.classifyMantleValue(blockData("minecraft:stone")));
         assertSame(Entity.class, platform.classifyMantleValue(mock(Entity.class)));

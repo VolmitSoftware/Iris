@@ -62,13 +62,13 @@ public class StructureImporterModeTest {
 
     @Test
     public void deriveNameFromNamespacedKeyJoinsNamespaceAndPath() {
-        assertEquals("minecraft_village", StructureImporter.deriveName(NamespacedKey.minecraft("village")));
+        assertEquals("minecraft_village", StructureImporter.deriveName(NamespacedKey.minecraft("village").toString()));
     }
 
     @Test
     public void deriveNameFromNamespacedKeyNormalizesSlashesInPath() {
         NamespacedKey key = NamespacedKey.fromString("nova_structures:temple/large");
-        assertEquals("nova_structures_temple_large", StructureImporter.deriveName(key));
+        assertEquals("nova_structures_temple_large", StructureImporter.deriveName(key.toString()));
     }
 
     @Test

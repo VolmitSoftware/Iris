@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -174,7 +175,7 @@ final class JigsawStudioWorldCapture {
                             y,
                             z,
                             BukkitBlockState.of(blockData),
-                            TileData.getTileState(block, false)));
+                            BukkitTiles.capture(block, false)));
                 }
             }
         }

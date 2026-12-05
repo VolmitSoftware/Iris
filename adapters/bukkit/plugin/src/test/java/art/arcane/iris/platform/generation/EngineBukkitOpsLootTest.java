@@ -6,6 +6,7 @@ import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.event.IrisLootEvent;
+import art.arcane.iris.world.loot.BukkitLoot;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.task.RegionScheduler;
@@ -28,6 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
@@ -339,12 +341,6 @@ public class EngineBukkitOpsLootTest {
         }).when(mantle).deleteSlices(MatterUpdate.class);
         IrisLootTable table = mock(IrisLootTable.class);
         IllegalStateException failure = new IllegalStateException("Loot provider unavailable");
-        when(table.getLoot(false, 0L, InventorySlotType.STORAGE, world, 1, 64, 1)).thenAnswer(invocation -> {
-            if (attempts.getAndIncrement() < 2) {
-                throw failure;
-            }
-            return new KList<ItemStack>();
-        });
         KList<IrisLootTable> tables = new KList<>(table);
         PluginManager manager = mock(PluginManager.class);
         try (MockedStatic<RegistryAccess> registries = mockStatic(RegistryAccess.class)) {
@@ -352,11 +348,18 @@ public class EngineBukkitOpsLootTest {
             RegionScheduler scheduler = mock(RegionScheduler.class);
             when(scheduler.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
             EngineBukkitOps chunkOperations = new EngineBukkitOps(scheduler);
-            try (MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class);
+            try (MockedStatic<BukkitLoot> loot = mockStatic(BukkitLoot.class);
+                 MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class);
                  MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
                  MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
                  MockedStatic<IrisLootEvent> _ = mockStatic(IrisLootEvent.class);
                  LogCapture logs = LogCapture.open()) {
+                loot.when(() -> BukkitLoot.roll(table, false, 0L, InventorySlotType.STORAGE, new Location(world, 1, 64, 1))).thenAnswer(invocation -> {
+                    if (attempts.getAndIncrement() < 2) {
+                        throw failure;
+                    }
+                    return new KList<ItemStack>();
+                });
                 bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
                 resolution.when(() -> BukkitBlockResolution.isStorage(state)).thenReturn(true);
                 resolution.when(() -> BukkitBlockResolution.isStorageChest(state)).thenReturn(true);

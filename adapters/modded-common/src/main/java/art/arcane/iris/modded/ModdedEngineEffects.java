@@ -26,7 +26,6 @@ import art.arcane.iris.generation.runtime.BiomeEnvironment;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.runtime.EngineAssignedComponent;
 import art.arcane.iris.generation.runtime.EngineEffects;
-import art.arcane.iris.command.IrisCommand;
 import art.arcane.iris.command.IrisCommandRegistry;
 import art.arcane.iris.world.entity.IrisEffect;
 import art.arcane.iris.spi.IrisLogging;
@@ -264,14 +263,9 @@ public final class ModdedEngineEffects extends EngineAssignedComponent implement
             return;
         }
 
-        int distance = effect.getSoundDistance();
-        double x = player.x() + RNG.r.i(-distance, distance);
-        double y = player.y() + RNG.r.i(-distance, distance);
-        double z = player.z() + RNG.r.i(-distance, distance);
-        float volume = (float) effect.getVolume();
-        float pitch = (float) RNG.r.d(effect.getMinPitch(), effect.getMaxPitch());
-        NativePlayerEffects.sound(player, sound, new NativePlayerEffects.SoundEmission(
-                category, x, y, z, volume, pitch, ThreadLocalRandom.current().nextLong()));
+        IrisEffect.SoundEmission emission = effect.soundAround(player.x(), player.y(), player.z());
+        NativePlayerEffects.sound(player, sound, new NativePlayerEffects.SoundEmission(category, emission.x(), emission.y(),
+                emission.z(), emission.volume(), emission.pitch(), ThreadLocalRandom.current().nextLong()));
     }
 
     private void applyParticles(NativeWorld level, NativeProtocolPlayer player, IrisEffect effect) {
@@ -292,40 +286,21 @@ public final class ModdedEngineEffects extends EngineAssignedComponent implement
         }
 
         NativePlayerEffects.Direction direction = NativePlayerEffects.look(player);
-        double forward = RNG.r.i(effect.getParticleDistance()) + effect.getParticleAway();
-        double sideways = RNG.r.d(-effect.getParticleDistanceWidth(), effect.getParticleDistanceWidth());
-        double surfaceX = player.x() + direction.x() * forward + direction.z() * sideways;
-        double surfaceZ = player.z() + direction.z() * forward - direction.x() * sideways;
-        Integer surfaceY = NativePlayerEffects.loadedSurface(level, floor(surfaceX), floor(surfaceZ));
+        IrisEffect.ParticleColumn column = effect.particleColumnAhead(player.x(), player.z(), direction.x(), direction.z());
+        Integer surfaceY = NativePlayerEffects.loadedSurface(level, column.blockX(), column.blockZ());
         if (surfaceY == null) {
             return;
         }
-        double x = surfaceX + RNG.r.d();
-        double y = surfaceY + RNG.r.i(effect.getParticleOffset());
-        double z = surfaceZ + RNG.r.d();
-        double altX = randomized(effect.getParticleAltX(), effect.isRandomAltX());
-        double altY = randomized(effect.getParticleAltY(), effect.isRandomAltY());
-        double altZ = randomized(effect.getParticleAltZ(), effect.isRandomAltZ());
-        NativePlayerEffects.particles(player, particleType, new NativePlayerEffects.ParticleEmission(
-                x, y, z, effect.getParticleCount(), altX, altY, altZ, effect.getExtra()));
+        IrisEffect.ParticleEmission emission = effect.particlesAtSurface(column, surfaceY);
+        NativePlayerEffects.particles(player, particleType, new NativePlayerEffects.ParticleEmission(emission.x(), emission.y(),
+                emission.z(), emission.count(), emission.spreadX(), emission.spreadY(), emission.spreadZ(), emission.extra()));
     }
 
     private void applyCommands(NativeWorld level, NativeProtocolPlayer player, IrisCommandRegistry registry) {
-        if (registry == null || registry.getRawCommands() == null || registry.getRawCommands().isEmpty()) {
+        if (registry == null) {
             return;
         }
-
-        double x = commandCoordinate(player.x(), registry.getCommandOffsetX(), registry.isCommandRandomAltX());
-        double y = commandCoordinate(player.y(), registry.getCommandOffsetY(), registry.isCommandRandomAltY());
-        double z = commandCoordinate(player.z(), registry.getCommandOffsetZ(), registry.isCommandRandomAltZ());
-        for (IrisCommand command : registry.getRawCommands()) {
-            command.run(level, floor(x), floor(y), floor(z));
-            if (registry.isCommandAllRandomLocations()) {
-                x = commandCoordinate(player.x(), registry.getCommandOffsetX(), registry.isCommandRandomAltX());
-                y = commandCoordinate(player.y(), registry.getCommandOffsetY(), registry.isCommandRandomAltY());
-                z = commandCoordinate(player.z(), registry.getCommandOffsetZ(), registry.isCommandRandomAltZ());
-            }
-        }
+        registry.run(level, () -> new IrisCommandRegistry.CommandOrigin(player.x(), player.y(), player.z()));
     }
 
     private void applyPotion(NativeProtocolPlayer player, IrisEffect effect) {
@@ -399,14 +374,6 @@ public final class ModdedEngineEffects extends EngineAssignedComponent implement
 
     private static int floor(double value) {
         return (int) Math.floor(value);
-    }
-
-    private static double randomized(double value, boolean random) {
-        return random ? RNG.r.d(-value, value) : value;
-    }
-
-    private static double commandCoordinate(double base, double offset, boolean random) {
-        return base + randomized(offset, random);
     }
 
     private static void warnUnknown(Set<String> warned, String type, String key) {

@@ -20,12 +20,9 @@ package art.arcane.iris.world.storage.matter;
 
 import art.arcane.iris.generation.block.TileData;
 
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.data.palette.Palette;
 import art.arcane.volmlib.util.matter.Sliced;
 import art.arcane.volmlib.util.matter.slices.RawMatter;
-import org.bukkit.Location;
-import org.bukkit.World;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -41,14 +38,6 @@ public final class TileMatter extends RawMatter<TileWrapper> {
 
     public TileMatter(int width, int height, int depth) {
         super(width, height, depth, TileWrapper.class);
-        if (IrisPlatforms.isBound() && IrisPlatforms.get().supportsMatterWorldIo()) {
-            registerBukkitIO();
-        }
-    }
-
-    private void registerBukkitIO() {
-        registerWriter(World.class, (w, d, x, y, z) -> TileData.setTileState(w.getBlockAt(new Location(w, x, y, z)), d.getData()));
-        registerReader(World.class, (w, x, y, z) -> new TileWrapper(TileData.getTileState(w.getBlockAt(new Location(w, x, y, z)), false)));
     }
 
     @Override

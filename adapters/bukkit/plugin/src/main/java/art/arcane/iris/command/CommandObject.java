@@ -18,6 +18,7 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -294,7 +295,7 @@ public class CommandObject implements DirectorExecutor {
 
             @Override
             public void setTile(int xx, int yy, int zz, TileData tile) {
-                tile.toBukkitTry(world.getBlockAt(xx, yy, zz));
+                BukkitTiles.tryApply(tile, world.getBlockAt(xx, yy, zz));
             }
 
             @Override

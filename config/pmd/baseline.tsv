@@ -272,7 +272,6 @@ AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedD
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#stagePack	2
 CyclomaticComplexity	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#installPack(PackStageContext, IDataFixer, KList<File>, Map<String, KSet<String>>, KList<String>, StagedTypes)	17
 CyclomaticComplexity	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#retainedPack(Path)	16
-ExcessiveParameterList	art.arcane.iris.modded.ModdedItemTranslator	ModdedItemTranslator#item	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#run	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#waitAndRun	1
 CyclomaticComplexity	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#diffDeep(int, int, ModdedBlockBuffer, int, int)	15
@@ -365,7 +364,7 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.export.lower.GenerationCostCo
 CyclomaticComplexity	art.arcane.iris.pack.ingest.ModIngester	ModIngester#requireSeparate(Path, Path)	15
 CyclomaticComplexity	art.arcane.iris.pack.ingest.OreDepositConverter	OreDepositConverter#placement(JsonArray, VerticalBounds)	17
 CyclomaticComplexity	art.arcane.iris.pack.ingest.VanillaPlacementChain	VanillaPlacementChain#read(JsonArray)	15
-CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaBuilder	SchemaBuilder#getType(Class<?>)	18
+CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaBuilder	SchemaBuilder#getType(Class<?>)	17
 CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaRegistryProperties	SchemaRegistryProperties#stringArrayRegistryType(Field, JSONObject, KList<String>)	15
 CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaRegistryProperties	SchemaRegistryProperties#stringRegistryType(Field, JSONObject, KList<String>)	16
 CyclomaticComplexity	art.arcane.iris.pack.validation.CompatWalker	CompatWalker#walkObject(Object, String)	19
@@ -373,9 +372,9 @@ CyclomaticComplexity	art.arcane.iris.pack.validation.CompatWalker	CompatWalker.C
 CyclomaticComplexity	art.arcane.iris.pack.validation.ContentGate	ContentGate#keySet(CompatRegistry)	15
 CyclomaticComplexity	art.arcane.iris.pack.validation.IrisCompat	IrisCompat#getItem(String)	15
 NcssCount	art.arcane.iris.pack.validation.LegacyBlockRenames	LegacyBlockRenames#defaults0()	132
-CyclomaticComplexity	art.arcane.iris.pack.value.IrisDirection	IrisDirection#getDirection(BlockFace)	20
 AvoidCatchingThrowable	art.arcane.iris.platform.agent.AttachSignal	AttachSignal#restoreJvmHandler	1
 CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitBlockState	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
+CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitFaces	BukkitFaces#direction(BlockFace)	20
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#closeAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoise	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoiseChunk	1
@@ -472,6 +471,7 @@ AvoidCatchingThrowable	art.arcane.iris.spi.IrisLogging	IrisLogging#reportError	1
 AvoidCatchingThrowable	art.arcane.iris.spi.TaskBoundary	TaskBoundary#run	1
 CyclomaticComplexity	art.arcane.iris.spi.protocol.IrisMessageCodec	IrisMessageCodec#decode(byte[])	18
 NcssCount	art.arcane.iris.spi.protocol.IrisMessageCodec	IrisMessageCodec#encode(IrisMessage)	80
+CyclomaticComplexity	art.arcane.iris.structure.BukkitStructureTemplates	BukkitStructureTemplates#captureStructure(Structure)	21
 CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importAllVanilla(IrisData, Mode, boolean, VolmitSender)	16
 CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	27
 NcssCount	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	103
@@ -486,8 +486,6 @@ CyclomaticComplexity	art.arcane.iris.structure.FeatureImporter	FeatureImporter#c
 CyclomaticComplexity	art.arcane.iris.structure.FeatureImporter	FeatureImporter#importAllObjectFeatures(IrisData, int, VolmitSender)	15
 AvoidCatchingThrowable	art.arcane.iris.structure.StructureCaptureImporter	StructureCaptureImporter#captureOne	1
 CyclomaticComplexity	art.arcane.iris.structure.StructureCaptureImporter	StructureCaptureImporter#importStructures(IrisData, Mode, VolmitSender, Set<String>)	15
-CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#captureStructure(Structure)	21
-CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#importStructure(IrisData, NamespacedKey, String, Mode, boolean, Ownership)	15
 AvoidCatchingThrowable	art.arcane.iris.structure.StructureIndexService	StructureIndexService#writeOnce	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#buildBundle	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#connectorJson	1
@@ -657,7 +655,7 @@ CyclomaticComplexity	art.arcane.iris.world.PendingWorldReplacementManager	Pendin
 NcssCount	art.arcane.iris.world.PendingWorldReplacementManager	PendingWorldReplacementManager#stageReplacement(VolmitSender, NamespacedKey, IrisDimension, Long)	60
 CyclomaticComplexity	art.arcane.iris.world.StartupReplacementRecovery	StartupReplacementRecovery#settle(Transaction, Target, Path)	16
 AvoidCatchingThrowable	art.arcane.iris.world.WorldRefusalReporter	WorldRefusalReporter#report	1
-CyclomaticComplexity	art.arcane.iris.world.entity.IrisEntitySpawn	IrisEntitySpawn#isAreaClearForSpawn(Location, Vector3d, IrisSurface)	15
+CyclomaticComplexity	art.arcane.iris.world.entity.BukkitEntitySpawns	BukkitEntitySpawns#isAreaClearForSpawn(Location, Vector3d, IrisSurface)	15
 CyclomaticComplexity	art.arcane.iris.world.entity.IrisSpawner	IrisSpawner#isValid(IrisBiome)	17
 CyclomaticComplexity	art.arcane.iris.world.history.ChunkGenerationOwnership	ChunkGenerationOwnership#anyMatchingInSquare(int, int, int, AssignmentPredicate)	15
 CyclomaticComplexity	art.arcane.iris.world.history.ChunkGenerationOwnership	ChunkGenerationOwnership#loadRegionCatalog()	19
@@ -705,8 +703,7 @@ CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	W
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#prepareRollback(ReplacementPaths, boolean)	19
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#publish(ReplacementPaths, boolean, String)	19
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldsProviderBackend	WorldsProviderBackend#create	1
-CyclomaticComplexity	art.arcane.iris.world.loot.IrisLoot	IrisLoot#applyProperties(ItemStack, RNG, boolean, IrisLootTable)	17
-ExcessiveParameterList	art.arcane.iris.world.loot.IrisLoot	IrisLoot#get	1
+CyclomaticComplexity	art.arcane.iris.world.loot.BukkitLoot	BukkitLoot#applyProperties(IrisItemRecipe, ItemStack, boolean, IrisLootTable)	17
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#requestChunkAsync	1
 ExcessiveParameterList	art.arcane.iris.world.pregen.CachedPregenMethod	CachedPregenMethod#onTick	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#shutdownStep	1

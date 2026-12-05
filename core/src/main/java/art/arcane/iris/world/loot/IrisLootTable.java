@@ -36,9 +36,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.bukkit.Material;
-import org.bukkit.World;
-import org.bukkit.inventory.ItemStack;
 
 @Accessors(chain = true)
 @NoArgsConstructor
@@ -78,33 +75,42 @@ public class IrisLootTable extends IrisRegistrant {
     @ArrayType(min = 1, type = IrisLoot.class)
     private KList<IrisLoot> loot = new KList<>();
 
-    public KList<ItemStack> getLoot(boolean debug, long lootSeed, InventorySlotType slot, World world, int x, int y, int z) {
-        KList<ItemStack> lootf = new KList<>();
-        if (loot.isEmpty() || maxTries <= 0) {
-            return lootf;
+    /**
+     * Rolls this table for a container at a block position: picks how many entries to fill, which entries, and
+     * whether each one lands there, then lets the materializer build the picked entries. Entries for another
+     * slot, entries that miss their rarity at this position and items that come out empty do not count.
+     */
+    public <T> KList<T> roll(long lootSeed, InventorySlotType slot, int x, int y, int z, LootMaterializer<T> materializer) {
+        KList<T> rolled = new KList<>();
+        KList<IrisLoot> entries = getLoot();
+        if (entries.isEmpty() || getMaxTries() <= 0) {
+            return rolled;
         }
 
         RNG rng = LootResolver.tableRng(lootSeed, this, x, y, z);
-        int m = 0;
-        int c = 0;
-        int mx = Math.max(0, LootResolver.inclusive(rng, getMinPicked(), getMaxPicked()));
+        int picked = 0;
+        int tries = 0;
+        int wanted = Math.max(0, LootResolver.inclusive(rng, getMinPicked(), getMaxPicked()));
 
-        while (m < mx && c++ < getMaxTries()) {
-            int num = rng.nextInt(loot.size());
-
-            IrisLoot l = loot.get(num);
-
-            if (l != null && l.getSlotTypes() == slot) {
-                ItemStack item = l.get(debug, this, rng, lootSeed, num, x, y, z);
-
-                if (item != null && item.getType() != Material.AIR) {
-                    lootf.add(item);
-                    m++;
-                }
+        while (picked < wanted && tries++ < getMaxTries()) {
+            int entryIndex = rng.nextInt(entries.size());
+            IrisLoot entry = entries.get(entryIndex);
+            if (entry == null || entry.getSlotTypes() != slot || !landsAt(entry, lootSeed, entryIndex, x, y, z)) {
+                continue;
+            }
+            T item = materializer.materialize(new IrisItemRecipe(entry, rng));
+            if (item != null && !materializer.isEmpty(item)) {
+                rolled.add(item);
+                picked++;
             }
         }
 
-        return lootf;
+        return rolled;
+    }
+
+    private boolean landsAt(IrisLoot entry, long lootSeed, int entryIndex, int x, int y, int z) {
+        long combinedRarity = LootResolver.combinedRarity(entry.getRarity(), getRarity());
+        return LootResolver.spatialOneIn(lootSeed, this, entryIndex, x, y, z, combinedRarity);
     }
 
     /**

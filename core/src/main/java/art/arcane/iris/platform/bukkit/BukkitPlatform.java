@@ -26,7 +26,6 @@ import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.LogLevel;
-import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.spi.PlatformBiomeWriter;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.spi.PlatformScheduler;
@@ -46,7 +45,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.Server;
 import org.bukkit.World;
-import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -83,8 +81,7 @@ public final class BukkitPlatform implements IrisPlatform {
             java.util.function.Function<String[], File> dataFile,
             Supplier<File> pluginJar,
             java.util.function.IntSupplier irisVersion,
-            java.util.function.IntSupplier minecraftVersion,
-            BukkitWorldGenerator.Factory worldGenerators) {
+            java.util.function.IntSupplier minecraftVersion) {
     }
 
     public static void hostBridge(HostBridge bridge) {
@@ -152,10 +149,6 @@ public final class BukkitPlatform implements IrisPlatform {
             return host;
         }
         throw new IllegalStateException("Hosted Iris plugin is not a VolmitPlugin");
-    }
-
-    public static BukkitWorldGenerator.Factory worldGenerators() {
-        return bridge().worldGenerators();
     }
 
     public static void hostHud(HudActionBar hudBar, HudBossBarLane hudLanes) {
@@ -227,10 +220,6 @@ public final class BukkitPlatform implements IrisPlatform {
         return (World) world.nativeHandle();
     }
 
-    public static NativeBiome wrapBiome(Object biome) {
-        return BukkitBiome.of((Biome) biome);
-    }
-
     @Override
     public Class<?> classifyMantleValue(Object value) {
         if (value instanceof World) {
@@ -246,11 +235,6 @@ public final class BukkitPlatform implements IrisPlatform {
         }
 
         return value.getClass();
-    }
-
-    @Override
-    public boolean supportsMatterWorldIo() {
-        return true;
     }
 
     public static void unregisterListener(Object candidate) {

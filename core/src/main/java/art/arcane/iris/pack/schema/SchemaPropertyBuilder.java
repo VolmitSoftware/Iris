@@ -119,9 +119,6 @@ final class SchemaPropertyBuilder {
         if (registryType != null) {
             return registryType;
         }
-        if (SchemaKeyedTypes.isKeyed(k.getType())) {
-            return enums.addEnum(k.getType(), prop, description, SchemaKeyedTypes.values(k.getType()), Function.identity());
-        }
         if (k.getType().isEnum()) {
             return enums.addEnum(k.getType(), prop, description, SchemaEnums.enumNames(k.getType()), Function.identity());
         }
@@ -184,9 +181,6 @@ final class SchemaPropertyBuilder {
         String registryType = registryProperties.stringArrayRegistryType(k, prop, description);
         if (registryType != null) {
             return registryType;
-        }
-        if (SchemaKeyedTypes.isKeyed(t.type())) {
-            return enums.addEnumList(prop, description, t, SchemaKeyedTypes.values(t.type()), Function.identity());
         }
         if (t.type().isEnum()) {
             return enums.addEnumList(prop, description, t, SchemaEnums.enumNames(t.type()), Function.identity());
@@ -264,7 +258,7 @@ final class SchemaPropertyBuilder {
                 }
                 if (value instanceof List) {
                     d.add(SchemaBuilder.SYMBOL_LIMIT__N + " Default Value is an empty list");
-                } else if (!k.getType().isPrimitive() && !(value instanceof Number) && !(value instanceof String) && !(value instanceof Enum<?>) && !SchemaKeyedTypes.isKeyed(k.getType())) {
+                } else if (!k.getType().isPrimitive() && !(value instanceof Number) && !(value instanceof String) && !(value instanceof Enum<?>)) {
                     d.add(SchemaBuilder.SYMBOL_LIMIT__N + " Default Value is a default object (create this object to see default properties)");
                 } else {
                     d.add(SchemaBuilder.SYMBOL_LIMIT__N + " Default Value is " + value);

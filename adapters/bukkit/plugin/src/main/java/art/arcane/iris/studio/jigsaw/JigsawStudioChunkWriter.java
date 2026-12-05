@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.ChunkCaptureArea;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCapture.LocalPosition;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
@@ -108,7 +109,7 @@ final class JigsawStudioChunkWriter {
         target.setBlockData(blockData, false);
         TileData tileData = renderedBlock.tileData();
         if (tileData != null
-                && (!tileData.isApplicable(target.getBlockData()) || !tileData.toBukkitTry(target))) {
+                && (!BukkitTiles.isApplicable(tileData, target.getBlockData()) || !BukkitTiles.tryApply(tileData, target))) {
             throw new IOException("Saved tile data could not be restored at "
                     + target.getX() + "," + target.getY() + "," + target.getZ());
         }
@@ -304,11 +305,11 @@ final class JigsawStudioChunkWriter {
                 continue;
             }
             Block target = world.getBlockAt(worldX, bounds.originY() + block.y(), worldZ);
-            if (!tileData.isApplicable(target.getBlockData())) {
+            if (!BukkitTiles.isApplicable(tileData, target.getBlockData())) {
                 throw new IOException("source tile state does not match rendered block at "
                         + target.getX() + "," + target.getY() + "," + target.getZ());
             }
-            if (!tileData.toBukkitTry(target)) {
+            if (!BukkitTiles.tryApply(tileData, target)) {
                 throw new IOException("source tile state could not hydrate at "
                         + target.getX() + "," + target.getY() + "," + target.getZ());
             }
@@ -369,7 +370,7 @@ final class JigsawStudioChunkWriter {
                 continue;
             }
             Block target = world.getBlockAt(worldX, bounds.originY() + block.y(), worldZ);
-            if (!tileData.isApplicable(target.getBlockData())) {
+            if (!BukkitTiles.isApplicable(tileData, target.getBlockData())) {
                 throw new IOException("hydrated tile state no longer matches its block at "
                         + target.getX() + "," + target.getY() + "," + target.getZ());
             }

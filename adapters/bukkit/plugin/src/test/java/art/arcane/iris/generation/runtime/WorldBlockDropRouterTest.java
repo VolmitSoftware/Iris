@@ -6,6 +6,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.tree.BlockDropRouter;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.world.loot.BukkitBlockDrops;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -69,12 +70,12 @@ public class WorldBlockDropRouterTest {
             assertFalse(event.isCancelled());
             assertTrue(event.getItems().isEmpty());
             fixture.flush();
-            verify(fixture.drops, never()).fillDrops(anyBoolean(), any());
+            verify(fixture.dropRules, never()).fillDrops(eq(fixture.drops), anyBoolean(), any());
             fixture.environment.complete(fixture.biomeEnvironment);
             fixture.flush();
             verify(fixture.world).dropItemNaturally(fixture.center, fixture.custom);
             verify(fixture.world, never()).dropItemNaturally(any(Location.class), eq(fixture.nativeStack));
-            verify(fixture.drops).fillDrops(eq(false), any());
+            verify(fixture.dropRules).fillDrops(eq(fixture.drops), eq(false), any());
             fixture.router.close();
             fixture.flush();
             verify(fixture.world).dropItemNaturally(fixture.center, fixture.custom);
@@ -100,7 +101,7 @@ public class WorldBlockDropRouterTest {
             fixture.router.onBlockDropItems(event);
             assertFalse(event.isCancelled());
             assertEquals(1, event.getItems().size());
-            verify(fixture.drops, never()).fillDrops(anyBoolean(), any());
+            verify(fixture.dropRules, never()).fillDrops(eq(fixture.drops), anyBoolean(), any());
             verify(fixture.world, never()).dropItemNaturally(any(Location.class), any(ItemStack.class));
         }
     }
@@ -138,7 +139,7 @@ public class WorldBlockDropRouterTest {
             fixture.environment.complete(fixture.biomeEnvironment);
             fixture.flush();
             assertTrue(event.isCancelled());
-            verify(fixture.drops, never()).fillDrops(anyBoolean(), any());
+            verify(fixture.dropRules, never()).fillDrops(eq(fixture.drops), anyBoolean(), any());
             verify(fixture.world, never()).dropItemNaturally(any(Location.class), any(ItemStack.class));
         }
     }
@@ -152,7 +153,7 @@ public class WorldBlockDropRouterTest {
             fixture.flush();
             assertFalse(event.isCancelled());
             verify(fixture.world).dropItemNaturally(fixture.center, fixture.nativeStack);
-            verify(fixture.drops, never()).fillDrops(anyBoolean(), any());
+            verify(fixture.dropRules, never()).fillDrops(eq(fixture.drops), anyBoolean(), any());
             assertEquals(1, fixture.logs.reports().size());
         }
     }
@@ -166,7 +167,7 @@ public class WorldBlockDropRouterTest {
             fixture.environment.complete(fixture.biomeEnvironment);
             fixture.flush();
             verify(fixture.world).dropItemNaturally(fixture.center, fixture.nativeStack);
-            verify(fixture.drops, never()).fillDrops(anyBoolean(), any());
+            verify(fixture.dropRules, never()).fillDrops(eq(fixture.drops), anyBoolean(), any());
         }
     }
 
@@ -180,18 +181,18 @@ public class WorldBlockDropRouterTest {
             IrisBlockDrops dimensionDrops = mock(IrisBlockDrops.class);
             when(historicRegion.getBlockDrops()).thenReturn(new KList<>(regionDrops));
             when(historicDimension.getBlockDrops()).thenReturn(new KList<>(dimensionDrops));
-            when(fixture.drops.shouldDropFor(fixture.state, historicData)).thenReturn(true);
-            when(regionDrops.shouldDropFor(fixture.state, historicData)).thenReturn(true);
-            when(dimensionDrops.shouldDropFor(fixture.state, historicData)).thenReturn(true);
+            when(fixture.dropRules.shouldDropFor(fixture.drops, fixture.state, historicData)).thenReturn(true);
+            when(fixture.dropRules.shouldDropFor(regionDrops, fixture.state, historicData)).thenReturn(true);
+            when(fixture.dropRules.shouldDropFor(dimensionDrops, fixture.state, historicData)).thenReturn(true);
             BiomeEnvironment historic = new BiomeEnvironment(2L, fixture.biome, historicRegion, historicDimension, historicData);
             fixture.environment = CompletableFuture.completedFuture(historic);
             fixture.router.onBlockDropItems(fixture.event());
             fixture.flush();
             verify(fixture.engine).openBiomeEnvironmentScope(historic);
-            verify(regionDrops).fillDrops(eq(false), any());
-            verify(dimensionDrops).fillDrops(eq(false), any());
+            verify(fixture.dropRules).fillDrops(eq(regionDrops), eq(false), any());
+            verify(fixture.dropRules).fillDrops(eq(dimensionDrops), eq(false), any());
             verify(fixture.engine, never()).getDimension();
-            verify(fixture.drops, never()).shouldDropFor(fixture.state, fixture.data);
+            verify(fixture.dropRules, never()).shouldDropFor(fixture.drops, fixture.state, fixture.data);
         }
     }
 
@@ -231,7 +232,7 @@ public class WorldBlockDropRouterTest {
             fixture.environment.complete(fixture.biomeEnvironment);
             fixture.flush();
             assertTrue(event.routed.isEmpty());
-            verify(fixture.drops, never()).fillDrops(anyBoolean(), any());
+            verify(fixture.dropRules, never()).fillDrops(eq(fixture.drops), anyBoolean(), any());
             assertTrue(fixture.markers.isEmpty());
         }
     }
@@ -276,7 +277,8 @@ public class WorldBlockDropRouterTest {
         private CompletableFuture<BiomeEnvironment> environment = CompletableFuture.completedFuture(biomeEnvironment);
         private final Queue<Runnable> markers = new ArrayDeque<>();
         private final FakeScheduler scheduler = new FakeScheduler().runAsyncOn(markers::add);
-        private final WorldBlockDropRouter router = new WorldBlockDropRouter(manager, scheduler);
+        private final BukkitBlockDrops dropRules = mock(BukkitBlockDrops.class);
+        private final WorldBlockDropRouter router = new WorldBlockDropRouter(manager, scheduler, dropRules);
         private final LogCapture logs = LogCapture.open();
 
         private Fixture() {
@@ -305,16 +307,16 @@ public class WorldBlockDropRouterTest {
             when(biome.getBlockDrops()).thenReturn(new KList<>(drops));
             when(region.getBlockDrops()).thenReturn(new KList<>());
             when(dimension.getBlockDrops()).thenReturn(new KList<>());
-            when(drops.shouldDropFor(state, data)).thenReturn(true);
+            when(dropRules.shouldDropFor(drops, state, data)).thenReturn(true);
             when(drops.isReplaceVanillaDrops()).thenReturn(true);
             PlayerInventory inventory = mock(PlayerInventory.class);
             when(player.getInventory()).thenReturn(inventory);
             when(block.getDrops(inventory.getItemInMainHand(), player)).thenReturn(List.of(nativeStack));
             doAnswer(invocation -> {
-                KList<ItemStack> results = invocation.getArgument(1);
+                KList<ItemStack> results = invocation.getArgument(2);
                 results.add(custom);
                 return null;
-            }).when(drops).fillDrops(eq(false), any());
+            }).when(dropRules).fillDrops(eq(drops), eq(false), any());
             when(manager.managedTask(anyString(), any(Runnable.class))).thenAnswer(invocation -> invocation.getArgument(1));
         }
 

@@ -6,14 +6,13 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
-import org.bukkit.block.BlockSupport;
-import org.bukkit.block.data.BlockData;
+import art.arcane.iris.testsupport.SturdySurfaces;
+import org.junit.Rule;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -22,6 +21,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class DecoratorStackSamplingTest {
+    @Rule
+    public final SturdySurfaces surfaces = SturdySurfaces.bound();
+
     @Test
     public void coordinateNoiseIsSampledOncePerBodyAndTopWithIdenticalVoxelAndRngOutput() {
         for (long seed : new long[]{1L, 78264193L, -517L}) {
@@ -35,7 +37,7 @@ public class DecoratorStackSamplingTest {
         }
     }
 
-    private static void assertEquivalentStack(long seed, int height, int direction, int coordinate) {
+    private void assertEquivalentStack(long seed, int height, int direction, int coordinate) {
         IrisData data = mock(IrisData.class);
         PackRuntime runtime = PackRuntime.standalone(data);
         RNG rng = new RNG(seed);
@@ -52,10 +54,8 @@ public class DecoratorStackSamplingTest {
         NativeBlockState air = block("minecraft:air");
         doReturn(true).when(air).isAir();
         NativeBlockState support = block("minecraft:stone");
-        BlockData supportHandle = mock(BlockData.class);
         doReturn(true).when(support).isSolid();
-        doReturn(supportHandle).when(support).nativeHandle();
-        when(supportHandle.isFaceSturdy(any(), eq(BlockSupport.FULL))).thenReturn(true);
+        surfaces.sturdy(support);
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(1, height + 2, 1);
         for (int y = 0; y < output.getHeight(); y++) {
             output.set(0, y, 0, air);

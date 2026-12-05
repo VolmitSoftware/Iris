@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,18 +40,23 @@ public class GlobalLookupLedgerTest {
         TOOLBELT("art/arcane/iris/world/IrisToolbelt.java", "\\bIrisToolbelt(\\.[a-z]\\w*\\(|::)|\\bGeneratedWorlds\\.live\\("),
         NMS("art/arcane/iris/platform/bukkit/nms/INMS.java", "\\bINMS(\\.get\\(\\)|::get\\b)"),
         PLUGIN_INSTANCE("art/arcane/iris/Iris.java", "\\bIris\\.instance\\b"),
-        SCHEDULER("art/arcane/iris/world/task/Scheduler.java", "\\bScheduler(\\.[a-z]\\w*\\(|::)");
+        SCHEDULER(Set.of("art/arcane/iris/world/task/Scheduler.java", "art/arcane/iris/world/task/Scheduling.java"),
+                "\\b(Scheduler|Scheduling)(\\.[a-z]\\w*\\(|::)");
 
-        private final String owner;
+        private final Set<String> owners;
         private final Pattern use;
 
         Lookup(String owner, String use) {
-            this.owner = owner;
+            this(Set.of(owner), use);
+        }
+
+        Lookup(Set<String> owners, String use) {
+            this.owners = owners;
             this.use = Pattern.compile(use);
         }
 
         int countIn(String file, String code) {
-            if (file.equals(owner)) {
+            if (owners.contains(file)) {
                 return 0;
             }
             Matcher matcher = use.matcher(code);

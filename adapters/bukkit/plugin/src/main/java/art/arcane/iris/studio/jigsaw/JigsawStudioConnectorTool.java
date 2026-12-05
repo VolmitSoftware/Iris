@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
+import art.arcane.iris.platform.bukkit.BukkitFaces;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisDirection;
@@ -204,7 +205,7 @@ final class JigsawStudioConnectorTool {
         }
         LocalPosition position = box.local(target.get());
         IrisDirection top = target.get().facing().isVertical()
-                ? IrisDirection.getDirection(player.getFacing())
+                ? BukkitFaces.direction(player.getFacing())
                 : IrisDirection.UP_POSITIVE_Y;
         ToolClick toolClick = new ToolClick(
                 studio.generator().getRequest().requestId(),
@@ -736,7 +737,7 @@ final class JigsawStudioConnectorTool {
         }
         return switch (face) {
             case NORTH, SOUTH, EAST, WEST, UP, DOWN -> Optional.of(new BlockClick(
-                    clicked.getX(), clicked.getY(), clicked.getZ(), IrisDirection.getDirection(face)));
+                    clicked.getX(), clicked.getY(), clicked.getZ(), BukkitFaces.direction(face)));
             default -> Optional.empty();
         };
     }

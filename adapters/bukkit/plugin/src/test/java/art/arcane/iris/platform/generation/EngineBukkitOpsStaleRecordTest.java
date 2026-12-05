@@ -4,6 +4,7 @@ import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.block.IrisCustomData;
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.integration.ExternalDataService;
@@ -23,6 +24,7 @@ import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
 import org.junit.ClassRule;
 import org.junit.Test;
+import org.mockito.MockedStatic;
 import org.mockito.invocation.InvocationOnMock;
 
 import java.util.ArrayList;
@@ -34,10 +36,10 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -161,13 +163,13 @@ public class EngineBukkitOpsStaleRecordTest {
         BlockData stone = blockData(Material.STONE);
         when(replaced.getBlockData()).thenReturn(stone);
 
-        try (LogCapture logs = LogCapture.open()) {
+        try (LogCapture logs = LogCapture.open(); MockedStatic<BukkitTiles> tiles = chestTiles(chest)) {
             EngineBukkitOps.materializeTiles(fixture.engine, fixture.chunk, tileRecords(new Placed<>(7, 10, 7, chest)));
 
             assertTrue(logs.messages(LogLevel.WARN).isEmpty());
             assertEquals(1, logs.messages(LogLevel.DEBUG).size());
+            tiles.verify(() -> BukkitTiles.applyToTileState(any(), eq(chest)), never());
         }
-        verify(chest, never()).toBukkitTry(any());
     }
 
     @Test
@@ -178,20 +180,24 @@ public class EngineBukkitOpsStaleRecordTest {
         BlockData chestData = blockData(Material.CHEST);
         when(intact.getBlockData()).thenReturn(chestData);
         when(intact.getState()).thenReturn(mock(TileState.class));
-        doReturn(true).when(chest).toBukkitTry(intact);
 
-        try (LogCapture logs = LogCapture.open()) {
+        try (LogCapture logs = LogCapture.open(); MockedStatic<BukkitTiles> tiles = chestTiles(chest)) {
+            tiles.when(() -> BukkitTiles.tryApply(chest, intact)).thenReturn(true);
             EngineBukkitOps.materializeTiles(fixture.engine, fixture.chunk, tileRecords(new Placed<>(8, 10, 8, chest)));
 
             assertTrue(logs.messages(LogLevel.WARN).isEmpty());
+            tiles.verify(() -> BukkitTiles.applyToTileState(intact, chest));
         }
-        verify(chest).toBukkitTry(intact);
     }
 
     private static TileData chestTile() {
-        TileData tile = spy(new TileData("minecraft:chest", new KMap<>()));
-        doReturn(Material.CHEST).when(tile).resolveMaterial();
-        return tile;
+        return new TileData("minecraft:chest", new KMap<>());
+    }
+
+    private static MockedStatic<BukkitTiles> chestTiles(TileData chest) {
+        MockedStatic<BukkitTiles> tiles = mockStatic(BukkitTiles.class, CALLS_REAL_METHODS);
+        tiles.when(() -> BukkitTiles.resolveMaterial(chest)).thenReturn(Material.CHEST);
+        return tiles;
     }
 
     private static BlockData blockData(Material material) {

@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.world.entity.BukkitEffects;
 import art.arcane.iris.world.entity.IrisEffect;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
@@ -65,7 +66,7 @@ public class EnginePlayer {
         if (region != null) {
             for (IrisEffect effect : region.getEffects()) {
                 try {
-                    effect.apply(player, getEngine());
+                    BukkitEffects.apply(effect, player, getEngine());
                 } catch (Exception e) {
                     IrisLogging.reportError(e);
 
@@ -76,7 +77,7 @@ public class EnginePlayer {
         if (biome != null) {
             for (IrisEffect effect : biome.getEffects()) {
                 try {
-                    effect.apply(player, getEngine());
+                    BukkitEffects.apply(effect, player, getEngine());
                 } catch (Exception e) {
                     IrisLogging.reportError(e);
 

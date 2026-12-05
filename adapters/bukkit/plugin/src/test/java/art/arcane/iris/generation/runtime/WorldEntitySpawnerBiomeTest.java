@@ -7,6 +7,7 @@ import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.world.entity.BukkitEntitySpawns;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisEntitySpawn.SpawnContext;
 import art.arcane.iris.pack.value.IrisPosition;
@@ -76,19 +77,20 @@ public class WorldEntitySpawnerBiomeTest {
         when(definition.getInitialSpawns()).thenReturn(new KList<>(entity));
         when(definition.canSpawn(engine, 0, 0)).thenReturn(true);
         when(entity.getRarity()).thenReturn(1);
-        when(entity.spawn(eq(engine), eq(position), any(RNG.class), any(SpawnContext.class))).thenReturn(1);
+        BukkitEntitySpawns entitySpawns = mock(BukkitEntitySpawns.class);
+        when(entitySpawns.spawn(eq(entity), eq(engine), eq(position), any(RNG.class), any(SpawnContext.class))).thenReturn(1);
         KSet<IrisSpawner> definitions = new KSet<>();
         definitions.add(definition);
         PreparedMarkerSpawn marker = new PreparedMarkerSpawn(position, definitions, environment, null);
         settings.getWorld().setAmbientEntitySpawningSystem(false);
 
-        new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null)).prepareInitialSpawn(chunk, List.of(marker));
+        new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null), entitySpawns).prepareInitialSpawn(chunk, List.of(marker));
         ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
         verify(manager.chunkMaintenance).runInitialSpawn(eq(world), eq(0), eq(0), callback.capture());
         doThrow(new SavedBiomeUnavailableException("Evicted", true)).when(engine)
                 .getBiomeEnvironment(anyInt(), anyInt(), anyInt());
         callback.getValue().run();
-        verify(entity).spawn(eq(engine), eq(position), any(RNG.class), any(SpawnContext.class));
+        verify(entitySpawns).spawn(eq(entity), eq(engine), eq(position), any(RNG.class), any(SpawnContext.class));
         verify(engine).openBiomeEnvironmentScope(environment);
         verify(scope).close();
         verify(engine, never()).getBiomeEnvironment(anyInt(), anyInt(), anyInt());

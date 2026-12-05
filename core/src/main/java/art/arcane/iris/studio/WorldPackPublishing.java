@@ -7,7 +7,7 @@ import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.localization.MessageArgument;
 
 import java.io.File;
@@ -52,7 +52,7 @@ public final class WorldPackPublishing {
     }
 
     public static IrisDimension installInto(FeedbackSink sender, String type, File folder) {
-        if (Scheduler.isPrimaryThread()) {
+        if (Scheduling.isPrimaryThread()) {
             sender.sendMessage(ChatReport.Tone.ERROR.paint("Iris refused to download or copy a pack on the Bukkit primary thread."));
             return null;
         }

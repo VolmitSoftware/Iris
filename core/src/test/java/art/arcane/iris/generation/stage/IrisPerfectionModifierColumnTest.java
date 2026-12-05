@@ -11,6 +11,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.testsupport.PlatformBinding;
+import art.arcane.iris.testsupport.SturdySurfaces;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.hunk.storage.ArrayHunk;
@@ -28,7 +29,6 @@ import java.util.concurrent.ExecutorService;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -37,6 +37,9 @@ import static org.mockito.Mockito.withSettings;
 public class IrisPerfectionModifierColumnTest {
     @Rule
     public final PlatformBinding platform = PlatformBinding.mockPlatform();
+
+    @Rule
+    public final SturdySurfaces surfaces = SturdySurfaces.bound();
 
     @Test
     public void randomColumnsMatchOriginalGlobalPasses() {
@@ -237,6 +240,9 @@ public class IrisPerfectionModifierColumnTest {
                 return existing;
             }
             NativeBlockState block = new TestBlockState(this, key);
+            if (key.equals("minecraft:stone")) {
+                surfaces.sturdy(block);
+            }
             states.put(key, block);
             return block;
         }
@@ -251,7 +257,6 @@ public class IrisPerfectionModifierColumnTest {
             this.fixture = fixture;
             this.key = key;
             handle = mock(BlockData.class, withSettings().stubOnly());
-            when(handle.isFaceSturdy(any(), any())).thenReturn(key.equals("minecraft:stone"));
         }
 
         @Override

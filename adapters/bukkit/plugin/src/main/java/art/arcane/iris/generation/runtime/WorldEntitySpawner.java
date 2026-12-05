@@ -27,6 +27,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisSurface;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import org.bukkit.Location;
+import art.arcane.iris.world.entity.BukkitEntitySpawns;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.EntitySpawnSeed;
 import art.arcane.iris.world.entity.IrisMarker;
@@ -78,14 +79,20 @@ final class WorldEntitySpawner {
     private final IrisWorldManager manager;
     private final RegionScheduler scheduler;
     private final GeneratedWorlds worlds;
+    private final BukkitEntitySpawns entitySpawns;
     private final AtomicInteger actuallySpawned = new AtomicInteger();
     private final AtomicBoolean entityCountWarningReported = new AtomicBoolean();
     private final AtomicBoolean entityCountErrorReported = new AtomicBoolean();
 
     WorldEntitySpawner(IrisWorldManager manager, RegionScheduler scheduler, GeneratedWorlds worlds) {
+        this(manager, scheduler, worlds, new BukkitEntitySpawns());
+    }
+
+    WorldEntitySpawner(IrisWorldManager manager, RegionScheduler scheduler, GeneratedWorlds worlds, BukkitEntitySpawns entitySpawns) {
         this.manager = manager;
         this.scheduler = scheduler;
         this.worlds = worlds;
+        this.entitySpawns = entitySpawns;
     }
 
     private IrisSettings currentSettings() {
@@ -432,7 +439,7 @@ final class WorldEntitySpawner {
             return;
         }
         int capacity = counter.remainingCapacity(selected.entry(), selected.spawner(), manager.getEngine());
-        int spawned = selected.entry().spawn(manager.getEngine(), chunk, random, capacity,
+        int spawned = entitySpawns.spawn(selected.entry(), manager.getEngine(), chunk, random, capacity,
                 new SpawnContext(selected.spawner(), null, initial));
         actuallySpawned.addAndGet(spawned);
         counter.recordSpawned(selected.entry(), manager.getEngine(), spawned);
@@ -452,7 +459,7 @@ final class WorldEntitySpawner {
             return;
         }
         for (IrisSurface surface : List.of(IrisSurface.LAND, IrisSurface.WATER, IrisSurface.LAVA)) {
-            Location candidate = IrisEntitySpawn.findLiveCaveSpawnLocation(
+            Location candidate = entitySpawns.findLiveCaveSpawnLocation(
                     chunk, random.nextParallelRNG(surface.ordinal()), surface);
             if (candidate == null) {
                 continue;
@@ -479,7 +486,7 @@ final class WorldEntitySpawner {
                     continue;
                 }
                 int capacity = counter.remainingCapacity(selected.entry(), selected.spawner(), engine);
-                int spawned = selected.entry().spawn(engine, candidate, random, capacity,
+                int spawned = entitySpawns.spawn(selected.entry(), engine, candidate, random, capacity,
                         new SpawnContext(selected.spawner(), null, initial));
                 actuallySpawned.addAndGet(spawned);
                 counter.recordSpawned(selected.entry(), engine, spawned);
@@ -533,7 +540,7 @@ final class WorldEntitySpawner {
         if (selected == null) {
             return;
         }
-        int spawned = selected.spawn(manager.getEngine(), position, random, new SpawnContext(spawner, marker, initial));
+        int spawned = entitySpawns.spawn(selected, manager.getEngine(), position, random, new SpawnContext(spawner, marker, initial));
         actuallySpawned.addAndGet(spawned);
         if (spawned > 0 && !initial) {
             spawner.spawn(manager.getEngine(), chunkX, chunkZ);

@@ -55,43 +55,19 @@ public class BukkitFreePackageGateTest {
             "pack type whose Bukkit-typed methods only the Bukkit adapter calls; needs an adapter-side conversion";
     private static final String BUKKIT_BLOCK_EDGE =
             "reads or writes Bukkit block data on the Bukkit placement path";
-    private static final String BUKKIT_CHUNK_BUFFER =
-            "chunk buffer over the Bukkit ChunkData the Bukkit chunk generator fills";
-    private static final String BUKKIT_SENDER =
-            "commands run for a Bukkit sender until the command system has a platform sender";
     private static final String BUKKIT_SERVER_INSTALL =
             "installs into the Bukkit server's world folder and server configuration";
-    private static final String BUKKIT_STRUCTURE_IMPORT =
-            "captures structures through the Bukkit structure and world API";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
-            Map.entry("art/arcane/iris/command/IrisCommandRegistry", BUKKIT_SENDER),
-            Map.entry("art/arcane/iris/generation/biome/IrisBiome", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/generation/biome/IrisBiomeDerivatives", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/generation/block/BlockDataMergeSupport", BUKKIT_BLOCK_EDGE),
             Map.entry("art/arcane/iris/generation/block/IrisCustomData", BUKKIT_BLOCK_EDGE),
-            Map.entry("art/arcane/iris/generation/block/LegacyTileData", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/generation/block/TileData", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/generation/chunk/ChunkDataHunkView", BUKKIT_CHUNK_BUFFER),
-            Map.entry("art/arcane/iris/generation/chunk/LinkedTerrainChunk", BUKKIT_CHUNK_BUFFER),
-            Map.entry("art/arcane/iris/generation/chunk/TerrainChunk", BUKKIT_CHUNK_BUFFER),
-            Map.entry("art/arcane/iris/generation/decoration/DecoratorCore", BUKKIT_BLOCK_EDGE),
-            Map.entry("art/arcane/iris/generation/decoration/IrisSpeleothems", BUKKIT_BLOCK_EDGE),
-            Map.entry("art/arcane/iris/generation/decoration/IrisSurface", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/InstalledDatapackVerifier", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/LoadedDatapackRuntime", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/validation/IrisCompat", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityItemFilter", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/pack/value/IrisDirection", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/platform/bootstrap/SlimJar", "loads runtime libraries through the hosting Bukkit plugin"),
-            Map.entry("art/arcane/iris/platform/reflect/KeyedType", "resolves pack keys against Bukkit Keyed registries"),
-            Map.entry("art/arcane/iris/structure/BulkStructureImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/StructureImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/VillageImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/object/IrisObject", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/structure/object/IrisObjectPlacement", PACK_TYPE_EDGE),
+            Map.entry("art/arcane/iris/platform/reflect/KeyedType", "reads namespaced keys off Bukkit Keyed values"),
             Map.entry("art/arcane/iris/structure/object/IrisObjectRotation", PACK_TYPE_EDGE));
 
     private static final String BUKKIT_LINKED_CONTROL = "art/arcane/iris/platform/bukkit/BukkitPlatform";

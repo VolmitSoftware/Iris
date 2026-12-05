@@ -22,6 +22,7 @@ import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.generation.BiomeBuffetGenerator;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator;
+import art.arcane.iris.studio.generation.ObjectStudioSaves;
 import art.arcane.iris.studio.generation.StudioGenerator;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,12 +67,12 @@ public enum StudioMode {
         };
     }
 
-    public @Nullable StudioGenerator createStudioGenerator(Engine engine) {
+    public @Nullable StudioGenerator createStudioGenerator(Engine engine, ObjectStudioSaves objectSaves) {
         return switch (this) {
             case NORMAL, REGION_BUFFET -> null;
             case BIOME_BUFFET_1x1, BIOME_BUFFET_3x3, BIOME_BUFFET_5x5,
                  BIOME_BUFFET_9x9, BIOME_BUFFET_18x18, BIOME_BUFFET_36x36 -> new BiomeBuffetGenerator(engine);
-            case OBJECT_BUFFET -> new ObjectStudioGenerator(engine);
+            case OBJECT_BUFFET -> new ObjectStudioGenerator(engine, objectSaves);
         };
     }
 }

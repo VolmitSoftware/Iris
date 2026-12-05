@@ -12,6 +12,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.entity.IrisEntity;
+import art.arcane.iris.world.entity.BukkitEntitySpawns;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.world.entity.IrisSpawner;
@@ -22,7 +23,6 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -36,7 +36,6 @@ import static org.junit.Assert.assertSame;
 import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -98,18 +97,17 @@ public class WorldEntitySpawnerUndergroundOwnershipTest {
         assertSame(region, environment.region());
         BiomeEnvironment.Scope scope = mock(BiomeEnvironment.Scope.class);
         when(engine.openBiomeEnvironmentScope(environment)).thenReturn(scope);
-        try (MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
-            positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(eq(chunk), any(RNG.class), eq(IrisSurface.LAND)))
-                    .thenReturn(candidate);
-            Method method = WorldEntitySpawner.class.getDeclaredMethod("spawnUnderground",
-                    Chunk.class, boolean.class, WorldEntitySpawner.ChunkCounter.class, RNG.class);
-            method.setAccessible(true);
-            method.invoke(new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null)), chunk, true, new WorldEntitySpawner.ChunkCounter(new org.bukkit.entity.Entity[0]), new RNG(17719L));
-        }
+        BukkitEntitySpawns entitySpawns = mock(BukkitEntitySpawns.class);
+        when(entitySpawns.findLiveCaveSpawnLocation(eq(chunk), any(RNG.class), eq(IrisSurface.LAND)))
+                .thenReturn(candidate);
+        Method method = WorldEntitySpawner.class.getDeclaredMethod("spawnUnderground",
+                Chunk.class, boolean.class, WorldEntitySpawner.ChunkCounter.class, RNG.class);
+        method.setAccessible(true);
+        method.invoke(new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null), entitySpawns), chunk, true, new WorldEntitySpawner.ChunkCounter(new org.bukkit.entity.Entity[0]), new RNG(17719L));
         verify(loader, never()).loadAll(stackedRegion.getEntitySpawners());
         verify(engine, never()).getSurfaceBiomeEnvironment(anchor.x(), anchor.z());
         assertSame(stackedRegion, engine.getRegion(anchor.x(), plan.bounds().maxY() + 65, anchor.z()));
-        verify(entry).spawn(eq(engine), eq(candidate), any(RNG.class), eq(spawner.getMaxEntitiesPerChunk()),
+        verify(entitySpawns).spawn(eq(entry), eq(engine), eq(candidate), any(RNG.class), eq(spawner.getMaxEntitiesPerChunk()),
                 any(IrisEntitySpawn.SpawnContext.class));
         verify(scope).close();
     }

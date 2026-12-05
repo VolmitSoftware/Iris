@@ -12,6 +12,8 @@ import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisEntity;
+import art.arcane.iris.world.entity.BukkitEntities;
+import art.arcane.iris.world.entity.BukkitEntitySpawns;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitEntityType;
 import art.arcane.iris.world.IrisToolbelt;
@@ -587,10 +589,10 @@ public final class NaturalSpawningFixture extends JavaPlugin implements Listener
                     diagnostics.append(":missing");
                     continue;
                 }
-                diagnostics.append(" type=").append(entity.getBukkitType()).append(" category=").append(entity.spawnCategory())
+                diagnostics.append(" type=").append(BukkitEntities.bukkitType(entity)).append(" category=").append(entity.spawnCategory())
                         .append(" surface=").append(entity.getSurface())
-                        .append(" supportMatches=").append(entity.getSurface().matches(world.getBlockAt(8, top, 8)))
-                        .append(" bounds=").append(BukkitPlatform.entityBoundingBox(entity.getBukkitType()));
+                        .append(" supportMatches=").append(BukkitEntitySpawns.surfaceMatches(entity.getSurface(), world.getBlockAt(8, top, 8)))
+                        .append(" bounds=").append(BukkitPlatform.entityBoundingBox(BukkitEntities.bukkitType(entity)));
             }
         }
         return diagnostics.toString();

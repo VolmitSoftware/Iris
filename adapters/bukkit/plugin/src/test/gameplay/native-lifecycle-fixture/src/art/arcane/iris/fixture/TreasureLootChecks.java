@@ -4,6 +4,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.loot.BukkitLoot;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisVanillaLootTable;
 import art.arcane.iris.world.loot.IrisLootTable;
@@ -97,8 +98,8 @@ public final class TreasureLootChecks implements Listener {
     public void verifyReload(CommandSender sender, boolean reloaded) {
         World world = requireWorld();
         Material expected = reloaded ? Material.EMERALD : Material.DIAMOND;
-        Collection<ItemStack> items = reloadTable.getLoot(
-                false, 783L, InventorySlotType.STORAGE, world, 2, 161, 2);
+        Collection<ItemStack> items = BukkitLoot.roll(reloadTable,
+                false, 783L, InventorySlotType.STORAGE, new Location(world, 2, 161, 2));
         if (items.size() != 1 || items.iterator().next().getType() != expected) {
             throw new IllegalStateException("Reloaded loot did not contain " + expected + ": " + items);
         }

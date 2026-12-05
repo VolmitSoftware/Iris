@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.spi.CleanupFailures;
 
@@ -56,7 +56,7 @@ final class EngineBackgroundTasks {
     private int activeDrains;
 
     EngineBackgroundTasks() {
-        this(Scheduler::submitAsync);
+        this(Scheduling::submitAsync);
     }
 
     EngineBackgroundTasks(AsyncSubmitter submitter) {
@@ -96,7 +96,7 @@ final class EngineBackgroundTasks {
             }
             TrackedBackgroundTask tracked = new TrackedBackgroundTask();
             Future<Void> future = submitter.submit(() -> {
-                // The pool behind Scheduler.submitAsync cannot stop a callable it already dequeued, so the claim is
+                // The pool behind Scheduling.submitAsync cannot stop a callable it already dequeued, so the claim is
                 // decided here: a cancellation that won the claim first means this body never runs.
                 if (!tracked.claim.compareAndSet(TrackedBackgroundTask.QUEUED, TrackedBackgroundTask.RUNNING)) {
                     return null;
@@ -107,7 +107,7 @@ final class EngineBackgroundTasks {
                     return null;
                 } catch (Throwable exception) {
                     tracked.completion.completeExceptionally(exception);
-                    // Scheduler.submitAsync routes through a future nobody reads; report here or the
+                    // Scheduling.submitAsync routes through a future nobody reads; report here or the
                     // failure is invisible.
                     IrisLogging.reportError(exception);
                     IrisLogging.error("Iris background task failed.");

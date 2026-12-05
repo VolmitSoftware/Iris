@@ -196,7 +196,7 @@ public final class SchemaBuilder {
             return "boolean";
         }
 
-        if (c.equals(String.class) || c.isEnum() || SchemaKeyedTypes.isKeyed(c)) {
+        if (c.equals(String.class) || c.isEnum()) {
             return "string";
         }
 

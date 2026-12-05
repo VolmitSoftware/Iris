@@ -28,16 +28,11 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.platform.bukkit.BukkitBlockState;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
-import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.geometry.AxisAlignedBB;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
@@ -51,9 +46,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import org.bukkit.Location;
-import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
 
 import java.io.File;
 import java.io.IOException;
@@ -303,30 +295,6 @@ public class IrisObject extends IrisRegistrant {
         }
     }
 
-    public void setUnsigned(int x, int y, int z, Block block, boolean legacy) {
-        IrisBlockVector v = getSigned(x, y, z);
-
-        if (block == null) {
-            blocks.remove(v);
-            states.remove(v);
-        } else {
-            BlockData data = block.getBlockData();
-            ExternalDataService externalData = IrisServices.getOrNull(ExternalDataService.class);
-            if (externalData != null) {
-                data = externalData.captureBlockData(data);
-            }
-            blocks.put(v, BukkitBlockState.of(data));
-            TileData state = TileData.getTileState(block, legacy);
-            if (state != null) {
-                IrisLogging.debug("Saved State " + v);
-                states.put(v, state);
-            }
-        }
-
-        surfaceSupportOffsets.reset();
-        floatingFootprint.reset();
-    }
-
     public int place(int x, int z, IObjectPlacer placer, IrisObjectPlacement config, RNG rng, IrisData rdata) {
         return place(x, z, placer, config, rng, null, null, rdata);
     }
@@ -342,10 +310,6 @@ public class IrisObject extends IrisRegistrant {
 
     public int place(int x, int yv, int z, IObjectPlacer placer, IrisObjectPlacement config, RNG rng, IrisData rdata) {
         return place(x, yv, z, placer, config, rng, null, null, rdata);
-    }
-
-    public int place(Location loc, IObjectPlacer placer, IrisObjectPlacement config, RNG rng, IrisData rdata) {
-        return place(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), placer, config, rng, rdata);
     }
 
     public int place(int x, int yv, int z, IObjectPlacer oplacer, IrisObjectPlacement config, RNG rng, BiConsumer<BlockPosition, NativeBlockState> listener, CarveResult c, IrisData rdata) {
@@ -399,52 +363,25 @@ public class IrisObject extends IrisRegistrant {
         return IrisObjectTransforms.scaledAroundOrigin(this, scale, interpolation);
     }
 
-    public void place(Location at) {
+    /**
+     * Visits every block of the volume with the tile stored at the same offset, if any, under the read lock.
+     */
+    public void forEachBlock(BlockVisitor visitor) {
         readLock.lock();
         try {
             for (Map.Entry<IrisBlockVector, NativeBlockState> entry : blocks) {
-                IrisBlockVector i = entry.getKey();
-                Block b = at.clone().add(0, getCenter().getY(), 0).add(i.getX(), i.getY(), i.getZ()).getBlock();
-                placeBlock(b, (BlockData) Objects.requireNonNull(entry.getValue()).nativeHandle());
-
-                if (states.containsKey(i)) {
-                    IrisLogging.info(Objects.requireNonNull(states.get(i)).toString());
-                    Objects.requireNonNull(states.get(i)).toBukkitTry(b);
-                }
+                IrisBlockVector offset = entry.getKey();
+                visitor.visit(offset, Objects.requireNonNull(entry.getValue()), states.get(offset));
             }
         } finally {
             readLock.unlock();
         }
     }
 
-    public void placeCenterY(Location at) {
-        readLock.lock();
-        try {
-            for (Map.Entry<IrisBlockVector, NativeBlockState> entry : blocks) {
-                IrisBlockVector i = entry.getKey();
-                Block b = at.clone().add(getCenter().getX(), getCenter().getY(), getCenter().getZ()).add(i.getX(), i.getY(), i.getZ()).getBlock();
-                placeBlock(b, (BlockData) Objects.requireNonNull(entry.getValue()).nativeHandle());
-
-                if (states.containsKey(i)) {
-                    Objects.requireNonNull(states.get(i)).toBukkitTry(b);
-                }
-            }
-        } finally {
-            readLock.unlock();
-        }
+    @FunctionalInterface
+    public interface BlockVisitor {
+        void visit(IrisBlockVector offset, NativeBlockState state, TileData tile);
     }
-
-    public void unplaceCenterY(Location at) {
-        readLock.lock();
-        try {
-            for (IrisBlockVector i : blocks.keys()) {
-                at.clone().add(getCenter().getX(), getCenter().getY(), getCenter().getZ()).add(i.getX(), i.getY(), i.getZ()).getBlock().setBlockData((BlockData) States.air().nativeHandle(), false);
-            }
-        } finally {
-            readLock.unlock();
-        }
-    }
-
 
     public int volume() {
         return blocks.size();
@@ -469,18 +406,4 @@ public class IrisObject extends IrisRegistrant {
     public CompatStatus evaluateCompat(ContentGate gate) {
         return CompatStatus.OK;
     }
-    private static void placeBlock(Block block, BlockData data) {
-        if (data instanceof IrisCustomData custom) {
-            ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
-            if (external != null && external.placeBlock(block, custom.getCustom())) {
-                return;
-            }
-            block.setBlockData(custom.getBase(), false);
-            IrisLogging.warnOnce("object-paste:external:" + custom.getCustom(),
-                    "Direct placement of %s is unavailable; only its base block was placed.", custom.getCustom());
-            return;
-        }
-        block.setBlockData(data, false);
-    }
-
 }

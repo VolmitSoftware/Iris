@@ -25,15 +25,14 @@ import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
-import art.arcane.iris.platform.bukkit.BukkitWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.bukkit.Location;
-import org.bukkit.entity.Player;
+
+import java.util.function.Supplier;
 
 @Snippet("command-registry")
 @Accessors(chain = true)
@@ -73,22 +72,42 @@ public class IrisCommandRegistry {
     @Description("Randomize location for all separate commands (true), or run all on the same location (false)")
     private boolean commandAllRandomLocations = true;
 
-    public void run(Player p) {
-        if (rawCommands.isNotEmpty()) {
-            NativeWorld world = new BukkitWorld(p.getWorld());
-            Location part = p.getLocation().clone().add(
-                    commandRandomAltX ? RNG.r.d(-commandOffsetX, commandOffsetX) : commandOffsetX,
-                    commandRandomAltY ? RNG.r.d(-commandOffsetY, commandOffsetY) : commandOffsetY,
-                    commandRandomAltZ ? RNG.r.d(-commandOffsetZ, commandOffsetZ) : commandOffsetZ);
-            for (IrisCommand rawCommand : rawCommands) {
-                rawCommand.run(world, part.getBlockX(), part.getBlockY(), part.getBlockZ());
-                if (commandAllRandomLocations) {
-                    part = p.getLocation().clone().add(
-                            commandRandomAltX ? RNG.r.d(-commandOffsetX, commandOffsetX) : commandOffsetX,
-                            commandRandomAltY ? RNG.r.d(-commandOffsetY, commandOffsetY) : commandOffsetY,
-                            commandRandomAltZ ? RNG.r.d(-commandOffsetZ, commandOffsetZ) : commandOffsetZ);
-                }
+    /**
+     * Runs every raw command near the origin. The origin is read again for each re-rolled location, so a command
+     * that moves the source moves the commands after it.
+     */
+    public void run(NativeWorld world, Supplier<CommandOrigin> origin) {
+        if (rawCommands == null || rawCommands.isEmpty()) {
+            return;
+        }
+
+        CommandOrigin spot = randomOffset(origin.get());
+        for (IrisCommand rawCommand : rawCommands) {
+            rawCommand.run(world, spot.blockX(), spot.blockY(), spot.blockZ());
+            if (commandAllRandomLocations) {
+                spot = randomOffset(origin.get());
             }
+        }
+    }
+
+    private CommandOrigin randomOffset(CommandOrigin origin) {
+        return new CommandOrigin(
+                origin.x() + (commandRandomAltX ? RNG.r.d(-commandOffsetX, commandOffsetX) : commandOffsetX),
+                origin.y() + (commandRandomAltY ? RNG.r.d(-commandOffsetY, commandOffsetY) : commandOffsetY),
+                origin.z() + (commandRandomAltZ ? RNG.r.d(-commandOffsetZ, commandOffsetZ) : commandOffsetZ));
+    }
+
+    public record CommandOrigin(double x, double y, double z) {
+        int blockX() {
+            return (int) Math.floor(x);
+        }
+
+        int blockY() {
+            return (int) Math.floor(y);
+        }
+
+        int blockZ() {
+            return (int) Math.floor(z);
         }
     }
 }

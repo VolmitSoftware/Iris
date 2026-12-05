@@ -41,7 +41,7 @@ import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterSlice;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import lombok.Data;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
@@ -112,7 +112,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     ) {
         this(engineMantle, mantle, x, z, accessRadius);
 
-        final boolean foliaMaintenance = Scheduler.isFolia()
+        final boolean foliaMaintenance = Scheduling.isRegionized()
                 && WorldMaintenance.isWorldMaintenanceActive(engineMantle.getEngine().getWorld().identity());
         final int parallelism = resolvePrefetchParallelism(
                 foliaMaintenance,

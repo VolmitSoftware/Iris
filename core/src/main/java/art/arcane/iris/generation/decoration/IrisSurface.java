@@ -19,9 +19,6 @@
 package art.arcane.iris.generation.decoration;
 
 import art.arcane.volmlib.util.documentation.Description;
-import org.bukkit.Material;
-import org.bukkit.block.Block;
-import org.bukkit.block.data.Waterlogged;
 
 @Description("The type of surface entities should spawn on")
 public enum IrisSurface {
@@ -45,28 +42,16 @@ public enum IrisSurface {
         return this == WATER || this == LAVA;
     }
 
-    /**
-     * Check if this Iris surface matches the blockstate provided
-     *
-     * @param state The blockstate
-     * @return True if it matches
-     */
-    public boolean matches(Block state) {
-        Material type = state.getType();
-        if (state.isSolid()) {
-            return this == LAND || this == OVERWORLD || (this == ANIMAL
-                    && (type == Material.GRASS_BLOCK || type == Material.DIRT
-                    || type == Material.DIRT_PATH || type == Material.COARSE_DIRT
-                    || type == Material.ROOTED_DIRT || type == Material.PODZOL
-                    || type == Material.MYCELIUM || type == Material.SNOW_BLOCK));
+    public boolean accepts(SpawnGround ground) {
+        if (ground.solid()) {
+            return this == LAND || this == OVERWORLD || (this == ANIMAL && ground.animalGround());
         }
-        if (type == Material.LAVA) return this == LAVA;
-        if (type == Material.WATER || type == Material.SEAGRASS
-                || type == Material.TALL_SEAGRASS || type == Material.KELP_PLANT
-                || type == Material.KELP ||
-                (state.getBlockData() instanceof Waterlogged waterlogged && waterlogged.isWaterlogged()))
+        if (ground.lava()) {
+            return this == LAVA;
+        }
+        if (ground.water()) {
             return this == WATER || this == OVERWORLD;
-
+        }
         return false;
     }
 }

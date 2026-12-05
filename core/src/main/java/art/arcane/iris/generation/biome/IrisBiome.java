@@ -72,11 +72,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import org.bukkit.block.Biome;
 
 import java.awt.Color;
 import java.util.EnumMap;
 import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * Represents a biome in a pack. This type is Gson deserialized straight out of user pack JSON, so
@@ -112,10 +112,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity {
     private final transient AtomicCache<IrisOreBands> undergroundOreBandsCache = new AtomicCache<>();
     private final transient AtomicCache<KSet<String>> surfaceOreReplaceableBlockData = new AtomicCache<>();
     private final transient AtomicCache<EnumMap<IrisDecorationPart, IrisDecorator[]>> decoratorBuckets = new AtomicCache<>();
-    private final transient AtomicCache<Biome> derivativeResolved = new AtomicCache<>();
-    private final transient AtomicCache<Biome> vanillaDerivativeResolved = new AtomicCache<>();
-    private final transient AtomicCache<KList<Biome>> biomeScatterResolved = new AtomicCache<>();
-    private final transient AtomicCache<KList<Biome>> biomeSkyScatterResolved = new AtomicCache<>();
     private static final IrisDecorator[] EMPTY_BUCKET = new IrisDecorator[0];
     @MinNumber(2)
     @Required
@@ -344,21 +340,12 @@ public class IrisBiome extends IrisRegistrant implements Rarity {
         return IrisBiomeOres.getUndergroundOreBands(this);
     }
 
-    public Biome getDerivative() {
-        Biome cached = derivativeResolved.getIfPresent();
-
-        if (cached != null) {
-            return cached;
-        }
-
-        return derivativeResolved.aquire(() -> IrisBiomeDerivatives.resolveBiomeKey(derivative));
-    }
-
-    public Biome getVanillaDerivative() {
-        Biome resolved = vanillaDerivative == null
-                ? null
-                : vanillaDerivativeResolved.aquire(() -> IrisBiomeDerivatives.resolveBiomeKey(vanillaDerivative));
-        return resolved == null ? getDerivative() : resolved;
+    /**
+     * The platform biome the vanilla derivative names, or the derivative's when the platform resolves no biome
+     * for the vanilla derivative as authored.
+     */
+    public <B> B resolveVanillaDerivative(Function<String, B> platformBiome) {
+        return IrisBiomeDerivatives.resolveVanillaDerivative(derivative, vanillaDerivative, platformBiome);
     }
 
     public String getVanillaDerivativeKey() {
@@ -371,26 +358,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity {
 
     public String getDerivativeKey() {
         return IrisBiomeDerivatives.namespacedBiomeKey(derivative);
-    }
-
-    KList<Biome> getBiomeScatterResolved() {
-        KList<Biome> cached = biomeScatterResolved.getIfPresent();
-
-        if (cached != null) {
-            return cached;
-        }
-
-        return biomeScatterResolved.aquire(() -> IrisBiomeDerivatives.resolveBiomeKeys(biomeScatter));
-    }
-
-    KList<Biome> getBiomeSkyScatterResolved() {
-        KList<Biome> cached = biomeSkyScatterResolved.getIfPresent();
-
-        if (cached != null) {
-            return cached;
-        }
-
-        return biomeSkyScatterResolved.aquire(() -> IrisBiomeDerivatives.resolveBiomeKeys(biomeSkyScatter));
     }
 
     public boolean isCustom() {
@@ -569,8 +536,12 @@ public class IrisBiome extends IrisRegistrant implements Rarity {
         return inferredType.equals(InferredType.SHORE);
     }
 
-    public Biome getSkyBiome(RNG rng, Engine engine, double x, double y, double z) {
-        return IrisBiomeDerivatives.getSkyBiome(this, rng, engine, x, y, z);
+    /**
+     * The biome above the terrain at this position, spelled as the pack authored it: no namespace added, nothing
+     * trimmed and no pack key mapped, for platforms that resolve the spelling themselves.
+     */
+    public String getAuthoredSkyBiome(RNG rng, Engine engine, double x, double y, double z) {
+        return IrisBiomeDerivatives.getAuthoredSkyBiome(this, rng, engine, x, y, z);
     }
 
     public IrisBiomeCustom getCustomBiome(RNG rng, Engine engine, double x, double y, double z) {
@@ -601,8 +572,12 @@ public class IrisBiome extends IrisRegistrant implements Rarity {
         return new KList<>(m);
     }
 
-    public Biome getGroundBiome(RNG rng, Engine engine, double x, double y, double z) {
-        return IrisBiomeDerivatives.getGroundBiome(this, rng, engine, x, y, z);
+    /**
+     * The biome in the terrain at this position, spelled as the pack authored it, like
+     * {@link #getAuthoredSkyBiome}.
+     */
+    public String getAuthoredGroundBiome(RNG rng, Engine engine, double x, double y, double z) {
+        return IrisBiomeDerivatives.getAuthoredGroundBiome(this, rng, engine, x, y, z);
     }
 
     public String getSkyBiomeKey(RNG rng, Engine engine, double x, double y, double z) {

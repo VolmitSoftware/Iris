@@ -7,7 +7,7 @@ import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 
@@ -84,10 +84,10 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             return;
         }
         hudActive = true;
-        int scheduledTaskId = Scheduler.repeatAsync(this::pulseHud, HUD_PULSE_TICKS);
+        int scheduledTaskId = Scheduling.repeatAsync(this::pulseHud, HUD_PULSE_TICKS);
         pulseTaskId = scheduledTaskId;
         if (finished || hudDisabled) {
-            Scheduler.cancelRepeating(scheduledTaskId);
+            Scheduling.cancelRepeating(scheduledTaskId);
             pulseTaskId = -1;
         }
     }
@@ -361,7 +361,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         int activeTaskId = pulseTaskId;
         pulseTaskId = -1;
         if (activeTaskId >= 0) {
-            Scheduler.cancelRepeating(activeTaskId);
+            Scheduling.cancelRepeating(activeTaskId);
         }
     }
 

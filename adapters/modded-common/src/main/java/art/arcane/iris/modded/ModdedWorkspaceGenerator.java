@@ -24,7 +24,7 @@ import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.pack.schema.SchemaBuilder;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -109,7 +109,7 @@ public final class ModdedWorkspaceGenerator {
                 if (immediateSchemas) {
                     IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, data, data.getEnvironment().platform()).construct().toString(4));
                 } else {
-                    Scheduler.attemptAsync(() -> {
+                    Scheduling.attemptAsync(() -> {
                         try {
                             IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, data, data.getEnvironment().platform()).construct().toString(4));
                         } catch (Exception e) {

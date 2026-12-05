@@ -22,6 +22,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.platform.bukkit.nms.BukkitBiomePolicy;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
@@ -281,7 +282,7 @@ public class DustRevealer {
             lines.add(new DustLine(IrisLanguage.text(
                     RuntimeUiMessages.DUST_SURFACE_BIOME_DETAIL,
                     MessageArgument.untrusted("biome", surfaceBiome.getLoadKey()),
-                    MessageArgument.untrusted("derivative", biomeKey(surfaceBiome.getDerivative()))
+                    MessageArgument.untrusted("derivative", biomeKey(BukkitBiomePolicy.authoredVanillaBiome(surfaceBiome.getDerivative())))
             ), false));
         }
         if (biomeHere != null && differsFromSurface(biomeHere, surfaceBiome)) {

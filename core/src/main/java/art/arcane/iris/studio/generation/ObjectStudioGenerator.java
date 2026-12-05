@@ -22,22 +22,18 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.object.ObjectStudioActivation;
 import art.arcane.iris.studio.object.ObjectStudioLayout;
 import art.arcane.iris.studio.object.ObjectStudioLayout.GridCell;
-import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.generation.block.TileData;
-import art.arcane.iris.platform.bukkit.BukkitBiome;
-import art.arcane.iris.platform.bukkit.BukkitBlockState;
+import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.volmlib.util.math.Vector3i;
-import org.bukkit.Material;
-import org.bukkit.block.Biome;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.context.IrisContext;
 
@@ -51,31 +47,38 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ObjectStudioGenerator extends EnginedStudioGenerator {
     public static final int DEFAULT_PADDING = 2;
-    private static final NativeBlockState FLOOR = BukkitBlockState.of(Material.POLISHED_DEEPSLATE.createBlockData());
-    private static final NativeBlockState FRAME = BukkitBlockState.of(Material.SMOOTH_QUARTZ.createBlockData());
-    private static final NativeBlockState MARKER = BukkitBlockState.of(Material.END_ROD.createBlockData());
-    private static final NativeBiome DEFAULT_BIOME = BukkitBiome.of(Biome.PLAINS);
+    private static final String FLOOR_BLOCK = "minecraft:polished_deepslate";
+    private static final String FRAME_BLOCK = "minecraft:smooth_quartz";
+    private static final String MARKER_BLOCK = "minecraft:end_rod";
+    private static final String DEFAULT_BIOME = "minecraft:plains";
 
+    private final ObjectStudioSaves saves;
     private final int padding;
-    private final NativeBlockState floor;
-    private final NativeBlockState frame;
-    private final NativeBlockState marker;
+    private final StudioBlocks studioBlocks;
     private final AtomicBoolean layoutBuilt = new AtomicBoolean(false);
     private final Object layoutLock = new Object();
     private final Map<String, DisplayObject> objectCache = new ConcurrentHashMap<>();
     private final Map<String, IrisData> packData = new ConcurrentHashMap<>();
     private volatile ObjectStudioLayout layout;
 
-    public ObjectStudioGenerator(Engine engine) {
-        this(engine, DEFAULT_PADDING, FLOOR, FRAME, MARKER);
+    public ObjectStudioGenerator(Engine engine, ObjectStudioSaves saves) {
+        this(engine, saves, DEFAULT_PADDING, new StudioBlocks(BlockStates.getState(FLOOR_BLOCK),
+                BlockStates.getState(FRAME_BLOCK), BlockStates.getState(MARKER_BLOCK),
+                engine.getEnvironment().platform().get().registries().biome(DEFAULT_BIOME)));
     }
 
-    public ObjectStudioGenerator(Engine engine, int padding, NativeBlockState floor, NativeBlockState frame, NativeBlockState marker) {
+    public ObjectStudioGenerator(Engine engine, ObjectStudioSaves saves, int padding, StudioBlocks studioBlocks) {
         super(engine);
+        this.saves = saves;
         this.padding = padding;
-        this.floor = floor;
-        this.frame = frame;
-        this.marker = marker;
+        this.studioBlocks = studioBlocks;
+    }
+
+    /**
+     * The fixed blocks and biome the studio paints around the displayed objects.
+     */
+    public record StudioBlocks(NativeBlockState floor, NativeBlockState frame, NativeBlockState marker,
+                               NativeBiome biome) {
     }
 
     public ObjectStudioLayout getLayout() {
@@ -102,8 +105,8 @@ public class ObjectStudioGenerator extends EnginedStudioGenerator {
         ensureLayout(engine);
         for (int bx = 0; bx < 16; bx++) {
             for (int bz = 0; bz < 16; bz++) {
-                tc.setBiome(bx, floorY, bz, DEFAULT_BIOME);
-                tc.setBlock(bx, floorY, bz, floor);
+                tc.setBiome(bx, floorY, bz, studioBlocks.biome());
+                tc.setBlock(bx, floorY, bz, studioBlocks.floor());
             }
         }
 
@@ -139,7 +142,7 @@ public class ObjectStudioGenerator extends EnginedStudioGenerator {
             }
         }
         if (!tiles.isEmpty()) {
-            ObjectStudioSaveService.get().queueTiles(engine, new ChunkTiles(x, z, List.copyOf(tiles)));
+            saves.queueTiles(engine, new ChunkTiles(x, z, List.copyOf(tiles)));
         }
     }
 
@@ -180,7 +183,7 @@ public class ObjectStudioGenerator extends EnginedStudioGenerator {
         int localX = x - chunkWorldX;
         int localZ = z - chunkWorldZ;
         for (int y = yMin; y <= yMax; y++) {
-            tc.setBlock(localX, y, localZ, marker);
+            tc.setBlock(localX, y, localZ, studioBlocks.marker());
         }
     }
 
@@ -189,7 +192,7 @@ public class ObjectStudioGenerator extends EnginedStudioGenerator {
         int lo = Math.max(xMin, chunkWorldX);
         int hi = Math.min(xMax, chunkWorldX + 15);
         for (int x = lo; x <= hi; x++) {
-            tc.setBlock(x - chunkWorldX, y, z - chunkWorldZ, frame);
+            tc.setBlock(x - chunkWorldX, y, z - chunkWorldZ, studioBlocks.frame());
         }
     }
 
@@ -198,7 +201,7 @@ public class ObjectStudioGenerator extends EnginedStudioGenerator {
         int lo = Math.max(zMin, chunkWorldZ);
         int hi = Math.min(zMax, chunkWorldZ + 15);
         for (int z = lo; z <= hi; z++) {
-            tc.setBlock(x - chunkWorldX, y, z - chunkWorldZ, frame);
+            tc.setBlock(x - chunkWorldX, y, z - chunkWorldZ, studioBlocks.frame());
         }
     }
 
@@ -282,7 +285,7 @@ public class ObjectStudioGenerator extends EnginedStudioGenerator {
             layoutBuilt.set(true);
 
             try {
-                ObjectStudioSaveService.get().register(engine, this);
+                saves.register(engine, this);
             } catch (Exception e) {
                 IrisLogging.reportError(e);
             }

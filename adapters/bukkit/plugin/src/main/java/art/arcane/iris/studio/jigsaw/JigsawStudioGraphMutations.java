@@ -6,7 +6,7 @@ import art.arcane.iris.world.runtime.InPlaceChunkRegenerator;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.CommandGraphMutation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.CommandGraphMutationResult;
-import art.arcane.iris.generation.chunk.TerrainChunk;
+import art.arcane.iris.generation.chunk.LinkedTerrainChunk;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.spi.IrisLogging;
@@ -369,7 +369,7 @@ final class JigsawStudioGraphMutations {
     private static void repaintStudioChunk(ActiveStudio studio, int chunkX, int chunkZ) throws IOException {
         World world = studio.world();
         Chunk chunk = world.getChunkAt(chunkX, chunkZ);
-        TerrainChunk generated = TerrainChunk.create(world);
+        LinkedTerrainChunk generated = new LinkedTerrainChunk(world);
         studio.generator().paintChunk(generated, chunkX, chunkZ);
         if (!INMS.get().applyChunkBlocks(chunk, generated)) {
             InPlaceChunkRegenerator.applyBlockDiffs(

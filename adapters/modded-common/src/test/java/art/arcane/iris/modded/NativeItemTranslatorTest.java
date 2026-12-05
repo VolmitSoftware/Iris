@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.world.loot.IrisItemRecipe;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemContext;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemStack;

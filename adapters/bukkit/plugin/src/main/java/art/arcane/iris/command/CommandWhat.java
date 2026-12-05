@@ -26,6 +26,7 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.edit.BlockSignal;
+import art.arcane.iris.platform.bukkit.nms.BukkitBiomePolicy;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
@@ -104,7 +105,7 @@ public class CommandWhat implements DirectorExecutor {
         try {
             Engine engine = worlds.access(location.getWorld()).getEngine();
             IrisBiome b = engine.getBiome(location.getBlockX(), location.getBlockY() - location.getWorld().getMinHeight(), location.getBlockZ());
-            Biome derivative = b.getDerivative();
+            Biome derivative = BukkitBiomePolicy.authoredVanillaBiome(b.getDerivative());
             NamespacedKey derivativeKey = resolveBiomeKey(derivative);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_IBIOME, MessageArgument.untrusted("value", b.getLoadKey()), MessageArgument.untrusted("value2", derivativeKey == null ? IrisLanguage.plain(RuntimeUiMessages.STATUS_UNREGISTERED) : derivativeKey.getKey())));
 

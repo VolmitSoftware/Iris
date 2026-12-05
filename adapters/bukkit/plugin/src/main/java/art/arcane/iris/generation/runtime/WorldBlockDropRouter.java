@@ -18,8 +18,9 @@
 
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.tree.BlockDropRouter;
+import art.arcane.iris.world.loot.BlockDropRules;
+import art.arcane.iris.world.loot.BukkitBlockDrops;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
@@ -57,12 +58,18 @@ import java.util.function.Consumer;
 final class WorldBlockDropRouter {
     private final IrisWorldManager manager;
     private final RegionScheduler scheduler;
+    private final BukkitBlockDrops dropRules;
     private final Set<DeferredDrops> pending = ConcurrentHashMap.newKeySet();
     private boolean closed;
 
     WorldBlockDropRouter(IrisWorldManager manager, RegionScheduler scheduler) {
+        this(manager, scheduler, new BukkitBlockDrops());
+    }
+
+    WorldBlockDropRouter(IrisWorldManager manager, RegionScheduler scheduler, BukkitBlockDrops dropRules) {
         this.manager = manager;
         this.scheduler = scheduler;
+        this.dropRules = dropRules;
     }
 
     void onBlockBreak(BlockBreakEvent event) {
@@ -276,31 +283,12 @@ final class WorldBlockDropRouter {
 
     private DropResult rollDrops(BlockData state, BiomeEnvironment environment) {
         try (BiomeEnvironment.Scope _ = manager.getEngine().openBiomeEnvironmentScope(environment)) {
+            KList<IrisBlockDrops> providers = BlockDropRules.matching(environment, rule -> dropRules.shouldDropFor(rule, state, environment.data()));
             KList<ItemStack> items = new KList<>();
-            boolean replaceVanilla = false;
-            for (IrisBlockDrops provider : resolveDropProviders(state, environment)) {
-                provider.fillDrops(false, items);
-                replaceVanilla |= provider.isReplaceVanillaDrops();
+            for (IrisBlockDrops provider : providers) {
+                dropRules.fillDrops(provider, false, items);
             }
-            return new DropResult(items, replaceVanilla);
-        }
-    }
-
-    private List<IrisBlockDrops> resolveDropProviders(BlockData state, BiomeEnvironment environment) {
-        List<IrisBlockDrops> providers = new ArrayList<>();
-        addMatching(providers, environment.biome().getBlockDrops(), state, environment.data());
-        if (providers.stream().noneMatch(IrisBlockDrops::isSkipParents)) {
-            addMatching(providers, environment.region().getBlockDrops(), state, environment.data());
-            addMatching(providers, environment.dimension().getBlockDrops(), state, environment.data());
-        }
-        return providers;
-    }
-
-    private void addMatching(List<IrisBlockDrops> providers, KList<IrisBlockDrops> candidates, BlockData state, IrisData data) {
-        for (IrisBlockDrops candidate : candidates) {
-            if (candidate.shouldDropFor(state, data)) {
-                providers.add(candidate);
-            }
+            return new DropResult(items, BlockDropRules.replaceVanillaDrops(providers));
         }
     }
 

@@ -34,7 +34,6 @@ import art.arcane.iris.generation.terrain.IrisSlopeClip;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.loot.IrisVanillaLootTable;
 
-import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
@@ -69,13 +68,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.block.data.BlockData;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
 import java.util.function.Function;
 
 @Snippet("object-placer")
@@ -421,7 +415,7 @@ public class IrisObjectPlacement {
         return cache.aquire(() -> {
             TableCache cache = new TableCache();
 
-            cache.merge(getCache(manager, getVanillaLoot(), IrisObjectPlacement::getVanillaTable));
+            cache.merge(getCache(manager, getVanillaLoot(), name -> vanillaTable(manager, name)));
             cache.merge(getCache(manager, getLoot(), manager.getLootLoader()::load));
 
             return cache;
@@ -450,26 +444,12 @@ public class IrisObjectPlacement {
             } else if (!loot.isExact()) //Table is meant to be by type
             {
                 for (NativeBlockState filterState : loot.getFilter(manager)) {
-                    BlockData filterData = (BlockData) filterState.nativeHandle();
-                    if (!tc.basic.containsKey(filterData.getMaterial())) {
-                        tc.basic.put(filterData.getMaterial(), new WeightedTables());
-                    }
-
-                    tc.basic.get(filterData.getMaterial()).put(table, loot.getWeight());
+                    tc.basic.computeIfAbsent(blockKey(filterState), key -> new WeightedTables()).put(table, loot.getWeight());
                 }
             } else //Filter is exact
             {
                 for (NativeBlockState filterState : loot.getFilter(manager)) {
-                    BlockData filterData = (BlockData) filterState.nativeHandle();
-                    if (!tc.exact.containsKey(filterData.getMaterial())) {
-                        tc.exact.put(filterData.getMaterial(), new KMap<>());
-                    }
-
-                    if (!tc.exact.get(filterData.getMaterial()).containsKey(filterData)) {
-                        tc.exact.get(filterData.getMaterial()).put(filterData, new WeightedTables());
-                    }
-
-                    tc.exact.get(filterData.getMaterial()).get(filterData).put(table, loot.getWeight());
+                    tc.exact.computeIfAbsent(filterState, state -> new WeightedTables()).put(table, loot.getWeight());
                 }
             }
         }
@@ -477,12 +457,16 @@ public class IrisObjectPlacement {
     }
 
     @Nullable
-    private static IrisVanillaLootTable getVanillaTable(String name) {
-        return Optional.ofNullable(NamespacedKey.fromString(name))
-                .map(Bukkit::getLootTable)
-                // Hand over the key, not the LootTable: IrisVanillaLootTable holds no Bukkit fields.
-                .map(table -> new IrisVanillaLootTable(String.valueOf(table.getKey())))
-                .orElse(null);
+    private static IrisVanillaLootTable vanillaTable(IrisData manager, String name) {
+        String key = manager.getEnvironment().platform().get().registries().lootTableKeyOrNull(name);
+        return key == null ? null : new IrisVanillaLootTable(key);
+    }
+
+    /**
+     * Groups a state by the block it places, so a filter naming a custom block matches the vanilla block written for it.
+     */
+    private static String blockKey(NativeBlockState state) {
+        return IrisObjectShaping.materialKey(state.placementBaseState());
     }
 
     /**
@@ -494,32 +478,36 @@ public class IrisObjectPlacement {
      */
     public IrisLootTable getTable(NativeBlockState state, IrisData dataManager, RNG rng) {
         TableCache cache = getCache(dataManager);
-        BlockData data = (BlockData) state.nativeHandle();
-        if (BukkitBlockResolution.isStorageChest(data)) {
-            IrisLootTable picked = null;
-            if (cache.exact.containsKey(data.getMaterial()) && cache.exact.get(data.getMaterial()).containsKey(data)) {
-                picked = cache.exact.get(data.getMaterial()).get(data).pullRandom(rng);
-            } else if (cache.basic.containsKey(data.getMaterial())) {
-                picked = cache.basic.get(data.getMaterial()).pullRandom(rng);
-            } else if (!cache.global.isEmpty()) {
-                picked = cache.global.pullRandom(rng);
-            }
-
-            return picked;
+        if (!state.isStorageChest()) {
+            return null;
         }
-
-        return null;
+        return cache.pick(state, rng);
     }
 
+    /**
+     * Tables by how narrowly their filter names a container: the exact state first, then the block, then any container.
+     */
     private static class TableCache {
         final transient WeightedTables global = new WeightedTables();
-        final transient KMap<Material, WeightedTables> basic = new KMap<>();
-        final transient KMap<Material, KMap<BlockData, WeightedTables>> exact = new KMap<>();
+        final transient KMap<String, WeightedTables> basic = new KMap<>();
+        final transient KMap<NativeBlockState, WeightedTables> exact = new KMap<>();
 
         private void merge(TableCache other) {
             global.merge(other.global);
             basic.merge(other.basic, WeightedTables::merge);
-            exact.merge(other.exact, (a, b) -> a.merge(b, WeightedTables::merge));
+            exact.merge(other.exact, WeightedTables::merge);
+        }
+
+        private IrisLootTable pick(NativeBlockState state, RNG rng) {
+            WeightedTables exactTables = exact.get(state);
+            if (exactTables != null) {
+                return exactTables.pullRandom(rng);
+            }
+            WeightedTables blockTables = basic.get(blockKey(state));
+            if (blockTables != null) {
+                return blockTables.pullRandom(rng);
+            }
+            return global.isEmpty() ? null : global.pullRandom(rng);
         }
     }
 

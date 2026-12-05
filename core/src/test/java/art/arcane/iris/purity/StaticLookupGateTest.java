@@ -68,9 +68,6 @@ public class StaticLookupGateTest {
             // Static block-state facades used from pack types; they cache per bound platform and follow rebinds.
             Map.entry("art/arcane/iris/generation/block/BlockStates", EnumSet.of(Lookup.PLATFORM)),
             Map.entry("art/arcane/iris/generation/block/BoundBlockState", EnumSet.of(Lookup.PLATFORM)),
-            // Bukkit-only edges: loot tables, block tags and chunk data exist only through the server.
-            Map.entry("art/arcane/iris/generation/block/LegacyTileData", EnumSet.of(Lookup.BUKKIT)),
-            Map.entry("art/arcane/iris/generation/chunk/LinkedTerrainChunk", EnumSet.of(Lookup.BUKKIT)),
             // The one bridge from pack loading to the running process; every pack reads through it on use.
             Map.entry("art/arcane/iris/pack/loading/PackEnvironment", EnumSet.of(Lookup.SETTINGS, Lookup.PLATFORM, Lookup.SERVICES)),
             // loadAny searches every installed pack when the caller has no pack of its own to start from.

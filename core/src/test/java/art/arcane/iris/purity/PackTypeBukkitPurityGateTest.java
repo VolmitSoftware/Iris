@@ -1,6 +1,7 @@
 package art.arcane.iris.purity;
 
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.volmlib.util.cache.AtomicCache;
 import org.junit.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -12,14 +13,20 @@ import java.io.File;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -77,6 +84,8 @@ public class PackTypeBukkitPurityGateTest {
     private static final String BUKKIT_DEPENDENT_CANARY = "art.arcane.iris.structure.object.IrisObjectRotation$Faces";
     private static final String IRIS_PACKAGE = "art/arcane/iris";
     private static final String IRIS_DATA = "art.arcane.iris.pack.loading.IrisData";
+    private static final String IRIS_PACKAGE_PREFIX = "art.arcane.iris.";
+    private static final String NESTED_PACK_TYPE = "art.arcane.iris.structure.object.IrisObjectPlacement";
 
     /**
      * Every type handed to {@code registerLoader} in {@code IrisData.hotloaded()} - i.e. every root
@@ -109,17 +118,15 @@ public class PackTypeBukkitPurityGateTest {
      */
     private static final List<String> ADDITIONAL_PACK_TYPES = List.of(
             "art.arcane.iris.generation.block.TileData",
-            "art.arcane.iris.generation.block.LegacyTileData",
             "art.arcane.iris.world.loot.IrisVanillaLootTable");
 
     /**
      * Bukkit-registry constant holders that a core pack type references, so their class initializer
-     * runs on the modded loaders too. {@code Particles} is statically imported by {@code IrisEntity}.
+     * runs on the modded loaders too. None are left: {@code Particles} lives in the Bukkit plugin now.
      * ({@code Materials} and {@code Attributes} have the same shape but are only reachable from the
      * Bukkit adapter, so they stay out of the gate.)
      */
-    private static final List<String> BUKKIT_STATIC_HOLDERS = List.of(
-            "art.arcane.iris.platform.registry.Particles");
+    private static final List<String> BUKKIT_STATIC_HOLDERS = List.of();
 
     @Test
     public void theGateActuallyHidesBukkit() throws Exception {
@@ -347,26 +354,25 @@ public class PackTypeBukkitPurityGateTest {
      * Second negative control, for the generic-signature half of
      * {@link #packTypeFieldsAndSupertypesDeclareNoBukkit()}. Every pack type currently passes that check, so a
      * parser regression that stopped reading the {@code Signature} attribute would look exactly like success.
-     * {@code IrisBiome#derivativeResolved} is the reference case: descriptor erased to a bare AtomicCache, type
-     * argument {@code org.bukkit.block.Biome}, exempt from the check only because it is transient - which is what
-     * every resolved-value cache in a pack type looks like.
+     * {@link ResolvedBiomeCache#resolved} is the reference case: descriptor erased to a bare AtomicCache, type
+     * argument {@code org.bukkit.block.Biome}, exempt from the check only because it is transient - which is what a
+     * resolved-value cache in a pack type looks like.
      */
     @Test
     public void theGenericSignatureScanSeesWhatTheDescriptorErased() throws Exception {
         byte[] bytes = BukkitHidingClassLoader.readClassBytes(getClass().getClassLoader(),
-                "art.arcane.iris.generation.biome.IrisBiome");
-        assertNotNull("no class bytes for IrisBiome", bytes);
+                ResolvedBiomeCache.class.getName());
+        assertNotNull("no class bytes for " + ResolvedBiomeCache.class.getName(), bytes);
 
         ClassFileFacts.DeclaredField cache = null;
         for (ClassFileFacts.DeclaredField field : ClassFileFacts.read(bytes).fields()) {
-            if (field.name().equals("derivativeResolved")) {
+            if (field.name().equals("resolved")) {
                 cache = field;
                 break;
             }
         }
 
-        assertNotNull("IrisBiome#derivativeResolved is the reference case for the generic-signature scan - "
-                + "if it was renamed, point this test at another AtomicCache of a Bukkit type", cache);
+        assertNotNull("ResolvedBiomeCache#resolved is the reference case for the generic-signature scan", cache);
         assertFalse("the erased descriptor cannot name the Bukkit type argument, which is the whole reason the "
                 + "signature is read: " + cache.descriptor(), cache.descriptor().contains(BUKKIT_INTERNAL_PREFIX));
         assertNotNull("no Signature attribute was read for a generic field - the scan is vacuous", cache.signature());
@@ -424,6 +430,60 @@ public class PackTypeBukkitPurityGateTest {
         }
 
         assertPure(failures);
+    }
+
+    @Test
+    public void noTypeReachableFromAPackFieldIsBukkitKeyed() throws Exception {
+        ClassLoader app = getClass().getClassLoader();
+        Set<Class<?>> reached = new LinkedHashSet<>();
+        Deque<java.lang.reflect.Type> pending = new ArrayDeque<>();
+        for (String name : gateTypes()) {
+            pending.add(Class.forName(name, false, app));
+        }
+        while (!pending.isEmpty()) {
+            Class<?> type = enqueueTypeArguments(pending.poll(), pending);
+            if (type == null || !reached.add(type) || !type.getName().startsWith(IRIS_PACKAGE_PREFIX)) {
+                continue;
+            }
+            pending.add(type.getGenericSuperclass() == null ? Object.class : type.getGenericSuperclass());
+            for (Field field : type.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers()) && !Modifier.isTransient(field.getModifiers())) {
+                    pending.add(field.getGenericType());
+                }
+            }
+        }
+
+        List<String> keyed = reached.stream()
+                .filter(org.bukkit.Keyed.class::isAssignableFrom)
+                .map(Class::getName)
+                .toList();
+        assertTrue("the walk must reach nested pack types, not just the roots",
+                reached.contains(Class.forName(NESTED_PACK_TYPE, false, app)));
+        assertEquals("pack types reach Bukkit Keyed types, so Gson and the schema still need a registry adapter for them",
+                List.of(), keyed);
+    }
+
+    /** The raw class of {@code type}, after queueing whatever its type arguments, bounds or components name. */
+    private static Class<?> enqueueTypeArguments(java.lang.reflect.Type type, Deque<java.lang.reflect.Type> pending) {
+        return switch (type) {
+            case Class<?> raw when raw.isArray() -> enqueueTypeArguments(raw.getComponentType(), pending);
+            case Class<?> raw -> raw;
+            case ParameterizedType parameterized -> {
+                pending.addAll(List.of(parameterized.getActualTypeArguments()));
+                yield enqueueTypeArguments(parameterized.getRawType(), pending);
+            }
+            case GenericArrayType array -> enqueueTypeArguments(array.getGenericComponentType(), pending);
+            case WildcardType wildcard -> {
+                pending.addAll(List.of(wildcard.getUpperBounds()));
+                pending.addAll(List.of(wildcard.getLowerBounds()));
+                yield null;
+            }
+            case TypeVariable<?> variable -> {
+                pending.addAll(List.of(variable.getBounds()));
+                yield null;
+            }
+            default -> null;
+        };
     }
 
     private static void record(List<String> failures, List<String> skipped, String member, Throwable e) {
@@ -548,5 +608,10 @@ public class PackTypeBukkitPurityGateTest {
                             entry.substring(0, entry.length() - ".class".length()).replace('/', '.')));
         }
         return names;
+    }
+
+    /** The shape of a pack type's resolved-value cache, kept here so the negative control outlives the real ones. */
+    private static final class ResolvedBiomeCache {
+        private final transient AtomicCache<org.bukkit.block.Biome> resolved = new AtomicCache<>();
     }
 }

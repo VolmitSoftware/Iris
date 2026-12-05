@@ -22,7 +22,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.generation.chunk.TerrainChunk;
+import art.arcane.iris.generation.chunk.LinkedTerrainChunk;
 import art.arcane.iris.generation.chunk.ChunkDataHunkView;
 import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -225,7 +225,7 @@ public final class InPlaceChunkRegenerator {
             }
         };
         try {
-            TerrainChunk buffer = generate(chunkX, chunkZ);
+            LinkedTerrainChunk buffer = generate(chunkX, chunkZ);
             loadIfGenerated(chunkX, chunkZ).whenComplete((chunk, loadFailure) -> {
                 if (loadFailure != null) {
                     IrisLogging.reportError(loadFailure);
@@ -244,7 +244,7 @@ public final class InPlaceChunkRegenerator {
      * @return false when the apply could not be handed to the thread owning the chunk, so the caller settles the chunk
      * as failed; true leaves settling to the apply.
      */
-    private boolean scheduledApply(Chunk chunk, TerrainChunk buffer, Consumer<Boolean> settle) {
+    private boolean scheduledApply(Chunk chunk, LinkedTerrainChunk buffer, Consumer<Boolean> settle) {
         if (chunk == null) {
             IrisLogging.warn("Regen could not load a chunk it found generated in " + world.getName() + ".");
             return false;
@@ -258,8 +258,8 @@ public final class InPlaceChunkRegenerator {
     }
 
     /** Holds a generation stage like any chunk the server generates, so a hotload waits for it instead of rejecting it. */
-    private TerrainChunk generate(int chunkX, int chunkZ) throws WrongEngineBroException {
-        TerrainChunk buffer = TerrainChunk.create(world);
+    private LinkedTerrainChunk generate(int chunkX, int chunkZ) throws WrongEngineBroException {
+        LinkedTerrainChunk buffer = new LinkedTerrainChunk(world);
         try (GenerationStagePermit _ = acquireGenerationStage()) {
             engine.generate(chunkX << 4, chunkZ << 4, new ChunkDataHunkView(buffer.getChunkData()),
                     new TerrainChunkBiomeHunkView(buffer), false);
@@ -282,7 +282,7 @@ public final class InPlaceChunkRegenerator {
         return Scheduler.runRegion(world, chunk.getX(), chunk.getZ(), task);
     }
 
-    private boolean applied(Chunk chunk, TerrainChunk buffer) {
+    private boolean applied(Chunk chunk, LinkedTerrainChunk buffer) {
         try {
             applyToLiveChunk(chunk, buffer);
             return true;
@@ -292,7 +292,7 @@ public final class InPlaceChunkRegenerator {
         }
     }
 
-    private void applyToLiveChunk(Chunk chunk, TerrainChunk buffer) {
+    private void applyToLiveChunk(Chunk chunk, LinkedTerrainChunk buffer) {
         int chunkX = chunk.getX();
         int chunkZ = chunk.getZ();
         for (Entity entity : chunk.getEntities()) {

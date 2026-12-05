@@ -34,6 +34,7 @@ import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -41,6 +42,7 @@ import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
+import org.bukkit.loot.LootTable;
 import org.bukkit.loot.LootTables;
 import org.bukkit.potion.PotionEffectType;
 
@@ -239,6 +241,16 @@ public final class BukkitRegistries implements PlatformRegistries {
             keys.add(table.getKey().toString());
         }
         return keys;
+    }
+
+    @Override
+    public String lootTableKeyOrNull(String key) {
+        NamespacedKey parsed = NamespacedKey.fromString(key);
+        if (parsed == null) {
+            return null;
+        }
+        LootTable table = Bukkit.getLootTable(parsed);
+        return table == null ? null : String.valueOf(table.getKey());
     }
 
     @Override

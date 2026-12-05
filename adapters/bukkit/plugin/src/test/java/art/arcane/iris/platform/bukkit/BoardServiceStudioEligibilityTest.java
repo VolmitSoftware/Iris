@@ -12,38 +12,38 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
-public class BoardSVCStudioEligibilityTest {
+public class BoardServiceStudioEligibilityTest {
     @Test
     public void productionIrisGeneratorIsNotEligible() {
         PlatformChunkGenerator generator = generator(false, false, mock(Engine.class));
 
-        assertFalse(BoardSVC.isStudioGeneratorEligible(generator));
+        assertFalse(BoardService.isStudioGeneratorEligible(generator));
     }
 
     @Test
     public void activeStudioGeneratorIsEligible() {
         PlatformChunkGenerator generator = generator(true, false, mock(Engine.class));
 
-        assertTrue(BoardSVC.isStudioGeneratorEligible(generator));
+        assertTrue(BoardService.isStudioGeneratorEligible(generator));
     }
 
     @Test
     public void studioGeneratorWithoutEngineIsNotEligible() {
         PlatformChunkGenerator generator = generator(true, false, null);
 
-        assertFalse(BoardSVC.isStudioGeneratorEligible(generator));
+        assertFalse(BoardService.isStudioGeneratorEligible(generator));
     }
 
     @Test
     public void closingStudioGeneratorIsNotEligible() {
         PlatformChunkGenerator generator = generator(true, true, mock(Engine.class));
 
-        assertFalse(BoardSVC.isStudioGeneratorEligible(generator));
+        assertFalse(BoardService.isStudioGeneratorEligible(generator));
     }
 
     @Test
     public void playerToggleIsSessionScopedAndDefaultsVisible() {
-        BoardSVC service = new BoardSVC(IrisSettings::new);
+        BoardService service = new BoardService(IrisSettings::new);
         UUID playerId = UUID.randomUUID();
 
         assertTrue(service.isPlayerBoardEnabled(playerId));

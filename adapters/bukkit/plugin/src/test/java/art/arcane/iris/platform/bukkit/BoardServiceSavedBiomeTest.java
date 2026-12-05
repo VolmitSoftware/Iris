@@ -65,7 +65,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class BoardSVCSavedBiomeTest {
+public class BoardServiceSavedBiomeTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
@@ -180,7 +180,7 @@ public class BoardSVCSavedBiomeTest {
 
             fixture.service.applyJigsawContext(fixture.player, context);
 
-            assertEquals(BoardSVC.jigsawLines(context), fixture.service.getLines(fixture.player));
+            assertEquals(BoardService.jigsawLines(context), fixture.service.getLines(fixture.player));
             verify(fixture.engine, never()).getBiomeOrMantleEnvironment(anyInt(), anyInt(), anyInt());
             assertTrue(fixture.ticks.isEmpty());
 
@@ -272,8 +272,8 @@ public class BoardSVCSavedBiomeTest {
         return world;
     }
 
-    private static void setField(BoardSVC service, String name, Object value) throws ReflectiveOperationException {
-        Field field = BoardSVC.class.getDeclaredField(name);
+    private static void setField(BoardService service, String name, Object value) throws ReflectiveOperationException {
+        Field field = BoardService.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(service, value);
     }
@@ -289,7 +289,7 @@ public class BoardSVCSavedBiomeTest {
         private final MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
         private final MockedConstruction<Board> boards = mockConstruction(Board.class,
                 (board, context) -> when(board.ownsScoreboardAssignment()).thenReturn(true));
-        private final BoardSVC service = new BoardSVC(IrisSettings::new);
+        private final BoardService service = new BoardService(IrisSettings::new);
         private final Player player = mock(Player.class);
         private final Engine engine = mock(Engine.class);
         private final ArrayDeque<Runnable> ticks = new ArrayDeque<>();

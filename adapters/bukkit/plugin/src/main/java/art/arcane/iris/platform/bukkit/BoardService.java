@@ -65,7 +65,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.function.Supplier;
 
-public class BoardSVC implements IrisService, BoardProvider {
+public class BoardService implements IrisService, BoardProvider {
     private static final String SEPARATOR = "&7&m-------------------";
     private static final Pattern LEGACY_COLOR = Pattern.compile("(?i)\\u00a7[0-9A-FK-ORX]");
 
@@ -75,7 +75,7 @@ public class BoardSVC implements IrisService, BoardProvider {
     private final Map<UUID, UUID> yieldedWorlds = new ConcurrentHashMap<>();
     private final Set<UUID> hiddenPlayers = ConcurrentHashMap.newKeySet();
 
-    public BoardSVC(Supplier<IrisSettings> irisSettings) {
+    public BoardService(Supplier<IrisSettings> irisSettings) {
         this.irisSettings = irisSettings;
     }
 

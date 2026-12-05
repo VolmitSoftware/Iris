@@ -1,7 +1,7 @@
 package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BoardService;
 
 import art.arcane.volmlib.util.data.MaterialBlock;
 import art.arcane.volmlib.util.inventorygui.UIElement;
@@ -379,7 +379,7 @@ final class JigsawStudioMenuFormat {
     }
 
     static String safe(String value) {
-        return BoardSVC.untrustedBoardValue(value);
+        return BoardService.untrustedBoardValue(value);
     }
 
     enum RuleField {

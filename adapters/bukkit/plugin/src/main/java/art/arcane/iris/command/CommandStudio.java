@@ -30,7 +30,7 @@ import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.localization.RuntimeProgressMessages;
-import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BoardService;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.FeatureImporter;
@@ -297,7 +297,7 @@ public class CommandStudio implements DirectorExecutor {
                 return;
             }
 
-            boolean visible = Iris.service(BoardSVC.class).toggle(target);
+            boolean visible = Iris.service(BoardService.class).toggle(target);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_DEBUG_SCOREBOARD, MessageArgument.trusted("value", visible ? LegacyChatColor.GREEN : LegacyChatColor.YELLOW), MessageArgument.trusted("value2", IrisLanguage.text(visible ? RuntimeUiMessages.STATUS_ENABLED : RuntimeUiMessages.STATUS_DISABLED))));
         })) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_COULD_NOT_UPDATE_STUDIO_DEBUG_SCOREBOARD_RIGHT_NOW));

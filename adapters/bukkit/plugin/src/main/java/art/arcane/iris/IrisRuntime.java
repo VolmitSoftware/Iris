@@ -67,7 +67,7 @@ import art.arcane.iris.platform.agent.AttachSignal;
 import art.arcane.iris.platform.bootstrap.Bindings;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bootstrap.SlimJar;
-import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BoardService;
 import art.arcane.iris.platform.bukkit.BukkitIrisSplash;
 import art.arcane.iris.platform.bukkit.BukkitBiomeWriter;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -311,7 +311,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new TreeFellerSVC(settings),
                 new EntityRiseSVC(),
                 new WandSVC(),
-                new BoardSVC(settings),
+                new BoardService(settings),
                 new IrisIntegrationService(plugin, scheduler, engines),
                 new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),

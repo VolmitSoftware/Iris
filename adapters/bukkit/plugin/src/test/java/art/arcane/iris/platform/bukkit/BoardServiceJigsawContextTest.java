@@ -15,7 +15,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-public class BoardSVCJigsawContextTest {
+public class BoardServiceJigsawContextTest {
     @Test
     public void rendersWorkcellIdentityWithoutModeOrOrientationData() {
         JigsawStudioBoardContext context = context(
@@ -26,7 +26,7 @@ public class BoardSVCJigsawContextTest {
                 "Right-click the chest for variants"
         );
 
-        List<String> lines = BoardSVC.jigsawLines(context);
+        List<String> lines = BoardService.jigsawLines(context);
 
         assertEquals(List.of(
                 "&7&m-------------------",
@@ -68,7 +68,7 @@ public class BoardSVCJigsawContextTest {
                 "&eWalk into a workcell",
                 "&7Use the workcell chest to choose a variant",
                 "&7&m-------------------"
-        ), BoardSVC.jigsawLines(context));
+        ), BoardService.jigsawLines(context));
     }
 
     @Test
@@ -84,7 +84,7 @@ public class BoardSVCJigsawContextTest {
                 JigsawStudioBoardState.SAVED,
                 "Triple-sneak for controls");
 
-        List<String> lines = BoardSVC.jigsawLines(context);
+        List<String> lines = BoardService.jigsawLines(context);
 
         assertTrue(lines.contains("&bWorkcell&7: Village Entrances"));
         assertTrue(lines.contains("&bRole&7: End Cap"));
@@ -95,7 +95,7 @@ public class BoardSVCJigsawContextTest {
     public void escapesUntrustedBoardValues() {
         assertEquals(
                 "＆cFort‹red› keep",
-                BoardSVC.untrustedBoardValue("&cFort\u00a7a<red>\nkeep")
+                BoardService.untrustedBoardValue("&cFort\u00a7a<red>\nkeep")
         );
     }
 
@@ -108,10 +108,10 @@ public class BoardSVCJigsawContextTest {
         JigsawStudioBoardContext changedVariant = context(worldId, requestId, "ruined", JigsawStudioBoardState.SAVED);
         JigsawStudioBoardContext changedState = context(worldId, requestId, "mossy", JigsawStudioBoardState.UNSAVED);
 
-        assertFalse(BoardSVC.shouldRenderJigsaw(previous, equal));
-        assertTrue(BoardSVC.shouldRenderJigsaw(previous, changedVariant));
-        assertTrue(BoardSVC.shouldRenderJigsaw(previous, changedState));
-        assertTrue(BoardSVC.shouldRenderJigsaw(null, previous));
+        assertFalse(BoardService.shouldRenderJigsaw(previous, equal));
+        assertTrue(BoardService.shouldRenderJigsaw(previous, changedVariant));
+        assertTrue(BoardService.shouldRenderJigsaw(previous, changedState));
+        assertTrue(BoardService.shouldRenderJigsaw(null, previous));
     }
 
     @Test

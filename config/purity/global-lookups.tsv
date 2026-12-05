@@ -258,7 +258,6 @@ art/arcane/iris/world/IrisCreator.java	SETTINGS	3
 art/arcane/iris/world/IrisCreator.java	TOOLBELT	6
 art/arcane/iris/world/IrisReflectiveAPI.java	TOOLBELT	5
 art/arcane/iris/world/IrisToolbelt.java	PLATFORMS	1
-art/arcane/iris/world/IrisToolbelt.java	SCHEDULER	1
 art/arcane/iris/world/IrisToolbelt.java	SERVICES	2
 art/arcane/iris/world/IrisToolbelt.java	SETTINGS	3
 art/arcane/iris/world/IrisWorldGeneratorResolver.java	SERVICES	4

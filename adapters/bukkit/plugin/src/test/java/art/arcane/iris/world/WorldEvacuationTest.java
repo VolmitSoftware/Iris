@@ -1,7 +1,6 @@
 package art.arcane.iris.world;
 
-import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -21,15 +20,17 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
-public class IrisToolbeltEvacuationTest {
+public class WorldEvacuationTest {
     @Test
     public void evacuationCompletionWaitsForEveryPlayerTeleport() {
         CompletableFuture<Boolean> first = new CompletableFuture<>();
         CompletableFuture<Boolean> second = new CompletableFuture<>();
 
-        CompletableFuture<Boolean> evacuation = IrisToolbelt.settleEvacuations(List.of(first, second));
+        CompletableFuture<Boolean> evacuation = WorldEvacuation.settleEvacuations(List.of(first, second));
 
         first.complete(true);
         assertFalse(evacuation.isDone());
@@ -39,7 +40,7 @@ public class IrisToolbeltEvacuationTest {
 
     @Test
     public void failedPlayerTeleportFailsEvacuation() {
-        CompletableFuture<Boolean> evacuation = IrisToolbelt.settleEvacuations(List.of(
+        CompletableFuture<Boolean> evacuation = WorldEvacuation.settleEvacuations(List.of(
                 CompletableFuture.completedFuture(true),
                 CompletableFuture.completedFuture(false)));
 
@@ -48,7 +49,7 @@ public class IrisToolbeltEvacuationTest {
 
     @Test
     public void exceptionalPlayerTeleportFailsEvacuation() {
-        CompletableFuture<Boolean> evacuation = IrisToolbelt.settleEvacuations(List.of(
+        CompletableFuture<Boolean> evacuation = WorldEvacuation.settleEvacuations(List.of(
                 CompletableFuture.completedFuture(true),
                 CompletableFuture.failedFuture(new IllegalStateException("teleport failed"))));
 
@@ -70,14 +71,13 @@ public class IrisToolbeltEvacuationTest {
         Player player = mock(Player.class);
         doReturn(List.of(player)).when(source).getPlayers();
         doReturn(new Location(target, 0.5D, 80D, 0.5D)).when(target).getSpawnLocation();
+        RegionScheduler scheduler = mock(RegionScheduler.class);
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
-             MockedStatic<INMS> _ = mockStatic(INMS.class);
-             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
+             MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class)) {
             bukkit.when(Bukkit::getWorlds).thenReturn(List.of(source, target));
             identity.when(() -> WorldIdentity.key(source)).thenReturn(new NamespacedKey("iris", "evacuate_source"));
             identity.when(() -> WorldIdentity.key(target)).thenReturn(NamespacedKey.minecraft("overworld"));
-            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class)))
+            when(scheduler.runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         if (retired) {
                             Runnable retirement = invocation.getArgument(3);
@@ -86,11 +86,11 @@ public class IrisToolbeltEvacuationTest {
                         return retired;
                     });
 
-            CompletableFuture<Boolean> result = IrisToolbelt.evacuateAsync(source);
+            CompletableFuture<Boolean> result = new WorldEvacuation(scheduler, () -> false).evacuateAsync(source);
 
             assertTrue(result.isDone());
             assertFalse(result.join());
-            scheduler.verify(() -> Scheduler.runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class)));
+            verify(scheduler).runEntity(eq(player), any(Runnable.class), eq(0), any(Runnable.class));
             verifyNoInteractions(player);
         }
     }

@@ -340,7 +340,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandObject(),
                 new CommandStructure(),
                 new CommandJigsaw(),
-                new CommandWhat(),
+                new CommandWhat(scheduler),
                 new CommandEdit(),
                 new CommandDeveloper(),
                 new CommandPack(),

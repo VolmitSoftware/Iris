@@ -44,7 +44,7 @@ public final class CommandTrees {
                 new CommandObject(),
                 new CommandStructure(),
                 new CommandJigsaw(),
-                new CommandWhat(),
+                new CommandWhat(new FakeScheduler()),
                 new CommandEdit(),
                 new CommandDeveloper(),
                 new CommandPack(),

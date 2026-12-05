@@ -130,7 +130,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         this.chunkRequests = PaperChunkRequests.resolve(world, URGENT_REQUESTS);
         int detectedWorkerPoolThreads = resolveWorkerPoolThreads();
         int detectedCpuThreads = Math.max(1, Runtime.getRuntime().availableProcessors());
-        this.pregenWorkerThreads = workerThreadTarget(!foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
+        this.pregenWorkerThreads = PregenConcurrency.workerThreadTarget(!foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
         int workerThreadsForCap = foliaRuntime
                 ? PregenConcurrency.resolveFoliaConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads)
                 : PregenConcurrency.resolvePaperLikeConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads);
@@ -589,17 +589,6 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         if (lastAdaptiveLogAt.compareAndSet(last, now)) {
             IrisLogging.debug("Async pregen adaptive limit " + mode + " -> " + value + " " + metricsSnapshot());
         }
-    }
-
-    /** The chunk worker count a pregeneration on this server raises the pool to, known before any run starts. */
-    public static int plannedWorkerThreads() {
-        boolean foliaRuntime = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen()) == IrisRuntimeSchedulerMode.FOLIA;
-        return workerThreadTarget(!foliaRuntime);
-    }
-
-    private static int workerThreadTarget(boolean expanded) {
-        return PregenConcurrency.pregenWorkerThreadTarget(Math.max(1, Runtime.getRuntime().availableProcessors()),
-                MantleHeapPressure.memoryBudgetBytes(), expanded);
     }
 
     static <T> CompletableFuture<T> observeSlowRequest(CompletableFuture<T> future, Executor executor, Runnable onSlowRequest) {

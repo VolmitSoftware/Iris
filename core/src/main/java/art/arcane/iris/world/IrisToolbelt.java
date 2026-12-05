@@ -36,7 +36,6 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.pregen.CachedPregenMethod;
-import art.arcane.iris.world.pregen.HybridPregenMethod;
 import art.arcane.iris.generation.runtime.GlobalCacheSVC;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.generation.runtime.Engine;
@@ -72,6 +71,13 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 public class IrisToolbelt {
     @ApiStatus.Internal
     public static Map<String, Boolean> toolbeltConfiguration = new HashMap<>();
+
+    /** Creates the methods that pregenerate a Bukkit world. The Bukkit plugin provides them. */
+    public interface PregenMethods {
+        PregeneratorMethod parallel(World world, int threads);
+
+        PregeneratorMethod strictSerial(World world);
+    }
 
     /**
      * Finds an installed dimension or returns null.
@@ -382,13 +388,13 @@ public class IrisToolbelt {
     public static PregeneratorJob pregenerate(PregenTask task, PlatformChunkGenerator gen) {
         World world = BukkitWorldBinding.world(gen.getEngine().getWorld());
         int threads = IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism());
-        PregeneratorMethod method = new HybridPregenMethod(world, threads);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().parallel(world, threads);
         return pregenerate(task, method, gen.getEngine());
     }
 
     public static PregeneratorJob pregenerateSerial(PregenTask task, PlatformChunkGenerator gen) {
         World world = BukkitWorldBinding.world(gen.getEngine().getWorld());
-        PregeneratorMethod method = HybridPregenMethod.strictSerial(world);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().strictSerial(world);
         return pregenerate(task, method, gen.getEngine());
     }
 
@@ -406,7 +412,7 @@ public class IrisToolbelt {
         }
 
         int threads = IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism());
-        PregeneratorMethod method = new HybridPregenMethod(world, threads);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().parallel(world, threads);
         return pregenerate(task, method, null);
     }
 
@@ -415,7 +421,7 @@ public class IrisToolbelt {
             return pregenerateSerial(task, access(world));
         }
 
-        PregeneratorMethod method = HybridPregenMethod.strictSerial(world);
+        PregeneratorMethod method = BukkitPlatform.pregenMethods().strictSerial(world);
         return pregenerate(task, method, null);
     }
 

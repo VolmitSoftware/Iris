@@ -152,10 +152,6 @@ art/arcane/iris/world/loot/IrisBlockDrops.java
 art/arcane/iris/world/loot/IrisLoot.java
 art/arcane/iris/world/loot/IrisLootTable.java
 art/arcane/iris/world/loot/IrisVanillaLootTable.java
-art/arcane/iris/world/pregen/AsyncOrMedievalPregenMethod.java
-art/arcane/iris/world/pregen/AsyncPregenMethod.java
-art/arcane/iris/world/pregen/HybridPregenMethod.java
-art/arcane/iris/world/pregen/MedievalPregenMethod.java
 art/arcane/iris/world/runtime/BukkitPublicRuntimeControlBackend.java
 art/arcane/iris/world/runtime/ChunkJobReporter.java
 art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java

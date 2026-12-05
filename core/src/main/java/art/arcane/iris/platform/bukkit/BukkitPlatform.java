@@ -34,6 +34,7 @@ import art.arcane.iris.spi.VanillaDataSource;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.hud.HudActionBar;
 import art.arcane.volmlib.util.hud.HudBossBarLane;
@@ -82,7 +83,8 @@ public final class BukkitPlatform implements IrisPlatform {
             Supplier<File> pluginJar,
             java.util.function.IntSupplier irisVersion,
             java.util.function.IntSupplier minecraftVersion,
-            BukkitWorldGenerator.Factory worldGenerators) {
+            BukkitWorldGenerator.Factory worldGenerators,
+            IrisToolbelt.PregenMethods pregenMethods) {
     }
 
     public static void hostBridge(HostBridge bridge) {
@@ -137,6 +139,10 @@ public final class BukkitPlatform implements IrisPlatform {
 
     public static BukkitWorldGenerator.Factory worldGenerators() {
         return bridge().worldGenerators();
+    }
+
+    public static IrisToolbelt.PregenMethods pregenMethods() {
+        return bridge().pregenMethods();
     }
 
     public static void hostHud(HudActionBar hudBar, HudBossBarLane hudLanes) {

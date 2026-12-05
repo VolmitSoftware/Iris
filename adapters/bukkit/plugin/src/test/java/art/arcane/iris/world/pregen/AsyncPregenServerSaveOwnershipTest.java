@@ -86,7 +86,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             }
             return null;
         }).when(fixture.binding).flushChunkIO(fixture.world);
-        try (SchedulingContext context = new SchedulingContext(fixture)) {
+        try (SchedulingContext _ = new SchedulingContext(fixture)) {
             first.set((CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L));
             second.set((CompletableFuture<?>) invoke(fixture.method, "evictRegion", 1L << 32));
             assertEquals(1, scheduled.size());
@@ -123,7 +123,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             assertTrue(finishDrain.await(5L, TimeUnit.SECONDS));
             return null;
         }).when(fixture.binding).flushChunkIO(fixture.world);
-        try (SchedulingContext context = new SchedulingContext(fixture)) {
+        try (SchedulingContext _ = new SchedulingContext(fixture)) {
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
             assertTrue(draining.await(5L, TimeUnit.SECONDS));
             assertNotSame(ownerThread, ioThread.get());
@@ -193,7 +193,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         Fixture fixture = new Fixture();
         IllegalStateException failure = new IllegalStateException("native IO failure");
         doThrow(failure).when(fixture.binding).flushChunkIO(fixture.world);
-        try (SchedulingContext context = new SchedulingContext(fixture);
+        try (SchedulingContext _ = new SchedulingContext(fixture);
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
             assertTrue(eviction.isCompletedExceptionally());
@@ -288,9 +288,9 @@ public class AsyncPregenServerSaveOwnershipTest {
             return null;
         }).when(fixture.binding).flushChunkIO(fixture.world);
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (SchedulingContext ignored = new SchedulingContext(fixture)) {
+        try (SchedulingContext _ = new SchedulingContext(fixture)) {
             Future<?> flushed = executor.submit(() -> {
-                try (SchedulingContext context = new SchedulingContext(fixture)) {
+                try (SchedulingContext _ = new SchedulingContext(fixture)) {
                     fixture.method.reclaimMemory();
                 }
                 return null;
@@ -327,7 +327,7 @@ public class AsyncPregenServerSaveOwnershipTest {
     public void publicReclaimFlushesCompletedChunksWithoutPriorEvictions() throws Exception {
         Fixture fixture = new Fixture();
         fixture.set("pendingEvictions", new ConcurrentLinkedQueue<CompletableFuture<Void>>());
-        try (SchedulingContext context = new SchedulingContext(fixture)) {
+        try (SchedulingContext _ = new SchedulingContext(fixture)) {
             fixture.method.reclaimMemory();
             assertTrue(fixture.chunks.isEmpty());
             verify(fixture.binding).saveAndUnloadChunk(fixture.world, 2, 3);
@@ -343,7 +343,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try (SchedulingContext owner = new SchedulingContext(fixture)) {
             Future<?> reclaimed = executor.submit(() -> {
-                try (SchedulingContext context = new SchedulingContext(fixture)) {
+                try (SchedulingContext _ = new SchedulingContext(fixture)) {
                     started.countDown();
                     fixture.method.reclaimMemory();
                 }
@@ -372,7 +372,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             ioThread.set(Thread.currentThread());
             return null;
         }).when(fixture.binding).flushChunkIO(fixture.world);
-        try (SchedulingContext context = new SchedulingContext(fixture)) {
+        try (SchedulingContext _ = new SchedulingContext(fixture)) {
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
             eviction.get(5L, TimeUnit.SECONDS);
             assertTrue(ioThread.get().getName().startsWith("Iris Pregen Chunk Flush world"));
@@ -399,7 +399,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             }
         }, 10, 1_000_000, 0, 0, 127, 0);
         fixture.set("retention", retention);
-        try (SchedulingContext context = new SchedulingContext(fixture);
+        try (SchedulingContext _ = new SchedulingContext(fixture);
              MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
             pressure.when(MantleHeapPressure::overHighWater).thenReturn(false);
             for (int region = 0; region < 128; region++) {
@@ -426,7 +426,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         Fixture fixture = new Fixture();
         AtomicInteger pendingChunks = new AtomicInteger(2);
         fixture.pendingRegions.put(0L, pendingChunks);
-        try (SchedulingContext context = new SchedulingContext(fixture);
+        try (SchedulingContext _ = new SchedulingContext(fixture);
              MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
             pressure.when(MantleHeapPressure::overHighWater).thenReturn(false);
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
@@ -451,7 +451,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         fixture.chunks.clear();
         AtomicInteger pendingChunks = new AtomicInteger(2);
         fixture.pendingRegions.put(0L, pendingChunks);
-        try (SchedulingContext context = new SchedulingContext(fixture);
+        try (SchedulingContext _ = new SchedulingContext(fixture);
              MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
             pressure.when(MantleHeapPressure::overHighWater).thenReturn(true);
             invoke(fixture.method, "onChunkCompleted", 2, 3, fixture.chunk);
@@ -483,7 +483,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         retention.retainAround(2, 3);
         fixture.set("retention", retention);
         fixture.pendingRegions.put(0L, new AtomicInteger(2));
-        try (SchedulingContext context = new SchedulingContext(fixture);
+        try (SchedulingContext _ = new SchedulingContext(fixture);
              MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
             pressure.when(MantleHeapPressure::overHighWater).thenReturn(true);
             invoke(fixture.method, "onChunkCompleted", 2, 3, fixture.chunk);
@@ -507,7 +507,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             reclaim.run();
             return null;
         }).when(backpressure).awaitHeapHeadroom(any(BooleanSupplier.class), any(Runnable.class));
-        try (SchedulingContext context = new SchedulingContext(fixture);
+        try (SchedulingContext _ = new SchedulingContext(fixture);
              MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
             pressure.when(MantleHeapPressure::overHighWater).thenReturn(false, true);
             fixture.method.generateChunk(2, 3, mock(PregenListener.class));

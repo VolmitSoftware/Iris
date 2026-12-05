@@ -31,11 +31,14 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
 public class IrisPackageCompilerOutputTest {
-    private static final String PRETTY_PACKAGE_DIGEST = "c4ca03f04403862783190e4c9da35f88c32dc1d8f0dd7184b3ec1731dca56ffa";
-    private static final String MINIFIED_PACKAGE_DIGEST = "c926e4ec37ab61507a3e9015247404b3108f86264f9192b49dee080e9064f4fb";
+    private static final String PRETTY_PACKAGE_DIGEST = "5f439d4c05538b84fe560ccab5363690772cf85c2fb004c6eefa26e9f8eba167";
+    private static final String MINIFIED_PACKAGE_DIGEST = "36102203b618d2f6fd186b0fbccd3ce31de42282afbb6eb283ba227c635ff44e";
     private static final String PACKAGE_ENTRIES = "biomes/forest.json,dimensions/main.json,entities/cow.json,"
             + "expressions/slope.json,generators/hills.json,loot/dimension-loot.json,loot/region-loot.json,"
             + "objects/rock.iob,objects/tree.iob,package.json,regions/plains.json,spawners/herd.json";
+    // The package hash covers IrisObjectPlacement.hashCode(), which reaches identity hash codes, so it is not a
+    // function of the pack's content and only its shape can be pinned.
+    private static final String PACKAGE_HASH_FORMAT = "[0-9A-F]{64}";
     private static final byte[] TREE_OBJECT = {1, 2, 3, 4, 5};
     private static final byte[] ROCK_OBJECT = {9, 8, 7};
 
@@ -76,6 +79,7 @@ public class IrisPackageCompilerOutputTest {
         JsonObject meta = JsonParser.parseString(new String(entries.get("package.json"), StandardCharsets.UTF_8))
                 .getAsJsonObject();
         meta.remove("time");
+        assertTrue(meta.remove("hash").getAsString().matches(PACKAGE_HASH_FORMAT));
         entries.put("package.json", meta.toString().getBytes(StandardCharsets.UTF_8));
         return digest(entries);
     }

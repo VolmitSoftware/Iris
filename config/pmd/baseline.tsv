@@ -61,7 +61,6 @@ UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileDa
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.LootableHandler#fromBukkit(BlockState, Material)	1
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.SignHandler#fromBukkit(BlockState, Material)	1
 UnusedPrivateMethod	art.arcane.iris.generation.block.LegacyTileData	LegacyTileData.SpawnerHandler#fromBukkit(BlockState, Material)	1
-UnusedPrivateMethod	art.arcane.iris.generation.block.VectorMap	VectorMap.Key#resolve(int, int, int)	1
 CyclomaticComplexity	art.arcane.iris.generation.cache.ConcurrentClockCache	ConcurrentClockCache#putIfAbsent(long, V)	15
 ExcessiveParameterList	art.arcane.iris.generation.context.ChunkContext	ChunkContext#ChunkContext	1
 ExcessiveParameterList	art.arcane.iris.generation.decoration.coral.CoralGenerator	CoralGenerator#placeWavy	1
@@ -147,7 +146,6 @@ CyclomaticComplexity	art.arcane.iris.generation.locator.HintedLocator	HintedLoca
 ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#processBatch	1
 ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#refine	1
 ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#search	1
-UnusedPrivateMethod	art.arcane.iris.generation.locator.HintedLocator	HintedLocator.BiomeSource#closure(String)	1
 CyclomaticComplexity	art.arcane.iris.generation.locator.SubterrainLocator	SubterrainLocator#dryLanding(SubterrainPlanner, Result, BooleanSupplier, Predicate<Result>)	16
 ExcessiveParameterList	art.arcane.iris.generation.locator.SubterrainLocator	SubterrainLocator#nearest	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.CaveObjectPlacementTransaction	CaveObjectPlacementTransaction#commit()	16
@@ -225,16 +223,13 @@ AvoidCatchingThrowable	art.arcane.iris.generation.runtime.WorldEntitySpawner	Wor
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.WorldEntitySpawner	WorldEntitySpawner#spawnChunkSafely	1
 CyclomaticComplexity	art.arcane.iris.generation.runtime.WorldEntitySpawner	WorldEntitySpawner#onAsyncTick()	24
 NcssCount	art.arcane.iris.generation.runtime.WorldEntitySpawner	WorldEntitySpawner#onAsyncTick()	64
-UnusedPrivateField	art.arcane.iris.generation.runtime.WorldEntitySpawner	WorldEntitySpawner#cooldown	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisBiomeActuator	IrisBiomeActuator#applyDimensionStackBiomes	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisBiomeActuator	IrisBiomeActuator#writeHistoricalColumn	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#addCrossChunkBoundaryWalls(Mantle<Matter>, CaveTerrainSnapshot, CarveWallBuffer, CarveColumnMask[], int, int, int[])	18
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#decorateNaturalCaves(int, int, Hunk<NativeBlockState>, ChunkContext)	23
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#preserveSubterrain	1
 NcssCount	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	65
-UnusedPrivateField	art.arcane.iris.generation.stage.IrisCarveModifier	IrisCarveModifier.WallPainter#data	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#onActuate(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	25
-UnusedPrivateField	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDecorantActuator#rng	1
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits	1
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#scopedDepositTask	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	15
@@ -247,7 +242,6 @@ ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeMo
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generateBottomPaletteLayers	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generatePaletteLayers	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#writeIslandSkyBiomes	1
-UnusedPrivateMethod	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#usesBottomPalette(IrisFloatingChildBiomes)	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisPerfectionModifier	IrisPerfectionModifier#perfectColumn	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisTerrainNormalActuator	IrisTerrainNormalActuator#paintWaterMaterial	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisTransitionGeometryActuator	IrisTransitionGeometryActuator#blendGeometry(int, int, Hunk<NativeBlockState>, ChunkContext, GeometrySource, TransitionGenerationPlan)	16

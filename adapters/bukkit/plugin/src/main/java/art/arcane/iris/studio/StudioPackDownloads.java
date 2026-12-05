@@ -44,7 +44,6 @@ import java.util.function.Supplier;
  * download in flight to cancel or finish publishing.
  */
 final class StudioPackDownloads {
-    private static final long SHUTDOWN_POLL_SECONDS = 15L;
     private static final long STALE_TEMP_CLEANUP_TIMEOUT_SECONDS = 120L;
     private static final String REMOTE_ZIP_TARGET = "remote-zip";
     private static final String UNSPECIFIED_TARGET = "unspecified-pack";
@@ -53,9 +52,7 @@ final class StudioPackDownloads {
     private final Supplier<File> workspaceFolder;
     private final BooleanSupplier studioActive;
     private final LoadedDatapackRuntime datapackRuntime;
-    private final Object admissionMonitor = new Object();
-    private PackDownloadExecution activeDownload;
-    private boolean admissionOpen;
+    private final PackDownloadAdmission admission = new PackDownloadAdmission();
 
     StudioPackDownloads(Supplier<File> workspaceFolder, BooleanSupplier studioActive, LoadedDatapackRuntime datapackRuntime) {
         this.workspaceFolder = workspaceFolder;
@@ -74,10 +71,7 @@ final class StudioPackDownloads {
     }
 
     void openAdmission() {
-        synchronized (admissionMonitor) {
-            activeDownload = null;
-            admissionOpen = true;
-        }
+        admission.open();
     }
 
     void downloadBuiltIn(VolmitSender sender, String key, boolean overwrite) {
@@ -116,37 +110,7 @@ final class StudioPackDownloads {
     }
 
     void quiesceForShutdown() {
-        PackDownloadExecution execution;
-        synchronized (admissionMonitor) {
-            admissionOpen = false;
-            execution = activeDownload;
-        }
-        if (execution == null) {
-            return;
-        }
-        execution.cancel();
-        if (awaitCompletion(execution)) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    private static boolean awaitCompletion(PackDownloadExecution execution) {
-        boolean interrupted = false;
-        boolean warned = false;
-        while (!execution.isComplete()) {
-            try {
-                if (!execution.await(SHUTDOWN_POLL_SECONDS, TimeUnit.SECONDS) && !warned) {
-                    warned = true;
-                    IrisLogging.warn(execution.isPublishing()
-                            ? "Waiting for atomic pack publication to finish before Iris shutdown."
-                            : "Waiting for the active pack download to cancel before Iris shutdown.");
-                }
-            } catch (InterruptedException e) {
-                interrupted = true;
-                execution.cancel();
-            }
-        }
-        return interrupted;
+        admission.quiesceForShutdown();
     }
 
     private PackDownloader.PackInstallResult downloadBuiltInIfNeeded(
@@ -220,27 +184,25 @@ final class StudioPackDownloads {
             String failureMessage
     ) {
         String operationTarget = target == null || target.isBlank() ? UNSPECIFIED_TARGET : target.trim();
-        synchronized (admissionMonitor) {
-            if (!admissionOpen) {
-                sender.sendMessage(IrisLanguage.text(PackDownloadMessages.SHUTTING_DOWN));
-                return Optional.empty();
-            }
-            Optional<LifecycleOperationCoordinator.Lease> lease = PackMutationLeases.acquire(
-                    sender, LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD, operationTarget);
-            if (lease.isEmpty()) {
-                return Optional.empty();
-            }
-            PackDownloadExecution execution = new PackDownloadExecution(lease.get(), cancellation -> {
-                awaitStaleTempCleanup();
-                execute(mutation, reporter, failureMessage, cancellation);
-            });
-            execution.onCompletion(() -> {
-                clearActiveDownload(execution);
-                reporter.executionComplete();
-            });
-            activeDownload = execution;
-            return Optional.of(execution);
-        }
+        return admission.admit(
+                () -> sender.sendMessage(IrisLanguage.text(PackDownloadMessages.SHUTTING_DOWN)),
+                () -> PackMutationLeases.acquire(
+                                sender, LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD, operationTarget)
+                        .map(lease -> download(lease, reporter, mutation, failureMessage)));
+    }
+
+    private static PackDownloadExecution download(
+            LifecycleOperationCoordinator.Lease lease,
+            PackDownloadProgressReporter reporter,
+            PackMutation mutation,
+            String failureMessage
+    ) {
+        PackDownloadExecution execution = new PackDownloadExecution(lease, cancellation -> {
+            awaitStaleTempCleanup();
+            execute(mutation, reporter, failureMessage, cancellation);
+        });
+        execution.onCompletion(reporter::executionComplete);
+        return execution;
     }
 
     private static void execute(
@@ -259,14 +221,6 @@ final class StudioPackDownloads {
         } catch (Exception e) {
             IrisLogging.reportError(failureMessage, e);
             reporter.fail(e);
-        }
-    }
-
-    private void clearActiveDownload(PackDownloadExecution execution) {
-        synchronized (admissionMonitor) {
-            if (activeDownload == execution) {
-                activeDownload = null;
-            }
         }
     }
 

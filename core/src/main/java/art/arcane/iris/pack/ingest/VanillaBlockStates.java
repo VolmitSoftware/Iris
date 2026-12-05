@@ -52,6 +52,23 @@ final class VanillaBlockStates {
         JsonObject object = VanillaJson.object(provider, "block state provider");
         String type = VanillaJson.type(object, "type");
         Map<String, JsonObject> entries = new LinkedHashMap<>();
+        collectEntries(type, object, entries);
+        if (entries.isEmpty()) {
+            throw new IngestConversionException("block state provider has no states");
+        }
+        List<JsonObject> palette = new ArrayList<>(entries.size());
+        for (JsonObject entry : entries.values()) {
+            JsonObject copy = entry.deepCopy();
+            if (copy.has("weight") && copy.get("weight").getAsInt() == 1) {
+                copy.remove("weight");
+            }
+            palette.add(copy);
+        }
+        return palette;
+    }
+
+    private static void collectEntries(String type, JsonObject object, Map<String, JsonObject> entries)
+            throws IngestConversionException {
         switch (type) {
             case "" -> add(entries, irisBlock(object), 1);
             case "minecraft:simple_state_provider", "minecraft:simple" -> add(entries, irisBlock(object.get("state")), 1);
@@ -65,18 +82,6 @@ final class VanillaBlockStates {
             }
             default -> throw new IngestConversionException("unsupported block state provider " + type);
         }
-        if (entries.isEmpty()) {
-            throw new IngestConversionException("block state provider has no states");
-        }
-        List<JsonObject> palette = new ArrayList<>(entries.size());
-        for (JsonObject entry : entries.values()) {
-            JsonObject copy = entry.deepCopy();
-            if (copy.has("weight") && copy.get("weight").getAsInt() == 1) {
-                copy.remove("weight");
-            }
-            palette.add(copy);
-        }
-        return palette;
     }
 
     private static void addWeighted(Map<String, JsonObject> entries, JsonArray weighted) throws IngestConversionException {

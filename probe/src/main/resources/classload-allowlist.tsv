@@ -27,7 +27,6 @@ art.arcane.iris.platform.bukkit.registry.Attributes	BUKKIT_API	org.bukkit.attrib
 art.arcane.iris.platform.bukkit.registry.Materials	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.structure.object.IrisObjectRotation$1	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.structure.object.IrisObjectRotation$Faces	BUKKIT_API	org.bukkit.block.BlockFace
-art.arcane.iris.studio.PackDownloadProgressReporter	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.generation.ObjectStudioGenerator	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.studio.object.ObjectStudioSaveService	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.studio.object.StudioOpenCoordinator	BUKKIT_API	org.bukkit.generator.WorldInfo

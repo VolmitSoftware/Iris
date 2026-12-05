@@ -67,7 +67,6 @@ art/arcane/iris/structure/VillageImporter.java
 art/arcane/iris/structure/object/IrisObject.java
 art/arcane/iris/structure/object/IrisObjectPlacement.java
 art/arcane/iris/structure/object/IrisObjectRotation.java
-art/arcane/iris/studio/PackDownloadProgressReporter.java
 art/arcane/iris/studio/generation/ObjectStudioGenerator.java
 art/arcane/iris/studio/object/ObjectStudioSaveService.java
 art/arcane/iris/studio/object/StudioOpenCoordinator.java

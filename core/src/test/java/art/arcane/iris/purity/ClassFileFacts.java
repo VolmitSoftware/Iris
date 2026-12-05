@@ -8,6 +8,8 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Minimal, dependency-free class-file reader. Only the structural facts the purity gates need:
@@ -141,6 +143,26 @@ public final class ClassFileFacts {
             }
         }
         return false;
+    }
+
+    /**
+     * Every internal name under {@code internalPackagePrefix} that the constant pool names: class constants, and class
+     * types inside member, annotation and generic descriptors. A string literal that happens to look like an internal
+     * name is reported too, so callers check the names against the classes they know.
+     */
+    public Set<String> linkedNamesUnder(String internalPackagePrefix) {
+        Pattern typeInDescriptor = Pattern.compile("L(" + Pattern.quote(internalPackagePrefix) + "[\\w/$]+)[;<]");
+        Set<String> names = new LinkedHashSet<>();
+        for (String constant : utf8Constants) {
+            if (constant.startsWith(internalPackagePrefix)) {
+                names.add(constant);
+            }
+            Matcher descriptorTypes = typeInDescriptor.matcher(constant);
+            while (descriptorTypes.find()) {
+                names.add(descriptorTypes.group(1));
+            }
+        }
+        return names;
     }
 
     public static ClassFileFacts read(byte[] bytes) throws IOException {

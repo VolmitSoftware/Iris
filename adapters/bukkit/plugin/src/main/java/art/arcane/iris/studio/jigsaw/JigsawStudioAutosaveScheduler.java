@@ -11,6 +11,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.SaveAttempt;
 import art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle.SaveStart;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.CommandGraphMutationResult;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.entity.Player;
@@ -453,14 +454,8 @@ final class JigsawStudioAutosaveScheduler {
 
     void drainAutosavesBeforeDisable() {
         for (ActiveStudio studio : List.copyOf(service.studios.values())) {
-            try {
-                drainAutosavesBeforeRemoval(studio);
-            } catch (Throwable exception) {
-                IrisLogging.reportError(
-                        "Failed to drain Jigsaw Studio autosaves in world "
-                                + studio.worldId() + " during shutdown.",
-                        exception);
-            }
+            CleanupFailures.report("Failed to drain Jigsaw Studio autosaves in world " + studio.worldId() + " during shutdown.",
+                    () -> drainAutosavesBeforeRemoval(studio));
         }
         if (!autosaves.isEmpty()) {
             IrisLogging.warn("Jigsaw Studio disabled with %d autosave operation(s) still pending after the final drain attempt",

@@ -327,14 +327,11 @@ public final class ModdedDimensionManager {
         ModdedDimensionRegistryStore.PersistentDimension previous =
                 ModdedDimensionRegistryStore.get(server, dimensionId);
         ModdedDimensionRegistryStore.remove(server, dimensionId);
-        try {
-            return remove(server, dimensionId, wipeStorage);
-        } catch (Throwable e) {
+        return CleanupFailures.undoOnFailure(() -> remove(server, dimensionId, wipeStorage), () -> {
             if (previous != null) {
-                CleanupFailures.run(e, () -> ModdedDimensionRegistryStore.put(server, previous));
+                ModdedDimensionRegistryStore.put(server, previous);
             }
-            throw e;
-        }
+        });
     }
 
     public static boolean remove(NativeModdedServer server, String dimensionId, boolean wipeStorage) {

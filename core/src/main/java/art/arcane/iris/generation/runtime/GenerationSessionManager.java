@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.generation.context.IrisContext;
 
 import java.util.Optional;
@@ -29,12 +30,7 @@ public final class GenerationSessionManager {
 
     public GenerationSessionLease acquire(String operation) throws GenerationSessionException {
         GenerationTransitionGate.Participation participation = transitionGate.enter();
-        try {
-            return acquireAdmitted(operation, participation);
-        } catch (Throwable failure) {
-            participation.close();
-            throw failure;
-        }
+        return CleanupFailures.undoOnFailure(() -> acquireAdmitted(operation, participation), participation::close);
     }
 
     public GenerationTransitionGate transitionGate() {
@@ -61,16 +57,13 @@ public final class GenerationSessionManager {
             failure.initCause(cancellation);
             throw failure;
         }
-        try {
+        return CleanupFailures.undoOnFailure(() -> {
             if (engine.isClosing() || engine.isClosed()) {
                 throw new GenerationSessionException("Generation session rejected new work for " + operation
                         + " while the Iris engine is closing.", engine.isClosed());
             }
             return acquireAdmitted(operation, participation);
-        } catch (Throwable failure) {
-            participation.close();
-            throw failure;
-        }
+        }, participation::close);
     }
 
     public Optional<GenerationSessionLease> tryAcquireForEngine(Engine engine, String operation)
@@ -80,7 +73,7 @@ public final class GenerationSessionManager {
             return Optional.empty();
         }
         GenerationTransitionGate.Participation participation = entered.get();
-        try {
+        return CleanupFailures.undoOnFailure(() -> {
             if (engine.isClosing() || engine.isClosed()) {
                 throw new GenerationSessionException("Generation session rejected new work for " + operation
                         + " while the Iris engine is closing.", engine.isClosed());
@@ -89,10 +82,7 @@ public final class GenerationSessionManager {
             return Optional.of(context != null && context.getEngine() == engine && context.getGenerationSessionId() != 0L
                     ? continueAdmittedSession(operation, context.getGenerationSessionId(), participation)
                     : acquireAdmitted(operation, participation));
-        } catch (Throwable failure) {
-            participation.close();
-            throw failure;
-        }
+        }, participation::close);
     }
 
     private GenerationSessionLease acquireAdmitted(String operation,
@@ -121,12 +111,8 @@ public final class GenerationSessionManager {
 
     public GenerationSessionLease continueSession(String operation, long sessionId) throws GenerationSessionException {
         GenerationTransitionGate.Participation participation = transitionGate.continueAdmittedWork();
-        try {
-            return continueAdmittedSession(operation, sessionId, participation);
-        } catch (Throwable failure) {
-            participation.close();
-            throw failure;
-        }
+        return CleanupFailures.undoOnFailure(
+                () -> continueAdmittedSession(operation, sessionId, participation), participation::close);
     }
 
     private GenerationSessionLease continueAdmittedSession(String operation, long sessionId,

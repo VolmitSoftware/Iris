@@ -20,6 +20,7 @@ package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.task.TaskScheduler;
@@ -77,11 +78,8 @@ public final class BukkitServerRestart implements ServerRestart {
         } else {
             IrisLogging.warn("This server has no immediate restart API; stopping at the Iris startup boundary instead.");
         }
-        try {
-            Bukkit.shutdown();
-        } catch (Throwable failure) {
-            IrisLogging.reportError("Unable to stop the server after the Iris startup restart returned.", failure);
-        }
+        CleanupFailures.report("Unable to stop the server after the Iris startup restart returned.",
+                Bukkit::shutdown);
     }
 
     static boolean invokeImmediateRestartIfSupported(Class<?> bukkitApi) throws ReflectiveOperationException {

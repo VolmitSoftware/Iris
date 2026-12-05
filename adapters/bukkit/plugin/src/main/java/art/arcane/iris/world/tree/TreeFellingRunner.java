@@ -5,6 +5,7 @@ import art.arcane.iris.world.tree.TreeFellerModel.DamageReservation;
 import art.arcane.iris.world.tree.TreeFellerModel.TreeContext;
 import art.arcane.iris.world.tree.TreeFellerModel.TreeMember;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
@@ -560,11 +561,8 @@ final class TreeFellingRunner {
     }
 
     private void refundLogCost(FellingRun run) {
-        try {
-            run.runHooks.refundLogCost();
-        } catch (Throwable error) {
-            IrisLogging.reportError("An Iris tree-feller integration log-cost refund failed.", error);
-        }
+        CleanupFailures.report("An Iris tree-feller integration log-cost refund failed.",
+                () -> run.runHooks.refundLogCost());
     }
 
     private void completeSuccessfulMutation(FellingRun run, DamageReservation reservation) {

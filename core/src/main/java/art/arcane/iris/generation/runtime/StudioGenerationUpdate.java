@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
@@ -36,20 +37,13 @@ record StudioGenerationUpdate(
         }
         Path stagingRoot = Files.createTempDirectory(history.paths().generationRoot(), ".studio-");
         Path snapshot = stagingRoot.resolve(source.getFileName());
-        try {
+        return CleanupFailures.undoOnFailure(() -> {
             GenerationPackRepository.copyPackTree(source, snapshot);
             if (!fingerprint.equals(GenerationPackFingerprint.compute(snapshot, GenerationPackFingerprint.CURRENT_VERSION))) {
                 throw new IOException("Studio pack changed while its update snapshot was being captured.");
             }
             return prepareSnapshot(engine, history, stagingRoot, snapshot, fingerprint);
-        } catch (Throwable failure) {
-            try {
-                AtomicDirectoryPublisher.deleteTree(stagingRoot);
-            } catch (IOException cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-            }
-            throw failure;
-        }
+        }, () -> AtomicDirectoryPublisher.deleteTree(stagingRoot));
     }
 
     private static StudioGenerationUpdate prepareSnapshot(IrisEngine engine, GenerationHistory history,

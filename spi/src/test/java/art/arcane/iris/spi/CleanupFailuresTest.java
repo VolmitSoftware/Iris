@@ -8,8 +8,11 @@ import java.util.List;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 public class CleanupFailuresTest {
     @Test
@@ -46,5 +49,52 @@ public class CleanupFailuresTest {
         assertSame(failure, CleanupFailures.append(failure, failure));
         assertSame(failure, CleanupFailures.append(failure, null));
         assertEquals(0, failure.getSuppressed().length);
+    }
+
+    @Test
+    public void undoOnFailureReturnsTheResultAndLeavesTheWorkInPlace() throws IOException {
+        List<String> undone = new ArrayList<>();
+
+        String result = CleanupFailures.undoOnFailure(() -> "done", () -> undone.add("undo"));
+
+        assertEquals("done", result);
+        assertEquals(List.of(), undone);
+    }
+
+    @Test
+    public void undoOnFailureUndoesAndRethrowsTheOriginalCheckedFailure() {
+        List<String> undone = new ArrayList<>();
+        IOException failure = new IOException("expected by the test");
+
+        IOException thrown = assertThrows(IOException.class, () -> CleanupFailures.undoOnFailure(() -> {
+            throw failure;
+        }, () -> undone.add("undo")));
+
+        assertSame(failure, thrown);
+        assertEquals(List.of("undo"), undone);
+    }
+
+    @Test
+    public void undoOnFailureKeepsTheOriginalErrorAndAttachesTheUndoFailure() {
+        StackOverflowError overflow = new StackOverflowError("expected by the test");
+        IllegalStateException undoFailure = new IllegalStateException("undo");
+
+        StackOverflowError thrown = assertThrows(StackOverflowError.class, () -> CleanupFailures.undoOnFailure(() -> {
+            throw overflow;
+        }, () -> {
+            throw undoFailure;
+        }));
+
+        assertSame(overflow, thrown);
+        assertArrayEquals(new Throwable[]{undoFailure}, overflow.getSuppressed());
+    }
+
+    @Test
+    public void aReportedStepFailureIsContainedEvenWhenItIsAnError() {
+        assertTrue(CleanupFailures.report("clean step", () -> {
+        }));
+        assertFalse(CleanupFailures.report("failing step", () -> {
+            throw new OutOfMemoryError("expected by the test");
+        }));
     }
 }

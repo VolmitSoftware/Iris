@@ -285,13 +285,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             activity.enterRouteOperation();
             operation = true;
             GenerationHistory.GenerationStage stage = history.openStage(chunkX, chunkZ);
-            try {
+            return CleanupFailures.undoOnFailure(() -> {
                 ActivationRuntimeCache.RuntimeLease lease = runtimes.acquireRuntime(stage.activation(), stage.epoch());
                 return new RuntimeRoute(this, stage, lease, participation);
-            } catch (Throwable failure) {
-                stage.close();
-                throw failure;
-            }
+            }, stage::close);
         } catch (Throwable failure) {
             if (operation) {
                 activity.leaveRouteOperation();
@@ -308,13 +305,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             activity.enterRouteOperation();
             operation = true;
             GenerationHistory.GenerationStage stage = history.openSavedChunkStage(chunkX, chunkZ);
-            try {
+            return CleanupFailures.undoOnFailure(() -> {
                 ActivationRuntimeCache.SavedMantleAccess access = runtimes.acquireSavedMantle(stage.activation(), stage.epoch());
                 return new SavedChunkMantle(this, new SavedChunkResources(stage, participation, access));
-            } catch (Throwable failure) {
-                stage.close();
-                throw failure;
-            }
+            }, stage::close);
         } catch (Throwable failure) {
             if (operation) {
                 activity.leaveRouteOperation();
@@ -569,14 +563,11 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 }
                 activeScopes++;
             }
-            try {
+            return CleanupFailures.undoOnFailure(() -> {
                 GenerationTransitionGate.Participation participation = resources.participation().attach();
                 router.activity.enterRuntimeScope();
                 return new Scope(this, participation);
-            } catch (Throwable failure) {
-                releaseScope();
-                throw failure;
-            }
+            }, this::releaseScope);
         }
 
         @Override

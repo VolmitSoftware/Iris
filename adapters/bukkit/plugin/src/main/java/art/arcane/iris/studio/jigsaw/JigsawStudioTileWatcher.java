@@ -2,6 +2,7 @@ package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.collection.KMap;
@@ -223,11 +224,8 @@ final class JigsawStudioTileWatcher {
 
     void finalizeAllJigsawTileWatches() {
         for (JigsawTileWatch watch : List.copyOf(jigsawTileWatches.values())) {
-            try {
-                finalizeJigsawTileWatch(watch);
-            } catch (Throwable exception) {
-                IrisLogging.reportError("Failed to finalize a Jigsaw Studio tile watch during shutdown.", exception);
-            }
+            CleanupFailures.report("Failed to finalize a Jigsaw Studio tile watch during shutdown.",
+                    () -> finalizeJigsawTileWatch(watch));
         }
     }
 

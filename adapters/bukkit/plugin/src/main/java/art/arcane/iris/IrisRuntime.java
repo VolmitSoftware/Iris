@@ -93,7 +93,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.StudioProjects;
 import art.arcane.iris.studio.StudioService;
-import art.arcane.iris.studio.edit.EditSVC;
+import art.arcane.iris.studio.edit.EditService;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuController;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.studio.object.ObjectSVC;
@@ -299,7 +299,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new GlobalCacheService(settings),
                 new LogFilterSVC(),
                 externalData,
-                new EditSVC(),
+                new EditService(),
                 new ObjectSVC(scheduler, externalData),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
@@ -323,7 +323,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */
     private void registerServicePorts() {
         BukkitDatapackServices.register(datapacks);
-        IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
+        IrisServices.register(BlockEditAccess.class, services.get(EditService.class));
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisServices.register(StudioProjects.class, services.get(StudioService.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheService.class));

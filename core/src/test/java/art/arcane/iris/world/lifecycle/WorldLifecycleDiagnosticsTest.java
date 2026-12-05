@@ -1,7 +1,9 @@
 package art.arcane.iris.world.lifecycle;
 
+import art.arcane.iris.testsupport.UnboundNms;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -13,6 +15,11 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 public class WorldLifecycleDiagnosticsTest {
+    @Before
+    public void installUnboundNms() {
+        UnboundNms.install();
+    }
+
     @Test
     public void studioCreateSelectionFailurePrintsFullStacktrace() {
         WorldLifecycleService service = new WorldLifecycleService(CapabilitySnapshotFixtures.forTesting(ServerFamily.PAPER, false, false, false));

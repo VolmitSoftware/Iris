@@ -1,5 +1,6 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.testsupport.UnboundNms;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.Iris;
@@ -14,6 +15,7 @@ import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import org.junit.After;
 import org.junit.Rule;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.bukkit.Bukkit;
@@ -52,6 +54,11 @@ import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 
 public class IrisWorldGeneratorResolverTest {
+    @Before
+    public void installUnboundNms() {
+        UnboundNms.install();
+    }
+
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 

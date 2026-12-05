@@ -1,5 +1,6 @@
 package art.arcane.iris.world.safeguard;
 
+import art.arcane.iris.testsupport.UnboundNms;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -25,6 +26,7 @@ public class TasksInjectionDeferralTest {
 
     @Before
     public void installServerAndSettings() {
+        UnboundNms.install();
         BukkitTestServer.install();
         previousPlatform = IrisPlatforms.isBound() ? IrisPlatforms.get() : null;
         IrisPlatforms.unbind();

@@ -1,5 +1,6 @@
 package art.arcane.iris.world.runtime;
 
+import art.arcane.iris.testsupport.UnboundNms;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import org.junit.After;
@@ -20,6 +21,7 @@ import static org.junit.Assert.assertTrue;
 public class RuntimeInjectionTest {
     @Before
     public void resetInjection() {
+        UnboundNms.install();
         BukkitTestServer.install();
         RuntimeInjection.reset();
     }

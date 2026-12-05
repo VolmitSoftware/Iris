@@ -2,7 +2,6 @@ package art.arcane.iris.world.runtime;
 
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.platform.bukkit.nms.v1X.NMSBinding1X;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.agent.Agent;
 
@@ -67,7 +66,7 @@ public final class RuntimeInjection {
     }
 
     private static Outcome attemptInstall() {
-        if (!INMS.isBound() || INMS.get() instanceof NMSBinding1X) {
+        if (!INMS.isBound() || INMS.get().isFallback()) {
             return new Outcome(false, Failure.NO_BINDING,
                     "Iris cannot use this server's NMS runtime. Resolve the Server Version or NMS Disabled error above and restart the server.");
         }

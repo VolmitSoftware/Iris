@@ -18,55 +18,63 @@
 
 package art.arcane.iris.platform.bukkit.nms;
 
-import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.platform.bukkit.nms.v1X.NMSBinding1X;
-import org.bukkit.Bukkit;
+import java.util.function.Supplier;
 
-public class INMS {
-    //@done
-    private static final INMSBinding binding;
-    private static final Throwable bindFailure;
+/**
+ * The NMS binding of the running Bukkit server. The Bukkit plugin installs it while it loads, once the native
+ * providers are on the classpath and before any service or world can ask for it.
+ */
+public final class INMS {
+    private static volatile Installation installation;
 
-    // A throwing field initializer would leave this class permanently erroneous — every
-    // later touch raises NoClassDefFoundError and buries the real "unsupported Minecraft
-    // version" message. Capture the failure so callers can report the actual cause.
-    static {
+    private INMS() {
+    }
+
+    /**
+     * Binds the result of {@code selection}. A selection that throws leaves Iris unbound and keeps the failure, so the
+     * startup checks can report the real cause instead of a later {@link NoClassDefFoundError}.
+     */
+    public static void install(Supplier<INMSBinding> selection) {
         INMSBinding bound = null;
         Throwable failure = null;
         try {
-            bound = bind();
+            bound = selection.get();
         } catch (RuntimeException | LinkageError t) {
             failure = t;
         }
-        binding = bound;
-        bindFailure = failure;
+        installation = new Installation(bound, failure);
     }
 
     public static boolean isBound() {
-        return binding != null;
+        return installed().binding() != null;
     }
 
     public static Throwable bindFailure() {
-        return bindFailure;
+        return installed().failure();
     }
 
     public static INMSBinding get() {
-        if (binding == null) {
+        Installation current = installed();
+        if (current.binding() == null) {
             throw new IllegalStateException("Iris NMS binding is unavailable: "
-                    + (bindFailure == null ? "unknown failure" : bindFailure.getMessage()), bindFailure);
+                    + (current.failure() == null ? "unknown failure" : current.failure().getMessage()), current.failure());
         }
-        return binding;
+        return current.binding();
     }
 
-    private static INMSBinding bind() {
-        boolean disableNms = IrisSettings.get().getGeneral().isDisableNMS();
-        if (disableNms) {
-            IrisLogging.debug("Craftbukkit BUKKIT <-> " + NMSBinding1X.class.getSimpleName() + " Successfully Bound");
-            IrisLogging.warn("NMS support is disabled. Iris world creation is unavailable until general.disableNMS=false.");
-            return new NMSBinding1X();
-        }
-        return new BukkitBinding();
+    static void uninstall() {
+        installation = null;
     }
 
+    private static Installation installed() {
+        Installation current = installation;
+        if (current == null) {
+            throw new IllegalStateException(
+                    "Iris NMS binding was requested before the Bukkit plugin installed it; it is installed when the plugin loads.");
+        }
+        return current;
+    }
+
+    private record Installation(INMSBinding binding, Throwable failure) {
+    }
 }

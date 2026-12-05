@@ -111,6 +111,11 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     boolean supportsIrisWorldGeneration();
 
+    /** True for the binding chosen when native support is turned off, which can neither generate nor inject. */
+    default boolean isFallback() {
+        return false;
+    }
+
     String getTrueBiomeBaseKey(Location location);
 
     KList<Biome> getBiomes();

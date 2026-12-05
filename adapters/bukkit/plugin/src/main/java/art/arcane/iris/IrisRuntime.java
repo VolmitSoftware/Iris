@@ -75,6 +75,7 @@ import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
 import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.NmsBindingSelection;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -270,6 +271,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 BukkitChunkGenerator::new,
                 new HybridPregenMethods()));
         SlimJar.load();
+        INMS.install(NmsBindingSelection::select);
         restoreAttachSignal();
     }
 

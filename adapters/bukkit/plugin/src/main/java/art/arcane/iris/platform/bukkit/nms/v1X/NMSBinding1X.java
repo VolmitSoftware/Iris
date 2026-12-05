@@ -187,6 +187,11 @@ public class NMSBinding1X implements INMSBinding {
         return false;
     }
 
+    @Override
+    public boolean isFallback() {
+        return true;
+    }
+
 
 
 

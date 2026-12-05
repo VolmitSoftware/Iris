@@ -33,16 +33,13 @@ art/arcane/iris/platform/bukkit/BukkitPlatform.java
 art/arcane/iris/platform/bukkit/BukkitWorld.java
 art/arcane/iris/platform/bukkit/BukkitWorldBinding.java
 art/arcane/iris/platform/bukkit/BukkitWorldGenerator.java
-art/arcane/iris/platform/bukkit/nms/BukkitBinding.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGenerationPolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGeneratorContext.java
 art/arcane/iris/platform/bukkit/nms/BukkitTileWriteScheduler.java
 art/arcane/iris/platform/bukkit/nms/BukkitWorldLifecyclePolicy.java
-art/arcane/iris/platform/bukkit/nms/INMS.java
 art/arcane/iris/platform/bukkit/nms/INMSBinding.java
 art/arcane/iris/platform/bukkit/nms/MinecraftVersion.java
-art/arcane/iris/platform/bukkit/nms/v1X/NMSBinding1X.java
 art/arcane/iris/platform/bukkit/plugin/Chunks.java
 art/arcane/iris/platform/bukkit/plugin/IrisService.java
 art/arcane/iris/platform/bukkit/plugin/VolmitPlugin.java

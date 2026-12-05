@@ -83,7 +83,6 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.ArrayDeque;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ModdedEngineBootstrap {
@@ -93,17 +92,11 @@ public final class ModdedEngineBootstrap {
         "art.arcane.iris.pack.loading.IrisData"
     };
     private static final Object LOCK = new Object();
-    private static final Object STOP_LOCK = new Object();
     private static final AtomicBoolean EXIT_FLUSH_REGISTERED = new AtomicBoolean();
-    private static final long EXIT_FLUSH_SERVER_WAIT_SECONDS = 30L;
     private static final ModdedServiceManager UNBOUND_SERVICE_MANAGER = new ModdedServiceManager();
+    private static final ModdedServerLifecycle SERVER = new ModdedServerLifecycle(ModdedEngineBootstrap::closeStoppedServer);
     private static volatile NativeModdedLoader loader;
     private static volatile BoundRuntime runtime;
-    private static volatile NativeModdedServer currentServer;
-    private static volatile NativeModdedServer spawnCaptureServer;
-    private static volatile boolean initialSpawnWasDefault;
-    private static volatile boolean stoppedPending;
-    private static volatile Thread stoppingThread;
 
     private ModdedEngineBootstrap() {
     }
@@ -129,10 +122,10 @@ public final class ModdedEngineBootstrap {
     }
 
     public static void start(NativeModdedServer server) {
-        finishPreviousServer("server start");
+        SERVER.finishPreviousServer("server start");
         registerExitFlush();
-        captureInitialSpawn(server);
-        currentServer = server;
+        SERVER.captureInitialSpawn(server);
+        SERVER.serve(server);
         bind();
         // Pair of the stopped() burst-pools stage. Load-bearing on integrated servers: once
         // closed, MultiBurst falls back to a same-thread executor, so a second world load
@@ -164,8 +157,8 @@ public final class ModdedEngineBootstrap {
     }
 
     public static void serverAboutToStart(NativeModdedServer server) {
-        finishPreviousServer("server start");
-        captureInitialSpawn(server);
+        SERVER.finishPreviousServer("server start");
+        SERVER.captureInitialSpawn(server);
         ModdedStartup.prepareForStartup();
         ModdedStartup.prepareDimensionRestore(server);
     }
@@ -217,9 +210,7 @@ public final class ModdedEngineBootstrap {
     }
 
     public static void stop() {
-        NativeModdedServer stoppingServer = currentServer;
-        stoppingThread = Thread.currentThread();
-        stoppedPending = true;
+        NativeModdedServer stoppingServer = SERVER.beginStop();
         Throwable failure = null;
         failure = runStopStage(failure, "pack downloads", IrisModdedCommands::shutdownDownloads);
         failure = runStopStage(failure, "dimension creations", ModdedDimensionCreations::cancelAll);
@@ -244,47 +235,13 @@ public final class ModdedEngineBootstrap {
      * exit runs it instead.
      */
     public static void stopped() {
-        synchronized (STOP_LOCK) {
-            stoppedPending = false;
-            stoppingThread = null;
-            closeStoppedServer();
-        }
-    }
-
-    private static void finishPreviousServer(String trigger) {
-        synchronized (STOP_LOCK) {
-            if (!stoppedPending) {
-                return;
-            }
-            ModdedIrisLog.warn("Iris closing the engines the previous server left open ({})", trigger);
-            stopped();
-        }
+        SERVER.stopped();
     }
 
     private static void registerExitFlush() {
         if (EXIT_FLUSH_REGISTERED.compareAndSet(false, true)) {
-            Runtime.getRuntime().addShutdownHook(new Thread(ModdedEngineBootstrap::flushAtExit, "Iris Exit Flush"));
+            Runtime.getRuntime().addShutdownHook(new Thread(SERVER::flushAtExit, "Iris Exit Flush"));
         }
-    }
-
-    private static void flushAtExit() {
-        if (!stoppedPending) {
-            return;
-        }
-        Thread serverThread = stoppingThread;
-        if (serverThread != null && serverThread != Thread.currentThread()) {
-            try {
-                serverThread.join(TimeUnit.SECONDS.toMillis(EXIT_FLUSH_SERVER_WAIT_SECONDS));
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                return;
-            }
-            if (serverThread.isAlive()) {
-                ModdedIrisLog.warn("Iris skipped its exit flush: the server thread is still stopping");
-                return;
-            }
-        }
-        finishPreviousServer("JVM exit");
     }
 
     private static void closeStoppedServer() {
@@ -305,11 +262,7 @@ public final class ModdedEngineBootstrap {
         failure = runStopStage(failure, "hydrology burst pool", MultiBurst.hydrology::close);
         failure = runStopStage(failure, "I/O burst pool", MultiBurst.ioBurst::close);
         failure = runStopStage(failure, "startup state", ModdedStartup::reset);
-        failure = runStopStage(failure, "server state", () -> {
-            currentServer = null;
-            spawnCaptureServer = null;
-            initialSpawnWasDefault = false;
-        });
+        failure = runStopStage(failure, "server state", SERVER::forgetServer);
         reportStopFailure("stopped", failure);
     }
 
@@ -329,15 +282,6 @@ public final class ModdedEngineBootstrap {
         return CleanupFailures.append(failure, stageFailure);
     }
 
-    private static void captureInitialSpawn(NativeModdedServer server) {
-        if (spawnCaptureServer != null && spawnCaptureServer.sameServer(server)) {
-            return;
-        }
-        NativeServerSpawn.Respawn respawn = new NativeServerSpawn(server).current();
-        initialSpawnWasDefault = respawn == null || respawn.initialDefault();
-        spawnCaptureServer = server;
-    }
-
     private static void reconcileSpawn(NativeModdedServer server, boolean replacedOverworld) {
         NativeServerSpawn spawn = new NativeServerSpawn(server);
         NativeServerSpawn.Respawn current = spawn.current();
@@ -350,7 +294,7 @@ public final class ModdedEngineBootstrap {
         }
         String dimensionId = level.name();
         boolean studio = dimensionId.startsWith("irisworldgen:studio_");
-        if (!shouldReconcileSpawn(initialSpawnWasDefault || replacedOverworld, studio,
+        if (!shouldReconcileSpawn(SERVER.initialSpawnWasDefault() || replacedOverworld, studio,
                 current.position().x(), current.position().z())) {
             return;
         }
@@ -420,7 +364,7 @@ public final class ModdedEngineBootstrap {
     }
 
     public static NativeModdedServer currentServer() {
-        NativeModdedServer tracked = currentServer;
+        NativeModdedServer tracked = SERVER.currentServer();
         return tracked != null ? tracked : loader().currentServer();
     }
 

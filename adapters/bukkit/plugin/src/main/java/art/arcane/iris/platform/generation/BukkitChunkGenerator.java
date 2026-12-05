@@ -104,6 +104,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -116,6 +117,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     private final File dataLocation;
     private final String dimensionKey;
     private final @Nullable GenerationHistory generationHistory;
+    private final Supplier<WorldRuntimeControlService> runtimeControl;
     private volatile ReactiveFolder folder;
     private volatile VolmitPlugin listenerOwner;
     private final ReentrantLock lock = new ReentrantLock();
@@ -157,6 +159,18 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             String dimensionKey,
             @Nullable GenerationHistory generationHistory
     ) {
+        this(world, studio, dataLocation, dimensionKey, generationHistory, WorldRuntimeControlService::get);
+    }
+
+    BukkitChunkGenerator(
+            IrisWorld world,
+            boolean studio,
+            File dataLocation,
+            String dimensionKey,
+            @Nullable GenerationHistory generationHistory,
+            Supplier<WorldRuntimeControlService> runtimeControl
+    ) {
+        this.runtimeControl = runtimeControl;
         setup = new AtomicBoolean(false);
         studioGenerator = null;
         populators = new KList<>();
@@ -451,7 +465,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
         if (!initialEntryPending) {
             return requestChunkAsync(world, chunkX, chunkZ, true);
         }
-        WorldRuntimeControlService runtime = WorldRuntimeControlService.get();
+        WorldRuntimeControlService runtime = runtimeControl.get();
         CompletableFuture<Chunk> canonical = runtime.requestChunkAsync(world, chunkX, chunkZ, true, true);
         if (canonical == null || !initialPlayerEntryPending) {
             return canonical;

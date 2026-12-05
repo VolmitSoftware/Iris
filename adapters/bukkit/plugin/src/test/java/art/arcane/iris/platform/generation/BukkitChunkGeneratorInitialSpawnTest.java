@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import org.bukkit.Chunk;
@@ -8,6 +9,7 @@ import org.bukkit.World;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -26,7 +28,6 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -35,6 +36,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class BukkitChunkGeneratorInitialSpawnTest {
+    private WorldRuntimeControlService runtimeControl;
+
     @Test
     public void spawnReadinessWaitsForChunkAndRegionPlacement() throws Exception {
         CompletableFuture<Void> readiness = new CompletableFuture<>();
@@ -85,9 +88,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(world.getSpawnLocation()).thenReturn(new Location(world, 0.5D, 64D, 0.5D));
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(70);
 
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class);
-             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            runtimeControl = runtime;
             scheduling.when(() -> Scheduler.runRegionFuture(
                             any(World.class),
                             anyInt(),
@@ -128,9 +130,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(world.getSpawnLocation()).thenReturn(new Location(world, 0.5D, 64D, 0.5D));
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(52);
 
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class);
-             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            runtimeControl = runtime;
             scheduling.when(() -> Scheduler.runRegionFuture(any(World.class), anyInt(), anyInt(), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         regionTask.set(invocation.getArgument(3, Runnable.class));
@@ -170,9 +171,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(pending);
         when(runtime.requestChunkAsync(world, -1, -1, true, true)).thenThrow(failure);
 
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class);
-             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+            runtimeControl = runtime;
             invokeUpdateSpawnLocation(generator, world);
             verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
             assertFalse(readiness.isDone());
@@ -195,14 +195,12 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(neighbours);
         when(runtime.requestChunkAsync(world, 0, 0, true, true)).thenReturn(CompletableFuture.failedFuture(failure));
 
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-            invokeUpdateSpawnLocation(generator, world);
-            assertFalse(readiness.isDone());
-            neighbours.completeExceptionally(neighbourFailure);
-            assertSame(failure, awaitFailure(readiness));
-            assertEquals(List.of(neighbourFailure), List.of(failure.getSuppressed()));
-        }
+        runtimeControl = runtime;
+        invokeUpdateSpawnLocation(generator, world);
+        assertFalse(readiness.isDone());
+        neighbours.completeExceptionally(neighbourFailure);
+        assertSame(failure, awaitFailure(readiness));
+        assertEquals(List.of(neighbourFailure), List.of(failure.getSuppressed()));
     }
 
     @Test
@@ -216,10 +214,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(runtime.requestChunkAsync(world, 0, 0, true, true))
                 .thenReturn(CompletableFuture.failedFuture(failure));
 
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-            invokeUpdateSpawnLocation(generator, world);
-        }
+        runtimeControl = runtime;
+        invokeUpdateSpawnLocation(generator, world);
 
         assertSame(failure, awaitFailure(readiness));
     }
@@ -234,10 +230,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         WorldRuntimeControlService runtime = mock(WorldRuntimeControlService.class);
         when(runtime.requestChunkAsync(world, 0, 0, true, true)).thenThrow(failure);
 
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-            invokeUpdateSpawnLocation(generator, world);
-        }
+        runtimeControl = runtime;
+        invokeUpdateSpawnLocation(generator, world);
 
         assertSame(failure, awaitFailure(readiness));
     }
@@ -320,10 +314,11 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         assertSame(failure, awaitFailure(readiness));
     }
 
-    private static BukkitChunkGenerator generatorWithReadiness(
+    private BukkitChunkGenerator generatorWithReadiness(
             CompletableFuture<Void> readiness
     ) throws ReflectiveOperationException {
-        BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
+        BukkitChunkGenerator generator = new BukkitChunkGenerator(
+                mock(IrisWorld.class), false, new File("initial-spawn"), "test", null, () -> runtimeControl);
         Field readinessField = BukkitChunkGenerator.class.getDeclaredField("initialSpawnReady");
         readinessField.setAccessible(true);
         readinessField.set(generator, readiness);

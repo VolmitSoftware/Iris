@@ -47,74 +47,7 @@ public final class SubterrainLocator {
         if (planner.isEmpty()) {
             return Optional.empty();
         }
-        long centerTileX = Math.floorDiv(x, SEARCH_TILE_SIZE);
-        long centerTileZ = Math.floorDiv(z, SEARCH_TILE_SIZE);
-        int tileRadius = maximumDistance / SEARCH_TILE_SIZE + 1;
-        Set<String> visited = new HashSet<>();
-        Result nearest = null;
-        double nearestDistance = (double) maximumDistance * maximumDistance;
-        int inspectedTiles = 0;
-        for (int ring = 0; ring <= tileRadius; ring++) {
-            for (int offsetX = -ring; offsetX <= ring; offsetX++) {
-                int offsetZStep = Math.abs(offsetX) == ring ? 1 : Math.max(1, ring * 2);
-                for (int offsetZ = -ring; offsetZ <= ring; offsetZ += offsetZStep) {
-                    if (!running.getAsBoolean() || Thread.currentThread().isInterrupted()) {
-                        return Optional.empty();
-                    }
-                    long tileX = (centerTileX + offsetX) * SEARCH_TILE_SIZE;
-                    long tileZ = (centerTileZ + offsetZ) * SEARCH_TILE_SIZE;
-                    long tileMaxX = tileX + SEARCH_TILE_SIZE - 1L;
-                    long tileMaxZ = tileZ + SEARCH_TILE_SIZE - 1L;
-                    if (tileMaxX < Integer.MIN_VALUE || tileX > Integer.MAX_VALUE
-                            || tileMaxZ < Integer.MIN_VALUE || tileZ > Integer.MAX_VALUE) {
-                        continue;
-                    }
-                    double deltaTileX = x < tileX ? tileX - x : x > tileMaxX ? (long) x - tileMaxX : 0;
-                    double deltaTileZ = z < tileZ ? tileZ - z : z > tileMaxZ ? (long) z - tileMaxZ : 0;
-                    if (deltaTileX * deltaTileX + deltaTileZ * deltaTileZ > nearestDistance) {
-                        continue;
-                    }
-                    if (++inspectedTiles > 65_536) {
-                        throw new IllegalStateException("Subterrain search exceeded 65536 analytic tiles; use a smaller search radius");
-                    }
-                    for (SubterrainPlan plan : planner.plansForBounds(
-                            (int) Math.max(Integer.MIN_VALUE, tileX), (int) Math.max(Integer.MIN_VALUE, tileZ),
-                            (int) Math.min(Integer.MAX_VALUE, tileMaxX), (int) Math.min(Integer.MAX_VALUE, tileMaxZ))) {
-                        if (!visited.add(plan.id()) || !query.matches(plan)) {
-                            continue;
-                        }
-                        SubterrainPosition anchor = plan.anchor();
-                        double deltaX = (double) anchor.x() - x;
-                        double deltaY = (double) anchor.y() - worldY;
-                        double deltaZ = (double) anchor.z() - z;
-                        double distance = deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
-                        if (distance > nearestDistance) {
-                            continue;
-                        }
-                        SubterrainCell owner = planner.sample(anchor.x(), anchor.y(), anchor.z());
-                        if (!owner.occupied() || !owner.room().featureId().equals(plan.id())) {
-                            continue;
-                        }
-                        Result candidate = new Result(plan.id(), plan.family(), plan.biome(), anchor.x(), anchor.y(), anchor.z());
-                        if (!allowed.test(candidate) || nearest != null && distance == nearestDistance
-                                && candidate.featureId().compareTo(nearest.featureId()) >= 0) {
-                            continue;
-                        }
-                        nearest = candidate;
-                        nearestDistance = distance;
-                    }
-                }
-            }
-            long leftDistance = (long) x - (centerTileX - ring) * SEARCH_TILE_SIZE + 1;
-            long rightDistance = (centerTileX + ring + 1) * SEARCH_TILE_SIZE - x;
-            long frontDistance = (long) z - (centerTileZ - ring) * SEARCH_TILE_SIZE + 1;
-            long backDistance = (centerTileZ + ring + 1) * SEARCH_TILE_SIZE - z;
-            long remainingDistance = Math.min(Math.min(leftDistance, rightDistance), Math.min(frontDistance, backDistance));
-            if ((double) remainingDistance * remainingDistance > nearestDistance) {
-                break;
-            }
-        }
-        return Optional.ofNullable(nearest);
+        return new NearestSearch(planner, query, new Origin(x, worldY, z), maximumDistance, allowed, running).run();
     }
 
     public static Optional<Result> dryLanding(SubterrainPlanner planner, Result target, BooleanSupplier running) {
@@ -193,5 +126,125 @@ public final class SubterrainLocator {
     }
 
     public record Result(String featureId, IrisSubterrainFamily family, String biome, int x, int y, int z) {
+    }
+
+    private record Origin(int x, int worldY, int z) {
+    }
+
+    private static final class NearestSearch {
+        private static final int MAXIMUM_INSPECTED_TILES = 65_536;
+
+        private final SubterrainPlanner planner;
+        private final Query query;
+        private final int x;
+        private final int worldY;
+        private final int z;
+        private final Predicate<Result> allowed;
+        private final BooleanSupplier running;
+        private final long centerTileX;
+        private final long centerTileZ;
+        private final int tileRadius;
+        private final Set<String> visited = new HashSet<>();
+        private Result nearest;
+        private double nearestDistance;
+        private int inspectedTiles;
+
+        private NearestSearch(SubterrainPlanner planner, Query query, Origin origin, int maximumDistance,
+                              Predicate<Result> allowed, BooleanSupplier running) {
+            this.planner = planner;
+            this.query = query;
+            this.x = origin.x();
+            this.worldY = origin.worldY();
+            this.z = origin.z();
+            this.allowed = allowed;
+            this.running = running;
+            this.centerTileX = Math.floorDiv(x, SEARCH_TILE_SIZE);
+            this.centerTileZ = Math.floorDiv(z, SEARCH_TILE_SIZE);
+            this.tileRadius = maximumDistance / SEARCH_TILE_SIZE + 1;
+            this.nearestDistance = (double) maximumDistance * maximumDistance;
+        }
+
+        private Optional<Result> run() {
+            for (int ring = 0; ring <= tileRadius; ring++) {
+                if (!scanRing(ring)) {
+                    return Optional.empty();
+                }
+                if (ringCoversNearest(ring)) {
+                    break;
+                }
+            }
+            return Optional.ofNullable(nearest);
+        }
+
+        private boolean scanRing(int ring) {
+            for (int offsetX = -ring; offsetX <= ring; offsetX++) {
+                int offsetZStep = Math.abs(offsetX) == ring ? 1 : Math.max(1, ring * 2);
+                for (int offsetZ = -ring; offsetZ <= ring; offsetZ += offsetZStep) {
+                    if (!running.getAsBoolean() || Thread.currentThread().isInterrupted()) {
+                        return false;
+                    }
+                    inspectTile(offsetX, offsetZ);
+                }
+            }
+            return true;
+        }
+
+        private void inspectTile(int offsetX, int offsetZ) {
+            long tileX = (centerTileX + offsetX) * SEARCH_TILE_SIZE;
+            long tileZ = (centerTileZ + offsetZ) * SEARCH_TILE_SIZE;
+            long tileMaxX = tileX + SEARCH_TILE_SIZE - 1L;
+            long tileMaxZ = tileZ + SEARCH_TILE_SIZE - 1L;
+            if (tileMaxX < Integer.MIN_VALUE || tileX > Integer.MAX_VALUE
+                    || tileMaxZ < Integer.MIN_VALUE || tileZ > Integer.MAX_VALUE) {
+                return;
+            }
+            double deltaTileX = x < tileX ? tileX - x : x > tileMaxX ? (long) x - tileMaxX : 0;
+            double deltaTileZ = z < tileZ ? tileZ - z : z > tileMaxZ ? (long) z - tileMaxZ : 0;
+            if (deltaTileX * deltaTileX + deltaTileZ * deltaTileZ > nearestDistance) {
+                return;
+            }
+            if (++inspectedTiles > MAXIMUM_INSPECTED_TILES) {
+                throw new IllegalStateException("Subterrain search exceeded 65536 analytic tiles; use a smaller search radius");
+            }
+            for (SubterrainPlan plan : planner.plansForBounds(
+                    (int) Math.max(Integer.MIN_VALUE, tileX), (int) Math.max(Integer.MIN_VALUE, tileZ),
+                    (int) Math.min(Integer.MAX_VALUE, tileMaxX), (int) Math.min(Integer.MAX_VALUE, tileMaxZ))) {
+                consider(plan);
+            }
+        }
+
+        private void consider(SubterrainPlan plan) {
+            if (!visited.add(plan.id()) || !query.matches(plan)) {
+                return;
+            }
+            SubterrainPosition anchor = plan.anchor();
+            double deltaX = (double) anchor.x() - x;
+            double deltaY = (double) anchor.y() - worldY;
+            double deltaZ = (double) anchor.z() - z;
+            double distance = deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
+            if (distance > nearestDistance) {
+                return;
+            }
+            SubterrainCell owner = planner.sample(anchor.x(), anchor.y(), anchor.z());
+            if (!owner.occupied() || !owner.room().featureId().equals(plan.id())) {
+                return;
+            }
+            Result candidate = new Result(plan.id(), plan.family(), plan.biome(), anchor.x(), anchor.y(), anchor.z());
+            if (!allowed.test(candidate) || nearest != null && distance == nearestDistance
+                    && candidate.featureId().compareTo(nearest.featureId()) >= 0) {
+                return;
+            }
+            nearest = candidate;
+            nearestDistance = distance;
+        }
+
+        private boolean ringCoversNearest(int ring) {
+    long leftDistance = (long) x - (centerTileX - ring) * SEARCH_TILE_SIZE + 1;
+    long rightDistance = (centerTileX + ring + 1) * SEARCH_TILE_SIZE - x;
+    long frontDistance = (long) z - (centerTileZ - ring) * SEARCH_TILE_SIZE + 1;
+    long backDistance = (centerTileZ + ring + 1) * SEARCH_TILE_SIZE - z;
+    long remainingDistance = Math.min(Math.min(leftDistance, rightDistance), Math.min(frontDistance, backDistance));
+            return (double) remainingDistance * remainingDistance > nearestDistance;
+        }
     }
 }

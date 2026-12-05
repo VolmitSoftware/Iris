@@ -159,7 +159,6 @@ ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLo
 ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#search	1
 UnusedPrivateMethod	art.arcane.iris.generation.locator.HintedLocator	HintedLocator.BiomeSource#closure(String)	1
 CyclomaticComplexity	art.arcane.iris.generation.locator.SubterrainLocator	SubterrainLocator#dryLanding(SubterrainPlanner, Result, BooleanSupplier, Predicate<Result>)	16
-CyclomaticComplexity	art.arcane.iris.generation.locator.SubterrainLocator	SubterrainLocator#nearest(SubterrainPlanner, Query, int, int, int, int, Predicate<Result>, BooleanSupplier)	33
 ExcessiveParameterList	art.arcane.iris.generation.locator.SubterrainLocator	SubterrainLocator#nearest	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.CaveObjectPlacementTransaction	CaveObjectPlacementTransaction#commit()	16
 ExcessiveParameterList	art.arcane.iris.generation.mantle.IrisCaveCarver3D	IrisCaveCarver3D#carve	3

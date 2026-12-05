@@ -22,7 +22,6 @@ import art.arcane.iris.spi.IrisLogging;
 import com.google.gson.JsonObject;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.world.runtime.ChunkClearer;
 import art.arcane.iris.generation.validation.GoldenHashScanner;
@@ -37,14 +36,12 @@ import art.arcane.iris.world.storage.matter.IrisMatterContext;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.io.CountingDataInputStream;
 import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -65,11 +62,22 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
+import art.arcane.iris.world.task.RegionScheduler;
 @Director(name = "developer",origin = DirectorOrigin.BOTH, description = "Iris World Manager", descriptionKey = "iris.director.commanddeveloper.director.iris_world_manager", aliases = {"dev"})
 public class CommandDeveloper implements DirectorExecutor {
+    private final IrisEngineSVC engines;
+    private final IrisDatapackInstaller datapackInstaller;
+    private final RegionScheduler scheduler;
+
+    public CommandDeveloper(IrisEngineSVC engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler) {
+        this.engines = engines;
+        this.datapackInstaller = datapackInstaller;
+        this.scheduler = scheduler;
+    }
+
     @Director(name = "engine-status", description = "Get Loaded TectonicPlates Count",descriptionKey = "iris.director.commanddeveloper.director.get_loaded_tectonicplates_count", origin = DirectorOrigin.BOTH, sync = true)
     public void engineStatus() {
-        Iris.service(IrisEngineSVC.class)
+        engines
                 .engineStatus(sender());
     }
 
@@ -90,7 +98,7 @@ public class CommandDeveloper implements DirectorExecutor {
 
         VolmitSender sender = sender();
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_STARTED_CHUNKS, MessageArgument.untrusted("value", ((radius * 2 + 1) * (radius * 2 + 1)))));
-        Scheduler.runAsync(() -> runGenhash(sender, world, radius, centerX, centerZ));
+        scheduler.runAsync(() -> runGenhash(sender, world, radius, centerX, centerZ));
     }
 
     private void runGenhash(VolmitSender sender, World world, int radius, int centerX, int centerZ) {
@@ -230,7 +238,7 @@ public class CommandDeveloper implements DirectorExecutor {
     public void upgrade(
             @Param(description = "The version to upgrade to", descriptionKey = "iris.director.commanddeveloper.param.version_upgrade", defaultValue = "latest") DataVersion version) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_UPGRADING, MessageArgument.untrusted("value", version.getVersion())));
-        IrisServices.get(IrisDatapackInstaller.class).installDataPacks(version.get(), false);
+        datapackInstaller.installDataPacks(version.get(), false);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_DONE_UPGRADING_YOU_CAN_NOW_UPDATE_YOUR_SERVER_VERSION, MessageArgument.untrusted("value", version.getVersion())));
     }
 
@@ -262,7 +270,7 @@ public class CommandDeveloper implements DirectorExecutor {
         int chunks = (radius * 2 + 1) * (radius * 2 + 1);
 
         // The player position must be read on the thread owning the player; ChunkClearer hops per chunk itself.
-        if (!Scheduler.runEntity(player, () -> {
+        if (!scheduler.runEntity(player, () -> {
             int centerX = player.getLocation().getBlockX() >> 4;
             int centerZ = player.getLocation().getBlockZ() >> 4;
 

@@ -12,7 +12,7 @@ art/arcane/iris/IrisRuntime.java	PLUGIN_INSTANCE	4
 art/arcane/iris/IrisRuntime.java	SCHEDULER	5
 art/arcane/iris/IrisRuntime.java	SERVICES	16
 art/arcane/iris/IrisRuntime.java	SETTINGS	1
-art/arcane/iris/IrisRuntime.java	TOOLBELT	7
+art/arcane/iris/IrisRuntime.java	TOOLBELT	4
 art/arcane/iris/command/BukkitCommandCaller.java	SCHEDULER	1
 art/arcane/iris/command/CommandDatapack.java	PLATFORMS	1
 art/arcane/iris/command/CommandDebug.java	PLUGIN_INSTANCE	1
@@ -208,7 +208,7 @@ art/arcane/iris/structure/object/IrisObject.java	SERVICES	2
 art/arcane/iris/studio/BukkitStudioWorlds.java	NMS	1
 art/arcane/iris/studio/BukkitStudioWorlds.java	SCHEDULER	7
 art/arcane/iris/studio/BukkitStudioWorlds.java	SERVICES	2
-art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	5
+art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	4
 art/arcane/iris/studio/GenerationHistoryPublisher.java	PLATFORMS	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SCHEDULER	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SERVICES	1

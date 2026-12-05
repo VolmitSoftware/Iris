@@ -13,6 +13,7 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisWorld;
@@ -45,13 +46,15 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     private static final String CLOSE_MAINTENANCE_REASON = "studio-close";
 
     private final Supplier<INMSBinding> nms;
+    private final GeneratedWorlds worlds;
 
-    public BukkitStudioWorlds() {
-        this(INMS::get);
+    public BukkitStudioWorlds(GeneratedWorlds worlds) {
+        this(INMS::get, worlds);
     }
 
-    BukkitStudioWorlds(Supplier<INMSBinding> nms) {
+    BukkitStudioWorlds(Supplier<INMSBinding> nms, GeneratedWorlds worlds) {
         this.nms = nms;
+        this.worlds = worlds;
     }
 
     @Override
@@ -80,7 +83,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
 
     @Override
     public Optional<StudioWorldRuntime> generatorOf(NativeWorld world) {
-        return Optional.ofNullable(IrisToolbelt.access(bukkitWorld(world)));
+        return Optional.ofNullable(worlds.access(bukkitWorld(world)));
     }
 
     @Override

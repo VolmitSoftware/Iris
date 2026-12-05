@@ -245,6 +245,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private volatile ServerShutdownBoundary serverShutdownBoundary;
     private boolean shutdownProtectionInitialized;
     private ChunkTickets tickets;
+    private volatile StudioService openedStudio;
+    private final GeneratedWorlds worlds = new GeneratedWorlds(() -> openedStudio);
 
     IrisRuntime(Iris plugin) {
         this(plugin, LiveScheduler.get());
@@ -308,8 +310,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // engine/world services next, commands last.
         PreservationService preservation = new PreservationService();
         ExternalDataService externalData = new ExternalDataService();
-        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
-        GeneratedWorlds worlds = new GeneratedWorlds(() -> studio);
+        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData, worlds);
+        openedStudio = studio;
         IrisEngineService engines = new IrisEngineService(settings, preservation, worlds);
         ObjectService objects = new ObjectService(scheduler, externalData);
         BoardService board = new BoardService(settings, worlds);
@@ -1015,7 +1017,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         });
 
         for (World world : Bukkit.getWorlds()) {
-            PlatformChunkGenerator generator = IrisToolbelt.access(world);
+            PlatformChunkGenerator generator = worlds.access(world);
             if (generator == null) {
                 continue;
             }
@@ -1127,7 +1129,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void preservePendingBlockDrops() {
         for (World world : Bukkit.getWorlds()) {
-            PlatformChunkGenerator generator = IrisToolbelt.access(world);
+            PlatformChunkGenerator generator = worlds.access(world);
             if (generator != null && generator.getEngine() != null
                     && generator.getEngine().getWorldManager() instanceof IrisWorldManager manager) {
                 manager.flushPendingBlockDropsAsync().whenComplete((ignored, failure) -> {
@@ -1146,7 +1148,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             generators.addAll(deferredShutdownGenerators);
         } else {
             for (World world : Bukkit.getWorlds()) {
-                PlatformChunkGenerator generator = IrisToolbelt.access(world);
+                PlatformChunkGenerator generator = worlds.access(world);
                 if (generator != null) {
                     irisWorlds.add(world);
                     generators.add(generator);

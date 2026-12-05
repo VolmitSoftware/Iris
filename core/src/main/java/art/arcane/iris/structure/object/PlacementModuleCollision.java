@@ -1,10 +1,9 @@
 package art.arcane.iris.structure.object;
 
 
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.PlacedObject;
 
-/** Owns object collision policy and its data-engine requirement. */
+/** Owns object collision policy and its requirement for a world that can read placement markers. */
 final class PlacementModuleCollision implements PlacementModule {
     static final PlacementLifecycleDependency CHECK = new PlacementLifecycleDependency("validate.collisions");
 
@@ -16,8 +15,8 @@ final class PlacementModuleCollision implements PlacementModule {
                     || (config.getAllowedCollisions().isEmpty() && config.getForbiddenCollisions().isEmpty())) {
                 return;
             }
-            Engine engine = context.rdata.getEngine();
-            if (engine == null) {
+            PlacementWorld world = state.placer.getEngine();
+            if (world == null) {
                 throw new IllegalStateException("Object placement requires active Iris data for collision settings.");
             }
             var bounds = state.worldBounds;
@@ -33,7 +32,7 @@ final class PlacementModuleCollision implements PlacementModule {
                     int maximumY = paint ? surface + state.bounds.maxY() + offset : bounds.maxY();
                     for (int y = minimumY; y <= maximumY; y++) {
                         String marker = state.placer.getData(x, y, z, String.class);
-                        PlacedObject placed = engine.resolveObjectPlacementMarker(x, z, marker);
+                        PlacedObject placed = world.resolveObjectPlacementMarker(x, z, marker);
                         if (placed == null || placed.getObject() == null) {
                             continue;
                         }

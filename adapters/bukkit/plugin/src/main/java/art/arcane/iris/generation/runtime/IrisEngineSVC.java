@@ -154,7 +154,8 @@ public final class IrisEngineSVC implements IrisService {
                 serviceRunning ? activeService.getCorePoolSize() : 0,
                 TimeUnit.SECONDS.toMillis(irisSettings.get().getPerformance().getMantleKeepAlive()),
                 MantleHeapPressure.usedFraction(),
-                metrics.get()));
+                metrics.get()),
+                preservation == null ? List.of() : preservation.getCaches());
     }
 
     public IrisTelemetrySnapshot telemetrySnapshot() {

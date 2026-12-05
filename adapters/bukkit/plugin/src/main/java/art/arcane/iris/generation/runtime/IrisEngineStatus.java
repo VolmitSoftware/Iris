@@ -1,7 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.generation.stream.CachedDoubleStream2D;
 import art.arcane.iris.generation.stream.CachedStream2D;
@@ -20,8 +19,8 @@ final class IrisEngineStatus {
     private IrisEngineStatus() {
     }
 
-    static void send(VolmitSender sender, Snapshot snapshot) {
-        CacheSummary caches = summarizeCaches();
+    static void send(VolmitSender sender, Snapshot snapshot, List<MeteredCache> meteredCaches) {
+        CacheSummary caches = summarizeCaches(meteredCaches);
         MaintenanceMetrics metrics = snapshot.metrics();
 
         sender.sendReport(section(BukkitCommandMessages.IRIS_ENGINE_STATUS_STATUS,
@@ -77,11 +76,9 @@ final class IrisEngineStatus {
         return IrisLanguage.text(running ? RuntimeUiMessages.STATUS_RUNNING : RuntimeUiMessages.STATUS_STOPPED);
     }
 
-    private static CacheSummary summarizeCaches() {
+    private static CacheSummary summarizeCaches(List<MeteredCache> caches) {
         long[] sizes = new long[4];
         long[] counts = new long[4];
-        PreservationSVC preservation = IrisServices.get(PreservationSVC.class);
-        List<MeteredCache> caches = preservation == null ? List.of() : preservation.getCaches();
 
         for (MeteredCache cache : caches) {
             int type = switch (cache) {

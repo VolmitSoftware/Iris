@@ -43,6 +43,7 @@ import java.awt.event.MouseWheelEvent;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.LongSupplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -64,6 +65,7 @@ final class OrbitViewport extends JComponent {
     private static final int FRAME_RATE_MARGIN = 10;
 
     private final ExecutorService renderThread;
+    private final LongSupplier clockMillis;
     private final GpuCanvas canvas;
     private final FrameRateLabel frameRateLabel = new FrameRateLabel();
     private OrbitScene scene;
@@ -90,6 +92,14 @@ final class OrbitViewport extends JComponent {
      * @param initialMessage what the view says until it is given something to show
      */
     OrbitViewport(String renderThreadName, String initialMessage) {
+        this(renderThreadName, initialMessage, System::currentTimeMillis);
+    }
+
+    /**
+     * @param clockMillis the wall clock that times the loading animation
+     */
+    OrbitViewport(String renderThreadName, String initialMessage, LongSupplier clockMillis) {
+        this.clockMillis = clockMillis;
         message = initialMessage;
         renderThread = Executors.newSingleThreadExecutor(runnable -> {
             Thread thread = new Thread(runnable, renderThreadName);
@@ -187,7 +197,7 @@ final class OrbitViewport extends JComponent {
             return;
         }
         if (loadingText == null) {
-            loadingSinceMillis = System.currentTimeMillis();
+            loadingSinceMillis = clockMillis.getAsLong();
         }
         loadingText = text;
         message = null;
@@ -201,7 +211,7 @@ final class OrbitViewport extends JComponent {
         if (closed) {
             return;
         }
-        long remainingMillis = LoadingAnimation.remainingShowMillis(loadingSinceMillis);
+        long remainingMillis = LoadingAnimation.remainingShowMillis(loadingSinceMillis, clockMillis.getAsLong());
         if (loadingText == null || remainingMillis == 0L) {
             finishLoading();
             return;
@@ -223,7 +233,7 @@ final class OrbitViewport extends JComponent {
     }
 
     private boolean isLoadingShown() {
-        return loadingText != null && LoadingAnimation.isDue(loadingSinceMillis);
+        return loadingText != null && LoadingAnimation.isDue(loadingSinceMillis, clockMillis.getAsLong());
     }
 
     // Every picture finishes loading, so only a load still under way asks for a frame, or each frame would ask for the next.
@@ -540,7 +550,7 @@ final class OrbitViewport extends JComponent {
             }
             int centerX = coveredLeftWidth + (getWidth() - coveredLeftWidth) / 2;
             int centerY = getHeight() / 2;
-            long shownMillis = System.currentTimeMillis() - loadingSinceMillis - LoadingAnimation.SHOW_AFTER_MILLIS;
+            long shownMillis = clockMillis.getAsLong() - loadingSinceMillis - LoadingAnimation.SHOW_AFTER_MILLIS;
             LoadingAnimation.paint(canvas, centerX, centerY, StudioTheme.scale(LOADING_BLOCK_SIZE), shownMillis);
             canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             canvas.setFont(StudioTheme.font());

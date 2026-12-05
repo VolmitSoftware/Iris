@@ -53,21 +53,22 @@ final class LoadingAnimation {
     }
 
     /**
-     * Whether a load that began at {@code loadingSinceMillis} has taken long enough to show the animation.
+     * Whether a load that began at {@code loadingSinceMillis} has taken long enough by {@code nowMillis} to show the
+     * animation.
      */
-    static boolean isDue(long loadingSinceMillis) {
-        return System.currentTimeMillis() - loadingSinceMillis >= SHOW_AFTER_MILLIS;
+    static boolean isDue(long loadingSinceMillis, long nowMillis) {
+        return nowMillis - loadingSinceMillis >= SHOW_AFTER_MILLIS;
     }
 
     /**
      * How much longer the animation of a load that began at {@code loadingSinceMillis} has to stay up once the load is
-     * done; zero when it never showed or has shown long enough.
+     * done at {@code nowMillis}; zero when it never showed or has shown long enough.
      */
-    static long remainingShowMillis(long loadingSinceMillis) {
-        if (!isDue(loadingSinceMillis)) {
+    static long remainingShowMillis(long loadingSinceMillis, long nowMillis) {
+        if (!isDue(loadingSinceMillis, nowMillis)) {
             return 0L;
         }
-        long shownMillis = System.currentTimeMillis() - loadingSinceMillis - SHOW_AFTER_MILLIS;
+        long shownMillis = nowMillis - loadingSinceMillis - SHOW_AFTER_MILLIS;
         return Math.max(0L, SHOW_AT_LEAST_MILLIS - shownMillis);
     }
 

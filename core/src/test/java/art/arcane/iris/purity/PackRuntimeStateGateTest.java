@@ -38,7 +38,6 @@ public class PackRuntimeStateGateTest {
             "Lart/arcane/volmlib/util/scheduling/ChronoLatch;");
     private static final List<String> ADDITIONAL_PACK_TYPES = List.of(
             "art.arcane.iris.generation.block.TileData",
-            "art.arcane.iris.generation.block.LegacyTileData",
             "art.arcane.iris.world.loot.IrisVanillaLootTable");
     private static final List<String> ENGINE_TYPES = List.of(
             "Lart/arcane/iris/generation/runtime/Engine;",

@@ -1,5 +1,4 @@
 art/arcane/iris/generation/block/IrisCustomData.java
-art/arcane/iris/generation/block/LegacyTileData.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataService.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java

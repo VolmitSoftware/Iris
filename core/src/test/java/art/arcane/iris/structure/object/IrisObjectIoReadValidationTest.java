@@ -89,7 +89,7 @@ public class IrisObjectIoReadValidationTest {
     }
 
     @Test
-    public void truncatedLegacyTileDataFailsInsteadOfReturningPartialObject() throws IOException {
+    public void truncatedLegacyObjectTilesFailInsteadOfReturningPartialObject() throws IOException {
         byte[] complete = fixture(true, true);
         byte[] withoutTiles = fixture(true, false);
         for (int length = withoutTiles.length + 1; length < complete.length; length++) {

@@ -110,7 +110,6 @@ public class PackTypeBukkitPurityGateTest {
      */
     private static final List<String> ADDITIONAL_PACK_TYPES = List.of(
             "art.arcane.iris.generation.block.TileData",
-            "art.arcane.iris.generation.block.LegacyTileData",
             "art.arcane.iris.world.loot.IrisVanillaLootTable");
 
     /**

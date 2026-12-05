@@ -205,7 +205,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
             return;
         }
 
-        Scheduler.aBukkit(() -> executeCommand(sender, label, args));
+        Scheduler.runAsyncOnServerScheduler(() -> executeCommand(sender, label, args));
     }
 
     private static void sendTaggedError(CommandSender sender, String message) {

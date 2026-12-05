@@ -88,7 +88,7 @@ public class Scheduler {
         MultiBurst.burst.lazy(TaskBoundary.guard(ASYNC_TASK_FAILURE, a));
     }
 
-    public static void aBukkit(Runnable a) {
+    public static void runAsyncOnServerScheduler(Runnable a) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 IrisPlatforms.get().scheduler().async(a);

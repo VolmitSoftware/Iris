@@ -74,7 +74,7 @@ public class StudioSVC implements IrisService, StudioProjects {
         studio = new ServerStudio(
                 name -> new File(workspaceFolder(), name),
                 new StudioProjectWorlds(
-                        new StudioOpenCoordinator(new BukkitStudioWorlds(), Scheduler::aBukkit, ForkJoinPool.commonPool(), LiveScheduler.get()),
+                        new StudioOpenCoordinator(new BukkitStudioWorlds(), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
                         StudioOpenProgressReporter::follow),
                 new JigsawStudioCloseGuard(),
                 new StudioOpenAdmission(

@@ -62,7 +62,7 @@ public class CommandDebugTest {
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             new CommandSVC(IrisSettings::new).executeRoot(sender, "iris", new String[]{"debug", "dump", "upload=false"});
 
-            scheduling.verify(() -> Scheduler.aBukkit(any(Runnable.class)));
+            scheduling.verify(() -> Scheduler.runAsyncOnServerScheduler(any(Runnable.class)));
             verify(sender, never()).hasPermission("iris.all");
         }
     }

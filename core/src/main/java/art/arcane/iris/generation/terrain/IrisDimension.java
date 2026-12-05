@@ -69,7 +69,7 @@ import art.arcane.iris.pack.schema.annotation.IntegerOptions;
 import art.arcane.iris.pack.schema.annotation.RegistryListFunction;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
-import art.arcane.iris.pack.schema.annotation.functions.ComponentFlagFunction;
+import art.arcane.iris.generation.mantle.ComponentFlagFunction;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;

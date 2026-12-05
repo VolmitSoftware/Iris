@@ -72,7 +72,6 @@ import lombok.experimental.Accessors;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.TreeType;
 import org.bukkit.block.data.BlockData;
 import org.jetbrains.annotations.Nullable;
 
@@ -393,9 +392,9 @@ public class IrisObjectPlacement {
                 : scale.getMaxScale();
     }
 
-    public boolean matches(IrisTreeSize size, TreeType type) {
+    public boolean matches(IrisTreeSize size, String treeType) {
         for (IrisTree i : getTrees()) {
-            if (i.matches(size, type)) {
+            if (i.matches(size, treeType)) {
                 return true;
             }
         }

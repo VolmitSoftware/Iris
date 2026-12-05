@@ -13,7 +13,6 @@ art/arcane/iris/generation/chunk/TerrainChunk.java
 art/arcane/iris/generation/decoration/DecoratorCore.java
 art/arcane/iris/generation/decoration/IrisSpeleothems.java
 art/arcane/iris/generation/decoration/IrisSurface.java
-art/arcane/iris/generation/decoration/tree/IrisTree.java
 art/arcane/iris/generation/geometry/AxisAlignedBB.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataSVC.java

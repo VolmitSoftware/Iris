@@ -27,7 +27,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.bukkit.TreeType;
 
 @Snippet("tree")
 @Accessors(chain = true)
@@ -48,12 +47,12 @@ public class IrisTree {
     private KList<IrisTreeSize> sizes = new KList<>();
 
 
-    public boolean matches(IrisTreeSize size, TreeType type) {
+    public boolean matches(IrisTreeSize size, String treeType) {
         if (!matchesSize(size)) {
             return false;
         }
 
-        return matchesType(type);
+        return matchesType(treeType);
     }
 
     private boolean matchesSize(IrisTreeSize size) {
@@ -66,14 +65,13 @@ public class IrisTree {
         return false;
     }
 
-    private boolean matchesType(TreeType type) {
-        if (type == null) {
+    private boolean matchesType(String treeType) {
+        if (treeType == null) {
             return false;
         }
 
-        String name = type.name();
         for (String i : getTreeTypes()) {
-            if (i != null && i.equalsIgnoreCase(name)) {
+            if (i != null && i.equalsIgnoreCase(treeType)) {
                 return true;
             }
         }

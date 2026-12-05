@@ -282,9 +282,10 @@ public class TreeSVC implements IrisService {
     private KList<IrisObjectPlacement> matchObjectPlacements(KList<IrisObjectPlacement> objects, IrisTreeSize size, TreeType type, IrisData data) {
 
         KList<IrisObjectPlacement> p = new KList<>();
+        String treeType = type == null ? null : type.name();
 
         for (IrisObjectPlacement i : objects) {
-            if (i.matches(size, type) && !i.isCompatExcluded(data)) {
+            if (i.matches(size, treeType) && !i.isCompatExcluded(data)) {
                 p.add(i);
             }
         }

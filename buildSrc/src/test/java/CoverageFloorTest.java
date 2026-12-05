@@ -59,6 +59,16 @@ public class CoverageFloorTest {
     }
 
     @Test
+    public void raisedFloorKeepsTheCommentsOfTheFileItWasReadFrom() throws IOException {
+        Path file = temp.newFile("module.properties").toPath();
+        Files.writeString(file, "# Module coverage\n# Run moduleCheck\ninstruction=0.6000\nbranch=0.5000\n");
+
+        CoverageFloor.read(file).raisedTo(reportOf(7, 3, 4, 6)).write(file);
+
+        assertEquals("# Module coverage\n# Run moduleCheck\ninstruction=0.7000\nbranch=0.5000\n", Files.readString(file));
+    }
+
+    @Test
     public void refusesAFloorWithoutEveryCounter() throws IOException {
         Path file = temp.newFile("partial.properties").toPath();
         Files.writeString(file, "instruction=0.5\n");

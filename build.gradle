@@ -826,49 +826,55 @@ tasks.named('check').configure {
     dependsOn(pmdBaselineCheck)
 }
 
-// Line and branch coverage for core. `./gradlew :core:jacocoTestReport` runs the core tests with the JaCoCo agent and
-// writes core/build/reports/jacoco/test/html and jacocoTestReport.xml. `:core:coverageFloorCheck` fails when the
-// report falls below config/coverage/core-floor.properties, and `:core:coverageFloorRaise` records higher values.
+// Instruction and branch coverage held to a floor that can only rise. `./gradlew <module>:jacocoTestReport` runs the
+// module's tests with the JaCoCo agent and writes build/reports/jacoco/test/html and jacocoTestReport.xml.
+// `<module>:coverageFloorCheck` fails when the report falls below the module's file in config/coverage, and
+// `<module>:coverageFloorRaise` records higher values.
 // The agent more than doubles the suite time, so tests only record coverage in builds that ask for the report, and it
 // only instruments Iris classes: the report covers nothing else, and instrumenting the VolmLib noise loops the
 // generation tests spend their time in made the agent several times slower than it needs to be.
-project(':core') {
-    apply plugin: 'jacoco'
-    jacoco {
-        toolVersion = '0.8.16'
+Closure configureCoverageFloor = { Project module, String floorFileName, List<String> coveredTestTaskNames ->
+    module.apply plugin: 'jacoco'
+    module.extensions.configure(JacocoPluginExtension) { JacocoPluginExtension jacoco ->
+        jacoco.toolVersion = '0.8.16'
     }
-    TaskProvider<JacocoReport> coverageReport = tasks.named('jacocoTestReport', JacocoReport)
+    TaskProvider<JacocoReport> coverageReport = module.tasks.named('jacocoTestReport', JacocoReport)
     coverageReport.configure {
-        dependsOn(tasks.named('test'))
+        List<Test> coveredTests = coveredTestTaskNames.collect { String name -> module.tasks.getByName(name) as Test }
+        dependsOn(coveredTests)
+        executionData(coveredTests.collect { Test test -> test.extensions.getByType(JacocoTaskExtension).destinationFile })
         reports {
             xml.required = true
             html.required = true
         }
     }
     Provider<RegularFile> coverageXml = coverageReport.map { JacocoReport report -> report.reports.xml.outputLocation.get() }
-    RegularFile coverageFloor = rootProject.layout.projectDirectory.file('config/coverage/core-floor.properties')
-    tasks.register('coverageFloorCheck', CoverageFloorCheck) {
+    String floorPath = "config/coverage/${floorFileName}"
+    RegularFile coverageFloor = rootProject.layout.projectDirectory.file(floorPath)
+    module.tasks.register('coverageFloorCheck', CoverageFloorCheck) {
         group = 'verification'
-        description = 'Fails when core test coverage drops below config/coverage/core-floor.properties.'
+        description = "Fails when ${module.path} test coverage drops below ${floorPath}."
         dependsOn(coverageReport)
         report.set(coverageXml)
         floor.set(coverageFloor)
     }
-    tasks.register('coverageFloorRaise', CoverageFloorRaise) {
+    module.tasks.register('coverageFloorRaise', CoverageFloorRaise) {
         group = 'verification'
-        description = 'Raises config/coverage/core-floor.properties to the measured core test coverage.'
+        description = "Raises ${floorPath} to the measured ${module.path} test coverage."
         dependsOn(coverageReport)
         report.set(coverageXml)
         floor.set(coverageFloor)
     }
     gradle.taskGraph.whenReady { TaskExecutionGraph graph ->
         boolean coverageRequested = graph.hasTask(coverageReport.get())
-        tasks.withType(Test).configureEach { Test task ->
+        module.tasks.withType(Test).configureEach { Test task ->
             task.jacoco.enabled = coverageRequested
             task.jacoco.includes = ['art.arcane.iris.*']
         }
     }
 }
+configureCoverageFloor(project(':core'), 'core-floor.properties', ['test'])
+configureCoverageFloor(project(':adapters:bukkit:plugin'), 'bukkit-plugin-floor.properties', ['test', 'externalProviderTest'])
 
 if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25)) {
     System.err.println()

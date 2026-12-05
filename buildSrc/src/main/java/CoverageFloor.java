@@ -20,29 +20,33 @@ import java.util.Optional;
 /**
  * The covered ratio of each tracked JaCoCo counter, rounded down to {@value #RATIO_DECIMALS} decimals so a recorded
  * floor never sits above the run it came from. The floor may only rise: a check fails when a ratio drops more than
- * {@link #TOLERANCE} below it, and raising keeps the higher of the recorded and the measured ratio.
+ * {@link #TOLERANCE} below it, and raising keeps the higher of the recorded and the measured ratio. A floor file's
+ * comment lines name the module and its tasks, so rewriting the file keeps them.
  */
 final class CoverageFloor {
-    static final String HEADER = """
-            # Core test coverage that may only rise: the covered ratio of each JaCoCo counter, rounded down.
-            # `./gradlew :core:coverageFloorCheck` fails when a ratio drops more than the tolerance below its floor.
-            # `./gradlew :core:coverageFloorRaise` records higher ratios; it never lowers one.
-            """;
+    private static final String COMMENT_PREFIX = "#";
     /** Concurrency tests take different branches from run to run, so identical code measures slightly differently. */
     static final BigDecimal TOLERANCE = new BigDecimal("0.0010");
     static final int RATIO_DECIMALS = 4;
     private static final String LOAD_EXTERNAL_DTD = "http://apache.org/xml/features/nonvalidating/load-external-dtd";
 
+    private final List<String> comments;
     private final Map<Counter, BigDecimal> ratios;
 
-    private CoverageFloor(Map<Counter, BigDecimal> ratios) {
+    private CoverageFloor(List<String> comments, Map<Counter, BigDecimal> ratios) {
+        this.comments = comments;
         this.ratios = ratios;
     }
 
     static CoverageFloor read(Path file) throws IOException {
+        List<String> comments = new ArrayList<>();
         Map<Counter, BigDecimal> ratios = new EnumMap<>(Counter.class);
         for (String line : Files.readAllLines(file)) {
-            if (line.isBlank() || line.startsWith("#")) {
+            if (line.startsWith(COMMENT_PREFIX)) {
+                comments.add(line);
+                continue;
+            }
+            if (line.isBlank()) {
                 continue;
             }
             String[] entry = line.split("=", -1);
@@ -52,7 +56,7 @@ final class CoverageFloor {
             ratios.put(Counter.forKey(entry[0].trim()), new BigDecimal(entry[1].trim()));
         }
         requireEveryCounter(ratios, file.toString());
-        return new CoverageFloor(ratios);
+        return new CoverageFloor(List.copyOf(comments), ratios);
     }
 
     /** The whole-report totals of a JaCoCo XML report: the counters that sit directly under its root element. */
@@ -67,11 +71,12 @@ final class CoverageFloor {
             }
         }
         requireEveryCounter(ratios, report.toString());
-        return new CoverageFloor(ratios);
+        return new CoverageFloor(List.of(), ratios);
     }
 
     void write(Path file) throws IOException {
-        StringBuilder text = new StringBuilder(HEADER);
+        StringBuilder text = new StringBuilder();
+        comments.forEach(comment -> text.append(comment).append('\n'));
         ratios.forEach((counter, ratio) -> text.append(counter.key).append('=').append(ratio.toPlainString()).append('\n'));
         Files.createDirectories(file.getParent());
         Files.writeString(file, text);
@@ -93,7 +98,7 @@ final class CoverageFloor {
     CoverageFloor raisedTo(CoverageFloor measured) {
         Map<Counter, BigDecimal> raised = new EnumMap<>(Counter.class);
         ratios.forEach((counter, floor) -> raised.put(counter, floor.max(measured.ratios.get(counter))));
-        return new CoverageFloor(raised);
+        return new CoverageFloor(comments, raised);
     }
 
     boolean sameAs(CoverageFloor other) {

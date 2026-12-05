@@ -390,7 +390,7 @@ CyclomaticComplexity	art.arcane.iris.pack.ingest.VanillaBlockStates	VanillaBlock
 CyclomaticComplexity	art.arcane.iris.pack.ingest.VanillaPlacementChain	VanillaPlacementChain#read(JsonArray)	15
 CyclomaticComplexity	art.arcane.iris.pack.loading.ResourceLoader	ResourceLoader#loadFirstAccess(Engine)	15
 CyclomaticComplexity	art.arcane.iris.pack.loading.ResourceLoader	ResourceLoader#saveFirstAccess(Engine)	16
-CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaBuilder	SchemaBuilder#getType(Class<?>)	18
+CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaBuilder	SchemaBuilder#getType(Class<?>)	17
 CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaRegistryProperties	SchemaRegistryProperties#stringArrayRegistryType(Field, JSONObject, KList<String>)	15
 CyclomaticComplexity	art.arcane.iris.pack.schema.SchemaRegistryProperties	SchemaRegistryProperties#stringRegistryType(Field, JSONObject, KList<String>)	16
 CyclomaticComplexity	art.arcane.iris.pack.validation.CompatWalker	CompatWalker#walkObject(Object, String)	19

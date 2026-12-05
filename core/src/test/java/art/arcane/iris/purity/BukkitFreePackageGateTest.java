@@ -67,7 +67,7 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityItemFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/platform/bootstrap/SlimJar", "loads runtime libraries through the hosting Bukkit plugin"),
-            Map.entry("art/arcane/iris/platform/reflect/KeyedType", "resolves pack keys against Bukkit Keyed registries"),
+            Map.entry("art/arcane/iris/platform/reflect/KeyedType", "reads namespaced keys off Bukkit Keyed values"),
             Map.entry("art/arcane/iris/structure/object/IrisObjectRotation", PACK_TYPE_EDGE));
 
     private static final String BUKKIT_LINKED_CONTROL = "art/arcane/iris/platform/bukkit/BukkitPlatform";

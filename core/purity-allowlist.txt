@@ -87,9 +87,6 @@ art/arcane/iris/world/entity/IrisEntity.java
 art/arcane/iris/world/entity/IrisEntitySpawn.java
 art/arcane/iris/world/entity/IrisPotionEffect.java
 art/arcane/iris/world/entity/PotionEffectTypes.java
-art/arcane/iris/world/event/IrisEngineEvent.java
-art/arcane/iris/world/event/IrisEngineHotloadEvent.java
-art/arcane/iris/world/event/IrisLootEvent.java
 art/arcane/iris/world/lifecycle/BukkitPublicBackend.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java
 art/arcane/iris/world/lifecycle/CapabilitySnapshot.java

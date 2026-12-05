@@ -135,7 +135,7 @@ public class IrisWorldRemovalServiceTest {
 
         assertEquals(
                 "world_iris_moon",
-                IrisWorldRemovalService.bukkitConfigurationWorldName(target)
+                BukkitWorldRemovalBackend.bukkitConfigurationWorldName(target)
         );
     }
 
@@ -151,7 +151,7 @@ public class IrisWorldRemovalServiceTest {
         assertEquals(logical.worldDirectory(), configured.worldDirectory());
         assertEquals(
                 "world_iris_moon",
-                IrisWorldRemovalService.bukkitConfigurationWorldName(configured)
+                BukkitWorldRemovalBackend.bukkitConfigurationWorldName(configured)
         );
     }
 
@@ -166,10 +166,10 @@ public class IrisWorldRemovalServiceTest {
         YamlConfiguration configuration = new YamlConfiguration();
         configuration.set("worlds.moon.generator", "Iris:noncanonical");
 
-        assertNull(IrisWorldRemovalService.bukkitGenerator(configuration, target));
+        assertNull(BukkitWorldRemovalBackend.bukkitGenerator(configuration, target));
 
         configuration.set("worlds.inspection-world_iris_moon.generator", "Iris:overworld");
-        assertEquals("Iris:overworld", IrisWorldRemovalService.bukkitGenerator(configuration, target));
+        assertEquals("Iris:overworld", BukkitWorldRemovalBackend.bukkitGenerator(configuration, target));
     }
 
     @Test

@@ -8,6 +8,21 @@ import java.io.EOFException;
 import java.io.IOException;
 
 final class SavedTerrainStatusNbt {
+    private static final int TAG_END = 0;
+    private static final int TAG_BYTE = 1;
+    private static final int TAG_SHORT = 2;
+    private static final int TAG_INT = 3;
+    private static final int TAG_LONG = 4;
+    private static final int TAG_FLOAT = 5;
+    private static final int TAG_DOUBLE = 6;
+    private static final int TAG_BYTE_ARRAY = 7;
+    private static final int TAG_STRING = 8;
+    private static final int TAG_LIST = 9;
+    private static final int TAG_COMPOUND = 10;
+    private static final int TAG_INT_ARRAY = 11;
+    private static final int TAG_LONG_ARRAY = 12;
+    private static final int FIELD_DEPTH = Tag.DEFAULT_MAX_DEPTH - 1;
+
     private final byte[] bytes;
     private final int limit;
     private int position;
@@ -23,51 +38,37 @@ final class SavedTerrainStatusNbt {
         }
         SavedTerrainStatusNbt input = new SavedTerrainStatusNbt(bytes, offset + length);
         input.position = offset;
-        if (input.readUnsignedByte() != 10) {
+        if (input.readUnsignedByte() != TAG_COMPOUND) {
             throw new IOException("Saved chunk root is not a compound");
         }
         input.readUtf();
         Integer savedX = null;
         Integer savedZ = null;
         String status = null;
-        for (int type = input.readUnsignedByte(); type != 0; type = input.readUnsignedByte()) {
+        for (int type = input.readUnsignedByte(); type != TAG_END; type = input.readUnsignedByte()) {
             int start = input.position + 2;
             int size = input.readUtf();
-            boolean xName = input.matches(start, size, "xPos");
-            boolean zName = input.matches(start, size, "zPos");
-            boolean statusName = input.matches(start, size, "Status");
-            if (xName || zName) {
-                Integer value = null;
-                if (type >= 1 && type <= 6) {
-                    value = input.number(type);
-                } else {
-                    input.skip(type, Tag.DEFAULT_MAX_DEPTH - 1);
-                }
-                if (xName) {
-                    savedX = value;
-                } else {
-                    savedZ = value;
-                }
-            } else if (statusName) {
-                if (type == 8) {
-                    int valueStart = input.position;
-                    int valueLength = input.readUtf();
-                    status = new DataInputStream(new ByteArrayInputStream(bytes, valueStart, valueLength + 2)).readUTF();
-                } else {
-                    input.skip(type, Tag.DEFAULT_MAX_DEPTH - 1);
-                    status = null;
-                }
+            if (input.matches(start, size, "xPos")) {
+                savedX = input.coordinate(type);
+            } else if (input.matches(start, size, "zPos")) {
+                savedZ = input.coordinate(type);
+            } else if (input.matches(start, size, "Status")) {
+                status = input.status(type);
             } else {
-                input.skip(type, Tag.DEFAULT_MAX_DEPTH - 1);
+                input.skip(type, FIELD_DEPTH);
             }
         }
-        if (savedX == null || savedZ == null || savedX != chunkX || savedZ != chunkZ) {
-            throw new IOException("Saved chunk coordinates do not match its region allocation");
-        }
+        requireCoordinates(savedX, savedZ, chunkX, chunkZ);
         if (status == null || status.isBlank()) {
             throw new IOException("Saved chunk field Status is not a nonempty string");
         }
         return status;
+    }
+
+    private static void requireCoordinates(Integer savedX, Integer savedZ, int chunkX, int chunkZ) throws IOException {
+        if (savedX == null || savedZ == null || savedX != chunkX || savedZ != chunkZ) {
+            throw new IOException("Saved chunk coordinates do not match its region allocation");
+        }
     }
 
     private boolean matches(int start, int size, String name) {
@@ -100,15 +101,49 @@ final class SavedTerrainStatusNbt {
         return start == end;
     }
 
+    /** A numeric field's value as an int, or null after skipping a field of any other type. */
+    private Integer coordinate(int type) throws IOException {
+        if (isNumeric(type)) {
+            return number(type);
+        }
+        skip(type, FIELD_DEPTH);
+        return null;
+    }
+
+    /** A string field's value, or null after skipping a field of any other type. */
+    private String status(int type) throws IOException {
+        if (type != TAG_STRING) {
+            skip(type, FIELD_DEPTH);
+            return null;
+        }
+        int valueStart = position;
+        int valueLength = readUtf();
+        return new DataInputStream(new ByteArrayInputStream(bytes, valueStart, valueLength + 2)).readUTF();
+    }
+
     private int number(int type) throws IOException {
         return switch (type) {
-            case 1 -> (byte) readUnsignedByte();
-            case 2 -> (short) readUnsignedShort();
-            case 3 -> readInt();
-            case 4 -> (int) readLong();
-            case 5 -> (int) Float.intBitsToFloat(readInt());
-            case 6 -> (int) Double.longBitsToDouble(readLong());
+            case TAG_BYTE -> (byte) readUnsignedByte();
+            case TAG_SHORT -> (short) readUnsignedShort();
+            case TAG_INT -> readInt();
+            case TAG_LONG -> (int) readLong();
+            case TAG_FLOAT -> (int) Float.intBitsToFloat(readInt());
+            case TAG_DOUBLE -> (int) Double.longBitsToDouble(readLong());
             default -> throw new IOException("Not numeric");
+        };
+    }
+
+    private static boolean isNumeric(int type) {
+        return type >= TAG_BYTE && type <= TAG_DOUBLE;
+    }
+
+    private static int numericWidth(int type) {
+        return switch (type) {
+            case TAG_BYTE -> Byte.BYTES;
+            case TAG_SHORT -> Short.BYTES;
+            case TAG_INT, TAG_FLOAT -> Integer.BYTES;
+            case TAG_LONG, TAG_DOUBLE -> Long.BYTES;
+            default -> throw new IllegalArgumentException("Not numeric: " + type);
         };
     }
 
@@ -175,51 +210,56 @@ final class SavedTerrainStatusNbt {
         if (depth < 0) {
             throw new IOException("Saved chunk NBT nesting limit exceeded");
         }
+        if (isNumeric(type)) {
+            advance(numericWidth(type));
+            return;
+        }
         switch (type) {
-            case 0 -> {
+            case TAG_END -> {
             }
-            case 1 -> advance(1);
-            case 2 -> advance(2);
-            case 3, 5 -> advance(4);
-            case 4, 6 -> advance(8);
-            case 7, 11, 12 -> {
-                int length = readInt();
-                if (length < 0) {
-                    throw new IOException("Negative saved chunk NBT array length");
-                }
-                advance((long) length * (type == 7 ? 1 : type == 11 ? 4 : 8));
-            }
-            case 8 -> readUtf();
-            case 9 -> {
-                int child = readUnsignedByte();
-                int length = readInt();
-                if (length > 0 && child > 12) {
-                    throw new IOException("Invalid saved chunk NBT list type");
-                }
-                if (length > 0 && depth == 0) {
-                    throw new IOException("Saved chunk NBT nesting limit exceeded");
-                }
-                if (child >= 1 && child <= 6) {
-                    int width = switch (child) {
-                        case 1 -> 1;
-                        case 2 -> 2;
-                        case 3, 5 -> 4;
-                        default -> 8;
-                    };
-                    advance((long) Math.max(0, length) * width);
-                } else if (child != 0) {
-                    for (int index = 0; index < length; index++) {
-                        skip(child, depth - 1);
-                    }
-                }
-            }
-            case 10 -> {
-                for (int child = readUnsignedByte(); child != 0; child = readUnsignedByte()) {
-                    readUtf();
-                    skip(child, depth - 1);
-                }
-            }
+            case TAG_BYTE_ARRAY -> skipArray(Byte.BYTES);
+            case TAG_INT_ARRAY -> skipArray(Integer.BYTES);
+            case TAG_LONG_ARRAY -> skipArray(Long.BYTES);
+            case TAG_STRING -> readUtf();
+            case TAG_LIST -> skipList(depth);
+            case TAG_COMPOUND -> skipCompound(depth);
             default -> throw new IOException("Invalid NBT tag type");
+        }
+    }
+
+    private void skipArray(int elementBytes) throws IOException {
+        int length = readInt();
+        if (length < 0) {
+            throw new IOException("Negative saved chunk NBT array length");
+        }
+        advance((long) length * elementBytes);
+    }
+
+    private void skipList(int depth) throws IOException {
+        int child = readUnsignedByte();
+        int length = readInt();
+        if (length > 0 && child > TAG_LONG_ARRAY) {
+            throw new IOException("Invalid saved chunk NBT list type");
+        }
+        if (length > 0 && depth == 0) {
+            throw new IOException("Saved chunk NBT nesting limit exceeded");
+        }
+        if (isNumeric(child)) {
+            advance((long) Math.max(0, length) * numericWidth(child));
+            return;
+        }
+        if (child == TAG_END) {
+            return;
+        }
+        for (int index = 0; index < length; index++) {
+            skip(child, depth - 1);
+        }
+    }
+
+    private void skipCompound(int depth) throws IOException {
+        for (int child = readUnsignedByte(); child != TAG_END; child = readUnsignedByte()) {
+            readUtf();
+            skip(child, depth - 1);
         }
     }
 }

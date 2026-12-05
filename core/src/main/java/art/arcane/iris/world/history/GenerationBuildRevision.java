@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
 final class GenerationBuildRevision {
     private static final int MAXIMUM_BYTES = 8 * 1024 * 1024;
     private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
+    private static final Pattern POSITIVE_VERSION = Pattern.compile("[1-9][0-9]{0,8}");
+    private static final int MAXIMUM_ENTRIES = 30_000;
 
     private GenerationBuildRevision() {
     }
@@ -78,56 +80,104 @@ final class GenerationBuildRevision {
 
     private static void requireCanonicalEntries(String source) throws IOException {
         String[] entries = source.split("\n", -1);
-        if (entries.length > 30_000) {
+        if (entries.length > MAXIMUM_ENTRIES) {
             throw new IOException("Generation build revision has too many entries.");
         }
-        int previousType = -1;
-        String previousKey = "";
-        boolean hasScope = false;
-        boolean hasAlgorithm = false;
-        int previousRng = 0;
-        int previousSeed = 0;
+        CanonicalEntryOrder order = new CanonicalEntryOrder();
         for (int index = 0; index < entries.length - 1; index++) {
-            String[] fields = entries[index].split("\t", -1);
-            if (fields[0].equals("algorithm")) {
-                if (previousType != -1 || fields.length != 3 || !fields[1].matches("[1-9][0-9]{0,8}")
-                        || !fields[2].matches("[1-9][0-9]{0,8}")) {
-                    throw new IOException("Generation build revision contains an invalid algorithm version.");
-                }
-                int rng = Integer.parseInt(fields[1]);
-                int seed = Integer.parseInt(fields[2]);
-                if (rng < previousRng || (rng == previousRng && seed <= previousSeed)) {
-                    throw new IOException("Generation kernel algorithm versions are not canonical.");
-                }
-                previousRng = rng;
-                previousSeed = seed;
-                hasAlgorithm = true;
-                continue;
-            }
-            int type = switch (fields[0]) {
-                case "scope" -> 0;
-                case "exclude" -> 1;
-                case "source" -> 2;
-                case "dependency" -> 3;
-                default -> -1;
-            };
-            int expectedFields = type < 2 ? 2 : 3;
-            if (type < previousType || type < 0 || fields.length != expectedFields || fields[1].isBlank()
-                    || fields[1].chars().anyMatch(Character::isWhitespace)
-                    || (type == previousType && fields[1].compareTo(previousKey) <= 0)
-                    || (type >= 2 && !SHA256.matcher(fields[2]).matches())) {
-                throw new IOException("Generation build revision contains an invalid or noncanonical entry.");
-            }
-            previousType = type;
-            previousKey = fields[1];
-            hasScope |= type == 0;
+            order.accept(entries[index].split("\t", -1));
         }
-        if (!hasScope || !hasAlgorithm) {
-            throw new IOException("Generation build revision has no source scope or algorithm version.");
-        }
+        order.requireScopeAndAlgorithm();
     }
 
     record Descriptor(int abi, String factoryClass, List<GenerationKernelRegistry.AlgorithmVersion> algorithms,
                       String fingerprint) {
+    }
+
+    /**
+     * Checks a revision's entries one at a time: algorithm versions first, strictly ascending, then keyed entries
+     * grouped by type in {@link EntryType} order with strictly ascending keys inside each group.
+     */
+    private static final class CanonicalEntryOrder {
+        private static final int NO_TYPE_YET = -1;
+
+        private int previousTypeOrder = NO_TYPE_YET;
+        private String previousKey = "";
+        private boolean hasScope;
+        private boolean hasAlgorithm;
+        private int previousRng;
+        private int previousSeed;
+
+        void accept(String[] fields) throws IOException {
+            if (fields[0].equals("algorithm")) {
+                acceptAlgorithm(fields);
+                return;
+            }
+            acceptKeyed(EntryType.named(fields[0]), fields);
+        }
+
+        void requireScopeAndAlgorithm() throws IOException {
+            if (!hasScope || !hasAlgorithm) {
+                throw new IOException("Generation build revision has no source scope or algorithm version.");
+            }
+        }
+
+        private void acceptAlgorithm(String[] fields) throws IOException {
+            if (previousTypeOrder != NO_TYPE_YET || fields.length != 3
+                    || !POSITIVE_VERSION.matcher(fields[1]).matches()
+                    || !POSITIVE_VERSION.matcher(fields[2]).matches()) {
+                throw new IOException("Generation build revision contains an invalid algorithm version.");
+            }
+            int rng = Integer.parseInt(fields[1]);
+            int seed = Integer.parseInt(fields[2]);
+            if (rng < previousRng || (rng == previousRng && seed <= previousSeed)) {
+                throw new IOException("Generation kernel algorithm versions are not canonical.");
+            }
+            previousRng = rng;
+            previousSeed = seed;
+            hasAlgorithm = true;
+        }
+
+        private void acceptKeyed(EntryType type, String[] fields) throws IOException {
+            if (type == null || type.ordinal() < previousTypeOrder || !type.isWellFormed(fields)
+                    || (type.ordinal() == previousTypeOrder && fields[1].compareTo(previousKey) <= 0)) {
+                throw new IOException("Generation build revision contains an invalid or noncanonical entry.");
+            }
+            previousTypeOrder = type.ordinal();
+            previousKey = fields[1];
+            hasScope |= type == EntryType.SCOPE;
+        }
+    }
+
+    /** The keyed entry types, in the order a canonical revision lists them. Hashed entries carry a SHA-256. */
+    private enum EntryType {
+        SCOPE("scope", false),
+        EXCLUDE("exclude", false),
+        SOURCE("source", true),
+        DEPENDENCY("dependency", true);
+
+        private final String name;
+        private final boolean hashed;
+
+        EntryType(String name, boolean hashed) {
+            this.name = name;
+            this.hashed = hashed;
+        }
+
+        static EntryType named(String name) {
+            for (EntryType type : values()) {
+                if (type.name.equals(name)) {
+                    return type;
+                }
+            }
+            return null;
+        }
+
+        boolean isWellFormed(String[] fields) {
+            return fields.length == (hashed ? 3 : 2)
+                    && !fields[1].isBlank()
+                    && fields[1].chars().noneMatch(Character::isWhitespace)
+                    && (!hashed || SHA256.matcher(fields[2]).matches());
+        }
     }
 }

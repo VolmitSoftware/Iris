@@ -767,11 +767,7 @@ public final class BukkitWorldReconciler {
         public LoadedRuntimeStatus validateLoadedRuntime(
                 World world, NamespacedKey worldKey, String dimension, Long seed) throws IOException {
             if (!(world.getGenerator() instanceof BukkitChunkGenerator generator)
-                    || generator.isStudio()
-                    || generator.isClosing()
-                    || generator.getInitializationFailure() != null
-                    || !generator.getStartupReady().isDone()
-                    || generator.getStartupReady().isCompletedExceptionally()
+                    || !isServing(generator)
                     || !(generator.getEngine() instanceof IrisEngine engine)
                     || engine.isClosed() || engine.isClosing()) {
                 return LoadedRuntimeStatus.UNAVAILABLE;
@@ -781,35 +777,70 @@ public final class BukkitWorldReconciler {
             if (history == null || router == null || router.history() != history) {
                 return LoadedRuntimeStatus.UNAVAILABLE;
             }
-            GenerationEpoch active = history.activeEpoch();
-            if (!worldKey.equals(WorldIdentity.key(world))
-                    || !worldKey.toString().equals(engine.getWorld().identity())
-                    || !dimension.equals(generator.getDimensionKey())
-                    || !dimension.equals(active.dimensionContract().dimensionKey())
-                    || !dimension.equals(engine.getDimension().getLoadKey())
-                    || seed != null && seed.longValue() != active.worldSeed()) {
+            LoadedRuntime runtime = new LoadedRuntime(world, generator, engine, history, history.activeEpoch());
+            requireConfiguredIdentity(runtime, worldKey, dimension, seed);
+            Path storedRoot = requireConfiguredStorage(runtime, worldKey);
+            requireSavedHistory(runtime, worldKey, storedRoot);
+            return LoadedRuntimeStatus.READY;
+        }
+
+        private static boolean isServing(BukkitChunkGenerator generator) {
+            return !generator.isStudio()
+                    && !generator.isClosing()
+                    && generator.getInitializationFailure() == null
+                    && generator.getStartupReady().isDone()
+                    && !generator.getStartupReady().isCompletedExceptionally();
+        }
+
+        private static void requireConfiguredIdentity(
+                LoadedRuntime runtime, NamespacedKey worldKey, String dimension, Long seed) throws IOException {
+            if (!worldKey.equals(WorldIdentity.key(runtime.world()))
+                    || !worldKey.toString().equals(runtime.engine().getWorld().identity())
+                    || !dimension.equals(runtime.generator().getDimensionKey())
+                    || !dimension.equals(runtime.active().dimensionContract().dimensionKey())
+                    || !dimension.equals(runtime.engine().getDimension().getLoadKey())
+                    || seed != null && seed.longValue() != runtime.active().worldSeed()) {
                 throw new IOException("Loaded Iris runtime does not match configured world " + worldKey + ".");
             }
+        }
+
+        private Path requireConfiguredStorage(LoadedRuntime runtime, NamespacedKey worldKey) throws IOException {
             Path expectedRoot = WorldCreatorCompat.persistentDimensionRoot(worldKey).toPath().toAbsolutePath().normalize();
             File levelRoot = IrisWorldStorage.levelRoot();
             Path storedRoot = IrisWorldStorage.requireFrozenDimensionRoot(
                     Bukkit.getWorldContainer(), levelRoot, configuredWorldName(worldKey), worldKey)
                     .toPath().toAbsolutePath().normalize();
-            if (!expectedRoot.equals(storedRoot) || !storedRoot.equals(history.paths().dimensionRoot())
-                    || !storedRoot.equals(engine.getWorld().worldFolder().toPath().toAbsolutePath().normalize())
-                    || engine.getData().isClosed()) {
+            if (!expectedRoot.equals(storedRoot) || !storedRoot.equals(runtime.history().paths().dimensionRoot())
+                    || !storedRoot.equals(runtime.engine().getWorld().worldFolder().toPath().toAbsolutePath().normalize())
+                    || runtime.engine().getData().isClosed()) {
                 throw new IOException("Loaded Iris runtime storage does not match world " + worldKey + ".");
             }
+            return storedRoot;
+        }
+
+        private static void requireSavedHistory(LoadedRuntime runtime, NamespacedKey worldKey, Path storedRoot)
+                throws IOException {
+            GenerationHistory history = runtime.history();
             GenerationHistory.PackInspection inspection = GenerationHistory.inspectPacks(storedRoot);
-            if (!active.equals(inspection.manifest().activeEpoch())
+            if (!runtime.active().equals(inspection.manifest().activeEpoch())
                     || !history.activeActivation().equals(inspection.manifest().activeActivation())
                     || !history.pendingActivation().equals(inspection.manifest().pendingActivation())
-                    || !inspection.activePackRoot().equals(engine.getData().getDataFolder().toPath().toAbsolutePath().normalize())
+                    || !inspection.activePackRoot().equals(
+                            runtime.engine().getData().getDataFolder().toPath().toAbsolutePath().normalize())
                     || !Files.isDirectory(storedRoot.resolve("iris/generation/semantics"), LinkOption.NOFOLLOW_LINKS)
                     || !Files.isRegularFile(storedRoot.resolve("iris/generation/semantics/index.isix"), LinkOption.NOFOLLOW_LINKS)) {
                 throw new IOException("Loaded Iris runtime history does not match saved world " + worldKey + ".");
             }
-            return LoadedRuntimeStatus.READY;
+        }
+
+        /** A loaded world's serving Iris runtime and the history it generates from. */
+        private record LoadedRuntime(
+                World world,
+                BukkitChunkGenerator generator,
+                IrisEngine engine,
+                GenerationHistory history,
+                GenerationEpoch active
+        ) {
         }
 
         @Override

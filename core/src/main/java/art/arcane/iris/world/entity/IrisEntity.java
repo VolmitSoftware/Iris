@@ -35,7 +35,6 @@ import art.arcane.iris.world.loot.LootInventoryScramble;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.IrisData;
@@ -89,6 +88,7 @@ import java.util.Random;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static art.arcane.iris.platform.registry.Particles.ITEM;
 
@@ -100,6 +100,14 @@ import static art.arcane.iris.platform.registry.Particles.ITEM;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
+    private static final int PASSENGER_SEED = 234858;
+    private static final int LEASH_HOLDER_SEED = 234548;
+    private static final int RISE_DEPTH_BLOCKS = 5;
+    private static final int RISE_MAXIMUM_TICKS = 100;
+    private static final double RISE_STEP_BLOCKS = 0.1;
+    private static final int RISE_NO_DAMAGE_TICKS = 100_000;
+    private static final double RISE_SOUND_CHANCE = 0.2;
+
     @Required
     @RegistryListEntityType
     @Description("The namespaced key of the entity type to spawn, such as minecraft:zombie or alexsmobs:grizzly_bear. To spawn a mob from another plugin or provider, set this type to unknown and define the special type.")
@@ -273,202 +281,204 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
                 at.getBlockX(), at.getBlockY(), at.getBlockZ()));
     }
 
-    // Spigot has no replacement for this Paper-deprecated API.
-    @SuppressWarnings("deprecation")
     public Entity spawn(Engine gen, Location at, RNG rng) {
         if (!Chunks.isSafe(at)) {
             return null;
         }
-        if (isSpawnEffectRiseOutOfGround()) {
-            AtomicReference<Location> f = new AtomicReference<>(at);
-            Runnable riseStart = () -> {
-                if (Chunks.hasPlayersNearby(f.get())) {
-                    Location b = f.get().clone();
-                    Location start = new Location(b.getWorld(), b.getX(), b.getY() - 5, b.getZ());
-                    f.set(start);
-                }
-            };
-            try {
-                // J.sfut schedules onto the next main thread tick, so waiting on it from the main thread never returns.
-                if (Bukkit.isPrimaryThread()) {
-                    riseStart.run();
-                } else {
-                    Scheduler.sfut(riseStart).get();
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                IrisLogging.reportError("Iris entity spawn preparation was interrupted.", e);
-            } catch (ExecutionException e) {
-                IrisLogging.reportError("Iris entity spawn preparation failed.", e);
-            }
-            at = f.get();
-        }
-
-        Entity ee = doSpawn(at);
-
-        if (ee == null && !Chunks.isSafe(at)) {
+        Location spawnAt = isSpawnEffectRiseOutOfGround() ? riseStartLocation(at) : at;
+        Entity entity = doSpawn(spawnAt);
+        if (entity == null && !Chunks.isSafe(spawnAt)) {
             return null;
         }
-
         if (isSpecialType() && !applySettingsToCustomMobAnyways) {
-            return ee;
+            return entity;
         }
-
-        if (ee == null) {
+        if (entity == null) {
             return null;
         }
+        applyBaseSettings(gen, entity);
+        spawnPassengers(gen, entity, spawnAt, rng);
+        applyAttributes(entity, rng);
+        if (entity instanceof Lootable lootable && getLoot().getTables().isNotEmpty()) {
+            BukkitOps.bindLoot(this, gen, lootable, spawnAt, rng);
+        }
+        if (entity instanceof LivingEntity living) {
+            applyLivingSettings(gen, living, spawnAt, rng);
+        }
+        applyTypeTraits(entity);
+        if (spawnEffect != null) {
+            spawnEffect.apply(entity, PackRuntime.of(gen));
+        }
+        runRawCommands(spawnAt);
+        scheduleRiseOutOfGround(entity, spawnAt);
+        return entity;
+    }
 
-        Entity e = ee;
-        e.setCustomName(getCustomName() != null ? LegacyChatColor.translateAlternateColorCodes('&', getCustomName()) : null);
-        e.setCustomNameVisible(isCustomNameVisible());
-        e.setGlowing(isGlowing());
-        e.setGravity(isGravity());
-        e.setInvulnerable(isInvulnerable());
-        e.setSilent(isSilent());
-        applyPersistence(e, gen.getEnvironment().currentSettings().getWorld().isForcePersistEntities());
+    /** Where a rising entity starts: below the spawn point when a player is near enough to watch it rise. */
+    private static Location riseStartLocation(Location at) {
+        AtomicReference<Location> start = new AtomicReference<>(at);
+        Runnable riseStart = () -> {
+            if (Chunks.hasPlayersNearby(start.get())) {
+                Location spawn = start.get().clone();
+                start.set(new Location(spawn.getWorld(), spawn.getX(), spawn.getY() - RISE_DEPTH_BLOCKS, spawn.getZ()));
+            }
+        };
+        try {
+            // J.sfut schedules onto the next main thread tick, so waiting on it from the main thread never returns.
+            if (Bukkit.isPrimaryThread()) {
+                riseStart.run();
+            } else {
+                Scheduler.sfut(riseStart).get();
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            IrisLogging.reportError("Iris entity spawn preparation was interrupted.", interrupted);
+        } catch (ExecutionException failure) {
+            IrisLogging.reportError("Iris entity spawn preparation failed.", failure);
+        }
+        return start.get();
+    }
 
-        int gg = 0;
-        for (IrisEntity i : passengers) {
-            Entity passenger = i.spawn(gen, at, rng.nextParallelRNG(234858 + gg++));
+    // Spigot has no replacement for this Paper-deprecated API.
+    @SuppressWarnings("deprecation")
+    private void applyBaseSettings(Engine gen, Entity entity) {
+        entity.setCustomName(getCustomName() != null ? LegacyChatColor.translateAlternateColorCodes('&', getCustomName()) : null);
+        entity.setCustomNameVisible(isCustomNameVisible());
+        entity.setGlowing(isGlowing());
+        entity.setGravity(isGravity());
+        entity.setInvulnerable(isInvulnerable());
+        entity.setSilent(isSilent());
+        applyPersistence(entity, gen.getEnvironment().currentSettings().getWorld().isForcePersistEntities());
+    }
+
+    private void spawnPassengers(Engine gen, Entity vehicle, Location at, RNG rng) {
+        int passengerIndex = 0;
+        for (IrisEntity passengerType : passengers) {
+            Entity passenger = passengerType.spawn(gen, at, rng.nextParallelRNG(PASSENGER_SEED + passengerIndex++));
             if (passenger == null) {
                 continue;
             }
-
             if (Bukkit.isPrimaryThread()) {
-                e.addPassenger(passenger);
+                vehicle.addPassenger(passenger);
             } else {
-                Scheduler.runEntity(e, () -> e.addPassenger(passenger));
+                Scheduler.runEntity(vehicle, () -> vehicle.addPassenger(passenger));
             }
         }
+    }
 
-        if (e instanceof Attributable) {
-            Attributable a = (Attributable) e;
-
-            for (IrisAttributeModifier i : getAttributes()) {
-                i.apply(rng, a);
-            }
+    private void applyAttributes(Entity entity, RNG rng) {
+        if (!(entity instanceof Attributable attributable)) {
+            return;
         }
-
-        if (e instanceof Lootable) {
-            Lootable l = (Lootable) e;
-
-            if (getLoot().getTables().isNotEmpty()) {
-                BukkitOps.bindLoot(this, gen, l, at, rng);
-            }
+        for (IrisAttributeModifier modifier : getAttributes()) {
+            modifier.apply(rng, attributable);
         }
+    }
 
-        if (e instanceof LivingEntity) {
-            LivingEntity l = (LivingEntity) e;
-            l.setAI(isAi());
-            l.setCanPickupItems(isPickupItems());
-
-            if (getLeashHolder() != null) {
-                l.setLeashHolder(getLeashHolder().spawn(gen, at, rng.nextParallelRNG(234548)));
-            }
-
-            if (getHelmet() != null && LootResolver.oneIn(rng, getHelmet().getRarity())) {
-                l.getEquipment().setHelmet(getHelmet().get(gen.isStudio(), rng));
-            }
-
-            if (getChestplate() != null && LootResolver.oneIn(rng, getChestplate().getRarity())) {
-                l.getEquipment().setChestplate(getChestplate().get(gen.isStudio(), rng));
-            }
-
-            if (getLeggings() != null && LootResolver.oneIn(rng, getLeggings().getRarity())) {
-                l.getEquipment().setLeggings(getLeggings().get(gen.isStudio(), rng));
-            }
-
-            if (getBoots() != null && LootResolver.oneIn(rng, getBoots().getRarity())) {
-                l.getEquipment().setBoots(getBoots().get(gen.isStudio(), rng));
-            }
-
-            if (getMainHand() != null && LootResolver.oneIn(rng, getMainHand().getRarity())) {
-                l.getEquipment().setItemInMainHand(getMainHand().get(gen.isStudio(), rng));
-            }
-
-            if (getOffHand() != null && LootResolver.oneIn(rng, getOffHand().getRarity())) {
-                l.getEquipment().setItemInOffHand(getOffHand().get(gen.isStudio(), rng));
-            }
+    private void applyLivingSettings(Engine gen, LivingEntity living, Location at, RNG rng) {
+        living.setAI(isAi());
+        living.setCanPickupItems(isPickupItems());
+        if (getLeashHolder() != null) {
+            living.setLeashHolder(getLeashHolder().spawn(gen, at, rng.nextParallelRNG(LEASH_HOLDER_SEED)));
         }
+        equipIfRolled(gen, rng, getHelmet(), item -> living.getEquipment().setHelmet(item));
+        equipIfRolled(gen, rng, getChestplate(), item -> living.getEquipment().setChestplate(item));
+        equipIfRolled(gen, rng, getLeggings(), item -> living.getEquipment().setLeggings(item));
+        equipIfRolled(gen, rng, getBoots(), item -> living.getEquipment().setBoots(item));
+        equipIfRolled(gen, rng, getMainHand(), item -> living.getEquipment().setItemInMainHand(item));
+        equipIfRolled(gen, rng, getOffHand(), item -> living.getEquipment().setItemInOffHand(item));
+    }
 
-        if (e instanceof Ageable && isBaby()) {
-            ((Ageable) e).setBaby();
+    private static void equipIfRolled(Engine gen, RNG rng, IrisLoot loot, Consumer<ItemStack> slot) {
+        if (loot != null && LootResolver.oneIn(rng, loot.getRarity())) {
+            slot.accept(loot.get(gen.isStudio(), rng));
         }
+    }
 
-        if (e instanceof Panda) {
-            ((Panda) e).setMainGene(getBukkitPandaMainGene());
-            ((Panda) e).setHiddenGene(getBukkitPandaHiddenGene());
+    private void applyTypeTraits(Entity entity) {
+        if (entity instanceof Ageable ageable && isBaby()) {
+            ageable.setBaby();
         }
-
-        if (e instanceof Villager) {
-            Villager villager = (Villager) e;
+        if (entity instanceof Panda panda) {
+            panda.setMainGene(getBukkitPandaMainGene());
+            panda.setHiddenGene(getBukkitPandaHiddenGene());
+        }
+        if (entity instanceof Villager villager) {
             villager.setRemoveWhenFarAway(false);
             BukkitOps.persistVillager(villager);
         }
-
-        if (e instanceof Mob) {
-            Mob m = (Mob) e;
-            m.setAware(isAware());
+        if (entity instanceof Mob mob) {
+            mob.setAware(isAware());
         }
+    }
 
-        if (spawnEffect != null) {
-            spawnEffect.apply(e, PackRuntime.of(gen));
+    private void runRawCommands(Location at) {
+        if (rawCommands.isEmpty()) {
+            return;
         }
+        NativeWorld commandWorld = new BukkitWorld(at.getWorld());
+        rawCommands.forEach(command -> command.run(commandWorld, at.getBlockX(), at.getBlockY(), at.getBlockZ()));
+    }
 
-        if (rawCommands.isNotEmpty()) {
-            final Location fat = at;
-            final NativeWorld commandWorld = new BukkitWorld(fat.getWorld());
-            rawCommands.forEach(r -> r.run(commandWorld, fat.getBlockX(), fat.getBlockY(), fat.getBlockZ()));
-        }
-
-        Location finalAt1 = at;
-
-        Scheduler.runEntity(e, () -> {
-            if (isSpawnEffectRiseOutOfGround() && e instanceof LivingEntity && Chunks.hasPlayersNearby(finalAt1)) {
-                LivingEntity living = (LivingEntity) e;
-                Location start = finalAt1.clone();
-                boolean originalInvulnerable = e.isInvulnerable();
-                boolean originalAi = living.hasAI();
-                boolean originalCollidable = living.isCollidable();
-                int originalNoDamageTicks = living.getNoDamageTicks();
-                EntityRiseSVC.stamp(e, originalInvulnerable, originalAi, originalCollidable);
-                e.setInvulnerable(true);
-                living.setAI(false);
-                living.setCollidable(false);
-                living.setNoDamageTicks(100000);
-                Runnable restore = () -> restoreRiseState(e, living, originalInvulnerable, originalAi,
-                        originalCollidable, originalNoDamageTicks);
-                AtomicInteger t = new AtomicInteger(0);
-                Runnable[] loop = new Runnable[1];
-                loop[0] = () -> {
-                    if (t.get() > 100 || e.isDead()) {
-                        restore.run();
-                        return;
-                    }
-
-                    t.incrementAndGet();
-                    if (e.getLocation().getBlock().getType().isSolid() || living.getEyeLocation().getBlock().getType().isSolid()) {
-                        e.teleport(start.add(new Vector(0, 0.1, 0)));
-                        ItemStack itemCrackData = new ItemStack(living.getEyeLocation().clone().subtract(0, 2, 0).getBlock().getBlockData().getMaterial());
-                        e.getWorld().spawnParticle(ITEM, living.getEyeLocation(), 6, 0.2, 0.4, 0.2, 0.06f, itemCrackData);
-                        if (M.r(0.2)) {
-                            e.getWorld().playSound(e.getLocation(), Sound.BLOCK_CHORUS_FLOWER_GROW, 0.8f, 0.1f);
-                        }
-                        if (!Scheduler.runEntity(e, loop[0], 1, restore)) {
-                            restore.run();
-                        }
-                    } else {
-                        restore.run();
-                    }
-                };
-                if (!Scheduler.runEntity(e, loop[0], 0, restore)) {
-                    restore.run();
-                }
+    private void scheduleRiseOutOfGround(Entity entity, Location at) {
+        Scheduler.runEntity(entity, () -> {
+            if (isSpawnEffectRiseOutOfGround() && entity instanceof LivingEntity living && Chunks.hasPlayersNearby(at)) {
+                riseOutOfGround(entity, living, at.clone());
             }
         });
+    }
 
+    /**
+     * Lifts the entity a little every tick until it stands clear of solid blocks or the rise times out. It is
+     * invulnerable, still and passable while it rises, and gets its own state back however the rise ends.
+     * Calls that take an Entity get the Entity-typed reference: passing the LivingEntity view would make the
+     * verifier load Bukkit types when this pack type is linked on platforms without Bukkit.
+     */
+    private static void riseOutOfGround(Entity entity, LivingEntity living, Location start) {
+        boolean originalInvulnerable = entity.isInvulnerable();
+        boolean originalAi = living.hasAI();
+        boolean originalCollidable = living.isCollidable();
+        int originalNoDamageTicks = living.getNoDamageTicks();
+        EntityRiseSVC.stamp(entity, originalInvulnerable, originalAi, originalCollidable);
+        entity.setInvulnerable(true);
+        living.setAI(false);
+        living.setCollidable(false);
+        living.setNoDamageTicks(RISE_NO_DAMAGE_TICKS);
+        Runnable restore = () -> restoreRiseState(entity, living, originalInvulnerable, originalAi,
+                originalCollidable, originalNoDamageTicks);
+        AtomicInteger ticks = new AtomicInteger(0);
+        Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            if (ticks.get() > RISE_MAXIMUM_TICKS || entity.isDead()) {
+                restore.run();
+                return;
+            }
+            ticks.incrementAndGet();
+            if (!isBuried(entity, living)) {
+                restore.run();
+                return;
+            }
+            entity.teleport(start.add(new Vector(0, RISE_STEP_BLOCKS, 0)));
+            showRiseEffects(entity, living);
+            if (!Scheduler.runEntity(entity, step[0], 1, restore)) {
+                restore.run();
+            }
+        };
+        if (!Scheduler.runEntity(entity, step[0], 0, restore)) {
+            restore.run();
+        }
+    }
 
-        return e;
+    private static boolean isBuried(Entity entity, LivingEntity living) {
+        return entity.getLocation().getBlock().getType().isSolid() || living.getEyeLocation().getBlock().getType().isSolid();
+    }
+
+    private static void showRiseEffects(Entity entity, LivingEntity living) {
+        ItemStack itemCrackData = new ItemStack(living.getEyeLocation().clone().subtract(0, 2, 0).getBlock().getBlockData().getMaterial());
+        entity.getWorld().spawnParticle(ITEM, living.getEyeLocation(), 6, 0.2, 0.4, 0.2, 0.06f, itemCrackData);
+        if (M.r(RISE_SOUND_CHANCE)) {
+            entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_CHORUS_FLOWER_GROW, 0.8f, 0.1f);
+        }
     }
 
     private static void restoreRiseState(Entity entity, LivingEntity living, boolean invulnerable,

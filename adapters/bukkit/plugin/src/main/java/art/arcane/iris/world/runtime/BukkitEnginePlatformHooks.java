@@ -20,7 +20,7 @@ package art.arcane.iris.world.runtime;
 
 import art.arcane.iris.api.world.IrisWorldPhase;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
@@ -31,7 +31,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
-import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
+import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.generation.runtime.Engine;
@@ -55,13 +55,13 @@ import org.bukkit.WorldBorder;
 
 public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     private final RegionScheduler scheduler;
-    private final ExternalDataSVC externalData;
+    private final ExternalDataService externalData;
     private final DatapackIngestService datapackIngest;
     private final IrisDatapackInstaller datapackInstaller;
 
     public BukkitEnginePlatformHooks(
             RegionScheduler scheduler,
-            ExternalDataSVC externalData,
+            ExternalDataService externalData,
             DatapackIngestService datapackIngest,
             IrisDatapackInstaller datapackInstaller
     ) {
@@ -115,7 +115,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     @Override
     public void fireHotloadEvent(Engine engine) {
         engine.getEnvironment().platform().get().callEvent(new IrisEngineHotloadEvent(engine));
-        IrisApiEventSVC.fireWorldPhase(BukkitWorldBinding.world(engine.getWorld()), IrisWorldPhase.ENGINE_HOTLOADED);
+        IrisApiEventService.fireWorldPhase(BukkitWorldBinding.world(engine.getWorld()), IrisWorldPhase.ENGINE_HOTLOADED);
     }
 
     @Override

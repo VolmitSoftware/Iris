@@ -21,7 +21,7 @@ package art.arcane.iris.platform.bukkit;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.util.collection.Pair;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -114,7 +114,7 @@ public final class BukkitBlockState implements NativeBlockState {
     }
 
     public static BlockData rotateCustomData(IrisObjectRotation objectRotation, IrisCustomData custom, int spinxx, int spinyy, int spinzz) {
-        Pair<Identifier, KMap<String, String>> parsed = ExternalDataSVC.parseState(custom.getCustom());
+        Pair<Identifier, KMap<String, String>> parsed = ExternalDataService.parseState(custom.getCustom());
         KMap<String, String> original = parsed.getB();
         if (original.isEmpty()) {
             return null;
@@ -167,7 +167,7 @@ public final class BukkitBlockState implements NativeBlockState {
         if (rotated.equals(original)) {
             return custom;
         }
-        BlockData resolved = BukkitBlockResolution.resolveOrNull(ExternalDataSVC.buildState(parsed.getA(), rotated).toString());
+        BlockData resolved = BukkitBlockResolution.resolveOrNull(ExternalDataService.buildState(parsed.getA(), rotated).toString());
         return resolved instanceof IrisCustomData ? resolved : custom;
     }
 
@@ -353,7 +353,7 @@ public final class BukkitBlockState implements NativeBlockState {
         if (tag.isTagged(data.getMaterial())) {
             return true;
         }
-        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
         return external != null && external.hasBlockTag(data, tag.getKey());
     }
 
@@ -455,7 +455,7 @@ public final class BukkitBlockState implements NativeBlockState {
     @Override
     public NativeBlockState withProperty(String name, String value) {
         if (data instanceof IrisCustomData custom) {
-            if (ExternalDataSVC.parseState(custom.getCustom()).getB().containsKey(name)) {
+            if (ExternalDataService.parseState(custom.getCustom()).getB().containsKey(name)) {
                 String merged = BlockStateKey.withProperty(key, name, value);
                 BlockData resolved = BukkitBlockResolution.resolveOrNull(merged);
                 if (!(resolved instanceof IrisCustomData)) {

@@ -81,7 +81,7 @@ final class WorldLifecycleSupport {
 
         public CompletableFuture<Void> runGlobal(Runnable task) {
             if (!Scheduler.isFolia()) {
-                return Scheduler.sfut(task);
+                return Scheduler.completeOnServerThread(task);
             }
             CompletableFuture<Void> result = new CompletableFuture<>();
             Runnable settlement = () -> {
@@ -103,7 +103,7 @@ final class WorldLifecycleSupport {
         }
 
         public CompletableFuture<Void> runAsync(Runnable task) {
-            return Scheduler.afut(task);
+            return Scheduler.completeAsync(task);
         }
 
         public void reportFailure(String message, Throwable failure) {

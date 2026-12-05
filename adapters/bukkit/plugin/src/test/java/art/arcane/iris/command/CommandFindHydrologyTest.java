@@ -9,11 +9,12 @@ import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.localization.IrisLanguage;
+import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.testsupport.FakeScheduler;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.world.history.GenerationSemanticQueries;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.annotations.Director;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -40,6 +41,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -257,7 +259,6 @@ public class CommandFindHydrologyTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final CommandFind command = mock(CommandFind.class, CALLS_REAL_METHODS);
         private final Engine engine = mock(Engine.class);
         private final IrisComplex complex = mock(IrisComplex.class);
         private final HydrologyRuntime runtime = mock(HydrologyRuntime.class);
@@ -265,9 +266,9 @@ public class CommandFindHydrologyTest {
         private final World world = mock(World.class);
         private final VolmitSender sender = mock(VolmitSender.class);
         private final AtomicReference<Runnable> search = new AtomicReference<>();
+        private final CommandFind command = spy(new CommandFind(mock(DatapackIngestService.class), new FakeScheduler().runAsyncOn(search::set)));
         private final CompletableFuture<Chunk> chunk = new CompletableFuture<>();
         private final CompletableFuture<Boolean> teleport = new CompletableFuture<>();
-        private final MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
         private final MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
         private final MockedStatic<GenerationSemanticQueries> queries = mockStatic(GenerationSemanticQueries.class, CALLS_REAL_METHODS);
         private final MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class, invocation -> "teleported");
@@ -286,18 +287,6 @@ public class CommandFindHydrologyTest {
             when(player.isOnline()).thenReturn(true);
             when(world.getMinHeight()).thenReturn(-64);
             when(world.getMaxHeight()).thenReturn(320);
-            scheduler.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
-                search.set(invocation.getArgument(0));
-                return null;
-            });
-            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
-                invocation.<Runnable>getArgument(1).run();
-                return true;
-            });
-            scheduler.when(() -> Scheduler.runRegion(any(World.class), anyInt(), anyInt(), any(Runnable.class))).thenAnswer(invocation -> {
-                invocation.<Runnable>getArgument(3).run();
-                return true;
-            });
             platform.when(() -> BukkitPlatform.chunkAtAsync(any(World.class), anyInt(), anyInt(), eq(true))).thenReturn(chunk);
             platform.when(() -> BukkitPlatform.teleportAsync(eq(player), any(Location.class))).thenReturn(teleport);
             queries.when(() -> GenerationSemanticQueries.nearestRiver(eq(engine), any(), eq(0), eq(0), anyInt(), any()))
@@ -318,7 +307,6 @@ public class CommandFindHydrologyTest {
             language.close();
             queries.close();
             platform.close();
-            scheduler.close();
         }
     }
 }

@@ -52,7 +52,7 @@ public class SchedulerHybridPlatformTest {
         IrisPlatforms.bind(platform);
 
         assertFalse(Scheduler.usesBukkitScheduler());
-        int taskId = Scheduler.ar(() -> {
+        int taskId = Scheduler.repeatAsync(() -> {
         }, 1);
 
         assertNotEquals(-1, taskId);

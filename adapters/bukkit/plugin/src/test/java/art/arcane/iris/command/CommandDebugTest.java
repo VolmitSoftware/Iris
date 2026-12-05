@@ -2,7 +2,7 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.IrisRuntime;
-import art.arcane.iris.command.CommandSVC;
+import art.arcane.iris.command.CommandService;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.diagnostics.BukkitDebugDump;
 import art.arcane.volmlib.util.director.DirectorEngineOptions;
@@ -18,6 +18,7 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.util.List;
+import art.arcane.iris.testsupport.CommandTrees;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -42,7 +43,7 @@ public class CommandDebugTest {
 
         try (MockedStatic<IrisRuntime> runtimes = mockStatic(IrisRuntime.class)) {
             runtimes.when(IrisRuntime::require).thenReturn(runtime);
-            DirectorRuntimeEngine engine = DirectorEngineFactory.create(new CommandIris(),
+            DirectorRuntimeEngine engine = DirectorEngineFactory.create(CommandTrees.root(),
                     DirectorEngineOptions.builder().contexts(contexts).build());
 
             assertTrue(engine.execute(new DirectorInvocation(invocationSender, "iris", List.of("debug", "dump"))).isSuccess());
@@ -60,9 +61,9 @@ public class CommandDebugTest {
         CommandSender sender = mock(CommandSender.class);
 
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            new CommandSVC(IrisSettings::new).executeRoot(sender, "iris", new String[]{"debug", "dump", "upload=false"});
+            new CommandService(IrisSettings::new, CommandTrees.root()).executeRoot(sender, "iris", new String[]{"debug", "dump", "upload=false"});
 
-            scheduling.verify(() -> Scheduler.aBukkit(any(Runnable.class)));
+            scheduling.verify(() -> Scheduler.runAsyncOnServerScheduler(any(Runnable.class)));
             verify(sender, never()).hasPermission("iris.all");
         }
     }
@@ -73,7 +74,7 @@ public class CommandDebugTest {
 
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<ComponentMessenger> _ = mockStatic(ComponentMessenger.class)) {
-            CommandSVC commands = new CommandSVC(IrisSettings::new);
+            CommandService commands = new CommandService(IrisSettings::new, CommandTrees.root());
             commands.executeRoot(sender, "iris", new String[]{"debug", "version"});
             commands.executeRoot(sender, "iris", new String[]{"debug", "toggle"});
             commands.executeRoot(sender, "iris", new String[]{"debug", "ver"});

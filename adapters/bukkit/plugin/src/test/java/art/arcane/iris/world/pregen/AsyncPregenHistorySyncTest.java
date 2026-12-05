@@ -5,11 +5,9 @@ import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.world.IrisToolbelt;
 import org.bukkit.World;
 import org.junit.Test;
 import org.mockito.InOrder;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -17,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import art.arcane.iris.world.ServerShutdownState;
 
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,7 +25,6 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,10 +35,7 @@ public class AsyncPregenHistorySyncTest {
         Engine engine = mock(Engine.class);
         PregenAdmissionGate admission = mock(PregenAdmissionGate.class);
         AsyncPregenMethod method = closable(engine, admission);
-        try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
-            toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
-            method.close();
-        }
+        method.close();
         InOrder order = inOrder(admission, engine);
         order.verify(admission).awaitDrain(anyLong(), any(), anyLong(), any(), any());
         order.verify(engine).syncGenerationHistory();
@@ -52,9 +47,7 @@ public class AsyncPregenHistorySyncTest {
         IllegalStateException failure = new IllegalStateException("history force failed");
         doThrow(failure).when(engine).syncGenerationHistory();
         AsyncPregenMethod method = closable(engine, mock(PregenAdmissionGate.class));
-        try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-             LogCapture logs = LogCapture.open()) {
-            toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
+        try (LogCapture logs = LogCapture.open()) {
             method.close();
             assertTrue(logs.reported(failure));
         }
@@ -69,10 +62,7 @@ public class AsyncPregenHistorySyncTest {
         List<long[]> ahead = List.of(new long[]{0L, 0L}, new long[]{1L, 0L});
 
         method.onRegionsAhead(ahead);
-        try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
-            toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
-            method.close();
-        }
+        method.close();
         method.onRegionsAhead(ahead);
 
         InOrder order = inOrder(epoch, engine);
@@ -97,6 +87,7 @@ public class AsyncPregenHistorySyncTest {
         World world = mock(World.class);
         when(world.getName()).thenReturn("world");
         set(method, "world", world);
+        set(method, "serverShutdown", (ServerShutdownState) () -> true);
         set(method, "closing", new AtomicBoolean());
         set(method, "holdsWorkerBoost", new AtomicBoolean());
         when(admission.awaitDrain(anyLong(), any(), anyLong(), any(), any()))

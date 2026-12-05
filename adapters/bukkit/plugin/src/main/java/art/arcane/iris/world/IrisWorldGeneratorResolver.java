@@ -39,7 +39,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.world.runtime.RuntimeInjection;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.runtime.EngineTarget;
@@ -78,6 +78,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import art.arcane.iris.platform.generation.BukkitChunkGeneratorFactory;
 
 /**
  * Pack validation, dimension lookup, and the world generator / biome provider resolution that the
@@ -92,6 +93,7 @@ public final class IrisWorldGeneratorResolver {
 
     private final VolmitPlugin plugin;
     private final RegionScheduler scheduler;
+    private final BukkitChunkGeneratorFactory generators;
     private final Supplier<IrisSettings> settings;
     private final PlatformSource platform;
     private final PackValidation validation;
@@ -109,6 +111,7 @@ public final class IrisWorldGeneratorResolver {
     ) {
         this.settings = settings;
         this.validation = validation;
+        this.generators = new BukkitChunkGeneratorFactory(plugin, scheduler);
         this.platform = platform;
         this.plugin = plugin;
         this.scheduler = scheduler;
@@ -159,7 +162,7 @@ public final class IrisWorldGeneratorResolver {
                 continue;
             }
             try {
-                ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+                ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
                 long revision = external == null ? 0L : external.contentRevision();
                 boolean wasPending = hasPendingExternalContent(PackValidationRegistry.get(entry.getKey()), external);
                 PackValidationRegistry.remove(entry.getKey());
@@ -253,7 +256,7 @@ public final class IrisWorldGeneratorResolver {
             }
             String minecraftVersion = platform.isBound() ? platform.get().minecraftVersion() : null;
             if (!result.isLoadable()) {
-                if (hasPendingExternalContent(result, IrisServices.getOrNull(ExternalDataSVC.class))
+                if (hasPendingExternalContent(result, IrisServices.getOrNull(ExternalDataService.class))
                         && packDirectory != null
                         && PackValidator.validateForDatapackBootstrap(packDirectory).isLoadable()) {
                     Iris.info("Waiting for external block providers before loading pack '" + result.getPackName() + "'…");
@@ -694,7 +697,7 @@ public final class IrisWorldGeneratorResolver {
         GenerationHistory history = loaded.history();
         File snapshotRoot = loaded.activePack();
         PackValidationResult validation = validateSnapshot(snapshotRoot);
-        if (hasPendingExternalContent(validation, IrisServices.getOrNull(ExternalDataSVC.class))) {
+        if (hasPendingExternalContent(validation, IrisServices.getOrNull(ExternalDataService.class))) {
             return deferFrozenWorldGenerator(worldName, worldKey, dimensionRoot, snapshotRoot, id, history);
         }
         try {
@@ -723,15 +726,15 @@ public final class IrisWorldGeneratorResolver {
 
         Iris.debug("Generator Config: " + world);
 
-        return new BukkitChunkGenerator(world, false, snapshotRoot, dimension.getLoadKey(), history).start(plugin);
+        return generators.create(world, false, snapshotRoot, dimension.getLoadKey(), history);
     }
 
     /** Whether a pack fails validation only because a block provider plugin has not registered its blocks yet. */
     public static boolean awaitsExternalContent(PackValidationResult validation) {
-        return hasPendingExternalContent(validation, IrisServices.getOrNull(ExternalDataSVC.class));
+        return hasPendingExternalContent(validation, IrisServices.getOrNull(ExternalDataService.class));
     }
 
-    static boolean hasPendingExternalContent(PackValidationResult validation, ExternalDataSVC external) {
+    static boolean hasPendingExternalContent(PackValidationResult validation, ExternalDataService external) {
         return external != null && external.awaitsBlocksFor(validation);
     }
 
@@ -761,8 +764,8 @@ public final class IrisWorldGeneratorResolver {
                     .build();
             Path snapshotPath = snapshotRoot.toPath().toAbsolutePath().normalize();
             CompletableFuture<Void> contentReady = new CompletableFuture<>();
-            BukkitChunkGenerator generator = new BukkitChunkGenerator(
-                    world, false, snapshotRoot, dimensionKey, history).start(plugin);
+            BukkitChunkGenerator generator = generators.create(
+                    world, false, snapshotRoot, dimensionKey, history);
             generator.deferStartup(new EngineTarget(world, dimension, data), contentReady);
             PendingSnapshot pending = new PendingSnapshot(history, dimensionKey, contentReady, generator.getStartupReady());
             if (pendingSnapshots.putIfAbsent(snapshotPath, pending) != null) {

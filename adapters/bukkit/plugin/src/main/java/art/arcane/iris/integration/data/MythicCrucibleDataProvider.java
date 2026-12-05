@@ -27,7 +27,7 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.nativelib.terrain.BiomeColor;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.volmlib.util.collection.Pair;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -72,7 +72,7 @@ public class MythicCrucibleDataProvider extends ExternalDataProvider {
         CustomBlockItemContext blockItemContext = crucibleItem.getBlockData();
         FurnitureItemContext furnitureItemContext = crucibleItem.getFurnitureData();
         if (furnitureItemContext != null) {
-            return IrisCustomData.of(BukkitBlockResolution.getAir(), ExternalDataSVC.buildState(blockId, state));
+            return IrisCustomData.of(BukkitBlockResolution.getAir(), ExternalDataService.buildState(blockId, state));
         } else if (blockItemContext != null) {
             return blockItemContext.getBlockData();
         }
@@ -113,7 +113,7 @@ public class MythicCrucibleDataProvider extends ExternalDataProvider {
 
     @Override
     public String processUpdate(@NotNull Engine engine, @NotNull Block block, @NotNull Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> parsedState = ExternalDataSVC.parseState(blockId);
+        Pair<Identifier, KMap<String, String>> parsedState = ExternalDataService.parseState(blockId);
         KMap<String, String> state = parsedState.getB();
         blockId = parsedState.getA();
 

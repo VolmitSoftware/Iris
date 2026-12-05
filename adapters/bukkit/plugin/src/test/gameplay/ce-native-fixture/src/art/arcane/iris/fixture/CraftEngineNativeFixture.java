@@ -5,7 +5,7 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.IrisServices;
@@ -69,7 +69,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
             return true;
         }
         if (arguments[0].equals("restart")) {
-            loadChunks().thenCompose(ignored -> Scheduler.runRegionFuture(world, 0, 0,
+            loadChunks().thenCompose(ignored -> Scheduler.completeInRegion(world, 0, 0,
                     () -> later(player, world, () -> restarted(player, world))))
                     .whenComplete((ignored, failure) -> {
                         if (failure != null) {
@@ -78,7 +78,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
                     });
             return true;
         }
-        Scheduler.runRegionFuture(world, 0, 0, () -> {
+        Scheduler.completeInRegion(world, 0, 0, () -> {
             switch (arguments[0]) {
                 case "pending" -> pending(player, world);
                 case "neighbor" -> neighbor(player, world);
@@ -105,7 +105,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
             }
         }).thenCompose(ignored -> loadChunks()).thenCompose(ignored -> {
             World world = Bukkit.getWorld(WORLD_KEY);
-            return Scheduler.runRegionFuture(world, 0, 0, () -> preparePlatform(world));
+            return Scheduler.completeInRegion(world, 0, 0, () -> preparePlatform(world));
         }).thenAccept(ignored -> {
             World world = Bukkit.getWorld(WORLD_KEY);
             if (!Scheduler.runEntity(player, () -> player.teleportAsync(new Location(world, 8.5, TEST_Y + 3, 8.5))
@@ -137,7 +137,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         }).thenCompose(ignored -> {
             World world = Bukkit.getWorld(FEATURE_WORLD_KEY);
             return world.getChunkAtAsync(0, 0, true);
-        }).thenCompose(chunk -> Scheduler.runRegionFuture(chunk.getWorld(), 0, 0, () -> {
+        }).thenCompose(chunk -> Scheduler.completeInRegion(chunk.getWorld(), 0, 0, () -> {
             World world = chunk.getWorld();
             Engine engine = IrisToolbelt.access(world).getEngine();
             int snow = 0;
@@ -180,7 +180,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         for (int x = -1; x <= 3; x++) {
             for (int z = -1; z <= 1; z++) {
                 chunks.add(world.getChunkAtAsync(x, z, true).thenCompose(chunk ->
-                        Scheduler.runRegionFuture(world, chunk.getX(), chunk.getZ(), () -> chunk.addPluginChunkTicket(this))));
+                        Scheduler.completeInRegion(world, chunk.getX(), chunk.getZ(), () -> chunk.addPluginChunkTicket(this))));
             }
         }
         return CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new));
@@ -320,7 +320,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
     }
 
     private void queue(Engine engine, World world, int x, String identifier) {
-        ExternalDataSVC service = IrisServices.get(ExternalDataSVC.class);
+        ExternalDataService service = IrisServices.get(ExternalDataService.class);
         BlockData data = service.getBlockData(Identifier.fromString(identifier)).orElseThrow();
         require(data instanceof IrisCustomData, "Iris did not resolve real CraftEngine content: " + identifier);
         IrisCustomData custom = (IrisCustomData) data;

@@ -10,7 +10,6 @@ import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.NamespacedKey;
@@ -25,12 +24,14 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import art.arcane.iris.world.ServerShutdownState;
 
 public final class WorldLifecycleService {
     private static final long UNLOAD_TIMEOUT_SECONDS = 120L;
     private static volatile WorldLifecycleService instance;
 
     private final CapabilitySnapshot capabilities;
+    private final ServerShutdownState serverShutdown;
     private final WorldLifecycleBackend worldsProviderBackend;
     private final WorldLifecycleBackend paperLikeRuntimeBackend;
     private final WorldLifecycleBackend bukkitPublicBackend;
@@ -42,7 +43,8 @@ public final class WorldLifecycleService {
                 capabilities,
                 new WorldsProviderBackend(capabilities),
                 new PaperLikeRuntimeBackend(capabilities),
-                new BukkitPublicBackend(capabilities)
+                new BukkitPublicBackend(capabilities),
+                ServerShutdownState.fromNativeBinding()
         );
     }
 
@@ -50,8 +52,10 @@ public final class WorldLifecycleService {
             CapabilitySnapshot capabilities,
             WorldLifecycleBackend worldsProviderBackend,
             WorldLifecycleBackend paperLikeRuntimeBackend,
-            WorldLifecycleBackend bukkitPublicBackend
+            WorldLifecycleBackend bukkitPublicBackend,
+            ServerShutdownState serverShutdown
     ) {
+        this.serverShutdown = Objects.requireNonNull(serverShutdown, "serverShutdown");
         this.capabilities = Objects.requireNonNull(capabilities, "capabilities");
         this.worldsProviderBackend = Objects.requireNonNull(worldsProviderBackend, "worldsProviderBackend");
         this.paperLikeRuntimeBackend = Objects.requireNonNull(paperLikeRuntimeBackend, "paperLikeRuntimeBackend");
@@ -219,7 +223,7 @@ public final class WorldLifecycleService {
                 TimeoutException timeout = new TimeoutException(
                         "World unload did not settle within " + UNLOAD_TIMEOUT_SECONDS + " seconds for \""
                                 + worldName + "\".");
-                if (!guarded.completeExceptionally(timeout) || IrisToolbelt.isServerStopping()) {
+                if (!guarded.completeExceptionally(timeout) || serverShutdown.isStopping()) {
                     return;
                 }
                 IrisServices.get(ServerRestart.class).restart("World unload timed out for \"" + worldName + "\".");

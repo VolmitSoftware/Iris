@@ -296,7 +296,7 @@ public final class ModdedObjectCommands {
         // async-safe), but the disk write of a local, unshared object is not tick work.
         IrisObject object = capture(level, min, max, w, h, d, tilesSkipped, tilesSaved);
         boolean finalClaimed = claimed;
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             try {
                 object.write(file);
             } catch (IOException e) {
@@ -646,7 +646,7 @@ public final class ModdedObjectCommands {
         ));
         boolean dry = dryRun;
         int reachFinal = reach;
-        Scheduler.a(() -> TreePlausibilizeBatch.run(targets, dry, reachFinal, data, (TreePlausibilizeBatch.Output output) ->
+        Scheduler.runAsync(() -> TreePlausibilizeBatch.run(targets, dry, reachFinal, data, (TreePlausibilizeBatch.Output output) ->
                 source.execute(() -> IrisModdedCommands.ok(source, output.text()))));
         return 1;
     }

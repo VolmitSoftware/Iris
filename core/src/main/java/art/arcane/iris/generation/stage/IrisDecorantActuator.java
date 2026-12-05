@@ -37,7 +37,6 @@ import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import lombok.Getter;
@@ -46,7 +45,6 @@ import java.util.function.Predicate;
 
 public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockState> {
     private static final Predicate<NativeBlockState> PREDICATE_SOLID = (s) -> s != null && !BlockStates.isAirOrFluid(s);
-    private final RNG rng;
     @Getter
     private final IrisSurfaceDecorator surfaceDecorator;
     @Getter
@@ -62,7 +60,6 @@ public final class IrisDecorantActuator extends EngineAssignedActuator<NativeBlo
 
     public IrisDecorantActuator(Engine engine) {
         super(engine, "Decorant");
-        this.rng = new RNG(engine.getSeedManager().getDecorator());
         surfaceDecorator = new IrisSurfaceDecorator(getEngine());
         ceilingDecorator = new IrisCeilingDecorator(getEngine());
         seaSurfaceDecorator = new IrisSeaSurfaceDecorator(getEngine());

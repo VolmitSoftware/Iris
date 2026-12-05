@@ -126,11 +126,6 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
         return generated;
     }
 
-    private static boolean usesBottomPalette(IrisFloatingChildBiomes entry) {
-        FloatingBottomPaletteMode mode = entry == null || entry.getBottomPaletteMode() == null ? FloatingBottomPaletteMode.DEPTH : entry.getBottomPaletteMode();
-        return mode != FloatingBottomPaletteMode.DEPTH;
-    }
-
     private static int[] bottomDepths(FloatingIslandSample sample, int chunkHeight) {
         int[] bottomDepths = new int[sample.solidMask.length];
         for (int i = 0; i < bottomDepths.length; i++) {

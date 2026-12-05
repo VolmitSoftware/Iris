@@ -107,7 +107,8 @@ public class WorldLifecycleSelectionTest {
                 CapabilitySnapshotFixtures.forTesting(ServerFamily.PAPER, false, false, true),
                 selected,
                 inactive,
-                inactive);
+                inactive,
+                () -> false);
         WorldLifecycleRequest request = new WorldLifecycleRequest(
                 "blocked",
                 NamespacedKey.minecraft("blocked"),

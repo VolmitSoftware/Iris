@@ -9,7 +9,7 @@ import art.arcane.iris.world.lifecycle.WorldLifecycleStaging;
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
 import art.arcane.iris.pack.validation.CompatRegistry;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
@@ -65,7 +65,7 @@ public class IrisWorldGeneratorResolverTest {
 
     @Test
     public void snapshotDeferralRequiresAnUnresolvedBlockWithAPendingProvider() {
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
+        ExternalDataService external = mock(ExternalDataService.class);
         when(external.awaitsBlocksFor(any())).thenCallRealMethod();
         when(external.hasPendingBlockProvider("itemsadder:example/stone")).thenReturn(true);
         PackValidationResult unavailable = new PackValidationResult("pack", List.of("unavailable"), List.of(), 1L,

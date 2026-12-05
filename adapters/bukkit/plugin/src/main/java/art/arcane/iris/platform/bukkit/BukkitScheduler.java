@@ -29,32 +29,32 @@ import org.bukkit.World;
 public final class BukkitScheduler implements PlatformScheduler {
     @Override
     public void global(Runnable task) {
-        Scheduler.s(task);
+        Scheduler.runOnServerThread(task);
     }
 
     @Override
     public void region(NativeWorld world, int chunkX, int chunkZ, Runnable task) {
         World bukkitWorld = (World) world.nativeHandle();
         if (!Scheduler.runRegion(bukkitWorld, chunkX, chunkZ, task)) {
-            Scheduler.s(task);
+            Scheduler.runOnServerThread(task);
         }
     }
 
     @Override
     public void async(Runnable task) {
-        Scheduler.a(task);
+        Scheduler.runAsync(task);
     }
 
     @Override
     public void laterGlobal(Runnable task, int ticks) {
-        Scheduler.s(task, ticks);
+        Scheduler.runOnServerThreadLater(task, ticks);
     }
 
     @Override
     public void laterRegion(NativeWorld world, int chunkX, int chunkZ, Runnable task, int ticks) {
         World bukkitWorld = (World) world.nativeHandle();
         if (!Scheduler.runRegion(bukkitWorld, chunkX, chunkZ, task, ticks)) {
-            Scheduler.s(task, ticks);
+            Scheduler.runOnServerThreadLater(task, ticks);
         }
     }
 }

@@ -16,9 +16,16 @@ import art.arcane.volmlib.util.director.help.DirectorMiniMenu;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import org.bukkit.command.CommandSender;
+import java.util.function.Supplier;
 
 @Director(name = "debug", description = "Iris diagnostic tools", descriptionKey = "iris.director.commanddebug.description")
 public final class CommandDebug implements DirectorExecutor {
+    private final Supplier<IrisSettings> settings;
+
+    public CommandDebug(Supplier<IrisSettings> settings) {
+        this.settings = settings;
+    }
+
     @Director(name = "dump", sync = true, description = "Create and optionally upload a diagnostic report", descriptionKey = "iris.director.commandiris.director.debugdump")
     public void dump(
             @Param(name = "upload", defaultValue = "true", description = "Upload the report to mclo.gs", descriptionKey = "iris.director.commandiris.param.debugdump_upload") boolean upload,
@@ -42,9 +49,10 @@ public final class CommandDebug implements DirectorExecutor {
 
     @Director(description = "Toggle debug", descriptionKey = "iris.director.commandiris.director.toggle_debug")
     public void toggle() {
-        boolean enabled = !IrisSettings.get().getGeneral().isDebug();
-        IrisSettings.get().getGeneral().setDebug(enabled);
-        IrisSettings.get().forceSave();
+        IrisSettings current = settings.get();
+        boolean enabled = !current.getGeneral().isDebug();
+        current.getGeneral().setDebug(enabled);
+        current.forceSave();
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_SET_DEBUG,
                 MessageArgument.untrusted("to", enabled)));
     }

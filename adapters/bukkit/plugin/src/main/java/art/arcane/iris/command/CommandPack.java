@@ -30,7 +30,7 @@ import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -65,13 +65,11 @@ public class CommandPack implements DirectorExecutor {
     private static final Pattern LEADING_COLOR = Pattern.compile("^§[0-9a-fk-or]");
 
     private final PackValidation validation;
+    private final StudioService studio;
 
-    public CommandPack() {
-        this(PackValidation.LIVE);
-    }
-
-    CommandPack(PackValidation validation) {
+    public CommandPack(PackValidation validation, StudioService studio) {
         this.validation = validation;
+        this.studio = studio;
     }
 
     @Director(name = "update-world", description = "Stage an installed pack for a world and request a clean restart", descriptionKey = "iris.director.commanddeveloper.director.stage_world_generation_update")
@@ -169,7 +167,7 @@ public class CommandPack implements DirectorExecutor {
             @Param(name = "minify", description = "Whether or not to minify the pack", descriptionKey = "iris.director.commandstudio.param.whether_not_minify_pack", defaultValue = "true")
             boolean minify
     ) {
-        Iris.service(StudioSVC.class).compilePackage(sender(), dimension.getLoadKey(), obfuscate, minify);
+        studio.compilePackage(sender(), dimension.getLoadKey(), obfuscate, minify);
     }
 
     @Director(description = "Preview or apply unused-resource cleanup", descriptionKey = "iris.director.commandpack.director.preview_apply_unused_resource_cleanup", aliases = {"c"})

@@ -23,20 +23,24 @@ import art.arcane.volmlib.util.matter.Matter;
 import org.bukkit.World;
 
 import java.util.List;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.world.ServerShutdownState;
+import java.util.function.Supplier;
 
 public class HybridPregenMethod implements PregeneratorMethod {
     private final PregeneratorMethod inWorld;
 
-    public HybridPregenMethod(World world, int threads) {
-        this(new AsyncOrMedievalPregenMethod(world, threads));
+    public HybridPregenMethod(World world, int threads, ServerShutdownState serverShutdown, Supplier<INMSBinding> nativeBinding) {
+        this(new AsyncOrMedievalPregenMethod(world, threads, serverShutdown, nativeBinding));
     }
 
     private HybridPregenMethod(PregeneratorMethod inWorld) {
         this.inWorld = inWorld;
     }
 
-    public static HybridPregenMethod strictSerial(World world) {
-        return new HybridPregenMethod(AsyncOrMedievalPregenMethod.strictSerial(world));
+    public static HybridPregenMethod strictSerial(World world, ServerShutdownState serverShutdown,
+                                                  Supplier<INMSBinding> nativeBinding) {
+        return new HybridPregenMethod(AsyncOrMedievalPregenMethod.strictSerial(world, serverShutdown, nativeBinding));
     }
 
     @Override

@@ -8,7 +8,7 @@ import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatform;
@@ -91,8 +91,8 @@ public class DeferredPlacementInvalidationTest {
             Block keptBlock = mock(Block.class);
             when(bukkitChunk.getBlock(3, 70, 5)).thenReturn(replacedBlock);
             when(bukkitChunk.getBlock(3, 76, 5)).thenReturn(keptBlock);
-            ExternalDataSVC provider = mock(ExternalDataSVC.class);
-            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider)) {
+            ExternalDataService provider = mock(ExternalDataService.class);
+            try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, provider)) {
                 EngineBukkitOps.materializeCustomBlocks(engine, bukkitChunk, stored);
             }
 
@@ -146,9 +146,9 @@ public class DeferredPlacementInvalidationTest {
             when(bukkitChunk.getBlock(4, 70, 5)).thenReturn(extinguished);
             BlockData carrier = mock(BlockData.class);
             when(carrier.getMaterial()).thenReturn(Material.FIRE);
-            ExternalDataSVC provider = mock(ExternalDataSVC.class);
+            ExternalDataService provider = mock(ExternalDataService.class);
             when(provider.getBlockData(fire)).thenReturn(Optional.of(IrisCustomData.of(carrier, fire)));
-            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider)) {
+            try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, provider)) {
                 EngineBukkitOps.materializeCustomBlocks(engine, bukkitChunk, stored);
             }
 

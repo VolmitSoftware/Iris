@@ -28,7 +28,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
@@ -311,7 +311,7 @@ public class IrisObject extends IrisRegistrant {
             states.remove(v);
         } else {
             BlockData data = block.getBlockData();
-            ExternalDataSVC externalData = IrisServices.getOrNull(ExternalDataSVC.class);
+            ExternalDataService externalData = IrisServices.getOrNull(ExternalDataService.class);
             if (externalData != null) {
                 data = externalData.captureBlockData(data);
             }
@@ -471,7 +471,7 @@ public class IrisObject extends IrisRegistrant {
     }
     private static void placeBlock(Block block, BlockData data) {
         if (data instanceof IrisCustomData custom) {
-            ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+            ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
             if (external != null && external.placeBlock(block, custom.getCustom())) {
                 return;
             }

@@ -333,7 +333,7 @@ public class ObjectStudioSaveService implements IrisService {
             return;
         }
 
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             try {
                 File parent = targetFile.getParentFile();
                 if (parent != null && !parent.exists()) {

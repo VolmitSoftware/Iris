@@ -67,8 +67,8 @@ public interface Job {
 
     default CompletableFuture<Void> execute(ProgressFeedback sender, boolean silentMsg, Runnable whenComplete) {
         PrecisionStopwatch p = PrecisionStopwatch.start();
-        CompletableFuture<Void> f = Scheduler.afut(this::execute);
-        int c = Scheduler.ar(() -> {
+        CompletableFuture<Void> f = Scheduler.completeAsync(this::execute);
+        int c = Scheduler.repeatAsync(() -> {
             if (sender.isPlayer()) {
                 sender.sendProgress(getProgress(), getName());
                 sender.showProgressLane("iris:job", getName() + " " + getProgressString(), getProgress(), 4000L);
@@ -77,7 +77,7 @@ public interface Job {
             }
         }, sender.isPlayer() ? PLAYER_PROGRESS_INTERVAL_TICKS : CONSOLE_PROGRESS_INTERVAL_TICKS);
         f.whenComplete((fs, ff) -> {
-            Scheduler.car(c);
+            Scheduler.cancelRepeating(c);
             if (sender.isPlayer()) {
                 sender.sendAction(" ");
                 sender.hideProgressLane("iris:job");

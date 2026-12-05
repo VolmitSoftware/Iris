@@ -43,57 +43,57 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public void runOnServerThread(Runnable task) {
-        Scheduler.s(task);
+        Scheduler.runOnServerThread(task);
     }
 
     @Override
     public void runOnServerThreadLater(Runnable task, int delayTicks) {
-        Scheduler.s(task, delayTicks);
+        Scheduler.runOnServerThreadLater(task, delayTicks);
     }
 
     @Override
     public CompletableFuture<Void> completeOnServerThread(Runnable task) {
-        return Scheduler.sfut(task);
+        return Scheduler.completeOnServerThread(task);
     }
 
     @Override
     public <T> CompletableFuture<T> supplyOnServerThread(Supplier<T> task) {
-        return Scheduler.sfut(task);
+        return Scheduler.supplyOnServerThread(task);
     }
 
     @Override
     public void runAsync(Runnable task) {
-        Scheduler.a(task);
+        Scheduler.runAsync(task);
     }
 
     @Override
     public void runAsyncLater(Runnable task, int delayTicks) {
-        Scheduler.a(task, delayTicks);
+        Scheduler.runAsyncLater(task, delayTicks);
     }
 
     @Override
     public <T> Future<T> submitAsync(Callable<T> task) {
-        return Scheduler.a(task);
+        return Scheduler.submitAsync(task);
     }
 
     @Override
     public CompletableFuture<Void> completeAsync(Runnable task) {
-        return Scheduler.afut(task);
+        return Scheduler.completeAsync(task);
     }
 
     @Override
     public int repeatOnServerThread(Runnable task, int intervalTicks) {
-        return Scheduler.sr(task, intervalTicks);
+        return Scheduler.repeatOnServerThread(task, intervalTicks);
     }
 
     @Override
     public int repeatAsync(Runnable task, int intervalTicks) {
-        return Scheduler.ar(task, intervalTicks);
+        return Scheduler.repeatAsync(task, intervalTicks);
     }
 
     @Override
     public void cancelRepeating(int taskId) {
-        Scheduler.car(taskId);
+        Scheduler.cancelRepeating(taskId);
     }
 
     @Override
@@ -148,7 +148,7 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public CompletableFuture<Void> completeInRegion(World world, int chunkX, int chunkZ, Runnable task) {
-        return Scheduler.runRegionFuture(world, chunkX, chunkZ, task);
+        return Scheduler.completeInRegion(world, chunkX, chunkZ, task);
     }
 
     @Override

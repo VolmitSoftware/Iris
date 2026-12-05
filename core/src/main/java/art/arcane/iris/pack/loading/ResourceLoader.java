@@ -139,7 +139,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     }
 
     /**
-     * Lazily (re)creates the schema-build pool. PreservationSVC shutdownNow()s every
+     * Lazily (re)creates the schema-build pool. PreservationService shutdownNow()s every
      * registered executor on plugin disable; a static final pool registered once was dead for
      * the rest of the JVM after a hot reload, breaking every studio workspace refresh. Each
      * created pool is registered with the CURRENT cycle's preservation registry.
@@ -345,7 +345,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             if (options.synchronousReporting()) {
                 summary.run();
             } else {
-                Scheduler.a(summary);
+                Scheduler.runAsync(summary);
             }
         }
 
@@ -361,7 +361,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         if (options.synchronousReporting()) {
             report.run();
         } else {
-            Scheduler.a(report);
+            Scheduler.runAsync(report);
         }
     }
 

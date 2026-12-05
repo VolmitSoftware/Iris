@@ -6,7 +6,7 @@ import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.integration.ExternalDataProvider;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.data.CraftEngineDataProvider;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
@@ -72,7 +72,7 @@ public class CraftEngineStaleRecordTest {
         BlockData noteBlock = blockData(Material.NOTE_BLOCK);
         BlockData air = blockData(Material.AIR);
         CraftEngineDataProvider provider = new CraftEngineDataProvider();
-        ExternalDataSVC service = new ExternalDataSVC();
+        ExternalDataService service = new ExternalDataService();
         activate(service, provider);
 
         Engine engine = mock(Engine.class);
@@ -95,7 +95,7 @@ public class CraftEngineStaleRecordTest {
              MockedStatic<CraftEngineItems> items = mockStatic(CraftEngineItems.class);
              MockedStatic<RegistryUtil> _ = materialRegistry();
              MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
-             RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, service)) {
+             RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, service)) {
             resolution.when(BukkitBlockResolution::getAir).thenReturn(air);
             blocks.when(CraftEngineBlocks::loadedBlocks).thenReturn(Map.of(Key.of("test:lamp"), lampDefinition));
             furniture.when(CraftEngineFurniture::loadedFurniture).thenReturn(Map.of(Key.of("test:chair"), chairDefinition));
@@ -136,7 +136,7 @@ public class CraftEngineStaleRecordTest {
         return registry;
     }
 
-    private static Identifier generatedRecord(ExternalDataSVC service, String key) {
+    private static Identifier generatedRecord(ExternalDataService service, String key) {
         BlockData resolved = service.getBlockData(Identifier.fromString(key)).orElseThrow();
         return ((IrisCustomData) resolved).getCustom();
     }
@@ -186,8 +186,8 @@ public class CraftEngineStaleRecordTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static void activate(ExternalDataSVC service, ExternalDataProvider provider) throws Exception {
-        Field field = ExternalDataSVC.class.getDeclaredField("activeProviders");
+    private static void activate(ExternalDataService service, ExternalDataProvider provider) throws Exception {
+        Field field = ExternalDataService.class.getDeclaredField("activeProviders");
         field.setAccessible(true);
         ((List<ExternalDataProvider>) field.get(service)).add(provider);
     }

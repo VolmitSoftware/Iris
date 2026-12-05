@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
+import art.arcane.iris.testsupport.CommandTrees;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -69,13 +70,13 @@ public class PaperCommandRegistrarTest {
         return null;
     }
 
-    private static final class RecordingCommandService extends CommandSVC {
+    private static final class RecordingCommandService extends CommandService {
         private CommandSender sender;
         private String label;
         private String[] arguments;
 
         private RecordingCommandService() {
-            super(IrisSettings::new);
+            super(IrisSettings::new, CommandTrees.root());
         }
 
         @Override

@@ -23,12 +23,26 @@ import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FailurePropagation;
 import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisTerrainService;
-import art.arcane.iris.command.CommandSVC;
+import art.arcane.iris.command.CommandService;
+import art.arcane.iris.command.CommandStudio;
+import art.arcane.iris.command.CommandPregen;
+import art.arcane.iris.command.CommandObject;
+import art.arcane.iris.command.CommandStructure;
+import art.arcane.iris.command.CommandJigsaw;
+import art.arcane.iris.command.CommandJigsawAdopt;
+import art.arcane.iris.command.CommandWhat;
+import art.arcane.iris.command.CommandEdit;
+import art.arcane.iris.command.CommandDeveloper;
+import art.arcane.iris.command.CommandPack;
+import art.arcane.iris.command.CommandFind;
+import art.arcane.iris.command.CommandDatapack;
+import art.arcane.iris.command.CommandDebug;
+import art.arcane.iris.command.CommandIris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.configuration.SettingsHotloadWatch;
 import art.arcane.iris.diagnostics.BuildChannel;
 import art.arcane.iris.diagnostics.DiagnosticsReport;
-import art.arcane.iris.diagnostics.LogFilterSVC;
+import art.arcane.iris.diagnostics.LogFilterService;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.diagnostics.splash.IrisSplashPackScanner;
 import art.arcane.iris.pack.DefaultPackBootstrapProvisioner;
@@ -40,34 +54,34 @@ import art.arcane.iris.generation.runtime.EngineEffectsProvider;
 import art.arcane.iris.generation.runtime.EnginePanic;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
-import art.arcane.iris.generation.runtime.GlobalCacheSVC;
+import art.arcane.iris.generation.runtime.GlobalCacheService;
 import art.arcane.iris.generation.runtime.IrisEngineEffects;
-import art.arcane.iris.generation.runtime.IrisEngineSVC;
+import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.iris.generation.cache.PreservationRegistry;
-import art.arcane.iris.generation.runtime.PreservationSVC;
+import art.arcane.iris.generation.runtime.PreservationService;
 import art.arcane.iris.generation.simd.SimdSupport;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.IrisIntegrationService;
 import art.arcane.iris.integration.IrisPapiInstaller;
 import art.arcane.iris.integration.IrisPapiListener;
 import art.arcane.iris.integration.IrisPapiState;
 import art.arcane.iris.integration.MultiverseCoreLink;
-import art.arcane.iris.integration.MultiverseSVC;
+import art.arcane.iris.integration.MultiverseService;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.datapack.BukkitDatapackServices;
 import art.arcane.iris.pack.datapack.DatapackIngestService.StartupValidationOutcome;
 import art.arcane.iris.pack.datapack.DatapackServices;
-import art.arcane.iris.pack.datapack.DatapackStructureScopeSVC;
+import art.arcane.iris.pack.datapack.DatapackStructureScopeService;
 import art.arcane.iris.pack.validation.IrisCompat;
 import art.arcane.iris.platform.agent.Agent;
 import art.arcane.iris.platform.agent.AttachSignal;
 import art.arcane.iris.platform.bootstrap.Bindings;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bootstrap.SlimJar;
-import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BoardService;
 import art.arcane.iris.platform.bukkit.BukkitIrisSplash;
 import art.arcane.iris.platform.bukkit.BukkitBiomeWriter;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -76,15 +90,14 @@ import art.arcane.iris.platform.bukkit.BukkitScheduler;
 import art.arcane.iris.platform.bukkit.BukkitStructureHooks;
 import art.arcane.iris.platform.bukkit.BukkitServerRestart;
 import art.arcane.iris.platform.bukkit.BukkitServerTimeouts;
-import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
-import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
+import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
+import art.arcane.iris.platform.bukkit.api.BukkitTerrainService;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.NmsBindingSelection;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.world.pregen.HybridPregenMethods;
 import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -93,16 +106,16 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.StudioProjects;
-import art.arcane.iris.studio.StudioSVC;
-import art.arcane.iris.studio.edit.EditSVC;
+import art.arcane.iris.studio.StudioService;
+import art.arcane.iris.studio.edit.EditService;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuController;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
-import art.arcane.iris.studio.object.ObjectSVC;
+import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.studio.view.BukkitGuiHost;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.PregeneratorJob;
-import art.arcane.iris.studio.wand.WandSVC;
+import art.arcane.iris.studio.wand.WandService;
 import art.arcane.iris.update.IrisUpdateNotifier;
 import art.arcane.iris.world.BukkitWorldReconciler;
 import art.arcane.iris.world.IrisStartupAdmissionListener;
@@ -111,7 +124,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorldGeneratorResolver;
 import art.arcane.iris.world.PendingWorldDeleteQueue;
 import art.arcane.iris.world.PendingWorldReplacementManager;
-import art.arcane.iris.world.entity.EntityRiseSVC;
+import art.arcane.iris.world.entity.EntityRiseService;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
 import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
@@ -126,8 +139,8 @@ import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.RuntimeLifecycle.TeardownStage;
 import art.arcane.iris.world.task.Scheduler;
-import art.arcane.iris.world.tree.TreeFellerSVC;
-import art.arcane.iris.world.tree.TreeSVC;
+import art.arcane.iris.world.tree.TreeFellerService;
+import art.arcane.iris.world.tree.TreeService;
 import art.arcane.volmlib.util.diagnostics.DebugDumpContributor;
 import art.arcane.volmlib.integration.ReloadAware;
 import art.arcane.volmlib.nativelib.terrain.ServerShutdownBoundary;
@@ -183,6 +196,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import art.arcane.iris.world.ServerShutdownState;
+import art.arcane.iris.platform.generation.BukkitChunkGeneratorFactory;
 
 public final class IrisRuntime implements IrisPluginRuntime {
     private static final long SERVER_SHUTDOWN_BOUNDARY_TIMEOUT_SECONDS = 300L;
@@ -220,6 +235,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final PendingWorldDeleteQueue pendingWorldDeletes;
     private final PendingWorldReplacementManager pendingWorldReplacements;
     private final DatapackServices datapacks;
+    private final ServerShutdownState serverShutdown = ServerShutdownState.fromNativeBinding();
+    private final Supplier<IrisSettings> settings = IrisSettings::get;
     private BukkitLanguageSwitcher languageSwitcher;
     private IrisUpdateNotifier updateNotifier;
     private BukkitDebugDump debugDump;
@@ -236,7 +253,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         this.plugin = plugin;
         this.scheduler = scheduler;
         datapacks = BukkitDatapackServices.create(scheduler);
-        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, IrisSettings::get, IrisPlatforms.live(),
+        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, settings, IrisPlatforms.live(),
                 PackValidation.LIVE);
         worldReconciler = new BukkitWorldReconciler(generatorResolver, datapacks.restart());
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
@@ -278,7 +295,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 plugin::getJarFile,
                 () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
                 IrisVersions::minecraftVersion,
-                BukkitChunkGenerator::new));
+                new BukkitChunkGeneratorFactory(plugin, scheduler)));
         SlimJar.load();
         INMS.install(NmsBindingSelection::select);
         restoreAttachSignal();
@@ -288,50 +305,75 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // Explicit, ordered service list: the previous reflective jar scan gave hash-ordered
         // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
         // engine/world services next, commands last.
-        Supplier<IrisSettings> settings = IrisSettings::get;
-        PreservationSVC preservation = new PreservationSVC();
-        ExternalDataSVC externalData = new ExternalDataSVC();
-        IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
+        PreservationService preservation = new PreservationService();
+        ExternalDataService externalData = new ExternalDataService();
+        IrisEngineService engines = new IrisEngineService(settings, preservation);
+        ObjectService objects = new ObjectService(scheduler, externalData);
+        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
+        BoardService board = new BoardService(settings);
         return List.of(
                 preservation,
-                new GlobalCacheSVC(settings),
-                new LogFilterSVC(),
+                new GlobalCacheService(settings),
+                new LogFilterService(),
                 externalData,
-                new EditSVC(),
-                new ObjectSVC(scheduler, externalData),
+                new EditService(),
+                objects,
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
-                new StudioSVC(settings, datapacks),
-                new DatapackStructureScopeSVC(datapacks.ingest()),
+                studio,
+                new DatapackStructureScopeService(datapacks.ingest()),
                 engines,
-                new IrisTerrainSVC(settings),
-                new TreeSVC(scheduler, externalData),
-                new TreeFellerSVC(settings),
-                new EntityRiseSVC(),
-                new WandSVC(),
-                new BoardSVC(),
+                new BukkitTerrainService(settings),
+                new TreeService(scheduler, externalData),
+                new TreeFellerService(settings),
+                new EntityRiseService(),
+                new WandService(),
+                board,
                 new IrisIntegrationService(plugin, scheduler, engines),
-                new MultiverseSVC(plugin),
+                new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
-                new IrisApiEventSVC(),
-                new CommandSVC(settings)
+                new IrisApiEventService(),
+                new CommandService(settings, createCommandTree(objects, studio, board, externalData, engines))
         );
+    }
+
+    private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board,
+                                          ExternalDataService externalData, IrisEngineService engines) {
+        return new CommandIris(new CommandIris.Subcommands(
+                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio)),
+                new CommandPregen(),
+                new CommandObject(studio, objects, externalData, scheduler),
+                new CommandStructure(scheduler, objects, externalData),
+                new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
+                new CommandWhat(scheduler),
+                new CommandEdit(studio),
+                new CommandDeveloper(engines, datapacks.installer(), scheduler),
+                new CommandPack(PackValidation.LIVE, studio),
+                new CommandFind(datapacks.ingest(), scheduler),
+                new CommandDatapack(datapacks.ingest(), scheduler),
+                new CommandDebug(settings)
+        ), studio, datapacks.runtime(), datapacks.restart(), scheduler, settings);
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */
     private void registerServicePorts() {
         BukkitDatapackServices.register(datapacks);
-        IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
-        IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
-        IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
-        IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
-        IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods());
+        IrisServices.register(BlockEditAccess.class, services.get(EditService.class));
+        IrisServices.register(PreservationRegistry.class, services.get(PreservationService.class));
+        IrisServices.register(StudioProjects.class, services.get(StudioService.class));
+        IrisServices.register(PregenCaches.class, services.get(GlobalCacheService.class));
+        IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, INMS::get));
         IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
     }
 
     private void applyServerConfiguration() {
-        new BukkitServerTimeouts(IrisSettings::get, IrisPlatforms.live()).apply();
+        new BukkitServerTimeouts(settings, IrisPlatforms.live()).apply();
         datapacks.installer().installAtStartup();
+    }
+
+    private <T extends IrisService> T enabledService(Class<T> type) {
+        KMap<Class<? extends IrisService>, IrisService> enabled = services;
+        return enabled == null ? null : type.cast(enabled.get(type));
     }
 
     @SuppressWarnings("unchecked")
@@ -353,7 +395,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
         };
         if (!e.isAsynchronous()) {
-            Scheduler.s(dispatcher);
+            Scheduler.runOnServerThread(dispatcher);
         } else {
             dispatcher.run();
         }
@@ -368,7 +410,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     static void later(NastyRunnable object) {
         try {
-            Scheduler.a(() -> {
+            Scheduler.runAsyncLater(() -> {
                 try {
                     object.run();
                 } catch (Throwable e) {
@@ -438,7 +480,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new BukkitLanguageSwitcher.Options("iris", "iris.all",
                         DirectorMiniMenu.Theme.irisGreen(), IrisLanguage.directorResolver(), IrisLanguage.editorOptions(),
                         null, IrisLanguage::checkUpstream, IrisLanguage::metaName));
-        updateNotifier = new IrisUpdateNotifier(plugin);
+        updateNotifier = new IrisUpdateNotifier(plugin, settings);
         PaperLibBootstrap.install();
         SimdSupport.install();
         timings.mark("bootstrap");
@@ -475,14 +517,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
-                (ExternalDataSVC) services.get(ExternalDataSVC.class), datapacks.ingest(), datapacks.installer()));
+                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer()));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
         IrisServices.register(ManagedWorldLoader.class, (ManagedWorldLoader) this::loadManagedWorld);
         SettingsHotloadWatch watch = new SettingsHotloadWatch(plugin.getDataFile("iris.json"));
         settingsHotloadWatch = watch;
-        StudioSVC.gateDownloadsOnStaleTempCleanup(MultiBurst.ioBurst.completeValueAsync(() -> {
+        StudioService.gateDownloadsOnStaleTempCleanup(MultiBurst.ioBurst.completeValueAsync(() -> {
             IO.delete(getTemp());
             return null;
         }));
@@ -512,7 +554,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
         timings.mark("serviceEnable");
         if (datapackValidation == StartupValidationOutcome.READY) {
-            IrisServices.get(ExternalDataSVC.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
+            enabledService(ExternalDataService.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
             generatorResolver.validateAllPacks();
         }
         timings.mark("packValidation");
@@ -690,11 +732,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void autoStartStudio() {
-        if (IrisSettings.get().getStudio().isAutoStartDefaultStudio()) {
+        if (settings.get().getStudio().isAutoStartDefaultStudio()) {
             Iris.debug("Starting up auto Studio!");
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
-                Iris.service(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
+                enabledService(StudioService.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, settings.get().getGenerator().getDefaultWorldType(), (w) -> {
                     scheduler.runOnServerThread(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
@@ -826,7 +868,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
         IrisLanguage.shutdown();
         teardownPapi();
-        boolean deferToServerStop = FailedEnableLock.defersTeardownToServerStop(lifecycle.enableFailed(), IrisToolbelt.isServerStopping())
+        boolean deferToServerStop = FailedEnableLock.defersTeardownToServerStop(lifecycle.enableFailed(), serverShutdown.isStopping())
                 && tryDeferPluginClassLoaderClose();
         boolean restartingAtStartupBoundary = lifecycle.restartingAtStartupBoundary();
         if (restartingAtStartupBoundary) {
@@ -859,7 +901,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         preservePendingBlockDrops();
         papiLifecycleActive = false;
         teardownPapi();
-        if (IrisToolbelt.isServerStopping() && tryDeferPluginClassLoaderClose()) {
+        if (serverShutdown.isStopping() && tryDeferPluginClassLoaderClose()) {
             quiesceRuntimeForServerShutdown("pre-unload:" + reason);
             startPostStopFinisher();
             Iris.debug("Pre-unload hook deferred generator teardown until Paper closes its chunk schedulers.");
@@ -948,11 +990,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void quiesceRuntimeForServerShutdown(String reason) {
         lifecycle.deferToServerStop();
-        JigsawStudioService jigsawStudioService = IrisServices.getOrNull(JigsawStudioService.class);
+        JigsawStudioService jigsawStudioService = enabledService(JigsawStudioService.class);
         if (jigsawStudioService != null) {
             CleanupFailures.report("Failed to quiesce Jigsaw Studio before server shutdown.", jigsawStudioService::quiesceForServerShutdown);
         }
-        StudioSVC studioService = IrisServices.getOrNull(StudioSVC.class);
+        StudioService studioService = enabledService(StudioService.class);
         if (studioService != null) {
             studioService.quiesceDownloadsForShutdown();
         }
@@ -1077,7 +1119,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return true;
         }
         return services != null
-                && services.get(PreservationSVC.class) instanceof PreservationSVC preservation
+                && services.get(PreservationService.class) instanceof PreservationService preservation
                 && preservation.hasActiveResources();
     }
 
@@ -1213,7 +1255,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void bstats() {
-        if (IrisSettings.get().getGeneral().isMetrics()) {
+        if (settings.get().getGeneral().isMetrics()) {
             Bindings.setupBstats(plugin);
         }
     }
@@ -1234,10 +1276,10 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void splash() {
-        File packFolder = Iris.service(StudioSVC.class).getWorkspaceFolder();
+        File packFolder = enabledService(StudioService.class).getWorkspaceFolder();
         List<IrisSplashPackScanner.SplashPackMetadata> packs = IrisSplashPackScanner.collect(packFolder, IrisLogging::reportError);
         List<List<IrisSplashComposer.Detail>> startupFacts = startupFacts(packs);
-        if (IrisSettings.get().getGeneral().isSplashLogoStartup()) {
+        if (settings.get().getGeneral().isSplashLogoStartup()) {
             printWithoutLogPrefix(BukkitIrisSplash.compose(IrisSafeguard.mode(), startupFacts));
         } else {
             startupFacts.forEach(row -> Iris.info(IrisSplashComposer.plainRow(row)));
@@ -1253,8 +1295,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
         ComponentLog.logLegacy(plugin, Logger.getLogger("Iris"), "", Level.INFO, text, null);
     }
 
-    private static List<List<IrisSplashComposer.Detail>> startupFacts(List<IrisSplashPackScanner.SplashPackMetadata> packs) {
-        boolean eagerInjection = IrisSettings.get().getGeneral().isEagerRuntimeInjection();
+    private List<List<IrisSplashComposer.Detail>> startupFacts(List<IrisSplashPackScanner.SplashPackMetadata> packs) {
+        boolean eagerInjection = settings.get().getGeneral().isEagerRuntimeInjection();
         boolean datapackFromBootstrap = DefaultPackBootstrapProvisioner.wasProvisionedThisStartup();
         return List.of(
                 List.of(IrisSplashComposer.Detail.headline("Packs", IrisSplashComposer.packSummary(packs))),

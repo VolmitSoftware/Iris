@@ -112,7 +112,7 @@ public class LegacyTileData extends TileData {
     @Override
     public void toBukkit(Block block) {
         if (!Scheduler.runAt(block.getLocation(), () -> handler.toBukkit(block))) {
-            Scheduler.s(() -> handler.toBukkit(block));
+            Scheduler.runOnServerThread(() -> handler.toBukkit(block));
         }
     }
 

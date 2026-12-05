@@ -27,7 +27,7 @@ public class IrisUpdateNotifierTest {
         BukkitUpdateService service = mock(BukkitUpdateService.class);
         try (MockedStatic<BukkitUpdateService> registration = mockStatic(BukkitUpdateService.class)) {
             registration.when(() -> BukkitUpdateService.register(eq(plugin), any())).thenReturn(service);
-            IrisUpdateNotifier notifier = new IrisUpdateNotifier(plugin);
+            IrisUpdateNotifier notifier = new IrisUpdateNotifier(plugin, IrisSettings::get);
             try {
                 ArgumentCaptor<BukkitUpdateService.Options> options = ArgumentCaptor.forClass(BukkitUpdateService.Options.class);
                 registration.verify(() -> BukkitUpdateService.register(eq(plugin), options.capture()));

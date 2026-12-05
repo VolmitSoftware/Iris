@@ -75,14 +75,14 @@ public final class StudioOpenProgressReporter {
             bossBar = null;
         }
 
-        int scheduledTaskId = Scheduler.ar(() -> {
+        int scheduledTaskId = Scheduler.repeatAsync(() -> {
             double currentProgress = Math.max(0D, Math.min(0.99D, progress.get()));
             String currentStage = describeStage(stage.get());
             int percent = (int) Math.round(currentProgress * 100.0D);
             long elapsed = System.currentTimeMillis() - startMs.get();
 
             if (complete.get()) {
-                Scheduler.car(taskId.get());
+                Scheduler.cancelRepeating(taskId.get());
 
                 if (failed.get()) {
                     if (bossBar != null) {
@@ -92,7 +92,7 @@ public final class StudioOpenProgressReporter {
                                 RuntimeProgressMessages.STUDIO_FAILED_PROGRESS,
                                 MessageArgument.trusted("percent", percent)
                         ));
-                        Scheduler.a(() -> {
+                        Scheduler.runAsyncLater(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);
@@ -111,7 +111,7 @@ public final class StudioOpenProgressReporter {
                         bossBar.setProgress(1.0D);
                         bossBar.setColor(org.bukkit.boss.BarColor.GREEN);
                         bossBar.setTitle(IrisLanguage.text(RuntimeProgressMessages.STUDIO_READY_PROGRESS));
-                        Scheduler.a(() -> {
+                        Scheduler.runAsyncLater(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);
@@ -164,7 +164,7 @@ public final class StudioOpenProgressReporter {
 
         taskId.set(scheduledTaskId);
         if (complete.get()) {
-            Scheduler.car(taskId.get());
+            Scheduler.cancelRepeating(taskId.get());
         }
     }
 

@@ -78,9 +78,9 @@ public class IrisCommand {
             int safeDelay = (int) Math.max(0, Math.min(Integer.MAX_VALUE, delay));
             if (repeat) {
                 int safeRepeatDelay = (int) Math.max(1, Math.min(Integer.MAX_VALUE, repeatDelay));
-                Scheduler.s(() -> Scheduler.sr(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeRepeatDelay), safeDelay);
+                Scheduler.runOnServerThreadLater(() -> Scheduler.repeatOnServerThread(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeRepeatDelay), safeDelay);
             } else {
-                Scheduler.s(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeDelay);
+                Scheduler.runOnServerThreadLater(() -> IrisPlatforms.get().dispatchConsoleCommand(finalCommand), safeDelay);
             }
         }
     }

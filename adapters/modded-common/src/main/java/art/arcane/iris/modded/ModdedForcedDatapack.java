@@ -355,7 +355,7 @@ public final class ModdedForcedDatapack {
             writeForgeBlockLootModifier(stagingDirectory);
         }
         if (!presetIds.isEmpty()) {
-            writeWorldPresetTag(stagingDirectory, presetIds);
+            ModdedWorldPresets.writeWorldPresetTag(stagingDirectory, presetIds);
         }
         ModdedIrisLog.info("Iris forced startup datapack staged: {} pack(s), {} world preset(s), {} custom biome(s) at {}", packCount, presetIds.size(), countBiomes(seenBiomes), stagingDirectory);
         if (packCount == 0) {
@@ -532,7 +532,7 @@ public final class ModdedForcedDatapack {
                     dimensionTypes.installed().put(packName + ":" + dimensionKey, typeRef);
                     if (!dimension.hasBorrowedDimensionType()) {
                         String presetRef = ModdedWorldgenIds.presetRef(packName, dimensionKey);
-                        writeWorldPreset(folders, packName, dimensionKey, presetRef);
+                        ModdedWorldPresets.writeWorldPreset(folders, packName, dimensionKey, presetRef);
                         presetIds.add(presetRef);
                     }
                 }
@@ -575,78 +575,6 @@ public final class ModdedForcedDatapack {
                     + borrowed + ", but its generation history records " + stagedTypeRef + ".");
         }
         return borrowed;
-    }
-
-    private static void writeWorldPreset(KList<File> folders, String packName, String dimensionKey,
-                                         String presetRef) throws IOException {
-        String dimensionRef = dimensionKey.equals(packName) ? packName : packName + ":" + dimensionKey;
-        String json = worldPresetJson(dimensionRef,
-                ModdedWorldgenIds.dimensionTypeRef(packName, dimensionKey));
-        String presetPath = presetRef.substring(presetRef.indexOf(':') + 1);
-        for (File datapackRoot : folders) {
-            Path output = datapackRoot.toPath().resolve("data").resolve("irisworldgen")
-                    .resolve("worldgen").resolve("world_preset").resolve(presetPath + ".json");
-            Files.createDirectories(output.getParent());
-            Files.writeString(output, json, StandardCharsets.UTF_8);
-        }
-    }
-
-    private static String worldPresetJson(String dimensionRef, String dimensionTypeRef) {
-        return "{\n"
-                + "  \"dimensions\": {\n"
-                + "    \"minecraft:overworld\": {\n"
-                + "      \"type\": \"" + dimensionTypeRef + "\",\n"
-                + "      \"generator\": {\n"
-                + "        \"type\": \"irisworldgen:iris\",\n"
-                + "        \"biome_source\": {\n"
-                + "          \"type\": \"minecraft:fixed\",\n"
-                + "          \"biome\": \"minecraft:plains\"\n"
-                + "        },\n"
-                + "        \"dimension\": \"" + dimensionRef + "\"\n"
-                + "      }\n"
-                + "    },\n"
-                + "    \"minecraft:the_nether\": {\n"
-                + "      \"type\": \"minecraft:the_nether\",\n"
-                + "      \"generator\": {\n"
-                + "        \"type\": \"minecraft:noise\",\n"
-                + "        \"settings\": \"minecraft:nether\",\n"
-                + "        \"biome_source\": {\n"
-                + "          \"type\": \"minecraft:multi_noise\",\n"
-                + "          \"preset\": \"minecraft:nether\"\n"
-                + "        }\n"
-                + "      }\n"
-                + "    },\n"
-                + "    \"minecraft:the_end\": {\n"
-                + "      \"type\": \"minecraft:the_end\",\n"
-                + "      \"generator\": {\n"
-                + "        \"type\": \"minecraft:noise\",\n"
-                + "        \"settings\": \"minecraft:end\",\n"
-                + "        \"biome_source\": {\n"
-                + "          \"type\": \"minecraft:the_end\"\n"
-                + "        }\n"
-                + "      }\n"
-                + "    }\n"
-                + "  }\n"
-                + "}\n";
-    }
-
-    private static void writeWorldPresetTag(Path packDirectory, KList<String> presetIds) throws IOException {
-        StringBuilder values = new StringBuilder();
-        for (int i = 0; i < presetIds.size(); i++) {
-            if (i > 0) {
-                values.append(",\n");
-            }
-            values.append("    \"").append(presetIds.get(i)).append("\"");
-        }
-        String json = "{\n"
-                + "  \"replace\": false,\n"
-                + "  \"values\": [\n"
-                + values
-                + "\n  ]\n"
-                + "}\n";
-        Path output = packDirectory.resolve("data").resolve("minecraft").resolve("tags").resolve("worldgen").resolve("world_preset").resolve("normal.json");
-        Files.createDirectories(output.getParent());
-        Files.writeString(output, json, StandardCharsets.UTF_8);
     }
 
     static void writeDimensionType(KList<File> folders, IDataFixer fixer, IrisDimension dimension,

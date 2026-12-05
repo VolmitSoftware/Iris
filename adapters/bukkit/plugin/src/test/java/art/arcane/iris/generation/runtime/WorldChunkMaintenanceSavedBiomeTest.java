@@ -52,7 +52,8 @@ public class WorldChunkMaintenanceSavedBiomeTest {
 
     @SuppressWarnings("unchecked")
     private void verifyFailure(RuntimeException failure, boolean loading) throws Exception {
-        Engine engine = withLiveEnvironment(mock(Engine.class));
+        IrisSettings settings = new IrisSettings();
+        Engine engine = withLiveEnvironment(mock(Engine.class), settings);
         IrisWorldManager manager = mock(IrisWorldManager.class);
         Mantle<Matter> mantle = mock(Mantle.class);
         WorldEntitySpawner spawner = mock(WorldEntitySpawner.class);
@@ -67,13 +68,10 @@ public class WorldChunkMaintenanceSavedBiomeTest {
         Chunk chunk = mock(Chunk.class);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(world.getChunkAt(2, -1)).thenReturn(chunk);
-        IrisSettings settings = new IrisSettings();
         settings.getWorld().setPostLoadBlockUpdates(true);
         WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, new FakeScheduler());
 
-        try (MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
-             MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class)) {
-            configured.when(IrisSettings::get).thenReturn(settings);
+        try (MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class)) {
             updates.when(() -> EngineBukkitOps.updateChunk(engine, chunk, mantle))
                     .thenThrow(failure).thenAnswer(invocation -> null);
 

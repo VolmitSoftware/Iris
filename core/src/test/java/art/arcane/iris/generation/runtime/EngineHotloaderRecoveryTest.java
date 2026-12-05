@@ -82,7 +82,8 @@ public class EngineHotloaderRecoveryTest {
     }
 
     private static final class RecoveryFixture {
-        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
+        private final IrisSettings settings = mock(IrisSettings.class, RETURNS_DEEP_STUBS);
+        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class), settings);
         private final EngineRuntime previousRuntime = mock(EngineRuntime.class);
         private final GenerationSessionManager sessions = new GenerationSessionManager(true);
         private final EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
@@ -130,12 +131,9 @@ public class EngineHotloaderRecoveryTest {
         }
 
         private void failPromotion() throws Exception {
-            IrisSettings settings = mock(IrisSettings.class, RETURNS_DEEP_STUBS);
             try (MockedStatic<StudioGenerationUpdate> updates = mockStatic(StudioGenerationUpdate.class);
-                 MockedStatic<IrisBoundarySignatureSampler> signatures = mockStatic(IrisBoundarySignatureSampler.class);
-                 MockedStatic<IrisSettings> configuration = mockStatic(IrisSettings.class)) {
+                 MockedStatic<IrisBoundarySignatureSampler> signatures = mockStatic(IrisBoundarySignatureSampler.class)) {
                 updates.when(() -> StudioGenerationUpdate.prepare(engine, history)).thenReturn(update);
-                configuration.when(IrisSettings::get).thenReturn(settings);
 
                 IllegalStateException thrown = assertThrows(IllegalStateException.class,
                         () -> hotloader.hotloadStudio(router));

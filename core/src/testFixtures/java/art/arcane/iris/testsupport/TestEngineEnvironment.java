@@ -38,4 +38,13 @@ public final class TestEngineEnvironment {
     public static <T extends Engine> T withLiveEnvironment(T engine) {
         return withEnvironment(engine, LiveEngineEnvironment.create());
     }
+
+    /**
+     * Like {@link #withLiveEnvironment(Engine)}, except that the engine reads {@code settings} instead of the
+     * process-wide settings.
+     */
+    public static <T extends Engine> T withLiveEnvironment(T engine, IrisSettings settings) {
+        EngineEnvironment live = LiveEngineEnvironment.create();
+        return withEnvironment(engine, new EngineEnvironment(() -> settings, live.platform(), live.services()));
+    }
 }

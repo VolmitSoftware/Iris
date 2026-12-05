@@ -243,7 +243,8 @@ public class WorldChunkMaintenanceRoutingTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
+        private final IrisSettings settings = new IrisSettings();
+        private final IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class), settings);
         private final IrisWorldManager manager = mock(IrisWorldManager.class);
         private final GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         private final SavedChunkMantle saved = mock(SavedChunkMantle.class);
@@ -264,7 +265,6 @@ public class WorldChunkMaintenanceRoutingTest {
         private final AtomicBoolean admitted = new AtomicBoolean(true);
         private final AtomicReference<Thread> releaseThread = new AtomicReference<>();
         private final Semaphore released = new Semaphore(0);
-        private final MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
         private final MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class);
 
         @SuppressWarnings("unchecked")
@@ -318,9 +318,7 @@ public class WorldChunkMaintenanceRoutingTest {
                             }
                         };
                     });
-            IrisSettings settings = new IrisSettings();
             settings.getWorld().setPostLoadBlockUpdates(true);
-            configured.when(IrisSettings::get).thenReturn(settings);
             updates.when(() -> EngineBukkitOps.updateChunk(engine, chunk, savedMantle)).thenAnswer(invocation -> {
                 assertTrue(scoped.get());
                 assertSame(currentMantle, engine.getMantle().getMantle());
@@ -351,7 +349,6 @@ public class WorldChunkMaintenanceRoutingTest {
         public void close() {
             maintenance.close();
             updates.close();
-            configured.close();
         }
     }
 }

@@ -248,7 +248,8 @@ public class WorldEntitySpawnerLifecycleTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final Engine engine = withLiveEnvironment(mock(Engine.class));
+        private final IrisSettings settings = new IrisSettings();
+        private final Engine engine = withLiveEnvironment(mock(Engine.class), settings);
         private final World world = mock(World.class);
         private final IrisWorld irisWorld = mock(IrisWorld.class);
         private final GenerationSessionManager sessions = new GenerationSessionManager();
@@ -298,14 +299,11 @@ public class WorldEntitySpawnerLifecycleTest {
 
         private Future<Boolean> count() {
             return caller.submit(() -> {
-                IrisSettings settings = new IrisSettings();
                 settings.getWorld().setTargetSpawnEntitiesPerChunk(0.0D);
                 try (MockedStatic<BukkitWorldBinding> bindings = mockStatic(BukkitWorldBinding.class);
                      MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class);
-                     MockedStatic<PregeneratorJob> _ = mockStatic(PregeneratorJob.class);
-                     MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class)) {
+                     MockedStatic<PregeneratorJob> _ = mockStatic(PregeneratorJob.class)) {
                     bindings.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
-                    configured.when(IrisSettings::get).thenReturn(settings);
                     when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                         queued.add(invocation.getArgument(0));
                         return true;

@@ -18,7 +18,6 @@ import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -30,7 +29,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,7 +36,8 @@ import static org.mockito.Mockito.when;
 public class WorldEntitySpawnerBiomeTest {
     @Test
     public void loadingSurfaceDefinitionsDoNotConsumeInitialSpawnFlag() throws Exception {
-        Engine engine = withLiveEnvironment(mock(Engine.class));
+        IrisSettings settings = new IrisSettings();
+        Engine engine = withLiveEnvironment(mock(Engine.class), settings);
         IrisWorldManager manager = manager(engine);
         WorldChunkMaintenance maintenance = manager.chunkMaintenance;
         World world = mock(World.class);
@@ -50,22 +49,19 @@ public class WorldEntitySpawnerBiomeTest {
         when(engine.getSurfaceBiomeEnvironment(40, -8))
                 .thenThrow(new SavedBiomeUnavailableException("Loading", true))
                 .thenReturn(environment);
-        IrisSettings settings = new IrisSettings();
         settings.getWorld().setAmbientEntitySpawningSystem(true);
 
-        try (MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class)) {
-            configured.when(IrisSettings::get).thenReturn(settings);
-            WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler());
-            spawner.prepareInitialSpawn(chunk, List.of());
-            verify(maintenance, never()).runInitialSpawn(any(), anyInt(), anyInt(), any());
-            spawner.prepareInitialSpawn(chunk, List.of());
-            verify(maintenance).runInitialSpawn(eq(world), eq(2), eq(-1), any());
-        }
+        WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler());
+        spawner.prepareInitialSpawn(chunk, List.of());
+        verify(maintenance, never()).runInitialSpawn(any(), anyInt(), anyInt(), any());
+        spawner.prepareInitialSpawn(chunk, List.of());
+        verify(maintenance).runInitialSpawn(eq(world), eq(2), eq(-1), any());
     }
 
     @Test
     public void preparedInitialMarkersKeepDefinitionsAfterSavedQueryEviction() throws Exception {
-        Engine engine = withLiveEnvironment(mock(Engine.class));
+        IrisSettings settings = new IrisSettings();
+        Engine engine = withLiveEnvironment(mock(Engine.class), settings);
         IrisWorldManager manager = manager(engine);
         World world = mock(World.class);
         Chunk chunk = mock(Chunk.class);
@@ -83,22 +79,18 @@ public class WorldEntitySpawnerBiomeTest {
         KSet<IrisSpawner> definitions = new KSet<>();
         definitions.add(definition);
         PreparedMarkerSpawn marker = new PreparedMarkerSpawn(position, definitions, environment, null);
-        IrisSettings settings = new IrisSettings();
         settings.getWorld().setAmbientEntitySpawningSystem(false);
 
-        try (MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class)) {
-            configured.when(IrisSettings::get).thenReturn(settings);
-            new WorldEntitySpawner(manager, new FakeScheduler()).prepareInitialSpawn(chunk, List.of(marker));
-            ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
-            verify(manager.chunkMaintenance).runInitialSpawn(eq(world), eq(0), eq(0), callback.capture());
-            doThrow(new SavedBiomeUnavailableException("Evicted", true)).when(engine)
-                    .getBiomeEnvironment(anyInt(), anyInt(), anyInt());
-            callback.getValue().run();
-            verify(entity).spawn(eq(engine), eq(position), any(RNG.class), any(SpawnContext.class));
-            verify(engine).openBiomeEnvironmentScope(environment);
-            verify(scope).close();
-            verify(engine, never()).getBiomeEnvironment(anyInt(), anyInt(), anyInt());
-        }
+        new WorldEntitySpawner(manager, new FakeScheduler()).prepareInitialSpawn(chunk, List.of(marker));
+        ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
+        verify(manager.chunkMaintenance).runInitialSpawn(eq(world), eq(0), eq(0), callback.capture());
+        doThrow(new SavedBiomeUnavailableException("Evicted", true)).when(engine)
+                .getBiomeEnvironment(anyInt(), anyInt(), anyInt());
+        callback.getValue().run();
+        verify(entity).spawn(eq(engine), eq(position), any(RNG.class), any(SpawnContext.class));
+        verify(engine).openBiomeEnvironmentScope(environment);
+        verify(scope).close();
+        verify(engine, never()).getBiomeEnvironment(anyInt(), anyInt(), anyInt());
     }
 
     private static IrisWorldManager manager(Engine engine) throws Exception {

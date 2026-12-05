@@ -97,8 +97,7 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/structure/VillageImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/object/IrisObject", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/structure/object/IrisObjectPlacement", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/structure/object/IrisObjectRotation", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/world/safeguard/Tasks", "startup checks that inspect the running Bukkit server"));
+            Map.entry("art/arcane/iris/structure/object/IrisObjectRotation", PACK_TYPE_EDGE));
 
     private static final String BUKKIT_LINKED_CONTROL = "art/arcane/iris/platform/bukkit/BukkitPlatform";
     private static final String BUKKIT_FREE_CONTROL = "art/arcane/iris/pack/loading/IrisData";

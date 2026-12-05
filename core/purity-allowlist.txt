@@ -105,7 +105,6 @@ art/arcane/iris/world/runtime/BukkitPublicRuntimeControlBackend.java
 art/arcane/iris/world/runtime/PaperLikeRuntimeControlBackend.java
 art/arcane/iris/world/runtime/WorldRuntimeControlBackend.java
 art/arcane/iris/world/runtime/WorldRuntimeControlService.java
-art/arcane/iris/world/safeguard/Tasks.java
 art/arcane/iris/world/storage/matter/EntityMatter.java
 art/arcane/iris/world/storage/matter/IrisMatterSupport.java
 art/arcane/iris/world/storage/matter/TileMatter.java

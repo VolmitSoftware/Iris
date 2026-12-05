@@ -22,6 +22,7 @@ import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,7 +55,7 @@ public class WorldEntitySpawnerBiomeTest {
 
         try (MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class)) {
             configured.when(IrisSettings::get).thenReturn(settings);
-            WorldEntitySpawner spawner = new WorldEntitySpawner(manager);
+            WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler());
             spawner.prepareInitialSpawn(chunk, List.of());
             verify(maintenance, never()).runInitialSpawn(any(), anyInt(), anyInt(), any());
             spawner.prepareInitialSpawn(chunk, List.of());
@@ -87,7 +88,7 @@ public class WorldEntitySpawnerBiomeTest {
 
         try (MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class)) {
             configured.when(IrisSettings::get).thenReturn(settings);
-            new WorldEntitySpawner(manager).prepareInitialSpawn(chunk, List.of(marker));
+            new WorldEntitySpawner(manager, new FakeScheduler()).prepareInitialSpawn(chunk, List.of(marker));
             ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
             verify(manager.chunkMaintenance).runInitialSpawn(eq(world), eq(0), eq(0), callback.capture());
             doThrow(new SavedBiomeUnavailableException("Evicted", true)).when(engine)

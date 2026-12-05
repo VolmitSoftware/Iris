@@ -15,7 +15,6 @@ import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.world.entity.IrisSpawner;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -27,6 +26,7 @@ import org.mockito.MockedStatic;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static org.mockito.ArgumentMatchers.any;
@@ -98,14 +98,13 @@ public class WorldEntitySpawnerUndergroundOwnershipTest {
         assertSame(region, environment.region());
         BiomeEnvironment.Scope scope = mock(BiomeEnvironment.Scope.class);
         when(engine.openBiomeEnvironmentScope(environment)).thenReturn(scope);
-        try (MockedStatic<Scheduler> _ = mockStatic(Scheduler.class);
-             MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
+        try (MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
             positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(eq(chunk), any(RNG.class), eq(IrisSurface.LAND)))
                     .thenReturn(candidate);
             Method method = WorldEntitySpawner.class.getDeclaredMethod("spawnUnderground",
                     Chunk.class, boolean.class, WorldEntitySpawner.ChunkCounter.class, RNG.class);
             method.setAccessible(true);
-            method.invoke(new WorldEntitySpawner(manager), chunk, true, new WorldEntitySpawner.ChunkCounter(new org.bukkit.entity.Entity[0]), new RNG(17719L));
+            method.invoke(new WorldEntitySpawner(manager, new FakeScheduler()), chunk, true, new WorldEntitySpawner.ChunkCounter(new org.bukkit.entity.Entity[0]), new RNG(17719L));
         }
         verify(loader, never()).loadAll(stackedRegion.getEntitySpawners());
         verify(engine, never()).getSurfaceBiomeEnvironment(anchor.x(), anchor.z());

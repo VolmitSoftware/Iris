@@ -8,6 +8,7 @@ import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
@@ -89,7 +90,7 @@ public class IrisWorldManagerShutdownTest {
         when(world.name()).thenReturn("shutdown-test");
         when(target.getWorld()).thenReturn(world);
         when(engine.getTarget()).thenReturn(target);
-        return new IrisWorldManager(engine);
+        return new IrisWorldManager(engine, new FakeScheduler());
     }
 
     private static void setField(IrisWorldManager manager, String name, Object value) throws Exception {

@@ -12,7 +12,6 @@ import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.generation.decoration.IrisSurface;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Chunk;
@@ -26,6 +25,7 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -81,8 +81,7 @@ public class WorldEntitySpawnerInitialSeedTest {
             Location candidate = new Location(fixture.world, 35, -20, -45);
             when(undergroundEntry.spawn(eq(fixture.engine), eq(candidate), any(RNG.class), eq(4), any(SpawnContext.class)))
                     .thenReturn(undergroundSuccesses);
-            try (MockedStatic<Scheduler> _ = mockStatic(Scheduler.class);
-                 MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
+            try (MockedStatic<IrisEntitySpawn> positions = mockStatic(IrisEntitySpawn.class)) {
                 positions.when(() -> IrisEntitySpawn.findLiveCaveSpawnLocation(any(Chunk.class), any(RNG.class), eq(IrisSurface.LAND)))
                         .thenReturn(candidate);
                 fixture.spawn(2, -3);
@@ -168,7 +167,7 @@ public class WorldEntitySpawnerInitialSeedTest {
                         return capacity;
                     });
             environment = new BiomeEnvironment(1L, biome, region, dimension, data);
-            spawner = new WorldEntitySpawner(manager);
+            spawner = new WorldEntitySpawner(manager, new FakeScheduler());
             spawn = WorldEntitySpawner.class.getDeclaredMethod("spawnAmbient", Chunk.class, boolean.class, BiomeEnvironment.class);
             spawn.setAccessible(true);
         }

@@ -18,6 +18,7 @@ import org.junit.Test;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -53,7 +54,7 @@ public class WorldEntitySpawnerMarkerSeedTest {
         reversed.add(first);
         Method spawn = WorldEntitySpawner.class.getDeclaredMethod("spawnPreparedMarker", PreparedMarkerSpawn.class, boolean.class);
         spawn.setAccessible(true);
-        WorldEntitySpawner spawner = new WorldEntitySpawner(manager);
+        WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler());
         for (int x = -32; x < 32; x++) {
             IrisPosition position = new IrisPosition(x * 16 + 1, -49, -x * 16 + 3);
             spawn.invoke(spawner, new PreparedMarkerSpawn(position, forward, environment, marker), true);

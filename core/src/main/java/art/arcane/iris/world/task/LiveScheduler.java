@@ -102,6 +102,11 @@ public final class LiveScheduler implements RegionScheduler {
     }
 
     @Override
+    public boolean pauseWorker(long millis) {
+        return Scheduler.sleep(millis);
+    }
+
+    @Override
     public boolean isFolia() {
         return Scheduler.isFolia();
     }

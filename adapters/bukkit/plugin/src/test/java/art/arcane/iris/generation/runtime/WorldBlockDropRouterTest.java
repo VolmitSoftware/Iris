@@ -10,7 +10,6 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -34,6 +33,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -98,7 +98,7 @@ public class WorldBlockDropRouterTest {
     @Test
     public void rejectedSchedulerLeavesNativeLootInItsOriginalEvent() {
         try (Fixture fixture = new Fixture()) {
-            fixture.scheduling.when(() -> Scheduler.runAt(eq(fixture.location), any(Runnable.class), eq(1))).thenReturn(false);
+            fixture.scheduler.rejectTasks();
             BlockDropItemEvent event = fixture.event();
             fixture.router.onBlockDropItems(event);
             assertFalse(event.isCancelled());
@@ -127,7 +127,7 @@ public class WorldBlockDropRouterTest {
             fixture.router.onBlockDropItems(event);
             assertEquals(1, event.getItems().size());
             verify(fixture.engine, never()).getBiomeEnvironmentAsync(anyInt(), anyInt(), anyInt());
-            assertTrue(fixture.delayed.isEmpty());
+            assertTrue(fixture.scheduler.queued().isEmpty());
         }
     }
 
@@ -277,11 +277,10 @@ public class WorldBlockDropRouterTest {
         private final ItemStack nativeStack = mock(ItemStack.class);
         private final BiomeEnvironment biomeEnvironment = new BiomeEnvironment(1L, biome, region, dimension, data);
         private CompletableFuture<BiomeEnvironment> environment = CompletableFuture.completedFuture(biomeEnvironment);
-        private final WorldBlockDropRouter router = new WorldBlockDropRouter(manager);
-        private final Queue<Runnable> delayed = new ArrayDeque<>();
         private final Queue<Runnable> markers = new ArrayDeque<>();
+        private final FakeScheduler scheduler = new FakeScheduler().runAsyncOn(markers::add);
+        private final WorldBlockDropRouter router = new WorldBlockDropRouter(manager, scheduler);
         private final MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class);
-        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
 
         private Fixture() {
@@ -321,20 +320,6 @@ public class WorldBlockDropRouterTest {
                 return null;
             }).when(drops).fillDrops(eq(false), any());
             when(manager.managedTask(anyString(), any(Runnable.class))).thenAnswer(invocation -> invocation.getArgument(1));
-            scheduling.when(() -> Scheduler.runAt(eq(location), any(Runnable.class), eq(1))).thenAnswer(invocation -> {
-                delayed.add(invocation.getArgument(1));
-                return true;
-            });
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 1, 2)).thenReturn(true);
-            scheduling.when(() -> Scheduler.runRegionFuture(eq(world), eq(1), eq(2), any(Runnable.class))).thenAnswer(invocation -> {
-                Runnable task = invocation.getArgument(3);
-                task.run();
-                return CompletableFuture.completedFuture(null);
-            });
-            scheduling.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
-                markers.add(invocation.getArgument(0));
-                return null;
-            });
             logging.when(() -> IrisLogging.warnOnce(anyString(), anyString())).thenReturn(true);
         }
 
@@ -346,14 +331,11 @@ public class WorldBlockDropRouterTest {
         }
 
         private void flush() {
-            while (!delayed.isEmpty()) {
-                delayed.remove().run();
-            }
+            scheduler.runQueued();
         }
 
         @Override
         public void close() {
-            scheduling.close();
             logging.close();
             binding.close();
         }

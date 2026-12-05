@@ -39,8 +39,9 @@ import java.util.function.Supplier;
  * <p>
  * By default every immediate task runs inline and the caller owns every region and entity, as on the server thread of
  * a non-Folia server. A delayed task waits in {@link #queued()} until the test runs it, and a repeating task waits in
- * {@link #repeating()}. {@link #holdTasks()} queues immediate tasks too, {@link #rejectTasks()} refuses everything the
- * way an unavailable platform does, and {@link #runAsyncOn(Executor)} hands async work to real threads.
+ * {@link #repeating()}. {@link #holdTasks()} queues immediate server-thread, entity and region tasks too, and
+ * {@link #rejectTasks()} refuses them the way an unbound platform does. Async work is not tied to the platform: it
+ * runs inline unless {@link #runAsyncOn(Executor)} hands it elsewhere, such as a queue or real threads.
  */
 public final class FakeScheduler implements RegionScheduler {
     private final List<QueuedTask> queued = new ArrayList<>();
@@ -51,6 +52,7 @@ public final class FakeScheduler implements RegionScheduler {
     private boolean primaryThread = true;
     private Executor asyncExecutor = Runnable::run;
     private int nextRepeatingId = 1;
+    private long pausedMillis;
 
     private enum Admission {
         RUN_INLINE,
@@ -132,6 +134,13 @@ public final class FakeScheduler implements RegionScheduler {
         next.run();
     }
 
+    /**
+     * How long workers asked to pause in total; the fake returns at once instead of blocking them.
+     */
+    public synchronized long pausedMillis() {
+        return pausedMillis;
+    }
+
     public void runRepeatingOnce() {
         List<Runnable> tasks;
         synchronized (this) {
@@ -181,18 +190,14 @@ public final class FakeScheduler implements RegionScheduler {
     @Override
     public <T> Future<T> submitAsync(Callable<T> task) {
         FutureTask<T> future = new FutureTask<>(task);
-        if (!submitAsyncTask(future, 0)) {
-            future.cancel(false);
-        }
+        submitAsyncTask(future, 0);
         return future;
     }
 
     @Override
     public CompletableFuture<Void> completeAsync(Runnable task) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        if (!submitAsyncTask(() -> settle(future, task), 0)) {
-            future.completeExceptionally(new IllegalStateException("The fake scheduler rejected the task."));
-        }
+        submitAsyncTask(() -> settle(future, task), 0);
         return future;
     }
 
@@ -214,6 +219,12 @@ public final class FakeScheduler implements RegionScheduler {
     @Override
     public boolean isPrimaryThread() {
         return primaryThread;
+    }
+
+    @Override
+    public synchronized boolean pauseWorker(long millis) {
+        pausedMillis += millis;
+        return true;
     }
 
     @Override
@@ -281,16 +292,12 @@ public final class FakeScheduler implements RegionScheduler {
         return task != null && submit(null, task, 0, null);
     }
 
-    private boolean submitAsyncTask(Runnable task, int delayTicks) {
-        if (admission == Admission.REJECT) {
-            return false;
-        }
-        if (admission == Admission.HOLD || delayTicks > 0) {
+    private void submitAsyncTask(Runnable task, int delayTicks) {
+        if (delayTicks > 0) {
             enqueue(new QueuedTask(null, task, delayTicks, null));
-            return true;
+            return;
         }
         asyncExecutor.execute(task);
-        return true;
     }
 
     private boolean submit(Object target, Runnable task, int delayTicks, Runnable retired) {

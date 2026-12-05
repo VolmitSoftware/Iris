@@ -7,6 +7,7 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -39,7 +40,7 @@ public class IrisWorldManagerNativePoiTest {
         IrisWorldManager manager = mock(IrisWorldManager.class, CALLS_REAL_METHODS);
         Field maintenance = IrisWorldManager.class.getDeclaredField("chunkMaintenance");
         maintenance.setAccessible(true);
-        maintenance.set(manager, new WorldChunkMaintenance(manager));
+        maintenance.set(manager, new WorldChunkMaintenance(manager, new FakeScheduler()));
         Engine engine = mock(Engine.class);
         Chunk chunk = mock(Chunk.class);
         INMSBinding binding = mock(INMSBinding.class);

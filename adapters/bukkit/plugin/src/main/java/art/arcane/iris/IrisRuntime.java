@@ -460,7 +460,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks());
         IrisServices.register(EngineWorldManagerProvider.class,
-                (EngineWorldManagerProvider) IrisWorldManager::new);
+                (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
         IrisServices.register(ManagedWorldLoader.class, (ManagedWorldLoader) this::loadManagedWorld);
         SettingsHotloadWatch watch = new SettingsHotloadWatch(plugin.getDataFile("iris.json"));

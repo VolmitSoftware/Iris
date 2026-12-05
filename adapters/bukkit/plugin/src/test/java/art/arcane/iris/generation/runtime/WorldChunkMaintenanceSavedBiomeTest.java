@@ -11,6 +11,7 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertSame;
@@ -68,7 +69,7 @@ public class WorldChunkMaintenanceSavedBiomeTest {
         when(world.getChunkAt(2, -1)).thenReturn(chunk);
         IrisSettings settings = new IrisSettings();
         settings.getWorld().setPostLoadBlockUpdates(true);
-        WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager);
+        WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, new FakeScheduler());
 
         try (MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
              MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class)) {

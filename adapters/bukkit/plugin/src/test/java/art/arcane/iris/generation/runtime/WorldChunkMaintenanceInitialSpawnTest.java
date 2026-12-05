@@ -2,7 +2,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
 import art.arcane.iris.generation.context.IrisContext;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.matter.Matter;
@@ -20,13 +19,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -50,13 +49,13 @@ public class WorldChunkMaintenanceInitialSpawnTest {
             verify(fixture.world, never()).isChunkLoaded(2, -1);
             verify(fixture.mantle, never()).flag(2, -1, MantleFlag.INITIAL_SPAWNED_MARKER, true);
 
-            fixture.regions.remove().run();
+            fixture.scheduler.runNextQueued();
 
             assertEquals(1, attempts.get());
             assertTrue(fixture.maintenance.isInitialSpawnComplete(2, -1));
             verify(fixture.mantle, never()).flag(2, -1, MantleFlag.INITIAL_SPAWNED_MARKER, true);
             fixture.start(attempts::incrementAndGet);
-            assertTrue(fixture.regions.isEmpty());
+            assertTrue(fixture.scheduler.queued().isEmpty());
             fixture.async.remove().run();
             verify(fixture.mantle).flag(2, -1, MantleFlag.INITIAL_SPAWNED_MARKER, true);
         }
@@ -71,7 +70,7 @@ public class WorldChunkMaintenanceInitialSpawnTest {
                 when(fixture.world.getGameRuleValue(GameRules.SPAWN_MOBS)).thenReturn(unloaded);
                 fixture.start(attempts::incrementAndGet);
                 fixture.async.remove().run();
-                fixture.regions.remove().run();
+                fixture.scheduler.runNextQueued();
                 assertFalse(fixture.maintenance.isInitialSpawnComplete(2, -1));
                 assertEquals(0, attempts.get());
                 verify(fixture.mantle, never()).flag(2, -1, MantleFlag.INITIAL_SPAWNED_MARKER, true);
@@ -80,7 +79,7 @@ public class WorldChunkMaintenanceInitialSpawnTest {
                 when(fixture.world.getGameRuleValue(GameRules.SPAWN_MOBS)).thenReturn(true);
                 fixture.start(attempts::incrementAndGet);
                 fixture.async.remove().run();
-                fixture.regions.remove().run();
+                fixture.scheduler.runNextQueued();
                 assertEquals(1, attempts.get());
             }
         }
@@ -94,12 +93,12 @@ public class WorldChunkMaintenanceInitialSpawnTest {
             fixture.start(attempts::incrementAndGet);
             fixture.async.remove().run();
             assertTrue(fixture.maintenance.isInitialSpawnComplete(2, -1));
-            assertTrue(fixture.regions.isEmpty());
+            assertTrue(fixture.scheduler.queued().isEmpty());
             assertEquals(0, attempts.get());
         }
         try (Fixture fixture = new Fixture()) {
             AtomicInteger attempts = new AtomicInteger();
-            fixture.acceptRegions = false;
+            fixture.scheduler.rejectTasks();
             fixture.start(attempts::incrementAndGet);
             fixture.async.remove().run();
             fixture.start(attempts::incrementAndGet);
@@ -117,7 +116,7 @@ public class WorldChunkMaintenanceInitialSpawnTest {
             fixture.async.remove().run();
             try (GenerationSessionLease owner = fixture.sessions.acquire("initial_spawn_owner");
                  IrisContext.Scope _ = IrisContext.open(fixture.engine, owner.sessionId(), null)) {
-                fixture.regions.remove().run();
+                fixture.scheduler.runNextQueued();
             }
             assertEquals(1, spawned.get());
             assertEquals(1, fixture.sessions.activeLeases());
@@ -150,21 +149,13 @@ public class WorldChunkMaintenanceInitialSpawnTest {
         private final IrisWorldManager manager = mock(IrisWorldManager.class);
         private final World world = mock(World.class);
         private final Mantle<Matter> mantle = mock(Mantle.class);
-        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager);
         private final Queue<Runnable> async = new ArrayDeque<>();
-        private final Queue<Runnable> regions = new ArrayDeque<>();
-        private final MockedStatic<Scheduler> scheduler;
+        private final FakeScheduler scheduler = new FakeScheduler().holdTasks().runAsyncOn(async::add);
+        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, scheduler);
         private final MockedStatic<Chunks> chunks;
-        private boolean acceptRegions = true;
 
         private Fixture() {
-            scheduler = mockStatic(Scheduler.class);
-            try {
-                chunks = mockStatic(Chunks.class);
-            } catch (RuntimeException | Error failure) {
-                scheduler.close();
-                throw failure;
-            }
+            chunks = mockStatic(Chunks.class);
             try {
                 configure();
             } catch (RuntimeException | Error failure) {
@@ -182,17 +173,6 @@ public class WorldChunkMaintenanceInitialSpawnTest {
             when(world.isChunkLoaded(2, -1)).thenReturn(true);
             when(world.getGameRuleValue(GameRules.SPAWN_MOBS)).thenReturn(true);
             chunks.when(() -> Chunks.isSafe(world, 2, -1)).thenReturn(true);
-            scheduler.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
-                async.add(invocation.getArgument(0));
-                return null;
-            });
-            scheduler.when(() -> Scheduler.runRegion(eq(world), eq(2), eq(-1), any(Runnable.class)))
-                    .thenAnswer(invocation -> {
-                        if (acceptRegions) {
-                            regions.add(invocation.getArgument(3));
-                        }
-                        return acceptRegions;
-                    });
         }
 
         private void start(Runnable work) {
@@ -205,7 +185,6 @@ public class WorldChunkMaintenanceInitialSpawnTest {
                 async.remove().run();
             }
             chunks.close();
-            scheduler.close();
         }
     }
 }

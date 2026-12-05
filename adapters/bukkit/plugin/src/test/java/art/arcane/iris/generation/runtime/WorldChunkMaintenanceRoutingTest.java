@@ -8,7 +8,6 @@ import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.testsupport.Await;
 import art.arcane.iris.testsupport.PlatformBinding;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -30,6 +29,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
@@ -117,7 +117,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.awaitRelease();
 
             fixture.updates.verifyNoInteractions();
-            assertTrue(fixture.regions.isEmpty());
+            assertTrue(fixture.scheduler.queued().isEmpty());
             verify(fixture.savedChunk).release();
             verify(fixture.saved).close();
         }
@@ -126,12 +126,12 @@ public class WorldChunkMaintenanceRoutingTest {
     @Test
     public void rejectedRegionSchedulingReleasesStorageAndAllowsRetry() throws Exception {
         try (Fixture fixture = new Fixture()) {
-            fixture.acceptRegion.set(false);
+            fixture.scheduler.rejectTasks();
             fixture.schedule();
             fixture.prepare();
             fixture.awaitRelease();
 
-            fixture.acceptRegion.set(true);
+            fixture.scheduler.holdTasks();
             fixture.schedule();
             assertEquals(1, fixture.async.size());
             fixture.updates.verifyNoInteractions();
@@ -257,18 +257,16 @@ public class WorldChunkMaintenanceRoutingTest {
         private final WorldEntitySpawner spawner = mock(WorldEntitySpawner.class);
         private final World world = mock(World.class);
         private final Chunk chunk = mock(Chunk.class);
-        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager);
-        private final Map<?, ?> pending;
         private final Queue<Runnable> async = new ArrayDeque<>();
-        private final Queue<Runnable> regions = new ArrayDeque<>();
+        private final FakeScheduler scheduler = new FakeScheduler().holdTasks().runAsyncOn(async::add);
+        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, scheduler);
+        private final Map<?, ?> pending;
         private final AtomicBoolean etched = new AtomicBoolean();
         private final AtomicBoolean scoped = new AtomicBoolean();
-        private final AtomicBoolean acceptRegion = new AtomicBoolean(true);
         private final AtomicBoolean admitted = new AtomicBoolean(true);
         private final AtomicReference<Thread> releaseThread = new AtomicReference<>();
         private final Semaphore released = new Semaphore(0);
         private final MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
-        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class);
         private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
 
@@ -326,18 +324,6 @@ public class WorldChunkMaintenanceRoutingTest {
             IrisSettings settings = new IrisSettings();
             settings.getWorld().setPostLoadBlockUpdates(true);
             configured.when(IrisSettings::get).thenReturn(settings);
-            scheduling.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
-                async.add(invocation.getArgument(0));
-                return null;
-            });
-            scheduling.when(() -> Scheduler.runRegion(eq(world), eq(2), eq(-1), any(Runnable.class)))
-                    .thenAnswer(invocation -> {
-                        if (!acceptRegion.get()) {
-                            return false;
-                        }
-                        regions.add(invocation.getArgument(3));
-                        return true;
-                    });
             updates.when(() -> EngineBukkitOps.updateChunk(engine, chunk, savedMantle)).thenAnswer(invocation -> {
                 assertTrue(scoped.get());
                 assertSame(currentMantle, engine.getMantle().getMantle());
@@ -355,7 +341,7 @@ public class WorldChunkMaintenanceRoutingTest {
         }
 
         private void apply() {
-            regions.remove().run();
+            scheduler.runNextQueued();
         }
 
         private void awaitRelease() throws InterruptedException {
@@ -369,7 +355,6 @@ public class WorldChunkMaintenanceRoutingTest {
             maintenance.close();
             logging.close();
             updates.close();
-            scheduling.close();
             configured.close();
         }
     }

@@ -25,7 +25,7 @@ import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.matter.MatterMarker;
 import org.bukkit.Location;
@@ -56,11 +56,13 @@ import java.util.function.Consumer;
  */
 final class WorldBlockDropRouter {
     private final IrisWorldManager manager;
+    private final RegionScheduler scheduler;
     private final Set<DeferredDrops> pending = ConcurrentHashMap.newKeySet();
     private boolean closed;
 
-    WorldBlockDropRouter(IrisWorldManager manager) {
+    WorldBlockDropRouter(IrisWorldManager manager, RegionScheduler scheduler) {
         this.manager = manager;
+        this.scheduler = scheduler;
     }
 
     void onBlockBreak(BlockBreakEvent event) {
@@ -73,7 +75,7 @@ final class WorldBlockDropRouter {
             if (event.isCancelled()) {
                 return;
             }
-            Scheduler.a(manager.managedTask("bukkit_world_manager_block_break_marker", () -> {
+            scheduler.runAsync(manager.managedTask("bukkit_world_manager_block_break_marker", () -> {
                 MatterMarker marker = manager.getMantle().get(location.getBlockX(), mantleY, location.getBlockZ(), MatterMarker.class);
                 if (marker == null || marker.getTag().equals("cave_floor") || marker.getTag().equals("cave_ceiling")) {
                     return;
@@ -146,7 +148,7 @@ final class WorldBlockDropRouter {
         List<CompletableFuture<Void>> restores = new ArrayList<>(outstanding.size());
         for (DeferredDrops drops : outstanding) {
             Location location = drops.location;
-            restores.add(Scheduler.runRegionFuture(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4,
+            restores.add(scheduler.completeInRegion(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4,
                     () -> finish(drops, null, null)));
         }
         return CompletableFuture.allOf(restores.toArray(CompletableFuture<?>[]::new));
@@ -209,11 +211,11 @@ final class WorldBlockDropRouter {
 
     private boolean defer(DeferredDrops drops) {
         pending.add(drops);
-        if (Scheduler.runAt(drops.location, () -> drops.environment.orTimeout(5L, TimeUnit.SECONDS).whenComplete((environment, failure) -> {
+        if (scheduler.runAt(drops.location, () -> drops.environment.orTimeout(5L, TimeUnit.SECONDS).whenComplete((environment, failure) -> {
             if (drops.finished.get()) {
                 return;
             }
-            Scheduler.runRegionFuture(drops.location.getWorld(), drops.location.getBlockX() >> 4, drops.location.getBlockZ() >> 4,
+            scheduler.completeInRegion(drops.location.getWorld(), drops.location.getBlockX() >> 4, drops.location.getBlockZ() >> 4,
                     () -> finish(drops, environment, failure)).whenComplete((ignored, schedulingFailure) -> {
                 if (schedulingFailure != null) {
                     IrisLogging.reportError("Unable to finalize pending Iris block loot on its owning thread.", schedulingFailure);
@@ -229,8 +231,8 @@ final class WorldBlockDropRouter {
     }
 
     private void schedule(Location location, Runnable task) {
-        if (!Scheduler.runAt(location, task, 1) && !Scheduler.isFolia()) {
-            Scheduler.s(task, 1);
+        if (!scheduler.runAt(location, task, 1) && !scheduler.isFolia()) {
+            scheduler.runOnServerThreadLater(task, 1);
         }
     }
 

@@ -75,4 +75,12 @@ public interface TaskScheduler {
     void cancelRepeating(int taskId);
 
     boolean isPrimaryThread();
+
+    /**
+     * Blocks the calling worker thread for {@code millis}, for loops that back off before trying again. Never call it
+     * on the server thread.
+     *
+     * @return false when the wait was interrupted
+     */
+    boolean pauseWorker(long millis);
 }

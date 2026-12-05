@@ -31,7 +31,7 @@ import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.scheduling.Looper;
 import art.arcane.iris.spi.CleanupFailures;
 import lombok.AccessLevel;
@@ -60,6 +60,7 @@ import java.util.concurrent.TimeUnit;
 public final class IrisWorldManager extends EngineAssignedWorldManager {
     private static final long CLOSE_AWAIT_MS = 3_000;
 
+    private final RegionScheduler scheduler;
     private final Looper looper;
     private final KList<Runnable> updateQueue = new KList<>();
     final ChronoLatch cl;
@@ -71,16 +72,16 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
     private final ScheduledThreadPoolExecutor cleanupService;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    final WorldEntitySpawner entitySpawner = new WorldEntitySpawner(this);
+    final WorldEntitySpawner entitySpawner;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    final WorldChunkMaintenance chunkMaintenance = new WorldChunkMaintenance(this);
+    final WorldChunkMaintenance chunkMaintenance;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    final MarkerSpawnScanner markerScanner = new MarkerSpawnScanner(this);
+    final MarkerSpawnScanner markerScanner;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    final WorldBlockDropRouter blockDropRouter = new WorldBlockDropRouter(this);
+    final WorldBlockDropRouter blockDropRouter;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     final WorldTeleportWarmup teleportWarmup = new WorldTeleportWarmup();
@@ -92,19 +93,13 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
     private KSet<Position2> injectBiomes = new KSet<>();
     volatile int loadedChunkCount = 0;
 
-    public IrisWorldManager() {
-        super(null);
-        cl = null;
-        cln = null;
-        clw = null;
-        looper = null;
-        chunkUpdater = null;
-        chunkDiscovery = null;
-        cleanupService = null;
-    }
-
-    public IrisWorldManager(Engine engine) {
+    public IrisWorldManager(Engine engine, RegionScheduler scheduler) {
         super(engine);
+        this.scheduler = scheduler;
+        entitySpawner = new WorldEntitySpawner(this, scheduler);
+        chunkMaintenance = new WorldChunkMaintenance(this, scheduler);
+        markerScanner = new MarkerSpawnScanner(this, scheduler);
+        blockDropRouter = new WorldBlockDropRouter(this, scheduler);
         chunkUpdater = new ChronoLatch(3000);
         chunkDiscovery = new ChronoLatch(5000);
         cln = new ChronoLatch(60000);
@@ -125,6 +120,16 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         };
         looper.setPriority(Thread.MIN_PRIORITY);
         looper.setName("Iris World Manager " + getTarget().getWorld().name());
+    }
+
+    @Override
+    protected int scheduleManagerTick(Runnable tick) {
+        return scheduler.repeatOnServerThread(tick, 1);
+    }
+
+    @Override
+    protected void cancelManagerTick(int scheduledTaskId) {
+        scheduler.cancelRepeating(scheduledTaskId);
     }
 
     private IrisSettings currentSettings() {
@@ -149,7 +154,7 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         }
 
         if (!getEngine().getWorld().hasPlatformWorld() && clw.flip()) {
-            Scheduler.runGlobal(() -> runManagerTask(
+            scheduler.runGlobal(() -> runManagerTask(
                     "bukkit_world_manager_bind",
                     () -> BukkitWorldBinding.tryBind(getEngine().getWorld())));
         }

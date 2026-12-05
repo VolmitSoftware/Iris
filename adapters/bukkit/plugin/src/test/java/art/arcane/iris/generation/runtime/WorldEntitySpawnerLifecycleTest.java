@@ -10,7 +10,6 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.Await;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import org.bukkit.World;
@@ -32,6 +31,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
@@ -259,6 +259,7 @@ public class WorldEntitySpawnerLifecycleTest {
         private final BlockingQueue<Runnable> queued = new LinkedBlockingQueue<>();
         private final AtomicBoolean interrupted = new AtomicBoolean();
         private final AtomicReference<Thread> callerThread = new AtomicReference<>();
+        private final RegionScheduler scheduler = mock(RegionScheduler.class);
 
         private Fixture() throws Exception {
             EngineTarget target = mock(EngineTarget.class);
@@ -268,7 +269,7 @@ public class WorldEntitySpawnerLifecycleTest {
             when(engine.getTarget()).thenReturn(target);
             when(engine.getWorld()).thenReturn(irisWorld);
             when(engine.getGenerationSessions()).thenReturn(sessions);
-            manager = new IrisWorldManager(engine);
+            manager = new IrisWorldManager(engine, scheduler);
             setField(EngineAssignedWorldManager.class, manager, "started", new AtomicBoolean(true));
             spawner = manager.entitySpawner;
         }
@@ -276,25 +277,22 @@ public class WorldEntitySpawnerLifecycleTest {
         private Future<Boolean> spawn(boolean interrupt, boolean accepted) {
             return caller.submit(() -> {
                 callerThread.set(Thread.currentThread());
-                try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
-                    scheduler.when(() -> Scheduler.runRegion(eq(world), eq(7), eq(-4), any(Runnable.class)))
-                            .thenAnswer(invocation -> {
-                                queued.add(invocation.getArgument(3));
-                                return accepted;
-                            });
-                    if (interrupt) {
-                        Thread.currentThread().interrupt();
-                    }
-                    Method method = WorldEntitySpawner.class.getDeclaredMethod(
-                            "spawnChunkSafely", World.class, int.class, int.class, boolean.class);
-                    method.setAccessible(true);
-                    try {
-                        return (Boolean) method.invoke(spawner, world, 7, -4, false);
-                    } catch (InvocationTargetException failure) {
-                        throw new IllegalStateException(failure.getCause());
-                    } finally {
-                        interrupted.set(Thread.interrupted());
-                    }
+                when(scheduler.runRegion(eq(world), eq(7), eq(-4), any(Runnable.class))).thenAnswer(invocation -> {
+                    queued.add(invocation.getArgument(3));
+                    return accepted;
+                });
+                if (interrupt) {
+                    Thread.currentThread().interrupt();
+                }
+                Method method = WorldEntitySpawner.class.getDeclaredMethod(
+                        "spawnChunkSafely", World.class, int.class, int.class, boolean.class);
+                method.setAccessible(true);
+                try {
+                    return (Boolean) method.invoke(spawner, world, 7, -4, false);
+                } catch (InvocationTargetException failure) {
+                    throw new IllegalStateException(failure.getCause());
+                } finally {
+                    interrupted.set(Thread.interrupted());
                 }
             });
         }
@@ -303,15 +301,14 @@ public class WorldEntitySpawnerLifecycleTest {
             return caller.submit(() -> {
                 IrisSettings settings = new IrisSettings();
                 settings.getWorld().setTargetSpawnEntitiesPerChunk(0.0D);
-                try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
-                     MockedStatic<BukkitWorldBinding> bindings = mockStatic(BukkitWorldBinding.class);
+                try (MockedStatic<BukkitWorldBinding> bindings = mockStatic(BukkitWorldBinding.class);
                      MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class);
                      MockedStatic<PregeneratorJob> _ = mockStatic(PregeneratorJob.class);
                      MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
                      MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
                     bindings.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
                     configured.when(IrisSettings::get).thenReturn(settings);
-                    scheduler.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+                    when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                         queued.add(invocation.getArgument(0));
                         return true;
                     });

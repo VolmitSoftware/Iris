@@ -25,7 +25,6 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.spi.CleanupFailures;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -193,17 +192,13 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
         BukkitPlatform.volmitPlugin().registerListener(this);
     }
 
-    protected int scheduleManagerTick(Runnable tick) {
-        return Scheduler.sr(tick, 1);
-    }
+    protected abstract int scheduleManagerTick(Runnable tick);
 
     protected void unregisterManagerListener() {
         BukkitPlatform.volmitPlugin().unregisterListener(this);
     }
 
-    protected void cancelManagerTick(int scheduledTaskId) {
-        Scheduler.csr(scheduledTaskId);
-    }
+    protected abstract void cancelManagerTick(int scheduledTaskId);
 
     private Throwable closeManagerResources() {
         Throwable failure = null;

@@ -1,6 +1,6 @@
 package art.arcane.iris.command;
 
-import art.arcane.iris.Iris;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.structure.export.VanillaJigsawDatapackExporter;
@@ -65,7 +65,7 @@ final class CommandJigsawExports {
             result = new VanillaJigsawDatapackExporter(IrisPlatforms.live()).export(operation.request());
         } catch (Throwable throwable) {
             failure = throwable;
-            Iris.reportError("Vanilla Jigsaw export failed for '" + operation.structureKey() + "'.", throwable);
+            IrisLogging.reportError("Vanilla Jigsaw export failed for '" + operation.structureKey() + "'.", throwable);
         } finally {
             operation.lease().release();
         }

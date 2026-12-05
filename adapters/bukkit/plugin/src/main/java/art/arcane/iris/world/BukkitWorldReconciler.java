@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.spi.CleanupFailures;
@@ -131,7 +132,7 @@ public final class BukkitWorldReconciler {
         try {
             configuredWorlds = backend.configuredWorlds();
         } catch (Throwable failure) {
-            Iris.reportError("Failed while reading staged Bukkit worlds.", failure);
+            IrisLogging.reportError("Failed while reading staged Bukkit worlds.", failure);
             return CompletableFuture.completedFuture(new BatchResult(List.of(), failure));
         }
 
@@ -142,7 +143,7 @@ public final class BukkitWorldReconciler {
             try {
                 selected = requiredFilter.test(worldName);
             } catch (Throwable failure) {
-                Iris.reportError("Failed while filtering staged Bukkit world \"" + worldName + "\".", failure);
+                IrisLogging.reportError("Failed while filtering staged Bukkit world \"" + worldName + "\".", failure);
                 return CompletableFuture.completedFuture(new BatchResult(List.of(), failure));
             }
             if (!selected) {
@@ -425,7 +426,7 @@ public final class BukkitWorldReconciler {
             Iris.error(result.message());
             Throwable failure = result.failure();
             if (failure != null) {
-                Iris.reportError("Failed to reconcile staged world \"" + result.worldKey() + "\".", failure);
+                IrisLogging.reportError("Failed to reconcile staged world \"" + result.worldKey() + "\".", failure);
             }
         }
     }

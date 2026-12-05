@@ -138,7 +138,7 @@ public final class IrisWorldGeneratorResolver {
             retryPendingSnapshots();
             refreshExternalContent();
         } catch (RuntimeException | LinkageError error) {
-            Iris.reportError("Failed to revalidate Iris packs after external content changed.", error);
+            IrisLogging.reportError("Failed to revalidate Iris packs after external content changed.", error);
         } finally {
             externalContentRefreshQueued.set(false);
             if (externalContentRefreshRequested.get()) {
@@ -211,7 +211,7 @@ public final class IrisWorldGeneratorResolver {
                         packNames);
             }
         } catch (RuntimeException exception) {
-            Iris.reportError("Could not evaluate the persisted pack-validation cache", exception);
+            IrisLogging.reportError("Could not evaluate the persisted pack-validation cache", exception);
         }
 
         List<PackValidationResult> results;
@@ -232,7 +232,7 @@ public final class IrisWorldGeneratorResolver {
                             contextFingerprint,
                             results);
                 } catch (IOException exception) {
-                    Iris.reportError("Could not persist Iris pack-validation results", exception);
+                    IrisLogging.reportError("Could not persist Iris pack-validation results", exception);
                 }
             }
         }
@@ -275,7 +275,7 @@ public final class IrisWorldGeneratorResolver {
             try {
                 after = PackFingerprints.computePackContentSnapshot(packsRoot);
             } catch (RuntimeException exception) {
-                Iris.reportError("Could not verify Iris pack bytes after validation", exception);
+                IrisLogging.reportError("Could not verify Iris pack bytes after validation", exception);
                 after = new PackFingerprints.PackContentSnapshot("", Map.of());
             }
             List<File> afterPackDirs = PackDirectoryResolver.listVisiblePackDirectories(packsRoot);
@@ -306,7 +306,7 @@ public final class IrisWorldGeneratorResolver {
             try {
                 results.add(PackValidator.validate(packDir));
             } catch (Throwable exception) {
-                Iris.reportError("Pack validation failed for '" + packDir.getName() + "'", exception);
+                IrisLogging.reportError("Pack validation failed for '" + packDir.getName() + "'", exception);
                 String detail = exception.getMessage();
                 if (detail == null || detail.isBlank()) {
                     detail = exception.getClass().getSimpleName();
@@ -340,7 +340,7 @@ public final class IrisWorldGeneratorResolver {
                         try {
                             result = PackValidator.validate(normalizedRoot.toFile());
                         } catch (Throwable exception) {
-                            Iris.reportError("Snapshot pack validation failed for '" + normalizedRoot + "'", exception);
+                            IrisLogging.reportError("Snapshot pack validation failed for '" + normalizedRoot + "'", exception);
                             String detail = exception.getMessage();
                             if (detail == null || detail.isBlank()) {
                                 detail = exception.getClass().getSimpleName();
@@ -530,7 +530,7 @@ public final class IrisWorldGeneratorResolver {
     private ChunkGenerator refuseWorld(String worldName, Throwable failure) {
         refusals.report(worldName, refusalKey(worldName), failure);
         try {
-            Iris.reportError(failure);
+            IrisLogging.reportError(failure);
         } catch (Throwable loggingFailure) {
             System.err.println("[Iris] Could not log the refusal of '" + worldName + "': "
                     + loggingFailure.getClass().getName());

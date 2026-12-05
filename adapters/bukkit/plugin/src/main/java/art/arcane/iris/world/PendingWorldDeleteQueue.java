@@ -19,6 +19,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
@@ -129,7 +130,7 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
             }
             writePendingWorldDeleteMap(queueFile, remaining);
         } catch (Exception failure) {
-            Iris.reportError("Failed to process queued startup world deletions.", failure);
+            IrisLogging.reportError("Failed to process queued startup world deletions.", failure);
         }
     }
 
@@ -333,7 +334,7 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
                 Iris.info("Unregistered " + unregistered + " transient studio world(s) from bukkit.yml on startup.");
             }
         } catch (Exception failure) {
-            Iris.reportError("Failed to unregister transient studio worlds from bukkit.yml on startup.", failure);
+            IrisLogging.reportError("Failed to unregister transient studio worlds from bukkit.yml on startup.", failure);
         }
     }
 
@@ -358,7 +359,7 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
                 Iris.info("Deleted queued world folder \"" + deleted.getFileName() + "\".");
             }
             for (DeletionFailure deletionFailure : result.failures()) {
-                Iris.reportError(
+                IrisLogging.reportError(
                         "Failed to delete queued world folder \"" + deletionFailure.path() + "\".",
                         deletionFailure.failure()
                 );
@@ -372,7 +373,7 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
             }
         } catch (Throwable failure) {
             remaining.put(worldName.toLowerCase(Locale.ROOT), worldName);
-            Iris.reportError("Failed to safely process queued world deletion for \"" + worldName + "\".", failure);
+            IrisLogging.reportError("Failed to safely process queued world deletion for \"" + worldName + "\".", failure);
         }
     }
 

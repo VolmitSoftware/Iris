@@ -267,6 +267,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 IrisConsole::bridgeLog,
                 IrisConsole::msg,
                 IrisErrorReports::report,
+                IrisErrorReports::report,
                 (event) -> callEvent((Event) event),
                 plugin::getDataFolder,
                 plugin::getDataFile,
@@ -343,7 +344,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 Bukkit.getPluginManager().callEvent(e);
             } catch (Throwable ex) {
-                Iris.reportError("Event dispatch failed for \"" + e.getEventName() + "\".", ex);
+                IrisLogging.reportError("Event dispatch failed for \"" + e.getEventName() + "\".", ex);
                 if (ex instanceof RuntimeException runtimeException) {
                     throw runtimeException;
                 }
@@ -406,7 +407,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             pw.close();
             Iris.info("DUMPED! See " + fi.getAbsolutePath());
         } catch (Exception e) {
-            Iris.reportError("Failed to write the Iris thread dump.", e);
+            IrisLogging.reportError("Failed to write the Iris thread dump.", e);
         }
     }
 
@@ -420,7 +421,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 Iris.info("Restored the JVM SIGQUIT handler that the server console replaced");
             }
         } catch (RuntimeException failure) {
-            Iris.reportError("Could not restore the JVM SIGQUIT handler; the Iris agent may fail to attach.", failure);
+            IrisErrorReports.report("Could not restore the JVM SIGQUIT handler; the Iris agent may fail to attach.", failure);
         }
     }
 
@@ -621,7 +622,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private void reconcileStartupWorlds() {
         generatorResolver.startupWorldsReady().whenComplete((ignored, failure) -> {
             if (failure != null) {
-                Iris.reportError("Could not resume Iris startup world reconciliation.", failure);
+                IrisLogging.reportError("Could not resume Iris startup world reconciliation.", failure);
                 return;
             }
             scheduler.runOnServerThread(() -> worldReconciler.checkForBukkitWorlds(s -> true));
@@ -673,7 +674,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private ManagedWorldLoader.ManagedWorldLoad managedWorldLoadResult(BukkitWorldReconciler.LoadResult result) {
         if (!result.succeeded() && result.failure() != null) {
-            Iris.reportError("Could not explicitly load Iris world " + result.worldKey() + ": " + result.message(), result.failure());
+            IrisLogging.reportError("Could not explicitly load Iris world " + result.worldKey() + ": " + result.message(), result.failure());
         }
         return new ManagedWorldLoader.ManagedWorldLoad(result.succeeded(), result.message());
     }
@@ -710,7 +711,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                     });
                 });
             } catch (IrisException e) {
-                Iris.reportError(e);
+                IrisLogging.reportError(e);
             }
         }
     }
@@ -883,7 +884,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             INMS.get().deferPluginClassLoaderClose();
             return true;
         } catch (RuntimeException | LinkageError failure) {
-            Iris.reportError("Failed to retain the Iris plugin class loader; draining shutdown inline.", failure);
+            IrisLogging.reportError("Failed to retain the Iris plugin class loader; draining shutdown inline.", failure);
             return false;
         }
     }
@@ -922,7 +923,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                         service.onDisable();
                     } catch (Throwable e) {
                         lifecycle.recordTeardownFailure();
-                        Iris.reportError("Failed to disable " + service.getClass().getSimpleName() + ".", e);
+                        IrisLogging.reportError("Failed to disable " + service.getClass().getSimpleName() + ".", e);
                     }
                 }
             }
@@ -934,17 +935,17 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 MultiBurst.burst.close();
             } catch (Throwable failure) {
-                Iris.reportError("Failed to close Iris generation workers.", failure);
+                IrisLogging.reportError("Failed to close Iris generation workers.", failure);
             }
             try {
                 MultiBurst.hydrology.close();
             } catch (Throwable failure) {
-                Iris.reportError("Failed to close Iris hydrology workers.", failure);
+                IrisLogging.reportError("Failed to close Iris hydrology workers.", failure);
             }
             try {
                 MultiBurst.ioBurst.close();
             } catch (Throwable failure) {
-                Iris.reportError("Failed to close Iris I/O workers.", failure);
+                IrisLogging.reportError("Failed to close Iris I/O workers.", failure);
             }
             IrisRuntimeStatics.reset();
             WorldRuntimeControlService.reset();
@@ -966,7 +967,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 jigsawStudioService.quiesceForServerShutdown();
             } catch (Throwable e) {
-                Iris.reportError("Failed to quiesce Jigsaw Studio before server shutdown.", e);
+                IrisLogging.reportError("Failed to quiesce Jigsaw Studio before server shutdown.", e);
             }
         }
         StudioSVC studioService = IrisServices.getOrNull(StudioSVC.class);
@@ -986,7 +987,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 });
             }
         } catch (Throwable e) {
-            Iris.reportError("Failed to quiesce the Iris pregenerator before server shutdown.", e);
+            IrisLogging.reportError("Failed to quiesce the Iris pregenerator before server shutdown.", e);
         }
 
         for (World world : Bukkit.getWorlds()) {
@@ -1063,13 +1064,13 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 INMS.get().uninjectBukkit();
             }
         } catch (Throwable failure) {
-            Iris.reportError("Failed to remove Iris world-generation hooks.", failure);
+            IrisLogging.reportError("Failed to remove Iris world-generation hooks.", failure);
         }
         try {
             plugin.runPostShutdown();
         } catch (Throwable e) {
             lifecycle.recordTeardownFailure();
-            Iris.reportError("Failed to run Iris post-shutdown cleanup.", e);
+            IrisLogging.reportError("Failed to run Iris post-shutdown cleanup.", e);
         } finally {
             boolean activeResources = lifecycle.serverStopDeferred()
                     && (lifecycle.teardownFailed() || hasActiveShutdownResources());
@@ -1109,7 +1110,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                     && generator.getEngine().getWorldManager() instanceof IrisWorldManager manager) {
                 manager.flushPendingBlockDropsAsync().whenComplete((ignored, failure) -> {
                     if (failure != null) {
-                        Iris.reportError("Failed to preserve pending block loot before Iris teardown.", failure);
+                        IrisLogging.reportError("Failed to preserve pending block loot before Iris teardown.", failure);
                     }
                 });
             }
@@ -1147,7 +1148,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 closes.add(generator.closeAsync());
             } catch (Throwable t) {
-                Iris.reportError(t);
+                IrisLogging.reportError(t);
             }
         }
 
@@ -1162,12 +1163,12 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 Iris.debug("All Iris chunk generators parked. Safe to unload.");
             }
         } catch (TimeoutException e) {
-            Iris.reportError("Iris generator drain timed out after " + timeoutSeconds + "s.", e);
+            IrisLogging.reportError("Iris generator drain timed out after " + timeoutSeconds + "s.", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            Iris.reportError("Iris generator drain was interrupted.", e);
+            IrisLogging.reportError("Iris generator drain was interrupted.", e);
         } catch (ExecutionException e) {
-            Iris.reportError(e.getCause() == null ? e : e.getCause());
+            IrisLogging.reportError(e.getCause() == null ? e : e.getCause());
         }
     }
 
@@ -1260,7 +1261,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void splash() {
         File packFolder = Iris.service(StudioSVC.class).getWorkspaceFolder();
-        List<IrisSplashPackScanner.SplashPackMetadata> packs = IrisSplashPackScanner.collect(packFolder, Iris::reportError);
+        List<IrisSplashPackScanner.SplashPackMetadata> packs = IrisSplashPackScanner.collect(packFolder, IrisLogging::reportError);
         List<List<IrisSplashComposer.Detail>> startupFacts = startupFacts(packs);
         if (IrisSettings.get().getGeneral().isSplashLogoStartup()) {
             printWithoutLogPrefix(BukkitIrisSplash.compose(IrisSafeguard.mode(), startupFacts));

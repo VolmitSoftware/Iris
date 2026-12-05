@@ -3,6 +3,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.BrokenPackException;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
@@ -75,7 +76,7 @@ final class CommandJigsawOpen {
         try {
             layout = JigsawStudioGraphMapper.map(data, irisStructure);
         } catch (RuntimeException exception) {
-            Iris.reportError("Failed to map Jigsaw Studio graph '" + structure + "'.", exception);
+            IrisLogging.reportError("Failed to map Jigsaw Studio graph '" + structure + "'.", exception);
             CommandJigsaw.sendError(commandSender, "Could not map this jigsaw graph: " + exception.getMessage());
             return;
         }
@@ -119,7 +120,7 @@ final class CommandJigsawOpen {
         } catch (RuntimeException exception) {
             JigsawStudioActivation.finishOpen(playerId);
             studioService.cancelClose(closingRequestId);
-            Iris.reportError("Failed to stage Jigsaw Studio for '" + structure + "'.", exception);
+            IrisLogging.reportError("Failed to stage Jigsaw Studio for '" + structure + "'.", exception);
             CommandJigsaw.sendError(commandSender, "Jigsaw Studio staging failed: " + exception.getMessage());
             return;
         }
@@ -147,7 +148,7 @@ final class CommandJigsawOpen {
             JigsawStudioActivation.finishOpen(playerId);
             studioService.cancelClose(closingRequestId);
             JigsawStudioActivation.rollback(staged);
-            Iris.reportError("Failed to open Jigsaw Studio for '" + structure + "'.", exception);
+            IrisLogging.reportError("Failed to open Jigsaw Studio for '" + structure + "'.", exception);
             CommandJigsaw.sendError(commandSender, "Jigsaw Studio open failed: " + exception.getMessage());
         }
     }
@@ -183,7 +184,7 @@ final class CommandJigsawOpen {
                     structureKey, failure.getMessage());
             return;
         }
-        Iris.reportError("Failed to open Jigsaw Studio for '" + structureKey + "'.", failure);
+        IrisLogging.reportError("Failed to open Jigsaw Studio for '" + structureKey + "'.", failure);
         CommandJigsaw.sendError(commandSender, "Jigsaw Studio open failed: " + failure.getMessage());
     }
 
@@ -201,7 +202,7 @@ final class CommandJigsawOpen {
         try {
             WorldRuntimeControlService.get().applyObjectStudioWorldRules(world);
         } catch (Exception exception) {
-            Iris.reportError("Failed to apply Jigsaw Studio world rules for '" + world.getName() + "'.", exception);
+            IrisLogging.reportError("Failed to apply Jigsaw Studio world rules for '" + world.getName() + "'.", exception);
         }
         JigsawStudioBay destination = initialBay(session.layout());
         Location target = destination == null
@@ -224,7 +225,7 @@ final class CommandJigsawOpen {
             Scheduler.runEntity(targetPlayer, () -> BukkitPlatform.teleportAsync(targetPlayer, target)
                     .thenRun(() -> Scheduler.runEntity(targetPlayer, () -> targetPlayer.setGameMode(GameMode.CREATIVE))));
         } catch (RuntimeException exception) {
-            Iris.reportError("Failed to move the player to the committed Jigsaw Studio workcell.", exception);
+            IrisLogging.reportError("Failed to move the player to the committed Jigsaw Studio workcell.", exception);
         }
     }
 

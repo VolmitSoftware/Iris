@@ -23,6 +23,7 @@ import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.Iris;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.edit.BlockSignal;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.IrisToolbelt;
@@ -71,7 +72,7 @@ public class CommandWhat implements DirectorExecutor {
                 sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_PLEASE_HOLD_BLOCK_ITEM));
             }
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             Material bd = player().getInventory().getItemInMainHand().getType();
             if (!bd.equals(Material.AIR)) {
                 sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_MATERIAL_2, MessageArgument.untrusted("value", bd.name())));
@@ -99,13 +100,13 @@ public class CommandWhat implements DirectorExecutor {
 
         } catch (SavedBiomeUnavailableException e) {
             if (e.getCause() != null) {
-                Iris.reportError(e);
+                IrisLogging.reportError(e);
             }
             commandSender.sendMessage(e.isLoading()
                     ? "Saved biome data is loading. Run the command again shortly."
                     : e.getMessage());
         } catch (Exception e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             Biome biome = location.getBlock().getBiome();
             NamespacedKey key = resolveBiomeKey(biome);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_NON_IRIS_BIOME, MessageArgument.untrusted("value", key == null ? IrisLanguage.plain(RuntimeUiMessages.STATUS_UNREGISTERED) : key)));
@@ -114,7 +115,7 @@ public class CommandWhat implements DirectorExecutor {
                 try {
                     commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_DATA_PACK_BIOME_ID, MessageArgument.untrusted("value", INMS.get().getTrueBiomeBaseKey(location)), MessageArgument.untrusted("value2", INMS.get().getBiomeId(location))));
                 } catch (Exception ee) {
-                    Iris.reportError(ee);
+                    IrisLogging.reportError(ee);
                 }
             }
         }
@@ -136,13 +137,13 @@ public class CommandWhat implements DirectorExecutor {
 
             } catch (SavedBiomeUnavailableException e) {
                 if (e.getCause() != null) {
-                    Iris.reportError(e);
+                    IrisLogging.reportError(e);
                 }
                 commandSender.sendMessage(e.isLoading()
                         ? "Saved biome data is loading. Run the command again shortly."
                         : e.getMessage());
             } catch (Exception e) {
-                Iris.reportError(e);
+                IrisLogging.reportError(e);
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_IRIS_WORLDS_ONLY));
             }
         });
@@ -159,7 +160,7 @@ public class CommandWhat implements DirectorExecutor {
             try {
                 bd = player.getTargetBlockExact(128, FluidCollisionMode.NEVER).getBlockData();
             } catch (NullPointerException e) {
-                Iris.reportError(e);
+                IrisLogging.reportError(e);
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_PLEASE_LOOK_AT_ANY_BLOCK_NOT_AT_SKY));
                 bd = null;
             }

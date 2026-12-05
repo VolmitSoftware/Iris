@@ -22,6 +22,7 @@ import art.arcane.iris.command.action.SettingsReloadAction;
 import art.arcane.iris.command.specialhandlers.OpenSuggestionHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.IrisRuntime;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.BukkitWorldReconciler;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
@@ -187,7 +188,7 @@ public class CommandIris implements DirectorExecutor {
                 return;
             }
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_EXCEPTION_RAISED_DURING_CREATION_SEE_CONSOLE_MORE_DETAILS));
-            Iris.reportError("Exception raised during world creation for \"" + worldName + "\".", e);
+            IrisLogging.reportError("Exception raised during world creation for \"" + worldName + "\".", e);
             return;
         }
 
@@ -262,7 +263,7 @@ public class CommandIris implements DirectorExecutor {
         } catch (LifecycleOperationCoordinator.BusyException busy) {
             sender().sendMessage(LegacyChatColor.YELLOW + busy.getMessage());
         } catch (Exception failure) {
-            Iris.reportError("Failed to stage Iris world replacement for " + worldKey + ".", failure);
+            IrisLogging.reportError("Failed to stage Iris world replacement for " + worldKey + ".", failure);
             String detail = failure.getMessage() == null || failure.getMessage().isBlank()
                     ? failure.getClass().getSimpleName()
                     : failure.getMessage();
@@ -392,7 +393,7 @@ public class CommandIris implements DirectorExecutor {
                     ? new IllegalStateException("World removal returned no result.")
                     : throwable;
             responseSender.sendMessage(LegacyChatColor.RED + "World removal failed unexpectedly; nothing further was deleted.");
-            Iris.reportError("Unexpected world removal failure for \"" + requestedWorld + "\".", failure);
+            IrisLogging.reportError("Unexpected world removal failure for \"" + requestedWorld + "\".", failure);
             return;
         }
 
@@ -419,7 +420,7 @@ public class CommandIris implements DirectorExecutor {
                             + "the original world folder was not deleted.");
                 }
                 if (result.failure() != null) {
-                    Iris.reportError("World removal failed for \"" + requestedWorld + "\" at "
+                    IrisLogging.reportError("World removal failed for \"" + requestedWorld + "\" at "
                             + result.status().name() + ".", result.failure());
                 }
             }
@@ -562,7 +563,7 @@ public class CommandIris implements DirectorExecutor {
             }
             lease.close();
             responseSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_FAILED_UNLOAD_WORLD_3, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
-            Iris.reportError("Failed to unload world \"" + world.getName() + "\".", e);
+            IrisLogging.reportError("Failed to unload world \"" + world.getName() + "\".", e);
         }
     }
 
@@ -603,7 +604,7 @@ public class CommandIris implements DirectorExecutor {
                     BukkitCommandMessagesExtended.COMMAND_IRIS_FAILED_UNLOAD_WORLD_3,
                     MessageArgument.untrusted("value", String.valueOf(throwable.getMessage()))
             ));
-            Iris.reportError("Failed to unload world \"" + world.getName() + "\".", throwable);
+            IrisLogging.reportError("Failed to unload world \"" + world.getName() + "\".", throwable);
             return;
         }
         if (Boolean.TRUE.equals(unloaded)) {
@@ -662,13 +663,13 @@ public class CommandIris implements DirectorExecutor {
     ) {
         if (failure != null) {
             responseSender.sendMessage(LegacyChatColor.RED + "Failed to load Iris world \"" + logicalWorldName + "\": " + failure.getMessage());
-            Iris.reportError("Failed to load Iris world \"" + logicalWorldName + "\".", failure);
+            IrisLogging.reportError("Failed to load Iris world \"" + logicalWorldName + "\".", failure);
             return;
         }
         if (result == null) {
             IllegalStateException missingResult = new IllegalStateException("World load completed without a result.");
             responseSender.sendMessage(LegacyChatColor.RED + missingResult.getMessage());
-            Iris.reportError("Failed to load Iris world \"" + logicalWorldName + "\".", missingResult);
+            IrisLogging.reportError("Failed to load Iris world \"" + logicalWorldName + "\".", missingResult);
             return;
         }
         if (result.succeeded()) {
@@ -687,7 +688,7 @@ public class CommandIris implements DirectorExecutor {
         if (resultFailure != null
                 && result.status() != BukkitWorldReconciler.ReconciliationStatus.BUSY
                 && result.status() != BukkitWorldReconciler.ReconciliationStatus.RESTART_REQUIRED) {
-            Iris.reportError("Failed to load Iris world \"" + logicalWorldName + "\".", resultFailure);
+            IrisLogging.reportError("Failed to load Iris world \"" + logicalWorldName + "\".", resultFailure);
         }
     }
 
@@ -812,7 +813,7 @@ public class CommandIris implements DirectorExecutor {
                             pack.getName(),
                             ex.getClass().getSimpleName(),
                             ex.getMessage() == null ? "" : " - " + ex.getMessage());
-                    Iris.reportError(ex);
+                    IrisLogging.reportError(ex);
                 }
             }
 

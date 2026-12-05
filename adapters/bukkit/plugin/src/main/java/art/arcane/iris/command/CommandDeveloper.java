@@ -18,6 +18,7 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.spi.IrisLogging;
 import com.google.gson.JsonObject;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
@@ -108,7 +109,7 @@ public class CommandDeveloper implements DirectorExecutor {
                     org.bukkit.Chunk loaded = art.arcane.iris.platform.bukkit.BukkitPlatform.chunkAtAsync(world, rx, rz, true).get();
                     snapshot = loaded.getChunkSnapshot(false, false, false);
                 } catch (Exception e) {
-                    Iris.reportError(e);
+                    IrisLogging.reportError(e);
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_FAILED_AT_CHUNK, MessageArgument.untrusted("rx", rx), MessageArgument.untrusted("rz", rz), MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
                     return;
                 }
@@ -156,7 +157,7 @@ public class CommandDeveloper implements DirectorExecutor {
         try {
             Files.writeString(out.toPath(), result.toString());
         } catch (IOException e) {
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
         }
 
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DEVELOPER_GENHASH_GLOBAL_CHUNKS_SOLID, MessageArgument.untrusted("value", Long.toHexString(globalHash)), MessageArgument.untrusted("value2", (side * side)), MessageArgument.untrusted("solidBlocks", solidBlocks), MessageArgument.untrusted("value3", Form.duration(M.ms() - startMs, 1))));
@@ -202,7 +203,7 @@ public class CommandDeveloper implements DirectorExecutor {
                 try (CountingDataInputStream in = CountingDataInputStream.wrap(new BufferedInputStream(new FileInputStream(base)))) {
                     TectonicPlate.read(1088, in, true, IrisEngineMantle.createRuntimeDataAdapter(activeEngine.getData(), activeEngine.getEnvironment().platform()), IrisEngineMantle.createRuntimeHooks());
                 } catch (Exception e) {
-                    Iris.reportError("Failed to inspect the Iris tectonic plate.", e);
+                    IrisLogging.reportError("Failed to inspect the Iris tectonic plate.", e);
                 }
             } else {
                 Matter.read(section);
@@ -285,7 +286,7 @@ public class CommandDeveloper implements DirectorExecutor {
                 }
             }
         } catch (Exception e) {
-            Iris.reportError("Failed to inspect server network interfaces.", e);
+            IrisLogging.reportError("Failed to inspect server network interfaces.", e);
         }
     }
 

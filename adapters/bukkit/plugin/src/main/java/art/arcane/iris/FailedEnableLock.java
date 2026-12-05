@@ -36,7 +36,7 @@ final class FailedEnableLock {
             for (String line : notice) {
                 Iris.error(line);
             }
-            Iris.reportError(failure);
+            IrisErrorReports.report(failure);
         } catch (Throwable loggingFailure) {
             notice.forEach(System.err::println);
             failure.addSuppressed(loggingFailure);
@@ -76,7 +76,7 @@ final class FailedEnableLock {
         try {
             return irisWorldsPresent(IrisWorldStorage.levelRoot(), ServerProperties.BUKKIT_YML);
         } catch (Throwable unreadable) {
-            Iris.reportError("Could not inspect this server for Iris worlds; treating it as having them.", unreadable);
+            IrisErrorReports.report("Could not inspect this server for Iris worlds; treating it as having them.", unreadable);
             return true;
         }
     }

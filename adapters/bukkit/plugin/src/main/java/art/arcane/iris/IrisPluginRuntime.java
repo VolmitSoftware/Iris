@@ -75,14 +75,6 @@ interface IrisPluginRuntime {
         IrisErrorReports.chunk(x, z, failure, extra);
     }
 
-    static void reportError(Throwable failure) {
-        IrisErrorReports.report(failure);
-    }
-
-    static void reportError(String context, Throwable failure) {
-        IrisErrorReports.report(context, failure);
-    }
-
     static void dump() {
         IrisRuntime.dump();
     }

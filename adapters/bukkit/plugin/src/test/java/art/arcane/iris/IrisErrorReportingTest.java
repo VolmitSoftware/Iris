@@ -55,14 +55,12 @@ public class IrisErrorReportingTest {
         when(plugin.getDataFile(any(String[].class))).thenReturn(report);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try (PrintStream errors = new PrintStream(output, true, StandardCharsets.UTF_8);
-             MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
             Iris.instance = plugin;
             IrisSettings.settings = new IrisSettings();
             IrisSettings.settings.getGeneral().setDebug(true);
             System.setErr(errors);
-            iris.when(() -> Iris.reportError(failure)).thenCallRealMethod();
-
-            Iris.reportError(failure);
+            IrisErrorReports.report(failure);
 
             assertTrue(Files.readString(report.toPath()).contains(failure.toString()));
             return output.toString(StandardCharsets.UTF_8);

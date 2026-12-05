@@ -108,14 +108,6 @@ public final class Iris extends VolmitPlugin implements Listener, ReloadAware {
         IrisPluginRuntime.reportErrorChunk(x, z, failure, extra);
     }
 
-    public static void reportError(Throwable failure) {
-        IrisPluginRuntime.reportError(failure);
-    }
-
-    public static void reportError(String context, Throwable failure) {
-        IrisPluginRuntime.reportError(context, failure);
-    }
-
     public static void dump() {
         IrisPluginRuntime.dump();
     }

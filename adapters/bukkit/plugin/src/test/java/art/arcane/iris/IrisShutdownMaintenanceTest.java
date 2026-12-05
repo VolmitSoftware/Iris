@@ -14,6 +14,7 @@ import art.arcane.iris.platform.bootstrap.SlimJar;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
@@ -206,7 +207,8 @@ public class IrisShutdownMaintenanceTest {
     @Test
     public void worldHookTeardownFailureReleasesProtectionAfterServicesAndWorkersStop() throws Exception {
         try (Fixture fixture = new Fixture();
-             MockedStatic<Iris> iris = mockStatic(Iris.class);
+             MockedStatic<Iris> _ = mockStatic(Iris.class);
+             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
              MockedStatic<IrisRuntimeStatics> _ = mockStatic(IrisRuntimeStatics.class);
              MockedStatic<WorldRuntimeControlService> runtimeControl = mockStatic(WorldRuntimeControlService.class);
              MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class);
@@ -231,7 +233,7 @@ public class IrisShutdownMaintenanceTest {
                 fixture.finish(5L);
                 fixture.finish(5L);
                 verify(service).onDisable();
-                iris.verify(() -> Iris.reportError("Failed to remove Iris world-generation hooks.", failure));
+                logging.verify(() -> IrisLogging.reportError("Failed to remove Iris world-generation hooks.", failure));
                 assertTrue(MultiBurst.burst.isTerminated());
                 assertTrue(MultiBurst.hydrology.isTerminated());
                 assertTrue(MultiBurst.ioBurst.isTerminated());
@@ -258,7 +260,8 @@ public class IrisShutdownMaintenanceTest {
             return null;
         });
         try (Fixture fixture = new Fixture();
-             MockedStatic<Iris> iris = mockStatic(Iris.class);
+             MockedStatic<Iris> _ = mockStatic(Iris.class);
+             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
              MockedStatic<IrisRuntimeStatics> _ = mockStatic(IrisRuntimeStatics.class);
              MockedStatic<IrisPlatforms> _ = mockStatic(IrisPlatforms.class);
              MockedStatic<BukkitPlatform> _ = mockStatic(BukkitPlatform.class)) {
@@ -271,7 +274,7 @@ public class IrisShutdownMaintenanceTest {
             fixture.quiesce();
             fixture.finish(5L);
             verify(service).onDisable();
-            iris.verify(() -> Iris.reportError("Failed to disable " + service.getClass().getSimpleName() + ".", failure));
+            logging.verify(() -> IrisLogging.reportError("Failed to disable " + service.getClass().getSimpleName() + ".", failure));
             assertFalse(ownedExecutor.isTerminated());
             verify(fixture.binding, never()).releasePluginClassLoaderClose();
         } finally {
@@ -295,7 +298,8 @@ public class IrisShutdownMaintenanceTest {
             return null;
         });
         try (Fixture fixture = new Fixture();
-             MockedStatic<Iris> iris = mockStatic(Iris.class);
+             MockedStatic<Iris> _ = mockStatic(Iris.class);
+             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
              MockedStatic<IrisRuntimeStatics> _ = mockStatic(IrisRuntimeStatics.class);
              MockedStatic<IrisPlatforms> _ = mockStatic(IrisPlatforms.class);
              MockedStatic<BukkitPlatform> _ = mockStatic(BukkitPlatform.class)) {
@@ -314,7 +318,7 @@ public class IrisShutdownMaintenanceTest {
             doCallRealMethod().when(fixture.plugin).runPostShutdown();
             fixture.quiesce();
             fixture.finish(5L);
-            iris.verify(() -> Iris.reportError("Failed to run Iris post-shutdown cleanup.", failure));
+            logging.verify(() -> IrisLogging.reportError("Failed to run Iris post-shutdown cleanup.", failure));
             assertFalse(cleanupAttempted.get());
             assertFalse(ownedExecutor.isShutdown());
             assertFalse(ownedExecutor.isTerminated());
@@ -362,7 +366,8 @@ public class IrisShutdownMaintenanceTest {
 
     @Test
     public void serverStopPreUnloadDrainsInlineWhenTheClassLoaderCannotBeHeld() throws Exception {
-        try (Fixture fixture = new Fixture(); MockedStatic<Iris> iris = mockStatic(Iris.class)) {
+        try (Fixture fixture = new Fixture(); MockedStatic<Iris> _ = mockStatic(Iris.class);
+             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             IllegalStateException failure = new IllegalStateException("class loader hold failed");
             doThrow(failure).when(fixture.binding).deferPluginClassLoaderClose();
             try {
@@ -370,7 +375,7 @@ public class IrisShutdownMaintenanceTest {
                 verify(fixture.generator).closeAsync();
                 verify(fixture.generator, never()).quiesceForServerShutdown();
                 assertFalse(fixture.serverStopTeardownDeferred());
-                iris.verify(() -> Iris.reportError("Failed to retain the Iris plugin class loader; draining shutdown inline.", failure));
+                logging.verify(() -> IrisLogging.reportError("Failed to retain the Iris plugin class loader; draining shutdown inline.", failure));
             } finally {
                 WorldMaintenance.endWorldMaintenance(fixture.identity, "pre-unload:HOT_UNLOAD", true);
             }

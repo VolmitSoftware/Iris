@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.command.specialhandlers.OpenSuggestionHandler;
@@ -122,7 +123,7 @@ public class CommandJigsaw implements DirectorExecutor {
                     data.getDataFolder().toPath(),
                     new JigsawStudioProjectCreator.Options(structure, studioMode, target, dimensions));
         } catch (IOException | RuntimeException exception) {
-            Iris.reportError("Failed to create Jigsaw Studio project '" + structure + "'.", exception);
+            IrisLogging.reportError("Failed to create Jigsaw Studio project '" + structure + "'.", exception);
             sendError("Jigsaw project creation failed: " + exception.getMessage());
             return;
         }
@@ -139,7 +140,7 @@ public class CommandJigsaw implements DirectorExecutor {
                     data.getDataFolder().toPath(),
                     structure);
         } catch (IOException exception) {
-            Iris.reportError("Failed to clear stale Jigsaw Studio history for '" + structure + "'.", exception);
+            IrisLogging.reportError("Failed to clear stale Jigsaw Studio history for '" + structure + "'.", exception);
             sendError("Jigsaw project was created, but stale autosave history could not be cleared: "
                     + exception.getMessage());
             return;
@@ -252,7 +253,7 @@ public class CommandJigsaw implements DirectorExecutor {
             }));
         } catch (Throwable exception) {
             studioService.cancelClose(requestId);
-            Iris.reportError("Failed to close Jigsaw Studio '" + context.request().structureKey() + "'.", exception);
+            IrisLogging.reportError("Failed to close Jigsaw Studio '" + context.request().structureKey() + "'.", exception);
             sendError("Jigsaw Studio close failed: " + exception.getMessage());
         }
     }
@@ -491,7 +492,7 @@ public class CommandJigsaw implements DirectorExecutor {
             Scheduler.a(() -> CommandJigsawExports.runExport(operation));
         } catch (RuntimeException exception) {
             operation.lease().release();
-            Iris.reportError("Failed to schedule vanilla Jigsaw export for '"
+            IrisLogging.reportError("Failed to schedule vanilla Jigsaw export for '"
                     + operation.structureKey() + "'.", exception);
             sendError("Vanilla export could not be scheduled: " + exception.getMessage());
         }

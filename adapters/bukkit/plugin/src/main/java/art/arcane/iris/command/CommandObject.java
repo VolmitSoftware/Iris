@@ -186,7 +186,7 @@ public class CommandObject implements DirectorExecutor {
                         try {
                             WorldRuntimeControlService.get().applyObjectStudioWorldRules(world);
                         } catch (Exception e) {
-                            Iris.reportError("Failed to apply object studio world rules for " + world.getName(), e);
+                            IrisLogging.reportError("Failed to apply object studio world rules for " + world.getName(), e);
                         }
 
                         if (commandSender.isPlayer()) {
@@ -200,7 +200,7 @@ public class CommandObject implements DirectorExecutor {
                         }
                     });
         } catch (Exception e) {
-            Iris.reportError("Failed to open object studio world \"" + finalHost.getLoadKey() + "\".", e);
+            IrisLogging.reportError("Failed to open object studio world \"" + finalHost.getLoadKey() + "\".", e);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_OBJECT_FAILED_OPEN_OBJECT_STUDIO, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
         }
     }
@@ -378,7 +378,7 @@ public class CommandObject implements DirectorExecutor {
             o.write(o.getLoadFile());
         } catch (IOException e) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FAILED_SAVE_OBJECT, MessageArgument.untrusted("value", o.getLoadFile()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage()))));
-            Iris.reportError("Failed to save object " + o.getLoadFile() + ".", e);
+            IrisLogging.reportError("Failed to save object " + o.getLoadFile() + ".", e);
         }
     }
 
@@ -444,7 +444,7 @@ public class CommandObject implements DirectorExecutor {
         try {
             IrisConverter.convertSchematics(sender());
         } catch (Exception e) {
-            Iris.reportError("Failed to convert schematics to Iris objects.", e);
+            IrisLogging.reportError("Failed to convert schematics to Iris objects.", e);
         }
 
     }
@@ -680,7 +680,7 @@ public class CommandObject implements DirectorExecutor {
             o.write(file, sender());
         } catch (IOException e) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FAILED_SAVE_OBJECT_BECAUSE_IOEXCEPTION, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
-            Iris.reportError(e);
+            IrisLogging.reportError(e);
             return;
         }
 

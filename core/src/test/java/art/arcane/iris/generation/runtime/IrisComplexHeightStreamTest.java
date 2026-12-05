@@ -1,10 +1,10 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkedDoubleDataCache;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
@@ -83,6 +83,7 @@ public class IrisComplexHeightStreamTest {
     @ClassRule public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
     @Rule public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
+    private final PlatformRegistries registries = mock(PlatformRegistries.class);
     private IrisSettings previousSettings;
 
     @Before
@@ -92,6 +93,7 @@ public class IrisComplexHeightStreamTest {
         IrisServices.register(PreservationRegistry.class, mock(PreservationRegistry.class));
         when(logs.platform().platformName()).thenReturn("bukkit");
         when(logs.platform().laysOutStudioBiomeBuffet()).thenReturn(true);
+        when(logs.platform().registries()).thenReturn(registries);
     }
 
     @After
@@ -515,11 +517,10 @@ public class IrisComplexHeightStreamTest {
         assertEquals(Double.doubleToRawLongBits(expected), Double.doubleToRawLongBits(actual));
     }
 
-    private static final class Fixture implements AutoCloseable {
+    private final class Fixture implements AutoCloseable {
         private final Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final AtomicBoolean mainThread = new AtomicBoolean();
-        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
         private final MockedStatic<IrisImageMapRuntime> imageRuntimes = mockStatic(IrisImageMapRuntime.class);
         private final IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
         private final IrisData data;
@@ -528,8 +529,8 @@ public class IrisComplexHeightStreamTest {
         private Fixture(Path pack) {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(registries.block(anyString())).thenReturn(block);
+            when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             imageRuntimes.when(() -> IrisImageMapRuntime.compile(engine)).thenReturn(images);
             when(images.has(IrisImageMapApplication.BIOME)).thenReturn(true);
             when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble()))
@@ -564,7 +565,6 @@ public class IrisComplexHeightStreamTest {
                 data.close();
             } finally {
                 imageRuntimes.close();
-                blocks.close();
                 Mockito.framework().clearInlineMock(engine);
                 Mockito.framework().clearInlineMock(hooks);
             }

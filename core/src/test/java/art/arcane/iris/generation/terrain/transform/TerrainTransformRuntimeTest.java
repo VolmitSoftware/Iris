@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.terrain.transform;
 
-import art.arcane.iris.generation.block.BlockStates;
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.runtime.Engine;
@@ -15,7 +15,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -37,7 +36,6 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class TerrainTransformRuntimeTest {
@@ -252,11 +250,11 @@ public class TerrainTransformRuntimeTest {
         private final NativeBlockState water = mock(NativeBlockState.class);
         private final NativeBiome biome = mock(NativeBiome.class);
         private final AtomicInteger generations = new AtomicInteger();
-        private final MockedStatic<BlockStates> states = mockStatic(BlockStates.class);
+        private final PlatformBinding platform = PlatformBinding.open();
         private final HydrologyRuntime hydrology = FakeHydrology.disabled();
 
         private Fixture() {
-            states.when(() -> BlockStates.getState("AIR")).thenReturn(air);
+            when(platform.registries().block("AIR")).thenReturn(air);
             when(air.isAir()).thenReturn(true);
             when(water.isFluid()).thenReturn(true);
             when(engine.getComplex()).thenReturn(complex);
@@ -337,7 +335,7 @@ public class TerrainTransformRuntimeTest {
 
         @Override
         public void close() {
-            states.close();
+            platform.close();
         }
     }
 }

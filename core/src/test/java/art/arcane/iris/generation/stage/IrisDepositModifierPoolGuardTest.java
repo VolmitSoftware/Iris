@@ -1,7 +1,6 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -32,7 +31,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,11 +41,9 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
@@ -64,6 +60,7 @@ public class IrisDepositModifierPoolGuardTest {
         IrisPlatforms.unbind();
         PlatformRegistries registries = mock(PlatformRegistries.class, withSettings().stubOnly());
         when(registries.block(anyString())).thenReturn(stone);
+        when(registries.deepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
         IrisPlatform platform = mock(IrisPlatform.class, withSettings().stubOnly());
         when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
@@ -113,10 +110,7 @@ public class IrisDepositModifierPoolGuardTest {
                 }
             }
 
-            try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
-                blocks.when(() -> BlockStates.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
-                new IrisDepositModifier(engine).generateDeposits(output, 0, 0, false, context);
-            }
+            new IrisDepositModifier(engine).generateDeposits(output, 0, 0, false, context);
 
             assertSame("the pool wall guard keeps its rock", stone, output.get(5, 4, 5));
             assertSame("a pool water cell is never replaced", stone, output.get(6, 4, 6));

@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.biome;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.runtime.Engine;
@@ -72,8 +72,8 @@ public class FloatingIslandLockedLayersTest {
         FloatingIslandSample ordinary = FloatingIslandSample.constructForTest(ordinaryEntry, 10, 11, 10, 3, gapMask, null);
         Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, 64, 16);
         try (MockedStatic<FloatingIslandSample> samples = mockStatic(FloatingIslandSample.class);
-             MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("minecraft:stone")).thenReturn(first);
+             PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("minecraft:stone")).thenReturn(first);
             samples.when(() -> FloatingIslandSample.sampleMemoized(eq(parent), eq(-16), eq(-16),
                     anyInt(), anyLong(), argThat((PackRuntime runtime) -> runtime.engine() == engine), eq(boundary))).thenReturn(thin);
             samples.when(() -> FloatingIslandSample.sampleMemoized(eq(parent), eq(-15), eq(-16),

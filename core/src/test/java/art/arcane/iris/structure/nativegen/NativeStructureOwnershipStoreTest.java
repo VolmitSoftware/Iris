@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import com.github.benmanes.caffeine.cache.Cache;
 import java.lang.reflect.Field;
 import art.arcane.iris.generation.runtime.PackRuntime;
@@ -10,14 +11,12 @@ import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.structure.placement.IrisStructureTerrain;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterSlice;
 import org.junit.BeforeClass;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.Map;
 import java.util.Optional;
@@ -40,7 +39,6 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -52,8 +50,8 @@ public class NativeStructureOwnershipStoreTest {
     @BeforeClass
     public static void initializeMantleBlockState() throws Exception {
         NativeBlockState air = mock(NativeBlockState.class);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
     }

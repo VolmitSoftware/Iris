@@ -1,10 +1,9 @@
 package art.arcane.iris.generation.subterrain;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.pack.value.IrisRange;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import org.mockito.MockedStatic;
 import org.junit.Test;
 
 import java.util.HashMap;
@@ -16,7 +15,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class SubterrainRasterizerTest {
@@ -24,8 +22,8 @@ public class SubterrainRasterizerTest {
     public void lavaOverridePublishesLavaBlocksAndCavernStateForCenotesAndTerraces() {
         NativeBlockState lava = mock(NativeBlockState.class);
         when(lava.key()).thenReturn("minecraft:lava");
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("minecraft:lava")).thenReturn(lava);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("minecraft:lava")).thenReturn(lava);
             for (IrisSubterrainFamily family : List.of(IrisSubterrainFamily.CENOTE, IrisSubterrainFamily.TRAVERTINE_TERRACES)) {
                 IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("lava-room").setFamily(family)
                         .setFluid(IrisSubterrainFluid.LAVA).setProbability(1).setLength(64).setRadius(12)
@@ -58,8 +56,8 @@ public class SubterrainRasterizerTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("sealed-room").setSolid("minecraft:oak_slab");
         NativeBlockState partial = mock(NativeBlockState.class);
         when(partial.isSolid()).thenReturn(true);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:oak_slab", false)).thenReturn(partial);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().blockOrNull("minecraft:oak_slab", false)).thenReturn(partial);
             assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
             feature.setSolid("minecraft:missing_block");
             assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
@@ -68,14 +66,14 @@ public class SubterrainRasterizerTest {
             when(full.isSolid()).thenReturn(true);
             when(full.isOccluding()).thenReturn(true);
             feature.setSolid("minecraft:stone");
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(full);
+            when(platform.registries().blockOrNull("minecraft:stone", false)).thenReturn(full);
             SubterrainRasterizer.validateMaterials(List.of(feature));
             when(full.isWaterLogged()).thenReturn(true);
             assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
             when(full.isWaterLogged()).thenReturn(false);
             when(full.key()).thenReturn("minecraft:gravel");
             feature.setSolid("minecraft:gravel");
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:gravel", false)).thenReturn(full);
+            when(platform.registries().blockOrNull("minecraft:gravel", false)).thenReturn(full);
             assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
         }
     }

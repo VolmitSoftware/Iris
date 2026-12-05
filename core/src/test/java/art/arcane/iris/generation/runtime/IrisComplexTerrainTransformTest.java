@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -53,6 +53,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class IrisComplexTerrainTransformTest {
+    private final PlatformRegistries platformRegistries = mock(PlatformRegistries.class);
+
     @ClassRule public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
     @Rule public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -66,6 +68,7 @@ public class IrisComplexTerrainTransformTest {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
         when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
+        when(platform.registries()).thenReturn(platformRegistries);
         IrisPlatforms.bind(platform);
     }
 
@@ -270,12 +273,11 @@ public class IrisComplexTerrainTransformTest {
         return pack;
     }
 
-    private static final class Fixture implements AutoCloseable {
+    private final class Fixture implements AutoCloseable {
         private final Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         private final AtomicBoolean mainThread = new AtomicBoolean();
         private final AtomicBoolean ready = new AtomicBoolean();
         private final AtomicInteger materializations = new AtomicInteger();
-        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
         private final MockedStatic<TerrainTransformRegistry> registries = mockStatic(TerrainTransformRegistry.class);
         private final MockedConstruction<TerrainTransformRuntime> runtimes;
         private final IrisData data;
@@ -292,8 +294,8 @@ public class IrisComplexTerrainTransformTest {
             });
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(platformRegistries.block(anyString())).thenReturn(block);
+            when(platformRegistries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             data = IrisData.openRuntime(pack.toFile());
             IrisDimension dimension = data.getDimensionLoader().load("main");
             if (transformed) {
@@ -336,7 +338,6 @@ public class IrisComplexTerrainTransformTest {
             } finally {
                 runtimes.close();
                 registries.close();
-                blocks.close();
             }
         }
     }

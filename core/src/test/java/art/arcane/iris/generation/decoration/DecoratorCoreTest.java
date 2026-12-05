@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.decoration;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.pack.loading.IrisData;
@@ -8,14 +9,12 @@ import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.MultipleFacing;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -36,10 +35,8 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class DecoratorCoreTest {
@@ -726,9 +723,9 @@ public class DecoratorCoreTest {
         when(fixture.decorator.pickBlockData(any(RNG.class), eq(fixture.runtime), anyDouble(), anyDouble())).thenReturn(tip);
         when(fixture.decorator.pickBlockDataTop(any(RNG.class), eq(fixture.runtime), anyDouble(), anyDouble())).thenReturn(tip);
         fixture.output.set(0, 3, 0, obstruction);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, CALLS_REAL_METHODS)) {
-            blocks.when(() -> BlockStates.getState("minecraft:weeping_vines_plant")).thenReturn(plant);
-            blocks.when(() -> BlockStates.getState("minecraft:weeping_vines")).thenReturn(tip);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("minecraft:weeping_vines_plant")).thenReturn(plant);
+            when(platform.registries().block("minecraft:weeping_vines")).thenReturn(tip);
             fixture.place();
         }
 

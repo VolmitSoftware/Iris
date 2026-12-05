@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.hydrology.engine;
 
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.runtime.Engine;
@@ -131,7 +131,6 @@ final class EngineFixture implements AutoCloseable {
     static final class Environment implements AutoCloseable {
         final IrisPlatform platform = mock(IrisPlatform.class);
         private final IrisSettings previousSettings = IrisSettings.settings;
-        private final MockedStatic<BlockStates> blocks;
         private final MockedStatic<IrisImageMapRuntime> imageRuntimes;
 
         private Environment() {
@@ -139,13 +138,14 @@ final class EngineFixture implements AutoCloseable {
             IrisServices.register(PreservationRegistry.class, mock(PreservationRegistry.class));
             when(platform.platformName()).thenReturn("bukkit");
             when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
+            PlatformRegistries registries = mock(PlatformRegistries.class);
+            when(platform.registries()).thenReturn(registries);
             IrisPlatforms.bind(platform);
-            blocks = mockStatic(BlockStates.class);
             imageRuntimes = mockStatic(IrisImageMapRuntime.class);
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(registries.block(anyString())).thenReturn(block);
+            when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
             when(images.has(IrisImageMapApplication.BIOME)).thenReturn(false);
             when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble())).thenAnswer(invocation -> invocation.<Double>getArgument(2));
@@ -155,7 +155,6 @@ final class EngineFixture implements AutoCloseable {
         @Override
         public void close() {
             imageRuntimes.close();
-            blocks.close();
             IrisPlatforms.unbind();
             IrisServices.remove(PreservationRegistry.class);
             IrisSettings.settings = previousSettings;

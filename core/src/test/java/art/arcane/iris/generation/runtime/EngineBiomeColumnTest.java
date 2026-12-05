@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
@@ -24,7 +24,6 @@ import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import org.junit.BeforeClass;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.List;
 import java.lang.reflect.InvocationHandler;
@@ -37,7 +36,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -49,8 +47,8 @@ public class EngineBiomeColumnTest {
     @BeforeClass
     public static void initializeMantleBlockState() throws Exception {
         NativeBlockState air = mock(NativeBlockState.class, withSettings().stubOnly());
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
             chunkAdapter = IrisEngineMantle.createRuntimeDataAdapter(null, IrisPlatforms.live());
         }

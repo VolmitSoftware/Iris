@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.testsupport.MockPackData;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
@@ -26,7 +26,6 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterSlice;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,7 +45,6 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class IrisCarveModifierSubterrainMaskTest {
@@ -66,8 +64,8 @@ public class IrisCarveModifierSubterrainMaskTest {
         HydrologyRuntime hydrology = mock(HydrologyRuntime.class);
         when(hydrology.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
         IrisCarveModifier modifier = modifier(planner, hydrology);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(mock(NativeBlockState.class));
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block(anyString())).thenReturn(mock(NativeBlockState.class));
             List<Integer> open = reopened(modifier, planner, blockX, blockZ);
             assertTrue("open subterrain cells " + open.size(), open.size() > 20);
             int threshold = open.stream().mapToInt(Integer::intValue).sorted().toArray()[open.size() / 2];
@@ -116,8 +114,8 @@ public class IrisCarveModifierSubterrainMaskTest {
         when(hydrology.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
         Map<Long, HydrologyCaveCell> passage = new HashMap<>();
         IrisCarveModifier modifier = modifier(planner, hydrology, passage);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(mock(NativeBlockState.class));
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block(anyString())).thenReturn(mock(NativeBlockState.class));
             Set<Long> room = written(modifier, blockX, blockZ);
             int[] levels = room.stream().mapToInt(SubterrainMaskKeys::y).sorted().distinct().toArray();
             assertTrue("room levels " + levels.length, levels.length > 6);

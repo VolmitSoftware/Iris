@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.stage;
 
+import org.junit.Rule;
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.decoration.DecorationColumn;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -19,11 +21,9 @@ import art.arcane.iris.generation.decoration.IrisDecorationPart;
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.chunk.SectionBuffer;
 import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
@@ -31,13 +31,13 @@ import art.arcane.volmlib.util.matter.slices.MarkerMatter;
 import org.junit.Test;
 import org.junit.Before;
 import org.junit.After;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.mockito.Mockito.when;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -53,22 +53,16 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 public class IrisNaturalCaveScanTest {
-    private MockedStatic<BlockStates> blocks;
+    @Rule
+    public final PlatformBinding platform = PlatformBinding.mockPlatform();
 
     @Before
-    public void prepareBlocks() {
-        blocks = mockStatic(BlockStates.class, CALLS_REAL_METHODS);
-        blocks.when(() -> BlockStates.getState(anyString())).thenReturn(null);
-    }
-
-    @After
-    public void releaseBlocks() {
-        blocks.close();
+    public void resolveNoBlocks() {
+        when(platform.registries().block(anyString())).thenReturn(null);
     }
 
     @Test
@@ -156,38 +150,33 @@ public class IrisNaturalCaveScanTest {
 
     @Test
     public void columnExtentScanMatchesFullScanWhenDecorationBuildsAboveTheColumnTop() throws Exception {
-        IrisPlatforms.bind(mock(IrisPlatform.class));
-        try {
-            Fixture full = new Fixture(true);
-            Hunk<NativeBlockState> fullOutput = full.sparseOutput(Hunk.newArrayHunk(16, 32, 16));
-            List<String> fullWrites = new ArrayList<>();
-            full.modifier.decorateNaturalCaves(-32, 48,
-                    fullOutput.listen((x, y, z, state) -> fullWrites.add(x + ":" + y + ":" + z + ":" + state.key())), null);
+        Fixture full = new Fixture(true);
+        Hunk<NativeBlockState> fullOutput = full.sparseOutput(Hunk.newArrayHunk(16, 32, 16));
+        List<String> fullWrites = new ArrayList<>();
+        full.modifier.decorateNaturalCaves(-32, 48,
+                fullOutput.listen((x, y, z, state) -> fullWrites.add(x + ":" + y + ":" + z + ":" + state.key())), null);
 
-            Fixture bounded = new Fixture(true);
-            SectionBuffer holder = new SectionBuffer(32);
-            bounded.sparseOutput(holder);
-            List<String> boundedWrites = new ArrayList<>();
-            bounded.modifier.decorateNaturalCaves(-32, 48, new ColumnExtentListeningHunk<>(holder,
-                    (x, y, z, state) -> boundedWrites.add(x + ":" + y + ":" + z + ":" + state.key())), null);
+        Fixture bounded = new Fixture(true);
+        SectionBuffer holder = new SectionBuffer(32);
+        bounded.sparseOutput(holder);
+        List<String> boundedWrites = new ArrayList<>();
+        bounded.modifier.decorateNaturalCaves(-32, 48, new ColumnExtentListeningHunk<>(holder,
+                (x, y, z, state) -> boundedWrites.add(x + ":" + y + ":" + z + ":" + state.key())), null);
 
-            assertTrue("fixture must decorate a zone above the initial column top",
-                    full.calls.contains("floor:0:0:27:1"));
-            assertEquals(full.calls, bounded.calls);
-            assertEquals(fullWrites, boundedWrites);
-            assertEquals(full.markers, bounded.markers);
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int y = 0; y < 32; y++) {
-                        NativeBlockState expected = fullOutput.getRaw(x, y, z);
-                        NativeBlockState actual = holder.getStoredRaw(x, y, z);
-                        assertEquals("block " + x + ":" + y + ":" + z,
-                                expected == null ? null : expected.key(), actual == null ? null : actual.key());
-                    }
+        assertTrue("fixture must decorate a zone above the initial column top",
+                full.calls.contains("floor:0:0:27:1"));
+        assertEquals(full.calls, bounded.calls);
+        assertEquals(fullWrites, boundedWrites);
+        assertEquals(full.markers, bounded.markers);
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = 0; y < 32; y++) {
+                    NativeBlockState expected = fullOutput.getRaw(x, y, z);
+                    NativeBlockState actual = holder.getStoredRaw(x, y, z);
+                    assertEquals("block " + x + ":" + y + ":" + z,
+                            expected == null ? null : expected.key(), actual == null ? null : actual.key());
                 }
             }
-        } finally {
-            IrisPlatforms.unbind();
         }
     }
 

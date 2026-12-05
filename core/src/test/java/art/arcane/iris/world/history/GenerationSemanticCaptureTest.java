@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -39,7 +40,6 @@ import art.arcane.iris.testsupport.WaterScene;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.function.Consumer4;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.matter.Matter;
@@ -85,8 +85,8 @@ public final class GenerationSemanticCaptureTest {
     @BeforeClass
     public static void initializeMantleBlockState() throws Exception {
         NativeBlockState air = mock(NativeBlockState.class);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
     }

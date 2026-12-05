@@ -15,7 +15,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-public final class PlatformBinding implements TestRule {
+public final class PlatformBinding implements TestRule, AutoCloseable {
     private final Supplier<IrisPlatform> factory;
     private IrisPlatform platform;
     private PlatformRegistries registries;
@@ -27,6 +27,15 @@ public final class PlatformBinding implements TestRule {
 
     public static PlatformBinding mockPlatform() {
         return new PlatformBinding(null);
+    }
+
+    /**
+     * Binds a mock platform for one block instead of a whole test; {@link #close()} unbinds it.
+     */
+    public static PlatformBinding open() {
+        PlatformBinding binding = new PlatformBinding(null);
+        binding.bind();
+        return binding;
     }
 
     public static PlatformBinding of(Supplier<IrisPlatform> factory) {
@@ -74,14 +83,23 @@ public final class PlatformBinding implements TestRule {
                 try {
                     base.evaluate();
                 } finally {
-                    IrisPlatforms.unbind();
-                    platform = null;
-                    registries = null;
-                    block = null;
+                    release();
                     PlatformLeakGuard.requireClean(scope, "end");
                 }
             }
         };
+    }
+
+    @Override
+    public void close() {
+        release();
+    }
+
+    private void release() {
+        IrisPlatforms.unbind();
+        platform = null;
+        registries = null;
+        block = null;
     }
 
     private void bind() {

@@ -18,8 +18,8 @@
 
 package art.arcane.iris.pack.ingest;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -52,7 +52,6 @@ import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -67,11 +66,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -147,9 +144,9 @@ public class IngestOreHostOrderTest {
         MultiBurst burst = new MultiBurst("Ingested deposit order", () -> 2);
         when(engine.burst()).thenReturn(burst);
         int count = 0;
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), anyBoolean())).thenAnswer(invocation -> state(invocation.getArgument(0)));
-            blocks.when(() -> BlockStates.toDeepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().blockOrNull(anyString(), anyBoolean())).thenAnswer(invocation -> state(invocation.getArgument(0)));
+            when(platform.registries().deepSlateOre(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
             IrisDepositModifier modifier = new IrisDepositModifier(engine);
             for (int chunkX = 0; chunkX < CHUNKS; chunkX++) {
                 Hunk<NativeBlockState> terrain = islandChunk();

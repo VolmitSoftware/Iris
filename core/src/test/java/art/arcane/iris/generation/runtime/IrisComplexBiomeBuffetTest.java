@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -10,14 +11,12 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.generation.block.BlockStates;
 import org.junit.ClassRule;
 import org.junit.Before;
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,10 +35,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class IrisComplexBiomeBuffetTest {
+    private final PlatformRegistries registries = mock(PlatformRegistries.class);
+
     @ClassRule public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
     @Rule public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -64,14 +64,15 @@ public class IrisComplexBiomeBuffetTest {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
         when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
+        when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
         Path pack = fixture();
         IrisData data = IrisData.openRuntime(pack.toFile());
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+        try {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(registries.block(anyString())).thenReturn(block);
+            when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             IrisDimension dimension = data.getDimensionLoader().load("main");
             Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
             doReturn(data).when(engine).getData();
@@ -152,6 +153,7 @@ public class IrisComplexBiomeBuffetTest {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
         when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
+        when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
         Path pack = fixture();
         Files.writeString(pack.resolve("biomes/alpha.json"),
@@ -161,10 +163,10 @@ public class IrisComplexBiomeBuffetTest {
         Files.writeString(pack.resolve("generators/unrelated.json"),
                 "{\"composite\":[{\"enabled\":false,\"offsetY\":1}]}");
         IrisData data = IrisData.openRuntime(pack.toFile());
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+        try {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             IrisDimension dimension = data.getDimensionLoader().load("main");
             Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
             doReturn(data).when(engine).getData();

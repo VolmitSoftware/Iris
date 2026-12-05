@@ -554,9 +554,7 @@ ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectCompat	IrisObj
 AvoidCatchingThrowable	art.arcane.iris.structure.object.IrisObjectIO	IrisObjectIO#execute	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectPlacementRunner	IrisObjectPlacementRunner#place	1
 ExcessiveParameterList	art.arcane.iris.structure.object.IrisObjectPlacementRunner	IrisObjectPlacementRunner#placeAutomatic	1
-CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(BlockData, int, int, int)	26
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(IrisBlockVector, int, int, int)	23
-NcssCount	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(BlockData, int, int, int)	77
 NcssCount	art.arcane.iris.structure.object.IrisObjectRotation	IrisObjectRotation#rotate(IrisBlockVector, int, int, int)	62
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectShaping	IrisObjectShaping#ensureSmartBoredLocked(IrisObject)	24
 CyclomaticComplexity	art.arcane.iris.structure.object.IrisObjectTransforms	IrisObjectTransforms#scaled(IrisObject, double, IrisObjectPlacementScaleInterpolator, ScaleOrigin)	17

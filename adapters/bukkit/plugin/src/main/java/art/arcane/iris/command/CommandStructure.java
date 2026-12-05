@@ -40,7 +40,6 @@ import art.arcane.iris.structure.nativegen.IrisNativeStructureDecision;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
-import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.localization.LegacyChatColor;
@@ -52,7 +51,6 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -76,11 +74,20 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
+import art.arcane.iris.world.task.RegionScheduler;
 @Director(name = "structure", aliases = {"struct", "str"}, description = "Iris structure tools (index, import, info)", descriptionKey = "iris.director.commandstructure.director.iris_structure_tools_index_import_info")
 public class CommandStructure implements DirectorExecutor {
     private static final int VERIFY_ITEM_LIMIT = 15;
     private static final int UNREACHABLE_BIOMES_SHOWN = 3;
     private static final String VANILLA_NAMESPACE = "minecraft:";
+    private final RegionScheduler scheduler;
+    private final ObjectService objects;
+
+    public CommandStructure(RegionScheduler scheduler, ObjectService objects) {
+        this.scheduler = scheduler;
+        this.objects = objects;
+    }
+
     @Director(description = "Regenerate structure-index.json listing all vanilla, datapack & iris structures", descriptionKey = "iris.director.commandstructure.director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures", aliases = {"ls"}, origin = DirectorOrigin.BOTH)
     public void list(
             @Param(description = "The dimension whose pack to index", descriptionKey = "iris.director.commandstructure.param.dimension_whose_pack_index", aliases = "dim")
@@ -176,7 +183,7 @@ public class CommandStructure implements DirectorExecutor {
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS, MessageArgument.untrusted("value", world.getName()), MessageArgument.untrusted("value2", center.getBlockX()), MessageArgument.untrusted("value3", center.getBlockZ()), MessageArgument.untrusted("searchRadius", searchRadius)));
         int centerX = center.getBlockX();
         int centerZ = center.getBlockZ();
-        Scheduler.runAsync(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
+        scheduler.runAsync(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
     }
 
     private void runVerification(Engine engine, KList<String> structureKeys, int centerX, int centerZ,
@@ -293,9 +300,9 @@ public class CommandStructure implements DirectorExecutor {
     private void sendVerificationReport(VolmitSender commandSender, Player target, ChatReport report) {
         Runnable send = () -> commandSender.sendReport(report);
         if (target != null) {
-            Scheduler.runEntity(target, send);
+            scheduler.runEntity(target, send);
         } else {
-            Scheduler.runOnServerThread(send);
+            scheduler.runOnServerThread(send);
         }
     }
 
@@ -406,7 +413,7 @@ public class CommandStructure implements DirectorExecutor {
             }
             p.getObject().place(p.getX(), p.getY(), p.getZ(), placer, config, rng, null, null, data);
         }
-        Scheduler.runGlobal(() -> Iris.service(ObjectService.class).addChanges(future));
+        scheduler.runGlobal(() -> objects.addChanges(future));
         int blockChanges = 0;
         for (Map.Entry<Block, BlockData> entry : future.entrySet()) {
             if (!entry.getKey().getBlockData().equals(entry.getValue())) {

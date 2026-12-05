@@ -77,6 +77,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import art.arcane.iris.platform.generation.BukkitChunkGeneratorFactory;
 
 /**
  * Pack validation, dimension lookup, and the world generator / biome provider resolution that the
@@ -91,6 +92,7 @@ public final class IrisWorldGeneratorResolver {
 
     private final VolmitPlugin plugin;
     private final RegionScheduler scheduler;
+    private final BukkitChunkGeneratorFactory generators;
     private final Supplier<IrisSettings> settings;
     private final PlatformSource platform;
     private final PackValidation validation;
@@ -108,6 +110,7 @@ public final class IrisWorldGeneratorResolver {
     ) {
         this.settings = settings;
         this.validation = validation;
+        this.generators = new BukkitChunkGeneratorFactory(plugin, scheduler);
         this.platform = platform;
         this.plugin = plugin;
         this.scheduler = scheduler;
@@ -722,7 +725,7 @@ public final class IrisWorldGeneratorResolver {
 
         Iris.debug("Generator Config: " + world);
 
-        return new BukkitChunkGenerator(world, false, snapshotRoot, dimension.getLoadKey(), history, scheduler).start(plugin);
+        return generators.create(world, false, snapshotRoot, dimension.getLoadKey(), history);
     }
 
     /** Whether a pack fails validation only because a block provider plugin has not registered its blocks yet. */
@@ -760,8 +763,8 @@ public final class IrisWorldGeneratorResolver {
                     .build();
             Path snapshotPath = snapshotRoot.toPath().toAbsolutePath().normalize();
             CompletableFuture<Void> contentReady = new CompletableFuture<>();
-            BukkitChunkGenerator generator = new BukkitChunkGenerator(
-                    world, false, snapshotRoot, dimensionKey, history, scheduler).start(plugin);
+            BukkitChunkGenerator generator = generators.create(
+                    world, false, snapshotRoot, dimensionKey, history);
             generator.deferStartup(new EngineTarget(world, dimension, data), contentReady);
             PendingSnapshot pending = new PendingSnapshot(history, dimensionKey, contentReady, generator.getStartupReady());
             if (pendingSnapshots.putIfAbsent(snapshotPath, pending) != null) {

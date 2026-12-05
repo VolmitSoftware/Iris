@@ -84,7 +84,6 @@ import art.arcane.iris.platform.bukkit.nms.NmsBindingSelection;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.world.pregen.HybridPregenMethods;
 import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -184,6 +183,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import art.arcane.iris.world.ServerShutdownState;
+import art.arcane.iris.platform.generation.BukkitChunkGeneratorFactory;
 
 public final class IrisRuntime implements IrisPluginRuntime {
     private static final long SERVER_SHUTDOWN_BOUNDARY_TIMEOUT_SECONDS = 300L;
@@ -281,8 +281,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 plugin::getJarFile,
                 () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
                 IrisVersions::minecraftVersion,
-                (world, studio, packRoot, dimensionKey, history) -> new BukkitChunkGenerator(
-                        world, studio, packRoot, dimensionKey, history, scheduler).start(plugin)));
+                new BukkitChunkGeneratorFactory(plugin, scheduler)));
         SlimJar.load();
         INMS.install(NmsBindingSelection::select);
         restoreAttachSignal();

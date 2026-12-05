@@ -154,7 +154,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     @Setter
     private volatile StudioGenerator studioGenerator;
 
-    public BukkitChunkGenerator(
+    BukkitChunkGenerator(
             IrisWorld world,
             boolean studio,
             File dataLocation,
@@ -196,9 +196,9 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
 
     /**
      * Starts watching the pack folder for hotloads and listens for the world's init event, which attaches the engine.
-     * Whoever creates the generator calls this once, before Bukkit initializes the world.
+     * {@link BukkitChunkGeneratorFactory} calls this once, before Bukkit initializes the world.
      */
-    public BukkitChunkGenerator start(VolmitPlugin owner) {
+    BukkitChunkGenerator start(VolmitPlugin owner) {
         folder = new ReactiveFolder(
                 dataLocation,
                 (_a, _b, _c) -> hotloadFromWatcher(),

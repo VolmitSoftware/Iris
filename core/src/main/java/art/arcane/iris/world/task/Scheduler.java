@@ -25,17 +25,13 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.volmlib.util.function.NastyFunction;
-import art.arcane.volmlib.util.function.NastyFuture;
 import art.arcane.volmlib.util.function.NastyRunnable;
-import art.arcane.volmlib.util.function.NastySupplier;
 import art.arcane.volmlib.util.math.FinalInteger;
 import art.arcane.volmlib.util.scheduling.AR;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import art.arcane.volmlib.util.scheduling.JSupport;
 import art.arcane.volmlib.util.scheduling.SR;
 import art.arcane.volmlib.util.scheduling.SchedulerBridge;
-import art.arcane.volmlib.util.scheduling.StartupQueueSupport;
 import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -50,8 +46,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 @SuppressWarnings("ALL")
@@ -61,7 +55,6 @@ public class Scheduler {
     private static final String REPEATING_TASK_FAILURE = "Failed to run repeating task";
     private static final AtomicInteger TASK_IDS = new AtomicInteger(1);
     private static final Map<Integer, Runnable> REPEATING_CANCELLERS = new ConcurrentHashMap<>();
-    private static final StartupQueueSupport STARTUP_QUEUE = new StartupQueueSupport();
     private static final boolean BUKKIT_PRESENT = detectBukkit();
 
     private static boolean detectBukkit() {
@@ -94,18 +87,6 @@ public class Scheduler {
         });
     }
 
-    public static void dofor(int a, Function<Integer, Boolean> c, int ch, Consumer<Integer> d) {
-        JSupport.dofor(a, c, ch, d);
-    }
-
-    public static boolean doif(Supplier<Boolean> c, Runnable g) {
-        return JSupport.doif(c, g, IrisLogging::reportError);
-    }
-
-    public static void arun(Runnable a) {
-        a(a);
-    }
-
     public static void a(Runnable a) {
         MultiBurst.burst.lazy(TaskBoundary.guard(ASYNC_TASK_FAILURE, a));
     }
@@ -135,14 +116,6 @@ public class Scheduler {
         JSupport.attemptAsync(r::run, Scheduler::a);
     }
 
-    public static <R> R attemptResult(NastyFuture<R> r, R onError) {
-        return JSupport.attemptResult(r::run, onError, IrisLogging::reportError);
-    }
-
-    public static <T, R> R attemptFunction(NastyFunction<T, R> r, T param, R onError) {
-        return JSupport.attemptFunction(r::run, param, onError, IrisLogging::reportError);
-    }
-
     public static boolean sleep(long ms) {
         return JSupport.sleep(ms);
     }
@@ -151,28 +124,12 @@ public class Scheduler {
         return JSupport.attempt(r::run);
     }
 
-    public static <T> T attemptResult(NastySupplier<T> r) {
-        return JSupport.attemptNullable(r::get);
-    }
-
     public static Throwable attemptCatch(NastyRunnable r) {
         return JSupport.attemptCatch(r::run);
     }
 
     public static <T> T attempt(Supplier<T> t, T i) {
         return JSupport.attempt(t::get, i, IrisLogging::reportError);
-    }
-
-    public static void executeAfterStartupQueue() {
-        JSupport.executeAfterStartupQueue(STARTUP_QUEUE, Scheduler::s, Scheduler::a);
-    }
-
-    public static void ass(Runnable r) {
-        JSupport.enqueueAfterStartupSync(STARTUP_QUEUE, r, Scheduler::s);
-    }
-
-    public static void asa(Runnable r) {
-        JSupport.enqueueAfterStartupAsync(STARTUP_QUEUE, r, Scheduler::a);
     }
 
     public static boolean isFolia() {

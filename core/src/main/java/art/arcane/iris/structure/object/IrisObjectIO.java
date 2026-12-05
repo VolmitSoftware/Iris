@@ -300,7 +300,7 @@ public final class IrisObjectIO {
                         return viaGate;
                     }
                 }
-            } catch (Exception e) {
+            } catch (RuntimeException ignored) {
                 // The gate is advisory here; object loading must never fail because of it.
             }
         }

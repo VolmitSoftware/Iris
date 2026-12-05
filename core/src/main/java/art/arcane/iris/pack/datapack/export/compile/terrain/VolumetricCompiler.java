@@ -54,7 +54,7 @@ public final class VolumetricCompiler {
         double fluidHeight = dimension.getMinHeight() + dimension.getFluidHeight();
         Sampling sampling = new Sampling(data, registry, capabilities, dimension.getMinHeight(), dimension.getMaxHeight());
         Field volume = terrain3d(height, terrain.slope(), biomes, bands, generators, blockY, fluidHeight, sampling);
-        List<Field> islands = new IslandCompiler(height, bands, generators, blockY, dimension, data, capabilities, diagnostics).compile(biomes);
+        List<Field> islands = new IslandCompiler(height, bands, generators, blockY, dimension, data, diagnostics).compile(biomes);
         for (Field island : islands) {
             volume = new Field.Binary(Field.BinaryOp.MAX, volume, island);
         }

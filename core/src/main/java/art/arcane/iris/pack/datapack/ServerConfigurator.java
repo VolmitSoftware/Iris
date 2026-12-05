@@ -711,20 +711,6 @@ public class ServerConfigurator {
         return new PackFingerprint(metadata, PackFingerprints.computePackFingerprint(packsDir));
     }
 
-    private static FingerprintCache readFingerprintCache(Path cacheFile) {
-        if (!Files.isRegularFile(cacheFile)) {
-            return new FingerprintCache("", "");
-        }
-        try {
-            List<String> lines = Files.readAllLines(cacheFile, StandardCharsets.UTF_8);
-            String content = lines.isEmpty() ? "" : lines.getFirst().trim();
-            String metadata = lines.size() > 1 ? lines.get(1).trim() : "";
-            return new FingerprintCache(content, metadata);
-        } catch (IOException e) {
-            return new FingerprintCache("", "");
-        }
-    }
-
     private static String readCompilerInputFingerprintCache(Path cacheFile) {
         if (!Files.isRegularFile(cacheFile)) {
             return "";
@@ -733,14 +719,6 @@ public class ServerConfigurator {
             return Files.readString(cacheFile, StandardCharsets.UTF_8).trim();
         } catch (IOException exception) {
             return "";
-        }
-    }
-
-    private static void writeFingerprintCache(Path cacheFile, PackFingerprint fingerprint) {
-        try {
-            writeFingerprintAtomic(cacheFile, fingerprint.content() + "\n" + fingerprint.metadata());
-        } catch (IOException e) {
-            IrisLogging.warn("Failed to write datapack fingerprint cache: " + e.getMessage());
         }
     }
 
@@ -777,9 +755,6 @@ public class ServerConfigurator {
     }
 
     record PackFingerprint(String metadata, String content) {
-    }
-
-    private record FingerprintCache(String content, String metadata) {
     }
 
     public static File resolveDatapacksFolder(File worldFolder) {

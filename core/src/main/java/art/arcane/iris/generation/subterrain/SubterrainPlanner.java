@@ -345,18 +345,45 @@ public final class SubterrainPlanner {
             int height = feature.getHeight();
             int chimney = feature.getChimneyHeight();
             int horizontalReach = family == IrisSubterrainFamily.CENOTE ? radius : Math.max(length / 2, radius);
-            if (!id.matches("[a-zA-Z0-9_/-]+") || length < 16 || length > 2048 || radius < 6 || radius > 256
-                    || height < 8 || height > 192 || chimney < 0 || chimney > 96
-                    || !Double.isFinite(feature.getShapeWarp()) || feature.getShapeWarp() < 0 || feature.getShapeWarp() > 1
-                    || feature.getSpacing() < Math.max(32, 2 * horizontalReach + 8) || feature.getSpacing() > 8192
-                    || !Double.isFinite(feature.getProbability()) || feature.getProbability() < 0 || feature.getProbability() > 1
-                    || feature.getFluidDepth() < 0 || feature.getFluidDepth() > Math.min(32, height / 3)
-                    || feature.getTerraceCount() < 2 || feature.getTerraceCount() > 16
-                    || feature.getPillarSpacing() < 0 || feature.getPillarSpacing() > 128
-                    || !Double.isFinite(feature.getFormationFraction()) || feature.getFormationFraction() < 0
-                    || feature.getFormationFraction() > 0.4 || (family == IrisSubterrainFamily.TECTONIC_FAULT && length < 200)) {
+            if (!hasValidShape(feature, id) || !hasValidSpacing(feature, horizontalReach, height)
+                    || !hasValidFormations(feature, family, length)) {
                 throw new IllegalArgumentException("Invalid subterrain dimensions or placement settings: " + id);
             }
+            requireValidWorldYRange(feature, id);
+            String solid = requireValidSolid(feature, id);
+            String biome = requireValidBiome(feature, id);
+            Set<String> allowedRegions = requireValidRegions(feature, id);
+            return new Definition(id, family, fluid, biome,
+                    feature.getSpacing(), feature.getProbability(), length, radius, height, feature.getShapeWarp(), feature.getFluidDepth(),
+                    chimney, feature.getTerraceCount(), feature.getPillarSpacing(), feature.getFormationFraction(),
+                    solid, feature.getPriority(), (int) Math.ceil(feature.getWorldYRange().getMin()),
+                    (int) Math.floor(feature.getWorldYRange().getMax()), seedSalt(id), allowedRegions);
+        }
+
+        private static boolean hasValidShape(IrisSubterrainFeature feature, String id) {
+            int length = feature.getLength();
+            int radius = feature.getRadius();
+            int height = feature.getHeight();
+            int chimney = feature.getChimneyHeight();
+            return id.matches("[a-zA-Z0-9_/-]+") && length >= 16 && length <= 2048 && radius >= 6 && radius <= 256
+                    && height >= 8 && height <= 192 && chimney >= 0 && chimney <= 96
+                    && Double.isFinite(feature.getShapeWarp()) && feature.getShapeWarp() >= 0 && feature.getShapeWarp() <= 1;
+        }
+
+        private static boolean hasValidSpacing(IrisSubterrainFeature feature, int horizontalReach, int height) {
+            return feature.getSpacing() >= Math.max(32, 2 * horizontalReach + 8) && feature.getSpacing() <= 8192
+                    && Double.isFinite(feature.getProbability()) && feature.getProbability() >= 0 && feature.getProbability() <= 1
+                    && feature.getFluidDepth() >= 0 && feature.getFluidDepth() <= Math.min(32, height / 3);
+        }
+
+        private static boolean hasValidFormations(IrisSubterrainFeature feature, IrisSubterrainFamily family, int length) {
+            return feature.getTerraceCount() >= 2 && feature.getTerraceCount() <= 16
+                    && feature.getPillarSpacing() >= 0 && feature.getPillarSpacing() <= 128
+                    && Double.isFinite(feature.getFormationFraction()) && feature.getFormationFraction() >= 0
+                    && feature.getFormationFraction() <= 0.4 && (family != IrisSubterrainFamily.TECTONIC_FAULT || length >= 200);
+        }
+
+        private static void requireValidWorldYRange(IrisSubterrainFeature feature, String id) {
             if (feature.getWorldYRange() == null || !Double.isFinite(feature.getWorldYRange().getMin())
                     || !Double.isFinite(feature.getWorldYRange().getMax())
                     || feature.getWorldYRange().getMin() < Integer.MIN_VALUE
@@ -364,30 +391,41 @@ public final class SubterrainPlanner {
                     || feature.getWorldYRange().getMin() > feature.getWorldYRange().getMax()) {
                 throw new IllegalArgumentException("Invalid subterrain world Y range: " + id);
             }
+        }
+
+        private static String requireValidSolid(IrisSubterrainFeature feature, String id) {
             String solid = Objects.requireNonNull(feature.getSolid(), "Subterrain solid").trim();
             if (!solid.matches("(?:[a-z0-9_.-]+:)?[a-z0-9_/.-]+(?:\\[[a-z0-9_=,.-]+\\])?")
                     || solid.matches("(?:minecraft:)?(?:air|cave_air|void_air|water|lava)(?:\\[.*\\])?")) {
                 throw new IllegalArgumentException("Invalid subterrain solid block state: " + id);
             }
+            return solid;
+        }
+
+        private static String requireValidBiome(IrisSubterrainFeature feature, String id) {
             String biome = Objects.requireNonNullElse(feature.getBiome(), "").trim();
             if (!biome.isEmpty() && !biome.matches("[a-zA-Z0-9_/-]+")) {
                 throw new IllegalArgumentException("Invalid subterrain biome key: " + id);
             }
+            return biome;
+        }
+
+        private static Set<String> requireValidRegions(IrisSubterrainFeature feature, String id) {
             Set<String> allowedRegions = Set.copyOf(Objects.requireNonNull(feature.getAllowedRegions()));
             for (String region : allowedRegions) {
                 if (!region.matches("[a-zA-Z0-9_/-]+")) {
                     throw new IllegalArgumentException("Invalid subterrain region key: " + id);
                 }
             }
+            return allowedRegions;
+        }
+
+        private static long seedSalt(String id) {
             long salt = 0xcbf29ce484222325L;
             for (int i = 0; i < id.length(); i++) {
                 salt = (salt ^ id.charAt(i)) * 0x100000001b3L;
             }
-            return new Definition(id, family, fluid, biome,
-                    feature.getSpacing(), feature.getProbability(), length, radius, height, feature.getShapeWarp(), feature.getFluidDepth(),
-                    chimney, feature.getTerraceCount(), feature.getPillarSpacing(), feature.getFormationFraction(),
-                    solid, feature.getPriority(), (int) Math.ceil(feature.getWorldYRange().getMin()),
-                    (int) Math.floor(feature.getWorldYRange().getMax()), salt, allowedRegions);
+            return salt;
         }
     }
 }

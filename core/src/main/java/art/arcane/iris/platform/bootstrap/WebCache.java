@@ -123,10 +123,6 @@ public final class WebCache {
         return download(name, url, target, Long.MAX_VALUE, NO_TRANSFER_PROGRESS);
     }
 
-    private static boolean download(String name, String url, File target, long maxBytes) {
-        return download(name, url, target, maxBytes, NO_TRANSFER_PROGRESS);
-    }
-
     private static boolean download(String name, String url, File target, long maxBytes,
                                     TransferProgressListener progressListener) {
         try {

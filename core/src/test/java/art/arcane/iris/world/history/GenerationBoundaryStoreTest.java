@@ -71,6 +71,23 @@ public class GenerationBoundaryStoreTest {
     }
 
     @Test
+    public void publishedCatalogAndMasksKeepTheirExactBytes() throws Exception {
+        GenerationBoundaryStore store = new GenerationBoundaryStore(temporaryFolder.newFolder("pinned-bytes").toPath());
+
+        store.publish(7L, List.of(
+                new GenerationBoundary.ChunkCoordinate(0, 0),
+                new GenerationBoundary.ChunkCoordinate(31, 31),
+                new GenerationBoundary.ChunkCoordinate(-1, -33),
+                new GenerationBoundary.ChunkCoordinate(64, -2),
+                new GenerationBoundary.ChunkCoordinate(Integer.MIN_VALUE, Integer.MAX_VALUE)
+        ));
+        store.publishPacked(8L, new long[]{(5L << Integer.SIZE) | 9L, (-40L << Integer.SIZE) | (3L & 0xFFFFFFFFL)});
+
+        assertEquals("ed8805b0352e005a378674fdb5081ef105ce539a892c51e1a36a9aca3c8ddd11",
+                StoredFilesDigest.of(store.directory()));
+    }
+
+    @Test
     public void keepsPublishedActivationImmutableAndAllowsIdempotentPublication() throws Exception {
         Path dimensionRoot = temporaryFolder.newFolder("immutable-dimension").toPath();
         GenerationBoundaryStore store = new GenerationBoundaryStore(dimensionRoot);

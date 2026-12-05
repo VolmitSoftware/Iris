@@ -78,7 +78,7 @@ public final class FloatingIslandSample {
         return result;
     }
 
-    private static FloatingIslandSample reject(int code) {
+    private static <T> T reject(int code) {
         LAST_REJECT.get()[0] = code;
         return null;
     }
@@ -218,7 +218,7 @@ public final class FloatingIslandSample {
             ownershipBoundaryDistance = ownership.boundaryDistance();
         }
 
-        return sampleEntry(parent, entry, wx, wz, chunkHeight, baseSeed, runtime, boundarySampler,
+        return sampleEntry(new EntryColumn(parent, entry, wx, wz, baseSeed, runtime), chunkHeight, boundarySampler,
                 parentBoundaryDistance, ownershipBoundaryDistance);
     }
 
@@ -231,7 +231,7 @@ public final class FloatingIslandSample {
         int maxY = Integer.MIN_VALUE;
 
         for (IrisFloatingChildBiomes entry : entries) {
-            FloatingIslandSample sample = sampleEntry(parent, entry, wx, wz, chunkHeight, baseSeed, runtime,
+            FloatingIslandSample sample = sampleEntry(new EntryColumn(parent, entry, wx, wz, baseSeed, runtime), chunkHeight,
                     boundarySampler, parentBoundaryDistance, boundaryFieldWidth + 1);
             if (sample == null) {
                 continue;
@@ -293,10 +293,27 @@ public final class FloatingIslandSample {
         return new FloatingIslandSample(topEntry, minY, thickness, topIdx, solidCount, solidMask, entryMask);
     }
 
-    private static FloatingIslandSample sampleEntry(IrisBiome parent, IrisFloatingChildBiomes entry, int wx, int wz,
-                                                    int chunkHeight, long baseSeed, PackRuntime runtime,
-                                                    FloatingIslandBoundarySampler boundarySampler,
+    private static FloatingIslandSample sampleEntry(EntryColumn column, int chunkHeight, FloatingIslandBoundarySampler boundarySampler,
                                                     int parentBoundaryDistance, int ownershipBoundaryDistance) {
+        FootprintCut cut = footprintCut(column, boundarySampler, parentBoundaryDistance, ownershipBoundaryDistance);
+        if (cut == null) {
+            return null;
+        }
+        IslandSpan span = span(column, cut.edgeFade(), chunkHeight);
+        if (span == null) {
+            return null;
+        }
+        return solidIsland(column, cut, span);
+    }
+
+    private static FootprintCut footprintCut(EntryColumn column, FloatingIslandBoundarySampler boundarySampler,
+                                             int parentBoundaryDistance, int ownershipBoundaryDistance) {
+        IrisFloatingChildBiomes entry = column.entry();
+        IrisBiome parent = column.parent();
+        int wx = column.wx();
+        int wz = column.wz();
+        long baseSeed = column.baseSeed();
+        PackRuntime runtime = column.runtime();
         FloatingIslandEdgeProfile edgeProfile = resolveEdgeProfile(entry, baseSeed, runtime, parent);
         CNG footprintCng = entry.getFootprintCng(baseSeed, runtime);
         if (footprintCng == null) {
@@ -323,7 +340,16 @@ public final class FloatingIslandSample {
         if (edgeFade <= 0.0D) {
             return reject(REJECT_NO_THICKNESS);
         }
+        return new FootprintCut(footprintCng, signedCut, footprintSupport, edgeFade);
+    }
 
+    private static IslandSpan span(EntryColumn column, double edgeFade, int chunkHeight) {
+        IrisFloatingChildBiomes entry = column.entry();
+        IrisBiome parent = column.parent();
+        int wx = column.wx();
+        int wz = column.wz();
+        long baseSeed = column.baseSeed();
+        PackRuntime runtime = column.runtime();
         CNG altitudeCng = entry.getAltitudeCng(baseSeed, runtime);
         if (altitudeCng == null) {
             warnNullCng("altitudeStyle", parent);
@@ -338,14 +364,23 @@ public final class FloatingIslandSample {
 
         IrisBiome target = entry.getRealBiome(parent, runtime.data());
         int fullTopHeight = computeTopHeight(entry, target, runtime, baseSeed, wx, wz);
+        Relief relief = relief(column, fullTopHeight, edgeFade);
+        if (relief == null) {
+            return null;
+        }
+        return clampedSpan(entry, baseY + relief.topHeight(), baseY - relief.depth(), worldMin, chunkHeight);
+    }
+
+    private static Relief relief(EntryColumn column, int fullTopHeight, double edgeFade) {
+        IrisFloatingChildBiomes entry = column.entry();
         int topH = roundedEdgeHeight(fullTopHeight, edgeFade);
 
-        CNG bottomCng = entry.getBottomCng(baseSeed, runtime);
+        CNG bottomCng = entry.getBottomCng(column.baseSeed(), column.runtime());
         if (bottomCng == null) {
-            warnNullCng("bottomStyle", parent);
+            warnNullCng("bottomStyle", column.parent());
             return reject(REJECT_NO_SEED);
         }
-        double bottomNoise = bottomCng.noise(wx, wz);
+        double bottomNoise = bottomCng.noise(column.wx(), column.wz());
         double bottomClamped = Math.max(0, Math.min(1, bottomNoise));
         double bottomShaped = Math.pow(bottomClamped, Math.max(0.1, entry.getBottomExponent()));
         int minDepth = Math.max(0, entry.getBottomDepthMin());
@@ -361,9 +396,10 @@ public final class FloatingIslandSample {
                 return reject(REJECT_NO_THICKNESS);
             }
         }
-        int topY = baseY + topH;
-        int botY = baseY - depth;
+        return new Relief(topH, depth);
+    }
 
+    private static IslandSpan clampedSpan(IrisFloatingChildBiomes entry, int topY, int botY, int worldMin, int chunkHeight) {
         Integer minAbsoluteY = entry.getMinAbsoluteY();
         if (minAbsoluteY != null && botY < minAbsoluteY - worldMin) {
             botY = minAbsoluteY - worldMin;
@@ -395,36 +431,28 @@ public final class FloatingIslandSample {
         if (thickness <= 0) {
             return reject(REJECT_NO_THICKNESS);
         }
+        return new IslandSpan(botY, thickness);
+    }
 
+    private static FloatingIslandSample solidIsland(EntryColumn column, FootprintCut cut, IslandSpan span) {
+        IrisFloatingChildBiomes entry = column.entry();
+        int thickness = span.thickness();
+        int botY = span.botY();
         boolean[] solidMask = new boolean[thickness];
-        CNG wallWarp = entry.getWallWarpCng(baseSeed, runtime);
+        CNG wallWarp = entry.getWallWarpCng(column.baseSeed(), column.runtime());
         double warpAmp = Math.max(0, entry.getWallWarpAmplitude());
-        double effectiveWarpAmp = effectiveWallWarpAmplitude(warpAmp, edgeFade);
-        IrisCaveProfileSampler carvingProfileSampler = entry.getCarvingProfileSampler(runtime);
-        CNG carve = carvingProfileSampler == null && !entry.hasCarvingReference() ? entry.getCarveCng(baseSeed, runtime) : null;
+        double effectiveWarpAmp = effectiveWallWarpAmplitude(warpAmp, cut.edgeFade());
+        IrisCaveProfileSampler carvingProfileSampler = entry.getCarvingProfileSampler(column.runtime());
+        CNG carve = carvingProfileSampler == null && !entry.hasCarvingReference() ? entry.getCarveCng(column.baseSeed(), column.runtime()) : null;
         double carveThreshold = entry.getCarveThreshold();
         boolean useWarp = wallWarp != null && effectiveWarpAmp > 0;
         boolean useProfileCarve = carvingProfileSampler != null;
         boolean useCarve = directCarveEnabled(entry, carvingProfileSampler, carve, carveThreshold);
         boolean[] lateralCarveMask = useProfileCarve || useCarve ? new boolean[thickness] : null;
-        boolean baseCarveInterior = lateralCarveMask != null && canCarveLaterally(edgeFade, footprintSupport);
+        boolean baseCarveInterior = lateralCarveMask != null && canCarveLaterally(cut.edgeFade(), cut.support());
 
         if (useWarp) {
-            for (int k = 0; k < thickness; k++) {
-                int wy = botY + k;
-                boolean layerSolid = layerFootprintSolid(footprintCng, wallWarp, true, effectiveWarpAmp, wx, wy, wz, signedCut);
-                NeighborSupport layerSupport = layerNeighborSupport(footprintCng, wallWarp, true, effectiveWarpAmp, wx, wy, wz, signedCut);
-                if (layerSolid && !layerSupport.hasSolidSupport()) {
-                    continue;
-                }
-                if (!layerSolid && !layerSupport.canFillPinhole()) {
-                    continue;
-                }
-                solidMask[k] = true;
-                if (lateralCarveMask != null) {
-                    lateralCarveMask[k] = baseCarveInterior && layerSolid && layerSupport.isFullySurrounded();
-                }
-            }
+            warpLayers(column, cut, span, new WallWarp(wallWarp, effectiveWarpAmp, baseCarveInterior), solidMask, lateralCarveMask);
         } else {
             Arrays.fill(solidMask, true);
             if (baseCarveInterior) {
@@ -434,9 +462,9 @@ public final class FloatingIslandSample {
 
         int solidCount = solidifyUncarvedInterior(solidMask);
         if (useProfileCarve) {
-            solidCount = carveSolidInterior(solidMask, lateralCarveMask, botY, wx, wz, carvingProfileSampler, carveThreshold);
+            solidCount = carveSolidInterior(solidMask, lateralCarveMask, botY, column.wx(), column.wz(), carvingProfileSampler, carveThreshold);
         } else if (useCarve) {
-            solidCount = carveSolidInterior(solidMask, lateralCarveMask, botY, wx, wz, carve, carveThreshold);
+            solidCount = carveSolidInterior(solidMask, lateralCarveMask, botY, column.wx(), column.wz(), carve, carveThreshold);
         }
         int highestSolidIdx = highestSolidIndex(solidMask);
 
@@ -448,6 +476,41 @@ public final class FloatingIslandSample {
 
         LAST_REJECT.get()[0] = REJECT_NONE;
         return new FloatingIslandSample(entry, botY, thickness, topIdx, solidCount, solidMask);
+    }
+
+    private static void warpLayers(EntryColumn column, FootprintCut cut, IslandSpan span, WallWarp warp, boolean[] solidMask,
+                                   boolean[] lateralCarveMask) {
+        for (int k = 0; k < span.thickness(); k++) {
+            int wy = span.botY() + k;
+            boolean layerSolid = layerFootprintSolid(cut.footprintCng(), warp.noise(), true, warp.amplitude(), column.wx(), wy, column.wz(), cut.signedCut());
+            NeighborSupport layerSupport = layerNeighborSupport(cut.footprintCng(), warp.noise(), true, warp.amplitude(), column.wx(), wy, column.wz(), cut.signedCut());
+            if (layerSolid && !layerSupport.hasSolidSupport()) {
+                continue;
+            }
+            if (!layerSolid && !layerSupport.canFillPinhole()) {
+                continue;
+            }
+            solidMask[k] = true;
+            if (lateralCarveMask != null) {
+                lateralCarveMask[k] = warp.carveInterior() && layerSolid && layerSupport.isFullySurrounded();
+            }
+        }
+    }
+
+    /** One column of one floating child biome entry, as the sampling steps read it. */
+    private record EntryColumn(IrisBiome parent, IrisFloatingChildBiomes entry, int wx, int wz, long baseSeed, PackRuntime runtime) {
+    }
+
+    private record FootprintCut(CNG footprintCng, double signedCut, NeighborSupport support, double edgeFade) {
+    }
+
+    private record IslandSpan(int botY, int thickness) {
+    }
+
+    private record Relief(int topHeight, int depth) {
+    }
+
+    private record WallWarp(CNG noise, double amplitude, boolean carveInterior) {
     }
 
     static int roundedEdgeHeight(int topHeight, double edgeFade) {

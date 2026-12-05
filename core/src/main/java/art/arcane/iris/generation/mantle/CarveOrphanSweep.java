@@ -101,104 +101,12 @@ public final class CarveOrphanSweep {
             return 0;
         }
 
-        int bandHeight = bandTop - bandFloor + 1;
-        int cellCount = bandHeight * CHUNK_AREA;
-        SweepScratch scratch = SCRATCH.get();
-        scratch.prepare(cellCount);
-        long[] solid = scratch.solid;
-        long[] visited = scratch.visited;
-        int[] stack = scratch.stack;
-        int[] component = scratch.component;
 
-        boolean carvedPresent = false;
-        for (int y = bandFloor; y <= bandTop; y++) {
-            int layer = (y - bandFloor) * CHUNK_AREA;
-            for (int localX = 0; localX < CHUNK_SIZE; localX++) {
-                for (int localZ = 0; localZ < CHUNK_SIZE; localZ++) {
-                    int columnIndex = PowerOfTwoCoordinates.packLocal16(localX, localZ);
-                    if (y > surfaceHeights[columnIndex]) {
-                        continue;
-                    }
-                    if (access.isCarved(localX, y, localZ)) {
-                        carvedPresent = true;
-                        continue;
-                    }
-
-                    setBit(solid, layer + columnIndex);
-                }
-            }
-        }
-
-        if (!carvedPresent) {
+        BandSweep band = new BandSweep(SCRATCH.get(), access, surfaceHeights, bandFloor, bandTop, worldFloorY);
+        if (!band.fillSolid()) {
             return 0;
         }
-
-        int marked = 0;
-        for (int rootIndex = 0; rootIndex < cellCount; rootIndex++) {
-            if (!getBit(solid, rootIndex) || getBit(visited, rootIndex)) {
-                continue;
-            }
-
-            setBit(visited, rootIndex);
-            stack[0] = rootIndex;
-            int stackSize = 1;
-            int componentSize = 0;
-            boolean anchored = false;
-
-            while (stackSize > 0) {
-                int current = stack[--stackSize];
-                int columnIndex = current & (CHUNK_AREA - 1);
-                int localX = columnIndex >>> 4;
-                int localZ = columnIndex & (CHUNK_SIZE - 1);
-                int y = bandFloor + (current / CHUNK_AREA);
-
-                if (!anchored) {
-                    if (access.isProtected(localX, y, localZ)) {
-                        anchored = true;
-                    } else if (localX == 0 || localX == CHUNK_SIZE - 1 || localZ == 0 || localZ == CHUNK_SIZE - 1) {
-                        anchored = true;
-                    } else if (y == bandFloor && isSolidBelowBand(access, surfaceHeights, columnIndex, localX, localZ, bandFloor - 1, worldFloorY)) {
-                        anchored = true;
-                    } else if (componentSize >= MAX_ORPHAN_CELLS) {
-                        anchored = true;
-                    } else {
-                        component[componentSize++] = current;
-                    }
-                }
-
-                if (y > bandFloor) {
-                    stackSize = push(solid, visited, stack, stackSize, current - CHUNK_AREA);
-                }
-                if (y < bandTop) {
-                    stackSize = push(solid, visited, stack, stackSize, current + CHUNK_AREA);
-                }
-                if (localX > 0) {
-                    stackSize = push(solid, visited, stack, stackSize, current - CHUNK_SIZE);
-                }
-                if (localX < CHUNK_SIZE - 1) {
-                    stackSize = push(solid, visited, stack, stackSize, current + CHUNK_SIZE);
-                }
-                if (localZ > 0) {
-                    stackSize = push(solid, visited, stack, stackSize, current - 1);
-                }
-                if (localZ < CHUNK_SIZE - 1) {
-                    stackSize = push(solid, visited, stack, stackSize, current + 1);
-                }
-            }
-
-            if (anchored) {
-                continue;
-            }
-
-            for (int index = 0; index < componentSize; index++) {
-                int cell = component[index];
-                int columnIndex = cell & (CHUNK_AREA - 1);
-                access.markCarved(columnIndex >>> 4, bandFloor + (cell / CHUNK_AREA), columnIndex & (CHUNK_SIZE - 1));
-                marked++;
-            }
-        }
-
-        return marked;
+        return band.markOrphans();
     }
 
     private static int push(long[] solid, long[] visited, int[] stack, int stackSize, int neighbor) {
@@ -226,6 +134,137 @@ public final class CarveOrphanSweep {
     private static void setBit(long[] bits, int index) {
         bits[index >>> 6] |= 1L << (index & 63);
     }
+
+    /** One sweep of the band between the lowest possible break and the highest surface of a chunk. */
+    private static final class BandSweep {
+        private final CarveAccess access;
+        private final int[] surfaceHeights;
+        private final int bandFloor;
+        private final int bandTop;
+        private final int worldFloorY;
+        private final int cellCount;
+        private final long[] solid;
+        private final long[] visited;
+        private final int[] stack;
+        private final int[] component;
+
+        private BandSweep(SweepScratch scratch, CarveAccess access, int[] surfaceHeights, int bandFloor, int bandTop, int worldFloorY) {
+            this.access = access;
+            this.surfaceHeights = surfaceHeights;
+            this.bandFloor = bandFloor;
+            this.bandTop = bandTop;
+            this.worldFloorY = worldFloorY;
+            int bandHeight = bandTop - bandFloor + 1;
+            this.cellCount = bandHeight * CHUNK_AREA;
+            scratch.prepare(cellCount);
+            this.solid = scratch.solid;
+            this.visited = scratch.visited;
+            this.stack = scratch.stack;
+            this.component = scratch.component;
+        }
+
+        /** Marks every uncarved cell under the surface solid; false when the band holds no carved cell at all. */
+        private boolean fillSolid() {
+            boolean carvedPresent = false;
+            for (int y = bandFloor; y <= bandTop; y++) {
+                int layer = (y - bandFloor) * CHUNK_AREA;
+                for (int localX = 0; localX < CHUNK_SIZE; localX++) {
+                    for (int localZ = 0; localZ < CHUNK_SIZE; localZ++) {
+                        int columnIndex = PowerOfTwoCoordinates.packLocal16(localX, localZ);
+                        if (y > surfaceHeights[columnIndex]) {
+                            continue;
+                        }
+                        if (access.isCarved(localX, y, localZ)) {
+                            carvedPresent = true;
+                            continue;
+                        }
+
+                        setBit(solid, layer + columnIndex);
+                    }
+                }
+            }
+            return carvedPresent;
+        }
+
+        private int markOrphans() {
+            int marked = 0;
+            for (int rootIndex = 0; rootIndex < cellCount; rootIndex++) {
+                if (!getBit(solid, rootIndex) || getBit(visited, rootIndex)) {
+                    continue;
+                }
+
+                int componentSize = orphanComponentSize(rootIndex);
+                for (int index = 0; index < componentSize; index++) {
+                    int cell = component[index];
+                    int columnIndex = cell & (CHUNK_AREA - 1);
+                    access.markCarved(columnIndex >>> 4, bandFloor + (cell / CHUNK_AREA), columnIndex & (CHUNK_SIZE - 1));
+                    marked++;
+                }
+            }
+            return marked;
+        }
+
+        /** Floods the solid component holding {@code rootIndex}; its cell count when nothing anchors it, otherwise 0. */
+        private int orphanComponentSize(int rootIndex) {
+            setBit(visited, rootIndex);
+            stack[0] = rootIndex;
+            int stackSize = 1;
+            int componentSize = 0;
+            boolean anchored = false;
+
+            while (stackSize > 0) {
+                int current = stack[--stackSize];
+                int columnIndex = current & (CHUNK_AREA - 1);
+                int localX = columnIndex >>> 4;
+                int localZ = columnIndex & (CHUNK_SIZE - 1);
+                int y = bandFloor + (current / CHUNK_AREA);
+
+                if (!anchored) {
+                    if (anchors(columnIndex, localX, y, localZ)) {
+                        anchored = true;
+                    } else if (componentSize >= MAX_ORPHAN_CELLS) {
+                        anchored = true;
+                    } else {
+                        component[componentSize++] = current;
+                    }
+                }
+
+                stackSize = pushNeighbours(current, localX, y, localZ, stackSize);
+            }
+
+            return anchored ? 0 : componentSize;
+        }
+
+        private boolean anchors(int columnIndex, int localX, int y, int localZ) {
+            return access.isProtected(localX, y, localZ)
+                    || localX == 0 || localX == CHUNK_SIZE - 1 || localZ == 0 || localZ == CHUNK_SIZE - 1
+                    || y == bandFloor && isSolidBelowBand(access, surfaceHeights, columnIndex, localX, localZ, bandFloor - 1, worldFloorY);
+        }
+
+        private int pushNeighbours(int current, int localX, int y, int localZ, int stackSize) {
+            int size = stackSize;
+            if (y > bandFloor) {
+                size = push(solid, visited, stack, size, current - CHUNK_AREA);
+            }
+            if (y < bandTop) {
+                size = push(solid, visited, stack, size, current + CHUNK_AREA);
+            }
+            if (localX > 0) {
+                size = push(solid, visited, stack, size, current - CHUNK_SIZE);
+            }
+            if (localX < CHUNK_SIZE - 1) {
+                size = push(solid, visited, stack, size, current + CHUNK_SIZE);
+            }
+            if (localZ > 0) {
+                size = push(solid, visited, stack, size, current - 1);
+            }
+            if (localZ < CHUNK_SIZE - 1) {
+                size = push(solid, visited, stack, size, current + 1);
+            }
+            return size;
+        }
+    }
+
 
     private static final class MantleCarveAccess implements CarveAccess {
         private final MantleChunk<Matter> chunk;

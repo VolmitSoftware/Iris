@@ -173,11 +173,6 @@ final class JigsawStudioPlayerContext {
         return snapshot.dirty() ? JigsawStudioBoardState.UNSAVED : JigsawStudioBoardState.SAVED;
     }
 
-    private static String displayKey(String resourceKey) {
-        int separator = resourceKey.lastIndexOf('/');
-        return separator < 0 ? resourceKey : resourceKey.substring(separator + 1);
-    }
-
     private record PlayerWorkcellContext(
             UUID worldId,
             UUID requestId,

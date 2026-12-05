@@ -581,19 +581,23 @@ public class MultiverseCoreLink {
      * name is the fallback rather than an object identity string.
      */
     private static String describeFailure(Attempt<?, ? extends FailureReason> attempt) {
-        Message message = attempt.getFailureMessage();
-        if (message != null) {
-            try {
-                String formatted = message.formatted();
-                if (formatted != null && !formatted.isBlank()) {
-                    return formatted;
-                }
-            } catch (RuntimeException | Error unrenderable) {
-                // Fall through to the reason name.
-            }
+        String formatted = formattedOrNull(attempt.getFailureMessage());
+        if (formatted != null && !formatted.isBlank()) {
+            return formatted;
         }
         FailureReason reason = attempt.getFailureReason();
         return reason == null ? "no reason given" : reason.toString();
+    }
+
+    private static String formattedOrNull(Message message) {
+        if (message == null) {
+            return null;
+        }
+        try {
+            return message.formatted();
+        } catch (RuntimeException | Error unrenderable) {
+            return null;
+        }
     }
 
     private static String requireWorldName(String worldName) {

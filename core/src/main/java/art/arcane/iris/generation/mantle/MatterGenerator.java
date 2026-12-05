@@ -93,7 +93,6 @@ public interface MatterGenerator {
         int prefetchRadius = phasePrefetchRadius(passPlans, phase);
         LongOpenHashSet partialChunks = new LongOpenHashSet();
         List<MantleComponent> requiredComponents = enabledComponents();
-        boolean terrainOnAccess = false;
 
         try (MantleWriter writer = new MantleWriter(
                 getEngine().getMantle(),
@@ -106,185 +105,180 @@ public interface MatterGenerator {
             // Every task launched below writes through this writer. They must all be finished before
             // close() releases the cached chunks, even when a pass throws, or detached pool threads
             // write into released chunks.
-            List<MatterComponentTask> outstandingTasks = null;
-            List<DeferredComponent> deferredComponents = null;
-            IrisEngine.GenerationRuntimeBinding generationRuntime = scopedGenerationRuntime();
-            SubmissionWindow submissions = multicore && !DISPATCHER.ownsCurrentThread()
-                    ? new SubmissionWindow()
-                    : null;
-
+            MatterWindow window = new MatterWindow(new MatterWindow.Request(x, z, multicore, context, complex), writer,
+                    generationPlan.writerAccessRadius(), partialChunks, requiredComponents, scopedGenerationRuntime());
             try {
                 for (MatterPassPlan passPlan : passPlans) {
-                    MantlePass pass = passPlan.pass();
-                    int passRadius = passPlan.passChunkRadius();
-                    List<MantleComponent> passComponents = pass.components();
-                    MantleComponent[] enabledComponents = new MantleComponent[passComponents.size()];
-                    int[] componentPassRadii = new int[passComponents.size()];
-                    int enabledComponentCount = 0;
-                    for (MantleComponent component : passComponents) {
-                        if (phase.includes(component) && shouldGenerateComponent(component)) {
-                            // A component must cover its own reach plus every later pass' reach, or a
-                            // later pass reads this component's data from chunks it never wrote.
-                            int componentReach = component.getOutputRadius() + passPlan.downstreamBlockRadius();
-                            componentPassRadii[enabledComponentCount] = componentReach > 0 ? Math.ceilDiv(componentReach, 16) : 0;
-                            enabledComponents[enabledComponentCount++] = component;
-                        }
-                    }
-
-                    if (enabledComponentCount == 0) {
-                        continue;
-                    }
-                    if (!terrainOnAccess && includesContent(enabledComponents, enabledComponentCount)) {
-                        writer.requireTerrainOnAccess(terrainComponents(requiredComponents), context, complex);
-                        terrainOnAccess = true;
-                    }
-
-                    // Every multicore generation claims its components through the in-flight map.
-                    // A caller outside the pool spreads its window across the pool; a pool thread
-                    // runs its claims inline. Either way a component another generation already
-                    // owns is joined at the pass barrier instead of blocking on that chunk's lock
-                    // before the caller's own remaining chunks are done.
-                    boolean asyncComponents = multicore;
-                    if (asyncComponents && outstandingTasks == null) {
-                        outstandingTasks = new ArrayList<>();
-                    }
-                    MantleComponent[] eligibleComponents = new MantleComponent[enabledComponentCount];
-
-                    for (int i = -passRadius; i <= passRadius; i++) {
-                        int absI = Math.abs(i);
-                        for (int j = -passRadius; j <= passRadius; j++) {
-                            int absJ = Math.abs(j);
-                            int passX = x + i;
-                            int passZ = z + j;
-                            long passKey = chunkKey(passX, passZ);
-                            boolean partial = false;
-                            boolean anyComponentInRadius = false;
-
-                            for (int componentIndex = 0; componentIndex < enabledComponentCount; componentIndex++) {
-                                int componentPassRadius = componentPassRadii[componentIndex];
-                                if (absI > componentPassRadius || absJ > componentPassRadius) {
-                                    partial = true;
-                                } else {
-                                    anyComponentInRadius = true;
-                                }
-                            }
-
-                            if (!anyComponentInRadius) {
-                                partialChunks.add(passKey);
-                                continue;
-                            }
-
-                            if (complex != null && !complex.allowsMantleChunkWrite(passX, passZ)) {
-                                partialChunks.add(passKey);
-                                continue;
-                            }
-
-                            if (partial) {
-                                partialChunks.add(passKey);
-                            }
-
-                            MantleChunk<Matter> chunk = writer.acquireChunk(passX, passZ);
-                            if (chunk == null) {
-                                throw new IllegalStateException("Mantle pass chunk " + passX + "," + passZ
-                                        + " is outside the writer prepared at " + x + "," + z
-                                        + " with radius " + generationPlan.writerAccessRadius());
-                            }
-
-                            if (chunk.isFlagged(MantleFlag.PLANNED)) {
-                                continue;
-                            }
-
-                            int eligibleComponentCount = 0;
-                            for (int componentIndex = 0; componentIndex < enabledComponentCount; componentIndex++) {
-                                MantleComponent component = enabledComponents[componentIndex];
-                                int componentPassRadius = componentPassRadii[componentIndex];
-                                if (absI > componentPassRadius || absJ > componentPassRadius) {
-                                    continue;
-                                }
-
-                                if (chunk.isFlagged(component.getFlag())) {
-                                    continue;
-                                }
-
-                                MantleFlag[] prerequisites = component.getPrerequisiteFlags();
-                                if (prerequisites.length > 0) {
-                                    boolean prerequisitesMet = true;
-                                    for (MantleFlag prereq : prerequisites) {
-                                        if (!chunk.isFlagged(prereq)) {
-                                            prerequisitesMet = false;
-                                            break;
-                                        }
-                                    }
-                                    if (!prerequisitesMet) {
-                                        partialChunks.add(passKey);
-                                        continue;
-                                    }
-                                }
-
-                                eligibleComponents[eligibleComponentCount++] = component;
-                            }
-
-                            if (eligibleComponentCount == 0) {
-                                continue;
-                            }
-
-                            int finalPassX = passX;
-                            int finalPassZ = passZ;
-                            if (asyncComponents) {
-                                for (int componentIndex = 0; componentIndex < eligibleComponentCount; componentIndex++) {
-                                    MantleComponent component = eligibleComponents[componentIndex];
-                                    outstandingTasks.add(runComponentAsync(
-                                            chunk, component, writer, finalPassX, finalPassZ, context, submissions,
-                                            generationRuntime));
-                                }
-                            } else {
-                                for (int componentIndex = 0; componentIndex < eligibleComponentCount; componentIndex++) {
-                                    MantleComponent component = eligibleComponents[componentIndex];
-                                    if (!tryRunComponentInline(chunk, component, writer, finalPassX, finalPassZ, context)) {
-                                        if (deferredComponents == null) {
-                                            deferredComponents = new ArrayList<>();
-                                        }
-                                        deferredComponents.add(new DeferredComponent(chunk, component, finalPassX, finalPassZ));
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (asyncComponents) {
-                        runQueuedComponentTasks(outstandingTasks, generationRuntime);
-                        awaitComponentTasks(outstandingTasks);
-                    } else if (deferredComponents != null) {
-                        runDeferredComponents(deferredComponents, writer, context);
-                    }
+                    runPass(window, passPlan, phase);
                 }
-
                 if (phase == MatterGenerationPhase.TERRAIN) {
                     return;
                 }
-                int realRadius = passPlans[passPlans.length - 1].passChunkRadius();
-                for (int i = -realRadius; i <= realRadius; i++) {
-                    for (int j = -realRadius; j <= realRadius; j++) {
-                        int realX = x + i;
-                        int realZ = z + j;
-                        long realKey = chunkKey(realX, realZ);
-                        if (partialChunks.contains(realKey)) {
-                            continue;
-                        }
-                        if (complex != null && !complex.allowsMantleChunkWrite(realX, realZ)) {
-                            continue;
-                        }
-                        MantleChunk<Matter> chunk = writer.acquireChunk(realX, realZ);
-                        if (hasCompletedComponents(chunk, requiredComponents)) {
-                            chunk.flag(MantleFlag.PLANNED, true);
-                        }
-                    }
-                }
+                flagPlannedChunks(window, passPlans[passPlans.length - 1].passChunkRadius());
             } finally {
-                abandonComponentTasks(outstandingTasks);
+                abandonComponentTasks(window.outstandingTasks);
             }
         }
     }
+
+    private void runPass(MatterWindow window, MatterPassPlan passPlan, MatterGenerationPhase phase) {
+        int passRadius = passPlan.passChunkRadius();
+        MatterWindow.PassComponents components = passComponents(passPlan, phase);
+        if (components.count() == 0) {
+            return;
+        }
+        if (!window.terrainOnAccess && includesContent(components.enabled(), components.count())) {
+            window.writer.requireTerrainOnAccess(terrainComponents(window.requiredComponents), window.context, window.complex);
+            window.terrainOnAccess = true;
+        }
+
+            // Every multicore generation claims its components through the in-flight map.
+            // A caller outside the pool spreads its window across the pool; a pool thread
+            // runs its claims inline. Either way a component another generation already
+            // owns is joined at the pass barrier instead of blocking on that chunk's lock
+            // before the caller's own remaining chunks are done.
+        boolean asyncComponents = window.multicore;
+        if (asyncComponents && window.outstandingTasks == null) {
+            window.outstandingTasks = new ArrayList<>();
+        }
+        MantleComponent[] eligibleComponents = new MantleComponent[components.count()];
+
+        for (int i = -passRadius; i <= passRadius; i++) {
+            for (int j = -passRadius; j <= passRadius; j++) {
+                int passX = window.x + i;
+                int passZ = window.z + j;
+                generatePassChunk(window, components, eligibleComponents,
+                        new MatterWindow.PassCell(passX, passZ, Math.abs(i), Math.abs(j), chunkKey(passX, passZ)));
+            }
+        }
+
+        if (asyncComponents) {
+            runQueuedComponentTasks(window.outstandingTasks, window.generationRuntime);
+            awaitComponentTasks(window.outstandingTasks);
+        } else if (window.deferredComponents != null) {
+            runDeferredComponents(window.deferredComponents, window.writer, window.context);
+        }
+    }
+
+    private MatterWindow.PassComponents passComponents(MatterPassPlan passPlan, MatterGenerationPhase phase) {
+        List<MantleComponent> passComponents = passPlan.pass().components();
+        MantleComponent[] enabledComponents = new MantleComponent[passComponents.size()];
+        int[] componentPassRadii = new int[passComponents.size()];
+        int enabledComponentCount = 0;
+        for (MantleComponent component : passComponents) {
+            if (phase.includes(component) && shouldGenerateComponent(component)) {
+                // A component must cover its own reach plus every later pass' reach, or a
+                // later pass reads this component's data from chunks it never wrote.
+                int componentReach = component.getOutputRadius() + passPlan.downstreamBlockRadius();
+                componentPassRadii[enabledComponentCount] = componentReach > 0 ? Math.ceilDiv(componentReach, 16) : 0;
+                enabledComponents[enabledComponentCount++] = component;
+            }
+        }
+        return new MatterWindow.PassComponents(enabledComponents, componentPassRadii, enabledComponentCount);
+    }
+
+    private void generatePassChunk(MatterWindow window, MatterWindow.PassComponents components, MantleComponent[] eligibleComponents,
+                                   MatterWindow.PassCell cell) {
+        if (!components.anyReaches(cell.distanceX(), cell.distanceZ())) {
+            window.partialChunks.add(cell.key());
+            return;
+        }
+        if (!window.writable(cell.chunkX(), cell.chunkZ())) {
+            window.partialChunks.add(cell.key());
+            return;
+        }
+        if (!components.allReach(cell.distanceX(), cell.distanceZ())) {
+            window.partialChunks.add(cell.key());
+        }
+
+        MantleChunk<Matter> chunk = window.writer.acquireChunk(cell.chunkX(), cell.chunkZ());
+        if (chunk == null) {
+            throw new IllegalStateException("Mantle pass chunk " + cell.chunkX() + "," + cell.chunkZ()
+                    + " is outside the writer prepared at " + window.x + "," + window.z
+                    + " with radius " + window.writerAccessRadius);
+        }
+        if (chunk.isFlagged(MantleFlag.PLANNED)) {
+            return;
+        }
+
+        int eligibleComponentCount = eligibleComponents(window, components, chunk, eligibleComponents, cell);
+        if (eligibleComponentCount == 0) {
+            return;
+        }
+        launchComponents(window, chunk, eligibleComponents, eligibleComponentCount, cell);
+    }
+
+    private static int eligibleComponents(MatterWindow window, MatterWindow.PassComponents components, MantleChunk<Matter> chunk,
+                                          MantleComponent[] eligibleComponents, MatterWindow.PassCell cell) {
+        int eligibleComponentCount = 0;
+        for (int componentIndex = 0; componentIndex < components.count(); componentIndex++) {
+            MantleComponent component = components.enabled()[componentIndex];
+            if (!components.reaches(componentIndex, cell.distanceX(), cell.distanceZ())) {
+                continue;
+            }
+
+            if (chunk.isFlagged(component.getFlag())) {
+                continue;
+            }
+
+            if (!prerequisitesMet(chunk, component)) {
+                window.partialChunks.add(cell.key());
+                continue;
+            }
+
+            eligibleComponents[eligibleComponentCount++] = component;
+        }
+        return eligibleComponentCount;
+    }
+
+    private static boolean prerequisitesMet(MantleChunk<Matter> chunk, MantleComponent component) {
+        for (MantleFlag prereq : component.getPrerequisiteFlags()) {
+            if (!chunk.isFlagged(prereq)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void launchComponents(MatterWindow window, MantleChunk<Matter> chunk, MantleComponent[] eligibleComponents,
+                                  int eligibleComponentCount, MatterWindow.PassCell cell) {
+        if (window.multicore) {
+            for (int componentIndex = 0; componentIndex < eligibleComponentCount; componentIndex++) {
+                MantleComponent component = eligibleComponents[componentIndex];
+                window.outstandingTasks.add(runComponentAsync(
+                        chunk, component, window.writer, cell.chunkX(), cell.chunkZ(), window.context, window.submissions,
+                        window.generationRuntime));
+            }
+            return;
+        }
+        for (int componentIndex = 0; componentIndex < eligibleComponentCount; componentIndex++) {
+            MantleComponent component = eligibleComponents[componentIndex];
+            if (!tryRunComponentInline(chunk, component, window.writer, cell.chunkX(), cell.chunkZ(), window.context)) {
+                window.defer(new DeferredComponent(chunk, component, cell.chunkX(), cell.chunkZ()));
+            }
+        }
+    }
+
+    private static void flagPlannedChunks(MatterWindow window, int realRadius) {
+        for (int i = -realRadius; i <= realRadius; i++) {
+            for (int j = -realRadius; j <= realRadius; j++) {
+                int realX = window.x + i;
+                int realZ = window.z + j;
+                long realKey = chunkKey(realX, realZ);
+                if (window.partialChunks.contains(realKey)) {
+                    continue;
+                }
+                if (!window.writable(realX, realZ)) {
+                    continue;
+                }
+                MantleChunk<Matter> chunk = window.writer.acquireChunk(realX, realZ);
+                if (hasCompletedComponents(chunk, window.requiredComponents)) {
+                    chunk.flag(MantleFlag.PLANNED, true);
+                }
+            }
+        }
+    }
+
 
     private static long chunkKey(int x, int z) {
         return (((long) x) << 32) ^ (z & 0xffffffffL);

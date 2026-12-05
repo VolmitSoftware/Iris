@@ -352,17 +352,6 @@ final class JigsawStudioProtection {
         return context != null && context.immutable();
     }
 
-    private boolean isPreviewBlock(Block block) {
-        if (block == null) {
-            return false;
-        }
-        ActiveStudio studio = service.studios.get(block.getWorld().getUID());
-        if (studio == null) {
-            return false;
-        }
-        UUID requestId = studio.generator().getRequest().requestId();
-        return service.previewRenderer.contains(requestId, block.getX(), block.getY(), block.getZ());
-    }
 
     boolean isControlChest(Block block) {
         if (block == null || block.getType() != Material.CHEST) {

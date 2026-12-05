@@ -103,7 +103,7 @@ public final class DeferredDurability {
     private static void forceFile(Path file) throws IOException {
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
             Durability.force(channel);
-        } catch (NoSuchFileException replaced) {
+        } catch (NoSuchFileException ignored) {
             // Compaction or rewrite already published this file's contents durably under another name.
         }
     }

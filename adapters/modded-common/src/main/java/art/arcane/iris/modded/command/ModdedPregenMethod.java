@@ -690,7 +690,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             }
             try {
                 Runtime.getRuntime().removeShutdownHook(hook);
-            } catch (IllegalStateException shuttingDown) {
+            } catch (IllegalStateException ignored) {
                 // Already inside shutdown; the hook itself restores the value.
             }
         }

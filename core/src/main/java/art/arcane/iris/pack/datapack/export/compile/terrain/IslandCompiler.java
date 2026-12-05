@@ -9,7 +9,6 @@ import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
-import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
 import art.arcane.iris.pack.loading.IrisData;
 
 import java.util.ArrayList;
@@ -32,18 +31,16 @@ final class IslandCompiler {
     private final Field blockY;
     private final IrisDimension dimension;
     private final IrisData data;
-    private final ExportCapabilities capabilities;
     private final List<ExportDiagnostic> diagnostics;
 
     IslandCompiler(Field height, BandTreeCompiler bands, GeneratorCompiler generators, Field blockY, IrisDimension dimension,
-                   IrisData data, ExportCapabilities capabilities, List<ExportDiagnostic> diagnostics) {
+                   IrisData data, List<ExportDiagnostic> diagnostics) {
         this.height = height;
         this.bands = bands;
         this.generators = generators;
         this.blockY = blockY;
         this.dimension = dimension;
         this.data = data;
-        this.capabilities = capabilities;
         this.diagnostics = diagnostics;
     }
 

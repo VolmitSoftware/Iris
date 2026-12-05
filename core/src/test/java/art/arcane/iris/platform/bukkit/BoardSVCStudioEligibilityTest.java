@@ -1,7 +1,9 @@
 package art.arcane.iris.platform.bukkit;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.testsupport.FakeScheduler;
 import org.junit.Test;
 
 import java.util.UUID;
@@ -42,7 +44,7 @@ public class BoardSVCStudioEligibilityTest {
 
     @Test
     public void playerToggleIsSessionScopedAndDefaultsVisible() {
-        BoardSVC service = new BoardSVC();
+        BoardSVC service = new BoardSVC(new FakeScheduler(), IrisSettings::new);
         UUID playerId = UUID.randomUUID();
 
         assertTrue(service.isPlayerBoardEnabled(playerId));

@@ -24,7 +24,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.testsupport.FakeScheduler;
 import art.arcane.volmlib.util.board.Board;
 import art.arcane.volmlib.util.board.BoardSettings;
 import org.bukkit.Location;
@@ -39,7 +39,6 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
-import java.util.ArrayDeque;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -55,8 +54,6 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
@@ -100,7 +97,7 @@ public class BoardSVCSavedBiomeTest {
             fixture.service.on(new PlayerChangedWorldEvent(fixture.player, mock(World.class)));
 
             assertTrue(fixture.lines().contains("Loading"));
-            assertEquals(1, fixture.ticks.size());
+            assertEquals(1, fixture.scheduler.queued().size());
             fixture.logging.verifyNoInteractions();
 
             fixture.biomeFailure = null;
@@ -110,7 +107,7 @@ public class BoardSVCSavedBiomeTest {
             assertTrue(fixture.lines().contains("Saved region"));
             assertTrue(fixture.lines().contains("Saved biome"));
             assertFalse(fixture.lines().contains("Loading"));
-            assertEquals(1, fixture.ticks.size());
+            assertEquals(1, fixture.scheduler.queued().size());
             verify(fixture.engine, times(2)).getBiomeOrMantleEnvironment(8, 160, 8);
             verify(fixture.engine, never()).getRegion(anyInt(), anyInt(), anyInt());
             verify(fixture.engine, never()).getBiomeOrMantle(anyInt(), anyInt(), anyInt());
@@ -161,7 +158,7 @@ public class BoardSVCSavedBiomeTest {
 
             fixture.logging.verify(() -> IrisLogging.reportError(anyString(),
                     any(SavedBiomeUnavailableException.class)), times(2));
-            assertEquals(1, fixture.ticks.size());
+            assertEquals(1, fixture.scheduler.queued().size());
         }
     }
 
@@ -181,7 +178,7 @@ public class BoardSVCSavedBiomeTest {
             assertTrue(fixture.lines().contains("Loading"));
             assertFalse(fixture.lines().contains("Previous region"));
             assertFalse(fixture.lines().contains("Previous biome"));
-            assertEquals(1, fixture.ticks.size());
+            assertEquals(1, fixture.scheduler.queued().size());
         }
     }
 
@@ -197,13 +194,13 @@ public class BoardSVCSavedBiomeTest {
 
             assertEquals(BoardSVC.jigsawLines(context), fixture.service.getLines(fixture.player));
             verify(fixture.engine, never()).getBiomeOrMantleEnvironment(anyInt(), anyInt(), anyInt());
-            assertTrue(fixture.ticks.isEmpty());
+            assertTrue(fixture.scheduler.queued().isEmpty());
 
             fixture.service.clearJigsawContext(fixture.player);
 
             assertTrue(fixture.lines().contains("Loading"));
             assertFalse(fixture.lines().contains("Jigsaw Studio"));
-            assertEquals(1, fixture.ticks.size());
+            assertEquals(1, fixture.scheduler.queued().size());
         }
     }
 
@@ -252,7 +249,7 @@ public class BoardSVCSavedBiomeTest {
             assertEquals(1, checkpoints.get());
             owner.submit(board::tick).get(2L, TimeUnit.SECONDS);
             assertTrue(board.lines().contains("85"));
-            assertEquals(1, board.ticks.size());
+            assertEquals(1, board.scheduler.queued().size());
             assertEquals(0, sessions.activeLeases());
             verify(board.engine, times(2)).getBiomeOrMantleEnvironment(8, 160, 8);
             verify(board.engine, times(2)).getHeight(8, 8);
@@ -294,16 +291,14 @@ public class BoardSVCSavedBiomeTest {
     }
 
     private static final class Fixture implements AutoCloseable {
-        private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-        private final MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
         private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
         private final MockedConstruction<Board> boards = mockConstruction(Board.class,
                 (board, context) -> when(board.ownsScoreboardAssignment()).thenReturn(true));
-        private final BoardSVC service = new BoardSVC();
+        private final FakeScheduler scheduler = new FakeScheduler();
+        private final BoardSVC service = new BoardSVC(scheduler, IrisSettings::new);
         private final Player player = mock(Player.class);
         private final Engine engine = mock(Engine.class);
-        private final ArrayDeque<Runnable> ticks = new ArrayDeque<>();
         private World world = world("first-studio");
         private Location location = new Location(world, 8, 96, 8);
         private BiomeEnvironment environment = environment("Ready region", "Ready biome");
@@ -312,18 +307,10 @@ public class BoardSVCSavedBiomeTest {
         private Fixture() throws ReflectiveOperationException {
             setField(service, "boardEnabled", true);
             setField(service, "settings", BoardSettings.builder().boardProvider(service).build());
-            settings.when(IrisSettings::get).thenReturn(new IrisSettings());
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
             when(player.isOnline()).thenReturn(true);
             when(player.getWorld()).thenAnswer(invocation -> world);
             when(player.getLocation()).thenAnswer(invocation -> location);
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(player)).thenReturn(true);
-            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
-                invocation.getArgument(1, Runnable.class).run();
-                return true;
-            });
-            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class), eq(20), any(Runnable.class)))
-                    .thenAnswer(invocation -> ticks.add(invocation.getArgument(1, Runnable.class)));
             PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
             when(generator.isStudio()).thenReturn(true);
             when(generator.getEngine()).thenReturn(engine);
@@ -349,17 +336,15 @@ public class BoardSVCSavedBiomeTest {
         }
 
         private void tick() {
-            assertFalse("The ordinary scoreboard must schedule its next refresh", ticks.isEmpty());
-            ticks.remove().run();
+            assertFalse("The ordinary scoreboard must schedule its next refresh", scheduler.queued().isEmpty());
+            scheduler.runNextQueued();
         }
 
         @Override
         public void close() {
             boards.close();
             logging.close();
-            settings.close();
             toolbelt.close();
-            scheduling.close();
         }
     }
 }

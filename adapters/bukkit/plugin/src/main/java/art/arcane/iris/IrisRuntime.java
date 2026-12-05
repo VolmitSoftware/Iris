@@ -109,6 +109,8 @@ import art.arcane.iris.world.runtime.BukkitEnginePlatformHooks;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.safeguard.IrisSafeguard;
 import art.arcane.iris.world.safeguard.RuntimeLockNotice;
+import art.arcane.iris.world.task.LiveScheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.tree.TreeFellerSVC;
 import art.arcane.iris.world.tree.TreeSVC;
@@ -208,6 +210,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final List<IrisService> enabledServices = new CopyOnWriteArrayList<>();
     private final List<PlatformChunkGenerator> deferredShutdownGenerators = new CopyOnWriteArrayList<>();
     private final Iris plugin;
+    private final RegionScheduler scheduler = LiveScheduler.get();
     private final IrisWorldGeneratorResolver generatorResolver;
     private final BukkitWorldReconciler worldReconciler;
     private final PendingWorldDeleteQueue pendingWorldDeletes;
@@ -419,7 +422,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new TreeFellerSVC(),
                 new EntityRiseSVC(),
                 new WandSVC(),
-                new BoardSVC(),
+                new BoardSVC(scheduler, IrisSettings::get),
                 new IrisIntegrationService(),
                 new MultiverseSVC(),
                 new IrisProtocolService(),

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.iris.world.history.GenerationFindCatalog;
 
 import art.arcane.iris.world.event.IrisLootEvent;
@@ -176,7 +177,7 @@ public final class EngineBukkitOps {
             if (stale.tileReplaced(block, value.getData())) {
                 continue;
             }
-            if (!TileData.setTileState(block, value.getData())) {
+            if (!BukkitTiles.applyToTileState(block, value.getData())) {
                 NamespacedKey blockTypeKey = KeyedType.getKey(block.getType());
                 String blockType = blockTypeKey == null ? block.getType().name() : blockTypeKey.toString();
                 String tileType = value.getData().getMaterialKey();
@@ -871,7 +872,7 @@ public final class EngineBukkitOps {
         }
 
         private boolean tileReplaced(Block block, TileData tile) {
-            if (tile.resolveMaterial() == null || tile.isApplicable(block.getBlockData())) {
+            if (BukkitTiles.resolveMaterial(tile) == null || BukkitTiles.isApplicable(tile, block.getBlockData())) {
                 return false;
             }
             skipped++;

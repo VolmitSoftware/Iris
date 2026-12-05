@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.object;
 
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.volmlib.util.event.ProtectionProbe;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
@@ -29,6 +30,8 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.ChunkTiles;
 import art.arcane.iris.studio.generation.ObjectStudioGenerator.PlacedTile;
+import art.arcane.iris.studio.generation.ObjectStudioSaves;
+import art.arcane.iris.structure.object.BukkitObjects;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.world.task.Scheduler;
@@ -47,7 +50,6 @@ import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +60,7 @@ import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
-public class ObjectStudioSaveService implements IrisService {
+public class ObjectStudioSaveService implements IrisService, ObjectStudioSaves {
     private static ObjectStudioSaveService INSTANCE;
 
     private final Map<UUID, ActiveStudio> studios = new ConcurrentHashMap<>();
@@ -69,6 +71,14 @@ public class ObjectStudioSaveService implements IrisService {
         if (svc != null) return svc;
         svc = IrisServices.get(ObjectStudioSaveService.class);
         return svc;
+    }
+
+    /**
+     * A port that looks the live service up at each call, so a studio generator built before the service is enabled
+     * still reaches it.
+     */
+    public static ObjectStudioSaves live() {
+        return LiveSaves.INSTANCE;
     }
 
     @Override
@@ -83,6 +93,7 @@ public class ObjectStudioSaveService implements IrisService {
         INSTANCE = null;
     }
 
+    @Override
     public void register(Engine engine, ObjectStudioGenerator generator) {
         World world = BukkitWorldBinding.world(engine.getTarget().getWorld());
         if (world == null) return;
@@ -97,7 +108,7 @@ public class ObjectStudioSaveService implements IrisService {
 
         Map<String, File> objectsDirs = new ConcurrentHashMap<>();
         for (Map.Entry<String, IrisData> e : sources.entrySet()) {
-            File dir = resolveObjectsDir(e.getValue(), engine);
+            File dir = ObjectStudioSaveTargets.objectsFolder(e.getValue(), engine);
             if (dir != null) {
                 objectsDirs.put(e.getKey(), dir);
             }
@@ -135,6 +146,7 @@ public class ObjectStudioSaveService implements IrisService {
         unregister(event.getWorld());
     }
 
+    @Override
     public void queueTiles(Engine engine, ChunkTiles tiles) {
         World world = BukkitWorldBinding.world(engine.getTarget().getWorld());
         if (world == null) {
@@ -160,7 +172,7 @@ public class ObjectStudioSaveService implements IrisService {
         try {
             for (PlacedTile tile : tiles.tiles()) {
                 Block block = chunk.getBlock(tile.x(), tile.y(), tile.z());
-                if (!tile.data().isApplicable(block.getBlockData()) || !tile.data().toBukkitTry(block)) {
+                if (!BukkitTiles.isApplicable(tile.data(), block.getBlockData()) || !BukkitTiles.tryApply(tile.data(), block)) {
                     throw new IllegalStateException("Object Studio tile data could not be restored at "
                             + block.getX() + "," + block.getY() + "," + block.getZ() + ".");
                 }
@@ -195,7 +207,7 @@ public class ObjectStudioSaveService implements IrisService {
         if (studio == null) return;
 
         Player player = event.getPlayer();
-        GridCell cell = findCellNear(studio, clicked.getX(), clicked.getZ());
+        GridCell cell = studio.layout.nearestCell(clicked.getX(), clicked.getZ());
         if (cell == null) {
             send(player, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_NO_CELL_UNDER_CLICK_X_Z, MessageArgument.untrusted("x", String.valueOf(clicked.getX())), MessageArgument.untrusted("z", String.valueOf(clicked.getZ()))));
             return;
@@ -216,28 +228,6 @@ public class ObjectStudioSaveService implements IrisService {
         return ((long) x << 32) | (z & 0xffffffffL);
     }
 
-    private static GridCell findCellNear(ActiveStudio studio, int x, int z) {
-        GridCell inside = studio.layout.findAt(x, z);
-        if (inside != null) return inside;
-        int reach = Math.max(1, studio.layout.padding() + 1);
-        GridCell best = null;
-        int bestDist = Integer.MAX_VALUE;
-        for (GridCell cell : studio.layout.cells()) {
-            int dx = 0;
-            if (x < cell.originX()) dx = cell.originX() - x;
-            else if (x >= cell.originX() + cell.w()) dx = x - (cell.originX() + cell.w() - 1);
-            int dz = 0;
-            if (z < cell.originZ()) dz = cell.originZ() - z;
-            else if (z >= cell.originZ() + cell.d()) dz = z - (cell.originZ() + cell.d() - 1);
-            int dist = Math.max(dx, dz);
-            if (dist <= reach && dist < bestDist) {
-                bestDist = dist;
-                best = cell;
-            }
-        }
-        return best;
-    }
-
     public boolean teleportTo(Player player, String objectKey) {
         if (player == null || objectKey == null) return false;
         for (ActiveStudio studio : studios.values()) {
@@ -256,20 +246,6 @@ public class ObjectStudioSaveService implements IrisService {
             return true;
         }
         return false;
-    }
-
-    static File resolveObjectsDir(IrisData data, Engine engine) {
-        File root = data.getDataFolder();
-        if (root == null) return null;
-        if (root.toPath().toAbsolutePath().normalize().equals(
-                engine.getData().getDataFolder().toPath().toAbsolutePath().normalize())) {
-            root = engine.getPackSource().toFile();
-        }
-        File objects = new File(root, "objects");
-        if (!objects.exists()) {
-            objects.mkdirs();
-        }
-        return objects;
     }
 
     private void captureAndSave(ActiveStudio studio, World world, GridCell cell, Player notify) {
@@ -299,14 +275,14 @@ public class ObjectStudioSaveService implements IrisService {
                 for (int dz = 0; dz < cell.d(); dz++) {
                     Block block = world.getBlockAt(originX + dx, originY + dy, originZ + dz);
                     if (block.getType() == Material.AIR) continue;
-                    snapshot.setUnsigned(dx, dy, dz, block, false);
+                    BukkitObjects.capture(snapshot, dx, dy, dz, block, false);
                     anyBlock = true;
                 }
             }
         }
 
         String hashKey = cell.pack() + "/" + cell.key();
-        long hash = hashOf(snapshot);
+        long hash = ObjectStudioSaveTargets.contentHash(snapshot);
         Long prior = studio.hashes.get(hashKey);
         if (prior != null && prior == hash) {
             if (notify != null) {
@@ -325,7 +301,7 @@ public class ObjectStudioSaveService implements IrisService {
 
         studio.hashes.put(hashKey, hash);
 
-        File targetFile = objectFileFor(studio, cell);
+        File targetFile = ObjectStudioSaveTargets.objectFile(studio.objectsDirs.get(cell.pack()), cell);
         if (targetFile == null) {
             if (notify != null) {
                 send(notify, IrisLanguage.text(BukkitRuntimeMessages.OBJECT_STUDIO_SAVE_SERVICE_OBJECT_STUDIO_NO_TARGET_FILE, MessageArgument.untrusted("pack", String.valueOf(cell.pack())), MessageArgument.untrusted("key", String.valueOf(cell.key()))));
@@ -370,28 +346,6 @@ public class ObjectStudioSaveService implements IrisService {
         return true;
     }
 
-    private static long hashOf(IrisObject snapshot) {
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            snapshot.write(baos);
-            byte[] bytes = baos.toByteArray();
-            long h = 1125899906842597L;
-            for (byte b : bytes) {
-                h = 31 * h + b;
-            }
-            return h;
-        } catch (Exception e) {
-            IrisLogging.reportError(e);
-            return System.nanoTime();
-        }
-    }
-
-    private static File objectFileFor(ActiveStudio studio, GridCell cell) {
-        File objectsDir = studio.objectsDirs.get(cell.pack());
-        if (objectsDir == null) return null;
-        String relative = cell.key().replace('\\', '/');
-        return new File(objectsDir, relative + ".iob");
-    }
-
     private static final class ActiveStudio {
         final UUID worldId;
         final ObjectStudioGenerator generator;
@@ -406,6 +360,20 @@ public class ObjectStudioSaveService implements IrisService {
             this.layout = generator.getLayout();
             this.objectsDirs = objectsDirs;
             this.packKey = packKey;
+        }
+    }
+
+    private static final class LiveSaves implements ObjectStudioSaves {
+        private static final LiveSaves INSTANCE = new LiveSaves();
+
+        @Override
+        public void register(Engine engine, ObjectStudioGenerator generator) {
+            get().register(engine, generator);
+        }
+
+        @Override
+        public void queueTiles(Engine engine, ChunkTiles tiles) {
+            get().queueTiles(engine, tiles);
         }
     }
 }

@@ -4,7 +4,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.studio.object.ObjectStudioLayout;
-import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
@@ -12,6 +11,7 @@ import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.collection.KMap;
@@ -19,7 +19,6 @@ import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -42,7 +41,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class ObjectStudioGeometryTest {
@@ -166,12 +164,13 @@ public class ObjectStudioGeometryTest {
         when(engine.getMinHeight()).thenReturn(minHeight);
         when(engine.getMaxHeight()).thenReturn(320);
         when(engine.acquireGenerationLease(anyString())).thenAnswer(invocation -> GenerationSessionLease.noop());
-        ObjectStudioGenerator generator = new ObjectStudioGenerator(engine, 2,
-                mock(NativeBlockState.class), mock(NativeBlockState.class), mock(NativeBlockState.class));
+        ObjectStudioSaves service = mock(ObjectStudioSaves.class);
+        ObjectStudioGenerator generator = new ObjectStudioGenerator(engine, service, 2,
+                new ObjectStudioGenerator.StudioBlocks(mock(NativeBlockState.class), mock(NativeBlockState.class),
+                        mock(NativeBlockState.class), mock(NativeBiome.class)));
         TerrainChunk initial = mock(TerrainChunk.class);
         when(initial.getMaxHeight()).thenReturn(320);
         Map<Position, TileData> tiles = new HashMap<>();
-        ObjectStudioSaveService service = mock(ObjectStudioSaveService.class);
         doAnswer(invocation -> {
             ObjectStudioGenerator.ChunkTiles queued = invocation.getArgument(1);
             for (ObjectStudioGenerator.PlacedTile tile : queued.tiles()) {
@@ -181,10 +180,7 @@ public class ObjectStudioGeometryTest {
             }
             return null;
         }).when(service).queueTiles(any(), any());
-        try (MockedStatic<ObjectStudioSaveService> saves = mockStatic(ObjectStudioSaveService.class)) {
-            saves.when(ObjectStudioSaveService::get).thenReturn(service);
-            generator.generateChunk(engine, initial, cell.chunkMinX(), cell.chunkMinZ());
-        }
+        generator.generateChunk(engine, initial, cell.chunkMinX(), cell.chunkMinZ());
         ObjectStudioLayout.GridCell placed = generator.getLayout().get("jungleclutt6");
         assertNotNull(placed);
         return new Fixture(generator, engine, placed, source, tiles, service);
@@ -210,10 +206,7 @@ public class ObjectStudioGeometryTest {
                     }
                     return null;
                 }).when(chunk).setBlock(anyInt(), anyInt(), anyInt(), any());
-                try (MockedStatic<ObjectStudioSaveService> saves = mockStatic(ObjectStudioSaveService.class)) {
-                    saves.when(ObjectStudioSaveService::get).thenReturn(fixture.service());
-                    fixture.generator().generateChunk(fixture.engine(), chunk, chunkX, chunkZ);
-                }
+                fixture.generator().generateChunk(fixture.engine(), chunk, chunkX, chunkZ);
             }
         }
         return rendered;
@@ -263,7 +256,7 @@ public class ObjectStudioGeometryTest {
     }
 
     private record Fixture(ObjectStudioGenerator generator, Engine engine, ObjectStudioLayout.GridCell cell,
-                           IrisObject source, Map<Position, TileData> tiles, ObjectStudioSaveService service) {
+                           IrisObject source, Map<Position, TileData> tiles, ObjectStudioSaves service) {
     }
 
     private record SerializedObject(int width, int height, int depth, Map<Position, String> blocks,

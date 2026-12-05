@@ -1,6 +1,5 @@
 art/arcane/iris/generation/block/IrisCustomData.java
 art/arcane/iris/generation/block/LegacyTileData.java
-art/arcane/iris/generation/block/TileData.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataService.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java
@@ -35,11 +34,8 @@ art/arcane/iris/platform/registry/RegistryUtil.java
 art/arcane/iris/structure/BulkStructureImporter.java
 art/arcane/iris/structure/StructureImporter.java
 art/arcane/iris/structure/VillageImporter.java
-art/arcane/iris/structure/object/IrisObject.java
 art/arcane/iris/structure/object/IrisObjectPlacement.java
 art/arcane/iris/structure/object/IrisObjectRotation.java
-art/arcane/iris/studio/generation/ObjectStudioGenerator.java
-art/arcane/iris/studio/object/ObjectStudioSaveService.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/RuntimeSchedulerModeResolver.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java

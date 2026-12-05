@@ -63,7 +63,6 @@ public class BukkitFreePackageGateTest {
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("art/arcane/iris/generation/block/IrisCustomData", BUKKIT_BLOCK_EDGE),
             Map.entry("art/arcane/iris/generation/block/LegacyTileData", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/generation/block/TileData", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/InstalledDatapackVerifier", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/LoadedDatapackRuntime", BUKKIT_SERVER_INSTALL),
@@ -76,7 +75,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/structure/BulkStructureImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/StructureImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/VillageImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/object/IrisObject", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/structure/object/IrisObjectPlacement", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/structure/object/IrisObjectRotation", PACK_TYPE_EDGE));
 

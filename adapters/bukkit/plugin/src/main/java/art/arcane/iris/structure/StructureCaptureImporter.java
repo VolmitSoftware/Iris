@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure;
 
+import art.arcane.iris.structure.object.BukkitObjects;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
@@ -199,7 +200,7 @@ public final class StructureCaptureImporter {
                             if (block.getType() == Material.AIR) {
                                 continue;
                             }
-                            object.setUnsigned(dx, dy, dz, block, false);
+                            BukkitObjects.capture(object, dx, dy, dz, block, false);
                             any = true;
                         }
                     }

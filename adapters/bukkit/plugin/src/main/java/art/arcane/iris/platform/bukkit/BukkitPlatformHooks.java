@@ -1,6 +1,8 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.generation.block.BlockDataMergeSupport;
+import art.arcane.iris.generation.block.BukkitTiles;
+import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.DecoratorPlatformHooks;
 
 /**
@@ -14,5 +16,7 @@ public final class BukkitPlatformHooks {
         BukkitDecoratorHooks decorators = new BukkitDecoratorHooks();
         DecoratorPlatformHooks.bind(decorators, decorators);
         BlockDataMergeSupport.bindPlatformMerger(new BukkitStateMerger(BukkitBlockResolution::get));
+        TileData.bindPlatformReader(BukkitTiles::read);
+        TileData.bindPlatformFactory(BukkitTiles::of);
     }
 }

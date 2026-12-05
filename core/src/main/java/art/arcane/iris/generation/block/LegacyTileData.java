@@ -43,12 +43,7 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 /**
- * Bukkit-only pre-key tile format. Unreachable from the modded loaders: every entry point is
- * either Bukkit-typed ({@link #fromBukkit(BlockState)}, reached only from
- * {@link TileData#getTileState(Block, boolean)} and the Bukkit structure importer) or follows the
- * bound platform-reader path in {@link TileData#read(DataInputStream)}, which returns before this
- * class is ever referenced. The nested handler types
- * therefore keep their raw Bukkit fields.
+ * Bukkit-only pre-key tile format, read, captured and applied only by the Bukkit plugin.
  */
 @ToString
 @EqualsAndHashCode(callSuper = false)
@@ -96,20 +91,17 @@ public class LegacyTileData extends TileData {
 
     @Override
     public @NonNull String getMaterialKey() {
-        return TileData.materialKey(handler.getMaterial());
+        return materialKey(handler.getMaterial());
     }
 
-    @Override
     public Material resolveMaterial() {
         return handler.getMaterial();
     }
 
-    @Override
     public boolean isApplicable(BlockData data) {
         return handler.isApplicable(data);
     }
 
-    @Override
     public void toBukkit(Block block) {
         if (!Scheduler.runAt(block.getLocation(), () -> handler.toBukkit(block))) {
             Scheduler.runOnServerThread(() -> handler.toBukkit(block));
@@ -438,6 +430,11 @@ public class LegacyTileData extends TileData {
             lootable.setSeed(seed);
             ((BlockState) lootable).update(true, false);
         }
+    }
+
+    private static String materialKey(Material material) {
+        NamespacedKey key = KeyedType.getKey(material);
+        return key == null ? material.name() : key.toString();
     }
 
     private static Tag<Material> signsTag() {

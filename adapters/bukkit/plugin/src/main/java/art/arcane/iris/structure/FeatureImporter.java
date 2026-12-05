@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure;
 
+import art.arcane.iris.structure.object.BukkitObjects;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.world.WorldCreatorCompat;
@@ -244,7 +245,7 @@ public final class FeatureImporter {
                                 if (block.getType() == Material.AIR) {
                                     continue;
                                 }
-                                object.setUnsigned(dx, dy, dz, block, false);
+                                BukkitObjects.capture(object, dx, dy, dz, block, false);
                             }
                         }
                     }

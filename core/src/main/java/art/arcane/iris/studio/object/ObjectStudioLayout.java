@@ -262,6 +262,26 @@ public final class ObjectStudioLayout {
         return null;
     }
 
+    /**
+     * The cell containing the column, or else the closest cell within the padding gap around it, so a click on a
+     * cell's frame still selects that cell.
+     */
+    public GridCell nearestCell(int worldX, int worldZ) {
+        GridCell inside = findAt(worldX, worldZ);
+        if (inside != null) return inside;
+        int reach = Math.max(1, padding + 1);
+        GridCell best = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (GridCell cell : cells) {
+            int distance = cell.distanceTo(worldX, worldZ);
+            if (distance <= reach && distance < bestDistance) {
+                bestDistance = distance;
+                best = cell;
+            }
+        }
+        return best;
+    }
+
     public GridCell get(String key) {
         return byKey.get(key);
     }
@@ -284,6 +304,19 @@ public final class ObjectStudioLayout {
 
         public int chunkMaxZ() {
             return (originZ + d - 1) >> 4;
+        }
+
+        /**
+         * Chessboard distance from the column to the nearest column of this cell; zero inside it.
+         */
+        int distanceTo(int worldX, int worldZ) {
+            return Math.max(axisGap(worldX, originX, w), axisGap(worldZ, originZ, d));
+        }
+
+        private static int axisGap(int position, int origin, int size) {
+            if (position < origin) return origin - position;
+            if (position >= origin + size) return position - (origin + size - 1);
+            return 0;
         }
     }
 }

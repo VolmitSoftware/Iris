@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.wand;
 
+import art.arcane.iris.structure.object.BukkitObjects;
 import art.arcane.iris.spi.IrisLogging;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -87,7 +88,7 @@ public class WandService implements IrisService {
     private int ticksUntilPlayerRescan = 0;
 
     public static void pasteSchematic(IrisObject s, Location at) {
-        s.place(at);
+        BukkitObjects.paste(s, at);
     }
 
     /**
@@ -156,7 +157,7 @@ public class WandService implements IrisService {
                                         continue;
 
                                     BlockVector bv = b.getLocation().subtract(c.getLowerNE().toVector()).toVector().toBlockVector();
-                                    s.setUnsigned(bv.getBlockX(), bv.getBlockY(), bv.getBlockZ(), b, legacy);
+                                    BukkitObjects.capture(s, bv.getBlockX(), bv.getBlockY(), bv.getBlockZ(), b, legacy);
                                 } finally {
                                     i++;
                                 }

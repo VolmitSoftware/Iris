@@ -35,6 +35,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.studio.object.ObjectStudioActivation;
 import art.arcane.iris.studio.object.ObjectStudioLayout;
+import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.volmlib.util.cache.AtomicCache;
@@ -1128,7 +1129,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             desired = StudioMode.OBJECT_BUFFET;
         }
         if (!desired.equals(lastMode)) {
-            setStudioGenerator(desired.createStudioGenerator(getEngine()));
+            setStudioGenerator(desired.createStudioGenerator(getEngine(), ObjectStudioSaveService.live()));
             lastMode = desired;
         }
         return studioGenerator;

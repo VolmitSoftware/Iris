@@ -35,6 +35,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -57,7 +58,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
             injecting.countDown();
             assertTrue(release.await(5L, TimeUnit.SECONDS));
             return fixture.selected;
-        }).when(fixture.mode).createStudioGenerator(fixture.engine);
+        }).when(fixture.mode).createStudioGenerator(eq(fixture.engine), any());
         ExecutorService workers = Executors.newFixedThreadPool(2);
         try {
             Future<StudioGenerator> first = workers.submit(() -> resolve(fixture.generator));
@@ -72,7 +73,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
 
             assertSame(fixture.selected, first.get(5L, TimeUnit.SECONDS));
             assertSame(fixture.selected, second.get(5L, TimeUnit.SECONDS));
-            verify(fixture.mode).createStudioGenerator(fixture.engine);
+            verify(fixture.mode).createStudioGenerator(eq(fixture.engine), any());
         } finally {
             release.countDown();
             workers.shutdownNow();
@@ -90,14 +91,14 @@ public class BukkitChunkGeneratorStudioSelectionTest {
             throw failure;
         }).doAnswer(invocation -> {
             return fixture.selected;
-        }).when(fixture.mode).createStudioGenerator(fixture.engine);
+        }).when(fixture.mode).createStudioGenerator(eq(fixture.engine), any());
 
         assertSame(failure, assertThrows(IllegalStateException.class, () -> resolve(fixture.generator)));
         assertSame(StudioMode.NORMAL, fixture.generator.getLastMode());
         assertSame(previous, fixture.generator.getStudioGenerator());
         assertSame(fixture.selected, resolve(fixture.generator));
         assertSame(fixture.mode, fixture.generator.getLastMode());
-        verify(fixture.mode, times(2)).createStudioGenerator(fixture.engine);
+        verify(fixture.mode, times(2)).createStudioGenerator(eq(fixture.engine), any());
     }
 
     @Test
@@ -106,7 +107,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         doAnswer(invocation -> {
             assertFalse(fixture.setup.get());
             return fixture.selected;
-        }).when(fixture.mode).createStudioGenerator(any(Engine.class));
+        }).when(fixture.mode).createStudioGenerator(any(Engine.class), any());
         try (MockedStatic<StudioGenerationRules> methods = mockStatic(StudioGenerationRules.class, CALLS_REAL_METHODS);
              MockedConstruction<IrisEngine> engines = mockConstruction(IrisEngine.class,
                      (created, context) -> when(created.getDimension()).thenReturn(fixture.dimension))) {
@@ -118,7 +119,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
             assertSame(fixture.selected, fixture.generator.getStudioGenerator());
             assertSame(fixture.mode, fixture.generator.getLastMode());
             assertEquals(1, engines.constructed().size());
-            verify(fixture.mode).createStudioGenerator(engines.constructed().getFirst());
+            verify(fixture.mode).createStudioGenerator(eq(engines.constructed().getFirst()), any());
         }
     }
 
@@ -129,7 +130,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         IllegalStateException closeFailure = new IllegalStateException("engine close failed");
         doAnswer(invocation -> {
             throw failure;
-        }).when(fixture.mode).createStudioGenerator(any(Engine.class));
+        }).when(fixture.mode).createStudioGenerator(any(Engine.class), any());
         try (MockedStatic<StudioGenerationRules> methods = mockStatic(StudioGenerationRules.class, CALLS_REAL_METHODS);
              MockedConstruction<IrisEngine> engines = mockConstruction(IrisEngine.class, (created, context) -> {
                  when(created.getDimension()).thenReturn(fixture.dimension);
@@ -158,7 +159,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
 
         assertNull(resolve(fixture.generator));
         assertSame(StudioMode.NORMAL, fixture.generator.getLastMode());
-        verify(fixture.mode, never()).createStudioGenerator(fixture.engine);
+        verify(fixture.mode, never()).createStudioGenerator(eq(fixture.engine), any());
     }
 
     private static StudioGenerator resolve(BukkitChunkGenerator generator) throws Exception {

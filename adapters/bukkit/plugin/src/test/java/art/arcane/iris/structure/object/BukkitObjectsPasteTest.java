@@ -18,7 +18,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class IrisObjectDirectPlacementTest {
+public class BukkitObjectsPasteTest {
     @Test
     public void bothDirectPlacementMethodsUseProviderWithoutPassingProxyToBukkit() {
         BlockData base = mock(BlockData.class);
@@ -31,8 +31,8 @@ public class IrisObjectDirectPlacementTest {
         ExternalDataService external = mock(ExternalDataService.class);
         when(external.placeBlock(block, id)).thenReturn(true);
         try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, external)) {
-            object.place(new Location(world, 7, 80, -9));
-            object.placeCenterY(new Location(world, 7, 80, -9));
+            BukkitObjects.paste(object, new Location(world, 7, 80, -9));
+            BukkitObjects.pasteCentered(object, new Location(world, 7, 80, -9));
 
             verify(external, times(2)).placeBlock(block, id);
             verify(block, times(0)).setBlockData(any(BlockData.class), anyBoolean());
@@ -48,8 +48,8 @@ public class IrisObjectDirectPlacementTest {
         when(world.getBlockAt(any(Location.class))).thenReturn(block);
         ExternalDataService external = mock(ExternalDataService.class);
         try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, external)) {
-            object(IrisCustomData.of(base, id)).place(new Location(world, 7, 80, -9));
-            object(base).placeCenterY(new Location(world, 7, 80, -9));
+            BukkitObjects.paste(object(IrisCustomData.of(base, id)), new Location(world, 7, 80, -9));
+            BukkitObjects.pasteCentered(object(base), new Location(world, 7, 80, -9));
 
             verify(external).placeBlock(block, id);
             verify(block, times(2)).setBlockData(base, false);

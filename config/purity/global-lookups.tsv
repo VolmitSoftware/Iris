@@ -197,8 +197,8 @@ art/arcane/iris/structure/FeatureImporter.java	SERVICES	5
 art/arcane/iris/structure/FeatureImporter.java	TOOLBELT	2
 art/arcane/iris/structure/StructureCaptureImporter.java	NMS	3
 art/arcane/iris/structure/StructureCaptureImporter.java	SCHEDULER	1
+art/arcane/iris/structure/object/BukkitObjects.java	SERVICES	2
 art/arcane/iris/structure/object/IrisObject.java	PLATFORMS	1
-art/arcane/iris/structure/object/IrisObject.java	SERVICES	2
 art/arcane/iris/studio/BukkitStudioWorlds.java	SCHEDULER	7
 art/arcane/iris/studio/BukkitStudioWorlds.java	TOOLBELT	1
 art/arcane/iris/studio/GenerationHistoryPublisher.java	SCHEDULER	1

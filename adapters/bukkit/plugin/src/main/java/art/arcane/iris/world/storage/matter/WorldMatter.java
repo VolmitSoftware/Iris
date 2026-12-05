@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world.storage.matter;
 
+import art.arcane.iris.generation.block.BukkitTiles;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -84,7 +85,7 @@ public class WorldMatter {
             int worldX = x + at.getBlockX();
             int worldY = y + at.getBlockY();
             int worldZ = z + at.getBlockZ();
-            TileData.setTileState(world.getBlockAt(new Location(world, worldX, worldY, worldZ)), tile.getData());
+            BukkitTiles.applyToTileState(world.getBlockAt(new Location(world, worldX, worldY, worldZ)), tile.getData());
         });
     }
 
@@ -129,7 +130,7 @@ public class WorldMatter {
         for (int i = x; i < x + tiles.getWidth(); i++) {
             for (int j = y; j < y + tiles.getHeight(); j++) {
                 for (int k = z; k < z + tiles.getDepth(); k++) {
-                    tiles.set(i - x, j - y, k - z, new TileWrapper(TileData.getTileState(world.getBlockAt(new Location(world, i, j, k)), false)));
+                    tiles.set(i - x, j - y, k - z, new TileWrapper(BukkitTiles.capture(world.getBlockAt(new Location(world, i, j, k)), false)));
                 }
             }
         }

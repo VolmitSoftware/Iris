@@ -9,6 +9,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.geometry.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.noise.CNG;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 
 /** Native structures remain protected even when forcePlace bypasses optional placement checks. */
@@ -26,27 +27,17 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
 
     private static boolean vetoes(PlacementContext context, PlacementState state) {
         IrisObject self = context.self;
-        IObjectPlacer placer = state.placer;
         IrisObjectPlacement config = state.config;
-        SpinKernel spin = state.spin;
-        IrisBlockVector translateOffset = state.translateOffset;
-        boolean translating = translateOffset != null;
-        boolean ceilingHang = state.ceilingHang;
-        boolean paint = context.automatic && config.getMode() == ObjectPlaceMode.PAINT;
-        int warpMargin = state.warpMargin;
-        int x = context.x;
-        int y = state.y + state.yrand;
-        int z = context.z;
-        var bounds = state.bounds;
-        var projection = state.paintProjection;
-        var surfaceWarp = config.getWarp().isFlat() ? null : config.getSurfaceWarp(context.rng, context.runtime.scopeFor(self.getLoader()));
-        double warpHalf = config.getWarp().isFlat() ? 0 : config.getWarp().getMultiplier() / 2D;
-        int randomY = state.yrand;
-        Engine engine = placer.getEngine();
+        CNG surfaceWarp = config.getWarp().isFlat() ? null : config.getSurfaceWarp(context.rng, context.runtime.scopeFor(self.getLoader()));
+        Engine engine = state.placer.getEngine();
         if (engine == null) {
             return false;
         }
 
+        int x = context.x;
+        int y = state.y + state.yrand;
+        int z = context.z;
+        PlacementContext.TransformedBounds bounds = state.bounds;
         int minX = x + bounds.minX();
         int maxX = x + bounds.maxX();
         int minZ = z + bounds.minZ();
@@ -56,77 +47,141 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
             return false;
         }
 
+        IrisPaintSurfaceProjection projection = state.paintProjection;
         int worldY = y + engine.getMinHeight();
-        int envelopeMinY = projection != null ? Integer.MIN_VALUE : worldY + bounds.minY() - warpMargin;
-        int envelopeMaxY = projection != null ? Integer.MAX_VALUE : worldY + bounds.maxY() + warpMargin;
-        boolean envelopeMeetsPiece = false;
-        boolean includesSurfaceCuts = false;
-        for (NativeStructureVolume volume : volumes) {
-            if (volume.intersects(minX, envelopeMinY, minZ, maxX, envelopeMaxY, maxZ)) {
-                envelopeMeetsPiece = true;
-            }
-            if (volume.surfaceAdjustment() != null && volume.intersectsInfluenceRect(minX, minZ, maxX, maxZ)) {
-                envelopeMeetsPiece = true;
-                includesSurfaceCuts = true;
-            }
-        }
-
-        if (!envelopeMeetsPiece) {
+        int envelopeMinY = projection != null ? Integer.MIN_VALUE : worldY + bounds.minY() - state.warpMargin;
+        int envelopeMaxY = projection != null ? Integer.MAX_VALUE : worldY + bounds.maxY() + state.warpMargin;
+        EnvelopeContact contact = envelopeContact(volumes, minX, envelopeMinY, minZ, maxX, envelopeMaxY, maxZ);
+        if (contact == EnvelopeContact.NONE) {
             return false;
         }
 
-        int margin = projection == null ? warpMargin : 0;
-        SurfaceCuts surfaceCuts = includesSurfaceCuts ? new SurfaceCuts(engine, volumes) : null;
-        self.readLock.lock();
-        try {
-            VectorMap<NativeBlockState>.Cursor cursor = self.blocks.cursor();
-            while (cursor.next()) {
-                NativeBlockState source = cursor.value();
-                if (source == null || isAirBlock(source)) {
-                    continue;
-                }
+        SurfaceCuts surfaceCuts = contact == EnvelopeContact.PIECES_AND_SURFACE_CUTS ? new SurfaceCuts(engine, volumes) : null;
+        double warpHalf = config.getWarp().isFlat() ? 0 : config.getWarp().getMultiplier() / 2D;
+        PieceScan scan = new PieceScan(state, x, y, z, surfaceWarp, warpHalf, self.h, engine.getMinHeight(),
+                projection == null ? state.warpMargin : 0, volumes, surfaceCuts);
+        return scan.anyBlockInside(self);
+    }
 
-                IrisBlockVector i = cursor.key().clone();
-                spin.rotate(i);
-                if (ceilingHang) {
-                    i.setY(-i.getBlockY());
-                }
-                if (translating) {
-                    i.add(translateOffset);
-                }
+    private static EnvelopeContact envelopeContact(KList<NativeStructureVolume> volumes, int minX, int minY, int minZ,
+                                                   int maxX, int maxY, int maxZ) {
+        boolean meetsPiece = false;
+        boolean includesSurfaceCuts = false;
+        for (NativeStructureVolume volume : volumes) {
+            if (volume.intersects(minX, minY, minZ, maxX, maxY, maxZ)) {
+                meetsPiece = true;
+            }
+            if (volume.surfaceAdjustment() != null && volume.intersectsInfluenceRect(minX, minZ, maxX, maxZ)) {
+                meetsPiece = true;
+                includesSurfaceCuts = true;
+            }
+        }
+        if (includesSurfaceCuts) {
+            return EnvelopeContact.PIECES_AND_SURFACE_CUTS;
+        }
+        return meetsPiece ? EnvelopeContact.PIECES : EnvelopeContact.NONE;
+    }
 
-                int xx = x + (int) Math.round(i.getX());
-                int zz = z + (int) Math.round(i.getZ());
-                int yy = y + (int) Math.round(i.getY());
-                if (projection != null) {
-                    if (surfaceWarp != null) {
-                        xx = (int) (xx + surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getX() + x, i.getY() + y, i.getZ() + z));
-                        zz = (int) (zz + surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getZ() + z, i.getY() + y, i.getX() + x));
-                    }
-                    int surface = projection.surfaceY(xx, zz);
-                    if (surface == IrisPaintSurfaceProjection.MISSING) {
-                        continue;
-                    }
-                    if (!BlockStates.isVineBlock(source)) {
-                        yy = (int) Math.round(i.getY()) + Math.floorDiv(self.h, 2) + surface + randomY;
-                    }
-                }
-                int worldBlockY = yy + engine.getMinHeight();
+    private enum EnvelopeContact {
+        NONE,
+        PIECES,
+        PIECES_AND_SURFACE_CUTS
+    }
 
-                for (NativeStructureVolume volume : volumes) {
-                    if (volume.containsWithin(xx, worldBlockY, zz, margin)) {
+    /** Walks the object's blocks to their placed world positions and reports the first one a piece protects. */
+    private static final class PieceScan {
+        private final SpinKernel spin;
+        private final boolean ceilingHang;
+        private final IrisBlockVector translateOffset;
+        private final IrisPaintSurfaceProjection projection;
+        private final int x;
+        private final int y;
+        private final int z;
+        private final CNG surfaceWarp;
+        private final double warpHalf;
+        private final int randomY;
+        private final int objectHeight;
+        private final int minHeight;
+        private final int margin;
+        private final KList<NativeStructureVolume> volumes;
+        private final SurfaceCuts surfaceCuts;
+
+        private PieceScan(PlacementState state, int x, int y, int z, CNG surfaceWarp, double warpHalf, int objectHeight,
+                          int minHeight, int margin, KList<NativeStructureVolume> volumes, SurfaceCuts surfaceCuts) {
+            this.spin = state.spin;
+            this.ceilingHang = state.ceilingHang;
+            this.translateOffset = state.translateOffset;
+            this.projection = state.paintProjection;
+            this.randomY = state.yrand;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.surfaceWarp = surfaceWarp;
+            this.warpHalf = warpHalf;
+            this.objectHeight = objectHeight;
+            this.minHeight = minHeight;
+            this.margin = margin;
+            this.volumes = volumes;
+            this.surfaceCuts = surfaceCuts;
+        }
+
+        private boolean anyBlockInside(IrisObject self) {
+            self.readLock.lock();
+            try {
+                VectorMap<NativeBlockState>.Cursor cursor = self.blocks.cursor();
+                while (cursor.next()) {
+                    NativeBlockState source = cursor.value();
+                    if (source != null && !isAirBlock(source) && placedInside(cursor.key(), source)) {
                         return true;
                     }
                 }
-                if (surfaceCuts != null && surfaceCuts.reaches(xx, worldBlockY, zz, margin)) {
+            } finally {
+                self.readLock.unlock();
+            }
+            return false;
+        }
+
+        private boolean placedInside(IrisBlockVector key, NativeBlockState source) {
+            IrisBlockVector i = placedOffset(key);
+            int xx = x + (int) Math.round(i.getX());
+            int zz = z + (int) Math.round(i.getZ());
+            int yy = y + (int) Math.round(i.getY());
+            if (projection != null) {
+                if (surfaceWarp != null) {
+                    xx = (int) (xx + surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getX() + x, i.getY() + y, i.getZ() + z));
+                    zz = (int) (zz + surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getZ() + z, i.getY() + y, i.getX() + x));
+                }
+                int surface = projection.surfaceY(xx, zz);
+                if (surface == IrisPaintSurfaceProjection.MISSING) {
+                    return false;
+                }
+                if (!BlockStates.isVineBlock(source)) {
+                    yy = (int) Math.round(i.getY()) + Math.floorDiv(objectHeight, 2) + surface + randomY;
+                }
+            }
+            return protectedBy(xx, yy + minHeight, zz);
+        }
+
+        private IrisBlockVector placedOffset(IrisBlockVector key) {
+            IrisBlockVector i = key.clone();
+            spin.rotate(i);
+            if (ceilingHang) {
+                i.setY(-i.getBlockY());
+            }
+            if (translateOffset != null) {
+                i.add(translateOffset);
+            }
+            return i;
+        }
+
+        private boolean protectedBy(int worldX, int worldY, int worldZ) {
+            for (NativeStructureVolume volume : volumes) {
+                if (volume.containsWithin(worldX, worldY, worldZ, margin)) {
                     return true;
                 }
             }
-        } finally {
-            self.readLock.unlock();
+            return surfaceCuts != null && surfaceCuts.reaches(worldX, worldY, worldZ, margin);
         }
-
-        return false;
     }
 
     /** Terrain a native structure lowers is protected between the cut floor and the original surface. */

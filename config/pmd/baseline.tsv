@@ -578,8 +578,6 @@ CyclomaticComplexity	art.arcane.iris.structure.object.ObjectMarkerPlacement	Obje
 CyclomaticComplexity	art.arcane.iris.structure.object.ObjectPlacementBake	ObjectPlacementBake.Layout#build(IrisObject)	17
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementContext	PlacementContext#PlacementContext	2
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementContext	PlacementContext#automatic	1
-CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleNativeStructureProtection	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	28
-NcssCount	art.arcane.iris.structure.object.PlacementModuleNativeStructureProtection	PlacementModuleNativeStructureProtection#vetoes(PlacementContext, PlacementState)	76
 ExcessiveParameterList	art.arcane.iris.structure.object.PlacementModulePaint	PlacementModulePaint#transformedPaintSupport	1
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleStilt	PlacementModuleStilt#seat(PlacementContext, PlacementState, Void)	25
 CyclomaticComplexity	art.arcane.iris.structure.object.PlacementModuleSurfaceSupport	PlacementModuleSurfaceSupport#hydrologyRejection(PlacementContext, PlacementState)	15

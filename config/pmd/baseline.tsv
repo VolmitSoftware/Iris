@@ -457,7 +457,6 @@ CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe.Slab#
 ExcessiveParameterList	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#slice	1
 NcssCount	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#blocks(Target, File, int)	60
 CyclomaticComplexity	art.arcane.iris.probe.TransitionProbe	TransitionProbe#generate(GenerationRequest, Evidence)	19
-CyclomaticComplexity	art.arcane.iris.probe.TransitionProbe	TransitionProbe.Configuration#parse(String[])	19
 NcssCount	art.arcane.iris.probe.TransitionProbe	TransitionProbe#generate(GenerationRequest, Evidence)	66
 CyclomaticComplexity	art.arcane.iris.probe.WaterPerchCensus	WaterPerchCensus#readChunk(CompoundTag, int, int, Map<Long, int[]>, Map<Long, int[]>, List<Start>)	20
 CyclomaticComplexity	art.arcane.iris.probe.WaterPerchCensus	WaterPerchCensus#readRegion(Path, int, int, Map<Long, int[]>, Map<Long, int[]>, List<Start>)	15

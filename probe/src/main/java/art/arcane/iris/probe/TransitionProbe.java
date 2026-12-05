@@ -326,15 +326,21 @@ public final class TransitionProbe {
     }
 
     record Configuration(Path packA, Path packB, String dimension, long seed, int width, int chunks, Path output, boolean reverse) {
+        private static void requireWindow(int width, int chunks) {
+            boolean widthValid = width >= 16 && width <= 128 && width % 16 == 0;
+            boolean chunksValid = chunks >= 1 && chunks <= 8 && chunks * 16 <= width;
+            if (!widthValid || !chunksValid) {
+                throw new IllegalArgumentException("Width must be 16..128 in multiples of 16; chunks must be 1..8 within width");
+            }
+        }
+
         static Configuration parse(String[] arguments) {
             if (arguments.length != 7 && arguments.length != 8) {
                 throw new IllegalArgumentException("Expected packA packB dimension seed width chunks output [reverse]");
             }
             int width = Integer.parseInt(arguments[4]);
             int chunks = Integer.parseInt(arguments[5]);
-            if (width < 16 || width > 128 || width % 16 != 0 || chunks < 1 || chunks > 8 || chunks * 16 > width) {
-                throw new IllegalArgumentException("Width must be 16..128 in multiples of 16; chunks must be 1..8 within width");
-            }
+            requireWindow(width, chunks);
             Path packA = Path.of(arguments[0]).toAbsolutePath().normalize();
             Path packB = Path.of(arguments[1]).toAbsolutePath().normalize();
             if (!Files.isDirectory(packA) || !Files.isDirectory(packB)) {

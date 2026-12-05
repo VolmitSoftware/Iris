@@ -23,6 +23,8 @@ import static org.junit.Assert.assertTrue;
 public class SwallowedFailurePolicyTest {
     private static final List<String> PROTECTED_ROOTS = List.of(
             "src/main/java/art/arcane/iris/world/runtime",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/runtime/ChunkJobReporter.java",
             "src/main/java/art/arcane/iris/generation/validation",
             "src/main/java/art/arcane/iris/studio/object",
             "src/main/java/art/arcane/iris/studio/jigsaw",

@@ -107,8 +107,6 @@ art/arcane/iris/world/loot/IrisLootTable.java
 art/arcane/iris/world/loot/IrisVanillaLootTable.java
 art/arcane/iris/world/loot/LootInventoryScramble.java
 art/arcane/iris/world/runtime/BukkitPublicRuntimeControlBackend.java
-art/arcane/iris/world/runtime/ChunkJobReporter.java
-art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java
 art/arcane/iris/world/runtime/PaperLikeRuntimeControlBackend.java
 art/arcane/iris/world/runtime/WorldRuntimeControlBackend.java
 art/arcane/iris/world/runtime/WorldRuntimeControlService.java

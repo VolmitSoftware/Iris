@@ -24,7 +24,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.world.EntitiesLoadEvent;
 
-public class EntityRiseSVC implements IrisService {
+public class EntityRiseService implements IrisService {
     @Override
     public void onEnable() {
     }

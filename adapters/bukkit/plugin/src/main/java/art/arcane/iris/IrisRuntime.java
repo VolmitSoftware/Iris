@@ -110,7 +110,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorldGeneratorResolver;
 import art.arcane.iris.world.PendingWorldDeleteQueue;
 import art.arcane.iris.world.PendingWorldReplacementManager;
-import art.arcane.iris.world.entity.EntityRiseSVC;
+import art.arcane.iris.world.entity.EntityRiseService;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
 import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
@@ -309,7 +309,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new IrisTerrainSVC(settings),
                 new TreeSVC(scheduler, externalData),
                 new TreeFellerSVC(settings),
-                new EntityRiseSVC(),
+                new EntityRiseService(),
                 new WandSVC(),
                 new BoardService(settings),
                 new IrisIntegrationService(plugin, scheduler, engines),

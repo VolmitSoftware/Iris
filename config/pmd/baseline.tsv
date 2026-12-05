@@ -135,7 +135,6 @@ CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisI
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#validateLegend(IrisImageMap, List<String>)	16
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapRuntime	IrisImageMapRuntime#compileBinding(IrisImageMapBinding, IrisData, IrisDimension, Set<IrisRegion>, Set<IrisBiome>)	22
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapRuntime	IrisImageMapRuntime#validateApplication(String, IrisImageMapApplication, IrisImageMapType, List<IrisImageMapMask>)	15
-CyclomaticComplexity	art.arcane.iris.generation.kernel.GenerationKernelCatalog	GenerationKernelCatalog#parse(byte[])	23
 CyclomaticComplexity	art.arcane.iris.generation.locator.BiomeLocator	BiomeLocator#forBiome(Engine, String, int)	18
 CyclomaticComplexity	art.arcane.iris.generation.locator.BiomeLocator	BiomeLocator#landingScoped(Engine, NativeWorld, SubterrainPosition, Optional<ReadSession>)	15
 CyclomaticComplexity	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#biomePlan(Engine, String)	15

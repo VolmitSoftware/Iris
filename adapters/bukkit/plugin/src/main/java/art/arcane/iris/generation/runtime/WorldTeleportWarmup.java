@@ -27,6 +27,20 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import java.util.concurrent.CompletableFuture;
 
 final class WorldTeleportWarmup {
+    interface AsyncTeleport {
+        CompletableFuture<Boolean> teleport(Player player, Location destination, PlayerTeleportEvent.TeleportCause cause);
+    }
+
+    private final AsyncTeleport asyncTeleport;
+
+    WorldTeleportWarmup() {
+        this(BukkitPlatform::teleportAsync);
+    }
+
+    WorldTeleportWarmup(AsyncTeleport asyncTeleport) {
+        this.asyncTeleport = asyncTeleport;
+    }
+
     void teleportAsync(PlayerTeleportEvent e) {
         Location destination = e.getTo();
         if (destination == null) {
@@ -38,10 +52,7 @@ final class WorldTeleportWarmup {
         e.setCancelled(true);
         CompletableFuture<Boolean> teleport;
         try {
-            teleport = BukkitPlatform.teleportAsync(
-                    player,
-                    destination.clone(),
-                    cause);
+            teleport = asyncTeleport.teleport(player, destination.clone(), cause);
         } catch (Exception failure) {
             reportFailure(player, destination, failure);
             return;

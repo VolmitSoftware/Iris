@@ -29,15 +29,14 @@ import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
-import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.localization.MessageArgument;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Decides whether a pack may be opened in Studio: the server must allow world creation and the pack must have
@@ -46,11 +45,26 @@ import java.util.concurrent.TimeUnit;
 final class StudioOpenAdmission {
     private static final long BLOCK_PLUGIN_WAIT_SECONDS = 120L;
 
-    private StudioOpenAdmission() {
+    private final Function<String, IrisDimension> installedDimensions;
+    private final LoadedDatapackRuntime datapackRuntime;
+    private final Supplier<ExternalDataSVC> externalData;
+
+    /**
+     * @param installedDimensions finds an installed dimension by the name a command gives, or null
+     * @param externalData        the block plugin integration, or null while it is not running
+     */
+    StudioOpenAdmission(
+            Function<String, IrisDimension> installedDimensions,
+            LoadedDatapackRuntime datapackRuntime,
+            Supplier<ExternalDataSVC> externalData
+    ) {
+        this.installedDimensions = installedDimensions;
+        this.datapackRuntime = datapackRuntime;
+        this.externalData = externalData;
     }
 
     /** Holds a Studio open while the pack only misses blocks of a plugin that is still loading or not yet revalidated. */
-    static Optional<CompletableFuture<Void>> waitForBlockPlugins(FeedbackSink sender, String dimension) {
+    Optional<CompletableFuture<Void>> waitForBlockPlugins(FeedbackSink sender, String dimension) {
         String packName = packNameOf(dimension);
         CompletableFuture<PackValidationResult> revalidated = PackValidationRegistry.nextResult(packName);
         PackValidationResult validation = PackValidationRegistry.get(packName);
@@ -65,14 +79,14 @@ final class StudioOpenAdmission {
     }
 
     /** Tells the sender why the pack cannot open and returns that failure, or returns null when it may open. */
-    static BrokenPackException reportRefusal(
+    BrokenPackException reportRefusal(
             FeedbackSink sender,
             String dimension,
             StudioOpenKind openKind
     ) {
         boolean force = openKind == StudioOpenKind.FORCED_STANDARD;
-        Optional<String> unforcedStartupDenial = IrisServices.get(LoadedDatapackRuntime.class).worldCreationDenialReason(false);
-        Optional<String> startupDenial = IrisServices.get(LoadedDatapackRuntime.class).worldCreationDenialReason(force);
+        Optional<String> unforcedStartupDenial = datapackRuntime.worldCreationDenialReason(false);
+        Optional<String> startupDenial = datapackRuntime.worldCreationDenialReason(force);
         String packName = packNameOf(dimension);
         BrokenPackException failure = resolveFailure(packName, startupDenial, PackValidationRegistry.get(packName));
         if (failure == null) {
@@ -113,33 +127,33 @@ final class StudioOpenAdmission {
         return new BrokenPackException(packName, failures);
     }
 
-    static void announceOpen(FeedbackSink sender, String dimension, long seed) {
-        IrisDimension loaded = IrisToolbelt.getDimension(dimension);
+    void announceOpen(FeedbackSink sender, String dimension, long seed) {
+        IrisDimension loaded = installedDimensions.apply(dimension);
         String displayName = loaded == null ? dimension : loaded.getName();
         sender.sendInfo(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED,
                 MessageArgument.untrusted("value", displayName), MessageArgument.untrusted("seed", seed)));
     }
 
-    private static String packNameOf(String dimension) {
-        IrisDimension loaded = IrisToolbelt.getDimension(dimension);
+    private String packNameOf(String dimension) {
+        IrisDimension loaded = installedDimensions.apply(dimension);
         return loaded == null || loaded.getLoader() == null
                 ? dimension
                 : loaded.getLoader().getDataFolder().getName();
     }
 
-    private static boolean awaitsBlockPlugins(PackValidationResult validation) {
-        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+    private boolean awaitsBlockPlugins(PackValidationResult validation) {
+        ExternalDataSVC external = externalData.get();
         return validation != null && !validation.isLoadable() && external != null && external.awaitsBlocksFor(validation);
     }
 
-    private static boolean predatesBlockPlugins(PackValidationResult validation) {
-        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+    private boolean predatesBlockPlugins(PackValidationResult validation) {
+        ExternalDataSVC external = externalData.get();
         return validation != null && !validation.isLoadable() && external != null
                 && external.providesBlocksMissingFrom(validation);
     }
 
     /** Completes once revalidation no longer waits on a block plugin, or when the deadline passes. */
-    private static CompletableFuture<Void> blockPluginsLoaded(String packName, long deadlineNanos) {
+    private CompletableFuture<Void> blockPluginsLoaded(String packName, long deadlineNanos) {
         CompletableFuture<PackValidationResult> revalidated = PackValidationRegistry.nextResult(packName);
         if (System.nanoTime() >= deadlineNanos || !awaitsBlockPlugins(PackValidationRegistry.get(packName))) {
             return CompletableFuture.completedFuture(null);

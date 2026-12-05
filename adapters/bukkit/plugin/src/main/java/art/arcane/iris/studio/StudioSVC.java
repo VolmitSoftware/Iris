@@ -22,6 +22,7 @@ import art.arcane.iris.pack.datapack.DatapackServices;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
@@ -32,10 +33,12 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisPackageCompiler;
 import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.exceptions.IrisException;
@@ -61,12 +64,17 @@ public class StudioSVC implements IrisService, StudioProjects {
     private final StudioProjectSession session = new StudioProjectSession(name -> new File(workspaceFolder(), name));
     private final StudioPackDownloads downloads;
     private final StudioProjectCreator creator;
+    private final StudioOpenAdmission admission;
     private final Supplier<IrisSettings> irisSettings;
 
     public StudioSVC(Supplier<IrisSettings> irisSettings, DatapackServices datapacks) {
         this.irisSettings = irisSettings;
         downloads = new StudioPackDownloads(StudioSVC::workspaceFolder, session::hasActiveProject, datapacks.runtime());
         creator = new StudioProjectCreator(StudioSVC::workspaceFolder, datapacks.installer());
+        admission = new StudioOpenAdmission(
+                IrisToolbelt::getDimension,
+                datapacks.runtime(),
+                () -> IrisServices.getOrNull(ExternalDataSVC.class));
     }
 
     public static void gateDownloadsOnStaleTempCleanup(CompletableFuture<Void> cleanup) {
@@ -162,7 +170,7 @@ public class StudioSVC implements IrisService, StudioProjects {
             Consumer<World> onDone
     ) throws IrisException {
         StudioOpenRequest request = new StudioOpenRequest(seed, dimm, openKind, onDone, System.nanoTime());
-        Optional<CompletableFuture<Void>> blockPluginWait = StudioOpenAdmission.waitForBlockPlugins(sender, dimm);
+        Optional<CompletableFuture<Void>> blockPluginWait = admission.waitForBlockPlugins(sender, dimm);
         if (blockPluginWait.isPresent()) {
             blockPluginWait.get().thenRun(() -> Scheduler.s(() -> openAdmitted(sender, request)));
             return;
@@ -171,10 +179,10 @@ public class StudioSVC implements IrisService, StudioProjects {
     }
 
     private void openAdmitted(VolmitSender sender, StudioOpenRequest request) {
-        if (StudioOpenAdmission.reportRefusal(sender, request.dimension(), request.openKind()) != null) {
+        if (admission.reportRefusal(sender, request.dimension(), request.openKind()) != null) {
             return;
         }
-        StudioOpenAdmission.announceOpen(sender, request.dimension(), request.seed());
+        admission.announceOpen(sender, request.dimension(), request.seed());
         Objects.requireNonNull(request.openKind(), "Studio open kind");
         studioTransitions.submit(SERVER_STUDIO, () -> session.replace(sender, request))
                 .whenComplete((ignored, throwable) -> {
@@ -197,7 +205,7 @@ public class StudioSVC implements IrisService, StudioProjects {
             Consumer<World> onDone
     ) {
         StudioOpenRequest request = new StudioOpenRequest(seed, dimension, openKind, onDone, System.nanoTime());
-        Optional<CompletableFuture<Void>> blockPluginWait = StudioOpenAdmission.waitForBlockPlugins(sender, dimension);
+        Optional<CompletableFuture<Void>> blockPluginWait = admission.waitForBlockPlugins(sender, dimension);
         if (blockPluginWait.isPresent()) {
             return blockPluginWait.get()
                     .thenCompose(ignored -> Scheduler.sfut(() -> openTrackedAdmitted(sender, request, beforeOpen)))
@@ -211,7 +219,7 @@ public class StudioSVC implements IrisService, StudioProjects {
             StudioOpenRequest request,
             Runnable beforeOpen
     ) {
-        BrokenPackException failure = StudioOpenAdmission.reportRefusal(sender, request.dimension(), request.openKind());
+        BrokenPackException failure = admission.reportRefusal(sender, request.dimension(), request.openKind());
         if (failure != null) {
             return CompletableFuture.failedFuture(failure);
         }

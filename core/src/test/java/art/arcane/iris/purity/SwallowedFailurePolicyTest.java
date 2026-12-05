@@ -55,7 +55,7 @@ public class SwallowedFailurePolicyTest {
             "src/main/java/art/arcane/iris/studio/PackMutationLeases.java",
             "src/main/java/art/arcane/iris/studio/PackStaging.java",
             "src/main/java/art/arcane/iris/studio/PublishedPackValidation.java",
-            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/studio/StudioOpenAdmission.java",
+            "src/main/java/art/arcane/iris/studio/StudioOpenAdmission.java",
             "src/main/java/art/arcane/iris/studio/StudioPackDownloads.java",
             "src/main/java/art/arcane/iris/studio/StudioProjectCreator.java",
             "src/main/java/art/arcane/iris/studio/StudioProjectNames.java",

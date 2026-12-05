@@ -106,7 +106,7 @@ public class JigsawStudioMenuControllerTest {
                 "variant-1",
                 19,
                 "Seed 1337 assembled 19 pieces",
-                JigsawStudioPreviewRenderer.PreviewBounds.empty());
+                JigsawStudioPreviewPlanner.PreviewBounds.empty());
         JigsawStudioMenuState.Evaluation evaluation = JigsawStudioMenuState.Evaluation.from(graphEvaluation);
         JigsawStudioMenuState.Variant active = variant(
                 "pieces/corner_mossy",

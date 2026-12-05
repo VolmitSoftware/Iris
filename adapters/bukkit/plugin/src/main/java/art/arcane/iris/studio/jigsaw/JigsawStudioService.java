@@ -288,7 +288,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
             return false;
         }
         UUID requestId = studio.generator().getRequest().requestId();
-        JigsawStudioPreviewRenderer.PreviewBounds bounds = previewRenderer.bounds(requestId);
+        JigsawStudioPreviewPlanner.PreviewBounds bounds = previewRenderer.bounds(requestId);
         if (bounds == null || bounds.isEmpty()) {
             JigsawStudioGraphEvaluation evaluation = evaluator.evaluations.get(requestId);
             message(player, evaluation == null

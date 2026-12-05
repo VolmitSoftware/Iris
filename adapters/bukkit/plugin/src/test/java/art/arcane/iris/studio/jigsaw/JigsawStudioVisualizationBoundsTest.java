@@ -36,12 +36,12 @@ import static org.mockito.Mockito.when;
 public class JigsawStudioVisualizationBoundsTest {
     @Test
     public void livePreviewUsesFullAssemblyBoundsBeyondEveryCellLimit() throws Exception {
-        List<JigsawStudioPreviewRenderer.PreviewBounds> bounds = List.of(
-                new JigsawStudioPreviewRenderer.PreviewBounds(-300, 60, -400, 300, 80, 400),
-                new JigsawStudioPreviewRenderer.PreviewBounds(-10, -50, -10, 10, 220, 10),
-                new JigsawStudioPreviewRenderer.PreviewBounds(0, 0, 0, 127, 191, 127));
+        List<JigsawStudioPreviewPlanner.PreviewBounds> bounds = List.of(
+                new JigsawStudioPreviewPlanner.PreviewBounds(-300, 60, -400, 300, 80, 400),
+                new JigsawStudioPreviewPlanner.PreviewBounds(-10, -50, -10, 10, 220, 10),
+                new JigsawStudioPreviewPlanner.PreviewBounds(0, 0, 0, 127, 191, 127));
         Fixture fixture = fixture();
-        for (JigsawStudioPreviewRenderer.PreviewBounds preview : bounds) {
+        for (JigsawStudioPreviewPlanner.PreviewBounds preview : bounds) {
             Location viewer = new Location(fixture.world(),
                     preview.maximumX() + 1.0D, preview.maximumY() + 1.0D, preview.maximumZ() + 1.0D);
             evaluate(fixture, preview);
@@ -69,7 +69,7 @@ public class JigsawStudioVisualizationBoundsTest {
         Fixture fixture = fixture();
         JigsawStudioBounds bounds = new JigsawStudioBounds(-7, 60, -11,
                 new JigsawStudioCellDimensions(13, 9, 17));
-        evaluate(fixture, new JigsawStudioPreviewRenderer.PreviewBounds(
+        evaluate(fixture, new JigsawStudioPreviewPlanner.PreviewBounds(
                 bounds.originX(), bounds.originY(), bounds.originZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ()));
         Location viewer = new Location(fixture.world(), 0, 64, 0);
         drawLive(fixture, viewer, 384);
@@ -91,11 +91,11 @@ public class JigsawStudioVisualizationBoundsTest {
     public void livePreviewRefreshesChangedBoundsAndHonorsExhaustedBudget() throws Exception {
         Fixture fixture = fixture();
         Location viewer = new Location(fixture.world(), 201, 65, 201);
-        evaluate(fixture, JigsawStudioPreviewRenderer.PreviewBounds.empty());
+        evaluate(fixture, JigsawStudioPreviewPlanner.PreviewBounds.empty());
         drawLive(fixture, viewer, 384);
         assertTrue(emissions(fixture.player()).isEmpty());
 
-        evaluate(fixture, new JigsawStudioPreviewRenderer.PreviewBounds(0, 64, 0, 200, 64, 200));
+        evaluate(fixture, new JigsawStudioPreviewPlanner.PreviewBounds(0, 64, 0, 200, 64, 200));
         drawLive(fixture, viewer, 0);
         assertTrue(emissions(fixture.player()).isEmpty());
         drawLive(fixture, viewer, 7);
@@ -153,7 +153,7 @@ public class JigsawStudioVisualizationBoundsTest {
         return new Fixture(service, player, world, requestId, studio);
     }
 
-    private static void evaluate(Fixture fixture, JigsawStudioPreviewRenderer.PreviewBounds bounds) throws Exception {
+    private static void evaluate(Fixture fixture, JigsawStudioPreviewPlanner.PreviewBounds bounds) throws Exception {
         map(fixture.service().evaluator, JigsawStudioEvaluator.class, "evaluations").put(fixture.requestId(), new JigsawStudioGraphEvaluation(
                 fixture.requestId(), 1, 1337, JigsawStudioEvaluationState.VALID, "", 2, "", bounds));
     }

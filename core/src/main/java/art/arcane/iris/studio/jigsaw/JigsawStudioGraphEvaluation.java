@@ -11,7 +11,7 @@ public record JigsawStudioGraphEvaluation(
         String selectedTheme,
         int pieceCount,
         String detail,
-        JigsawStudioPreviewRenderer.PreviewBounds previewBounds
+        JigsawStudioPreviewPlanner.PreviewBounds previewBounds
 ) {
     public JigsawStudioGraphEvaluation {
         requestId = Objects.requireNonNull(requestId, "Jigsaw Studio evaluation request ID");

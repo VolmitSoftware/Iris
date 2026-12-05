@@ -755,8 +755,8 @@ CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	W
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#prepareRollback(ReplacementPaths, boolean)	19
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#publish(ReplacementPaths, boolean, String)	19
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldsProviderBackend	WorldsProviderBackend#create	1
-CyclomaticComplexity	art.arcane.iris.world.loot.IrisLoot	IrisLoot#applyProperties(ItemStack, RNG, boolean, IrisLootTable)	17
-ExcessiveParameterList	art.arcane.iris.world.loot.IrisLoot	IrisLoot#get	1
+CyclomaticComplexity	art.arcane.iris.world.loot.BukkitLoot	BukkitLoot#applyProperties(IrisLoot, ItemStack, RNG, boolean, IrisLootTable)	17
+ExcessiveParameterList	art.arcane.iris.world.loot.BukkitLoot	BukkitLoot#item	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#requestChunkAsync	1
 ExcessiveParameterList	art.arcane.iris.world.pregen.CachedPregenMethod	CachedPregenMethod#onTick	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#shutdownStep	1

@@ -23,22 +23,17 @@ import art.arcane.iris.pack.validation.CompatPools;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.bukkit.Material;
-import org.bukkit.World;
-import org.bukkit.inventory.ItemStack;
 
 @Accessors(chain = true)
 @NoArgsConstructor
@@ -77,35 +72,6 @@ public class IrisLootTable extends IrisRegistrant {
     @Description("The loot in this table")
     @ArrayType(min = 1, type = IrisLoot.class)
     private KList<IrisLoot> loot = new KList<>();
-
-    public KList<ItemStack> getLoot(boolean debug, long lootSeed, InventorySlotType slot, World world, int x, int y, int z) {
-        KList<ItemStack> lootf = new KList<>();
-        if (loot.isEmpty() || maxTries <= 0) {
-            return lootf;
-        }
-
-        RNG rng = LootResolver.tableRng(lootSeed, this, x, y, z);
-        int m = 0;
-        int c = 0;
-        int mx = Math.max(0, LootResolver.inclusive(rng, getMinPicked(), getMaxPicked()));
-
-        while (m < mx && c++ < getMaxTries()) {
-            int num = rng.nextInt(loot.size());
-
-            IrisLoot l = loot.get(num);
-
-            if (l != null && l.getSlotTypes() == slot) {
-                ItemStack item = l.get(debug, this, rng, lootSeed, num, x, y, z);
-
-                if (item != null && item.getType() != Material.AIR) {
-                    lootf.add(item);
-                    m++;
-                }
-            }
-        }
-
-        return lootf;
-    }
 
     /**
      * Cascade: the gate walker drops loot entries whose item is missing on this server. A table with nothing left to

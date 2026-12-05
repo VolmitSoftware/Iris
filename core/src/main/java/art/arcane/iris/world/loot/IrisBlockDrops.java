@@ -22,20 +22,16 @@ import art.arcane.iris.generation.block.IrisBlockData;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import lombok.experimental.Accessors;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.inventory.ItemStack;
 
 @Snippet("block-drops")
 @Accessors(chain = true)
@@ -44,7 +40,7 @@ import org.bukkit.inventory.ItemStack;
 @Description("Represents a block drop list")
 @Data
 public class IrisBlockDrops {
-    private final transient AtomicCache<KList<BlockData>> data = new AtomicCache<>();
+    private final transient AtomicCache<KList<NativeBlockState>> data = new AtomicCache<>();
     @Required
     @ArrayType(min = 1, type = IrisBlockData.class)
     @Description("The blocks that drop loot")
@@ -59,35 +55,22 @@ public class IrisBlockDrops {
     @Description("Removes the default vanilla block drops and only drops the given items & any parent loot tables specified for this block type.")
     private boolean replaceVanillaDrops = false;
 
-    public boolean shouldDropFor(BlockData data, IrisData rdata) {
-        KList<BlockData> list = this.data.aquire(() -> {
-            KList<BlockData> b = new KList<>();
+    /**
+     * The configured blocks resolved against the pack, without duplicates. Unresolvable entries are left out.
+     */
+    public KList<NativeBlockState> resolvedBlocks(IrisData rdata) {
+        return data.aquire(() -> {
+            KList<NativeBlockState> b = new KList<>();
 
             for (IrisBlockData i : getBlocks()) {
                 NativeBlockState state = i.getBlockData(rdata);
 
                 if (state != null) {
-                    b.add((BlockData) state.nativeHandle());
+                    b.add(state);
                 }
             }
 
             return b.removeDuplicates();
         });
-
-        for (BlockData i : list) {
-            if (exactBlocks ? i.equals(data) : i.getMaterial().equals(data.getMaterial())) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public void fillDrops(boolean debug, KList<ItemStack> d) {
-        for (IrisLoot i : getDrops()) {
-            if (LootResolver.oneIn(RNG.r, i.getRarity())) {
-                d.add(i.get(debug, RNG.r));
-            }
-        }
     }
 }

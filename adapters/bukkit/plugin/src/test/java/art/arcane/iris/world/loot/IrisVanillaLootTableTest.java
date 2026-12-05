@@ -1,6 +1,7 @@
 package art.arcane.iris.world.loot;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.inventory.ItemStack;
@@ -35,16 +36,16 @@ public class IrisVanillaLootTableTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             IrisVanillaLootTable table = new IrisVanillaLootTable(key.toString());
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(before);
-            assertSame(previousItem, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 0, 64, 0).getFirst());
+            assertSame(previousItem, BukkitLoot.roll(table, false, 1L, InventorySlotType.STORAGE, new Location(world, 0, 64, 0)).getFirst());
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(after);
-            assertSame(currentItem, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 1, 64, 0).getFirst());
+            assertSame(currentItem, BukkitLoot.roll(table, false, 1L, InventorySlotType.STORAGE, new Location(world, 1, 64, 0)).getFirst());
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(null);
-            assertTrue(table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 2, 64, 0).isEmpty());
+            assertTrue(BukkitLoot.roll(table, false, 1L, InventorySlotType.STORAGE, new Location(world, 2, 64, 0)).isEmpty());
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(after);
-            assertSame(currentItem, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 3, 64, 0).getFirst());
+            assertSame(currentItem, BukkitLoot.roll(table, false, 1L, InventorySlotType.STORAGE, new Location(world, 3, 64, 0)).getFirst());
             verify(before).populateLoot(any(), any());
             verify(after, times(2)).populateLoot(any(), any());
         }
@@ -65,10 +66,10 @@ public class IrisVanillaLootTableTest {
             IrisVanillaLootTable table = new IrisVanillaLootTable(key.toString());
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(failed);
             assertSame(failure, assertThrows(IllegalStateException.class,
-                    () -> table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 0, 64, 0)));
+                    () -> BukkitLoot.roll(table, false, 1L, InventorySlotType.STORAGE, new Location(world, 0, 64, 0))));
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(repaired);
-            assertSame(item, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 0, 64, 0).getFirst());
+            assertSame(item, BukkitLoot.roll(table, false, 1L, InventorySlotType.STORAGE, new Location(world, 0, 64, 0)).getFirst());
         }
     }
 }

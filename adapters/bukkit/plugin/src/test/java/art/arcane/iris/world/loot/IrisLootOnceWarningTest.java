@@ -70,7 +70,7 @@ public class IrisLootOnceWarningTest {
      */
     private static void resolve(IrisLoot loot, long seed) {
         try {
-            loot.get(false, new RNG(seed));
+            BukkitLoot.item(loot, false, new RNG(seed));
         } catch (NullPointerException noBukkitServer) {
             // expected: see above
         }

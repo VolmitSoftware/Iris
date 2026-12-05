@@ -246,13 +246,6 @@ public class LootResolverTest {
     }
 
     @Test
-    public void emptyLootTableReturnsNoItems() {
-        IrisLootTable table = new IrisLootTable().setName("empty");
-
-        assertTrue(table.getLoot(false, 7L, InventorySlotType.STORAGE, null, 0, 64, 0).isEmpty());
-    }
-
-    @Test
     public void weightedSelectionRejectsNonPositivePoolsAndCanReachLastEntry() {
         List<WeightedChoice> invalid = List.of(new WeightedChoice("zero", 0), new WeightedChoice("negative", -4));
         List<WeightedChoice> valid = List.of(new WeightedChoice("first", 1), new WeightedChoice("last", 1));

@@ -29,6 +29,7 @@ import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.BukkitLoot;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootTable;
@@ -229,7 +230,7 @@ public final class BukkitEntities {
             return;
         }
         for (IrisAttributeModifier modifier : options.getAttributes()) {
-            modifier.apply(rng, attributable);
+            BukkitAttributes.apply(modifier, rng, attributable);
         }
     }
 
@@ -249,7 +250,7 @@ public final class BukkitEntities {
 
     private static void equipIfRolled(Engine gen, RNG rng, IrisLoot loot, Consumer<ItemStack> slot) {
         if (loot != null && LootResolver.oneIn(rng, loot.getRarity())) {
-            slot.accept(loot.get(gen.isStudio(), rng));
+            slot.accept(BukkitLoot.item(loot, gen.isStudio(), rng));
         }
     }
 
@@ -403,7 +404,8 @@ public final class BukkitEntities {
 
                 for (String fi : entity.getLoot().getTables()) {
                     IrisLootTable i = definitions.getLootLoader().load(fi);
-                    items.addAll(i.getLoot(gen.isStudio(), gen.getSeedManager().getLoot(), InventorySlotType.STORAGE, finalAt.getWorld(), finalAt.getBlockX(), finalAt.getBlockY(), finalAt.getBlockZ()));
+                    items.addAll(BukkitLoot.roll(i, gen.isStudio(), gen.getSeedManager().getLoot(), InventorySlotType.STORAGE,
+                            new Location(finalAt.getWorld(), finalAt.getBlockX(), finalAt.getBlockY(), finalAt.getBlockZ())));
                 }
 
                 return items;

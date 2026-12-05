@@ -20,6 +20,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.tree.BlockDropRouter;
+import art.arcane.iris.world.loot.BukkitBlockDrops;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
@@ -57,12 +58,18 @@ import java.util.function.Consumer;
 final class WorldBlockDropRouter {
     private final IrisWorldManager manager;
     private final RegionScheduler scheduler;
+    private final BukkitBlockDrops dropRules;
     private final Set<DeferredDrops> pending = ConcurrentHashMap.newKeySet();
     private boolean closed;
 
     WorldBlockDropRouter(IrisWorldManager manager, RegionScheduler scheduler) {
+        this(manager, scheduler, new BukkitBlockDrops());
+    }
+
+    WorldBlockDropRouter(IrisWorldManager manager, RegionScheduler scheduler, BukkitBlockDrops dropRules) {
         this.manager = manager;
         this.scheduler = scheduler;
+        this.dropRules = dropRules;
     }
 
     void onBlockBreak(BlockBreakEvent event) {
@@ -279,7 +286,7 @@ final class WorldBlockDropRouter {
             KList<ItemStack> items = new KList<>();
             boolean replaceVanilla = false;
             for (IrisBlockDrops provider : resolveDropProviders(state, environment)) {
-                provider.fillDrops(false, items);
+                dropRules.fillDrops(provider, false, items);
                 replaceVanilla |= provider.isReplaceVanillaDrops();
             }
             return new DropResult(items, replaceVanilla);
@@ -298,7 +305,7 @@ final class WorldBlockDropRouter {
 
     private void addMatching(List<IrisBlockDrops> providers, KList<IrisBlockDrops> candidates, BlockData state, IrisData data) {
         for (IrisBlockDrops candidate : candidates) {
-            if (candidate.shouldDropFor(state, data)) {
+            if (dropRules.shouldDropFor(candidate, state, data)) {
                 providers.add(candidate);
             }
         }

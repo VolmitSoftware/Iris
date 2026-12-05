@@ -38,6 +38,7 @@ import art.arcane.iris.generation.runtime.WrongEngineBroException;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.loot.IrisLootTable;
+import art.arcane.iris.world.loot.BukkitLoot;
 import art.arcane.iris.world.loot.LootInventoryScramble;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -518,7 +519,7 @@ public final class EngineBukkitOps {
         for (IrisLootTable i : tables) {
             if (i == null)
                 continue;
-            items.addAll(i.getLoot(debug, engine.getSeedManager().getLoot(), slot, world, x, y, z));
+            items.addAll(BukkitLoot.roll(i, debug, engine.getSeedManager().getLoot(), slot, new Location(world, x, y, z)));
         }
         if (IrisLootEvent.callLootEvent(items, inv, world, x, y, z))
             return;

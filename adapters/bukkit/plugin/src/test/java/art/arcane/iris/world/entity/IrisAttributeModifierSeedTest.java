@@ -16,8 +16,8 @@ public class IrisAttributeModifierSeedTest {
     public void repeatedSeedProducesIdenticalModifierKeyAmountAndOperation() {
         IrisAttributeModifier definition = new IrisAttributeModifier().setName("Custom Bonus")
                 .setMinAmount(-3).setMaxAmount(7).setOperation("ADD_SCALAR");
-        AttributeModifier first = definition.createModifier(new RNG(1337L));
-        AttributeModifier repeated = definition.createModifier(new RNG(1337L));
+        AttributeModifier first = BukkitAttributes.createModifier(definition, new RNG(1337L));
+        AttributeModifier repeated = BukkitAttributes.createModifier(definition, new RNG(1337L));
         assertEquals(first.getKey(), repeated.getKey());
         assertEquals("minecraft:custom_bonus_a8f1288a2c8a93b8_b072351edfd5484c", first.getKey().toString());
         assertEquals(first.getAmount(), repeated.getAmount(), 0D);
@@ -31,17 +31,17 @@ public class IrisAttributeModifierSeedTest {
     public void sameNamedModifiersRemainDistinctWithinOneSeededSequence() {
         IrisAttributeModifier definition = new IrisAttributeModifier().setName("Bonus");
         RNG rng = new RNG(1337L);
-        AttributeModifier first = definition.createModifier(rng);
-        AttributeModifier second = definition.createModifier(rng);
+        AttributeModifier first = BukkitAttributes.createModifier(definition, rng);
+        AttributeModifier second = BukkitAttributes.createModifier(definition, rng);
         assertNotEquals(first.getKey(), second.getKey());
-        assertNotEquals(first.getKey(), definition.createModifier(new RNG(1338L)).getKey());
+        assertNotEquals(first.getKey(), BukkitAttributes.createModifier(definition, new RNG(1338L)).getKey());
     }
 
     @Test
     public void zeroChanceNeverAppliesAModifier() {
         ItemMeta metadata = mock(ItemMeta.class);
         IrisAttributeModifier definition = new IrisAttributeModifier().setChance(0D);
-        definition.apply(new RNG(1337L), metadata);
+        BukkitAttributes.apply(definition, new RNG(1337L), metadata);
         verifyNoInteractions(metadata);
     }
 }

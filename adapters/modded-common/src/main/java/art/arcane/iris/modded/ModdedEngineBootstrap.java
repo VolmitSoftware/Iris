@@ -424,7 +424,6 @@ public final class ModdedEngineBootstrap {
             ModdedPlatform created = new ModdedPlatform(boundLoader);
             ModdedServiceManager createdServices = new ModdedServiceManager();
             BindRollback rollback = new BindRollback();
-            Supplier<IrisSettings> settings = LiveEngineEnvironment.create().settings();
             try {
                 boolean previousDesktopSuppression = GuiHost.isDesktopSuppressed();
                 GuiHost.suppressDesktop(boundLoader.clientEnvironment());
@@ -462,12 +461,12 @@ public final class ModdedEngineBootstrap {
                 ModdedPreservationService preservation = createdServices.register(
                         ModdedPreservationService.class, new ModdedPreservationService());
                 createdServices.register(ModdedLogFilterService.class, new ModdedLogFilterService());
-                createdServices.register(ModdedEngineMaintenanceService.class, new ModdedEngineMaintenanceService(settings));
+                createdServices.register(ModdedEngineMaintenanceService.class, new ModdedEngineMaintenanceService(liveSettings()));
                 createdServices.register(ModdedSettingsHotloadService.class, new ModdedSettingsHotloadService());
                 createdServices.register(ModdedPackUpdateService.class, new ModdedPackUpdateService());
                 ModdedStudioHotloadService studioHotloadService = createdServices.register(
                         ModdedStudioHotloadService.class, new ModdedStudioHotloadService());
-                registerWorldServices(createdServices, settings);
+                registerWorldServices(createdServices, liveSettings());
 
                 bindService(PreservationRegistry.class, preservation, rollback);
                 bindService(EngineEffectsProvider.class,
@@ -486,9 +485,7 @@ public final class ModdedEngineBootstrap {
                     ModdedIrisLog.warn("Iris splash could not be printed", splashFailure);
                 }
                 createdServices.enableAll();
-                ModdedReplacementEntry replacementEntry = new ModdedReplacementEntry();
-                runtime = new BoundRuntime(created, createdServices, replacementEntry,
-                        new ModdedProtocolSessions(replacementEntry));
+                runtime = BoundRuntime.create(created, createdServices);
                 rollback.clear();
                 return created;
             } catch (Throwable failure) {
@@ -498,6 +495,10 @@ public final class ModdedEngineBootstrap {
                 throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Iris modded platform binding failed", checked));
             }
         }
+    }
+
+    private static Supplier<IrisSettings> liveSettings() {
+        return LiveEngineEnvironment.create().settings();
     }
 
     private static void registerWorldServices(ModdedServiceManager services, Supplier<IrisSettings> settings) {
@@ -531,6 +532,10 @@ public final class ModdedEngineBootstrap {
 
     private record BoundRuntime(ModdedPlatform platform, ModdedServiceManager services,
                                 ModdedReplacementEntry replacementEntry, ModdedProtocolSessions protocol) {
+        static BoundRuntime create(ModdedPlatform platform, ModdedServiceManager services) {
+            ModdedReplacementEntry replacementEntry = new ModdedReplacementEntry();
+            return new BoundRuntime(platform, services, replacementEntry, new ModdedProtocolSessions(replacementEntry));
+        }
     }
 
     private static final class BindRollback {

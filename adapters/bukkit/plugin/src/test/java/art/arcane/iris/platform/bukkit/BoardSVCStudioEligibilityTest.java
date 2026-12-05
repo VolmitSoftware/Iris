@@ -5,6 +5,7 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import org.junit.Test;
 
 import java.util.UUID;
+import art.arcane.iris.configuration.IrisSettings;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -42,7 +43,7 @@ public class BoardSVCStudioEligibilityTest {
 
     @Test
     public void playerToggleIsSessionScopedAndDefaultsVisible() {
-        BoardSVC service = new BoardSVC();
+        BoardSVC service = new BoardSVC(IrisSettings::new);
         UUID playerId = UUID.randomUUID();
 
         assertTrue(service.isPlayerBoardEnabled(playerId));

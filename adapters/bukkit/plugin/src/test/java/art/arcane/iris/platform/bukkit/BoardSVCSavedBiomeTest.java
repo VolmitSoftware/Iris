@@ -289,7 +289,7 @@ public class BoardSVCSavedBiomeTest {
         private final MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
         private final MockedConstruction<Board> boards = mockConstruction(Board.class,
                 (board, context) -> when(board.ownsScoreboardAssignment()).thenReturn(true));
-        private final BoardSVC service = new BoardSVC();
+        private final BoardSVC service = new BoardSVC(IrisSettings::new);
         private final Player player = mock(Player.class);
         private final Engine engine = mock(Engine.class);
         private final ArrayDeque<Runnable> ticks = new ArrayDeque<>();

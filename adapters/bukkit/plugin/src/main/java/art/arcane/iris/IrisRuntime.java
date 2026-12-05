@@ -222,6 +222,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final PendingWorldReplacementManager pendingWorldReplacements;
     private final DatapackServices datapacks;
     private final ServerShutdownState serverShutdown = ServerShutdownState.fromNativeBinding();
+    private final Supplier<IrisSettings> settings = IrisSettings::get;
     private BukkitLanguageSwitcher languageSwitcher;
     private IrisUpdateNotifier updateNotifier;
     private BukkitDebugDump debugDump;
@@ -238,7 +239,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         this.plugin = plugin;
         this.scheduler = scheduler;
         datapacks = BukkitDatapackServices.create(scheduler);
-        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, IrisSettings::get, IrisPlatforms.live(),
+        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, settings, IrisPlatforms.live(),
                 PackValidation.LIVE);
         worldReconciler = new BukkitWorldReconciler(generatorResolver, datapacks.restart());
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
@@ -290,7 +291,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // Explicit, ordered service list: the previous reflective jar scan gave hash-ordered
         // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
         // engine/world services next, commands last.
-        Supplier<IrisSettings> settings = IrisSettings::get;
         PreservationSVC preservation = new PreservationSVC();
         ExternalDataSVC externalData = new ExternalDataSVC();
         IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
@@ -311,7 +311,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new TreeFellerSVC(settings),
                 new EntityRiseSVC(),
                 new WandSVC(),
-                new BoardSVC(),
+                new BoardSVC(settings),
                 new IrisIntegrationService(plugin, scheduler, engines),
                 new MultiverseSVC(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
@@ -332,7 +332,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void applyServerConfiguration() {
-        new BukkitServerTimeouts(IrisSettings::get, IrisPlatforms.live()).apply();
+        new BukkitServerTimeouts(settings, IrisPlatforms.live()).apply();
         datapacks.installer().installAtStartup();
     }
 
@@ -445,7 +445,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new BukkitLanguageSwitcher.Options("iris", "iris.all",
                         DirectorMiniMenu.Theme.irisGreen(), IrisLanguage.directorResolver(), IrisLanguage.editorOptions(),
                         null, IrisLanguage::checkUpstream, IrisLanguage::metaName));
-        updateNotifier = new IrisUpdateNotifier(plugin);
+        updateNotifier = new IrisUpdateNotifier(plugin, settings);
         PaperLibBootstrap.install();
         SimdSupport.install();
         timings.mark("bootstrap");
@@ -697,11 +697,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void autoStartStudio() {
-        if (IrisSettings.get().getStudio().isAutoStartDefaultStudio()) {
+        if (settings.get().getStudio().isAutoStartDefaultStudio()) {
             Iris.debug("Starting up auto Studio!");
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
-                enabledService(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
+                enabledService(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, settings.get().getGenerator().getDefaultWorldType(), (w) -> {
                     scheduler.runOnServerThread(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
@@ -1220,7 +1220,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void bstats() {
-        if (IrisSettings.get().getGeneral().isMetrics()) {
+        if (settings.get().getGeneral().isMetrics()) {
             Bindings.setupBstats(plugin);
         }
     }
@@ -1244,7 +1244,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         File packFolder = enabledService(StudioSVC.class).getWorkspaceFolder();
         List<IrisSplashPackScanner.SplashPackMetadata> packs = IrisSplashPackScanner.collect(packFolder, IrisLogging::reportError);
         List<List<IrisSplashComposer.Detail>> startupFacts = startupFacts(packs);
-        if (IrisSettings.get().getGeneral().isSplashLogoStartup()) {
+        if (settings.get().getGeneral().isSplashLogoStartup()) {
             printWithoutLogPrefix(BukkitIrisSplash.compose(IrisSafeguard.mode(), startupFacts));
         } else {
             startupFacts.forEach(row -> Iris.info(IrisSplashComposer.plainRow(row)));
@@ -1260,8 +1260,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
         ComponentLog.logLegacy(plugin, Logger.getLogger("Iris"), "", Level.INFO, text, null);
     }
 
-    private static List<List<IrisSplashComposer.Detail>> startupFacts(List<IrisSplashPackScanner.SplashPackMetadata> packs) {
-        boolean eagerInjection = IrisSettings.get().getGeneral().isEagerRuntimeInjection();
+    private List<List<IrisSplashComposer.Detail>> startupFacts(List<IrisSplashPackScanner.SplashPackMetadata> packs) {
+        boolean eagerInjection = settings.get().getGeneral().isEagerRuntimeInjection();
         boolean datapackFromBootstrap = DefaultPackBootstrapProvisioner.wasProvisionedThisStartup();
         return List.of(
                 List.of(IrisSplashComposer.Detail.headline("Packs", IrisSplashComposer.packSummary(packs))),

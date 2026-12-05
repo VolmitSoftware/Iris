@@ -63,15 +63,22 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import java.util.function.Supplier;
 
 public class BoardSVC implements IrisService, BoardProvider {
     private static final String SEPARATOR = "&7&m-------------------";
     private static final Pattern LEGACY_COLOR = Pattern.compile("(?i)\\u00a7[0-9A-FK-ORX]");
 
+    private final Supplier<IrisSettings> irisSettings;
     private final Map<Player, PlayerBoard> boards = new ConcurrentHashMap<>();
     private final Map<UUID, JigsawStudioBoardContext> jigsawContexts = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> yieldedWorlds = new ConcurrentHashMap<>();
     private final Set<UUID> hiddenPlayers = ConcurrentHashMap.newKeySet();
+
+    public BoardSVC(Supplier<IrisSettings> irisSettings) {
+        this.irisSettings = irisSettings;
+    }
+
     private volatile BoardSettings settings;
     private volatile boolean boardEnabled;
 
@@ -522,7 +529,7 @@ public class BoardSVC implements IrisService, BoardProvider {
             lines.add(IrisLanguage.text(BukkitUiMessages.SCOREBOARD_CACHE, MessageArgument.trusted("count", Form.f(IrisData.cacheSize()))));
             lines.add(IrisLanguage.text(BukkitUiMessages.SCOREBOARD_MANTLE, MessageArgument.trusted("count", engine.getMantle().getLoadedRegionCount())));
 
-            if (IrisSettings.get().getGeneral().debug) {
+            if (irisSettings.get().getGeneral().debug) {
                 boolean carving = engine.getMantle().getMantle().get(x, y, z, MatterCavern.class) != null;
                 lines.add(IrisLanguage.text(
                         BukkitUiMessages.SCOREBOARD_CARVING,

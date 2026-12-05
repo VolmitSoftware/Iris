@@ -2,7 +2,8 @@ package art.arcane.iris.studio;
 
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
+import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.volmlib.util.format.Form;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -13,10 +14,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -91,7 +97,7 @@ public class PackDownloadProgressReporterTest {
 
     @Test
     public void terminalPublishingEventDoesNotEraseTransferSummary() {
-        VolmitSender sender = mock(VolmitSender.class);
+        ProgressFeedback sender = mock(ProgressFeedback.class);
         when(sender.isPlayer()).thenReturn(false);
         PackDownloadProgressReporter reporter = new PackDownloadProgressReporter(sender, "overworld");
         reporter.start();
@@ -120,6 +126,30 @@ public class PackDownloadProgressReporterTest {
     }
 
     @Test
+    public void playerSeesTheFinishedDownloadInItsProgressLaneUntilTheLaneIsReleased() {
+        ProgressFeedback sender = mock(ProgressFeedback.class);
+        when(sender.isPlayer()).thenReturn(true);
+        when(sender.showsProgressLanes()).thenReturn(true);
+        when(sender.runOnViewerThread(any())).thenAnswer(call -> {
+            call.<Runnable>getArgument(0).run();
+            return true;
+        });
+        when(sender.runOnViewerThreadLater(any(), anyInt(), any())).thenAnswer(call -> {
+            call.<Runnable>getArgument(0).run();
+            return true;
+        });
+        PackDownloadProgressReporter reporter = new PackDownloadProgressReporter(sender, "overworld");
+
+        reporter.start();
+        reporter.succeed(new PackDownloader.PackInstallResult("overworld", true, false));
+
+        ArgumentCaptor<String> lane = ArgumentCaptor.forClass(String.class);
+        verify(sender).showProgressLane(lane.capture(), anyString(), eq(1.0D), eq(ProgressLaneStyle.SUCCESS), anyLong());
+        verify(sender).hideProgressLane(lane.getValue());
+        verify(sender, never()).retireProgressLane(anyString());
+    }
+
+    @Test
     public void actionEmissionIsLimitedToFourUpdatesPerSecond() {
         assertFalse(PackDownloadProgressReporter.mayEmitAction(1_000L, 1_249L));
         assertTrue(PackDownloadProgressReporter.mayEmitAction(1_000L, 1_250L));
@@ -127,7 +157,7 @@ public class PackDownloadProgressReporterTest {
 
     @Test
     public void executionCompletionCancelsReporterThatNeverEnteredWorker() {
-        VolmitSender sender = mock(VolmitSender.class);
+        ProgressFeedback sender = mock(ProgressFeedback.class);
         when(sender.isPlayer()).thenReturn(false);
         PackDownloadProgressReporter reporter = new PackDownloadProgressReporter(sender, "overworld");
 
@@ -142,7 +172,7 @@ public class PackDownloadProgressReporterTest {
     @Test
     public void signedRemoteUrlIsRedactedFromDownloaderDetails() {
         String signedUrl = "https://packs.example.test/world.zip?token=secret&expires=soon";
-        VolmitSender sender = mock(VolmitSender.class);
+        ProgressFeedback sender = mock(ProgressFeedback.class);
         when(sender.isPlayer()).thenReturn(false);
         PackDownloadProgressReporter reporter = new PackDownloadProgressReporter(
                 sender,
@@ -162,7 +192,7 @@ public class PackDownloadProgressReporterTest {
 
     @Test
     public void listenerDisablesItselfAfterFirstDeliveryFailure() {
-        VolmitSender sender = mock(VolmitSender.class);
+        ProgressFeedback sender = mock(ProgressFeedback.class);
         when(sender.isPlayer()).thenReturn(false);
         doThrow(new IllegalStateException("delivery unavailable")).when(sender).sendMessage(anyString());
         PackDownloadProgressReporter reporter = new PackDownloadProgressReporter(sender, "overworld");

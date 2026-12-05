@@ -1,22 +1,17 @@
 package art.arcane.iris.studio;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.PackDownloadMessages;
+import art.arcane.iris.localization.ProgressFeedback;
+import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.iris.pack.PackDownloader;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import org.bukkit.boss.BarColor;
-import org.bukkit.boss.BarStyle;
-import org.bukkit.entity.Player;
 
 import java.util.Objects;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
@@ -26,6 +21,8 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
     private static final int INDETERMINATE_SEGMENT_WIDTH = 5;
     private static final int HUD_PULSE_TICKS = 5;
     private static final int HUD_TERMINAL_TICKS = 60;
+    private static final long HUD_PULSE_STALE_MILLIS = 1_500L;
+    private static final long HUD_TERMINAL_STALE_MILLIS = 4_000L;
     private static final long ACTION_INTERVAL_MILLIS = 250L;
     private static final long CHAT_INTERVAL_MILLIS = 5_000L;
     private static final int CHAT_PERCENT_STEP = 10;
@@ -33,12 +30,11 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
     private static final Pattern LEGACY_COLOR = Pattern.compile("(?i)\\u00a7[0-9A-FK-ORX]");
     private static final AtomicLong SESSION_IDS = new AtomicLong();
 
-    private final VolmitSender sender;
+    private final ProgressFeedback sender;
     private final String source;
     private final String sensitiveSource;
     private final String escapedSensitiveSource;
-    private final Player player;
-    private final UUID playerId;
+    private final boolean playerViewer;
     private final String hudLaneId;
     private PackDownloader.DownloadPhase phase;
     private PackDownloader.DownloadProgress latestProgress;
@@ -55,19 +51,18 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
     private boolean listenerDisabled;
     private boolean hudDisabled;
 
-    PackDownloadProgressReporter(VolmitSender sender, String source) {
+    PackDownloadProgressReporter(ProgressFeedback sender, String source) {
         this(sender, source, null);
     }
 
-    PackDownloadProgressReporter(VolmitSender sender, String source, String sensitiveSource) {
+    PackDownloadProgressReporter(ProgressFeedback sender, String source, String sensitiveSource) {
         this.sender = Objects.requireNonNull(sender, "sender");
         this.source = normalizeUntrusted(source);
         this.sensitiveSource = normalizeSensitive(sensitiveSource);
         escapedSensitiveSource = this.sensitiveSource == null
                 ? null
                 : escapeLocalizationUntrusted(this.sensitiveSource);
-        player = sender.isPlayer() ? sender.player() : null;
-        playerId = player == null ? null : player.getUniqueId();
+        playerViewer = sender.isPlayer();
         hudLaneId = "iris:pack-download-" + Long.toUnsignedString(SESSION_IDS.incrementAndGet());
         lastActionMillis = Long.MIN_VALUE;
         lastChatMillis = Long.MIN_VALUE;
@@ -85,7 +80,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
                 PackDownloadMessages.PROGRESS_START,
                 MessageArgument.untrusted("source", source)
         ));
-        if (player == null || !BukkitPlatform.hasHud()) {
+        if (!playerViewer || !sender.showsProgressLanes()) {
             return;
         }
         hudActive = true;
@@ -174,7 +169,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
                     MessageArgument.untrusted("pack", pack)
             );
             deliverChat(unchanged);
-            deliverTerminalHud(unchanged, BarColor.YELLOW, 1.0D);
+            deliverTerminalHud(unchanged, ProgressLaneStyle.WARNING, 1.0D);
             return;
         }
 
@@ -185,7 +180,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
                 MessageArgument.trusted("elapsed", Form.duration(transferElapsedMillis, 1))
         );
         deliverChat(complete);
-        deliverTerminalHud(complete, BarColor.GREEN, 1.0D);
+        deliverTerminalHud(complete, ProgressLaneStyle.SUCCESS, 1.0D);
         if (result.restartRequired()) {
             deliverChat(IrisLanguage.text(PackDownloadMessages.PROGRESS_RESTART));
         }
@@ -205,7 +200,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
                 MessageArgument.untrusted("error", detail)
         );
         deliverChat(failed);
-        deliverTerminalHud(failed, BarColor.RED, 1.0D);
+        deliverTerminalHud(failed, ProgressLaneStyle.FAILURE, 1.0D);
     }
 
     synchronized void cancel() {
@@ -216,7 +211,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         stopPulse();
         String cancelled = IrisLanguage.text(PackDownloadMessages.PROGRESS_CANCELLED);
         deliverChat(cancelled);
-        deliverTerminalHud(cancelled, BarColor.YELLOW, 1.0D);
+        deliverTerminalHud(cancelled, ProgressLaneStyle.WARNING, 1.0D);
     }
 
     synchronized void executionComplete() {
@@ -239,7 +234,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             lastActionMillis = now;
             snapshot = hudSnapshot(now);
         }
-        boolean scheduled = Scheduler.runEntity(player, () -> renderHudPulse(snapshot));
+        boolean scheduled = sender.runOnViewerThread(() -> renderHudPulse(snapshot));
         if (!scheduled) {
             disableHud(null);
         }
@@ -247,17 +242,13 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
 
     private void renderHudPulse(HudSnapshot snapshot) {
         try {
-            if (IrisSettings.get().getGeneral().isProgressBossBar()) {
-                BukkitPlatform.hudLanes().show(
-                        player,
-                        hudLaneId,
-                        snapshot.line(),
-                        snapshot.progress(),
-                        BarColor.BLUE,
-                        BarStyle.SEGMENTED_20,
-                        1_500L
-                );
-            }
+            sender.showProgressLane(
+                    hudLaneId,
+                    snapshot.line(),
+                    snapshot.progress(),
+                    ProgressLaneStyle.PULSING,
+                    HUD_PULSE_STALE_MILLIS
+            );
             sender.sendAction(snapshot.line());
         } catch (RuntimeException failure) {
             disableHud(failure);
@@ -290,17 +281,17 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
     }
 
     private void deliverChat(String message) {
-        if (player == null) {
+        if (!playerViewer) {
             sender.sendMessage(message);
             return;
         }
-        Scheduler.runEntity(player, () -> sender.sendMessage(message));
+        sender.runOnViewerThread(() -> sender.sendMessage(message));
     }
 
-    private synchronized void deliverTerminalHud(String message, BarColor color, double progress) {
+    private synchronized void deliverTerminalHud(String message, ProgressLaneStyle style, double progress) {
         boolean active = hudActive;
         hudActive = false;
-        if (player == null || !active || hudDisabled) {
+        if (!playerViewer || !active || hudDisabled) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -313,25 +304,15 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         Runnable retiredCleanup = () -> retireHudLane(cleaned);
         Runnable display = () -> {
             try {
-                if (IrisSettings.get().getGeneral().isProgressBossBar()) {
-                    BukkitPlatform.hudLanes().show(
-                            player,
-                            hudLaneId,
-                            message,
-                            progress,
-                            color,
-                            BarStyle.SOLID,
-                            4_000L
-                    );
-                }
+                sender.showProgressLane(hudLaneId, message, progress, style, HUD_TERMINAL_STALE_MILLIS);
                 sender.sendAction(message);
             } finally {
-                if (!Scheduler.runEntity(player, cleanup, HUD_TERMINAL_TICKS, retiredCleanup)) {
+                if (!sender.runOnViewerThreadLater(cleanup, HUD_TERMINAL_TICKS, retiredCleanup)) {
                     retiredCleanup.run();
                 }
             }
         };
-        boolean scheduled = Scheduler.runEntity(player, display, delayTicks, retiredCleanup);
+        boolean scheduled = sender.runOnViewerThreadLater(display, delayTicks, retiredCleanup);
         if (!scheduled) {
             hudDisabled = true;
             retiredCleanup.run();
@@ -352,11 +333,11 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         if (failure != null) {
             IrisLogging.reportError("Pack download HUD disabled after a delivery failure.", failure);
         }
-        if (player != null && active) {
+        if (playerViewer && active) {
             AtomicBoolean cleaned = new AtomicBoolean();
             Runnable cleanup = () -> releaseHudLane(cleaned);
             Runnable retiredCleanup = () -> retireHudLane(cleaned);
-            if (!Scheduler.runEntity(player, cleanup, 0, retiredCleanup)) {
+            if (!sender.runOnViewerThreadLater(cleanup, 0, retiredCleanup)) {
                 retiredCleanup.run();
             }
         }
@@ -366,14 +347,14 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         if (!cleaned.compareAndSet(false, true)) {
             return;
         }
-        BukkitPlatform.hudLanes().hide(player, hudLaneId);
+        sender.hideProgressLane(hudLaneId);
     }
 
     private void retireHudLane(AtomicBoolean cleaned) {
         if (!cleaned.compareAndSet(false, true)) {
             return;
         }
-        BukkitPlatform.hudLanes().retire(playerId, hudLaneId);
+        sender.retireProgressLane(hudLaneId);
     }
 
     private synchronized void stopPulse() {

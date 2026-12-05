@@ -31,6 +31,7 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
 import art.arcane.iris.localization.ProgressFeedback;
+import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -222,13 +223,34 @@ public class VolmitSender implements CommandSender, ProgressFeedback {
     }
 
     @Override
-    public void showProgressLane(String laneId, String title, double progress, long staleMillis) {
-        BukkitPlatform.showProgressLane(player(), laneId, title, progress, staleMillis);
+    public boolean runOnViewerThreadLater(Runnable update, int delayTicks, Runnable whenViewerGone) {
+        return Scheduler.runEntity(player(), update, delayTicks, whenViewerGone);
+    }
+
+    @Override
+    public boolean showsProgressLanes() {
+        return isPlayer() && BukkitPlatform.hasHud();
+    }
+
+    @Override
+    public void showProgressLane(
+            String laneId,
+            String title,
+            double progress,
+            ProgressLaneStyle style,
+            long staleMillis
+    ) {
+        BukkitPlatform.showProgressLane(player(), laneId, title, progress, style, staleMillis);
     }
 
     @Override
     public void hideProgressLane(String laneId) {
         BukkitPlatform.hudLanes().hide(player(), laneId);
+    }
+
+    @Override
+    public void retireProgressLane(String laneId) {
+        BukkitPlatform.hudLanes().retire(player().getUniqueId(), laneId);
     }
 
     @Override

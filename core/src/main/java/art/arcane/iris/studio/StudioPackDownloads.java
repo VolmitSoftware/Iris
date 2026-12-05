@@ -21,10 +21,10 @@ package art.arcane.iris.studio;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.PackDownloadMessages;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.pack.PackDownloadExecution;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.TaskBoundary;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -74,7 +74,7 @@ final class StudioPackDownloads {
         admission.open();
     }
 
-    void downloadBuiltIn(VolmitSender sender, String key, boolean overwrite) {
+    void downloadBuiltIn(ProgressFeedback sender, String key, boolean overwrite) {
         if (!PackDownloader.isBuiltInPack(key)) {
             sender.sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_BUILT_IN));
             return;
@@ -86,7 +86,7 @@ final class StudioPackDownloads {
         }, "Failed to download built-in Iris pack '" + key + "'.");
     }
 
-    void downloadUrl(VolmitSender sender, String url, boolean overwrite) {
+    void downloadUrl(ProgressFeedback sender, String url, boolean overwrite) {
         if (!PackDownloader.isDirectZipUrl(url)) {
             sender.sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_URL));
             return;
@@ -148,7 +148,7 @@ final class StudioPackDownloads {
     }
 
     private void run(
-            VolmitSender sender,
+            ProgressFeedback sender,
             String target,
             PackDownloadProgressReporter reporter,
             PackMutation mutation,
@@ -177,7 +177,7 @@ final class StudioPackDownloads {
     }
 
     private Optional<PackDownloadExecution> admit(
-            VolmitSender sender,
+            ProgressFeedback sender,
             String target,
             PackDownloadProgressReporter reporter,
             PackMutation mutation,

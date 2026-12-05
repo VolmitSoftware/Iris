@@ -75,7 +75,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/generation/block/LegacyTileData", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/block/TileData", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/generation/chunk/ChunkDataHunkView", BUKKIT_CHUNK_BUFFER),
-            Map.entry("art/arcane/iris/generation/chunk/ChunkDataOutput", BUKKIT_CHUNK_BUFFER),
             Map.entry("art/arcane/iris/generation/chunk/LinkedTerrainChunk", BUKKIT_CHUNK_BUFFER),
             Map.entry("art/arcane/iris/generation/chunk/TerrainChunk", BUKKIT_CHUNK_BUFFER),
             Map.entry("art/arcane/iris/generation/decoration/DecoratorCore", BUKKIT_BLOCK_EDGE),

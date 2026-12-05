@@ -3,7 +3,6 @@ package art.arcane.iris.integration;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.lifecycle.ManagedWorldLoader;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
@@ -87,18 +86,13 @@ public class MultiverseGuardListenerTest {
         File levelRoot = temporaryFolder.newFolder("load-delegate", "world");
         assertTrue(new File(levelRoot, "dimensions/iris/mvtest").mkdirs());
         RecordingLoader loader = new RecordingLoader(true, "Loaded world_iris_mvtest.");
-        IrisServices.register(ManagedWorldLoader.class, loader);
-        try {
-            withServer(levelRoot, null, listener -> {
-                ServerCommandEvent event = consoleCommand("mv load world_iris_mvtest");
-                listener.onServerCommand(event);
-                assertTrue("Multiverse must never reach CraftServer.createWorld for an Iris world",
-                        event.isCancelled());
-            });
-            assertEquals("world_iris_mvtest", loader.requested);
-        } finally {
-            IrisServices.remove(ManagedWorldLoader.class);
-        }
+        withServer(levelRoot, null, loader, listener -> {
+            ServerCommandEvent event = consoleCommand("mv load world_iris_mvtest");
+            listener.onServerCommand(event);
+            assertTrue("Multiverse must never reach CraftServer.createWorld for an Iris world",
+                    event.isCancelled());
+        });
+        assertEquals("world_iris_mvtest", loader.requested);
     }
 
     /**
@@ -110,17 +104,12 @@ public class MultiverseGuardListenerTest {
         File levelRoot = temporaryFolder.newFolder("load-alias", "world");
         assertTrue(new File(levelRoot, "dimensions/iris/mvtest").mkdirs());
         RecordingLoader loader = new RecordingLoader(true, "Loaded.");
-        IrisServices.register(ManagedWorldLoader.class, loader);
-        try {
-            withServer(levelRoot, null, listener -> {
-                ServerCommandEvent event = consoleCommand("mv load iris:mvtest");
-                listener.onServerCommand(event);
-                assertTrue(event.isCancelled());
-            });
-            assertEquals("world_iris_mvtest", loader.requested);
-        } finally {
-            IrisServices.remove(ManagedWorldLoader.class);
-        }
+        withServer(levelRoot, null, loader, listener -> {
+            ServerCommandEvent event = consoleCommand("mv load iris:mvtest");
+            listener.onServerCommand(event);
+            assertTrue(event.isCancelled());
+        });
+        assertEquals("world_iris_mvtest", loader.requested);
     }
 
     @Test
@@ -128,34 +117,24 @@ public class MultiverseGuardListenerTest {
         File levelRoot = temporaryFolder.newFolder("load-live", "world");
         assertTrue(new File(levelRoot, "dimensions/iris/mvtest").mkdirs());
         RecordingLoader loader = new RecordingLoader(true, "Loaded.");
-        IrisServices.register(ManagedWorldLoader.class, loader);
-        try {
-            withServer(levelRoot, irisWorld("world_iris_mvtest"), listener -> {
-                ServerCommandEvent event = consoleCommand("mv load world_iris_mvtest");
-                listener.onServerCommand(event);
-                assertFalse("Multiverse adopts a live world without a WorldCreator", event.isCancelled());
-            });
-            assertNull(loader.requested);
-        } finally {
-            IrisServices.remove(ManagedWorldLoader.class);
-        }
+        withServer(levelRoot, irisWorld("world_iris_mvtest"), loader, listener -> {
+            ServerCommandEvent event = consoleCommand("mv load world_iris_mvtest");
+            listener.onServerCommand(event);
+            assertFalse("Multiverse adopts a live world without a WorldCreator", event.isCancelled());
+        });
+        assertNull(loader.requested);
     }
 
     @Test
     public void loadingAWorldIrisDoesNotOwnIsLeftAlone() throws Exception {
         File levelRoot = temporaryFolder.newFolder("load-vanilla", "world");
         RecordingLoader loader = new RecordingLoader(true, "Loaded.");
-        IrisServices.register(ManagedWorldLoader.class, loader);
-        try {
-            withServer(levelRoot, null, listener -> {
-                ServerCommandEvent event = consoleCommand("mv load plots");
-                listener.onServerCommand(event);
-                assertFalse(event.isCancelled());
-            });
-            assertNull(loader.requested);
-        } finally {
-            IrisServices.remove(ManagedWorldLoader.class);
-        }
+        withServer(levelRoot, null, loader, listener -> {
+            ServerCommandEvent event = consoleCommand("mv load plots");
+            listener.onServerCommand(event);
+            assertFalse(event.isCancelled());
+        });
+        assertNull(loader.requested);
     }
 
     /**
@@ -166,9 +145,7 @@ public class MultiverseGuardListenerTest {
     public void loadingAnIrisWorldWithNoLoaderRegisteredIsRefusedRatherThanPassedThrough() throws Exception {
         File levelRoot = temporaryFolder.newFolder("load-no-loader", "world");
         assertTrue(new File(levelRoot, "dimensions/iris/mvtest").mkdirs());
-        IrisServices.remove(ManagedWorldLoader.class);
-
-        withServer(levelRoot, null, listener -> {
+        withServer(levelRoot, null, null, listener -> {
             ServerCommandEvent event = consoleCommand("mv load world_iris_mvtest");
             listener.onServerCommand(event);
             assertTrue(event.isCancelled());
@@ -183,17 +160,12 @@ public class MultiverseGuardListenerTest {
         File levelRoot = temporaryFolder.newFolder("load-unprivileged", "world");
         assertTrue(new File(levelRoot, "dimensions/iris/mvtest").mkdirs());
         RecordingLoader loader = new RecordingLoader(true, "Loaded.");
-        IrisServices.register(ManagedWorldLoader.class, loader);
-        try {
-            withServer(levelRoot, null, listener -> {
-                ServerCommandEvent event = unprivilegedCommand("mv load world_iris_mvtest");
-                listener.onServerCommand(event);
-                assertFalse(event.isCancelled());
-            });
-            assertNull(loader.requested);
-        } finally {
-            IrisServices.remove(ManagedWorldLoader.class);
-        }
+        withServer(levelRoot, null, loader, listener -> {
+            ServerCommandEvent event = unprivilegedCommand("mv load world_iris_mvtest");
+            listener.onServerCommand(event);
+            assertFalse(event.isCancelled());
+        });
+        assertNull(loader.requested);
     }
 
     /**
@@ -382,7 +354,7 @@ public class MultiverseGuardListenerTest {
     }
 
     private static void withServer(File levelRoot, java.util.function.Consumer<MultiverseGuardListener> body) {
-        withServer(levelRoot, null, body);
+        withServer(levelRoot, null, null, body);
     }
 
     /**
@@ -392,6 +364,15 @@ public class MultiverseGuardListenerTest {
     private static void withServer(
             File levelRoot,
             World namedWorld,
+            java.util.function.Consumer<MultiverseGuardListener> body
+    ) {
+        withServer(levelRoot, namedWorld, null, body);
+    }
+
+    private static void withServer(
+            File levelRoot,
+            World namedWorld,
+            ManagedWorldLoader loader,
             java.util.function.Consumer<MultiverseGuardListener> body
     ) {
         Server server = mock(Server.class);
@@ -406,7 +387,7 @@ public class MultiverseGuardListenerTest {
             if (namedWorld != null) {
                 bukkit.when(() -> Bukkit.getWorld(namedWorld.getName())).thenReturn(namedWorld);
             }
-            body.accept(new MultiverseGuardListener(new MultiverseCoreLink(), new GeneratedWorlds(() -> null)));
+            body.accept(new MultiverseGuardListener(new MultiverseCoreLink(), new GeneratedWorlds(() -> null), loader));
         }
     }
 }

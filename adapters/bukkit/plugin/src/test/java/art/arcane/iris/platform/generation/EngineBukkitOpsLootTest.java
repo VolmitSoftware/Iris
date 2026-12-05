@@ -9,6 +9,7 @@ import art.arcane.iris.world.event.IrisLootEvent;
 import art.arcane.iris.world.loot.BukkitLoot;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLootTable;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.function.Consumer4;
@@ -54,6 +55,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -207,13 +209,13 @@ public class EngineBukkitOpsLootTest {
         Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
         Inventory inventory = mock(Inventory.class);
         World world = mock(World.class);
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             MockedStatic<IrisLootEvent> events = mockStatic(IrisLootEvent.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 2, -2)).thenReturn(true);
+        RegionScheduler scheduler = mock(RegionScheduler.class);
+        when(scheduler.isOwnedByCurrentRegion(world, 2, -2)).thenReturn(true);
+        try (MockedStatic<IrisLootEvent> events = mockStatic(IrisLootEvent.class)) {
             events.when(() -> IrisLootEvent.callLootEvent(any(), eq(inventory), eq(world), eq(33), eq(64), eq(-17)))
                     .thenReturn(true);
 
-            EngineBukkitOps.addItems(engine, false, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
+            new EngineBukkitOps(scheduler).addItems(engine, false, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
 
             verifyNoInteractions(inventory);
         }
@@ -225,13 +227,14 @@ public class EngineBukkitOpsLootTest {
         Inventory inventory = mock(Inventory.class);
         World world = mock(World.class);
         IrisLootTable table = mock(IrisLootTable.class);
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            assertThrows(IllegalStateException.class, () -> EngineBukkitOps.addItems(engine, false, inventory,
-                    new KList<>(table), InventorySlotType.STORAGE, world, 33, 64, -17));
+        RegionScheduler scheduler = mock(RegionScheduler.class);
+        EngineBukkitOps operations = new EngineBukkitOps(scheduler);
 
-            scheduling.verify(() -> Scheduler.isOwnedByCurrentRegion(world, 2, -2));
-            verifyNoInteractions(table, inventory, engine);
-        }
+        assertThrows(IllegalStateException.class, () -> operations.addItems(engine, false, inventory,
+                new KList<>(table), InventorySlotType.STORAGE, world, 33, 64, -17));
+
+        verify(scheduler).isOwnedByCurrentRegion(world, 2, -2);
+        verifyNoInteractions(table, inventory, engine);
     }
 
     @Test
@@ -240,15 +243,14 @@ public class EngineBukkitOpsLootTest {
         Inventory inventory = mock(Inventory.class);
         World world = mock(World.class);
         when(inventory.getContents()).thenReturn(new ItemStack[0]);
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             MockedStatic<IrisLootEvent> _ = mockStatic(IrisLootEvent.class)) {
-            scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 2, -2)).thenReturn(true);
-
-            EngineBukkitOps.addItems(engine, false, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
+        RegionScheduler scheduler = mock(RegionScheduler.class);
+        when(scheduler.isOwnedByCurrentRegion(world, 2, -2)).thenReturn(true);
+        try (MockedStatic<IrisLootEvent> _ = mockStatic(IrisLootEvent.class)) {
+            new EngineBukkitOps(scheduler).addItems(engine, false, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
 
             verify(inventory).setContents(any(ItemStack[].class));
-            scheduling.verify(() -> Scheduler.isOwnedByCurrentRegion(world, 2, -2));
-            scheduling.verifyNoMoreInteractions();
+            verify(scheduler).isOwnedByCurrentRegion(world, 2, -2);
+            verifyNoMoreInteractions(scheduler);
         }
     }
 
@@ -343,12 +345,14 @@ public class EngineBukkitOpsLootTest {
         PluginManager manager = mock(PluginManager.class);
         try (MockedStatic<RegistryAccess> registries = mockStatic(RegistryAccess.class)) {
             registries.when(RegistryAccess::registryAccess).thenReturn(BukkitTestServer.registryAccess());
+            RegionScheduler scheduler = mock(RegionScheduler.class);
+            when(scheduler.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
+            EngineBukkitOps chunkOperations = new EngineBukkitOps(scheduler);
             try (MockedStatic<BukkitLoot> loot = mockStatic(BukkitLoot.class);
                  MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class);
                  MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
                  MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
                  MockedStatic<IrisLootEvent> _ = mockStatic(IrisLootEvent.class);
-                 MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
                  LogCapture logs = LogCapture.open()) {
                 loot.when(() -> BukkitLoot.roll(table, false, 0L, InventorySlotType.STORAGE, new Location(world, 1, 64, 1))).thenAnswer(invocation -> {
                     if (attempts.getAndIncrement() < 2) {
@@ -357,19 +361,15 @@ public class EngineBukkitOpsLootTest {
                     return new KList<ItemStack>();
                 });
                 bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
-                scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
                 resolution.when(() -> BukkitBlockResolution.isStorage(state)).thenReturn(true);
                 resolution.when(() -> BukkitBlockResolution.isStorageChest(state)).thenReturn(true);
                 operations.when(() -> EngineBukkitOps.isCanonicalContainer(block)).thenReturn(true);
                 operations.when(() -> EngineBukkitOps.getLootTables(eq(engine), any(RNG.class), eq(block), eq(mantle), eq(false))).thenReturn(tables);
-                operations.when(() -> EngineBukkitOps.addItems(engine, false, inventory, tables, InventorySlotType.STORAGE, world, 1, 64, 1)).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.populateInventory(eq(engine), eq(inventory), any(), any())).thenCallRealMethod();
-                operations.when(() -> EngineBukkitOps.update(engine, 1, 64, 1, chunk, mantle)).thenCallRealMethod();
-                operations.when(() -> EngineBukkitOps.materializeUpdates(engine, chunk, mantle)).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.materializeUpdates(eq(engine), eq(chunk), eq(mantle), any(EngineBukkitOps.UpdateDispatcher.class))).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.runMaterializationPasses(eq(mantle), any(Runnable.class), any(Runnable.class), any(Runnable.class))).thenCallRealMethod();
                 Runnable pass = () -> EngineBukkitOps.runMaterializationPasses(mantle, () -> {}, () -> {},
-                        () -> EngineBukkitOps.materializeUpdates(engine, chunk, mantle));
+                        () -> chunkOperations.materializeUpdates(engine, chunk, mantle));
 
                 assertSame(failure, assertThrows(IllegalStateException.class, pass::run));
                 assertTrue(pending.get());

@@ -2,6 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.matter.Matter;
@@ -151,7 +152,7 @@ public class WorldChunkMaintenanceInitialSpawnTest {
         private final Mantle<Matter> mantle = mock(Mantle.class);
         private final Queue<Runnable> async = new ArrayDeque<>();
         private final FakeScheduler scheduler = new FakeScheduler().holdTasks().runAsyncOn(async::add);
-        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, scheduler);
+        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, scheduler, new EngineBukkitOps(scheduler));
         private final MockedStatic<Chunks> chunks;
 
         private Fixture() {

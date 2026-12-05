@@ -8,8 +8,8 @@ import art.arcane.iris.generation.subterrain.SubterrainPosition;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.history.SavedBiomeRuntime;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.math.Position2;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -52,16 +52,16 @@ public class EngineBukkitOpsCaveDestinationTest {
         when(locator.landing(engine, nativeWorld, target, Optional.of(readSession))).thenReturn(landing);
         CompletableFuture<Chunk> loaded = new CompletableFuture<>();
         AtomicReference<Runnable> regionTask = new AtomicReference<>();
+        RegionScheduler scheduler = mock(RegionScheduler.class);
+        when(scheduler.runRegion(eq(world), eq(-2), eq(2), any(Runnable.class))).thenAnswer(call -> {
+            regionTask.set(call.getArgument(3));
+            return true;
+        });
         try (MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
-             MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
              MockedStatic<IrisContext> context = mockStatic(IrisContext.class)) {
             platform.when(() -> BukkitPlatform.chunkAtAsync(world, -2, 2, true)).thenReturn(loaded);
-            scheduler.when(() -> Scheduler.runRegion(eq(world), eq(-2), eq(2), any(Runnable.class))).thenAnswer(call -> {
-                regionTask.set(call.getArgument(3));
-                return true;
-            });
             context.when(() -> IrisContext.open(eq(engine), anyLong(), any())).thenReturn(mock(IrisContext.Scope.class));
-            CompletableFuture<Location> result = EngineBukkitOps.caveDestination(engine, locator, world, target);
+            CompletableFuture<Location> result = new EngineBukkitOps(scheduler).caveDestination(engine, locator, world, target);
             assertFalse(result.isDone());
             verifyNoInteractions(locator);
             loaded.complete(mock(Chunk.class));

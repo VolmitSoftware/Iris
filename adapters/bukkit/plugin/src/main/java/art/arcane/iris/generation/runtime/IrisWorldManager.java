@@ -23,6 +23,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.generation.cache.Cache;
+import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.collection.KList;
@@ -98,7 +99,7 @@ public final class IrisWorldManager extends EngineAssignedWorldManager {
         super(engine);
         this.scheduler = scheduler;
         entitySpawner = new WorldEntitySpawner(this, scheduler, worlds);
-        chunkMaintenance = new WorldChunkMaintenance(this, scheduler);
+        chunkMaintenance = new WorldChunkMaintenance(this, scheduler, new EngineBukkitOps(scheduler));
         markerScanner = new MarkerSpawnScanner(this, scheduler);
         blockDropRouter = new WorldBlockDropRouter(this, scheduler);
         chunkUpdater = new ChronoLatch(3000);

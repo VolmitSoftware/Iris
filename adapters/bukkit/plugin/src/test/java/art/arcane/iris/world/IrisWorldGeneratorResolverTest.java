@@ -127,7 +127,7 @@ public class IrisWorldGeneratorResolverTest {
         FakeScheduler scheduler = new FakeScheduler().runAsyncOn(tasks::add);
         IrisWorldGeneratorResolver resolver = spy(new IrisWorldGeneratorResolver(
                 mock(VolmitPlugin.class), scheduler, IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE));
+                    PackValidation.LIVE, () -> null));
         AtomicInteger passes = new AtomicInteger();
         doAnswer(invocation -> {
             if (passes.incrementAndGet() == 1) {
@@ -248,7 +248,7 @@ public class IrisWorldGeneratorResolverTest {
             bukkit.when(() -> Bukkit.getWorld("CheckingPlotSquaredGenerator")).thenReturn(null);
 
             ChunkGenerator probe = new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("CheckingPlotSquaredGenerator", "");
 
             assertNull("Iris cannot be used as a PlotSquared base generator", probe);
@@ -267,7 +267,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("CheckingPlotSquaredGenerator", "overworld"));
 
             assertTrue(refusal, refusal.contains("CheckingPlotSquaredGenerator"));
@@ -284,7 +284,7 @@ public class IrisWorldGeneratorResolverTest {
             IrisStartupValidation.requireRestart("restart boundary");
 
             ChunkGenerator probe = new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world", "");
 
             assertNotNull("Multiverse drops Iris from /mv generators when the probe returns null", probe);
@@ -313,7 +313,7 @@ public class IrisWorldGeneratorResolverTest {
 
             ChunkGenerator selected = craftBukkitGeneratorOrFallback(
                     () -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                             .resolveDefaultWorldGenerator("world_nether", "underworld"),
                     vanillaFallback
             );
@@ -382,7 +382,7 @@ public class IrisWorldGeneratorResolverTest {
             bukkit.when(() -> Bukkit.getWorld("world_nether")).thenReturn(null);
 
             ChunkGenerator selected = new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world_nether", "underworld");
 
             assertSame(stagedGenerator, selected);
@@ -400,7 +400,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("mvtest", "overworld"));
 
             assertTrue(refusal, refusal.contains("mvtest"));
@@ -421,7 +421,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world_iris_moon", "overworld"));
 
             assertTrue(refusal, refusal.contains("world_iris_moon"));
@@ -448,7 +448,7 @@ public class IrisWorldGeneratorResolverTest {
             worlds.when(() -> IrisWorlds.readBukkitWorldSeed("moon")).thenReturn(1337L);
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("moon", "overworld"));
 
             assertTrue(refusal, refusal.contains("'moon'"));
@@ -473,7 +473,7 @@ public class IrisWorldGeneratorResolverTest {
             IllegalStateException failure = assertThrows(
                     IllegalStateException.class,
                     () -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE).requireWorldGenerator("moon", "overworld"));
+                    PackValidation.LIVE, () -> null).requireWorldGenerator("moon", "overworld"));
 
             assertTrue(failure.getMessage(), failure.getMessage().contains("generation history is unusable"));
             bukkit.verify(Bukkit::shutdown, never());
@@ -496,7 +496,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world_nether", "overworld"));
 
             assertTrue(refusal, refusal.contains("minecraft:the_nether"));
@@ -526,7 +526,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world", "overworld"));
 
             assertTrue(refusal, refusal.contains("minecraft:overworld"));
@@ -552,7 +552,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world", "overworld"));
 
             assertTrue(refusal, refusal.contains("Remove worlds.world.generator"));
@@ -573,7 +573,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("world", "overworld"));
 
             assertTrue(refusal, refusal.contains("Remove worlds.world.generator"));
@@ -597,7 +597,7 @@ public class IrisWorldGeneratorResolverTest {
             mockServer(bukkit, worldContainer, levelRoot, List.of(loaded));
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                     .resolveDefaultWorldGenerator("irisworld", "overworld"));
 
             assertTrue(refusal, refusal.contains("iris:irisworld"));
@@ -650,7 +650,7 @@ public class IrisWorldGeneratorResolverTest {
         ChunkGenerator vanillaFallback = mock(ChunkGenerator.class);
         ChunkGenerator selected = craftBukkitGeneratorOrFallback(
                 () -> new IrisWorldGeneratorResolver(null, new FakeScheduler(), IrisSettings::new, IrisPlatforms.live(),
-                    PackValidation.LIVE)
+                    PackValidation.LIVE, () -> null)
                         .resolveDefaultWorldGenerator(worldName, "overworld"),
                 vanillaFallback
         );

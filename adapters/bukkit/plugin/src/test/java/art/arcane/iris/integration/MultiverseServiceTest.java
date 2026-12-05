@@ -1,6 +1,5 @@
 package art.arcane.iris.integration;
 
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import org.bukkit.Bukkit;
@@ -8,7 +7,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.Plugin;
-import org.junit.After;
 import org.junit.ClassRule;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -27,17 +25,12 @@ public class MultiverseServiceTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    @After
-    public void unbindLink() {
-        IrisServices.remove(MultiverseCoreLink.class);
-    }
-
     @Test
     public void anAbsentMultiverseLeavesTheGuardUnregistered() {
         MultiverseCoreLink link = bindLink(false);
         VolmitPlugin plugin = mock(VolmitPlugin.class);
 
-        run(plugin, service -> service.onEnable());
+        run(plugin, link, service -> service.onEnable());
 
         verify(plugin, never()).registerListener(any());
         verify(link, never()).reconcileOwnedWorlds();
@@ -48,7 +41,7 @@ public class MultiverseServiceTest {
         MultiverseCoreLink link = bindLink(true);
         VolmitPlugin plugin = mock(VolmitPlugin.class);
 
-        run(plugin, service -> service.onEnable());
+        run(plugin, link, service -> service.onEnable());
 
         verify(plugin).registerListener(isA(MultiverseGuardListener.class));
         verify(link).reconcileOwnedWorlds();
@@ -59,7 +52,7 @@ public class MultiverseServiceTest {
         MultiverseCoreLink link = bindLink(true);
         VolmitPlugin plugin = mock(VolmitPlugin.class);
 
-        run(plugin, service -> {
+        run(plugin, link, service -> {
             service.onEnable();
             service.onPluginEnable(new PluginEnableEvent(namedPlugin("Multiverse-Core")));
         });
@@ -73,7 +66,7 @@ public class MultiverseServiceTest {
         MultiverseCoreLink link = bindLink(true);
         VolmitPlugin plugin = mock(VolmitPlugin.class);
 
-        run(plugin, service -> {
+        run(plugin, link, service -> {
             service.onPluginEnable(new PluginEnableEvent(namedPlugin("WorldEdit")));
             service.onPluginDisable(new PluginDisableEvent(namedPlugin("WorldEdit")));
         });
@@ -84,10 +77,10 @@ public class MultiverseServiceTest {
 
     @Test
     public void multiverseDisablingTakesTheGuardBackDown() {
-        bindLink(true);
+        MultiverseCoreLink link = bindLink(true);
         VolmitPlugin plugin = mock(VolmitPlugin.class);
 
-        run(plugin, service -> {
+        run(plugin, link, service -> {
             service.onEnable();
             service.onPluginDisable(new PluginDisableEvent(namedPlugin("Multiverse-Core")));
         });
@@ -98,7 +91,6 @@ public class MultiverseServiceTest {
     private static MultiverseCoreLink bindLink(boolean active) {
         MultiverseCoreLink link = mock(MultiverseCoreLink.class);
         when(link.isActive()).thenReturn(active);
-        IrisServices.register(MultiverseCoreLink.class, link);
         return link;
     }
 
@@ -108,10 +100,10 @@ public class MultiverseServiceTest {
         return plugin;
     }
 
-    private static void run(VolmitPlugin plugin, java.util.function.Consumer<MultiverseService> body) {
+    private static void run(VolmitPlugin plugin, MultiverseCoreLink link, java.util.function.Consumer<MultiverseService> body) {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
-            body.accept(new MultiverseService(plugin, new GeneratedWorlds(() -> null)));
+            body.accept(new MultiverseService(plugin, new GeneratedWorlds(() -> null), link, null));
         }
     }
 }

@@ -21,6 +21,7 @@ package art.arcane.iris.world.runtime;
 import art.arcane.iris.api.world.IrisWorldPhase;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.integration.ExternalDataService;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
@@ -29,7 +30,6 @@ import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
@@ -52,6 +52,7 @@ import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
+import java.util.function.Supplier;
 
 public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     private final RegionScheduler scheduler;
@@ -59,15 +60,18 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     private final DatapackIngestService datapackIngest;
     private final IrisDatapackInstaller datapackInstaller;
     private final GeneratedWorlds worlds;
+    private final Supplier<INMSBinding> nativeBinding;
 
     public BukkitEnginePlatformHooks(
             RegionScheduler scheduler,
             ExternalDataService externalData,
             DatapackIngestService datapackIngest,
             IrisDatapackInstaller datapackInstaller,
-            GeneratedWorlds worlds
+            GeneratedWorlds worlds,
+            Supplier<INMSBinding> nativeBinding
     ) {
         this.worlds = worlds;
+        this.nativeBinding = nativeBinding;
         this.scheduler = scheduler;
         this.externalData = externalData;
         this.datapackIngest = datapackIngest;
@@ -82,7 +86,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
 
     @Override
     public CompletableFuture<Void> flushSavedTerrainCapture(Engine engine) {
-        return INMS.get().flushSavedTerrainCapture(BukkitWorldBinding.world(engine.getWorld()));
+        return nativeBinding.get().flushSavedTerrainCapture(BukkitWorldBinding.world(engine.getWorld()));
     }
 
     @Override
@@ -92,7 +96,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
 
     @Override
     public KList<NativeStructureVolume> nativeStructureVolumes(Engine engine, int minX, int minZ, int maxX, int maxZ) {
-        return INMS.get().nativeStructureVolumes(engine, minX, minZ, maxX, maxZ);
+        return nativeBinding.get().nativeStructureVolumes(engine, minX, minZ, maxX, maxZ);
     }
 
     @Override
@@ -132,7 +136,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
 
     @Override
     public void prepareRuntimeHotload(Engine engine) {
-        INMS.get().invalidateNativeStructureVolumeIndex(engine);
+        nativeBinding.get().invalidateNativeStructureVolumeIndex(engine);
     }
 
     @Override

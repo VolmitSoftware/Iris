@@ -79,10 +79,12 @@ import art.arcane.iris.world.task.RegionScheduler;
 public class CommandFind implements DirectorExecutor {
     private final DatapackIngestService datapackIngest;
     private final RegionScheduler scheduler;
+    private final EngineBukkitOps engineOps;
 
-    public CommandFind(DatapackIngestService datapackIngest, RegionScheduler scheduler) {
+    public CommandFind(DatapackIngestService datapackIngest, RegionScheduler scheduler, EngineBukkitOps engineOps) {
         this.datapackIngest = datapackIngest;
         this.scheduler = scheduler;
+        this.engineOps = engineOps;
     }
 
     @Director(description = "Find a biome", sync = true, descriptionKey = "iris.director.commandfind.director.find_biome")
@@ -99,7 +101,7 @@ public class CommandFind implements DirectorExecutor {
             return;
         }
 
-        EngineBukkitOps.gotoBiome(e, biome, player(), teleport);
+        engineOps.gotoBiome(e, biome, player(), teleport);
     }
 
     @Director(description = "Find an authored underground feature by id or geometry family", sync = true)
@@ -188,7 +190,7 @@ public class CommandFind implements DirectorExecutor {
             return;
         }
 
-        EngineBukkitOps.gotoRegion(e, region, player(), teleport);
+        engineOps.gotoRegion(e, region, player(), teleport);
     }
 
     @Director(description = "Find a point of interest.", descriptionKey = "iris.director.commandfind.director.find_point_interest")
@@ -204,7 +206,7 @@ public class CommandFind implements DirectorExecutor {
             return;
         }
 
-        EngineBukkitOps.gotoPOI(e, type, player(), teleport);
+        engineOps.gotoPOI(e, type, player(), teleport);
     }
 
     @Director(description = "Find a hydrology water feature", sync = true)
@@ -817,7 +819,7 @@ public class CommandFind implements DirectorExecutor {
         }
 
         if (GenerationFindCatalog.hasObjectPlacement(e, object)) {
-            EngineBukkitOps.gotoObject(e, object, player(), teleport);
+            engineOps.gotoObject(e, object, player(), teleport);
             return;
         }
 

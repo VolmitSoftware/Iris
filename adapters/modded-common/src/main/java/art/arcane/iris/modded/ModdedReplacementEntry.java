@@ -34,15 +34,12 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class ModdedReplacementEntry {
-    private static final Set<UUID> PENDING = ConcurrentHashMap.newKeySet();
-    private static volatile Path guardedWorld;
-    private static volatile UUID transaction;
+final class ModdedReplacementEntry {
+    private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
+    private volatile Path guardedWorld;
+    private volatile UUID transaction;
 
-    private ModdedReplacementEntry() {
-    }
-
-    public static boolean prepare(NativeModdedServer server) {
+    boolean prepare(NativeModdedServer server) {
         clear();
         Path overworld = ModdedDimensionReplacement.storageFolder(server.root(), ModdedReplacementReconciler.OVERWORLD);
         Optional<WorldReplacementEntryGuard.Entry> entry;
@@ -55,25 +52,25 @@ public final class ModdedReplacementEntry {
         if (entry.isEmpty()) {
             return false;
         }
-        PENDING.addAll(entry.get().pendingPlayers());
+        pending.addAll(entry.get().pendingPlayers());
         transaction = entry.get().transactionId();
         guardedWorld = overworld;
         ModdedIrisLog.info("Iris replaced the Overworld; {} returning player(s) are checked for a safe position on their next join",
-                PENDING.size());
+                pending.size());
         return true;
     }
 
-    public static void retireIfComplete() {
+    void retireIfComplete() {
         Path world = guardedWorld;
         UUID current = transaction;
-        if (world == null || current == null || !PENDING.isEmpty()) {
+        if (world == null || current == null || !pending.isEmpty()) {
             return;
         }
         CompletableFuture.runAsync(() -> retire(world, current));
     }
 
-    public static void onPlayerJoin(NativeModdedServer server, NativeProtocolPlayer player) {
-        if (guardedWorld == null || server == null || player == null || !PENDING.contains(player.id())) {
+    void onPlayerJoin(NativeModdedServer server, NativeProtocolPlayer player) {
+        if (guardedWorld == null || server == null || player == null || !pending.contains(player.id())) {
             return;
         }
         NativeWorld overworld = server.overworld();
@@ -100,8 +97,8 @@ public final class ModdedReplacementEntry {
                 });
     }
 
-    public static void clear() {
-        PENDING.clear();
+    void clear() {
+        pending.clear();
         guardedWorld = null;
         transaction = null;
     }
@@ -115,16 +112,16 @@ public final class ModdedReplacementEntry {
                 && !world.getBlock(player.blockX(), y + 1, player.blockZ()).isSolid();
     }
 
-    private static void complete(UUID playerId) {
+    private void complete(UUID playerId) {
         Path world = guardedWorld;
         UUID current = transaction;
-        if (world == null || current == null || !PENDING.remove(playerId)) {
+        if (world == null || current == null || !pending.remove(playerId)) {
             return;
         }
         CompletableFuture.runAsync(() -> persistCompletion(world, current, playerId));
     }
 
-    private static synchronized void persistCompletion(Path world, UUID current, UUID playerId) {
+    private synchronized void persistCompletion(Path world, UUID current, UUID playerId) {
         try {
             Optional<WorldReplacementEntryGuard.Entry> updated = WorldReplacementEntryGuard.completePlayer(world, current, playerId);
             if (updated.isPresent() && updated.get().pendingPlayers().isEmpty()) {
@@ -135,7 +132,7 @@ public final class ModdedReplacementEntry {
         }
     }
 
-    private static synchronized void retire(Path world, UUID current) {
+    private synchronized void retire(Path world, UUID current) {
         try {
             if (WorldReplacementEntryGuard.retireIfEmpty(world, current)) {
                 ModdedIrisLog.info("Iris retired the Overworld replacement entry marker: every known player entered safely");

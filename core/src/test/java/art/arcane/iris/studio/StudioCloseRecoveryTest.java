@@ -112,7 +112,7 @@ public class StudioCloseRecoveryTest {
             IrisProject project
     ) {
         StudioOpenCoordinator coordinator = new StudioOpenCoordinator(
-                mock(StudioWorldPort.class), Runnable::run, Runnable::run, mock(TaskScheduler.class));
+                mock(StudioWorldPort.class), Runnable::run, Runnable::run, mock(TaskScheduler.class), new RecordingDeletionQueue());
         return coordinator.closeWorldCoordinated(provider, null, null, false, project);
     }
 }

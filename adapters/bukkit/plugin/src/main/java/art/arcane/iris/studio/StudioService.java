@@ -38,9 +38,9 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioCloseGuard;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.StudioOpenProgressReporter;
 import art.arcane.iris.studio.workspace.StudioProjectWorlds;
-import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
+import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -67,15 +67,18 @@ public class StudioService implements IrisService, StudioProjects {
     private final StudioProjectCreator creator;
     private final ServerShutdownState serverShutdown;
     private final Supplier<IrisSettings> irisSettings;
+    private final StudioWorldShutdown worldShutdown;
 
     public StudioService(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
-                     ExternalDataService externalData, GeneratedWorlds worlds) {
+                         ExternalDataService externalData, BukkitStudioWorlds studioWorlds, StudioWorldShutdown worldShutdown,
+                         WorldDeletionQueue deletions) {
         this.irisSettings = irisSettings;
         this.serverShutdown = serverShutdown;
+        this.worldShutdown = worldShutdown;
         studio = new ServerStudio(
                 name -> new File(workspaceFolder(), name),
                 new StudioProjectWorlds(
-                        new StudioOpenCoordinator(new BukkitStudioWorlds(worlds), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
+                        new StudioOpenCoordinator(studioWorlds, Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get(), deletions),
                         StudioOpenProgressReporter::follow),
                 new JigsawStudioCloseGuard(),
                 new StudioOpenAdmission(
@@ -116,9 +119,9 @@ public class StudioService implements IrisService, StudioProjects {
     public void onDisable() {
         quiesceDownloadsForShutdown();
         IrisLogging.debug("Studio Mode Active: Closing Projects");
-        LinkedHashSet<String> worldNamesToDelete = StudioWorldShutdown.closeStudioWorlds(studio.releaseForShutdown(),
+        LinkedHashSet<String> worldNamesToDelete = worldShutdown.closeStudioWorlds(studio.releaseForShutdown(),
                 serverShutdown.isStopping());
-        StudioWorldShutdown.scheduleDeletion(worldNamesToDelete);
+        worldShutdown.scheduleDeletion(worldNamesToDelete);
     }
 
     public void downloadBuiltIn(VolmitSender sender, String key, boolean overwrite) {

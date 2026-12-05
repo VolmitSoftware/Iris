@@ -53,7 +53,7 @@ public class BukkitPersistedBlockStateTest {
 
     @Test
     public void decodingPreservesExplicitPropertiesDespiteGenerationLeafPolicy() {
-        BukkitRegistries registries = new BukkitRegistries();
+        BukkitRegistries registries = new BukkitRegistries(() -> null);
         IrisSettings configuration = new IrisSettings();
         configuration.getGenerator().setPreventLeafDecay(true);
         String key = "minecraft:oak_leaves[distance=2,persistent=false,waterlogged=true]";
@@ -73,7 +73,7 @@ public class BukkitPersistedBlockStateTest {
 
     @Test
     public void bothMatterSlicesRoundTripFullNativeProperties() throws IOException {
-        BukkitRegistries registries = new BukkitRegistries();
+        BukkitRegistries registries = new BukkitRegistries(() -> null);
         IrisPlatform previous = IrisPlatforms.getOrNull();
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.registries()).thenReturn(registries);
@@ -113,7 +113,7 @@ public class BukkitPersistedBlockStateTest {
 
     @Test
     public void decodingRetainsCustomProviderIdentityAndRegisteredStates() {
-        BukkitRegistries registries = new BukkitRegistries();
+        BukkitRegistries registries = new BukkitRegistries(() -> null);
         String key = "test:persisted_leaves[distance=2,persistent=false]";
         BlockData carrier = parsed("minecraft:oak_leaves[distance=2,persistent=false,waterlogged=false]");
         IrisCustomData custom = IrisCustomData.of(carrier, Identifier.fromString(key));
@@ -138,7 +138,7 @@ public class BukkitPersistedBlockStateTest {
         String key = "minecraft:oak_leaves[distance=invalid,persistent=false]";
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class, CALLS_REAL_METHODS)) {
             bukkit.when(() -> Bukkit.createBlockData(key)).thenThrow(new IllegalArgumentException("invalid distance"));
-            assertThrows(IllegalArgumentException.class, () -> new BukkitRegistries().decodeBlockState(key));
+            assertThrows(IllegalArgumentException.class, () -> new BukkitRegistries(() -> null).decodeBlockState(key));
         }
     }
 

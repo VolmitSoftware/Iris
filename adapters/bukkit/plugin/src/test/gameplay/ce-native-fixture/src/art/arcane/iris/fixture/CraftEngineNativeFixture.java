@@ -9,9 +9,9 @@ import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.storage.matter.TileWrapper;
+import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockChangeSet;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
@@ -21,7 +21,6 @@ import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.api.CraftEngineFurniture;
 import net.momirealms.craftengine.core.util.Key;
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -97,7 +96,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         CompletableFuture.runAsync(() -> {
             if (Bukkit.getWorld(WORLD_KEY) == null) {
                 try {
-                    new IrisCreator().name(WORLD_KEY.toString()).dimension("ce-native-fixture")
+                    IrisToolbelt.createWorld().name(WORLD_KEY.toString()).dimension("ce-native-fixture")
                             .seed(78264193L).create();
                 } catch (Exception failure) {
                     throw new IllegalStateException("Could not create CraftEngine fixture world", failure);
@@ -128,7 +127,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         CompletableFuture.runAsync(() -> {
             if (Bukkit.getWorld(FEATURE_WORLD_KEY) == null) {
                 try {
-                    new IrisCreator().name(FEATURE_WORLD_KEY.toString()).dimension("ce-native-feature-fixture")
+                    IrisToolbelt.createWorld().name(FEATURE_WORLD_KEY.toString()).dimension("ce-native-feature-fixture")
                             .seed(78264193L).create();
                 } catch (Exception failure) {
                     throw new IllegalStateException("Could not create imported feature fixture world", failure);
@@ -343,7 +342,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         mantle.flag(chunkX, 0, MantleFlag.ETCHED, false);
         mantle.flag(chunkX, 0, MantleFlag.TILE, false);
         mantle.flag(chunkX, 0, MantleFlag.CUSTOM, false);
-        EngineBukkitOps.updateChunk(engine, world.getChunkAt(chunkX, 0), mantle);
+        new EngineBukkitOps(LiveScheduler.get()).updateChunk(engine, world.getChunkAt(chunkX, 0), mantle);
     }
 
     private int furnitureAt(World world, int x) {

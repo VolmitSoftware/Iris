@@ -33,6 +33,8 @@ import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.PendingWorldReplacementManager;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.world.WorldCreationServices;
+import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.lifecycle.IrisWorldRemovalService;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
@@ -108,18 +110,23 @@ public class CommandIris implements DirectorExecutor {
     private CommandDebug debug;
 
     private final StudioService studioService;
+    private final WorldCreationServices worldCreation;
     private final LoadedDatapackRuntime datapackRuntime;
     private final ServerRestart serverRestart;
     private final RegionScheduler scheduler;
     private final Supplier<IrisSettings> settings;
     private final GeneratedWorlds worlds;
+    private final WorldEvacuation evacuation;
 
-    public CommandIris(Subcommands subcommands, StudioService studioService, LoadedDatapackRuntime datapackRuntime,
-                       ServerRestart serverRestart, RegionScheduler scheduler, Supplier<IrisSettings> settings, GeneratedWorlds worlds) {
+    public CommandIris(Subcommands subcommands, StudioService studioService, WorldCreationServices worldCreation,
+                       RegionScheduler scheduler, Supplier<IrisSettings> settings, GeneratedWorlds worlds,
+                       WorldEvacuation evacuation) {
         this.worlds = worlds;
+        this.evacuation = evacuation;
         this.studioService = studioService;
-        this.datapackRuntime = datapackRuntime;
-        this.serverRestart = serverRestart;
+        this.worldCreation = worldCreation;
+        this.datapackRuntime = worldCreation.datapacks().runtime();
+        this.serverRestart = worldCreation.datapacks().restart();
         this.scheduler = scheduler;
         this.settings = settings;
         this.studio = subcommands.studio();
@@ -222,7 +229,7 @@ public class CommandIris implements DirectorExecutor {
         }
 
         try {
-            new IrisCreator()
+            new IrisCreator(worldCreation)
                     .dimension(resolvedType)
                     .name(worldName)
                     .seed(seed)
@@ -568,7 +575,7 @@ public class CommandIris implements DirectorExecutor {
         AtomicBoolean maintenanceEntered = new AtomicBoolean(false);
         try {
             AtomicBoolean terminalTimeout = new AtomicBoolean(false);
-            CompletableFuture<Boolean> sequence = IrisToolbelt.evacuateAsync(world)
+            CompletableFuture<Boolean> sequence = evacuation.evacuateAsync(world)
                     .thenCompose(evacuated -> {
                         if (terminalTimeout.get()) {
                             return CompletableFuture.failedFuture(new TimeoutException(
@@ -748,7 +755,7 @@ public class CommandIris implements DirectorExecutor {
             return;
         }
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_EVACUATING_WORLD, MessageArgument.untrusted("value", world.getName())));
-        IrisToolbelt.evacuate(world);
+        evacuation.evacuate(world);
     }
 
     boolean doesWorldExist(String worldName) {

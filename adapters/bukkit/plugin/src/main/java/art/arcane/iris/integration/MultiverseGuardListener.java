@@ -22,7 +22,6 @@ import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.lifecycle.ManagedWorldLoader;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
@@ -64,6 +63,7 @@ public final class MultiverseGuardListener implements Listener {
     private static final String MULTIVERSE_LOAD_PERMISSION = "multiverse.core.load";
     private final MultiverseCoreLink link;
     private final GeneratedWorlds worlds;
+    private final ManagedWorldLoader loader;
     /**
      * Multiverse world events carry no command sender, and its own cancellation message is the generic
      * failure string, so the sender who typed the command has to be remembered across the dispatch. The
@@ -71,7 +71,11 @@ public final class MultiverseGuardListener implements Listener {
      */
     private volatile WeakReference<CommandSender> multiverseCommandSender;
 
-    public MultiverseGuardListener(MultiverseCoreLink link, GeneratedWorlds worlds) {
+    /**
+     * @param loader loads an Iris world for Multiverse, or null when no loader is available and the load is refused
+     */
+    public MultiverseGuardListener(MultiverseCoreLink link, GeneratedWorlds worlds, ManagedWorldLoader loader) {
+        this.loader = loader;
         this.worlds = worlds;
         this.link = Objects.requireNonNull(link, "link");
     }
@@ -215,7 +219,6 @@ public final class MultiverseGuardListener implements Listener {
             // Taking the command over must never load a world for someone Multiverse would have refused.
             return false;
         }
-        ManagedWorldLoader loader = IrisServices.getOrNull(ManagedWorldLoader.class);
         if (loader == null) {
             refuse(sender,
                     "Iris owns loading for " + worldName + "; Multiverse would build a vanilla world in its place.",

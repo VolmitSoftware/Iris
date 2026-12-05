@@ -622,7 +622,7 @@ final class JigsawStudioAutosaveScheduler {
         }
     }
 
-    private record AutosaveTicket(
+    record AutosaveTicket(
             AutosaveKey key,
             ActiveStudio studio,
             JigsawStudioSession.DirtyIdentity identity,
@@ -630,7 +630,7 @@ final class JigsawStudioAutosaveScheduler {
             AtomicBoolean scheduleFailureLogged,
             AutosaveFailureState failureState
     ) {
-        private AutosaveTicket(
+        AutosaveTicket(
                 AutosaveKey key,
                 ActiveStudio studio,
                 JigsawStudioSession.DirtyIdentity identity,
@@ -646,7 +646,7 @@ final class JigsawStudioAutosaveScheduler {
                     new AutosaveFailureState());
         }
 
-        private AutosaveTicket {
+        AutosaveTicket {
             Objects.requireNonNull(key, "Jigsaw Studio autosave key");
             Objects.requireNonNull(studio, "Jigsaw Studio autosave studio");
             Objects.requireNonNull(identity, "Jigsaw Studio autosave dirty identity");

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
@@ -217,7 +218,7 @@ public class IrisToolbelt {
      * @return the creator builder
      */
     public static IrisCreator createWorld() {
-        return new IrisCreator();
+        return new IrisCreator(IrisRuntime.require().worldCreation());
     }
 
     /** Whether Iris generates the world; see {@link GeneratedWorlds#isIrisWorld(World)}. */

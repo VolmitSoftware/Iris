@@ -15,9 +15,6 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.io.IOException;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -189,17 +186,7 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         straightPopulation.markFullyReady();
         populations.put(initialEnd.stableId(), endPopulation);
         populations.put(initialStraight.stableId(), straightPopulation);
-        Class<?> studioType = Class.forName(JigsawStudioService.class.getName() + "$ActiveStudio");
-        Constructor<?> studioConstructor = studioType.getDeclaredConstructor(
-                UUID.class,
-                World.class,
-                Engine.class,
-                JigsawStudioGenerator.class,
-                ConcurrentHashMap.class,
-                Set.class,
-                AtomicLong.class);
-        studioConstructor.setAccessible(true);
-        Object studio = studioConstructor.newInstance(
+        JigsawStudioService.ActiveStudio studio = new JigsawStudioService.ActiveStudio(
                 worldId,
                 world,
                 mock(Engine.class),
@@ -207,25 +194,14 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
                 populations,
                 ConcurrentHashMap.newKeySet(),
                 new AtomicLong());
-        Method scheduleAutosave = JigsawStudioAutosaveScheduler.class.getDeclaredMethod(
-                "scheduleAutosave",
-                studioType,
-                JigsawStudioBay.class,
-                JigsawStudioSession.DirtyIdentity.class,
-                int.class);
-        scheduleAutosave.setAccessible(true);
         FakeScheduler scheduler = new FakeScheduler().holdTasks();
         JigsawStudioService service = JigsawStudioTestServices.withoutMenus(scheduler);
-        Field studiosField = JigsawStudioService.class.getDeclaredField("studios");
-        studiosField.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        Map<UUID, Object> studios = (Map<UUID, Object>) studiosField.get(service);
-        studios.put(worldId, studio);
+        service.studios.put(worldId, studio);
 
         try (MockedStatic<JigsawStudioActivation> activation = mockStatic(JigsawStudioActivation.class)) {
             activation.when(() -> JigsawStudioActivation.getRequest("overworld")).thenReturn(request);
-            scheduleAutosave.invoke(service.autosaveScheduler, studio, initialEnd, endDirty, 40);
-            scheduleAutosave.invoke(service.autosaveScheduler, studio, initialStraight, straightDirty, 40);
+            service.autosaveScheduler.scheduleAutosave(studio, initialEnd, endDirty, 40);
+            service.autosaveScheduler.scheduleAutosave(studio, initialStraight, straightDirty, 40);
             List<FakeScheduler.QueuedTask> delayedAutosaves = scheduler.queued().stream()
                     .filter(task -> task.delayTicks() == 40)
                     .toList();
@@ -303,17 +279,7 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         populations.put(
                 bay.stableId(),
                 new JigsawStudioBayPopulation(Set.of(0L), "workcell hydration failed"));
-        Class<?> studioType = Class.forName(JigsawStudioService.class.getName() + "$ActiveStudio");
-        Constructor<?> studioConstructor = studioType.getDeclaredConstructor(
-                UUID.class,
-                World.class,
-                Engine.class,
-                JigsawStudioGenerator.class,
-                ConcurrentHashMap.class,
-                Set.class,
-                AtomicLong.class);
-        studioConstructor.setAccessible(true);
-        Object studio = studioConstructor.newInstance(
+        JigsawStudioService.ActiveStudio studio = new JigsawStudioService.ActiveStudio(
                 worldId,
                 world,
                 mock(Engine.class),
@@ -321,39 +287,20 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
                 populations,
                 ConcurrentHashMap.newKeySet(),
                 new AtomicLong());
-        Field studiosField = JigsawStudioService.class.getDeclaredField("studios");
-        studiosField.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        Map<UUID, Object> studios = (Map<UUID, Object>) studiosField.get(service);
-        studios.put(worldId, studio);
+        service.studios.put(worldId, studio);
 
-        Class<?> keyType = Class.forName(JigsawStudioAutosaveScheduler.class.getName() + "$AutosaveKey");
-        Constructor<?> keyConstructor = keyType.getDeclaredConstructor(UUID.class, String.class);
-        keyConstructor.setAccessible(true);
-        Object key = keyConstructor.newInstance(requestId, bay.stableId());
-        Class<?> ticketType = Class.forName(JigsawStudioAutosaveScheduler.class.getName() + "$AutosaveTicket");
-        Constructor<?> ticketConstructor = ticketType.getDeclaredConstructor(
-                keyType,
-                studioType,
-                JigsawStudioSession.DirtyIdentity.class,
-                AtomicBoolean.class,
-                AtomicBoolean.class);
-        ticketConstructor.setAccessible(true);
-        Object ticket = ticketConstructor.newInstance(
+        JigsawStudioAutosaveScheduler.AutosaveKey key =
+                new JigsawStudioAutosaveScheduler.AutosaveKey(requestId, bay.stableId());
+        JigsawStudioAutosaveScheduler.AutosaveTicket ticket = new JigsawStudioAutosaveScheduler.AutosaveTicket(
                 key,
                 studio,
                 identity,
                 new AtomicBoolean(false),
                 new AtomicBoolean(false));
-        Field autosavesField = JigsawStudioAutosaveScheduler.class.getDeclaredField("autosaves");
-        autosavesField.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        Map<Object, Object> autosaves = (Map<Object, Object>) autosavesField.get(service.autosaveScheduler);
+        Map<JigsawStudioAutosaveScheduler.AutosaveKey, JigsawStudioAutosaveScheduler.AutosaveTicket> autosaves =
+                service.autosaveScheduler.autosaves;
         autosaves.put(key, ticket);
-        Method failureStateAccessor = ticketType.getDeclaredMethod("failureState");
-        failureStateAccessor.setAccessible(true);
-        JigsawStudioAutosaveScheduler.AutosaveFailureState failureState =
-                (JigsawStudioAutosaveScheduler.AutosaveFailureState) failureStateAccessor.invoke(ticket);
+        JigsawStudioAutosaveScheduler.AutosaveFailureState failureState = ticket.failureState();
         assertEquals(40, failureState.recordPersistentFailure().retryTicks());
 
         assertFalse(service.flushAutosave(player, bay.stableId()));
@@ -378,8 +325,8 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         assertEquals(1, autosaves.size());
         assertTrue(session.abortSave(inProgress));
         verify(scheduler, times(3)).runOnServerThreadLater(any(Runnable.class), eq(5));
-        Object retainedTicket = autosaves.values().iterator().next();
-        assertSame(failureState, failureStateAccessor.invoke(retainedTicket));
+        JigsawStudioAutosaveScheduler.AutosaveTicket retainedTicket = autosaves.values().iterator().next();
+        assertSame(failureState, retainedTicket.failureState());
         assertEquals(80, failureState.recordPersistentFailure().retryTicks());
     }
 }

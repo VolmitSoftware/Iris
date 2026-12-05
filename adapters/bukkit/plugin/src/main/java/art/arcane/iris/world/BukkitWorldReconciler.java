@@ -19,6 +19,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.world.lifecycle.ManagedWorldLoader;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.spi.CleanupFailures;
@@ -77,6 +78,22 @@ public final class BukkitWorldReconciler {
     BukkitWorldReconciler(Backend backend, LifecycleOperationCoordinator coordinator) {
         this.backend = Objects.requireNonNull(backend, "backend");
         this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
+    }
+
+    /**
+     * The load every integration goes through. {@code /iris load} and the Multiverse guard both land here,
+     * so a world loaded from outside Iris still gets the keyed creator, the pack's environment and the
+     * bukkit.yml reconciliation that make it an Iris world rather than a vanilla one under the same name.
+     */
+    public CompletableFuture<ManagedWorldLoader.ManagedWorldLoad> loadManagedWorld(String configuredWorldName) {
+        return loadWorld(ServerProperties.BUKKIT_YML, configuredWorldName).thenApply(BukkitWorldReconciler::managedWorldLoadResult);
+    }
+
+    private static ManagedWorldLoader.ManagedWorldLoad managedWorldLoadResult(LoadResult result) {
+        if (!result.succeeded() && result.failure() != null) {
+            IrisLogging.reportError("Could not explicitly load Iris world " + result.worldKey() + ": " + result.message(), result.failure());
+        }
+        return new ManagedWorldLoader.ManagedWorldLoad(result.succeeded(), result.message());
     }
 
     public CompletableFuture<LoadResult> loadWorld(

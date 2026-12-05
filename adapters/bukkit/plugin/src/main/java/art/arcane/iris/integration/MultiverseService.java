@@ -20,13 +20,13 @@ package art.arcane.iris.integration;
 
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.lifecycle.ManagedWorldLoader;
 
 /**
  * Brings Iris' Multiverse integration up exactly when Multiverse is usable and takes it back down when it
@@ -41,9 +41,13 @@ import art.arcane.iris.world.GeneratedWorlds;
 public class MultiverseService implements IrisService {
     private final VolmitPlugin plugin;
     private final GeneratedWorlds worlds;
+    private final MultiverseCoreLink link;
+    private final ManagedWorldLoader loader;
     private Listener guard;
 
-    public MultiverseService(VolmitPlugin plugin, GeneratedWorlds worlds) {
+    public MultiverseService(VolmitPlugin plugin, GeneratedWorlds worlds, MultiverseCoreLink link, ManagedWorldLoader loader) {
+        this.link = link;
+        this.loader = loader;
         this.worlds = worlds;
         this.plugin = plugin;
     }
@@ -83,12 +87,11 @@ public class MultiverseService implements IrisService {
         if (guard != null) {
             return;
         }
-        MultiverseCoreLink link = IrisServices.getOrNull(MultiverseCoreLink.class);
-        if (link == null || !link.isActive()) {
+        if (!link.isActive()) {
             return;
         }
         try {
-            Listener listener = new MultiverseGuardListener(link, worlds);
+            Listener listener = new MultiverseGuardListener(link, worlds, loader);
             plugin.registerListener(listener);
             guard = listener;
         } catch (RuntimeException | LinkageError failure) {

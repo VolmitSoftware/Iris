@@ -8,6 +8,7 @@ import art.arcane.iris.world.loot.BukkitLoot;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisVanillaLootTable;
 import art.arcane.iris.world.loot.IrisLootTable;
+import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.iris.world.task.Scheduler;
@@ -40,6 +41,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class TreasureLootChecks implements Listener {
+    private static final EngineBukkitOps ENGINE_OPS = new EngineBukkitOps(LiveScheduler.get());
     private static final NamespacedKey WORLD_KEY = new NamespacedKey("iris", "treasure_map_probe");
     private static final List<String> CHESTS = List.of(
             "CHEST", "COPPER_CHEST", "EXPOSED_COPPER_CHEST", "WEATHERED_COPPER_CHEST",
@@ -137,7 +139,7 @@ public final class TreasureLootChecks implements Listener {
                 if (!BukkitBlockResolution.isStorageChest(block.getBlockData())) {
                     throw new IllegalStateException("Chest is excluded from Iris loot: " + name);
                 }
-                EngineBukkitOps.update(engine, 4, 161, 4, block.getChunk(), mantle);
+                ENGINE_OPS.update(engine, 4, 161, 4, block.getChunk(), mantle);
                 Container chest = (Container) block.getState();
                 int diamonds = 0;
                 for (ItemStack item : chest.getInventory().getContents()) {
@@ -190,7 +192,7 @@ public final class TreasureLootChecks implements Listener {
         KList<IrisLootTable> tables = new KList<>();
         tables.add(new IrisVanillaLootTable("iris_qa:reload"));
         try {
-            EngineBukkitOps.addItems(engine, false, interrupted, tables, InventorySlotType.STORAGE,
+            ENGINE_OPS.addItems(engine, false, interrupted, tables, InventorySlotType.STORAGE,
                     world, 6, 161, 4);
             throw new IllegalStateException("Interrupted insertion did not fail");
         } catch (IllegalStateException failure) {
@@ -207,7 +209,7 @@ public final class TreasureLootChecks implements Listener {
         if (existing == null || existing.getType() != Material.EMERALD || existing.getAmount() != 3) {
             throw new IllegalStateException("Rollback lost the original contents: " + existing);
         }
-        EngineBukkitOps.addItems(engine, false, restored.getBlockInventory(), tables, InventorySlotType.STORAGE,
+        ENGINE_OPS.addItems(engine, false, restored.getBlockInventory(), tables, InventorySlotType.STORAGE,
                 world, 6, 161, 4);
         int diamonds = 0;
         int emeralds = 0;

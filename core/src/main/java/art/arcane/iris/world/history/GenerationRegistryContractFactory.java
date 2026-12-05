@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import art.arcane.iris.spi.PlatformSource;
 
 import static art.arcane.iris.world.history.RegistryArguments.requireSha256;
 import static art.arcane.iris.world.history.RegistryArguments.requireText;
@@ -55,12 +56,13 @@ public final class GenerationRegistryContractFactory {
             String packFingerprint,
             CustomBiomeAliasPolicy aliasPolicy
     ) throws IOException {
-        PlatformRegistries registries = Objects.requireNonNull(data, "data").getEnvironment().platform().get().registries();
+        PlatformSource platform = Objects.requireNonNull(data, "data").getEnvironment().platform();
+        PlatformRegistries registries = platform.get().registries();
         return create(
                 data,
                 dimension,
                 packFingerprint,
-                DataVersion.forPlatform(IrisPlatforms.live()).get(),
+                DataVersion.forPlatform(platform).get(),
                 registries,
                 registries.generationRegistry(),
                 aliasPolicy
@@ -116,14 +118,13 @@ public final class GenerationRegistryContractFactory {
             IrisDimension dimension,
             IrisBiomeCustom customBiome
     ) {
-        PlatformGenerationRegistry registry = Objects.requireNonNull(data, "data").getEnvironment().platform().get()
-                .registries().generationRegistry();
+        PlatformSource platform = Objects.requireNonNull(data, "data").getEnvironment().platform();
         return customBiomeDefinition(
                 data,
                 dimension,
                 customBiome,
-                DataVersion.forPlatform(IrisPlatforms.live()).get(),
-                registry
+                DataVersion.forPlatform(platform).get(),
+                platform.get().registries().generationRegistry()
         );
     }
 

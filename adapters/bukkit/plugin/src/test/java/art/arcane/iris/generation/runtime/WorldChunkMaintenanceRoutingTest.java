@@ -40,6 +40,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -69,7 +71,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.apply();
             fixture.awaitRelease();
 
-            fixture.updates.verify(() -> EngineBukkitOps.updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle));
+            verify(fixture.updates).updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle);
             InOrder lifetime = inOrder(fixture.savedChunk, fixture.saved);
             lifetime.verify(fixture.savedChunk).use();
             lifetime.verify(fixture.saved).detachThread();
@@ -96,7 +98,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.apply();
             fixture.schedule();
 
-            fixture.updates.verifyNoInteractions();
+            verifyNoInteractions(fixture.updates);
             verify(fixture.saved).close();
             verify(fixture.spawner, never()).spawnInitially(fixture.chunk);
             assertTrue(fixture.async.isEmpty());
@@ -115,7 +117,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.prepare();
             fixture.awaitRelease();
 
-            fixture.updates.verifyNoInteractions();
+            verifyNoInteractions(fixture.updates);
             assertTrue(fixture.scheduler.queued().isEmpty());
             verify(fixture.savedChunk).release();
             verify(fixture.saved).close();
@@ -133,7 +135,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.scheduler.holdTasks();
             fixture.schedule();
             assertEquals(1, fixture.async.size());
-            fixture.updates.verifyNoInteractions();
+            verifyNoInteractions(fixture.updates);
             verify(fixture.savedChunk).release();
         }
     }
@@ -148,7 +150,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.apply();
             fixture.awaitRelease();
 
-            fixture.updates.verifyNoInteractions();
+            verifyNoInteractions(fixture.updates);
             verify(fixture.saved).close();
             verify(fixture.savedChunk).release();
         }
@@ -167,7 +169,7 @@ public class WorldChunkMaintenanceRoutingTest {
             when(fixture.world.isChunkLoaded(2, -1)).thenReturn(true);
             fixture.schedule();
             assertEquals(1, fixture.async.size());
-            fixture.updates.verifyNoInteractions();
+            verifyNoInteractions(fixture.updates);
         }
     }
 
@@ -175,7 +177,7 @@ public class WorldChunkMaintenanceRoutingTest {
     public void failedMaterializationRetainsRetryAndReportsTheFailure() throws Exception {
         try (Fixture fixture = new Fixture()) {
             IllegalStateException failure = new IllegalStateException("Provider placement failed");
-            fixture.updates.when(() -> EngineBukkitOps.updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle)).thenThrow(failure);
+            doThrow(failure).when(fixture.updates).updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle);
             fixture.schedule();
             fixture.prepare();
 
@@ -196,8 +198,7 @@ public class WorldChunkMaintenanceRoutingTest {
     @Test
     public void skippedMaterializationRetainsRetryWithoutSuppressingSpawning() throws Exception {
         try (Fixture fixture = new Fixture()) {
-            fixture.updates.when(() -> EngineBukkitOps.updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle))
-                    .thenAnswer(invocation -> null);
+            doAnswer(invocation -> null).when(fixture.updates).updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle);
             fixture.schedule();
             fixture.prepare();
 
@@ -258,14 +259,14 @@ public class WorldChunkMaintenanceRoutingTest {
         private final Chunk chunk = mock(Chunk.class);
         private final Queue<Runnable> async = new ArrayDeque<>();
         private final FakeScheduler scheduler = new FakeScheduler().holdTasks().runAsyncOn(async::add);
-        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, scheduler);
+        private final EngineBukkitOps updates = mock(EngineBukkitOps.class);
+        private final WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, scheduler, updates);
         private final Map<?, ?> pending;
         private final AtomicBoolean etched = new AtomicBoolean();
         private final AtomicBoolean scoped = new AtomicBoolean();
         private final AtomicBoolean admitted = new AtomicBoolean(true);
         private final AtomicReference<Thread> releaseThread = new AtomicReference<>();
         private final Semaphore released = new Semaphore(0);
-        private final MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class);
 
         @SuppressWarnings("unchecked")
         private Fixture() throws Exception {
@@ -319,12 +320,12 @@ public class WorldChunkMaintenanceRoutingTest {
                         };
                     });
             settings.getWorld().setPostLoadBlockUpdates(true);
-            updates.when(() -> EngineBukkitOps.updateChunk(engine, chunk, savedMantle)).thenAnswer(invocation -> {
+            doAnswer(invocation -> {
                 assertTrue(scoped.get());
                 assertSame(currentMantle, engine.getMantle().getMantle());
                 etched.set(true);
                 return null;
-            });
+            }).when(updates).updateChunk(engine, chunk, savedMantle);
         }
 
         private void schedule() {
@@ -348,7 +349,6 @@ public class WorldChunkMaintenanceRoutingTest {
         @Override
         public void close() {
             maintenance.close();
-            updates.close();
         }
     }
 }

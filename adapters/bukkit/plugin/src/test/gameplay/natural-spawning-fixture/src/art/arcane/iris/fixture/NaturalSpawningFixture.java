@@ -4,7 +4,6 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.BiomeEnvironment;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.world.entity.EntitySpawnSeed;
@@ -150,7 +149,7 @@ public final class NaturalSpawningFixture extends JavaPlugin implements Listener
 
     private void createWorld(CommandSender sender) {
         try {
-            World world = new IrisCreator().name(WORLD_KEY.toString()).dimension("spawn-qa")
+            World world = IrisToolbelt.createWorld().name(WORLD_KEY.toString()).dimension("spawn-qa")
                     .seed(WORLD_SEED).create();
             Bukkit.getGlobalRegionScheduler().execute(this, () -> configureWorld(sender, world));
         } catch (Throwable failure) {

@@ -23,20 +23,13 @@ import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldRuntimeControl;
-import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 import art.arcane.iris.world.history.GenerationHistory;
 import com.google.common.util.concurrent.AtomicDouble;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.CleanupFailures;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.pack.datapack.ServerRestart;
-import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
-import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
-import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.WorldLifecycleCaller;
@@ -48,7 +41,6 @@ import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.PackValidationRegistry;
-import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -109,6 +101,7 @@ public class IrisCreator {
     /**
      * Specify an area to pregenerate during creation
      */
+    private final WorldCreationServices services;
     private PregenTask pregen;
     /**
      * Specify a sender to get updates & progress info + tp when world is created.
@@ -140,6 +133,10 @@ public class IrisCreator {
     private BiConsumer<Double, String> studioProgressConsumer;
     private BiConsumer<String, Long> studioTimingConsumer;
     private DatapackPreparation datapackPreparation = DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY;
+
+    public IrisCreator(WorldCreationServices services) {
+        this.services = services;
+    }
 
     public static boolean removeFromBukkitYml(NamespacedKey worldKey) throws IOException {
         return BukkitWorldConfiguration.remove(
@@ -192,7 +189,7 @@ public class IrisCreator {
                 throw new IrisException("Dimension cannot be found for id " + dimension());
             }
             reportCreationProgress(creationReporter, 0.06D, "validate_pack");
-            IrisServices.get(LoadedDatapackRuntime.class).requireWorldCreationReady(datapackPreparation.forcesLoadedRuntime());
+            services.datapacks().runtime().requireWorldCreationReady(datapackPreparation.forcesLoadedRuntime());
             PackValidationRegistry.requireLoadable(
                     resolvedDimension.getLoader().getDataFolder().getName());
             worldLease = coordinator.acquire(
@@ -244,7 +241,7 @@ public class IrisCreator {
         try {
             return createWorld(worldKey, resolvedDimension, roots.dimensionRoot(), creationReporter, state);
         } catch (Throwable failure) {
-            new WorldCreationRollback(worldKey, name, failure)
+            new WorldCreationRollback(worldKey, name, failure, services)
                     .undo(state.world, state.stagedGenerator, roots.storageRoot(), state.bukkitRegistered);
             if (failure instanceof IrisException irisException) {
                 throw irisException;
@@ -325,7 +322,7 @@ public class IrisCreator {
         }
         if (!datapackPreparation.forcesLoadedRuntime()
                 && (datapackResult.restartRequired()
-                || !IrisServices.get(InstalledDatapackVerifier.class).verifyInstalled(resolvedDimension))) {
+                || !services.datapacks().verifier().verifyInstalled(resolvedDimension))) {
             throw new IrisException("The dimension types for pack \"" + dimension() + "\" are not loaded yet. "
                     + "Restart the server, then run the command again.");
         }
@@ -419,7 +416,7 @@ public class IrisCreator {
 
     private IrisException worldCreationFailure(Exception e) {
         if (e instanceof TimeoutException) {
-            IrisServices.get(ServerRestart.class).restart("World creation timed out for \"" + name + "\".");
+            services.datapacks().restart().restart("World creation timed out for \"" + name + "\".");
         }
         if (Scheduler.isFolia() && containsCreateWorldUnsupportedOperation(e)) {
             return new IrisException("Runtime world creation is blocked and the selected world lifecycle backend could not create the world.", e);
@@ -445,7 +442,7 @@ public class IrisCreator {
                 seed
         ) == BukkitWorldConfiguration.Registration.CREATED;
         CompletableFuture<Void> multiverseRegistration = Scheduler.completeOnServerThread(
-                () -> IrisServices.get(MultiverseCoreLink.class)
+                () -> services.multiverse()
                         .updateWorld(world, registrationName, dimension)
         );
         if (multiverseRegistration == null) {
@@ -454,7 +451,7 @@ public class IrisCreator {
         try {
             multiverseRegistration.get(MULTIVERSE_REGISTRATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
-            IrisServices.get(ServerRestart.class).restart("Multiverse registration timed out for \"" + name + "\".");
+            services.datapacks().restart().restart("Multiverse registration timed out for \"" + name + "\".");
             throw e;
         }
     }
@@ -567,7 +564,7 @@ public class IrisCreator {
 
         CompletableFuture<Boolean> teleportFuture;
         try {
-            teleportFuture = teleportSenderToCreatedWorld(player, world, IrisServices.get(WorldRuntimeControlAccess.class).current());
+            teleportFuture = teleportSenderToCreatedWorld(player, world, services.runtimeControl().current());
         } catch (Exception e) {
             reportSenderTeleportFailure(player, world, e);
             return;
@@ -658,13 +655,13 @@ public class IrisCreator {
                 datapackPreparation,
                 "Datapack preparation mode");
         boolean runtimeReady = preparation == DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY
-                && IrisServices.get(LoadedDatapackRuntime.class).isReadyFor(resolvedDimension);
+                && services.datapacks().runtime().isReadyFor(resolvedDimension);
         if (!preparation.requiresInstall(runtimeReady)) {
             long reuseStart = System.nanoTime();
             reportStudioTiming("datapack_reuse_loaded_runtime", reuseStart);
             return DatapackInstallResult.unchangedResult();
         }
-        return IrisServices.get(IrisDatapackInstaller.class).installDataPacksIfChanged(true, studioTimingConsumer);
+        return services.datapacks().installer().installDataPacksIfChanged(true, studioTimingConsumer);
     }
 
     private AtomicInteger startCreateProgressReporter(
@@ -843,10 +840,12 @@ public class IrisCreator {
         private final NamespacedKey worldKey;
         private final String worldName;
         private final Throwable failure;
+        private final WorldCreationServices services;
         private boolean safeToDelete;
         private boolean maintenanceEntered;
 
-        WorldCreationRollback(NamespacedKey worldKey, String worldName, Throwable failure) {
+        WorldCreationRollback(NamespacedKey worldKey, String worldName, Throwable failure, WorldCreationServices services) {
+            this.services = services;
             this.worldKey = worldKey;
             this.worldName = worldName;
             this.failure = failure;
@@ -888,7 +887,7 @@ public class IrisCreator {
             failure.addSuppressed(cause);
             safeToDelete = false;
             if (cause instanceof TimeoutException) {
-                IrisServices.get(ServerRestart.class).restart("World creation rollback timed out for \"" + worldName + "\".");
+                services.datapacks().restart().restart("World creation rollback timed out for \"" + worldName + "\".");
             }
         }
 
@@ -939,7 +938,7 @@ public class IrisCreator {
 
         private void removeMultiverseRegistration() throws Exception {
             CompletableFuture<Boolean> multiverseRemoval = Scheduler.supplyOnServerThread(
-                    () -> IrisServices.get(MultiverseCoreLink.class).removeFromConfig(configuredWorldName())
+                    () -> services.multiverse().removeFromConfig(configuredWorldName())
             );
             if (multiverseRemoval == null) {
                 throw new IllegalStateException("Failed to schedule Multiverse rollback for \"" + worldName + "\".");
@@ -947,7 +946,7 @@ public class IrisCreator {
             try {
                 multiverseRemoval.get(MULTIVERSE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (TimeoutException timeout) {
-                IrisServices.get(ServerRestart.class).restart("Multiverse rollback timed out for \"" + worldName + "\".");
+                services.datapacks().restart().restart("Multiverse rollback timed out for \"" + worldName + "\".");
                 throw timeout;
             }
         }
@@ -969,7 +968,7 @@ public class IrisCreator {
         }
 
         private void queueStartupDeletion() {
-            attempt(() -> IrisServices.get(WorldDeletionQueue.class).queueExactForStartupDeletion(List.of(worldName)));
+            attempt(() -> services.deletions().queueExactForStartupDeletion(List.of(worldName)));
         }
 
         private static boolean containsTimeout(Throwable throwable) {

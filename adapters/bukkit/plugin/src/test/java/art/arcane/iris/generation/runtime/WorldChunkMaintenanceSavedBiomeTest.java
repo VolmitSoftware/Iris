@@ -8,7 +8,6 @@ import art.arcane.volmlib.util.matter.Matter;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import art.arcane.iris.testsupport.FakeScheduler;
@@ -17,8 +16,8 @@ import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironm
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -69,23 +68,20 @@ public class WorldChunkMaintenanceSavedBiomeTest {
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(world.getChunkAt(2, -1)).thenReturn(chunk);
         settings.getWorld().setPostLoadBlockUpdates(true);
-        WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, new FakeScheduler());
+        EngineBukkitOps updates = mock(EngineBukkitOps.class);
+        doThrow(failure).doAnswer(invocation -> null).when(updates).updateChunk(engine, chunk, mantle);
+        WorldChunkMaintenance maintenance = new WorldChunkMaintenance(manager, new FakeScheduler(), updates);
 
-        try (MockedStatic<EngineBukkitOps> updates = mockStatic(EngineBukkitOps.class)) {
-            updates.when(() -> EngineBukkitOps.updateChunk(engine, chunk, mantle))
-                    .thenThrow(failure).thenAnswer(invocation -> null);
-
-            if (loading) {
-                maintenance.updateChunkRegion(world, 2, -1);
-            } else {
-                assertSame(failure, assertThrows(RuntimeException.class,
-                        () -> maintenance.updateChunkRegion(world, 2, -1)));
-            }
-            verify(spawner, never()).spawnInitially(chunk);
-
+        if (loading) {
             maintenance.updateChunkRegion(world, 2, -1);
-
-            verify(spawner).spawnInitially(chunk);
+        } else {
+            assertSame(failure, assertThrows(RuntimeException.class,
+                    () -> maintenance.updateChunkRegion(world, 2, -1)));
         }
+        verify(spawner, never()).spawnInitially(chunk);
+
+        maintenance.updateChunkRegion(world, 2, -1);
+
+        verify(spawner).spawnInitially(chunk);
     }
 }

@@ -101,14 +101,17 @@ public final class IrisWorldGeneratorResolver {
     private final AtomicBoolean externalContentRefreshRequested = new AtomicBoolean();
     private final Map<Path, PendingSnapshot> pendingSnapshots = new ConcurrentHashMap<>();
     private final WorldRefusalReporter refusals = new WorldRefusalReporter();
+    private final Supplier<ExternalDataService> externalData;
 
     public IrisWorldGeneratorResolver(
             VolmitPlugin plugin,
             RegionScheduler scheduler,
             Supplier<IrisSettings> settings,
             PlatformSource platform,
-            PackValidation validation
+            PackValidation validation,
+            Supplier<ExternalDataService> externalData
     ) {
+        this.externalData = externalData;
         this.settings = settings;
         this.validation = validation;
         this.generators = new BukkitChunkGeneratorFactory(plugin, scheduler);
@@ -162,7 +165,7 @@ public final class IrisWorldGeneratorResolver {
                 continue;
             }
             try {
-                ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
+                ExternalDataService external = externalData.get();
                 long revision = external == null ? 0L : external.contentRevision();
                 boolean wasPending = hasPendingExternalContent(PackValidationRegistry.get(entry.getKey()), external);
                 PackValidationRegistry.remove(entry.getKey());
@@ -256,7 +259,7 @@ public final class IrisWorldGeneratorResolver {
             }
             String minecraftVersion = platform.isBound() ? platform.get().minecraftVersion() : null;
             if (!result.isLoadable()) {
-                if (hasPendingExternalContent(result, IrisServices.getOrNull(ExternalDataService.class))
+                if (hasPendingExternalContent(result, externalData.get())
                         && packDirectory != null
                         && PackValidator.validateForDatapackBootstrap(packDirectory).isLoadable()) {
                     Iris.info("Waiting for external block providers before loading pack '" + result.getPackName() + "'…");
@@ -697,7 +700,7 @@ public final class IrisWorldGeneratorResolver {
         GenerationHistory history = loaded.history();
         File snapshotRoot = loaded.activePack();
         PackValidationResult validation = validateSnapshot(snapshotRoot);
-        if (hasPendingExternalContent(validation, IrisServices.getOrNull(ExternalDataService.class))) {
+        if (hasPendingExternalContent(validation, externalData.get())) {
             return deferFrozenWorldGenerator(worldName, worldKey, dimensionRoot, snapshotRoot, id, history);
         }
         try {

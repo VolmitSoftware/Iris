@@ -20,12 +20,12 @@ package art.arcane.iris.studio;
 
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.TaskBoundary;
 import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisCreator;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorldStorage;
+import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
@@ -42,28 +42,35 @@ import java.util.concurrent.CompletableFuture;
  * Closes the Studio worlds when the plugin disables and queues their folders for deletion on the next startup,
  * since a world that is still loaded cannot be deleted now.
  */
-final class StudioWorldShutdown {
+public final class StudioWorldShutdown {
     private static final String MAINTENANCE_REASON = "studio-disable";
 
-    private StudioWorldShutdown() {
+    private final GeneratedWorlds worlds;
+    private final WorldEvacuation evacuation;
+    private final WorldDeletionQueue deletions;
+
+    public StudioWorldShutdown(GeneratedWorlds worlds, WorldEvacuation evacuation, WorldDeletionQueue deletions) {
+        this.deletions = deletions;
+        this.worlds = worlds;
+        this.evacuation = evacuation;
     }
 
     /** Closes every Studio world and returns the names of the world folders to delete. */
-    static LinkedHashSet<String> closeStudioWorlds(IrisProject activeProject, boolean stopping) {
+    LinkedHashSet<String> closeStudioWorlds(IrisProject activeProject, boolean stopping) {
         LinkedHashSet<String> worldNamesToDelete = new LinkedHashSet<>(
                 TransientWorldCleanupSupport.collectTransientStudioWorldNames(IrisWorldStorage.levelRoot()));
         addActiveProjectWorld(activeProject, worldNamesToDelete);
         for (World world : Bukkit.getWorlds()) {
-            if (!IrisToolbelt.isIrisWorld(world) || !IrisToolbelt.isStudio(world)) {
+            if (!worlds.isIrisWorld(world) || !worlds.isStudio(world)) {
                 continue;
             }
             worldNamesToDelete.add(IrisWorldStorage.logicalName(world));
-            closeStudioWorld(world, IrisToolbelt.access(world), stopping);
+            closeStudioWorld(world, worlds.access(world), stopping);
         }
         return worldNamesToDelete;
     }
 
-    static void scheduleDeletion(LinkedHashSet<String> worldNamesToDelete) {
+    void scheduleDeletion(LinkedHashSet<String> worldNamesToDelete) {
         unregisterTransientWorlds();
         queueDeletionOnStartup(worldNamesToDelete);
     }
@@ -80,7 +87,7 @@ final class StudioWorldShutdown {
         }
     }
 
-    private static void closeStudioWorld(World world, PlatformChunkGenerator generator, boolean stopping) {
+    private void closeStudioWorld(World world, PlatformChunkGenerator generator, boolean stopping) {
         if (!stopping) {
             destroyStudioWorld(world, generator);
             return;
@@ -91,21 +98,21 @@ final class StudioWorldShutdown {
         }
     }
 
-    private static void destroyStudioWorld(World world, PlatformChunkGenerator generator) {
+    private void destroyStudioWorld(World world, PlatformChunkGenerator generator) {
         TaskBoundary.run("Failed to evacuate studio world \"" + world.getName() + "\" during shutdown cleanup.",
-                () -> IrisToolbelt.evacuate(world));
+                () -> evacuation.evacuate(world));
         // Entered after the evacuation: maintenance that forbids mantle stages refuses every chunk, and Folia
         // treats a refused chunk as a chunk system failure.
-        IrisToolbelt.beginWorldMaintenance(world, MAINTENANCE_REASON, true);
+        worlds.beginMaintenance(world, MAINTENANCE_REASON, true);
         boolean unloadStarted = TaskBoundary.run(
                 "Failed to unload studio world \"" + world.getName() + "\" during shutdown cleanup.",
                 () -> unloadAndClose(world, generator));
         if (!unloadStarted) {
-            IrisToolbelt.endWorldMaintenance(world, MAINTENANCE_REASON, true);
+            worlds.endMaintenance(world, MAINTENANCE_REASON, true);
         }
     }
 
-    private static void unloadAndClose(World world, PlatformChunkGenerator generator) {
+    private void unloadAndClose(World world, PlatformChunkGenerator generator) {
         WorldLifecycleService.get().unloadAsync(world, false)
                 .thenCompose(unloaded -> {
                     if (!Boolean.TRUE.equals(unloaded) || generator == null) {
@@ -114,7 +121,7 @@ final class StudioWorldShutdown {
                     return generator.closeAsync().thenApply(ignored -> true);
                 })
                 .whenComplete((unloaded, throwable) -> {
-                    IrisToolbelt.endWorldMaintenance(world, MAINTENANCE_REASON, true);
+                    worlds.endMaintenance(world, MAINTENANCE_REASON, true);
                     if (throwable != null) {
                         IrisLogging.reportError("Failed to unload studio world \"" + world.getName()
                                 + "\" during disable cleanup; startup deletion remains queued.", throwable);
@@ -133,7 +140,7 @@ final class StudioWorldShutdown {
         }
     }
 
-    private static void queueDeletionOnStartup(LinkedHashSet<String> worldNamesToDelete) {
+    private void queueDeletionOnStartup(LinkedHashSet<String> worldNamesToDelete) {
         LinkedHashSet<String> normalizedNames = new LinkedHashSet<>();
         for (String worldName : worldNamesToDelete) {
             String baseWorldName = TransientWorldCleanupSupport.transientStudioBaseWorldName(worldName);
@@ -147,7 +154,7 @@ final class StudioWorldShutdown {
             return;
         }
         try {
-            IrisServices.get(WorldDeletionQueue.class).queueFamilyForStartupDeletion(List.copyOf(normalizedNames));
+            deletions.queueFamilyForStartupDeletion(List.copyOf(normalizedNames));
         } catch (IOException e) {
             IrisLogging.reportError("Failed to queue studio world deletion on startup.", e);
         }

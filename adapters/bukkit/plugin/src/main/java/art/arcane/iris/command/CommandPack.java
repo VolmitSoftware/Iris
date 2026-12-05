@@ -67,8 +67,10 @@ public class CommandPack implements DirectorExecutor {
     private final PackValidation validation;
     private final StudioService studio;
     private final GeneratedWorlds worlds;
+    private final Iris plugin;
 
-    public CommandPack(PackValidation validation, StudioService studio, GeneratedWorlds worlds) {
+    public CommandPack(PackValidation validation, StudioService studio, GeneratedWorlds worlds, Iris plugin) {
+        this.plugin = plugin;
         this.worlds = worlds;
         this.validation = validation;
         this.studio = studio;
@@ -126,7 +128,7 @@ public class CommandPack implements DirectorExecutor {
             String pack
     ) {
         VolmitSender s = sender();
-        File packsRoot = Iris.instance.getDataFolder("packs");
+        File packsRoot = plugin.getDataFolder("packs");
         if (!packsRoot.isDirectory()) {
             s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_PACKS_FOLDER_NOT_FOUND));
             return;
@@ -444,7 +446,7 @@ public class CommandPack implements DirectorExecutor {
                 }
             }
             PackValidationCache.save(
-                    Iris.instance.getDataFile("cache", "pack-validation.json").toPath(),
+                    plugin.getDataFile("cache", "pack-validation.json").toPath(),
                     snapshot.content(),
                     contextFingerprint,
                     results);
@@ -501,7 +503,7 @@ public class CommandPack implements DirectorExecutor {
             sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_PACK_YOU_MUST_SPECIFY_PACK_NAME));
             return null;
         }
-        File packFolder = PackDirectoryResolver.resolveExisting(Iris.instance.getDataFolder("packs"), pack);
+        File packFolder = PackDirectoryResolver.resolveExisting(plugin.getDataFolder("packs"), pack);
         if (packFolder == null) {
             sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_PACK_PACK_NOT_FOUND_UNDER_PACKS, MessageArgument.untrusted("pack", pack)));
             return null;

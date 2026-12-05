@@ -7,6 +7,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.world.WorldCreationServices;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.world.pregen.PregenBenchmark;
@@ -34,12 +35,14 @@ import java.util.concurrent.CompletableFuture;
 
 
 public final class IrisPackBenchmarking implements PregenBenchmark {
+    private final WorldCreationServices worldCreation;
     private final PrecisionStopwatch stopwatch = new PrecisionStopwatch();
     private final IrisDimension dimension;
     private final int radius;
     private final boolean gui;
 
-    public IrisPackBenchmarking(IrisDimension dimension, int radius, boolean gui) {
+    public IrisPackBenchmarking(IrisDimension dimension, int radius, boolean gui, WorldCreationServices worldCreation) {
+        this.worldCreation = worldCreation;
         this.dimension = dimension;
         this.radius = radius;
         this.gui = gui;
@@ -141,7 +144,7 @@ public final class IrisPackBenchmarking implements PregenBenchmark {
 
     private void createBenchmark() {
         try {
-            new IrisCreator()
+            new IrisCreator(worldCreation)
                     .dimension(dimension.getLoadKey())
                     .name("benchmark")
                     .seed(1337)

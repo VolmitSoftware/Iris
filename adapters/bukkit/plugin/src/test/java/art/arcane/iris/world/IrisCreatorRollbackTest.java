@@ -1,9 +1,16 @@
 package art.arcane.iris.world;
 
-import art.arcane.iris.testsupport.RegisteredService;
+import art.arcane.iris.integration.MultiverseCoreLink;
+import art.arcane.iris.pack.datapack.DatapackIngestService;
+import art.arcane.iris.pack.datapack.DatapackServices;
+import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
+import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.NamespacedKey;
 import org.junit.Rule;
@@ -60,6 +67,12 @@ public class IrisCreatorRollbackTest {
         verifyNoInteractions(queue);
     }
 
+    private static WorldCreationServices services(WorldDeletionQueue queue) {
+        DatapackServices datapacks = new DatapackServices(mock(LoadedDatapackRuntime.class), mock(ServerRestart.class),
+                mock(IrisDatapackInstaller.class), mock(InstalledDatapackVerifier.class), mock(DatapackIngestService.class));
+        return new WorldCreationServices(datapacks, mock(MultiverseCoreLink.class), mock(WorldRuntimeControlAccess.class), queue);
+    }
+
     private static void rollback(Path storage, CompletableFuture<Void> close, Throwable failure,
                                  WorldDeletionQueue queue) throws Exception {
         NamespacedKey key = new NamespacedKey("iris", "rollback_test");
@@ -68,12 +81,11 @@ public class IrisCreatorRollbackTest {
         doReturn(close).when(generator).closeAsync();
         try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
              MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
-             MockedStatic<IrisWorlds> registry = mockStatic(IrisWorlds.class);
-             RegisteredService<WorldDeletionQueue> _ = RegisteredService.of(WorldDeletionQueue.class, queue)) {
+             MockedStatic<IrisWorlds> registry = mockStatic(IrisWorlds.class)) {
             settings.when(IrisSettings::get).thenReturn(new IrisSettings());
             identity.when(() -> WorldIdentity.resolve(key)).thenReturn(Optional.empty());
             registry.when(IrisWorlds::get).thenReturn(worlds);
-            new IrisCreator.WorldCreationRollback(key, key.getKey(), failure).undo(null, generator, storage.toFile(), false);
+            new IrisCreator.WorldCreationRollback(key, key.getKey(), failure, services(queue)).undo(null, generator, storage.toFile(), false);
         }
         verify(generator).closeAsync();
         verify(worlds).remove(key.toString());

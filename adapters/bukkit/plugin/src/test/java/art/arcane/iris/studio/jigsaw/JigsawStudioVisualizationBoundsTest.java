@@ -11,14 +11,8 @@ import org.bukkit.entity.Player;
 import org.junit.Test;
 import org.mockito.invocation.Invocation;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -35,7 +29,7 @@ import static org.mockito.Mockito.when;
 
 public class JigsawStudioVisualizationBoundsTest {
     @Test
-    public void livePreviewUsesFullAssemblyBoundsBeyondEveryCellLimit() throws Exception {
+    public void livePreviewUsesFullAssemblyBoundsBeyondEveryCellLimit() {
         List<JigsawStudioPreviewPlanner.PreviewBounds> bounds = List.of(
                 new JigsawStudioPreviewPlanner.PreviewBounds(-300, 60, -400, 300, 80, 400),
                 new JigsawStudioPreviewPlanner.PreviewBounds(-10, -50, -10, 10, 220, 10),
@@ -65,7 +59,7 @@ public class JigsawStudioVisualizationBoundsTest {
     }
 
     @Test
-    public void ordinaryPreviewKeepsCellOutlineParticleOrderAndAppearance() throws Exception {
+    public void ordinaryPreviewKeepsCellOutlineParticleOrderAndAppearance() {
         Fixture fixture = fixture();
         JigsawStudioBounds bounds = new JigsawStudioBounds(-7, 60, -11,
                 new JigsawStudioCellDimensions(13, 9, 17));
@@ -76,19 +70,15 @@ public class JigsawStudioVisualizationBoundsTest {
         List<Emission> preview = emissions(fixture.player());
         clearInvocations(fixture.player());
 
-        Method draw = JigsawStudioVisualization.class.getDeclaredMethod("drawBounds", Player.class, Location.class,
-                JigsawStudioBounds.class, Color.class, float.class, double.class, visualizationNested("ParticleBudget"));
-        draw.setAccessible(true);
-        Field color = JigsawStudioVisualization.class.getDeclaredField("ASSEMBLY_PREVIEW_COLOR");
-        color.setAccessible(true);
-        invoke(draw, null, fixture.player(), viewer, bounds, color.get(null), 0.85F, 2.0D, budget(384));
+        JigsawStudioVisualization.drawBounds(fixture.player(), viewer, bounds,
+                JigsawStudioVisualization.ASSEMBLY_PREVIEW_COLOR, 0.85F, 2.0D, new JigsawStudioVisualization.ParticleBudget(384));
 
         assertFalse(preview.isEmpty());
         assertEquals(preview, emissions(fixture.player()));
     }
 
     @Test
-    public void livePreviewRefreshesChangedBoundsAndHonorsExhaustedBudget() throws Exception {
+    public void livePreviewRefreshesChangedBoundsAndHonorsExhaustedBudget() {
         Fixture fixture = fixture();
         Location viewer = new Location(fixture.world(), 201, 65, 201);
         evaluate(fixture, JigsawStudioPreviewPlanner.PreviewBounds.empty());
@@ -103,7 +93,7 @@ public class JigsawStudioVisualizationBoundsTest {
     }
 
     @Test
-    public void explicitAssemblyPreviewAcceptsLargePlacedBounds() throws Exception {
+    public void explicitAssemblyPreviewAcceptsLargePlacedBounds() {
         Fixture fixture = fixture();
         PlacedStructurePiece piece = mock(PlacedStructurePiece.class);
         when(piece.getMinX()).thenReturn(-200);
@@ -114,10 +104,8 @@ public class JigsawStudioVisualizationBoundsTest {
         when(piece.getMaxZ()).thenReturn(200);
         assertTrue(fixture.service().showAssemblyPreview(fixture.player(), List.of(piece)));
 
-        Method draw = JigsawStudioVisualization.class.getDeclaredMethod("drawAssemblyPreview", Player.class,
-                Location.class, visualizationNested("ParticleBudget"));
-        draw.setAccessible(true);
-        invoke(draw, fixture.service().visualization, fixture.player(), new Location(fixture.world(), 201, 65, 201), budget(384));
+        fixture.service().visualization.drawAssemblyPreview(fixture.player(), new Location(fixture.world(), 201, 65, 201),
+                new JigsawStudioVisualization.ParticleBudget(384));
 
         assertTrue(emissions(fixture.player()).stream().anyMatch(emission ->
                 emission.x() == 201 && emission.y() == 65 && emission.z() == 201));
@@ -131,7 +119,7 @@ public class JigsawStudioVisualizationBoundsTest {
         assertThrows(IllegalArgumentException.class, () -> new JigsawStudioCellDimensions(128, 192, 128));
     }
 
-    private static Fixture fixture() throws Exception {
+    private static Fixture fixture() {
         UUID requestId = UUID.randomUUID();
         UUID worldId = UUID.randomUUID();
         World world = mock(World.class);
@@ -143,58 +131,21 @@ public class JigsawStudioVisualizationBoundsTest {
         when(request.requestId()).thenReturn(requestId);
         JigsawStudioGenerator generator = mock(JigsawStudioGenerator.class);
         when(generator.getRequest()).thenReturn(request);
-        Constructor<?> constructor = nested("ActiveStudio").getDeclaredConstructor(UUID.class, World.class,
-                Engine.class, JigsawStudioGenerator.class, ConcurrentHashMap.class, Set.class, AtomicLong.class);
-        constructor.setAccessible(true);
-        Object studio = constructor.newInstance(worldId, world, mock(Engine.class), generator,
-                new ConcurrentHashMap<>(), ConcurrentHashMap.newKeySet(), new AtomicLong());
+        JigsawStudioService.ActiveStudio studio = new JigsawStudioService.ActiveStudio(worldId, world, mock(Engine.class),
+                generator, new ConcurrentHashMap<>(), ConcurrentHashMap.newKeySet(), new AtomicLong());
         JigsawStudioService service = JigsawStudioTestServices.withoutMenus(new FakeScheduler().rejectTasks());
-        map(service, JigsawStudioService.class, "studios").put(worldId, studio);
+        service.studios.put(worldId, studio);
         return new Fixture(service, player, world, requestId, studio);
     }
 
-    private static void evaluate(Fixture fixture, JigsawStudioPreviewPlanner.PreviewBounds bounds) throws Exception {
-        map(fixture.service().evaluator, JigsawStudioEvaluator.class, "evaluations").put(fixture.requestId(), new JigsawStudioGraphEvaluation(
+    private static void evaluate(Fixture fixture, JigsawStudioPreviewPlanner.PreviewBounds bounds) {
+        fixture.service().evaluator.evaluations.put(fixture.requestId(), new JigsawStudioGraphEvaluation(
                 fixture.requestId(), 1, 1337, JigsawStudioEvaluationState.VALID, "", 2, "", bounds));
     }
 
-    private static void drawLive(Fixture fixture, Location viewer, int remaining) throws Exception {
-        Method draw = JigsawStudioVisualization.class.getDeclaredMethod("drawLivePreview", Player.class, Location.class,
-                nested("ActiveStudio"), visualizationNested("ParticleBudget"));
-        draw.setAccessible(true);
-        invoke(draw, fixture.service().visualization, fixture.player(), viewer, fixture.studio(), budget(remaining));
-    }
-
-    private static Object budget(int remaining) throws Exception {
-        Constructor<?> constructor = visualizationNested("ParticleBudget").getDeclaredConstructor(int.class);
-        constructor.setAccessible(true);
-        return constructor.newInstance(remaining);
-    }
-
-    private static Class<?> nested(String name) throws ClassNotFoundException {
-        return Class.forName(JigsawStudioService.class.getName() + "$" + name);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<UUID, Object> map(Object target, Class<?> owner, String name) throws Exception {
-        Field field = owner.getDeclaredField(name);
-        field.setAccessible(true);
-        return (Map<UUID, Object>) field.get(target);
-    }
-
-    private static Class<?> visualizationNested(String name) throws ClassNotFoundException {
-        return Class.forName(JigsawStudioVisualization.class.getName() + "$" + name);
-    }
-
-    private static void invoke(Method method, Object target, Object... arguments) throws Exception {
-        try {
-            method.invoke(target, arguments);
-        } catch (InvocationTargetException failure) {
-            if (failure.getCause() instanceof Exception cause) {
-                throw cause;
-            }
-            throw failure;
-        }
+    private static void drawLive(Fixture fixture, Location viewer, int remaining) {
+        fixture.service().visualization.drawLivePreview(fixture.player(), viewer, fixture.studio(),
+                new JigsawStudioVisualization.ParticleBudget(remaining));
     }
 
     private static List<Emission> emissions(Player player) {
@@ -210,7 +161,8 @@ public class JigsawStudioVisualizationBoundsTest {
         return emissions;
     }
 
-    private record Fixture(JigsawStudioService service, Player player, World world, UUID requestId, Object studio) {
+    private record Fixture(JigsawStudioService service, Player player, World world, UUID requestId,
+                           JigsawStudioService.ActiveStudio studio) {
     }
 
     private record Emission(double x, double y, double z, Color color, float size) {

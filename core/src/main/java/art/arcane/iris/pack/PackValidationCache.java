@@ -90,11 +90,7 @@ public final class PackValidationCache {
             String contextFingerprint,
             List<String> expectedPackNames
     ) {
-        if (cacheFile == null
-                || contentFingerprint == null || contentFingerprint.isBlank()
-                || contextFingerprint == null || contextFingerprint.isBlank()
-                || !Files.isRegularFile(cacheFile, LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(cacheFile)) {
+        if (!isTrustedCacheFile(cacheFile, contentFingerprint, contextFingerprint)) {
             return Optional.empty();
         }
         try {
@@ -102,42 +98,64 @@ public final class PackValidationCache {
                 return Optional.empty();
             }
             CacheState state = GSON.fromJson(Files.readString(cacheFile, StandardCharsets.UTF_8), CacheState.class);
-            if (state == null
-                    || state.schemaVersion != SCHEMA_VERSION
-                    || !contentFingerprint.equals(state.contentFingerprint)
-                    || !contextFingerprint.equals(state.contextFingerprint)
-                    || state.results == null) {
+            if (!matchesFingerprints(state, contentFingerprint, contextFingerprint)) {
                 return Optional.empty();
             }
-            Set<String> expected = new HashSet<>(expectedPackNames == null ? List.of() : expectedPackNames);
-            List<PackValidationResult> results = new ArrayList<>(state.results.size());
-            Set<String> actual = new HashSet<>();
-            for (CachedResult cached : state.results) {
-                if (cached == null || cached.packName == null || cached.packName.isBlank()
-                        || cached.blockingErrors == null || cached.warnings == null
-                        || !actual.add(cached.packName)) {
-                    return Optional.empty();
-                }
-                List<CompatFinding> findings = readFindings(cached.compatFindings);
-                if (findings == null) {
-                    return Optional.empty();
-                }
-                results.add(new PackValidationResult(
-                        cached.packName,
-                        cached.blockingErrors,
-                        cached.warnings,
-                        cached.validatedAtMillis,
-                        findings,
-                        cached.minecraftVersion));
-            }
-            if (!expected.equals(actual)) {
-                return Optional.empty();
-            }
-            results.sort(Comparator.comparing(PackValidationResult::getPackName));
-            return Optional.of(List.copyOf(results));
+            return restoreResults(state.results, expectedPackNames);
         } catch (IOException | RuntimeException exception) {
             return Optional.empty();
         }
+    }
+
+    private static boolean isTrustedCacheFile(Path cacheFile, String contentFingerprint, String contextFingerprint) {
+        return cacheFile != null
+                && contentFingerprint != null && !contentFingerprint.isBlank()
+                && contextFingerprint != null && !contextFingerprint.isBlank()
+                && Files.isRegularFile(cacheFile, LinkOption.NOFOLLOW_LINKS)
+                && !Files.isSymbolicLink(cacheFile);
+    }
+
+    private static boolean matchesFingerprints(CacheState state, String contentFingerprint, String contextFingerprint) {
+        return state != null
+                && state.schemaVersion == SCHEMA_VERSION
+                && contentFingerprint.equals(state.contentFingerprint)
+                && contextFingerprint.equals(state.contextFingerprint)
+                && state.results != null;
+    }
+
+    private static Optional<List<PackValidationResult>> restoreResults(
+            List<CachedResult> cachedResults,
+            List<String> expectedPackNames
+    ) {
+        Set<String> expected = new HashSet<>(expectedPackNames == null ? List.of() : expectedPackNames);
+        List<PackValidationResult> results = new ArrayList<>(cachedResults.size());
+        Set<String> actual = new HashSet<>();
+        for (CachedResult cached : cachedResults) {
+            if (!isCompleteResult(cached) || !actual.add(cached.packName)) {
+                return Optional.empty();
+            }
+            List<CompatFinding> findings = readFindings(cached.compatFindings);
+            if (findings == null) {
+                return Optional.empty();
+            }
+            results.add(new PackValidationResult(
+                    cached.packName,
+                    cached.blockingErrors,
+                    cached.warnings,
+                    cached.validatedAtMillis,
+                    findings,
+                    cached.minecraftVersion));
+        }
+        if (!expected.equals(actual)) {
+            return Optional.empty();
+        }
+        results.sort(Comparator.comparing(PackValidationResult::getPackName));
+        return Optional.of(List.copyOf(results));
+    }
+
+    private static boolean isCompleteResult(CachedResult cached) {
+        return cached != null && cached.packName != null && !cached.packName.isBlank()
+                && cached.blockingErrors != null && cached.warnings != null;
     }
 
     public static void save(

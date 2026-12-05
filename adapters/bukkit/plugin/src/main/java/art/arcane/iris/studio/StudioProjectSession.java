@@ -26,8 +26,8 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.studio.workspace.StudioProjectWorlds;
 import art.arcane.iris.world.task.Scheduler;
-import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.MessageKey;
 import org.bukkit.entity.Player;
@@ -143,7 +143,7 @@ final class StudioProjectSession {
             return CompletableFuture.failedFuture(new IllegalStateException(protectionFailure));
         }
         IrisLogging.debug("Closing Active Project");
-        return project.close().whenComplete((result, throwable) -> {
+        return StudioProjectWorlds.close(project).whenComplete((result, throwable) -> {
             if (throwable == null
                     && result != null
                     && result.failureCause() == null
@@ -190,45 +190,22 @@ final class StudioProjectSession {
     }
 
     private CompletableFuture<Void> open(VolmitSender sender, StudioOpenRequest request) {
-        CompletableFuture<StudioOpenCoordinator.StudioOpenResult> opening;
-        try {
-            opening = startOpening(sender, request);
-        } catch (IrisException e) {
-            sendErrorOnPrimaryThread(sender, BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2, e);
-            return CompletableFuture.completedFuture(null);
-        }
-        return opening.handle((result, throwable) -> null);
+        return openTracked(sender, request).handle((result, throwable) -> null);
     }
 
     private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openTracked(
             VolmitSender sender,
             StudioOpenRequest request
     ) {
-        try {
-            return startOpening(sender, request);
-        } catch (IrisException exception) {
-            return CompletableFuture.failedFuture(exception);
-        }
-    }
-
-    private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> startOpening(
-            VolmitSender sender,
-            StudioOpenRequest request
-    ) throws IrisException {
         IrisProject project = new IrisProject(projectFolders.apply(request.dimension()));
         activeProject = project;
-        CompletableFuture<StudioOpenCoordinator.StudioOpenResult> opening;
-        try {
-            opening = project.open(
-                    sender,
-                    request.seed(),
-                    request.openKind(),
-                    request.onDone(),
-                    request.requestedAtNanos());
-        } catch (IrisException e) {
-            forgetIfActive(project);
-            throw e;
-        }
+        CompletableFuture<StudioOpenCoordinator.StudioOpenResult> opening = StudioProjectWorlds.open(
+                project,
+                sender,
+                request.seed(),
+                request.openKind(),
+                request.onDone(),
+                request.requestedAtNanos());
         return opening.thenApply(result -> Objects.requireNonNull(result, "Studio open completed without a result."))
                 .whenComplete((result, throwable) -> {
                     if (throwable != null && !project.isOpen()) {

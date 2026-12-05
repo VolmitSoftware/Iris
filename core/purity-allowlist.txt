@@ -55,7 +55,6 @@ art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/studio/generation/ObjectStudioGenerator.java
 art/arcane/iris/studio/object/ObjectStudioSaveService.java
 art/arcane/iris/studio/object/StudioOpenCoordinator.java
-art/arcane/iris/studio/workspace/IrisProject.java
 art/arcane/iris/studio/workspace/StudioOpenProgressReporter.java
 art/arcane/iris/world/IrisCreator.java
 art/arcane/iris/world/IrisRuntimeSchedulerMode.java

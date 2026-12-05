@@ -19,24 +19,12 @@
 package art.arcane.iris.studio.workspace;
 
 import art.arcane.iris.studio.StudioOpenKind;
-import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.volmlib.util.exceptions.IrisException;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import lombok.Data;
-import org.bukkit.World;
 
 import java.io.File;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 
-import art.arcane.iris.localization.BukkitRuntimeMessages;
-import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.volmlib.util.localization.MessageArgument;
 @SuppressWarnings("ALL")
 @Data
 public class IrisProject {
@@ -70,93 +58,5 @@ public class IrisProject {
 
     public KList<File> collectFiles(String json) {
         return collectFiles(path, json);
-    }
-
-    public void open(VolmitSender sender) throws IrisException {
-        open(sender, 1337, StudioOpenKind.STANDARD, (w) ->
-        {
-        });
-    }
-
-    public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> open(
-            VolmitSender sender,
-            long seed,
-            StudioOpenKind openKind,
-            Consumer<World> onDone
-    ) throws IrisException {
-        return open(sender, seed, openKind, onDone, System.nanoTime());
-    }
-
-    public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> open(
-            VolmitSender sender,
-            long seed,
-            StudioOpenKind openKind,
-            Consumer<World> onDone,
-            long requestedAtNanos
-    ) throws IrisException {
-        if (isOpen()) {
-            return close().thenCompose(ignored -> openInternal(
-                    sender,
-                    seed,
-                    openKind,
-                    onDone,
-                    requestedAtNanos));
-        }
-
-        return openInternal(sender, seed, openKind, onDone, requestedAtNanos);
-    }
-
-    private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openInternal(
-            VolmitSender sender,
-            long seed,
-            StudioOpenKind openKind,
-            Consumer<World> onDone,
-            long requestedAtNanos
-    ) {
-        AtomicReference<String> stage = new AtomicReference<>("Queued");
-        AtomicReference<Double> progress = new AtomicReference<>(0.01D);
-        AtomicBoolean complete = new AtomicBoolean(false);
-        AtomicBoolean failed = new AtomicBoolean(false);
-        CompletableFuture<StudioOpenCoordinator.StudioOpenResult> future = StudioOpenCoordinator.get().open(
-                StudioOpenCoordinator.StudioOpenRequest.studioProject(
-                        this,
-                        sender,
-                        seed,
-                        openKind,
-                        update -> {
-                            if (update.stage() != null && !update.stage().isBlank()) {
-                                stage.set(update.stage());
-                            }
-                            progress.set(Math.max(0D, Math.min(0.99D, update.progress())));
-                        },
-                        onDone,
-                        requestedAtNanos
-                )
-        );
-        StudioOpenProgressReporter.startStudioOpenReporter(sender, stage, progress, complete, failed);
-        future.whenComplete((result, throwable) -> {
-            try {
-                if (throwable != null) {
-                    failed.set(true);
-                    Throwable error = throwable instanceof java.util.concurrent.CompletionException completionException && completionException.getCause() != null
-                            ? completionException.getCause()
-                            : throwable;
-                    IrisLogging.reportError("Studio open failed for project \"" + getName() + "\".", error);
-                    sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.IRIS_PROJECT_STUDIO_OPEN_FAILED, MessageArgument.untrusted("error", String.valueOf(error.getMessage()))));
-                    return;
-                }
-            } finally {
-                complete.set(true);
-            }
-        });
-        return future;
-    }
-
-    public CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close() {
-        if (activeProvider == null) {
-            return CompletableFuture.completedFuture(new StudioOpenCoordinator.StudioCloseResult(null, true, true, false, null));
-        }
-
-        return StudioOpenCoordinator.get().closeProject(this);
     }
 }

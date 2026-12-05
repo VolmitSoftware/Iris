@@ -5,6 +5,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioTestServices;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.studio.workspace.StudioProjectWorlds;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCellDimensions;
@@ -67,20 +68,23 @@ public class StudioProjectSessionJigsawProtectionTest {
         StudioProjectSession session = new StudioProjectSession(File::new);
         session.adopt(project);
 
-        CompletionException blocked = assertThrows(CompletionException.class, () -> session.close().join());
+        try (MockedStatic<StudioProjectWorlds> projectWorlds = mockStatic(StudioProjectWorlds.class)) {
+            CompletionException blocked = assertThrows(CompletionException.class, () -> session.close().join());
 
-        assertTrue(blocked.getCause().getMessage().contains("owner-controlled"));
-        verify(project, never()).close();
+            assertTrue(blocked.getCause().getMessage().contains("owner-controlled"));
+            projectWorlds.verify(() -> StudioProjectWorlds.close(project), never());
 
-        assertEquals(
-                JigsawStudioService.CloseStart.STARTED,
-                jigsawService.tryBeginClose(request.requestId(), OWNER, false));
-        StudioOpenCoordinator.StudioCloseResult closeResult = successfulClose();
-        when(project.close()).thenReturn(CompletableFuture.completedFuture(closeResult));
+            assertEquals(
+                    JigsawStudioService.CloseStart.STARTED,
+                    jigsawService.tryBeginClose(request.requestId(), OWNER, false));
+            StudioOpenCoordinator.StudioCloseResult closeResult = successfulClose();
+            projectWorlds.when(() -> StudioProjectWorlds.close(project))
+                    .thenReturn(CompletableFuture.completedFuture(closeResult));
 
-        assertEquals(closeResult, session.close().join());
-        assertNull(session.activeProject());
-        verify(project).close();
+            assertEquals(closeResult, session.close().join());
+            assertNull(session.activeProject());
+            projectWorlds.verify(() -> StudioProjectWorlds.close(project));
+        }
     }
 
     @Test
@@ -88,13 +92,17 @@ public class StudioProjectSessionJigsawProtectionTest {
         IrisProject project = mock(IrisProject.class);
         when(project.getName()).thenReturn("ordinary");
         StudioOpenCoordinator.StudioCloseResult closeResult = successfulClose();
-        when(project.close()).thenReturn(CompletableFuture.completedFuture(closeResult));
         StudioProjectSession session = new StudioProjectSession(File::new);
         session.adopt(project);
 
-        assertEquals(closeResult, session.close().join());
-        assertNull(session.activeProject());
-        verify(project).close();
+        try (MockedStatic<StudioProjectWorlds> projectWorlds = mockStatic(StudioProjectWorlds.class)) {
+            projectWorlds.when(() -> StudioProjectWorlds.close(project))
+                    .thenReturn(CompletableFuture.completedFuture(closeResult));
+
+            assertEquals(closeResult, session.close().join());
+            assertNull(session.activeProject());
+            projectWorlds.verify(() -> StudioProjectWorlds.close(project));
+        }
     }
 
     @Test
@@ -103,7 +111,6 @@ public class StudioProjectSessionJigsawProtectionTest {
         IrisProject project = mock(IrisProject.class);
         when(project.getName()).thenReturn("overworld");
         StudioOpenCoordinator.StudioCloseResult closeResult = successfulClose();
-        when(project.close()).thenReturn(CompletableFuture.completedFuture(closeResult));
         Player player = mock(Player.class);
         when(player.getUniqueId()).thenReturn(OWNER);
         VolmitSender sender = mock(VolmitSender.class);
@@ -112,9 +119,14 @@ public class StudioProjectSessionJigsawProtectionTest {
         StudioProjectSession session = new StudioProjectSession(File::new);
         session.adopt(project);
 
-        assertEquals(closeResult, session.closeForReplacement(sender).join());
-        assertNull(session.activeProject());
-        verify(project).close();
+        try (MockedStatic<StudioProjectWorlds> projectWorlds = mockStatic(StudioProjectWorlds.class)) {
+            projectWorlds.when(() -> StudioProjectWorlds.close(project))
+                    .thenReturn(CompletableFuture.completedFuture(closeResult));
+
+            assertEquals(closeResult, session.closeForReplacement(sender).join());
+            assertNull(session.activeProject());
+            projectWorlds.verify(() -> StudioProjectWorlds.close(project));
+        }
     }
 
     private static JigsawStudioActivation.Request activateOwnedStudio() {

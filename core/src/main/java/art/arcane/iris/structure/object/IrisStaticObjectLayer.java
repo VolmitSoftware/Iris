@@ -105,7 +105,7 @@ public final class IrisStaticObjectLayer {
             return this;
         }
         IrisComplex complex = engine.getComplex();
-        if (complex.getTransitionGenerationPlan() == null) {
+        if (!complex.hasEpochTransition()) {
             return this;
         }
         GenerationHistoryRuntimeRouter router = engine instanceof IrisEngine irisEngine

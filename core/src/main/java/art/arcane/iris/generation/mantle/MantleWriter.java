@@ -28,7 +28,6 @@ import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
@@ -59,6 +58,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Objects;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 import static art.arcane.iris.generation.mantle.EngineMantle.AIR;
 
@@ -73,7 +73,7 @@ public final class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     private final int z;
     @Getter(AccessLevel.NONE)
     private final MantleChunkWindow window;
-    private final TransitionGenerationPlan transitionGenerationPlan;
+    private final EpochTransition transitionGenerationPlan;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude

@@ -5,9 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import art.arcane.iris.generation.transition.GenerationBlend;
+import art.arcane.iris.generation.transition.TransitionDisplacement;
 
-public final class TransitionDisplacementField {
-    public static final int SEAM_BLEND_WIDTH = 16;
+public final class TransitionDisplacementField implements TransitionDisplacement {
     private static final int MAXIMUM_CACHED_CHUNKS = 256;
     private static final int LOCAL_SUPPORT = 8;
     private static final Sample NONE = new Sample(0D, Double.MAX_VALUE, 1D, 0D, 0D, 0D, null);
@@ -23,11 +24,13 @@ public final class TransitionDisplacementField {
         this.sources = Objects.requireNonNull(sources);
     }
 
+    @Override
     public double height(int x, int z, double nativeHeight) {
         double displacement = sample(x, z).displacement();
         return displacement == 0D ? nativeHeight : Math.clamp(nativeHeight + displacement, 0D, sources.height() - 1D);
     }
 
+    @Override
     public double fluidHeight(int x, int z, double nativeHead) {
         Sample sample = sample(x, z);
         if (sample.newTerrainWeight() == 1D) {
@@ -38,11 +41,13 @@ public final class TransitionDisplacementField {
         return GenerationBlend.interpolate(historicalHead, nativeHead, sample.newTerrainWeight());
     }
 
+    @Override
     public String fluidStateKey(int x, int z) {
         Sample sample = sample(x, z);
         return sample.newTerrainWeight() < 0.5D ? sample.fluidStateKey() : null;
     }
 
+    @Override
     public double seamWeight(int x, int z) {
         Sample sample = sample(x, z);
         return sample.newTerrainWeight() == 1D ? 1D
@@ -64,6 +69,7 @@ public final class TransitionDisplacementField {
         return field.samples()[(x & 15) * 16 + (z & 15)];
     }
 
+    @Override
     public void clear() {
         synchronized (completed) {
             completed.clear();
@@ -175,20 +181,6 @@ public final class TransitionDisplacementField {
                 column.maximumDryHeight = Math.max(column.maximumDryHeight, signature.oceanFloorHeight());
             }
         }
-    }
-
-    public record Sources(HeightSource heights, int height) {
-        public Sources {
-            Objects.requireNonNull(heights);
-            if (height < 1) {
-                throw new IllegalArgumentException("Transition world height must be positive");
-            }
-        }
-    }
-
-    @FunctionalInterface
-    public interface HeightSource {
-        double height(int x, int z);
     }
 
     public record Sample(double displacement, double distance, double newTerrainWeight, double wetWeight,

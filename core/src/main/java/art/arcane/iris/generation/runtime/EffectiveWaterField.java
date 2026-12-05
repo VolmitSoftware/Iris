@@ -25,19 +25,19 @@ import art.arcane.iris.generation.hydrology.raster.FluidSeams;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
-import art.arcane.iris.world.history.BoundaryGeometryInfluence;
-import art.arcane.iris.world.history.GenerationBlend;
-import art.arcane.iris.world.history.TransitionDisplacementField;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
-import art.arcane.iris.world.history.TransitionGeometryBlender;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.GenerationBlend;
+import art.arcane.iris.generation.transition.TransitionGeometryBlender;
+import art.arcane.iris.generation.transition.EpochTransition;
+import art.arcane.iris.generation.transition.TransitionDisplacement;
 
 /**
  * The water and ground hydrology leaves in each column once its rasters are settled against their neighbours and
  * blended across transition seams. Settled chunks are kept per thread.
  */
 final class EffectiveWaterField {
-    private static final double SEAM_DAM_REACH = GenerationBlend.newEpochWeight(1D, TransitionDisplacementField.SEAM_BLEND_WIDTH);
+    private static final double SEAM_DAM_REACH = GenerationBlend.newEpochWeight(1D, TransitionDisplacement.SEAM_BLEND_WIDTH);
     private static final int CONTAINMENT_DISTANCE = 2;
     private static final int CHUNK_COLUMNS = 256;
     private static final int AROUND_CHUNKS = 9;
@@ -55,11 +55,11 @@ final class EffectiveWaterField {
 
     private final ThreadSlots<EffectiveWater.Chunks> effectiveChunks = new ThreadSlots<>(EffectiveWater.Chunks::new);
     private final HydrologyRuntime hydrology;
-    private final TransitionGenerationPlan transitionPlan;
-    private final TransitionDisplacementField displacement;
+    private final EpochTransition transitionPlan;
+    private final TransitionDisplacement displacement;
     private final NaturalGround natural;
 
-    EffectiveWaterField(HydrologyRuntime hydrology, TransitionGenerationPlan transitionPlan, TransitionDisplacementField displacement,
+    EffectiveWaterField(HydrologyRuntime hydrology, EpochTransition transitionPlan, TransitionDisplacement displacement,
                         NaturalGround natural) {
         this.hydrology = hydrology;
         this.transitionPlan = transitionPlan;

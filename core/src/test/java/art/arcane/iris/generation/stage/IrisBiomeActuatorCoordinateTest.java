@@ -27,6 +27,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import art.arcane.iris.generation.transition.TransitionColumn;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
@@ -148,10 +149,10 @@ public class IrisBiomeActuatorCoordinateTest {
         when(complex.allowsNewDiscreteContentAt(100, -200)).thenReturn(false);
         TransitionGenerationPlan transitionPlan = mock(TransitionGenerationPlan.class);
         when(transitionPlan.hasTransitionAtChunk(6, -13)).thenReturn(true);
-        TransitionGenerationPlan.TerrainSample terrainSample = mock(TransitionGenerationPlan.TerrainSample.class);
+        TransitionColumn transitionColumn = mock(TransitionColumn.class);
         when(complex.getTransitionGenerationPlan()).thenReturn(transitionPlan);
-        when(transitionPlan.terrainSampleAt(100, -200)).thenReturn(terrainSample);
-        when(transitionPlan.historicalPhysicalBiomeKeyAt(100, 0, -200, terrainSample))
+        when(transitionPlan.columnAt(100, -200)).thenReturn(transitionColumn);
+        when(transitionColumn.historicalPhysicalBiomeKeyAt(0))
                 .thenReturn(Optional.of("iris:old-physical"));
         Engine engine = engine(complex);
         IrisBiomeActuator actuator = new IrisBiomeActuator(engine);
@@ -181,11 +182,11 @@ public class IrisBiomeActuatorCoordinateTest {
         when(complex.allowsNewDiscreteContentAt(100, -200)).thenReturn(false);
         TransitionGenerationPlan transitionPlan = mock(TransitionGenerationPlan.class);
         when(transitionPlan.hasTransitionAtChunk(6, -13)).thenReturn(true);
-        TransitionGenerationPlan.TerrainSample terrainSample = mock(TransitionGenerationPlan.TerrainSample.class);
+        TransitionColumn transitionColumn = mock(TransitionColumn.class);
         when(complex.getTransitionGenerationPlan()).thenReturn(transitionPlan);
-        when(transitionPlan.terrainSampleAt(100, -200)).thenReturn(terrainSample);
-        when(transitionPlan.historicalPhysicalBiomeKeyAt(eq(100), anyInt(), eq(-200), same(terrainSample))).thenAnswer(invocation ->
-                Optional.of(invocation.<Integer>getArgument(1) < -60
+        when(transitionPlan.columnAt(100, -200)).thenReturn(transitionColumn);
+        when(transitionColumn.historicalPhysicalBiomeKeyAt(anyInt())).thenAnswer(invocation ->
+                Optional.of(invocation.<Integer>getArgument(0) < -60
                         ? "iris:old-bottom"
                         : "iris:old-top"));
         Engine engine = engine(complex);
@@ -202,7 +203,7 @@ public class IrisBiomeActuatorCoordinateTest {
 
         actuator.onActuate(100, -200, output, false, context);
 
-        verify(transitionPlan, times(1)).terrainSampleAt(100, -200);
+        verify(transitionPlan, times(1)).columnAt(100, -200);
         verify(transitionPlan, never()).newEpochWeightAt(anyInt(), anyInt());
         verify(transitionPlan, never()).historicalPhysicalBiomeKeyAt(anyInt(), anyInt(), anyInt());
         verify(output).set(eq(0), eq(0), eq(0), eq(0), eq(3), eq(0), any(NativeBiome.class));

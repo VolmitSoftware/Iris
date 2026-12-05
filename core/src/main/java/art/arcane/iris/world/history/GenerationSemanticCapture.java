@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import art.arcane.iris.generation.transition.TransitionDisplacement;
 
 public final class GenerationSemanticCapture {
     private static final int CHUNK_SIZE = 16;
@@ -354,7 +355,7 @@ public final class GenerationSemanticCapture {
     }
 
     private static boolean hasFullHydrologyWeight(IrisComplex complex, int blockX, int blockZ) {
-        TransitionDisplacementField displacement = complex.getTransitionDisplacement();
+        TransitionDisplacement displacement = complex.getTransitionDisplacement();
         return displacement == null || displacement.seamWeight(blockX, blockZ) == 1D;
     }
 

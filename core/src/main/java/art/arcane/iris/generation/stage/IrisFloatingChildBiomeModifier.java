@@ -52,11 +52,11 @@ import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.FloatingBiomeOverlay;
 import java.util.Optional;
 
 import java.util.IdentityHashMap;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<NativeBlockState> {
     public static final long FLOATING_BASE_SEED_SALT = 0x5EED_F107_00F1B10CL;
@@ -495,7 +495,7 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
                     matterByEntry.put(entry, matter);
                 }
                 NativeBiome selected = matter.physical();
-                TransitionGenerationPlan transition = context.getComplex().getTransitionGenerationPlan();
+                EpochTransition transition = context.getComplex().getTransitionGenerationPlan();
                 if (transition != null) {
                     Optional<String> historical = transition.historicalPhysicalBiomeKeyAt(worldX, y + getEngine().getMinHeight(), worldZ);
                     if (historical.isPresent()) {

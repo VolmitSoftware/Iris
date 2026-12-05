@@ -5,6 +5,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;

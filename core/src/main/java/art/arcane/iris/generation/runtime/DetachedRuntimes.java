@@ -3,10 +3,10 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.runtime.IrisEngine.GenerationRuntimeBinding;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 
 import java.nio.file.Path;
 import java.util.Objects;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 /**
  * Builds and closes the generation runtimes an engine keeps beside its active one. A detached runtime owns its
@@ -43,7 +43,7 @@ final class DetachedRuntimes {
             EngineTarget runtimeTarget,
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         EngineTarget requiredTarget = Objects.requireNonNull(runtimeTarget, "detached generation target");
         Path requiredMantleStorageDirectory = IrisEngineMantle.normalizeStorageDirectory(mantleStorageDirectory);
@@ -86,7 +86,7 @@ final class DetachedRuntimes {
             EngineTarget target,
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         GenerationKernelRegistry.Version requiredKernelVersion = Objects.requireNonNull(
                 kernelVersion,

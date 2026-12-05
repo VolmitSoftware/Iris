@@ -28,7 +28,6 @@ import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.DimensionFocus;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -63,6 +62,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 public class IrisEngine implements Engine {
 
@@ -129,7 +129,7 @@ public class IrisEngine implements Engine {
             EngineEnvironment environment,
             InitializationMode initializationMode,
             Path mantleStorageDirectory,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         this(
                 target,
@@ -148,7 +148,7 @@ public class IrisEngine implements Engine {
             InitializationMode initializationMode,
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         GenerationFailures.bindNativeFailures();
         EngineTarget requiredTarget = Objects.requireNonNull(target, "engine target");
@@ -803,7 +803,7 @@ public class IrisEngine implements Engine {
     public GenerationRuntimeBinding buildDetachedGenerationRuntime(
             EngineTarget runtimeTarget,
             Path mantleStorageDirectory,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         return buildDetachedGenerationRuntime(
                 runtimeTarget,
@@ -816,7 +816,7 @@ public class IrisEngine implements Engine {
             EngineTarget runtimeTarget,
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         return detachedRuntimes.buildDetachedGenerationRuntime(
                 runtimeTarget, mantleStorageDirectory, kernelVersion, transitionPlan);
@@ -1067,7 +1067,7 @@ public class IrisEngine implements Engine {
         return runtimeView.runtimeKernel();
     }
 
-    public TransitionGenerationPlan getTransitionGenerationPlan() {
+    public EpochTransition getTransitionGenerationPlan() {
         return runtimeView.transitionPlan();
     }
 
@@ -1132,7 +1132,7 @@ public class IrisEngine implements Engine {
             return engine == owner;
         }
 
-        public TransitionGenerationPlan transitionPlan() {
+        public EpochTransition transitionPlan() {
             return runtime.transitionPlan();
         }
 

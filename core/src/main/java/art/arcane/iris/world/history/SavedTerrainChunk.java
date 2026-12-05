@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 public final class SavedTerrainChunk {
     private final int chunkX;

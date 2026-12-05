@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.transition;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -7,6 +7,11 @@ import org.junit.rules.TemporaryFolder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
+import art.arcane.iris.world.history.GenerationBoundary;
+import art.arcane.iris.world.history.GenerationTransition;
+import art.arcane.iris.world.history.TerrainBoundarySignature;
+import art.arcane.iris.world.history.TerrainBoundarySignatureStore;
+import art.arcane.iris.world.history.TransitionGenerationPlan;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -189,7 +194,7 @@ public class TransitionGeometryBlenderTest {
                 List.of(new GenerationBoundary.ChunkCoordinate(0, 0)));
         TerrainBoundarySignatureStore store = new TerrainBoundarySignatureStore(temporaryFolder.newFolder().toPath());
         TerrainBoundarySignatureStore.Snapshot snapshot = store.publish(2L, signatures);
-        return new TransitionGenerationPlan(new TransitionGenerationPlan.Specification(2L, "old", "new",
+        return new TransitionGenerationPlan(new TransitionSpecification(2L, "old", "new",
                 GenerationTransition.CURRENT_ALGORITHM_VERSION, 32, boundary.identity(), snapshot.identity()),
                 boundary, snapshot);
     }

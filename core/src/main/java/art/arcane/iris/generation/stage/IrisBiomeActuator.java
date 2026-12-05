@@ -24,7 +24,6 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineAssignedActuator;
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -39,6 +38,8 @@ import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 
 import java.util.List;
 import java.util.Objects;
+import art.arcane.iris.generation.transition.EpochTransition;
+import art.arcane.iris.generation.transition.TransitionColumn;
 
 public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
     private final RNG rng;
@@ -113,21 +114,21 @@ public class IrisBiomeActuator extends EngineAssignedActuator<NativeBiome> {
             Engine engine,
             IrisComplex complex
     ) {
-        TransitionGenerationPlan transitionPlan = complex.getTransitionGenerationPlan();
+        EpochTransition transitionPlan = complex.getTransitionGenerationPlan();
         if (transitionPlan == null || !transitionPlan.hasTransitionAtChunk(worldX >> 4, worldZ >> 4)) {
             return;
         }
-        TransitionGenerationPlan.TerrainSample terrainSample = transitionPlan.terrainSampleAt(worldX, worldZ);
-        if (terrainSample.newEpochWeight() == 1D) {
+        TransitionColumn transitionColumn = transitionPlan.columnAt(worldX, worldZ);
+        if (transitionColumn.newEpochWeight() == 1D) {
             return;
         }
         int minimumWorldY = engine.getMinHeight();
-        String activeKey = transitionPlan.historicalPhysicalBiomeKeyAt(worldX, minimumWorldY, worldZ, terrainSample).orElse(null);
+        String activeKey = transitionColumn.historicalPhysicalBiomeKeyAt(minimumWorldY).orElse(null);
         int rangeStart = 0;
         for (int internalY = 1; internalY <= height; internalY++) {
             String nextKey = internalY == height
                     ? null
-                    : transitionPlan.historicalPhysicalBiomeKeyAt(worldX, minimumWorldY + internalY, worldZ, terrainSample).orElse(null);
+                    : transitionColumn.historicalPhysicalBiomeKeyAt(minimumWorldY + internalY).orElse(null);
             if (Objects.equals(activeKey, nextKey)) {
                 continue;
             }

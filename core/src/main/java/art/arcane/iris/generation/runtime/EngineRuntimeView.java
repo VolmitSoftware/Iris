@@ -8,9 +8,9 @@ import art.arcane.iris.generation.runtime.IrisEngine.GenerationRuntimeBinding;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 
 import java.util.concurrent.CompletableFuture;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 /**
  * The runtime one engine shows the calling thread. A runtime being assembled on the thread comes first, then a
@@ -224,7 +224,7 @@ final class EngineRuntimeView {
         return requireSelected("resolve the executable generation kernel").runtimeKernel();
     }
 
-    TransitionGenerationPlan transitionPlan() {
+    EpochTransition transitionPlan() {
         RuntimeAssembly assembly = threads.assembly();
         if (assembly != null) {
             return assembly.transitionPlan;

@@ -17,6 +17,7 @@ import art.arcane.iris.structure.object.IrisStaticObjectLayer;
 import art.arcane.iris.spi.IrisLogging;
 
 import java.nio.file.Path;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 final class GenerationKernelV1 implements GenerationKernelRegistry.RuntimeFactory {
     static final String IMPLEMENTATION_FINGERPRINT =
@@ -33,7 +34,7 @@ final class GenerationKernelV1 implements GenerationKernelRegistry.RuntimeFactor
     }
 
     @Override
-    public IrisComplex create(IrisEngine engine, TransitionGenerationPlan transitionPlan, boolean detached) {
+    public IrisComplex create(IrisEngine engine, EpochTransition transitionPlan, boolean detached) {
         return new IrisComplex(engine, transitionPlan, detached);
     }
 

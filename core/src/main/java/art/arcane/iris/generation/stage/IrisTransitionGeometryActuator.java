@@ -7,11 +7,10 @@ import art.arcane.iris.generation.runtime.EngineStage;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.spi.PlatformSource;
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
-import art.arcane.iris.world.history.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
 import art.arcane.iris.world.history.SavedTerrainChunk;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
-import art.arcane.iris.world.history.TransitionGeometryBlender;
+import art.arcane.iris.generation.transition.TransitionGeometryBlender;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
@@ -25,6 +24,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 public final class IrisTransitionGeometryActuator extends EngineAssignedComponent implements EngineStage {
     private final PlatformSource platform;
@@ -42,7 +42,7 @@ public final class IrisTransitionGeometryActuator extends EngineAssignedComponen
     @Override
     public void generate(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes,
                          boolean multicore, ChunkContext context) {
-        TransitionGenerationPlan plan = context.getComplex().getTransitionGenerationPlan();
+        EpochTransition plan = context.getComplex().getTransitionGenerationPlan();
         if (plan == null || !plan.hasTransitionAtChunk(x >> 4, z >> 4)) {
             return;
         }
@@ -58,7 +58,7 @@ public final class IrisTransitionGeometryActuator extends EngineAssignedComponen
     }
 
     private void blendGeometry(int x, int z, Hunk<NativeBlockState> blocks, ChunkContext context,
-                               GeometrySource source, TransitionGenerationPlan plan) {
+                               GeometrySource source, EpochTransition plan) {
         PlatformRegistries registries = platform.get().registries();
         Map<String, NativeBlockState> resolved = new HashMap<>();
         IrisComplex complex = context.getComplex();

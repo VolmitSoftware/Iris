@@ -6,6 +6,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.TransitionGeometryBlender;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;

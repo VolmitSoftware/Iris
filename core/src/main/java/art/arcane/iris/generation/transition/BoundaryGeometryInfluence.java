@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.transition;
 
 import java.util.List;
 import java.util.Objects;

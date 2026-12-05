@@ -22,7 +22,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.runtime.GenerationRuntime.BiomeMaxes;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
@@ -41,6 +40,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 import static art.arcane.iris.generation.runtime.EngineShutdownSequence.propagate;
 
@@ -101,7 +101,7 @@ final class EngineRuntimeBuilder {
             EngineTarget runtimeTarget,
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan,
+            EpochTransition transitionPlan,
             EngineMantle transferredMantle,
             PreparedHydrologyCacheIdentity cacheIdentity
     ) {
@@ -183,7 +183,7 @@ final class EngineRuntimeBuilder {
             EngineTarget runtimeTarget,
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         RuntimeAssembly assembly = new RuntimeAssembly(
                 engine,
@@ -442,7 +442,7 @@ final class EngineRuntimeBuilder {
     record InitialRuntime(
             Path mantleStorageDirectory,
             GenerationKernelRegistry.Version kernelVersion,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
     }
 
@@ -455,7 +455,7 @@ final class EngineRuntimeBuilder {
         final GenerationKernelRegistry.Version kernelVersion;
         final GenerationKernelRegistry.RuntimeKernel runtimeKernel;
         final SeedManager seedManager;
-        final TransitionGenerationPlan transitionPlan;
+        final EpochTransition transitionPlan;
         final PackRuntime packRuntime;
 
         static int nextRuntimeId() {
@@ -497,7 +497,7 @@ final class EngineRuntimeBuilder {
                 EngineTarget target,
                 Path mantleStorageDirectory,
                 GenerationKernelRegistry.RuntimeKernel runtimeKernel,
-                TransitionGenerationPlan transitionPlan
+                EpochTransition transitionPlan
         ) {
             this.cacheId = cacheId;
             this.target = target;

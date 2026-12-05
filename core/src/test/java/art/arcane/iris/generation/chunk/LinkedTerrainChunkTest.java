@@ -2,7 +2,7 @@ package art.arcane.iris.generation.chunk;
 
 import art.arcane.iris.platform.bukkit.BukkitBiome;
 import art.arcane.iris.testsupport.BukkitTestServer;
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.NativeTerrainReceipt;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;

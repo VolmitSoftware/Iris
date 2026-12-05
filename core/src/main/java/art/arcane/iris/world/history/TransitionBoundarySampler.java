@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.GenerationBlend;
 
 final class TransitionBoundarySampler {
     private static final int NEIGHBOUR_COUNT = 4;

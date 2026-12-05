@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Stream;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 public abstract class GenerationHistorySupport {
     @ClassRule

@@ -8,6 +8,7 @@ import org.junit.Test;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
@@ -87,7 +88,7 @@ public class GenerationKernelRegistryTest {
     private static GenerationKernelRegistry.RuntimeFactory seedFactory(SeedManager seedManager) {
         return new GenerationKernelRegistry.RuntimeFactory() {
             @Override
-            public IrisComplex create(IrisEngine engine, TransitionGenerationPlan transitionPlan, boolean detached) {
+            public IrisComplex create(IrisEngine engine, EpochTransition transitionPlan, boolean detached) {
                 return mock(IrisComplex.class);
             }
 

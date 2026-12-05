@@ -17,7 +17,6 @@ import art.arcane.iris.world.history.NativeTerrainReceipt;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.iris.world.history.SavedBiomeChunk;
 import art.arcane.iris.world.history.TerrainBoundarySignature;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainReceiptStorage;
 
@@ -45,6 +44,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 public final class TransitionProbe {
     private TransitionProbe() {
@@ -142,7 +142,7 @@ public final class TransitionProbe {
         GenerationHistoryRuntimeRouter router = request.engine().getGenerationHistoryRuntimeRouter().orElseThrow();
         try (GenerationHistoryRuntimeRouter.RuntimeRoute route = router.openRoute(request.x(), request.z());
              GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope _ = route.openRuntimeScope()) {
-            TransitionGenerationPlan plan = route.transitionPlan();
+            EpochTransition plan = route.transitionPlan();
             boolean band = plan != null && plan.hasTransitionAtChunk(request.x(), request.z());
             require(band == request.band(), "Unexpected transition membership at " + request.x() + "," + request.z());
             long started = System.nanoTime();

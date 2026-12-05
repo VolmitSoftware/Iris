@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import art.arcane.iris.generation.transition.TransitionSpecification;
 
 /**
  * Loads the transition boundary, terrain signatures and generation plan of an activation and keeps the most recent
@@ -84,7 +85,7 @@ final class ActivationTransitions {
         TerrainBoundarySignatureStore.Snapshot terrainSnapshot = terrainSignatures(activationId);
         HistoryConsistency.requireTransitionSnapshotIdentities(activation, boundary, terrainSnapshot);
         TransitionGenerationPlan plan = new TransitionGenerationPlan(
-                new TransitionGenerationPlan.Specification(
+                new TransitionSpecification(
                         activation.activationId(),
                         requireEpoch(parent.epochId()).epochId(),
                         requireEpoch(activation.epochId()).epochId(),

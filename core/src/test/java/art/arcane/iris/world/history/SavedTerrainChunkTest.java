@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.GZIPOutputStream;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;

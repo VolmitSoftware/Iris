@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 import java.util.Arrays;
 import java.util.List;

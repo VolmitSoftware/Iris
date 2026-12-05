@@ -3,6 +3,9 @@ package art.arcane.iris.world.history;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.GenerationBlend;
 
 final class DenseTransitionGeometryReference {
     private static final BoundaryColumnGeometry.Voxel AIR = new BoundaryColumnGeometry.Voxel(

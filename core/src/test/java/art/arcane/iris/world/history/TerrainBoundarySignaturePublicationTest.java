@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicInteger;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

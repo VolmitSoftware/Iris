@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisServices;
+import art.arcane.iris.generation.transition.TransitionSpecification;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.Mockito.mockStatic;
 
@@ -182,12 +183,12 @@ public class PreparedHydrologyCacheIdentityTest {
         assertNotEquals(base, identity("pack", "closed", "platform-changed", kernel, null, -64));
         assertNotEquals(base, identity("pack", "closed", "platform", kernel("changed"), null, -64));
         assertNotEquals(base, identity("pack", "closed", "platform", kernel, null, 0));
-        TransitionGenerationPlan.Specification transition = new TransitionGenerationPlan.Specification(
+        TransitionSpecification transition = new TransitionSpecification(
                 1L, "old", "new", 1, 256, "boundary", "terrain");
         assertNotEquals(base, identity("pack", "closed", "platform", kernel, transition, -64));
         assertNotEquals(identity("pack", "closed", "platform", kernel, transition, -64),
                 identity("pack", "closed", "platform", kernel,
-                        new TransitionGenerationPlan.Specification(1L, "old", "new", 1, 256, "other", "terrain"), -64));
+                        new TransitionSpecification(1L, "old", "new", 1, 256, "other", "terrain"), -64));
     }
 
     @Test
@@ -325,7 +326,7 @@ public class PreparedHydrologyCacheIdentityTest {
     }
 
     private static PreparedHydrologyCacheIdentity identity(String pack, String dependencies, String platform,
-            GenerationKernelRegistry.RuntimeKernel kernel, TransitionGenerationPlan.Specification transition, int minY) {
+            GenerationKernelRegistry.RuntimeKernel kernel, TransitionSpecification transition, int minY) {
         return PreparedHydrologyCacheIdentity.fromInputs(pack, dependencies, platform, kernel, transition, minY, 320, 0);
     }
 

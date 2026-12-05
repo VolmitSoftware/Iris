@@ -7,7 +7,6 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,13 +14,15 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import art.arcane.iris.generation.transition.TransitionSpecification;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 public record PreparedHydrologyCacheIdentity(String fingerprint) {
     static PreparedHydrologyCacheIdentity capture(
             EngineTarget target,
             PlatformSource platformSource,
             GenerationKernelRegistry.RuntimeKernel kernel,
-            TransitionGenerationPlan transition,
+            EpochTransition transition,
             boolean studio
     ) {
         IrisPlatform platform = platformSource.getOrNull();
@@ -58,7 +59,7 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
             String dependencies,
             String platformContext,
             GenerationKernelRegistry.RuntimeKernel kernel,
-            TransitionGenerationPlan.Specification transition,
+            TransitionSpecification transition,
             int minimumHeight,
             int maximumHeight,
             int biomeBuffetSize
@@ -102,7 +103,7 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
     }
 
     void enableIfUnchanged(EngineTarget target, PlatformSource platform, GenerationKernelRegistry.RuntimeKernel kernel,
-                           TransitionGenerationPlan transition, IrisComplex complex, boolean studio) {
+                           EpochTransition transition, IrisComplex complex, boolean studio) {
         if (!equals(capture(target, platform, kernel, transition, studio))) {
             IrisLogging.warn("Generation inputs changed during compilation; prepared hydrology caching is disabled.");
             return;

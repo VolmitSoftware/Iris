@@ -23,15 +23,15 @@ import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.testsupport.WaterScene;
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
-import art.arcane.iris.world.history.BoundaryGeometryInfluence;
-import art.arcane.iris.world.history.GenerationBlend;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.GenerationBlend;
 import art.arcane.iris.world.history.GenerationBoundary;
 import art.arcane.iris.world.history.GenerationTransition;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.iris.world.history.TerrainBoundarySignatureStore;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
-import art.arcane.iris.world.history.TransitionGeometryBlender;
+import art.arcane.iris.generation.transition.TransitionGeometryBlender;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -59,6 +59,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
+import art.arcane.iris.generation.transition.TransitionSpecification;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;
@@ -560,7 +561,7 @@ public class IrisComplexTransitionTest {
         GenerationBoundary boundary = GenerationBoundary.freeze("boundary", List.of(new GenerationBoundary.ChunkCoordinate(-1, 0)));
         TerrainBoundarySignatureStore.Snapshot snapshot = new TerrainBoundarySignatureStore(temporaryFolder.newFolder().toPath())
                 .publish(2L, boundary, receipt::column);
-        TransitionGenerationPlan plan = new TransitionGenerationPlan(new TransitionGenerationPlan.Specification(2L, "old", "new",
+        TransitionGenerationPlan plan = new TransitionGenerationPlan(new TransitionSpecification(2L, "old", "new",
                 GenerationTransition.CURRENT_ALGORITHM_VERSION, 32, boundary.identity(), snapshot.identity()), boundary, snapshot);
         TransitionDisplacementField displacement = new TransitionDisplacementField(plan,
                 new TransitionDisplacementField.Sources((x, z) -> 100D, TransitionStage.HEIGHT));

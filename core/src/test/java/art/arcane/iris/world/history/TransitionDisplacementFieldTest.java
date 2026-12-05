@@ -11,6 +11,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.TransitionSpecification;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -170,7 +172,7 @@ public class TransitionDisplacementFieldTest extends GenerationHistorySupport {
         SavedTerrainChunk terrain = SavedTerrainChunk.captureBoundary(-1, 0, 0, 128, "minecraft:noise", voxels);
         TerrainBoundarySignatureStore store = new TerrainBoundarySignatureStore(temporaryFolder.newFolder().toPath());
         TerrainBoundarySignatureStore.Snapshot snapshot = store.publish(2L, boundary, terrain::column);
-        TransitionGenerationPlan plan = new TransitionGenerationPlan(new TransitionGenerationPlan.Specification(
+        TransitionGenerationPlan plan = new TransitionGenerationPlan(new TransitionSpecification(
                 2L, "old", "new", GenerationTransition.CURRENT_ALGORITHM_VERSION, 32, boundary.identity(), snapshot.identity()),
                 boundary, snapshot);
         return new TransitionDisplacementField(plan, new TransitionDisplacementField.Sources(source, 128));

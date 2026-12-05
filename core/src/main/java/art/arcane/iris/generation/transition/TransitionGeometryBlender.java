@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.transition;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +12,7 @@ public final class TransitionGeometryBlender {
     }
 
     public static BoundaryColumnGeometry blendColumn(
-            TransitionGenerationPlan plan,
+            EpochTransition plan,
             int blockX,
             int blockZ,
             BoundaryColumnGeometry currentGeometry

@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.transition;
 
 public final class GenerationBlend {
     private GenerationBlend() {

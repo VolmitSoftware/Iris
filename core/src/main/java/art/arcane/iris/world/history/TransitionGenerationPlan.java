@@ -2,9 +2,14 @@ package art.arcane.iris.world.history;
 
 import java.util.Objects;
 import java.util.Optional;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.TransitionSpecification;
+import art.arcane.iris.generation.transition.EpochTransition;
+import art.arcane.iris.generation.transition.TransitionColumn;
+import art.arcane.iris.generation.transition.TransitionDisplacement;
 
-public final class TransitionGenerationPlan {
-    private final Specification specification;
+public final class TransitionGenerationPlan implements EpochTransition {
+    private final TransitionSpecification specification;
     private final GenerationBoundary boundary;
     private final TerrainBoundarySignatureStore.Snapshot terrainSignatures;
     private final TransitionBoundarySampler terrainSampler;
@@ -12,7 +17,7 @@ public final class TransitionGenerationPlan {
     private final TerrainSample newTerrain;
 
     public TransitionGenerationPlan(
-            Specification specification,
+            TransitionSpecification specification,
             GenerationBoundary boundary,
             TerrainBoundarySignatureStore.Snapshot terrainSignatures
     ) {
@@ -40,6 +45,16 @@ public final class TransitionGenerationPlan {
         newTerrain = TerrainSample.newTerrain(specification.widthBlocks());
     }
 
+    /**
+     * The plan behind a transition generation reads, for history code that needs the saved boundary itself.
+     */
+    static TransitionGenerationPlan backing(EpochTransition transition) {
+        if (transition == null || transition instanceof TransitionGenerationPlan) {
+            return (TransitionGenerationPlan) transition;
+        }
+        throw new IllegalArgumentException("Transition " + transition.getClass().getName() + " is not backed by generation history");
+    }
+
     public long activationId() {
         return specification.activationId();
     }
@@ -64,7 +79,8 @@ public final class TransitionGenerationPlan {
         return specification.boundaryIdentity();
     }
 
-    public Specification specification() {
+    @Override
+    public TransitionSpecification specification() {
         return specification;
     }
 
@@ -76,6 +92,12 @@ public final class TransitionGenerationPlan {
         return terrainSignatures;
     }
 
+    @Override
+    public boolean isHistoricalChunk(int chunkX, int chunkZ) {
+        return boundary.isHistoricalChunk(chunkX, chunkZ);
+    }
+
+    @Override
     public boolean isHistoricalBlock(int blockX, int blockZ) {
         return boundary.isHistoricalBlock(blockX, blockZ);
     }
@@ -88,14 +110,17 @@ public final class TransitionGenerationPlan {
         return terrainSampleAt(blockX, blockZ).newEpochWeight();
     }
 
+    @Override
     public boolean allowsNewDiscreteContentAt(int blockX, int blockZ) {
         return !boundary.isHistoricalBlock(blockX, blockZ);
     }
 
+    @Override
     public boolean hasTransitionAtChunk(int chunkX, int chunkZ) {
         return terrainBand != null && terrainBand.contains(chunkX, chunkZ);
     }
 
+    @Override
     public BoundaryGeometryInfluence geometryAt(int blockX, int blockZ) {
         if (!hasTransitionAtChunk(blockX >> 4, blockZ >> 4)) {
             return BoundaryGeometryInfluence.none();
@@ -110,6 +135,7 @@ public final class TransitionGenerationPlan {
         return hasTransitionAtChunk(blockX >> 4, blockZ >> 4) ? terrainSampler.sample(blockX, blockZ) : newTerrain;
     }
 
+    @Override
     public Optional<String> historicalPhysicalBiomeKeyAt(int blockX, int blockY, int blockZ) {
         return historicalPhysicalBiomeKeyAt(blockX, blockY, blockZ, terrainSampleAt(blockX, blockZ));
     }
@@ -121,10 +147,28 @@ public final class TransitionGenerationPlan {
             TerrainSample sample
     ) {
         Objects.requireNonNull(sample, "Terrain sample");
-        return sample.distanceToHistoricalTerrain() < Math.min(4, widthBlocks())
+        return biomeKeyBesideBoundary(sample, widthBlocks(), blockY);
+    }
+
+    @Override
+    public TransitionColumn columnAt(int blockX, int blockZ) {
+        return new SampledColumn(terrainSampleAt(blockX, blockZ), widthBlocks());
+    }
+
+    @Override
+    public TransitionDisplacement displacement(TransitionDisplacement.Sources sources) {
+        return new TransitionDisplacementField(this, sources);
+    }
+
+    /**
+     * A historical biome only reaches the first few blocks of new terrain beside the boundary.
+     */
+    private static Optional<String> biomeKeyBesideBoundary(TerrainSample sample, int widthBlocks, int blockY) {
+        return sample.distanceToHistoricalTerrain() < Math.min(4, widthBlocks)
                 ? sample.historicalPhysicalBiomeKeyAt(blockY) : Optional.empty();
     }
 
+    @Override
     public boolean allowsNewFootprint(int minimumX, int minimumZ, int maximumX, int maximumZ) {
         if (minimumX > maximumX || minimumZ > maximumZ) {
             throw new IllegalArgumentException("Generation footprint bounds are inverted");
@@ -144,43 +188,15 @@ public final class TransitionGenerationPlan {
         return terrainSampler == null ? 0L : terrainSampler.candidateBuildCount();
     }
 
-    public record Specification(
-            long activationId,
-            String oldEpochId,
-            String newEpochId,
-            int algorithmVersion,
-            int widthBlocks,
-            String boundaryIdentity,
-            String terrainSignatureIdentity
-    ) {
-        public Specification {
-            if (activationId <= 0L) {
-                throw new IllegalArgumentException("Activation ID must be positive");
-            }
-            oldEpochId = requireIdentifier(oldEpochId, "Old epoch ID");
-            newEpochId = requireIdentifier(newEpochId, "New epoch ID");
-            boundaryIdentity = requireIdentifier(boundaryIdentity, "Boundary identity");
-            terrainSignatureIdentity = requireIdentifier(
-                    terrainSignatureIdentity,
-                    "Terrain signature identity"
-            );
-            if (oldEpochId.equals(newEpochId)) {
-                throw new IllegalArgumentException("Transition epoch IDs must differ");
-            }
-            if (widthBlocks < 0) {
-                throw new IllegalArgumentException("Transition width cannot be negative");
-            }
-            if (algorithmVersion < 1) {
-                throw new IllegalArgumentException("Transition algorithm version must be positive");
-            }
+    private record SampledColumn(TerrainSample sample, int widthBlocks) implements TransitionColumn {
+        @Override
+        public double newEpochWeight() {
+            return sample.newEpochWeight();
         }
 
-        private static String requireIdentifier(String identifier, String label) {
-            String requiredIdentifier = Objects.requireNonNull(identifier, label);
-            if (requiredIdentifier.isBlank()) {
-                throw new IllegalArgumentException(label + " cannot be blank");
-            }
-            return requiredIdentifier;
+        @Override
+        public Optional<String> historicalPhysicalBiomeKeyAt(int blockY) {
+            return biomeKeyBesideBoundary(sample, widthBlocks, blockY);
         }
     }
 

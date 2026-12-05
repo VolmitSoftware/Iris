@@ -35,6 +35,7 @@ import java.util.TreeMap;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.Inflater;
 import java.util.zip.DataFormatException;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 final class SavedTerrainChunkReader {
     private static final int SECTOR_BYTES = 4096;

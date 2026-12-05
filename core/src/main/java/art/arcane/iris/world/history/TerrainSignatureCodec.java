@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.TreeSet;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 /**
  * How one terrain boundary signature is laid out inside a shard. A signature is written in its canonical form, with

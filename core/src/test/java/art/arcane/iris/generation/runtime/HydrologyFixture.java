@@ -33,12 +33,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static org.mockito.Answers.CALLS_REAL_METHODS;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.withSettings;
 import static org.mockito.Mockito.when;
@@ -117,6 +120,9 @@ final class HydrologyFixture implements AutoCloseable {
     IrisComplex transitionComplex(HydrologyRuntime runtime, TransitionGenerationPlan plan, TransitionDisplacementField displacement) {
         try (MockedConstruction<TransitionDisplacementField> displacements = mockConstruction(TransitionDisplacementField.class,
                 withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(displacement)))) {
+            if (mockingDetails(plan).isMock()) {
+                doAnswer(call -> new TransitionDisplacementField(plan, call.getArgument(0))).when(plan).displacement(any());
+            }
             IrisComplex built = construct(runtime, () -> mock(IrisComplex.class,
                     withSettings().useConstructor(engine, plan, false).defaultAnswer(CALLS_REAL_METHODS)));
             if (displacements.constructed().size() != 1) {

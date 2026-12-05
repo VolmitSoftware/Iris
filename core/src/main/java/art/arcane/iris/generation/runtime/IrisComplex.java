@@ -33,8 +33,6 @@ import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
-import art.arcane.iris.world.history.TransitionDisplacementField;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
@@ -78,6 +76,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import art.arcane.iris.generation.transition.EpochTransition;
+import art.arcane.iris.generation.transition.TransitionDisplacement;
 
 import static art.arcane.iris.generation.runtime.BlockCoordinates.block;
 
@@ -120,7 +120,7 @@ public final class IrisComplex implements DataProvider {
     private final transient ProceduralStream<IrisBiome> naturalTrueBiomeSource;
     @Getter(AccessLevel.NONE)
     private final transient ProceduralStream<IrisBiome> trueBiomeSource;
-    private final TransitionGenerationPlan transitionGenerationPlan;
+    private final EpochTransition transitionGenerationPlan;
     @Getter(AccessLevel.NONE)
     private final transient boolean detached;
     private RNG rng;
@@ -139,7 +139,7 @@ public final class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     private transient Terrain3DRuntime terrain3D;
     private ProceduralStream<Double> unblendedNaturalHeightStream;
-    private final TransitionDisplacementField transitionDisplacement;
+    private final TransitionDisplacement transitionDisplacement;
     private ProceduralStream<Double> heightStream;
     private ProceduralStream<Integer> roundedHeighteightStream;
     private ProceduralStream<Double> maxHeightStream;
@@ -180,11 +180,11 @@ public final class IrisComplex implements DataProvider {
         this(engine, simple, null, false);
     }
 
-    public IrisComplex(Engine engine, TransitionGenerationPlan transitionGenerationPlan, boolean detached) {
+    public IrisComplex(Engine engine, EpochTransition transitionGenerationPlan, boolean detached) {
         this(engine, false, transitionGenerationPlan, detached);
     }
 
-    IrisComplex(Engine engine, boolean simple, TransitionGenerationPlan transitionGenerationPlan, boolean detached) {
+    IrisComplex(Engine engine, boolean simple, EpochTransition transitionGenerationPlan, boolean detached) {
         terrainEngine = engine;
         subterrainPlanner = planSubterrainFeatures(engine, transitionGenerationPlan);
         this.detached = detached;
@@ -225,9 +225,8 @@ public final class IrisComplex implements DataProvider {
         unblendedNaturalHeightStream = terrain3DEnabled
                 ? ProceduralStream.ofDouble(this::sampleTerrain3DHeight)
                 : baseTerrainHeightStream;
-        transitionDisplacement = transitionGenerationPlan == null ? null : new TransitionDisplacementField(
-                transitionGenerationPlan, new TransitionDisplacementField.Sources(
-                (x, z) -> unblendedNaturalHeightStream.getDouble(x, z), engine.getHeight()));
+        transitionDisplacement = transitionGenerationPlan == null ? null : transitionGenerationPlan.displacement(
+                new TransitionDisplacement.Sources((x, z) -> unblendedNaturalHeightStream.getDouble(x, z), engine.getHeight()));
         naturalHeightSource = transitionDisplacement == null ? unblendedNaturalHeightStream : displacedNaturalHeights();
         naturalHeightStream = new BakedDoubleStream(bakeCache, BakePlane.NATURAL_HEIGHT, naturalHeightSource);
         naturalTrueBiomeSource = focus.pinsBiomes() ? focus.biomes()
@@ -256,7 +255,7 @@ public final class IrisComplex implements DataProvider {
         transformStreams = compileTerrainTransform(engine);
     }
 
-    private SubterrainPlanner planSubterrainFeatures(Engine engine, TransitionGenerationPlan transitionGenerationPlan) {
+    private SubterrainPlanner planSubterrainFeatures(Engine engine, EpochTransition transitionGenerationPlan) {
         IrisDimension dimension = engine.getDimension();
         if (dimension.allowsSubterrainFeatures()) {
             SubterrainRasterizer.validateMaterials(dimension.getSubterrainFeatures());
@@ -742,9 +741,13 @@ public final class IrisComplex implements DataProvider {
         return TerrainReadContext.generatesNaturalTerrainOf(this);
     }
 
+    public boolean hasEpochTransition() {
+        return transitionGenerationPlan != null;
+    }
+
     public boolean isHistoricalChunk(int chunkX, int chunkZ) {
         return transitionGenerationPlan != null
-                && transitionGenerationPlan.boundary().isHistoricalChunk(chunkX, chunkZ);
+                && transitionGenerationPlan.isHistoricalChunk(chunkX, chunkZ);
     }
 
     public boolean allowsMantleWrite(int blockX, int blockZ) {
@@ -754,7 +757,7 @@ public final class IrisComplex implements DataProvider {
 
     public boolean allowsMantleChunkWrite(int chunkX, int chunkZ) {
         return transitionGenerationPlan == null
-                || !transitionGenerationPlan.boundary().isHistoricalChunk(chunkX, chunkZ);
+                || !transitionGenerationPlan.isHistoricalChunk(chunkX, chunkZ);
     }
 
     public boolean allowsNewDiscreteContentAt(int blockX, int blockZ) {

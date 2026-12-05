@@ -4,7 +4,7 @@ import art.arcane.iris.world.history.TerrainNativeBlockKeys;
 
 import art.arcane.volmlib.nativelib.v26_3_R1.terrain.NativeTransitionColumn;
 
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.TerrainBoundarySignature;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;

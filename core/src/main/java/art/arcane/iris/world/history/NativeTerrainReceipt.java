@@ -18,6 +18,7 @@ import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 
 public final class NativeTerrainReceipt {
     private static final int MAGIC = 0x4952544E;

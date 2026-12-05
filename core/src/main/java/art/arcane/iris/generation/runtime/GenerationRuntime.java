@@ -19,7 +19,6 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -27,6 +26,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 record GenerationRuntime(
         int cacheId,
@@ -36,7 +36,7 @@ record GenerationRuntime(
         GenerationKernelRegistry.Version kernelVersion,
         GenerationKernelRegistry.RuntimeKernel runtimeKernel,
         SeedManager seedManager,
-        TransitionGenerationPlan transitionPlan,
+        EpochTransition transitionPlan,
         IrisComplex complex,
         PackRuntime packRuntime,
         UpperDimensionContext upperContext,

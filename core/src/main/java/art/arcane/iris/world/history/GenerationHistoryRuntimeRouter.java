@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     public static final int DEFAULT_TRANSITION_WIDTH_BLOCKS = 256;
@@ -77,8 +78,8 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         return biomes;
     }
 
-    public List<ObjectContinuation> objectContinuations(TransitionGenerationPlan plan, int chunkX, int chunkZ) {
-        return objectContinuations.at(plan, chunkX, chunkZ);
+    public List<ObjectContinuation> objectContinuations(EpochTransition plan, int chunkX, int chunkZ) {
+        return objectContinuations.at(TransitionGenerationPlan.backing(plan), chunkX, chunkZ);
     }
 
     public List<Matter> decodeObjectContinuations(List<ObjectContinuation> continuations) throws IOException {
@@ -108,8 +109,8 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     public record ObjectContinuation(long activationId, ObjectContinuationBundle.Fragment fragment) {
     }
 
-    public boolean allowsObjectFootprint(TransitionGenerationPlan plan, ObjectContinuationBundle.Bounds bounds) {
-        return objectContinuations.allowsFootprint(plan, bounds.minimumX(), bounds.minimumZ(), bounds.maximumX(), bounds.maximumZ());
+    public boolean allowsObjectFootprint(EpochTransition plan, ObjectContinuationBundle.Bounds bounds) {
+        return objectContinuations.allowsFootprint(TransitionGenerationPlan.backing(plan), bounds.minimumX(), bounds.minimumZ(), bounds.maximumX(), bounds.maximumZ());
     }
 
     public static GenerationHistoryRuntimeRouter attach(
@@ -679,7 +680,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             return stage.epoch();
         }
 
-        public TransitionGenerationPlan transitionPlan() {
+        public EpochTransition transitionPlan() {
             return binding.transitionPlan();
         }
 

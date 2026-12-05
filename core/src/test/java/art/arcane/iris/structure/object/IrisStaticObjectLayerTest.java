@@ -17,7 +17,6 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationBoundary;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -310,7 +309,7 @@ public class IrisStaticObjectLayerTest {
         }
         IrisStaticObjectLayer layer = compile(entry("line", 17, 0, 0), entry("line", 24, 0, 0));
         IrisComplex complex = mock(IrisComplex.class);
-        when(complex.getTransitionGenerationPlan()).thenReturn(mock(TransitionGenerationPlan.class));
+        when(complex.hasEpochTransition()).thenReturn(true);
         when(complex.allowsNewGenerationFootprint(anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> (int) call.getArgument(0) > 18);
         Engine runtime = runtime(complex);
@@ -328,7 +327,7 @@ public class IrisStaticObjectLayerTest {
         GenerationBoundary boundary = GenerationBoundary.freeze("static-test",
                 List.of(new GenerationBoundary.ChunkCoordinate(x, z)));
         IrisComplex complex = mock(IrisComplex.class);
-        when(complex.getTransitionGenerationPlan()).thenReturn(mock(TransitionGenerationPlan.class));
+        when(complex.hasEpochTransition()).thenReturn(true);
         when(complex.allowsNewGenerationFootprint(anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> !boundary.intersectsHistoricalBlocks(call.getArgument(0), call.getArgument(1),
                         call.getArgument(2), call.getArgument(3)));
@@ -349,7 +348,7 @@ public class IrisStaticObjectLayerTest {
         IrisEngine engine = mock(IrisEngine.class);
         IrisComplex complex = mock(IrisComplex.class);
         when(engine.getComplex()).thenReturn(complex);
-        when(complex.getTransitionGenerationPlan()).thenReturn(mock(TransitionGenerationPlan.class));
+        when(complex.hasEpochTransition()).thenReturn(true);
         when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.empty());
         when(complex.allowsNewGenerationFootprint(16, 0, 16, 0)).thenReturn(true);
         assertSame(layer, layer.forTransition(engine));

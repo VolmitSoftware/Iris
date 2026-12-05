@@ -6,7 +6,7 @@ import art.arcane.iris.platform.bukkit.nms.BukkitTerrainColumnPolicy;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.TerrainBoundarySignature;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainColumnPolicy;

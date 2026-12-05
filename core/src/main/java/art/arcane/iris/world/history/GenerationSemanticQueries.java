@@ -31,6 +31,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Predicate;
 import java.util.function.BooleanSupplier;
+import art.arcane.iris.generation.transition.TransitionDisplacement;
 
 public final class GenerationSemanticQueries {
     public static final int RIVER_SEARCH_DISTANCE = 7168;
@@ -403,7 +404,7 @@ public final class GenerationSemanticQueries {
     ) throws HydrologySearchTimeoutException {
         HydrologyRuntime runtime = engine.getComplex().getHydrologyRuntime();
         Map<Long, Boolean> eligibleChunks = new HashMap<>();
-        TransitionDisplacementField displacement = engine.getComplex().getTransitionDisplacement();
+        TransitionDisplacement displacement = engine.getComplex().getTransitionDisplacement();
         Predicate<HydrologyFeatureRef> eligibility = feature -> (displacement == null
                 || displacement.seamWeight(feature.x(), feature.z()) == 1D)
                 && eligibleChunks.computeIfAbsent(packChunk(Math.floorDiv(feature.x(), 16), Math.floorDiv(feature.z(), 16)),

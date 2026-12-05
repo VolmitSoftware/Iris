@@ -4,6 +4,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 /** Checks that a runtime binding executes exactly the kernel, mantle and transition plan its activation recorded. */
 final class GenerationRuntimeContract {
@@ -49,7 +50,7 @@ final class GenerationRuntimeContract {
     private static void requireTransitionPlan(
             GenerationHistory history,
             GenerationActivation activation,
-            TransitionGenerationPlan actualPlan
+            EpochTransition actualPlan
     ) throws IOException {
         if (activation.isInitial()) {
             if (actualPlan != null) {
@@ -57,7 +58,7 @@ final class GenerationRuntimeContract {
             }
             return;
         }
-        TransitionGenerationPlan expectedPlan = history.transitionPlan(activation.activationId());
+        EpochTransition expectedPlan = history.transitionPlan(activation.activationId());
         if (actualPlan == null || !expectedPlan.specification().equals(actualPlan.specification())) {
             throw new IOException("Generation runtime transition plan does not match activation "
                     + activation.activationId() + ".");

@@ -29,7 +29,7 @@ public final class SavedBiomeCapture {
         long activationId = stage.activation().activationId();
         SavedBiomeChunk.Builder result = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(
                 stage.chunkX(), stage.chunkZ(), activationId, minimumY, height));
-        TransitionGenerationPlan transition = engine.getComplex().getTransitionGenerationPlan();
+        TransitionGenerationPlan transition = TransitionGenerationPlan.backing(engine.getComplex().getTransitionGenerationPlan());
         Map<Long, Optional<SavedBiomeChunk>> historical = new HashMap<>();
         SubterrainPlanner planner = engine.getComplex().getSubterrainPlanner();
         boolean exactVolume = planner != null && !planner.plansForBounds(startX, startZ,

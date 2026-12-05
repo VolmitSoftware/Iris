@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.transition;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockColumn;
 
@@ -80,15 +80,15 @@ public final class BoundaryColumnGeometry implements NativeBlockColumn {
         return paletteIndices.clone();
     }
 
-    int runCount() {
+    public int runCount() {
         return runEnds.length;
     }
 
-    int runEnd(int run) {
+    public int runEnd(int run) {
         return runEnds[run];
     }
 
-    Voxel runVoxel(int run) {
+    public Voxel runVoxel(int run) {
         return palette.get(paletteIndices[run]);
     }
 
@@ -290,7 +290,7 @@ public final class BoundaryColumnGeometry implements NativeBlockColumn {
         }
     }
 
-    static final class Runs {
+    public static final class Runs {
         private static final int LINEAR_PALETTE_LIMIT = 32;
 
         private final Voxel[] voxels;
@@ -298,21 +298,21 @@ public final class BoundaryColumnGeometry implements NativeBlockColumn {
         private int count;
         private int length;
 
-        Runs(int capacity) {
+        public Runs(int capacity) {
             voxels = new Voxel[capacity];
             ends = new int[capacity];
         }
 
-        void clear() {
+        public void clear() {
             count = 0;
             length = 0;
         }
 
-        void add(Voxel voxel) {
+        public void add(Voxel voxel) {
             add(voxel, 1);
         }
 
-        void add(Voxel voxel, int run) {
+        public void add(Voxel voxel, int run) {
             Objects.requireNonNull(voxel, "Geometry voxel");
             if (count == 0 || !sameVoxel(voxels[count - 1], voxel)) {
                 voxels[count++] = voxel;
@@ -321,7 +321,7 @@ public final class BoundaryColumnGeometry implements NativeBlockColumn {
             ends[count - 1] = length;
         }
 
-        BoundaryColumnGeometry build(int minimumY) {
+        public BoundaryColumnGeometry build(int minimumY) {
             Voxel[] distinct = new Voxel[count];
             int[] slots = new int[count];
             Map<Voxel, Integer> lookup = null;

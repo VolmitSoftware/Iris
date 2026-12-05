@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 public final class GenerationKernelRegistry {
     private static final Pattern SHA_256_PATTERN = Pattern.compile("[0-9a-f]{64}");
@@ -164,7 +165,7 @@ public final class GenerationKernelRegistry {
 
     @FunctionalInterface
     public interface RuntimeFactory {
-        IrisComplex create(IrisEngine engine, TransitionGenerationPlan transitionPlan, boolean detached);
+        IrisComplex create(IrisEngine engine, EpochTransition transitionPlan, boolean detached);
 
         default SeedManager createSeedManager(long worldSeed) {
             throw new UnsupportedOperationException("Generation kernel does not own seed derivation.");
@@ -209,7 +210,7 @@ public final class GenerationKernelRegistry {
             Objects.requireNonNull(factory, "factory");
         }
 
-        public IrisComplex createComplex(IrisEngine engine, TransitionGenerationPlan transitionPlan, boolean detached) {
+        public IrisComplex createComplex(IrisEngine engine, EpochTransition transitionPlan, boolean detached) {
             return Objects.requireNonNull(
                     factory.create(Objects.requireNonNull(engine, "engine"), transitionPlan, detached),
                     "generation kernel complex"

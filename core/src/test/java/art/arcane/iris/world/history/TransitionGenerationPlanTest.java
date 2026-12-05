@@ -14,6 +14,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryGeometryInfluence;
+import art.arcane.iris.generation.transition.TransitionSpecification;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -53,7 +56,7 @@ public class TransitionGenerationPlanTest {
                 new GenerationBoundary.ChunkCoordinate(0, 0)
         ));
         TerrainBoundarySignatureStore.Snapshot snapshot = snapshot(9L, boundary);
-        TransitionGenerationPlan.Specification specification = new TransitionGenerationPlan.Specification(
+        TransitionSpecification specification = new TransitionSpecification(
                 9L,
                 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -379,7 +382,7 @@ public class TransitionGenerationPlanTest {
                 ));
         assertThrows(IllegalArgumentException.class,
                 () -> new TransitionGenerationPlan(
-                        new TransitionGenerationPlan.Specification(
+                        new TransitionSpecification(
                                 1L,
                                 "old",
                                 "new",
@@ -473,7 +476,7 @@ public class TransitionGenerationPlanTest {
         return (double) x * x + (double) z * z;
     }
 
-    private static TransitionGenerationPlan.Specification specification(
+    private static TransitionSpecification specification(
             long activationId,
             String oldEpochId,
             String newEpochId,
@@ -481,7 +484,7 @@ public class TransitionGenerationPlanTest {
             String boundaryIdentity,
             String terrainSignatureIdentity
     ) {
-        return new TransitionGenerationPlan.Specification(
+        return new TransitionSpecification(
                 activationId,
                 oldEpochId,
                 newEpochId,

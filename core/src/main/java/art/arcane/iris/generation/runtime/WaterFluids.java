@@ -2,11 +2,11 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.history.TransitionDisplacementField;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.util.function.Function;
+import art.arcane.iris.generation.transition.TransitionDisplacement;
 
 import static art.arcane.iris.generation.runtime.BlockCoordinates.block;
 
@@ -17,12 +17,12 @@ import static art.arcane.iris.generation.runtime.BlockCoordinates.block;
 final class WaterFluids {
     private final HydrologyFluids profiles;
     private final ProceduralStream<NativeBlockState> dimensionFluid;
-    private final TransitionDisplacementField displacement;
+    private final TransitionDisplacement displacement;
     private final Function<String, NativeBlockState> blocks;
     private final EffectiveWaterField water;
 
     WaterFluids(HydrologyFluids profiles, ProceduralStream<NativeBlockState> dimensionFluid,
-                TransitionDisplacementField displacement, Function<String, NativeBlockState> blocks, EffectiveWaterField water) {
+                TransitionDisplacement displacement, Function<String, NativeBlockState> blocks, EffectiveWaterField water) {
         this.profiles = profiles;
         this.dimensionFluid = dimensionFluid;
         this.displacement = displacement;

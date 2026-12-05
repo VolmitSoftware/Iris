@@ -1,6 +1,6 @@
 package art.arcane.iris.probe;
 
-import art.arcane.iris.world.history.BoundaryColumnGeometry;
+import art.arcane.iris.generation.transition.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.NativeTerrainReceipt;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import org.junit.Rule;

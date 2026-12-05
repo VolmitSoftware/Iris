@@ -14,9 +14,9 @@ import art.arcane.iris.structure.placement.StructureReachability;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.world.history.IrisBoundarySignatureSampler;
-import art.arcane.iris.world.history.TransitionGenerationPlan;
 
 import java.io.IOException;
+import art.arcane.iris.generation.transition.EpochTransition;
 
 /**
  * One engine's touch points outside itself: the platform hooks and services of its environment and the
@@ -51,7 +51,7 @@ final class EngineHost {
     PreparedHydrologyCacheIdentity hydrologyCacheIdentity(
             EngineTarget target,
             GenerationKernelRegistry.RuntimeKernel kernel,
-            TransitionGenerationPlan transitionPlan
+            EpochTransition transitionPlan
     ) {
         return PreparedHydrologyCacheIdentity.capture(target, environment.platform(), kernel, transitionPlan, studio);
     }

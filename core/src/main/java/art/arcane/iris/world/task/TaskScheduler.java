@@ -27,7 +27,7 @@ import java.util.function.Supplier;
  * Runs work on the server thread, off it, later or repeatedly, for code that is handed its scheduler by whoever
  * builds it. Delays and intervals are in server ticks.
  * <p>
- * A task submitted while no platform can run it is dropped, as the process-wide {@link Scheduler} does: plain
+ * A task submitted while no platform can run it is dropped, as the process-wide {@link Scheduling} does: plain
  * submissions return quietly, futures complete exceptionally and repeating submissions answer
  * {@link #NOT_SCHEDULED}.
  */

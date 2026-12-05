@@ -1,10 +1,12 @@
 package art.arcane.iris.world.task;
 
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.BukkitScheduler;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import org.bukkit.Bukkit;
+import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.junit.After;
@@ -51,6 +53,7 @@ public class SchedulerRegionTaskAdmissionTest {
     public void disabledBukkitPluginRejectsRegionTasks() {
         IrisPlatform platform = mock(BukkitPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
+        when(platform.scheduler()).thenReturn(new BukkitScheduler());
         IrisPlatforms.bind(platform);
         Plugin plugin = mock(Plugin.class);
         when(plugin.isEnabled()).thenReturn(false);
@@ -59,6 +62,7 @@ public class SchedulerRegionTaskAdmissionTest {
 
         try (MockedStatic<BukkitPlatform> bukkit = mockStatic(BukkitPlatform.class);
              MockedStatic<Bukkit> server = mockStatic(Bukkit.class)) {
+            server.when(Bukkit::getServer).thenReturn(mock(Server.class));
             bukkit.when(BukkitPlatform::hasPlugin).thenReturn(true);
             bukkit.when(BukkitPlatform::plugin).thenReturn(plugin);
 

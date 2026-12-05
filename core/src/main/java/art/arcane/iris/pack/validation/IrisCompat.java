@@ -25,7 +25,7 @@ import com.google.gson.Gson;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONObject;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import lombok.Data;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
@@ -46,11 +46,11 @@ public class IrisCompat {
     public static IrisCompat configured(File f) {
         IrisCompat def = new IrisCompat();
         String defa = new JSONObject(new Gson().toJson(def)).toString(4);
-        Scheduler.attemptAsync(() -> IO.writeAll(new File(f.getParentFile(), "compat.default.json"), defa));
+        Scheduling.attemptAsync(() -> IO.writeAll(new File(f.getParentFile(), "compat.default.json"), defa));
 
 
         if (!f.exists()) {
-            Scheduler.runAsync(() -> {
+            Scheduling.runAsync(() -> {
                 try {
                     IO.writeAll(f, defa);
                 } catch (IOException e) {

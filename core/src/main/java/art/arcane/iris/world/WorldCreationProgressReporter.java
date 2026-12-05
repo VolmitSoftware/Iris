@@ -22,7 +22,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.localization.ProgressFeedback;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.TextKey;
@@ -65,7 +65,7 @@ final class WorldCreationProgressReporter {
 
     static WorldCreationProgressReporter start(ProgressFeedback sender, String worldName) {
         WorldCreationProgressReporter reporter = new WorldCreationProgressReporter(sender, worldName);
-        reporter.taskId.set(Scheduler.repeatAsync(reporter::tick, 3));
+        reporter.taskId.set(Scheduling.repeatAsync(reporter::tick, 3));
         return reporter;
     }
 
@@ -190,12 +190,12 @@ final class WorldCreationProgressReporter {
     private void cancel() {
         int scheduledTaskId = taskId.getAndSet(-1);
         if (scheduledTaskId >= 0) {
-            Scheduler.cancelRepeating(scheduledTaskId);
+            Scheduling.cancelRepeating(scheduledTaskId);
         }
     }
 
     private void requestTerminalRender() {
-        if (!Scheduler.runGlobal(this::tick)) {
+        if (!Scheduling.runGlobal(this::tick)) {
             cancel();
         }
     }

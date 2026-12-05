@@ -26,7 +26,7 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONArray;
@@ -53,7 +53,7 @@ public class IrisCodeWorkspace {
     }
 
     public void openVSCode() {
-        Scheduler.attemptAsync(this::prepareAndOpenVSCode);
+        Scheduling.attemptAsync(this::prepareAndOpenVSCode);
     }
 
     void prepareAndOpenVSCode() {
@@ -191,7 +191,7 @@ public class IrisCodeWorkspace {
                     IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, dm, dm.getEnvironment().platform()).construct().toString(4));
                 } else {
                     IrisData snippetData = dm;
-                    Scheduler.attemptAsync(() -> {
+                    Scheduling.attemptAsync(() -> {
                         try {
                             IO.writeAll(schemaFile, new SchemaBuilder(snippetClass, snippetData, snippetData.getEnvironment().platform()).construct().toString(4));
                         } catch (Exception e) {

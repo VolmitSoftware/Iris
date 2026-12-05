@@ -41,7 +41,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -345,7 +345,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             if (options.synchronousReporting()) {
                 summary.run();
             } else {
-                Scheduler.runAsync(summary);
+                Scheduling.runAsync(summary);
             }
         }
 
@@ -361,7 +361,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         if (options.synchronousReporting()) {
             report.run();
         } else {
-            Scheduler.runAsync(report);
+            Scheduling.runAsync(report);
         }
     }
 

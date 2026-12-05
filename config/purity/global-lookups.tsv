@@ -326,8 +326,8 @@ art/arcane/iris/world/storage/matter/PlatformBlockMatter.java	PLATFORMS	1
 art/arcane/iris/world/storage/matter/PreObjectMatter.java	PLATFORMS	1
 art/arcane/iris/world/storage/matter/TileMatter.java	PLATFORMS	2
 art/arcane/iris/world/task/LiveScheduler.java	SCHEDULER	25
-art/arcane/iris/world/task/Scheduler.java	PLATFORMS	15
-art/arcane/iris/world/task/Scheduler.java	SERVICES	1
+art/arcane/iris/world/task/Scheduling.java	PLATFORMS	1
+art/arcane/iris/world/task/Scheduling.java	SERVICES	1
 art/arcane/iris/world/task/jobs/Job.java	SCHEDULER	3
 art/arcane/iris/world/tree/TreeFellerPresentation.java	SCHEDULER	2
 art/arcane/iris/world/tree/TreeFellerService.java	SCHEDULER	7

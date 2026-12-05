@@ -22,7 +22,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.math.M;
 
 import java.io.File;
@@ -41,7 +41,7 @@ final class ChunkErrorLog {
         File f = IrisPlatforms.get().dataFile("debug", "chunk-errors", "chunk." + x + "." + z + ".txt");
 
         if (!f.exists()) {
-            Scheduler.attempt(() -> {
+            Scheduling.attempt(() -> {
                 PrintWriter pw = new PrintWriter(f);
                 pw.println("Thread: " + Thread.currentThread().getName());
                 pw.println("First: " + new Date(M.ms()));

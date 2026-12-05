@@ -2,7 +2,7 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.iris.testsupport.KeyedBlockState;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -206,8 +206,8 @@ public class IrisObjectIoWriteLimitsTest {
         File file = folder.newFile("existing.iob");
         IrisObjectIO.write(objectWithDistinctStates(3), file);
         byte[] before = Files.readAllBytes(file.toPath());
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.completeAsync(any(Runnable.class))).thenAnswer(invocation -> {
+        try (MockedStatic<Scheduling> scheduling = mockStatic(Scheduling.class)) {
+            scheduling.when(() -> Scheduling.completeAsync(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable work = invocation.getArgument(0);
                 work.run();
                 return CompletableFuture.completedFuture(null);
@@ -232,8 +232,8 @@ public class IrisObjectIoWriteLimitsTest {
         TileData tile = mock(TileData.class);
         doThrow(new IllegalStateException("Tile serialization failed")).when(tile).toBinary(any(DataOutputStream.class));
         object.states.put(new IrisBlockVector(0, 0, 0), tile);
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.completeAsync(any(Runnable.class))).thenAnswer(invocation -> {
+        try (MockedStatic<Scheduling> scheduling = mockStatic(Scheduling.class)) {
+            scheduling.when(() -> Scheduling.completeAsync(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable work = invocation.getArgument(0);
                 work.run();
                 return CompletableFuture.completedFuture(null);
@@ -255,8 +255,8 @@ public class IrisObjectIoWriteLimitsTest {
         File file = folder.newFile("existing.iob");
         IrisObjectIO.write(objectWithDistinctStates(3), file);
         byte[] before = Files.readAllBytes(file.toPath());
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.completeAsync(any(Runnable.class))).thenReturn(
+        try (MockedStatic<Scheduling> scheduling = mockStatic(Scheduling.class)) {
+            scheduling.when(() -> Scheduling.completeAsync(any(Runnable.class))).thenReturn(
                     CompletableFuture.failedFuture(new RejectedExecutionException("Rejected object save")));
             try {
                 IrisObjectIO.write(objectWithDistinctStates(1), file, mock(VolmitSender.class));

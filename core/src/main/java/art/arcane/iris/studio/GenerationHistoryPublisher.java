@@ -38,7 +38,7 @@ import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.localization.MessageArgument;
 
 import java.io.File;
@@ -69,7 +69,7 @@ final class GenerationHistoryPublisher {
             long worldSeed,
             Mode mode
     ) {
-        if (Scheduler.isPrimaryThread()) {
+        if (Scheduling.isPrimaryThread()) {
             sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_PACK_COPY_REQUIRES_ASYNC_THREAD));
             return null;
         }

@@ -38,7 +38,7 @@ import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.volmlib.util.format.MemoryMonitor;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.spi.TaskBoundary;
 
@@ -161,7 +161,7 @@ public final class PregeneratorJob implements PregenListener, PregenRenderSource
 
     private void runWorker(Runnable preparation) {
         try {
-            Scheduler.sleep(1000);
+            Scheduling.sleep(1000);
             if (stopRequested.get()) {
                 onClose();
                 return;

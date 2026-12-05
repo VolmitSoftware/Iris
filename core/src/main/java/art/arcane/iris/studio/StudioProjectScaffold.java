@@ -25,7 +25,7 @@ import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisProjectCopier;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.json.JSONObject;
 
 import java.io.File;
@@ -66,7 +66,7 @@ final class StudioProjectScaffold {
             String sourceDimensionKey,
             String newName
     ) throws IOException {
-        if (Scheduler.isPrimaryThread()) {
+        if (Scheduling.isPrimaryThread()) {
             throw new IOException("Studio project copying cannot run on the Bukkit primary thread.");
         }
         String sourceKey = StudioProjectNames.normalize(sourceDimensionKey);

@@ -171,6 +171,7 @@ public class PregeneratorJobShutdownDispatchTest {
 
         private Fixture() throws Exception {
             when(platform.platformName()).thenReturn("bukkit");
+            when(platform.scheduler()).thenReturn(new art.arcane.iris.platform.bukkit.BukkitScheduler());
             when(plugin.isEnabled()).thenAnswer(invocation -> enabled.get());
             when(manager.isPluginEnabled(plugin)).thenAnswer(invocation -> {
                 synchronized (manager) {
@@ -215,6 +216,7 @@ public class PregeneratorJobShutdownDispatchTest {
                 bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
                 bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
                 bukkit.when(Bukkit::getServer).thenReturn(server);
+                folia.when(() -> FoliaScheduler.isFolia(server)).thenReturn(false);
                 action.run();
             }
         }

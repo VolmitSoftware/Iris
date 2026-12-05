@@ -32,7 +32,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import art.arcane.volmlib.util.localization.MessageArgument;
 
 import java.io.File;
@@ -75,7 +75,7 @@ final class WorldPackInstallation {
     }
 
     static IrisDimension install(FeedbackSink sender, IrisDimension dimension, File folder, boolean replaceExisting) {
-        if (Scheduler.isPrimaryThread()) {
+        if (Scheduling.isPrimaryThread()) {
             sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_PACK_COPY_REQUIRES_ASYNC_THREAD));
             return null;
         }

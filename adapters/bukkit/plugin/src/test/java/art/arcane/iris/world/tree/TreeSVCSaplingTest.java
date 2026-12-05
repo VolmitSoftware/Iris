@@ -18,9 +18,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.data.Cuboid;
 import org.bukkit.Location;
 import org.bukkit.TreeType;
@@ -34,6 +32,7 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.util.List;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -84,7 +83,7 @@ public class TreeSVCSaplingTest {
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
-        private final TreeSVC service = spy(new TreeSVC());
+        private final TreeSVC service = spy(new TreeSVC(mock(RegionScheduler.class)));
         private final Cuboid saplings = mock(Cuboid.class);
         private final Block block = mock(Block.class);
 
@@ -152,8 +151,7 @@ public class TreeSVCSaplingTest {
 
         private void grow(StructureGrowEvent event) {
             try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-                 MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class);
-                 MockedStatic<Scheduler> _ = mockStatic(Scheduler.class)) {
+                 MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
                 toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
                 toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
                 service.on(event);

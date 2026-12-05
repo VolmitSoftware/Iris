@@ -24,7 +24,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import lombok.Getter;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -40,6 +40,11 @@ public class ObjectSVC implements IrisService {
     // Concurrent + global-thread pipeline: pastes publish via J.runGlobal while the undo
     // command arrives on an async pool thread; a plain ArrayDeque was mutated from both.
     private final Deque<Map<Block, BlockData>> undos = new ConcurrentLinkedDeque<>();
+    private final RegionScheduler scheduler;
+
+    public ObjectSVC(RegionScheduler scheduler) {
+        this.scheduler = scheduler;
+    }
 
 
     @Override
@@ -57,7 +62,7 @@ public class ObjectSVC implements IrisService {
     }
 
     public void revertChanges(int amount) {
-        if (!Scheduler.runGlobal(() -> loopChange(amount))) {
+        if (!scheduler.runGlobal(() -> loopChange(amount))) {
             loopChange(amount);
         }
     }
@@ -66,7 +71,7 @@ public class ObjectSVC implements IrisService {
         if (undos.size() > 0) {
             revert(undos.pollLast());
             if (amount > 1) {
-                Scheduler.s(() -> loopChange(amount - 1), 2);
+                scheduler.runOnServerThreadLater(() -> loopChange(amount - 1), 2);
             }
         }
     }
@@ -81,14 +86,14 @@ public class ObjectSVC implements IrisService {
             return;
         }
 
-        Scheduler.s(() -> {
+        scheduler.runOnServerThread(() -> {
             Iterator<Map.Entry<Block, BlockData>> it = blocks.entrySet().iterator();
             int amount = 0;
             while (it.hasNext()) {
                 Map.Entry<Block, BlockData> entry = it.next();
                 Block block = entry.getKey();
                 BlockData data = entry.getValue();
-                if (!Scheduler.runAt(block.getLocation(), () -> restoreBlock(block, data))) {
+                if (!scheduler.runAt(block.getLocation(), () -> restoreBlock(block, data))) {
                     IrisLogging.warn("Could not schedule object undo at %d, %d, %d.", block.getX(), block.getY(), block.getZ());
                 }
                 it.remove();
@@ -99,7 +104,7 @@ public class ObjectSVC implements IrisService {
             }
 
             if (!blocks.isEmpty()) {
-                Scheduler.s(() -> revert(blocks), 1);
+                scheduler.runOnServerThreadLater(() -> revert(blocks), 1);
             }
         });
     }

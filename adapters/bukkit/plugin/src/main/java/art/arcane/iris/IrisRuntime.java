@@ -228,7 +228,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         generatorResolver = new IrisWorldGeneratorResolver(plugin);
         worldReconciler = new BukkitWorldReconciler(generatorResolver);
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
-        pendingWorldReplacements = new PendingWorldReplacementManager(plugin);
+        pendingWorldReplacements = new PendingWorldReplacementManager(plugin, scheduler);
     }
 
     public static IrisRuntime require() {
@@ -411,14 +411,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new LogFilterSVC(),
                 new ExternalDataSVC(),
                 new EditSVC(),
-                new ObjectSVC(),
+                new ObjectSVC(scheduler),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
                 new StudioSVC(),
                 new DatapackStructureScopeSVC(),
                 new IrisEngineSVC(),
                 new IrisTerrainSVC(),
-                new TreeSVC(),
+                new TreeSVC(scheduler),
                 new TreeFellerSVC(),
                 new EntityRiseSVC(),
                 new WandSVC(),
@@ -722,7 +722,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
             return;
         }
-        BukkitGuiHost.install();
+        BukkitGuiHost.install(scheduler);
         // super.onEnable() already registers this instance as a listener.
         plugin.enablePlugin();
         if (IrisStartupValidation.isRestartRequired()) {

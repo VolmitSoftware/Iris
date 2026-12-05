@@ -4,7 +4,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -16,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -100,7 +100,7 @@ public class BukkitVisionOverlayFoliaContractTest {
         private final Player player;
         private final Player otherPlayer;
         private final UUID openerId;
-        private final MockedStatic<Scheduler> scheduling;
+        private final RegionScheduler scheduler = mock(RegionScheduler.class);
         private final MockedStatic<BukkitWorldBinding> binding;
         private final MockedStatic<BukkitPlatform> platform;
         private final List<Location> destinations;
@@ -128,12 +128,11 @@ public class BukkitVisionOverlayFoliaContractTest {
             when(player.getUniqueId()).thenReturn(openerId);
             when(otherPlayer.getUniqueId()).thenReturn(UUID.randomUUID());
 
-            scheduling = mockStatic(Scheduler.class);
-            scheduling.when(() -> Scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+            when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(0, Runnable.class).run();
                 return true;
             });
-            scheduling.when(() -> Scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
+            when(scheduler.runEntity(same(player), any(Runnable.class))).thenAnswer(invocation -> {
                 invocation.getArgument(1, Runnable.class).run();
                 return true;
             });
@@ -151,14 +150,13 @@ public class BukkitVisionOverlayFoliaContractTest {
                                 ? nativeTeleports.get(index)
                                 : CompletableFuture.completedFuture(true);
                     });
-            overlay = new BukkitVisionOverlay(engine, openerId);
+            overlay = new BukkitVisionOverlay(engine, openerId, scheduler);
         }
 
         @Override
         public void close() {
             platform.close();
             binding.close();
-            scheduling.close();
         }
     }
 }

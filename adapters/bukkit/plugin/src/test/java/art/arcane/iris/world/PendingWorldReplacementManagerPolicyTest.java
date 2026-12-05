@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -106,7 +107,7 @@ public class PendingWorldReplacementManagerPolicyTest {
         IrisStartupValidation.markDatapacksReady();
         IrisStartupValidation.markPacksReady();
         IrisStartupValidation.requireRestart("restart boundary");
-        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class));
+        PendingWorldReplacementManager manager = new PendingWorldReplacementManager(mock(Iris.class), mock(RegionScheduler.class));
         VolmitSender sender = mock(VolmitSender.class);
         IrisDimension dimension = mock(IrisDimension.class);
 

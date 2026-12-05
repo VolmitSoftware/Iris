@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -27,43 +28,44 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 public class WorldReplacementProgressTest {
+    private final RegionScheduler scheduler = mock(RegionScheduler.class);
+
     @Test
     public void reportsStartStageAndHeartbeatUntilClosed() {
         VolmitSender sender = mock(VolmitSender.class);
         List<String> messages = new ArrayList<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
         AtomicReference<Runnable> heartbeat = new AtomicReference<>();
-        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
-            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
-                heartbeat.set(invocation.getArgument(0));
-                return 42;
-            });
+        when(scheduler.repeatAsync(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
+            heartbeat.set(invocation.getArgument(0));
+            return 42;
+        });
 
-            WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld");
-            assertEquals(1, messages.size());
-            assertTrue(messages.getFirst().contains("Preparing Iris replacement for minecraft:overworld"));
+        WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld", scheduler);
+        assertEquals(1, messages.size());
+        assertTrue(messages.getFirst().contains("Preparing Iris replacement for minecraft:overworld"));
 
-            progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
-            progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
-            assertEquals(2, messages.size());
-            assertTrue(messages.getLast().contains("Copying and validating the dimension pack"));
-            assertTrue(messages.getLast().matches(".*\\([0-9]+s elapsed\\).*"));
+        progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
+        progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
+        assertEquals(2, messages.size());
+        assertTrue(messages.getLast().contains("Copying and validating the dimension pack"));
+        assertTrue(messages.getLast().matches(".*\\([0-9]+s elapsed\\).*"));
 
-            heartbeat.get().run();
-            assertEquals(2, messages.size());
-            heartbeat.get().run();
-            assertEquals(3, messages.size());
-            assertTrue(messages.getLast().contains("Copying and validating the dimension pack"));
+        heartbeat.get().run();
+        assertEquals(2, messages.size());
+        heartbeat.get().run();
+        assertEquals(3, messages.size());
+        assertTrue(messages.getLast().contains("Copying and validating the dimension pack"));
 
-            progress.close();
-            progress.close();
-            heartbeat.get().run();
-            progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_SAVE);
-            assertEquals(3, messages.size());
-            scheduler.verify(() -> Scheduler.car(42), times(1));
-        }
+        progress.close();
+        progress.close();
+        heartbeat.get().run();
+        progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_SAVE);
+        assertEquals(3, messages.size());
+        verify(scheduler, times(1)).cancelRepeating(42);
     }
 
     @Test
@@ -72,16 +74,15 @@ public class WorldReplacementProgressTest {
         List<String> messages = new ArrayList<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
         IllegalStateException failure = new IllegalStateException("Scheduler stopped");
-        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenThrow(failure);
-            try (WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld")) {
+        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+            when(scheduler.repeatAsync(any(Runnable.class), eq(200))).thenThrow(failure);
+            try (WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld", scheduler)) {
                 progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
             }
 
             assertEquals(2, messages.size());
             logging.verify(() -> IrisLogging.reportError(anyString(), eq(failure)));
-            scheduler.verify(() -> Scheduler.car(anyInt()), times(0));
+            verify(scheduler, times(0)).cancelRepeating(anyInt());
         }
     }
 
@@ -90,15 +91,13 @@ public class WorldReplacementProgressTest {
         VolmitSender sender = mock(VolmitSender.class);
         List<String> messages = new ArrayList<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
-        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class)) {
-            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenReturn(-1);
-            try (WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld")) {
-                progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
-            }
-
-            assertEquals(2, messages.size());
-            scheduler.verify(() -> Scheduler.car(anyInt()), times(0));
+        when(scheduler.repeatAsync(any(Runnable.class), eq(200))).thenReturn(-1);
+        try (WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld", scheduler)) {
+            progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
         }
+
+        assertEquals(2, messages.size());
+        verify(scheduler, times(0)).cancelRepeating(anyInt());
     }
 
     @Test
@@ -114,23 +113,22 @@ public class WorldReplacementProgressTest {
         List<UUID> audiences = new ArrayList<>();
         AtomicReference<Runnable> heartbeat = new AtomicReference<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
-        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
-             MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
+        try (MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
             language.when(() -> IrisLanguage.text(any(UUID.class), any(MessageKey.class), any(MessageArgs.class)))
                     .thenAnswer(invocation -> {
                         audiences.add(invocation.getArgument(0));
                         return "Replacement progress";
                     });
-            scheduler.when(() -> Scheduler.ar(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
+            when(scheduler.repeatAsync(any(Runnable.class), eq(200))).thenAnswer(invocation -> {
                 heartbeat.set(invocation.getArgument(0));
                 return 42;
             });
-            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
+            when(scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
                 deliveries.add(invocation.getArgument(1));
                 return true;
             });
 
-            WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld");
+            WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld", scheduler);
             assertTrue(messages.isEmpty());
             deliveries.getFirst().run();
             assertEquals(1, messages.size());

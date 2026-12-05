@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio.view;
 
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.world.IrisToolbelt;
@@ -37,9 +38,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class BukkitGuiHost implements GuiHost.Provider {
     private final Map<Runnable, Listener> hotloadHooks = new ConcurrentHashMap<>();
+    private final RegionScheduler scheduler;
 
-    public static void install() {
-        GuiHost.set(new BukkitGuiHost());
+    private BukkitGuiHost(RegionScheduler scheduler) {
+        this.scheduler = scheduler;
+    }
+
+    public static void install(RegionScheduler scheduler) {
+        GuiHost.set(new BukkitGuiHost(scheduler));
     }
 
     /**
@@ -110,7 +116,7 @@ public final class BukkitGuiHost implements GuiHost.Provider {
 
     @Override
     public GuiOverlay overlayFor(Engine engine, UUID openerId) {
-        return engine == null ? null : new BukkitVisionOverlay(engine, openerId);
+        return engine == null ? null : new BukkitVisionOverlay(engine, openerId, scheduler);
     }
 
     private static final class HotloadListener implements Listener {

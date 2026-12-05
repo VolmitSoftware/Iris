@@ -46,7 +46,7 @@ import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
@@ -71,6 +71,11 @@ public class TreeSVC implements IrisService {
     // its own handler. callEvent dispatches inline on the calling thread, so a ThreadLocal
     // is exact; a shared boolean let one region's growth suppress another's on Folia.
     private static final ThreadLocal<Boolean> REENTRANT = ThreadLocal.withInitial(() -> false);
+    private final RegionScheduler scheduler;
+
+    public TreeSVC(RegionScheduler scheduler) {
+        this.scheduler = scheduler;
+    }
 
     @Override
     public void onEnable() {
@@ -223,8 +228,8 @@ public class TreeSVC implements IrisService {
                 }
             }
         };
-        if (!Scheduler.runAt(event.getLocation(), growTask) && !Scheduler.isFolia()) {
-            Scheduler.s(growTask);
+        if (!scheduler.runAt(event.getLocation(), growTask) && !scheduler.isFolia()) {
+            scheduler.runOnServerThread(growTask);
         }
     }
 

@@ -345,7 +345,6 @@ CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingGuard	Datapack
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackStagingReapply	DatapackStagingReapply#metadataDigest(File)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackStartupValidation	DatapackStartupValidation#cacheStartupValidation	1
 ExcessiveParameterList	art.arcane.iris.pack.datapack.InstallExecution	InstallExecution#InstallExecution	1
-CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#resolve(String, String)	22
 CyclomaticComplexity	art.arcane.iris.pack.datapack.ModrinthResolver	ModrinthResolver#selectFile(JsonObject)	16
 ExcessiveParameterList	art.arcane.iris.pack.datapack.Ownership	Ownership#Ownership	1
 ExcessiveParameterList	art.arcane.iris.pack.datapack.VerifiedStagingInstall	VerifiedStagingInstall#VerifiedStagingInstall	1

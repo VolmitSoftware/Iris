@@ -64,23 +64,8 @@ public final class ModrinthResolver {
             throw new IOException("Modrinth project '" + ref.slug + "' returned no versions");
         }
 
-        JsonObject version = ref.versionToken == null
-                ? selectLatestDatapackVersion(versions, serverMcVersion)
-                : selectVersionByToken(versions, ref.versionToken);
-        if (version == null) {
-            String detail = ref.versionToken == null
-                    ? (serverMcVersion == null || serverMcVersion.isBlank()
-                    ? "no datapack-loader version"
-                    : "no datapack-loader version compatible with Minecraft " + serverMcVersion)
-                    : "no version matching '" + ref.versionToken + "'";
-            throw new IOException("Modrinth project '" + ref.slug + "' has " + detail);
-        }
-        if (!isDatapack(version)) {
-            throw new IOException("Modrinth version for '" + ref.slug + "' is not published for the datapack loader");
-        }
-        if (serverMcVersion != null && !serverMcVersion.isBlank() && !gameVersionsContains(version, serverMcVersion)) {
-            throw new IOException("Modrinth version for '" + ref.slug + "' is not compatible with Minecraft " + serverMcVersion);
-        }
+        JsonObject version = selectVersion(ref, versions, serverMcVersion);
+        requireInstallable(version, ref.slug, serverMcVersion);
 
         JsonObject file = selectFile(version);
         if (file == null) {
@@ -88,6 +73,31 @@ public final class ModrinthResolver {
         }
 
         return toResolved(version, file, ref.slug);
+    }
+
+    private static void requireInstallable(JsonObject version, String slug, String serverMcVersion) throws IOException {
+        if (!isDatapack(version)) {
+            throw new IOException("Modrinth version for '" + slug + "' is not published for the datapack loader");
+        }
+        if (serverMcVersion != null && !serverMcVersion.isBlank() && !gameVersionsContains(version, serverMcVersion)) {
+            throw new IOException("Modrinth version for '" + slug + "' is not compatible with Minecraft " + serverMcVersion);
+        }
+    }
+
+    /** The version the url pins, or the latest datapack version for the server when it pins none. */
+    private static JsonObject selectVersion(ModrinthRef ref, JsonArray versions, String serverMcVersion) throws IOException {
+        JsonObject version = ref.versionToken == null
+                ? selectLatestDatapackVersion(versions, serverMcVersion)
+                : selectVersionByToken(versions, ref.versionToken);
+        if (version != null) {
+            return version;
+        }
+        String detail = ref.versionToken == null
+                ? (serverMcVersion == null || serverMcVersion.isBlank()
+                ? "no datapack-loader version"
+                : "no datapack-loader version compatible with Minecraft " + serverMcVersion)
+                : "no version matching '" + ref.versionToken + "'";
+        throw new IOException("Modrinth project '" + ref.slug + "' has " + detail);
     }
 
     private static ModrinthRef parse(String url) {

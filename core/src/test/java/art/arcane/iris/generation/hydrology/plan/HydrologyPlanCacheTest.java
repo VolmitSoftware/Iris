@@ -12,6 +12,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -909,6 +910,27 @@ public class HydrologyPlanCacheTest {
         assertFalse("a plan finishing after close is not kept", cache.windowIfReady(KEY).isPresent());
         assertEquals(1, planners.windowCalls(KEY));
         assertEquals("queued work never runs after close", 1, planners.windowCalls.size());
+    }
+
+    @Test
+    public void awaitStoppedWaitsForAPlanThatWasRunningWhenTheCacheClosed() throws Exception {
+        FakePlanners planners = new FakePlanners(unpersisted());
+        Gate gate = new Gate();
+        planners.hook = key -> {
+            if (key instanceof WindowKey) {
+                gate.pass();
+            }
+        };
+        HydrologyPlanCache cache = cache(planners, pool(1), () -> false);
+        CompletableFuture<IndexedWindow> demanded = cache.demandWindow(KEY);
+        await(() -> gate.arrivals() == 1, "window planning started");
+
+        cache.close();
+
+        assertTrue("close fails the waiting demand at once", demanded.isCompletedExceptionally());
+        assertFalse("the running plan is still finishing", cache.awaitStopped(Duration.ofMillis(50L)));
+        gate.release();
+        assertTrue(cache.awaitStopped(Duration.ofSeconds(TIMEOUT_SECONDS)));
     }
 
     private static int readyCount(HydrologyPlanCache cache, List<WindowKey> keys) {

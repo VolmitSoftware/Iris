@@ -40,12 +40,16 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -64,6 +68,31 @@ public class IrisHydrologyTerrainSourceTest {
     public void shutDown() {
         if (pool != null) {
             pool.shutdownNow();
+        }
+    }
+
+    @Test
+    public void aStoppedSourceRefusesSamplesBeforeAndAfterEnteringTheEngineScope() throws Exception {
+        try (EngineFixture.Environment ignored = EngineFixture.environment();
+             EngineFixture fixture = new EngineFixture(EngineFixture.pack(temporaryFolder.newFolder().toPath(), false))) {
+            AtomicInteger scopes = new AtomicInteger();
+            IrisHydrologyTerrainSource stoppedEarly = new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings(fixture), null, 1,
+                    () -> {
+                        scopes.incrementAndGet();
+                        return HydrologyBinding.NO_SCOPE;
+                    });
+            stoppedEarly.stop();
+            assertThrows(CancellationException.class, () -> stoppedEarly.sample(new int[]{0}, new int[]{0}, new HydrologySampleBuffer(1), false));
+            assertEquals("a stopped source never enters the engine scope", 0, scopes.get());
+
+            AtomicReference<IrisHydrologyTerrainSource> stoppedWhileEntering = new AtomicReference<>();
+            stoppedWhileEntering.set(new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings(fixture), null, 1, () -> {
+                stoppedWhileEntering.get().stop();
+                return HydrologyBinding.NO_SCOPE;
+            }));
+            HydrologySampleBuffer samples = new HydrologySampleBuffer(1);
+            assertThrows(CancellationException.class, () -> stoppedWhileEntering.get().sample(new int[]{0}, new int[]{0}, samples, false));
+            assertEquals("a source stopped while it entered the engine scope samples nothing", 0f, samples.height()[0], 0f);
         }
     }
 

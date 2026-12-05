@@ -60,7 +60,8 @@ final class HydrologyRuntimeFactory {
         String dimensionKey = dimension.getLoadKey();
         IrisWorld world = engine.getWorld();
         return new HydrologyRuntime(settings, cache, source::naturalSurface, source, mainThread, System::nanoTime,
-                new HydrologyRuntime.EngineWiring(binding, identity -> store(world, dimensionKey, settings, identity), caveFluidPolicies));
+                new HydrologyRuntime.EngineWiring(binding, source::stop, identity -> store(world, dimensionKey, settings, identity),
+                        caveFluidPolicies));
     }
 
     private static void requireBiomeFluids(Collection<IrisBiome> biomes, HydrologySettings settings) {

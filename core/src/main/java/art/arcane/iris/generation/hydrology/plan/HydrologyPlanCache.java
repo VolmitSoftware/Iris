@@ -5,6 +5,7 @@ import art.arcane.iris.generation.hydrology.raster.ReachIndex;
 import art.arcane.iris.spi.IrisLogging;
 
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -24,6 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -62,6 +64,7 @@ public final class HydrologyPlanCache {
     private final Shelf<WindowKey, IndexedWindow> windows = new Shelf<>(WINDOW_CAPACITY, this::startWindow);
     private final Map<Object, Set<Slot<?, ?>>> epochSlots = new HashMap<>();
     private int runningSpeculative;
+    private int runningJobs;
     private volatile boolean closed;
 
     public HydrologyPlanCache(HydrologySettings settings, Function<RegionKey, RegionPlan> regionPlanner,
@@ -261,6 +264,24 @@ public final class HydrologyPlanCache {
         windows.clear(failure);
         regions.clear(failure);
         detachStore();
+    }
+
+    /**
+     * Waits until no job of this cache is running. Jobs already running when {@link #close()} is called finish on their own; close
+     * does not wait for them.
+     */
+    public boolean awaitStopped(Duration timeout) throws InterruptedException {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        synchronized (lock) {
+            while (runningJobs > 0) {
+                long remaining = deadline - System.nanoTime();
+                if (remaining <= 0L) {
+                    return false;
+                }
+                TimeUnit.NANOSECONDS.timedWait(lock, remaining);
+            }
+            return true;
+        }
     }
 
     private CompletableFuture<IndexedWindow> obtainWindow(WindowKey key, long priority, boolean preview) {
@@ -494,6 +515,7 @@ public final class HydrologyPlanCache {
                 return;
             }
             queue.remove();
+            runningJobs++;
             if (speculative) {
                 runningSpeculative++;
             }
@@ -514,15 +536,19 @@ public final class HydrologyPlanCache {
                 IrisLogging.reportError("A speculative hydrology task failed.", failure);
             }
         } finally {
-            if (speculative) {
-                boolean pending;
-                synchronized (lock) {
+            boolean pending;
+            synchronized (lock) {
+                runningJobs--;
+                if (runningJobs == 0) {
+                    lock.notifyAll();
+                }
+                if (speculative) {
                     runningSpeculative--;
-                    pending = !closed && !queue.isEmpty();
                 }
-                if (pending) {
-                    dispatch();
-                }
+                pending = speculative && !closed && !queue.isEmpty();
+            }
+            if (pending) {
+                dispatch();
             }
         }
     }

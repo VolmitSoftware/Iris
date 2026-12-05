@@ -65,6 +65,7 @@ public final class HydrologyRuntime {
     private final PlanPreviews previews;
     private final WindowPrefetcher prefetcher;
     private final HydrologyBinding binding;
+    private final Runnable stopSampling;
     private final Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores;
     private final boolean caveFluidPolicies;
     private final AtomicLong rasterRevision = new AtomicLong();
@@ -88,6 +89,8 @@ public final class HydrologyRuntime {
         this.previews = null;
         this.prefetcher = null;
         this.binding = HydrologyBinding.UNBOUND;
+        this.stopSampling = () -> {
+        };
         this.stores = identity -> null;
         this.caveFluidPolicies = false;
     }
@@ -115,6 +118,7 @@ public final class HydrologyRuntime {
         this.previews = new PlanPreviews(cache, ticker, () -> closed);
         this.prefetcher = new WindowPrefetcher(settings, cache);
         this.binding = Objects.requireNonNull(wiring.binding(), "binding");
+        this.stopSampling = Objects.requireNonNull(wiring.stopSampling(), "stopSampling");
         this.stores = Objects.requireNonNull(wiring.stores(), "stores");
         this.caveFluidPolicies = wiring.caveFluidPolicies();
     }
@@ -380,11 +384,21 @@ public final class HydrologyRuntime {
             return;
         }
         closed = true;
+        stopSampling.run();
         cache.close();
         synchronized (rasters) {
             rasters.clear();
         }
         prefetcher.clear();
+    }
+
+    /**
+     * Waits until no plan of this runtime is still running. {@link #close()} stops sampling and drops queued plans without waiting,
+     * because it can run under the engine lifecycle lock that a running plan needs to unwind; owners that free planning inputs after
+     * closing wait here first.
+     */
+    public boolean awaitPlanningStopped(Duration timeout) throws InterruptedException {
+        return cache == null || cache.awaitStopped(timeout);
     }
 
 
@@ -551,9 +565,14 @@ public final class HydrologyRuntime {
     }
 
 
-    /** How a runtime is tied to its engine: the generation scope planning runs in, where plans are stored, and whether cave fluids are named. */
-    record EngineWiring(HydrologyBinding binding, Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores, boolean caveFluidPolicies) {
-        static final EngineWiring UNWIRED = new EngineWiring(HydrologyBinding.UNBOUND, identity -> null, false);
+    /**
+     * How a runtime is tied to its engine: the generation scope planning runs in, how running plans are stopped from reading the
+     * engine once the runtime closes, where plans are stored, and whether cave fluids are named.
+     */
+    record EngineWiring(HydrologyBinding binding, Runnable stopSampling, Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores,
+                        boolean caveFluidPolicies) {
+        static final EngineWiring UNWIRED = new EngineWiring(HydrologyBinding.UNBOUND, () -> {
+        }, identity -> null, false);
     }
 
     private static final class LastRaster {

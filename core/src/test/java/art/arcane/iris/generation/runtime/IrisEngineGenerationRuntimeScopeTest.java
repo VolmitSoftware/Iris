@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.testsupport.MockPackData;
+import art.arcane.iris.testsupport.HydrologyPlanning;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
@@ -144,7 +145,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
                 Thread.sleep(10L);
             }
         } finally {
-            hydrology.close();
+            HydrologyPlanning.closeAndAwaitStopped(hydrology);
         }
         assertEquals(0, foreign.get());
         assertTrue(samples.get() > 0);

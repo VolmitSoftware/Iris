@@ -359,7 +359,7 @@ public class IrisCreator {
 
     private WorldCreator prepareWorldCreator(InstalledPack installed, IrisDimension resolvedDimension) {
         long generatorPrepareStart = System.nanoTime();
-        IrisWorldCreator worldCreator = new IrisWorldCreator(BukkitPlatform.worldGenerators())
+        IrisWorldCreator worldCreator = new IrisWorldCreator(services.generators())
                 .dimension(installed.dimension())
                 .studioPackSource(resolvedDimension.getLoader().getDataFolder())
                 .name(name)

@@ -10,6 +10,7 @@ import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -101,7 +102,8 @@ public class IrisCreatorDatapackPreparationTest {
         WorldCreationServices services = new WorldCreationServices(
                 new DatapackServices(runtime, mock(ServerRestart.class), installer, mock(InstalledDatapackVerifier.class),
                         mock(DatapackIngestService.class)),
-                mock(MultiverseCoreLink.class), mock(WorldRuntimeControlAccess.class), mock(WorldDeletionQueue.class));
+                mock(MultiverseCoreLink.class), mock(WorldRuntimeControlAccess.class), mock(WorldDeletionQueue.class),
+                mock(BukkitWorldGenerator.Factory.class));
         try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
             settings.when(IrisSettings::get).thenReturn(new IrisSettings());
             return new IrisCreator(services);

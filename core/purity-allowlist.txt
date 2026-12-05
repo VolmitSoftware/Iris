@@ -10,7 +10,6 @@ art/arcane/iris/platform/bootstrap/SlimJar.java
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java
 art/arcane/iris/platform/bukkit/BukkitBlockState.java
 art/arcane/iris/platform/bukkit/BukkitPlatform.java
-art/arcane/iris/platform/bukkit/BukkitWorldGenerator.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGenerationPolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGeneratorContext.java

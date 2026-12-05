@@ -12,8 +12,8 @@ import org.jetbrains.annotations.Nullable;
 import java.io.File;
 
 /**
- * The Iris chunk generator a Bukkit world runs on, as core's Bukkit bindings and world tools see it. The Bukkit plugin
- * implements it and hosts the {@link Factory} that creates it.
+ * The Iris chunk generator a Bukkit world runs on, as the plugin's world tools see it. Core's native generation
+ * policies read the same generator through {@link ChunkGenerationHost}.
  */
 public interface BukkitWorldGenerator extends PlatformChunkGenerator, ChunkGenerationHost {
     boolean isStudioEntryBootstrapActive();

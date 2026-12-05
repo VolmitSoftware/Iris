@@ -19,6 +19,7 @@
 package art.arcane.iris.testsupport;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.command.CommandDatapack;
 import art.arcane.iris.command.CommandDebug;
 import art.arcane.iris.command.CommandDeveloper;
@@ -92,7 +93,7 @@ public final class CommandTrees {
 
     private static WorldCreationServices worldCreation() {
         return new WorldCreationServices(datapacks(), mock(MultiverseCoreLink.class), mock(WorldRuntimeControlAccess.class),
-                mock(WorldDeletionQueue.class));
+                mock(WorldDeletionQueue.class), mock(BukkitWorldGenerator.Factory.class));
     }
 
     private static DatapackServices datapacks() {

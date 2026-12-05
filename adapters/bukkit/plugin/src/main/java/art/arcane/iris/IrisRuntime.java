@@ -20,6 +20,7 @@ package art.arcane.iris;
 
 import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.platform.generation.BukkitChunkGeneratorFactory;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisTerrainService;
@@ -168,7 +169,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
         pendingWorldReplacements = new PendingWorldReplacementManager(
                 plugin, scheduler, datapacks.installer(), datapacks.restart());
-        worldCreation = new WorldCreationServices(datapacks, multiverse, WorldRuntimeControlService::get, pendingWorldDeletes);
+        worldCreation = new WorldCreationServices(datapacks, multiverse, WorldRuntimeControlService::get, pendingWorldDeletes,
+                new BukkitChunkGeneratorFactory(plugin, scheduler));
         ShutdownProtection protection = new ShutdownProtection(plugin, nativeBinding, serverShutdown);
         StartupWorlds startupWorlds = new StartupWorlds(scheduler, datapacks, generatorResolver, worldReconciler,
                 pendingWorldReplacements, pendingWorldDeletes);

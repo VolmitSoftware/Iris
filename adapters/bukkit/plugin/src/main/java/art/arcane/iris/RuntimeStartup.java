@@ -60,7 +60,6 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import java.util.List;
-import art.arcane.iris.platform.generation.BukkitChunkGeneratorFactory;
 
 /**
  * The enable sequence: binds the platform, refuses what this server cannot run, starts the services the
@@ -104,8 +103,7 @@ final class RuntimeStartup {
                 plugin::getDataFile,
                 plugin::getJarFile,
                 () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
-                IrisVersions::minecraftVersion,
-                new BukkitChunkGeneratorFactory(plugin, scheduler)));
+                IrisVersions::minecraftVersion));
         SlimJar.load();
         INMS.install(NmsBindingSelection::select);
         restoreAttachSignal();

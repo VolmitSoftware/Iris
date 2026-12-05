@@ -47,7 +47,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-public final class IrisEngineSVC implements IrisService {
+public final class IrisEngineService implements IrisService {
     private static final long MAINTENANCE_PERIOD_MILLIS = 2_000L;
     private static final long METRICS_PERIOD_MILLIS = 1_000L;
     private static final long SHUTDOWN_TIMEOUT_SECONDS = 30L;
@@ -66,7 +66,7 @@ public final class IrisEngineSVC implements IrisService {
     private final Supplier<IrisSettings> irisSettings;
     private final PreservationSVC preservation;
 
-    public IrisEngineSVC(Supplier<IrisSettings> irisSettings, PreservationSVC preservation) {
+    public IrisEngineService(Supplier<IrisSettings> irisSettings, PreservationSVC preservation) {
         this.irisSettings = irisSettings;
         this.preservation = preservation;
     }

@@ -25,7 +25,7 @@ import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.world.runtime.ChunkClearer;
 import art.arcane.iris.generation.validation.GoldenHashScanner;
-import art.arcane.iris.generation.runtime.IrisEngineSVC;
+import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.pack.IrisPackBenchmarking;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
@@ -65,11 +65,11 @@ import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.world.task.RegionScheduler;
 @Director(name = "developer",origin = DirectorOrigin.BOTH, description = "Iris World Manager", descriptionKey = "iris.director.commanddeveloper.director.iris_world_manager", aliases = {"dev"})
 public class CommandDeveloper implements DirectorExecutor {
-    private final IrisEngineSVC engines;
+    private final IrisEngineService engines;
     private final IrisDatapackInstaller datapackInstaller;
     private final RegionScheduler scheduler;
 
-    public CommandDeveloper(IrisEngineSVC engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler) {
+    public CommandDeveloper(IrisEngineService engines, IrisDatapackInstaller datapackInstaller, RegionScheduler scheduler) {
         this.engines = engines;
         this.datapackInstaller = datapackInstaller;
         this.scheduler = scheduler;

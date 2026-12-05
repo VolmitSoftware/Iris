@@ -16,17 +16,17 @@ import static org.mockito.Mockito.when;
 
 /**
  * Multiverse unloads a world through {@code Bukkit.unloadWorld}, which carries no Iris unload boundary.
- * {@code IrisEngineSVC} closes the engine of every world it registered, but registration is skipped while
+ * {@code IrisEngineService} closes the engine of every world it registered, but registration is skipped while
  * a previous generator for the same identity is still closing, and an unload landing in that window used
  * to leave a live engine bound to a dead world.
  */
-public class IrisEngineSVCUntrackedUnloadTest {
+public class IrisEngineServiceUntrackedUnloadTest {
     @Test
     public void externalUnloadClosesAnIrisGeneratorTheServiceNeverRegistered() {
         BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class);
         when(generator.closeAsync()).thenReturn(CompletableFuture.completedFuture(null));
 
-        new IrisEngineSVC(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("mvtest", generator)));
+        new IrisEngineService(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("mvtest", generator)));
 
         verify(generator).closeAsync();
     }
@@ -37,7 +37,7 @@ public class IrisEngineSVCUntrackedUnloadTest {
         when(world.getName()).thenReturn("plots");
         when(world.getKey()).thenReturn(new NamespacedKey("minecraft", "plots"));
 
-        new IrisEngineSVC(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(world));
+        new IrisEngineService(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(world));
     }
 
     @Test
@@ -45,7 +45,7 @@ public class IrisEngineSVCUntrackedUnloadTest {
         BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class);
         when(generator.isClosing()).thenReturn(true);
 
-        new IrisEngineSVC(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("closing", generator)));
+        new IrisEngineService(IrisSettings::new, null).onWorldUnload(new WorldUnloadEvent(irisWorld("closing", generator)));
 
         verify(generator, never()).closeAsync();
     }

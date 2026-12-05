@@ -1,6 +1,6 @@
 package art.arcane.iris.integration;
 
-import art.arcane.iris.generation.runtime.IrisEngineSVC;
+import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.generation.runtime.IrisTelemetrySnapshot;
 
 import art.arcane.iris.Iris;
@@ -75,7 +75,7 @@ public class IrisIntegrationService implements IrisService, IntegrationSnapshotP
             IntegrationMetricSchema.irisKeys().size(), 30_000L);
     private int snapshotTaskId = -1;
 
-    public IrisIntegrationService(Plugin plugin, RegionScheduler scheduler, IrisEngineSVC engines) {
+    public IrisIntegrationService(Plugin plugin, RegionScheduler scheduler, IrisEngineService engines) {
         this(plugin, scheduler, engines::telemetrySnapshot);
     }
 

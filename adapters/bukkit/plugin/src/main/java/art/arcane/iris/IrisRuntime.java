@@ -56,7 +56,7 @@ import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
 import art.arcane.iris.generation.runtime.GlobalCacheService;
 import art.arcane.iris.generation.runtime.IrisEngineEffects;
-import art.arcane.iris.generation.runtime.IrisEngineSVC;
+import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.runtime.PreservationSVC;
@@ -307,7 +307,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // engine/world services next, commands last.
         PreservationSVC preservation = new PreservationSVC();
         ExternalDataSVC externalData = new ExternalDataSVC();
-        IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
+        IrisEngineService engines = new IrisEngineService(settings, preservation);
         ObjectService objects = new ObjectService(scheduler, externalData);
         StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
         BoardService board = new BoardService(settings);
@@ -338,7 +338,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board,
-                                          ExternalDataSVC externalData, IrisEngineSVC engines) {
+                                          ExternalDataSVC externalData, IrisEngineService engines) {
         return new CommandIris(new CommandIris.Subcommands(
                 new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio)),
                 new CommandPregen(),

@@ -406,8 +406,6 @@ AvoidCatchingThrowable	art.arcane.iris.probe.CaveFluidProbe	CaveFluidProbe#main	
 CyclomaticComplexity	art.arcane.iris.probe.CaveFluidProbe	CaveFluidProbe#bodies(Grid)	15
 ExcessiveParameterList	art.arcane.iris.probe.CaveFluidProbe	CaveFluidProbe#chunk	1
 AvoidCatchingThrowable	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#main	1
-CyclomaticComplexity	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#count(Survey, Area)	32
-NcssCount	art.arcane.iris.probe.CavePoolProbe	CavePoolProbe#count(Survey, Area)	105
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltBlocks	CaveStiltBlocks#classify(String)	17
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltBlocks	CaveStiltBlocks#color(String)	20
 AvoidCatchingThrowable	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#main	1

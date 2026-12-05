@@ -378,50 +378,19 @@ public final class CavePoolProbe {
     }
 
     static Counts count(Survey survey, Area area) {
-        Map<Long, Integer> index = new HashMap<>();
-        for (int cell = 0; cell < survey.pool().size(); cell++) {
-            index.put(survey.pool().get(cell).position(), cell);
-        }
-        int[] parent = new int[survey.pool().size()];
-        for (int cell = 0; cell < parent.length; cell++) {
-            parent[cell] = cell;
-        }
-        for (int cell = 0; cell < parent.length; cell++) {
-            long position = survey.pool().get(cell).position();
-            for (int direction = 0; direction < 6; direction++) {
-                Integer other = index.get(pack(x(position) + DX[direction], y(position) + DY[direction], z(position) + DZ[direction]));
-                if (other != null) {
-                    parent[find(parent, cell)] = find(parent, other);
-                }
-            }
-        }
-        Map<Integer, int[]> levels = new HashMap<>();
-        for (int cell = 0; cell < parent.length; cell++) {
-            int root = find(parent, cell);
-            int y = y(survey.pool().get(cell).position());
-            int[] range = levels.computeIfAbsent(root, ignored -> new int[]{Integer.MAX_VALUE, Integer.MIN_VALUE});
-            range[0] = Math.min(range[0], y);
-            range[1] = Math.max(range[1], y);
-        }
-        int airLeaks = 0;
-        int openLeaks = 0;
-        int skyLeaks = 0;
-        int foreignFluid = 0;
-        int unsupportedGravity = 0;
-        int waterloggableWalls = 0;
-        int fluidAbove = 0;
-        int gravityCeilings = 0;
-        int checked = 0;
+        List<Cell> cells = survey.pool();
+        Map<Long, Integer> index = positionIndex(cells);
+        int[] parent = connectedPools(cells, index);
+        Map<Integer, int[]> levels = poolLevels(cells, parent);
+        BoundaryTally tally = new BoundaryTally(survey, index);
         Map<Integer, Set<Long>> columns = new HashMap<>();
         Map<Integer, Set<Long>> spans = new HashMap<>();
         Map<Integer, String> fluids = new HashMap<>();
         Set<Integer> innerPools = new HashSet<>();
-        List<String> examples = new ArrayList<>();
         for (int cell = 0; cell < parent.length; cell++) {
-            Cell pool = survey.pool().get(cell);
+            Cell pool = cells.get(cell);
             long position = pool.position();
             int x = x(position);
-            int y = y(position);
             int z = z(position);
             int root = find(parent, cell);
             columns.computeIfAbsent(root, ignored -> new HashSet<>()).add(key(x, z));
@@ -431,61 +400,7 @@ public final class CavePoolProbe {
                 continue;
             }
             innerPools.add(root);
-            checked++;
-            int level = levels.get(root)[1];
-            ChunkRecord own = survey.chunks().get(key(x >> 4, z >> 4));
-            if (y >= own.roof()[((z & 15) << 4) | (x & 15)]) {
-                skyLeaks++;
-            }
-            for (int direction = 0; direction < 6; direction++) {
-                int neighbourY = y + DY[direction];
-                int neighbourX = x + DX[direction];
-                int neighbourZ = z + DZ[direction];
-                if (index.containsKey(pack(neighbourX, neighbourY, neighbourZ))) {
-                    continue;
-                }
-                ChunkRecord record = survey.chunks().get(key(neighbourX >> 4, neighbourZ >> 4));
-                int localX = neighbourX & 15;
-                int localZ = neighbourZ & 15;
-                if (direction == UP && neighbourY > level) {
-                    if (record.fluidOrAir(localX, neighbourY, localZ) && !record.open(localX, neighbourY, localZ)) {
-                        fluidAbove++;
-                        if (examples.size() < 12) {
-                            examples.add("fluid-above " + neighbourX + "," + neighbourY + "," + neighbourZ);
-                        }
-                    } else if (record.gravity(localX, neighbourY, localZ)) {
-                        gravityCeilings++;
-                        if (examples.size() < 12) {
-                            examples.add("gravity-ceiling " + neighbourX + "," + neighbourY + "," + neighbourZ);
-                        }
-                    }
-                    continue;
-                }
-                if (record.open(localX, neighbourY, localZ)) {
-                    if (record.fluidOrAir(localX, neighbourY, localZ)) {
-                        airLeaks++;
-                    } else {
-                        openLeaks++;
-                    }
-                    if (examples.size() < 12) {
-                        examples.add(x + "," + y + "," + z + "->" + neighbourX + "," + neighbourY + "," + neighbourZ);
-                    }
-                } else if (record.fluidOrAir(localX, neighbourY, localZ)) {
-                    foreignFluid++;
-                } else if (record.waterloggable(localX, neighbourY, localZ)) {
-                    waterloggableWalls++;
-                    if (examples.size() < 12) {
-                        examples.add("waterloggable " + neighbourX + "," + neighbourY + "," + neighbourZ);
-                    }
-                } else if (record.gravity(localX, neighbourY, localZ) && neighbourY > 0
-                        && (index.containsKey(pack(neighbourX, neighbourY - 1, neighbourZ))
-                        || record.open(localX, neighbourY - 1, localZ) || record.fluidOrAir(localX, neighbourY - 1, localZ))) {
-                    unsupportedGravity++;
-                    if (examples.size() < 12) {
-                        examples.add("gravity " + neighbourX + "," + neighbourY + "," + neighbourZ);
-                    }
-                }
-            }
+            tally.inspect(x, y(position), z, levels.get(root)[1]);
         }
         List<Integer> areas = new ArrayList<>();
         List<Integer> depths = new ArrayList<>();
@@ -500,9 +415,136 @@ public final class CavePoolProbe {
         }
         Collections.sort(areas);
         Collections.sort(depths);
-        return new Counts(survey.hashes().size(), innerPools.size(), checked, survey.guards(), byFluid, areas, depths, chunkSpans, airLeaks,
-                openLeaks, skyLeaks, foreignFluid, waterloggableWalls, unsupportedGravity, fluidAbove, gravityCeilings, survey.replaced(),
-                examples);
+        return new Counts(survey.hashes().size(), innerPools.size(), tally.checked, survey.guards(), byFluid, areas, depths, chunkSpans,
+                tally.airLeaks, tally.openLeaks, tally.skyLeaks, tally.foreignFluid, tally.waterloggableWalls, tally.unsupportedGravity,
+                tally.fluidAbove, tally.gravityCeilings, survey.replaced(), tally.examples);
+    }
+
+    private static Map<Long, Integer> positionIndex(List<Cell> cells) {
+        Map<Long, Integer> index = new HashMap<>();
+        for (int cell = 0; cell < cells.size(); cell++) {
+            index.put(cells.get(cell).position(), cell);
+        }
+        return index;
+    }
+
+    /** Union-find parents joining face-adjacent pool cells, so each pool is one root. */
+    private static int[] connectedPools(List<Cell> cells, Map<Long, Integer> index) {
+        int[] parent = new int[cells.size()];
+        for (int cell = 0; cell < parent.length; cell++) {
+            parent[cell] = cell;
+        }
+        for (int cell = 0; cell < parent.length; cell++) {
+            long position = cells.get(cell).position();
+            for (int direction = 0; direction < 6; direction++) {
+                Integer other = index.get(pack(x(position) + DX[direction], y(position) + DY[direction], z(position) + DZ[direction]));
+                if (other != null) {
+                    parent[find(parent, cell)] = find(parent, other);
+                }
+            }
+        }
+        return parent;
+    }
+
+    /** The lowest and highest y of each pool, keyed by its root. */
+    private static Map<Integer, int[]> poolLevels(List<Cell> cells, int[] parent) {
+        Map<Integer, int[]> levels = new HashMap<>();
+        for (int cell = 0; cell < parent.length; cell++) {
+            int root = find(parent, cell);
+            int y = y(cells.get(cell).position());
+            int[] range = levels.computeIfAbsent(root, ignored -> new int[]{Integer.MAX_VALUE, Integer.MIN_VALUE});
+            range[0] = Math.min(range[0], y);
+            range[1] = Math.max(range[1], y);
+        }
+        return levels;
+    }
+
+    /** What borders the checked pool cells: leaks, foreign fluid, walls that could waterlog and gravity blocks that could fall. */
+    private static final class BoundaryTally {
+        private static final int EXAMPLE_LIMIT = 12;
+
+        private final Survey survey;
+        private final Map<Long, Integer> index;
+        private final List<String> examples = new ArrayList<>();
+        private int checked;
+        private int airLeaks;
+        private int openLeaks;
+        private int skyLeaks;
+        private int foreignFluid;
+        private int unsupportedGravity;
+        private int waterloggableWalls;
+        private int fluidAbove;
+        private int gravityCeilings;
+
+        private BoundaryTally(Survey survey, Map<Long, Integer> index) {
+            this.survey = survey;
+            this.index = index;
+        }
+
+        private void inspect(int x, int y, int z, int level) {
+            checked++;
+            ChunkRecord own = survey.chunks().get(key(x >> 4, z >> 4));
+            if (y >= own.roof()[((z & 15) << 4) | (x & 15)]) {
+                skyLeaks++;
+            }
+            for (int direction = 0; direction < 6; direction++) {
+                int neighbourX = x + DX[direction];
+                int neighbourY = y + DY[direction];
+                int neighbourZ = z + DZ[direction];
+                if (index.containsKey(pack(neighbourX, neighbourY, neighbourZ))) {
+                    continue;
+                }
+                ChunkRecord record = survey.chunks().get(key(neighbourX >> 4, neighbourZ >> 4));
+                if (direction == UP && neighbourY > level) {
+                    inspectAbove(record, neighbourX, neighbourY, neighbourZ);
+                } else {
+                    inspectSide(record, x + "," + y + "," + z, neighbourX, neighbourY, neighbourZ);
+                }
+            }
+        }
+
+        private void inspectAbove(ChunkRecord record, int x, int y, int z) {
+            int localX = x & 15;
+            int localZ = z & 15;
+            if (record.fluidOrAir(localX, y, localZ) && !record.open(localX, y, localZ)) {
+                fluidAbove++;
+                example("fluid-above " + x + "," + y + "," + z);
+            } else if (record.gravity(localX, y, localZ)) {
+                gravityCeilings++;
+                example("gravity-ceiling " + x + "," + y + "," + z);
+            }
+        }
+
+        private void inspectSide(ChunkRecord record, String from, int x, int y, int z) {
+            int localX = x & 15;
+            int localZ = z & 15;
+            if (record.open(localX, y, localZ)) {
+                if (record.fluidOrAir(localX, y, localZ)) {
+                    airLeaks++;
+                } else {
+                    openLeaks++;
+                }
+                example(from + "->" + x + "," + y + "," + z);
+            } else if (record.fluidOrAir(localX, y, localZ)) {
+                foreignFluid++;
+            } else if (record.waterloggable(localX, y, localZ)) {
+                waterloggableWalls++;
+                example("waterloggable " + x + "," + y + "," + z);
+            } else if (record.gravity(localX, y, localZ) && y > 0 && unsupportedBelow(record, x, y, z)) {
+                unsupportedGravity++;
+                example("gravity " + x + "," + y + "," + z);
+            }
+        }
+
+        private boolean unsupportedBelow(ChunkRecord record, int x, int y, int z) {
+            return index.containsKey(pack(x, y - 1, z)) || record.open(x & 15, y - 1, z & 15) || record.fluidOrAir(x & 15, y - 1, z & 15);
+        }
+
+        private void example(String example) {
+            if (examples.size() < EXAMPLE_LIMIT) {
+                examples.add(example);
+            }
+        }
     }
 
     private static void report(Counts counts) {

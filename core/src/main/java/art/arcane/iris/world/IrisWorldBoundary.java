@@ -52,6 +52,22 @@ public class IrisWorldBoundary {
     }
 
     public void validate() {
+        validateCenter();
+        if (!Double.isFinite(size) || size < 1D || size > MAXIMUM_SIZE) {
+            throw new IllegalArgumentException("worldBoundary.size must be between 1 and " + MAXIMUM_SIZE);
+        }
+        if (warningDistance < 0) {
+            throw new IllegalArgumentException("worldBoundary.warningDistance cannot be negative");
+        }
+        if (!isFiniteAndNonNegative(damageBuffer)) {
+            throw new IllegalArgumentException("worldBoundary.damageBuffer must be finite and non-negative");
+        }
+        if (!isFiniteAndNonNegative(damageAmount)) {
+            throw new IllegalArgumentException("worldBoundary.damageAmount must be finite and non-negative");
+        }
+    }
+
+    private void validateCenter() {
         if (center == null) {
             throw new IllegalArgumentException("worldBoundary.center is required");
         }
@@ -59,18 +75,10 @@ public class IrisWorldBoundary {
                 || !Double.isFinite(center.getZ()) || Math.abs(center.getZ()) > MAXIMUM_CENTER) {
             throw new IllegalArgumentException("worldBoundary.center must be finite and within +/-" + MAXIMUM_CENTER);
         }
-        if (!Double.isFinite(size) || size < 1D || size > MAXIMUM_SIZE) {
-            throw new IllegalArgumentException("worldBoundary.size must be between 1 and " + MAXIMUM_SIZE);
-        }
-        if (warningDistance < 0) {
-            throw new IllegalArgumentException("worldBoundary.warningDistance cannot be negative");
-        }
-        if (!Double.isFinite(damageBuffer) || damageBuffer < 0D) {
-            throw new IllegalArgumentException("worldBoundary.damageBuffer must be finite and non-negative");
-        }
-        if (!Double.isFinite(damageAmount) || damageAmount < 0D) {
-            throw new IllegalArgumentException("worldBoundary.damageAmount must be finite and non-negative");
-        }
+    }
+
+    private static boolean isFiniteAndNonNegative(double value) {
+        return Double.isFinite(value) && value >= 0D;
     }
 
     public double minimumX() {

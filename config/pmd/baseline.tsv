@@ -637,7 +637,6 @@ AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisCreator	IrisCreator#createReserved	1
 CyclomaticComplexity	art.arcane.iris.world.IrisCreator	IrisCreator#create()	24
 AvoidCatchingThrowable	art.arcane.iris.world.IrisFailClosedChunkGenerator	IrisFailClosedChunkGenerator#refused	1
-CyclomaticComplexity	art.arcane.iris.world.IrisWorldBoundary	IrisWorldBoundary#validate()	20
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#refuseWorld	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#resolveDefaultWorldGenerator	1
 AvoidCatchingThrowable	art.arcane.iris.world.IrisWorldGeneratorResolver	IrisWorldGeneratorResolver#validatePacks	1

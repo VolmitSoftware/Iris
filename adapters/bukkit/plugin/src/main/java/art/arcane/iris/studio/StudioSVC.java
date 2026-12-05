@@ -56,6 +56,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ForkJoinPool;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import art.arcane.iris.world.ServerShutdownState;
 
 public class StudioSVC implements IrisService, StudioProjects {
     public static final String WORKSPACE_NAME = "packs";
@@ -64,10 +65,12 @@ public class StudioSVC implements IrisService, StudioProjects {
     private final ServerStudio studio;
     private final StudioPackDownloads downloads;
     private final StudioProjectCreator creator;
+    private final ServerShutdownState serverShutdown;
     private final Supplier<IrisSettings> irisSettings;
 
-    public StudioSVC(Supplier<IrisSettings> irisSettings, DatapackServices datapacks) {
+    public StudioSVC(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown) {
         this.irisSettings = irisSettings;
+        this.serverShutdown = serverShutdown;
         studio = new ServerStudio(
                 name -> new File(workspaceFolder(), name),
                 new StudioProjectWorlds(
@@ -112,7 +115,8 @@ public class StudioSVC implements IrisService, StudioProjects {
     public void onDisable() {
         quiesceDownloadsForShutdown();
         IrisLogging.debug("Studio Mode Active: Closing Projects");
-        LinkedHashSet<String> worldNamesToDelete = StudioWorldShutdown.closeStudioWorlds(studio.releaseForShutdown());
+        LinkedHashSet<String> worldNamesToDelete = StudioWorldShutdown.closeStudioWorlds(studio.releaseForShutdown(),
+                serverShutdown.isStopping());
         StudioWorldShutdown.scheduleDeletion(worldNamesToDelete);
     }
 

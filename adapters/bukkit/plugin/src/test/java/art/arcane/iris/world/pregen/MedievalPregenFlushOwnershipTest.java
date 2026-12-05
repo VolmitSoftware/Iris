@@ -6,7 +6,6 @@ import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.world.task.Scheduler;
@@ -32,6 +31,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -129,6 +129,7 @@ public class MedievalPregenFlushOwnershipTest {
         ExecutorService io = Executors.newSingleThreadExecutor();
         ExecutorService closing = Executors.newSingleThreadExecutor();
         set(method, "world", world);
+        set(method, "nativeBinding", (Supplier<INMSBinding>) () -> binding);
         set(method, "lastUse", lastUse);
         set(method, "chunkIoExecutor", io);
         CountDownLatch scheduled = new CountDownLatch(1);
@@ -150,9 +151,7 @@ public class MedievalPregenFlushOwnershipTest {
         }).when(binding).flushChunkIO(world);
         try {
             Future<?> closed = closing.submit(() -> {
-                try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-                     MockedStatic<INMS> nativeAccess = mockStatic(INMS.class)) {
-                    nativeAccess.when(INMS::get).thenReturn(binding);
+                try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
                     scheduling.when(() -> Scheduler.sfut(any(Runnable.class))).thenAnswer(invocation -> {
                         ownerAction.set(invocation.getArgument(0));
                         scheduled.countDown();

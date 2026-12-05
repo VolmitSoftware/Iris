@@ -183,6 +183,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import art.arcane.iris.world.ServerShutdownState;
 
 public final class IrisRuntime implements IrisPluginRuntime {
     private static final long SERVER_SHUTDOWN_BOUNDARY_TIMEOUT_SECONDS = 300L;
@@ -220,6 +221,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final PendingWorldDeleteQueue pendingWorldDeletes;
     private final PendingWorldReplacementManager pendingWorldReplacements;
     private final DatapackServices datapacks;
+    private final ServerShutdownState serverShutdown = ServerShutdownState.fromNativeBinding();
     private BukkitLanguageSwitcher languageSwitcher;
     private IrisUpdateNotifier updateNotifier;
     private BukkitDebugDump debugDump;
@@ -301,7 +303,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectSVC(scheduler, externalData),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
-                new StudioSVC(settings, datapacks),
+                new StudioSVC(settings, datapacks, serverShutdown),
                 new DatapackStructureScopeSVC(datapacks.ingest()),
                 engines,
                 new IrisTerrainSVC(settings),
@@ -325,7 +327,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
-        IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods());
+        IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, INMS::get));
         IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
     }
 
@@ -826,7 +828,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
         IrisLanguage.shutdown();
         teardownPapi();
-        boolean deferToServerStop = FailedEnableLock.defersTeardownToServerStop(lifecycle.enableFailed(), IrisToolbelt.isServerStopping())
+        boolean deferToServerStop = FailedEnableLock.defersTeardownToServerStop(lifecycle.enableFailed(), serverShutdown.isStopping())
                 && tryDeferPluginClassLoaderClose();
         boolean restartingAtStartupBoundary = lifecycle.restartingAtStartupBoundary();
         if (restartingAtStartupBoundary) {
@@ -859,7 +861,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         preservePendingBlockDrops();
         papiLifecycleActive = false;
         teardownPapi();
-        if (IrisToolbelt.isServerStopping() && tryDeferPluginClassLoaderClose()) {
+        if (serverShutdown.isStopping() && tryDeferPluginClassLoaderClose()) {
             quiesceRuntimeForServerShutdown("pre-unload:" + reason);
             startPostStopFinisher();
             Iris.debug("Pre-unload hook deferred generator teardown until Paper closes its chunk schedulers.");

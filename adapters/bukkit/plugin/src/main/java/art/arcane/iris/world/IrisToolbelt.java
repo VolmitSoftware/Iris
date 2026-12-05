@@ -28,7 +28,6 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.pregen.PregenPerformanceProfile;
 import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.world.pregen.PregeneratorMethod;
@@ -71,6 +70,8 @@ import art.arcane.volmlib.util.localization.MessageArgument;
  * Hope you packed snacks & road sodas.
  */
 public class IrisToolbelt {
+    private static final ServerShutdownState SERVER_SHUTDOWN = ServerShutdownState.fromNativeBinding();
+
     @ApiStatus.Internal
     public static Map<String, Boolean> toolbeltConfiguration = new HashMap<>();
 
@@ -580,7 +581,7 @@ public class IrisToolbelt {
     }
 
     public static boolean isServerStopping() {
-        return INMS.isBound() && INMS.get().isServerStopping();
+        return SERVER_SHUTDOWN.isStopping();
     }
 
     public static void beginWorldMaintenance(World world, String reason) {

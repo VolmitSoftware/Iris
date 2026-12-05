@@ -2,17 +2,12 @@ package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.testsupport.RegisteredService;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
-import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.event.world.WorldUnloadEvent;
-import org.bukkit.plugin.PluginManager;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -20,15 +15,12 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.function.Consumer;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -172,8 +164,7 @@ public class WorldLifecycleUnloadAsyncTest {
         Executor captureTimeout = timeouts::add;
 
         try (MockedStatic<?> futures = mockStatic(CompletableFuture.class, CALLS_REAL_METHODS);
-             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
-             MockedStatic<IrisToolbelt> _ = mockStatic(IrisToolbelt.class)) {
+             RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class)) {
             futures.when(() -> CompletableFuture.delayedExecutor(120L, TimeUnit.SECONDS))
                     .thenReturn(captureTimeout);
 
@@ -206,7 +197,8 @@ public class WorldLifecycleUnloadAsyncTest {
                 CapabilitySnapshotFixtures.forTesting(ServerFamily.PURPUR, false, false, false),
                 inactive,
                 remembered,
-                fallback
+                fallback,
+                () -> false
         );
     }
 

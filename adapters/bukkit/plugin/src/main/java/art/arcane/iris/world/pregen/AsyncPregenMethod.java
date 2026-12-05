@@ -26,7 +26,6 @@ import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.iris.world.RuntimeSchedulerModeResolver;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -55,6 +54,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.world.ServerShutdownState;
+import java.util.function.Supplier;
 
 public final class AsyncPregenMethod implements PregeneratorMethod {
     private static final int ADAPTIVE_SLOW_REQUEST_STEP = 3;
@@ -114,17 +115,23 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     private volatile Mantle<Matter> cachedMantle;
     private volatile PregenChunkRetention retention;
     private final PregenMantleBackpressure backpressure;
+    private final ServerShutdownState serverShutdown;
+    private final Supplier<INMSBinding> nativeBinding;
 
-    public AsyncPregenMethod(World world, int unusedThreads) {
-        this(world, false);
+    public AsyncPregenMethod(World world, int unusedThreads, ServerShutdownState serverShutdown,
+                             Supplier<INMSBinding> nativeBinding) {
+        this(world, false, serverShutdown, nativeBinding);
     }
 
-    private AsyncPregenMethod(World world, boolean strictSerial) {
+    private AsyncPregenMethod(World world, boolean strictSerial, ServerShutdownState serverShutdown,
+                              Supplier<INMSBinding> nativeBinding) {
         if (!PaperLib.isPaper()) {
             throw new UnsupportedOperationException("Cannot use PaperAsync on non paper!");
         }
 
         this.world = world;
+        this.serverShutdown = serverShutdown;
+        this.nativeBinding = nativeBinding;
         IrisSettings.IrisSettingsPregen pregen = IrisSettings.get().getPregen();
         this.runtimeSchedulerMode = RuntimeSchedulerModeResolver.resolve(pregen);
         this.foliaRuntime = runtimeSchedulerMode == IrisRuntimeSchedulerMode.FOLIA;
@@ -165,7 +172,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         // Moonrise flush parks until the level's pending IO settles. Filling the pool with parked
         // flushes left generation waiting on plate loads that could never run.
         this.chunkFlush = new PregenSerialWorker("Iris Pregen Chunk Flush", world.getName());
-        this.chunkIoFlush = new PregenChunkFlush(chunkFlush.executor(), () -> INMS.get().flushChunkIO(world));
+        this.chunkIoFlush = new PregenChunkFlush(chunkFlush.executor(), () -> nativeBinding.get().flushChunkIO(world));
         this.mantleCleanup = new PregenSerialWorker("Iris Pregen Mantle Cleanup", world.getName());
         this.slowRequestWarnIntervalMs = pregen.getTimeoutWarnIntervalMs();
         this.regionPending = new ConcurrentHashMap<>();
@@ -186,8 +193,9 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                 this::isCancelled);
     }
 
-    public static AsyncPregenMethod strictSerial(World world) {
-        return new AsyncPregenMethod(world, true);
+    public static AsyncPregenMethod strictSerial(World world, ServerShutdownState serverShutdown,
+                                                 Supplier<INMSBinding> nativeBinding) {
+        return new AsyncPregenMethod(world, true, serverShutdown, nativeBinding);
     }
 
     private IrisPaperLikeBackendMode resolvePaperLikeBackendMode(IrisSettings.IrisSettingsPregen pregen) {
@@ -264,7 +272,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             return null;
         }
         try {
-            INMSBinding binding = INMS.get();
+            INMSBinding binding = nativeBinding.get();
             int radius = binding.fullChunkDependencyRadius();
             if (radius < 0 || radius > 31) {
                 return null;
@@ -337,7 +345,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     private CompletableFuture<Void> evictRegion(long c) {
-        if (IrisToolbelt.isServerStopping()) {
+        if (serverShutdown.isStopping()) {
             return CompletableFuture.completedFuture(null);
         }
         Queue<Chunk> chunks = regionChunks.remove(c);
@@ -399,14 +407,14 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
                 () -> world.removePluginChunkTicket(cx, cz, BukkitPlatform.plugin()));
         TaskBoundary.run("Async pregen could not save and unload chunk " + cx + "," + cz + " in world " + world.getName() + ".",
                 () -> {
-                    if (!INMS.get().saveAndUnloadChunk(world, cx, cz)) {
+                    if (!nativeBinding.get().saveAndUnloadChunk(world, cx, cz)) {
                         world.unloadChunk(cx, cz, true);
                     }
                 });
     }
 
     private void flushAllRemainingChunks() {
-        if (IrisToolbelt.isServerStopping()) {
+        if (serverShutdown.isStopping()) {
             return;
         }
         List<Long> keys = new ArrayList<>(regionChunks.keySet());
@@ -421,7 +429,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         CompletableFuture<Void> settledEvictions = evictionsComplete.handle((ignored, failure) -> null);
         CompletableFuture<Void> flush = foliaRuntime
                 ? settledEvictions
-                : settledEvictions.thenCompose(ignored -> IrisToolbelt.isServerStopping()
+                : settledEvictions.thenCompose(ignored -> serverShutdown.isStopping()
                         ? CompletableFuture.completedFuture(null)
                         : flushChunkIOAsync());
 
@@ -433,7 +441,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         long started = System.nanoTime();
         long timeoutNanos = TimeUnit.SECONDS.toNanos(FLUSH_TIMEOUT_SECONDS);
         try {
-            while (!IrisToolbelt.isServerStopping()) {
+            while (!serverShutdown.isStopping()) {
                 long remaining = timeoutNanos - (System.nanoTime() - started);
                 if (remaining <= 0L) {
                     throw new TimeoutException();

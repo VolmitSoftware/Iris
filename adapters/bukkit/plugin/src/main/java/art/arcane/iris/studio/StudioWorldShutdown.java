@@ -49,8 +49,7 @@ final class StudioWorldShutdown {
     }
 
     /** Closes every Studio world and returns the names of the world folders to delete. */
-    static LinkedHashSet<String> closeStudioWorlds(IrisProject activeProject) {
-        boolean stopping = IrisToolbelt.isServerStopping();
+    static LinkedHashSet<String> closeStudioWorlds(IrisProject activeProject, boolean stopping) {
         LinkedHashSet<String> worldNamesToDelete = new LinkedHashSet<>(
                 TransientWorldCleanupSupport.collectTransientStudioWorldNames(IrisWorldStorage.levelRoot()));
         addActiveProjectWorld(activeProject, worldNamesToDelete);

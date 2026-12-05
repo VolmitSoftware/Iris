@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.bukkit.plugin;
 
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.hud.HudPriority;
@@ -29,7 +30,7 @@ import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
-import art.arcane.iris.localization.FeedbackSink;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -58,7 +59,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * @author cyberpwn
  */
-public class VolmitSender implements CommandSender, FeedbackSink {
+public class VolmitSender implements CommandSender, ProgressFeedback {
     private final CommandSender s;
     private String tag;
     @Getter
@@ -116,6 +117,7 @@ public class VolmitSender implements CommandSender, FeedbackSink {
      *
      * @return true if it is
      */
+    @Override
     public boolean isPlayer() {
         return getS() instanceof Player;
     }
@@ -207,12 +209,29 @@ public class VolmitSender implements CommandSender, FeedbackSink {
         ComponentMessenger.sendLiteral(s, "========================================================");
     }
 
+    @Override
     public void sendProgress(double percent, String thing) {
         int l = 44;
         int g = (int) ((percent < 0 ? 1D : percent) * l);
         sendActionNoProcessing("" + "" + LegacyChatColor.pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
     }
 
+    @Override
+    public boolean runOnViewerThread(Runnable update) {
+        return Scheduler.runEntity(player(), update);
+    }
+
+    @Override
+    public void showProgressLane(String laneId, String title, double progress, long staleMillis) {
+        BukkitPlatform.showProgressLane(player(), laneId, title, progress, staleMillis);
+    }
+
+    @Override
+    public void hideProgressLane(String laneId) {
+        BukkitPlatform.hudLanes().hide(player(), laneId);
+    }
+
+    @Override
     public void sendAction(String action) {
         try {
             deliverAction(createNoPrefixComponent(action));

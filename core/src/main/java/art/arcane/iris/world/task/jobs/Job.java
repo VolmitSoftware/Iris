@@ -20,10 +20,9 @@ package art.arcane.iris.world.task.jobs;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 
@@ -56,23 +55,23 @@ public interface Job {
     }
 
 
-    default CompletableFuture<Void> execute(VolmitSender sender) {
+    default CompletableFuture<Void> execute(ProgressFeedback sender) {
         return execute(sender, () -> {
         });
     }
 
 
-    default CompletableFuture<Void> execute(VolmitSender sender, Runnable whenComplete) {
+    default CompletableFuture<Void> execute(ProgressFeedback sender, Runnable whenComplete) {
         return execute(sender, false, whenComplete);
     }
 
-    default CompletableFuture<Void> execute(VolmitSender sender, boolean silentMsg, Runnable whenComplete) {
+    default CompletableFuture<Void> execute(ProgressFeedback sender, boolean silentMsg, Runnable whenComplete) {
         PrecisionStopwatch p = PrecisionStopwatch.start();
         CompletableFuture<Void> f = Scheduler.afut(this::execute);
         int c = Scheduler.ar(() -> {
             if (sender.isPlayer()) {
                 sender.sendProgress(getProgress(), getName());
-                BukkitPlatform.showProgressLane(sender.player(), "iris:job", getName() + " " + getProgressString(), getProgress(), 4000L);
+                sender.showProgressLane("iris:job", getName() + " " + getProgressString(), getProgress(), 4000L);
             } else {
                 sender.sendMessage(getName() + ": " + getProgressString());
             }
@@ -81,7 +80,7 @@ public interface Job {
             Scheduler.car(c);
             if (sender.isPlayer()) {
                 sender.sendAction(" ");
-                BukkitPlatform.hudLanes().hide(sender.player(), "iris:job");
+                sender.hideProgressLane("iris:job");
             }
             if (!silentMsg) {
                 sender.sendSuccess(IrisLanguage.text(

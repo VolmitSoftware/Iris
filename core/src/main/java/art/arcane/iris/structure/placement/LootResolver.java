@@ -18,7 +18,6 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.loot.IrisLootMode;
@@ -123,7 +122,7 @@ public final class LootResolver {
 
     public static <T> void resolveEnvironmentSources(
             List<T> sources,
-            Engine engine,
+            StructureWorld engine,
             RNG rng,
             int x,
             int relativeY,
@@ -233,7 +232,7 @@ public final class LootResolver {
     private static <T> void injectReference(
             List<T> sources,
             IrisLootReference reference,
-            Engine engine,
+            StructureWorld engine,
             Function<IrisLootTable, T> mapper,
             boolean fallback
     ) {

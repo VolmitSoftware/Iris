@@ -2,7 +2,7 @@ package art.arcane.iris.structure.nativegen;
 
 import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -18,7 +18,7 @@ public final class GenerationWritePolicy {
     private GenerationWritePolicy() {
     }
 
-    public static boolean isHistoricalStructure(Engine engine, long activation) {
+    public static boolean isHistoricalStructure(StructureWorld engine, long activation) {
         if (activation <= 0 || !(engine instanceof IrisEngine irisEngine)) {
             return false;
         }
@@ -26,7 +26,7 @@ public final class GenerationWritePolicy {
         return router != null && activation < router.history().activeActivation().activationId();
     }
 
-    public static StructureSeaSurface seaSurface(Engine engine) {
+    public static StructureSeaSurface seaSurface(StructureWorld engine) {
         IrisDimension dimension = engine.getDimension();
         int fluidHeight = dimension.getFluidHeight();
         if (fluidHeight <= 0) {

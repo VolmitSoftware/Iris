@@ -1,7 +1,6 @@
 package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.stream.ProvisionalAnswerException;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
@@ -21,7 +20,7 @@ public final class IrisStructureWater implements StructureWater {
         return complex == null ? StructureWater.DRY : new IrisStructureWater(complex, 0);
     }
 
-    public static StructureWater world(Engine engine) {
+    public static StructureWater world(StructureWorld engine) {
         IrisComplex complex = engine.getComplex();
         return complex == null ? StructureWater.DRY : new IrisStructureWater(complex, engine.getMinHeight());
     }

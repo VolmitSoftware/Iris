@@ -116,8 +116,8 @@ public class ImportedFeaturePolicy implements NativeImportedFeaturePolicy<IrisDi
         NativeBlockPositionPredicate protectedPosition =
                 GenerationWritePolicy.protectedPositions(staticObjects, stack, minimumY);
         return new Placement(!staticObjects.isEmpty() || stack != null, stack != null,
-                (x, z) -> Engine.hostHeight(engine, x, z, false) + minimumY + 1,
-                (x, z) -> Engine.hostHeight(engine, x, z, true) + minimumY + 1,
+                (x, z) -> engine.hostSurfaceHeight(x, z, false) + minimumY + 1,
+                (x, z) -> engine.hostSurfaceHeight(x, z, true) + minimumY + 1,
                 protectedPosition,
                 (x, y, z) -> stack == null || stack.getLayerAt(x, y, z).terrainContext().isSelfReferencing());
     }

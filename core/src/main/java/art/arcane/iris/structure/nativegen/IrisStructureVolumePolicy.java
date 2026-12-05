@@ -30,7 +30,7 @@ public enum IrisStructureVolumePolicy implements StructureVolumePolicy<Engine, N
 
     @Override
     public int surfaceHeight(Engine engine, int blockX, int blockZ) {
-        return Engine.hostHeight(engine, blockX, blockZ, true) + engine.getMinHeight();
+        return engine.hostSurfaceHeight(blockX, blockZ, true) + engine.getMinHeight();
     }
 
     @Override

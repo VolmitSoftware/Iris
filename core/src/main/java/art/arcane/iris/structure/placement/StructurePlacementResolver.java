@@ -18,7 +18,6 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.graph.StructureAssemblyResult;
@@ -46,9 +45,9 @@ final class StructurePlacementResolver {
     private static final long CAVE_ANCHOR_DOMAIN = 0x43415645414E4348L;
     private static final int CHUNK_SIZE_BLOCKS = 16;
 
-    private final Engine engine;
+    private final StructureWorld engine;
 
-    StructurePlacementResolver(Engine engine) {
+    StructurePlacementResolver(StructureWorld engine) {
         this.engine = engine;
     }
 
@@ -156,7 +155,7 @@ final class StructurePlacementResolver {
             return null;
         }
         if (placement.resolvedAnchor() == IrisStructureAnchorMode.SURFACE) {
-            int surfaceY = Engine.hostHeight(engine, originX, originZ, true) + engine.getMinHeight();
+            int surfaceY = engine.hostSurfaceHeight(originX, originZ, true) + engine.getMinHeight();
             return surfaceY < placement.getMinHeight() || surfaceY > placement.getMaxHeight() ? null : surfaceY;
         }
         PlacementHeightBand band = PlacementHeightBand.of(placement, worldMin, worldMax);

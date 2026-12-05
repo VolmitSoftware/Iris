@@ -1,6 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.structure.placement.StructurePlacementGrid;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 
@@ -21,8 +21,8 @@ public final class NativeStructurePlacementPlanner {
     private NativeStructurePlacementPlanner() {
     }
 
-    public static KList<NativeStructureStartPlan> plansAt(Engine engine, int chunkX, int chunkZ) {
-        Engine activeEngine = Objects.requireNonNull(engine, "Native structure planner requires an engine");
+    public static KList<NativeStructureStartPlan> plansAt(StructureWorld engine, int chunkX, int chunkZ) {
+        StructureWorld activeEngine = Objects.requireNonNull(engine, "Native structure planner requires an engine");
         if (!allowsStart(activeEngine, chunkX, chunkZ)) {
             return new KList<>();
         }
@@ -40,13 +40,13 @@ public final class NativeStructurePlacementPlanner {
         return new KList<>(plansByStructure.values());
     }
 
-    public static NativeStructureStartPlan planAt(Engine engine, IrisStructurePlacement placement,
+    public static NativeStructureStartPlan planAt(StructureWorld engine, IrisStructurePlacement placement,
                                                    int chunkX, int chunkZ) {
         validateBackend(placement);
         if (!placement.hasNativeStructures()) {
             return null;
         }
-        Engine activeEngine = Objects.requireNonNull(engine, "Native structure planner requires an engine");
+        StructureWorld activeEngine = Objects.requireNonNull(engine, "Native structure planner requires an engine");
         if (!allowsStart(activeEngine, chunkX, chunkZ)) {
             return null;
         }
@@ -67,7 +67,7 @@ public final class NativeStructurePlacementPlanner {
         return new NativeStructureStartPlan(placement, source, chunkX, chunkZ, baseY);
     }
 
-    public static NativeStructureStartPlan matchingPlan(Engine engine, String structureKey,
+    public static NativeStructureStartPlan matchingPlan(StructureWorld engine, String structureKey,
                                                          int chunkX, int chunkZ) {
         if (structureKey == null || structureKey.isBlank()) {
             return null;
@@ -137,7 +137,7 @@ public final class NativeStructurePlacementPlanner {
         throw new IllegalStateException("Native structure source selection produced no result");
     }
 
-    private static Integer resolveBaseY(Engine engine, IrisStructurePlacement placement,
+    private static Integer resolveBaseY(StructureWorld engine, IrisStructurePlacement placement,
                                         int chunkX, int chunkZ, RNG rng) {
         int worldMin = engine.getMinHeight() + 1;
         int worldMax = engine.getMinHeight() + engine.getHeight() - 1;
@@ -151,7 +151,7 @@ public final class NativeStructurePlacementPlanner {
             return null;
         }
         if (!placement.isUnderground()) {
-            int surfaceY = Engine.hostHeight(engine, blockX, blockZ, true) + engine.getMinHeight();
+            int surfaceY = engine.hostSurfaceHeight(blockX, blockZ, true) + engine.getMinHeight();
             if (surfaceY < placement.getMinHeight() || surfaceY > placement.getMaxHeight()) {
                 return null;
             }
@@ -165,14 +165,14 @@ public final class NativeStructurePlacementPlanner {
         return bandMin == bandMax ? bandMin : bandMin + rng.nextInt((bandMax - bandMin) + 1);
     }
 
-    public static boolean isSubmerged(Engine engine, int blockX, int blockZ) {
+    public static boolean isSubmerged(StructureWorld engine, int blockX, int blockZ) {
         int localFluidHeight = engine.getComplex() == null
                 ? engine.getDimension().getFluidHeight()
                 : (int) Math.round(engine.getComplex().getWaterHeadStream().get(blockX, blockZ));
-        return Engine.hostHeight(engine, blockX, blockZ, true) < localFluidHeight;
+        return engine.hostSurfaceHeight(blockX, blockZ, true) < localFluidHeight;
     }
 
-    private static boolean allowsStart(Engine engine, int chunkX, int chunkZ) {
+    private static boolean allowsStart(StructureWorld engine, int chunkX, int chunkZ) {
         IrisComplex complex = engine.getComplex();
         return complex == null || complex.allowsNewGenerationChunk(chunkX, chunkZ);
     }

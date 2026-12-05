@@ -29,6 +29,7 @@ public final class EngineMocks {
 
     public static Engine answerPlatformWorldFromStubs(Engine engine) {
         doCallRealMethod().when(engine).requirePlatformWorld(anyString());
+        doCallRealMethod().when(engine).structureHooks();
         return engine;
     }
 }

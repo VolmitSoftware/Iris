@@ -18,8 +18,10 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.structure.placement.StructureWorld;
+import art.arcane.iris.spi.PlatformStructureHooks;
+import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.iris.structure.object.WaterColumn;
-import art.arcane.iris.structure.object.PlacementWorld;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -36,7 +38,7 @@ import art.arcane.volmlib.util.documentation.BlockCoordinates;
 
 public interface Engine extends EngineWorldAccess, EnginePackAccess, EngineGeneration, EngineTerrainQueries, EngineBiomeQueries,
         EngineObjectPlacements, EngineLifecycleControl, EnginePersistence, EngineMetricsSource, EnginePreview, Fallible,
-        BlockUpdater, Hotloadable, PlacementWorld {
+        BlockUpdater, Hotloadable, StructureWorld {
     @Override
     default KList<NativeStructureVolume> getNativeStructureVolumes(int minX, int minZ, int maxX, int maxZ) {
         EnginePlatformHooks hooks = getPlatformHooks();
@@ -178,6 +180,16 @@ public interface Engine extends EngineWorldAccess, EnginePackAccess, EngineGener
     @Override
     default boolean hasWaterOrShore(int x, int z) {
         return getComplex().hasWaterOrShore(x, z);
+    }
+
+    @Override
+    default PlatformStructureHooks structureHooks() {
+        return getEnvironment().platform().get().structureHooks();
+    }
+
+    @Override
+    default NativeWorld requirePlatformWorld(String needer) {
+        return EngineWorldAccess.super.requirePlatformWorld(needer);
     }
 
     default void clean() {

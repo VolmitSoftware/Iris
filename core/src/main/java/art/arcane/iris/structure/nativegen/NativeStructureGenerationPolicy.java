@@ -18,7 +18,7 @@
 
 package art.arcane.iris.structure.nativegen;
 
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -29,9 +29,9 @@ public final class NativeStructureGenerationPolicy {
     private NativeStructureGenerationPolicy() {
     }
 
-    public static IrisNativeStructureDecision resolve(Engine engine, String structureKey,
+    public static IrisNativeStructureDecision resolve(StructureWorld engine, String structureKey,
                                                        boolean undergroundStep) {
-        Engine activeEngine = Objects.requireNonNull(engine, "Native structure policy requires an engine");
+        StructureWorld activeEngine = Objects.requireNonNull(engine, "Native structure policy requires an engine");
         IrisDimension dimension = Objects.requireNonNull(activeEngine.getDimension(),
                 "Native structure policy requires a bound dimension");
         IrisImportedStructureControl control = Objects.requireNonNull(

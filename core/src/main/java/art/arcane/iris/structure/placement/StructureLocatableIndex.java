@@ -18,7 +18,6 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -34,7 +33,7 @@ import java.util.Set;
  */
 final class StructureLocatableIndex {
     /** Indexes of live engines; each engine invalidates its own entry when it closes. */
-    private static final Cache<Engine, StructureLocatableIndex> CACHE = Caffeine.newBuilder().build();
+    private static final Cache<StructureWorld, Stamped> CACHE = Caffeine.newBuilder().build();
     private static final StructureLocatableIndex EMPTY = new StructureLocatableIndex(
             KeySet.EMPTY, KeySet.EMPTY, KeySet.EMPTY);
 
@@ -48,17 +47,28 @@ final class StructureLocatableIndex {
         this.nativeStructures = nativeStructures;
     }
 
-    static StructureLocatableIndex of(Engine engine) {
+    static StructureLocatableIndex of(StructureWorld engine) {
         if (engine == null) {
             return EMPTY;
         }
         if (engine.isClosed()) {
             return build(engine);
         }
-        return CACHE.get(engine, ignored -> build(engine));
+        long revision = structureRevision(engine);
+        return CACHE.asMap().compute(engine, (ignored, cached) -> cached != null && cached.revision() == revision
+                ? cached : new Stamped(revision, build(engine))).index();
     }
 
-    static void invalidate(Engine engine) {
+    private static long structureRevision(StructureWorld engine) {
+        IrisData data = engine.getData();
+        return data == null ? 0L : data.getStructureResourceRevision();
+    }
+
+    /** An index together with the pack's structure revision it was built from. */
+    private record Stamped(long revision, StructureLocatableIndex index) {
+    }
+
+    static void invalidate(StructureWorld engine) {
         CACHE.invalidate(engine);
     }
 
@@ -74,7 +84,7 @@ final class StructureLocatableIndex {
         return nativeStructures;
     }
 
-    private static StructureLocatableIndex build(Engine engine) {
+    private static StructureLocatableIndex build(StructureWorld engine) {
         IrisData data = engine.getData();
         KeySetBuilder all = new KeySetBuilder();
         KeySetBuilder editable = new KeySetBuilder();

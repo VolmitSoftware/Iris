@@ -121,8 +121,8 @@ final class EngineNativeStructures {
         int chunkMinimumZ = chunkZ << CHUNK_SHIFT;
         try (NativeGenerationScope ignored = readScopes.open(chunkMinimumX, chunkMinimumZ)) {
             KList<NativeStructureVolume> resolved = volumeMemo.volumes(
-                    engine,
-                    hooks,
+                    engine.getCacheID(),
+                    hooks == null ? null : (minX, minZ, maxX, maxZ) -> hooks.nativeStructureVolumes(engine, minX, minZ, maxX, maxZ),
                     Math.max(query.minX(), chunkMinimumX),
                     Math.max(query.minZ(), chunkMinimumZ),
                     Math.min(query.maxX(), chunkMinimumX + CHUNK_MAX_OFFSET),

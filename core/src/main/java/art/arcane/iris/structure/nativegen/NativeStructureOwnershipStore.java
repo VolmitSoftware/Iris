@@ -1,6 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.generation.runtime.GenerationClosedException;
 
 import art.arcane.iris.generation.runtime.IrisEngine;
@@ -29,31 +29,31 @@ import java.util.function.IntConsumer;
 public final class NativeStructureOwnershipStore {
     private static final int MAX_CACHED_AUTHORITIES = 65_536;
     /** Stores of live engines; each engine closes its store, then releases it once the engine is closed. */
-    private static final Cache<Engine, State> STATES = Caffeine.newBuilder().build();
+    private static final Cache<StructureWorld, State> STATES = Caffeine.newBuilder().build();
 
     private NativeStructureOwnershipStore() {
     }
 
-    public static void record(Engine engine, NativeStructureOwnershipRecord record) {
+    public static void record(StructureWorld engine, NativeStructureOwnershipRecord record) {
         state(engine).record(record);
     }
 
-    public static NativeStructureOwnershipRecord find(Engine engine, int targetChunkX, int targetChunkZ,
+    public static NativeStructureOwnershipRecord find(StructureWorld engine, int targetChunkX, int targetChunkZ,
                                                        String structureKey, int originChunkX, int originChunkZ) {
         return state(engine).find(targetChunkX, targetChunkZ,
                 structureKey, originChunkX, originChunkZ);
     }
 
     public static NativeStructureOwnershipRecord findPersisted(
-            Engine engine, String structureKey, int originChunkX, int originChunkZ) {
+            StructureWorld engine, String structureKey, int originChunkX, int originChunkZ) {
         return state(engine).findPersisted(structureKey, originChunkX, originChunkZ);
     }
 
-    public static void discard(Engine engine, String structureKey, int originChunkX, int originChunkZ) {
+    public static void discard(StructureWorld engine, String structureKey, int originChunkX, int originChunkZ) {
         state(engine).discard(structureKey, originChunkX, originChunkZ);
     }
 
-    public static void flush(Engine engine) {
+    public static void flush(StructureWorld engine) {
         State state = STATES.getIfPresent(Objects.requireNonNull(engine,
                 "Native structure ownership store requires an engine"));
         if (state != null) {
@@ -61,20 +61,20 @@ public final class NativeStructureOwnershipStore {
         }
     }
 
-    public static void close(Engine engine) {
-        Engine resolved = Objects.requireNonNull(engine,
+    public static void close(StructureWorld engine) {
+        StructureWorld resolved = Objects.requireNonNull(engine,
                 "Native structure ownership store requires an engine");
         State state = STATES.get(resolved, State::new);
         state.close();
     }
 
     /** Drops a closed engine's store; a closed engine cannot open a new one. */
-    public static void release(Engine engine) {
+    public static void release(StructureWorld engine) {
         STATES.invalidate(Objects.requireNonNull(engine, "Native structure ownership store requires an engine"));
     }
 
-    private static State state(Engine engine) {
-        Engine resolved = Objects.requireNonNull(engine,
+    private static State state(StructureWorld engine) {
+        StructureWorld resolved = Objects.requireNonNull(engine,
                 "Native structure ownership store requires an engine");
         State state = STATES.getIfPresent(resolved);
         if (state != null) {
@@ -93,11 +93,11 @@ public final class NativeStructureOwnershipStore {
         private volatile boolean dirty;
         private volatile boolean closed;
 
-        private State(Engine engine) {
+        private State(StructureWorld engine) {
             this(engine, new MantleStorage(engine));
         }
 
-        State(Engine engine, Storage storage) {
+        State(StructureWorld engine, Storage storage) {
             Objects.requireNonNull(engine, "Native structure ownership store requires an engine");
             this.storage = Objects.requireNonNull(storage,
                     "Native structure ownership storage must not be null");
@@ -243,13 +243,13 @@ public final class NativeStructureOwnershipStore {
     }
 
     static final class MantleStorage implements Storage {
-        private final Engine engine;
+        private final StructureWorld engine;
         private final Map<PendingTarget, NativeStructureOwnershipBundle> pendingBundles;
         private final IrisEngine retirementEngine;
         private final IntConsumer retirementListener;
 
-        MantleStorage(Engine engine) {
-            Engine required = Objects.requireNonNull(engine,
+        MantleStorage(StructureWorld engine) {
+            StructureWorld required = Objects.requireNonNull(engine,
                     "Native structure ownership store requires an engine");
             this.engine = required;
             this.pendingBundles = new ConcurrentHashMap<>();
@@ -413,7 +413,7 @@ public final class NativeStructureOwnershipStore {
         }
 
         private RuntimeMantleOwner owner() {
-            Engine active = engine;
+            StructureWorld active = engine;
             EngineMantle mantle = active.getMantle();
             int runtimeId = active.getCacheID();
             if (!(active instanceof IrisEngine irisEngine)) {

@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.placement;
 
+import art.arcane.iris.testsupport.EngineMocks;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.SeedManager;
 
@@ -171,7 +172,7 @@ public class IrisStructurePlacementRingLocatorTest {
     private static Engine engine(IrisStructurePlacement... placements) {
         IrisData data = mock(IrisData.class);
         IrisDimension dimension = mock(IrisDimension.class);
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         KList<IrisStructurePlacement> configured = new KList<>();
         for (IrisStructurePlacement placement : placements) {
             configured.add(placement);

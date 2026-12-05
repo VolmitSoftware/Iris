@@ -1,5 +1,6 @@
 package art.arcane.iris.nativegen;
 
+import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.structure.nativegen.IrisStructurePolicy;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeStructureReferenceRepair;
@@ -363,7 +364,7 @@ public class NativeStructureReferenceRepairTest {
                 storageHandler);
         Class<?> stateType = Class.forName(
                 "art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore$State");
-        Constructor<?> constructor = stateType.getDeclaredConstructor(Engine.class, storageType);
+        Constructor<?> constructor = stateType.getDeclaredConstructor(StructureWorld.class, storageType);
         constructor.setAccessible(true);
         Object state = constructor.newInstance(engine, storage);
         Field statesField = NativeStructureOwnershipStore.class.getDeclaredField("STATES");

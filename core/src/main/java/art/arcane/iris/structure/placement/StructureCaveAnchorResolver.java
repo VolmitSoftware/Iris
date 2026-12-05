@@ -1,6 +1,5 @@
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
@@ -25,7 +24,7 @@ public final class StructureCaveAnchorResolver {
     private StructureCaveAnchorResolver() {
     }
 
-    public static Anchor resolve(Engine engine, IrisStructurePlacement placement, int chunkX, int chunkZ, RNG rng) {
+    public static Anchor resolve(StructureWorld engine, IrisStructurePlacement placement, int chunkX, int chunkZ, RNG rng) {
         Objects.requireNonNull(engine, "Cave structure anchor requires an engine");
         Objects.requireNonNull(placement, "Cave structure anchor requires a placement");
         Objects.requireNonNull(rng, "Cave structure anchor requires a random source");
@@ -74,7 +73,7 @@ public final class StructureCaveAnchorResolver {
     }
 
     static List<Integer> anchorsInColumn(
-            Engine engine,
+            StructureWorld engine,
             IrisStructurePlacement placement,
             IrisStructureAnchorMode mode,
             int blockX,
@@ -109,7 +108,7 @@ public final class StructureCaveAnchorResolver {
     }
 
     private static List<Integer> centerAnchorsInColumn(
-            Engine engine,
+            StructureWorld engine,
             IrisStructurePlacement placement,
             int blockX,
             int blockZ,
@@ -155,7 +154,7 @@ public final class StructureCaveAnchorResolver {
 
     private static void addCenterAnchor(
             List<Integer> anchors,
-            Engine engine,
+            StructureWorld engine,
             IrisStructurePlacement placement,
             int blockX,
             int blockZ,
@@ -258,7 +257,7 @@ public final class StructureCaveAnchorResolver {
         return true;
     }
 
-    private static boolean isCarved(Engine engine, int blockX, int mantleY, int blockZ) {
+    private static boolean isCarved(StructureWorld engine, int blockX, int mantleY, int blockZ) {
         if (mantleY < 0 || mantleY >= engine.getHeight()) {
             return false;
         }
@@ -267,7 +266,7 @@ public final class StructureCaveAnchorResolver {
     }
 
     private static boolean matchesAnchorFluid(
-            Engine engine,
+            StructureWorld engine,
             IrisStructurePlacement placement,
             int blockX,
             int mantleY,
@@ -318,14 +317,14 @@ public final class StructureCaveAnchorResolver {
         return cavern.isAir() && mantleY > defaultLavaHeight;
     }
 
-    private static MatterCavern cavernAt(Engine engine, int blockX, int mantleY, int blockZ) {
+    private static MatterCavern cavernAt(StructureWorld engine, int blockX, int mantleY, int blockZ) {
         MatterCavern baseline = engine.getMantle().getMantle()
                 .get(blockX, mantleY, blockZ, MatterCavern.class);
         HydrologyCaveCell hydrology = hydrologyAt(engine, blockX, mantleY, blockZ);
         return hydrology == null ? baseline : hydrology.asCavern();
     }
 
-    private static HydrologyCaveCell hydrologyAt(Engine engine, int blockX, int mantleY, int blockZ) {
+    private static HydrologyCaveCell hydrologyAt(StructureWorld engine, int blockX, int mantleY, int blockZ) {
         return HydrologyCaveStorage.getIfPresent(
                 engine.getMantle().getMantle(), blockX, mantleY, blockZ);
     }
@@ -335,7 +334,7 @@ public final class StructureCaveAnchorResolver {
     }
 
     private static boolean matchesBiome(
-            Engine engine,
+            StructureWorld engine,
             IrisStructurePlacement placement,
             int blockX,
             int mantleY,

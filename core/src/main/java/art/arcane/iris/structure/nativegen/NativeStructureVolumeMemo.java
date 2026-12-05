@@ -20,8 +20,6 @@ package art.arcane.iris.structure.nativegen;
 
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
-import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 
 import art.arcane.volmlib.util.collection.KList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
@@ -40,9 +38,15 @@ public final class NativeStructureVolumeMemo {
     private final Map<Integer, Long2ObjectLinkedOpenHashMap<KList<NativeStructureVolume>>> runtimes =
             new HashMap<>();
 
-    public KList<NativeStructureVolume> volumes(Engine engine, EnginePlatformHooks hooks,
+    /** Resolves the native structure volumes of one block rect; the memo calls it a chunk at a time. */
+    @FunctionalInterface
+    public interface VolumeSource {
+        KList<NativeStructureVolume> volumes(int minX, int minZ, int maxX, int maxZ);
+    }
+
+    public KList<NativeStructureVolume> volumes(int runtimeId, VolumeSource source,
                                                 int minX, int minZ, int maxX, int maxZ) {
-        if (hooks == null) {
+        if (source == null) {
             return NativeStructureVolume.NONE;
         }
 
@@ -53,7 +57,7 @@ public final class NativeStructureVolumeMemo {
         KList<NativeStructureVolume> matches = null;
         for (int chunkX = fromChunkX; chunkX <= toChunkX; chunkX++) {
             for (int chunkZ = fromChunkZ; chunkZ <= toChunkZ; chunkZ++) {
-                for (NativeStructureVolume volume : chunkVolumes(engine, hooks, chunkX, chunkZ)) {
+                for (NativeStructureVolume volume : chunkVolumes(runtimeId, source, chunkX, chunkZ)) {
                     if (!volume.intersectsInfluenceRect(minX, minZ, maxX, maxZ)) {
                         continue;
                     }
@@ -81,10 +85,8 @@ public final class NativeStructureVolumeMemo {
         }
     }
 
-    private KList<NativeStructureVolume> chunkVolumes(Engine engine, EnginePlatformHooks hooks,
-                                                      int chunkX, int chunkZ) {
+    private KList<NativeStructureVolume> chunkVolumes(int runtimeId, VolumeSource source, int chunkX, int chunkZ) {
         long key = ((long) chunkX << 32) ^ (chunkZ & 0xffffffffL);
-        int runtimeId = engine.getCacheID();
         synchronized (runtimes) {
             Long2ObjectLinkedOpenHashMap<KList<NativeStructureVolume>> chunks = runtimes.get(runtimeId);
             if (chunks == null) {
@@ -99,7 +101,7 @@ public final class NativeStructureVolumeMemo {
 
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
-        KList<NativeStructureVolume> resolved = hooks.nativeStructureVolumes(engine, minX, minZ, minX + 15, minZ + 15);
+        KList<NativeStructureVolume> resolved = source.volumes(minX, minZ, minX + 15, minZ + 15);
         if (resolved == null) {
             resolved = NativeStructureVolume.NONE;
         }

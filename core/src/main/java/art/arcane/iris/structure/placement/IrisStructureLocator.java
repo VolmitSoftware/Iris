@@ -18,7 +18,6 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.nativegen.NativeStructurePlacementPlanner;
@@ -55,61 +54,61 @@ public final class IrisStructureLocator {
     }
 
     /** Structure keys referenced by any Iris assembly or native jigsaw placement. */
-    public static Set<String> placedKeys(Engine engine) {
+    public static Set<String> placedKeys(StructureWorld engine) {
         if (engine == null) {
             return Collections.emptySet();
         }
         return StructurePlacementIndex.of(engine).loadKeys();
     }
 
-    public static boolean isPlaced(Engine engine, String key) {
+    public static boolean isPlaced(StructureWorld engine, String key) {
         if (engine == null || key == null || key.isEmpty()) {
             return false;
         }
         return StructurePlacementIndex.of(engine).places(StructureKeys.normalize(key));
     }
 
-    public static boolean hasLocatablePlacement(Engine engine, String key) {
+    public static boolean hasLocatablePlacement(StructureWorld engine, String key) {
         if (engine == null || key == null || key.isBlank()) {
             return false;
         }
         return StructureLocatableIndex.of(engine).all().contains(key);
     }
 
-    public static boolean hasLocatableEditablePlacement(Engine engine, String key) {
+    public static boolean hasLocatableEditablePlacement(StructureWorld engine, String key) {
         if (engine == null || key == null || key.isBlank()) {
             return false;
         }
         return StructureLocatableIndex.of(engine).editable().contains(key);
     }
 
-    public static boolean hasLocatableNativePlacement(Engine engine, String key) {
+    public static boolean hasLocatableNativePlacement(StructureWorld engine, String key) {
         if (engine == null || key == null || key.isBlank()) {
             return false;
         }
         return StructureLocatableIndex.of(engine).nativeStructures().contains(key);
     }
 
-    public static Set<String> locatableKeys(Engine engine) {
+    public static Set<String> locatableKeys(StructureWorld engine) {
         return StructureLocatableIndex.of(engine).all().keys();
     }
 
-    public static Set<String> locatableEditableKeys(Engine engine) {
+    public static Set<String> locatableEditableKeys(StructureWorld engine) {
         return StructureLocatableIndex.of(engine).editable().keys();
     }
 
-    public static Set<String> locatableNativeKeys(Engine engine) {
+    public static Set<String> locatableNativeKeys(StructureWorld engine) {
         return StructureLocatableIndex.of(engine).nativeStructures().keys();
     }
 
-    public static boolean hasNativePlacement(Engine engine, String key) {
+    public static boolean hasNativePlacement(StructureWorld engine, String key) {
         if (engine == null || key == null || key.isBlank()) {
             return false;
         }
         return StructurePlacementIndex.of(engine).placesNative(StructureKeys.normalize(key));
     }
 
-    public static boolean hasEditablePlacement(Engine engine, String key) {
+    public static boolean hasEditablePlacement(StructureWorld engine, String key) {
         if (engine == null || key == null || key.isBlank()) {
             return false;
         }
@@ -121,40 +120,40 @@ public final class IrisStructureLocator {
         return false;
     }
 
-    public static boolean suppressesVanilla(Engine engine, String vanillaKey) {
+    public static boolean suppressesVanilla(StructureWorld engine, String vanillaKey) {
         if (engine == null || vanillaKey == null || vanillaKey.isEmpty()) {
             return false;
         }
         return StructurePlacementIndex.of(engine).suppressesVanilla(StructureKeys.normalize(vanillaKey));
     }
 
-    public static void invalidate(Engine engine) {
+    public static void invalidate(StructureWorld engine) {
         if (engine != null) {
             StructurePlacementIndex.invalidate(engine);
             StructureLocatableIndex.invalidate(engine);
         }
     }
 
-    public static boolean startsInChunk(Engine engine, String key, int cx, int cz) {
+    public static boolean startsInChunk(StructureWorld engine, String key, int cx, int cz) {
         if (!isPlaced(engine, key)) {
             return false;
         }
         return startIn(engine, key, cx, cz) != null;
     }
 
-    public static LocateResult locateInChunk(Engine engine, String key, int chunkX, int chunkZ) {
+    public static LocateResult locateInChunk(StructureWorld engine, String key, int chunkX, int chunkZ) {
         if (!isPlaced(engine, key)) {
             return NOT_FOUND_RESULT;
         }
         return found(startIn(engine, key, chunkX, chunkZ));
     }
 
-    public static LocateResult locate(Engine engine, String key, int fromBlockX, int fromBlockZ, int maxRadiusChunks) {
+    public static LocateResult locate(StructureWorld engine, String key, int fromBlockX, int fromBlockZ, int maxRadiusChunks) {
         return locate(engine, key, fromBlockX, fromBlockZ, maxRadiusChunks, (chunkX, chunkZ) -> true);
     }
 
     /** The start nearest to the block within a square chunk radius. */
-    public static LocateResult locate(Engine engine, String key, int fromBlockX, int fromBlockZ,
+    public static LocateResult locate(StructureWorld engine, String key, int fromBlockX, int fromBlockZ,
                                       int maxRadiusChunks, CandidateFilter candidateFilter) {
         int radiusChunks = clampSearchRadius(maxRadiusChunks);
         return search(engine, key, fromBlockX, fromBlockZ, candidateFilter,
@@ -163,18 +162,18 @@ public final class IrisStructureLocator {
 
     /** The nearest start of the first placement ring around the block that has one, like vanilla's locate. */
     public static LocateResult locateInPlacementRings(
-            Engine engine, String key, int fromBlockX, int fromBlockZ,
+            StructureWorld engine, String key, int fromBlockX, int fromBlockZ,
             int maxSearchRadius, CandidateFilter candidateFilter) {
         int maximumRing = clampSearchRadius(maxSearchRadius);
         return search(engine, key, fromBlockX, fromBlockZ, candidateFilter,
                 (probe, seed, catalog) -> new RingStructureStartSearch(probe, seed).search(catalog, maximumRing));
     }
 
-    public static ResolvedPlacement resolvePlacement(Engine engine, IrisStructurePlacement placement, int cx, int cz) {
+    public static ResolvedPlacement resolvePlacement(StructureWorld engine, IrisStructurePlacement placement, int cx, int cz) {
         return new StructurePlacementResolver(engine).resolve(placement, cx, cz);
     }
 
-    public static boolean allowsResolvedFootprint(Engine engine, ResolvedPlacement resolved) {
+    public static boolean allowsResolvedFootprint(StructureWorld engine, ResolvedPlacement resolved) {
         Objects.requireNonNull(resolved, "resolved placement");
         return new StructurePlacementResolver(engine)
                 .allowsFootprint(resolved.placement(), resolved.structure(), resolved.pieces());
@@ -186,7 +185,7 @@ public final class IrisStructureLocator {
                 placement, structureKey, chunkX, chunkZ, outputPresent, cause, detail);
     }
 
-    private static LocateResult search(Engine engine, String key, int fromBlockX, int fromBlockZ,
+    private static LocateResult search(StructureWorld engine, String key, int fromBlockX, int fromBlockZ,
                                        CandidateFilter candidateFilter, StartSearch startSearch) {
         try {
             return searchWithinBudget(engine, key, fromBlockX, fromBlockZ, candidateFilter, startSearch);
@@ -195,7 +194,7 @@ public final class IrisStructureLocator {
         }
     }
 
-    private static LocateResult searchWithinBudget(Engine engine, String key, int fromBlockX, int fromBlockZ,
+    private static LocateResult searchWithinBudget(StructureWorld engine, String key, int fromBlockX, int fromBlockZ,
                                                    CandidateFilter candidateFilter, StartSearch startSearch) {
         if (!isPlaced(engine, key)) {
             return NOT_FOUND_RESULT;
@@ -210,7 +209,7 @@ public final class IrisStructureLocator {
         return found(startSearch.search(probe, seed, catalog));
     }
 
-    private static long searchSeed(Engine engine, String key) {
+    private static long searchSeed(StructureWorld engine, String key) {
         SeedManager seedManager = engine.getSeedManager();
         if (seedManager == null) {
             throw new IllegalStateException("Iris structure locate requires a bound seed manager for '" + key + "'");
@@ -222,7 +221,7 @@ public final class IrisStructureLocator {
         return Math.max(0, Math.min(radius, MAX_SEARCH_RADIUS));
     }
 
-    private static StructureStart startIn(Engine engine, String key, int cx, int cz) {
+    private static StructureStart startIn(StructureWorld engine, String key, int cx, int cz) {
         IrisData data = engine.getData();
         StructureStart nativeStart = nativeStartIn(engine, key, cx, cz);
         if (nativeStart != null) {
@@ -240,7 +239,7 @@ public final class IrisStructureLocator {
         return null;
     }
 
-    private static StructureStart nativeStartIn(Engine engine, String key, int cx, int cz) {
+    private static StructureStart nativeStartIn(StructureWorld engine, String key, int cx, int cz) {
         if (!hasNativePlacement(engine, key)) {
             return null;
         }

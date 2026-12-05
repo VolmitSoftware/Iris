@@ -19,7 +19,6 @@
 package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.graph.StructureGraphCatalog;
@@ -46,7 +45,7 @@ final class StructurePlacementIndex {
     private static final Pattern NAMESPACED_RESOURCE_KEY = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
 
     /** Indexes of live engines; each engine invalidates its own entry when it closes. */
-    private static final Cache<Engine, StructurePlacementIndex> CACHE = Caffeine.newBuilder().build();
+    private static final Cache<StructureWorld, Stamped> CACHE = Caffeine.newBuilder().build();
     private static final StructurePlacementIndex EMPTY = new StructurePlacementIndex(
             Collections.emptySet(), Collections.emptySet(), Collections.emptySet(), Collections.emptySet(),
             Collections.emptySet(), Collections.emptyList());
@@ -69,7 +68,7 @@ final class StructurePlacementIndex {
         this.placements = placements;
     }
 
-    static StructurePlacementIndex of(Engine engine) {
+    static StructurePlacementIndex of(StructureWorld engine) {
         if (engine == null) {
             return EMPTY;
         }
@@ -79,10 +78,21 @@ final class StructurePlacementIndex {
         if (engine.isClosed()) {
             return build(engine);
         }
-        return CACHE.get(engine, ignored -> build(engine));
+        long revision = structureRevision(engine);
+        return CACHE.asMap().compute(engine, (ignored, cached) -> cached != null && cached.revision() == revision
+                ? cached : new Stamped(revision, build(engine))).index();
     }
 
-    static void invalidate(Engine engine) {
+    private static long structureRevision(StructureWorld engine) {
+        IrisData data = engine.getData();
+        return data == null ? 0L : data.getStructureResourceRevision();
+    }
+
+    /** An index together with the pack's structure revision it was built from. */
+    private record Stamped(long revision, StructurePlacementIndex index) {
+    }
+
+    static void invalidate(StructureWorld engine) {
         CACHE.invalidate(engine);
     }
 
@@ -106,7 +116,7 @@ final class StructurePlacementIndex {
         return suppressedVanillaSources.contains(normalizedKey);
     }
 
-    private static StructurePlacementIndex build(Engine engine) {
+    private static StructurePlacementIndex build(StructureWorld engine) {
         Builder builder = new Builder(engine.getData());
         builder.addAll(engine.getDimension().getStructures(), true);
         KList<IrisRegion> regions = engine.getDimension().getAllRegions(engine);

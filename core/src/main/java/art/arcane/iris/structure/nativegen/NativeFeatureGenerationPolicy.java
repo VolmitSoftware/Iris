@@ -18,7 +18,7 @@
 
 package art.arcane.iris.structure.nativegen;
 
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructureWorld;
 
 import art.arcane.iris.generation.decoration.IrisDecorationStep;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -47,8 +47,8 @@ public final class NativeFeatureGenerationPolicy {
      * the document says. This runs on the generation path for every feature decision, so throwing there turns one
      * stray null in a pack into a failed chunk rather than a dimension that simply generates no native features.
      */
-    public static IrisImportedFeatureControl control(Engine engine) {
-        Engine activeEngine = Objects.requireNonNull(engine, "Native feature policy requires an engine");
+    public static IrisImportedFeatureControl control(StructureWorld engine) {
+        StructureWorld activeEngine = Objects.requireNonNull(engine, "Native feature policy requires an engine");
         IrisDimension dimension = Objects.requireNonNull(activeEngine.getDimension(),
                 "Native feature policy requires a bound dimension");
         IrisImportedFeatureControl control = dimension.getImportedFeatures();
@@ -59,16 +59,16 @@ public final class NativeFeatureGenerationPolicy {
      * True when this dimension opted into the native feature pass. Checked before any feature machinery is
      * built so a disabled dimension never allocates a feature table.
      */
-    public static boolean isEnabled(Engine engine) {
+    public static boolean isEnabled(StructureWorld engine) {
         return control(engine).shouldGenerateFeatures();
     }
 
-    public static NativeFeatureGenerationStatus resolve(Engine engine, String placedFeatureKey,
+    public static NativeFeatureGenerationStatus resolve(StructureWorld engine, String placedFeatureKey,
                                                         IrisDecorationStep step) {
         return control(engine).resolve(placedFeatureKey, step);
     }
 
-    public static boolean shouldGenerateStep(Engine engine, IrisDecorationStep step) {
+    public static boolean shouldGenerateStep(StructureWorld engine, IrisDecorationStep step) {
         return control(engine).shouldGenerateStep(step);
     }
 

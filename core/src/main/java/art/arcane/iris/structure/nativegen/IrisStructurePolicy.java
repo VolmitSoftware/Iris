@@ -1,6 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureFingerprint;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureInjectionPolicy;
@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Objects;
 
-public record IrisStructurePolicy(Engine engine)
+public record IrisStructurePolicy(StructureWorld engine)
         implements StructureInjectionPolicy<NativeStructureStartPlan>,
         StructureReferencePolicy<NativeStructureStartPlan, NativeStructureOwnershipRecord> {
     private static final Set<String> WARNED_POLICY_INVALIDATIONS = ConcurrentHashMap.newKeySet();
@@ -36,7 +36,7 @@ public record IrisStructurePolicy(Engine engine)
 
     @Override
     public int surfaceHeight(int blockX, int blockZ) {
-        return Engine.hostHeight(engine, blockX, blockZ, true) + engine.getMinHeight();
+        return engine.hostSurfaceHeight(blockX, blockZ, true) + engine.getMinHeight();
     }
 
     @Override

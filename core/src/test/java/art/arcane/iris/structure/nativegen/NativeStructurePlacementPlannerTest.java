@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.testsupport.EngineMocks;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.structure.placement.StructurePlacementGrid;
@@ -365,7 +366,7 @@ public class NativeStructurePlacementPlannerTest {
     }
 
     private Engine engine(long seed, int minHeight, int height, int terrainHeight) {
-        Engine engine = mock(Engine.class);
+        Engine engine = EngineMocks.answerPlacementFromStubs(mock(Engine.class));
         when(engine.getSeedManager()).thenReturn(new SeedManager(seed));
         when(engine.getMinHeight()).thenReturn(minHeight);
         when(engine.getHeight()).thenReturn(height);

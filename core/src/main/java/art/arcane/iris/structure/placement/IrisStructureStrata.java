@@ -4,7 +4,6 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisOreBands;
 import art.arcane.iris.generation.decoration.OreBandsRuntime;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.stage.IrisTerrainNormalActuator;
 import art.arcane.iris.generation.stream.ProvisionalAnswerException;
@@ -33,7 +32,7 @@ public final class IrisStructureStrata implements StructureStrata {
     private final int bedrockFloor;
     private final boolean hideOres;
 
-    private IrisStructureStrata(Engine engine) {
+    private IrisStructureStrata(StructureWorld engine) {
         complex = Objects.requireNonNull(engine.getComplex(), "Structure strata require a terrain complex");
         dimension = engine.getDimension();
         data = engine.getData();
@@ -44,7 +43,7 @@ public final class IrisStructureStrata implements StructureStrata {
         hideOres = dimension.isHideOresForHiddenOre();
     }
 
-    public static StructureStrata world(Engine engine) {
+    public static StructureStrata world(StructureWorld engine) {
         return new IrisStructureStrata(engine);
     }
 

@@ -18,7 +18,6 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -33,7 +32,7 @@ record StructureSearchCatalog(List<RandomSpreadGrid> randomSpread,
                               List<IrisStructurePlacement> concentricRings,
                               boolean hasDensity) {
 
-    static StructureSearchCatalog of(Engine engine, String key) {
+    static StructureSearchCatalog of(StructureWorld engine, String key) {
         Set<RandomSpreadGrid> randomSpread = new LinkedHashSet<>();
         List<IrisStructurePlacement> concentricRings = new ArrayList<>();
         boolean hasDensity = false;
@@ -54,14 +53,14 @@ record StructureSearchCatalog(List<RandomSpreadGrid> randomSpread,
         return randomSpread.isEmpty() && concentricRings.isEmpty() && !hasDensity;
     }
 
-    static boolean isSearchableDensity(Engine engine, IrisStructurePlacement placement) {
+    static boolean isSearchableDensity(StructureWorld engine, IrisStructurePlacement placement) {
         return placement != null
                 && placement.getDistribution() == StructureDistribution.DENSITY
                 && isSearchable(engine, placement);
     }
 
     /** Whether the placement can start anywhere: a positive density and a height band that overlaps the world. */
-    static boolean isSearchable(Engine engine, IrisStructurePlacement placement) {
+    static boolean isSearchable(StructureWorld engine, IrisStructurePlacement placement) {
         if (engine == null || placement == null || placement.getDistribution() == null
                 || engine.getHeight() <= 0) {
             return false;

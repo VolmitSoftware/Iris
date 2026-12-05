@@ -3,7 +3,7 @@ package art.arcane.iris.structure.nativegen;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureLocateCandidate;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureLocateSearchAccess;
 
-import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructureWorld;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.volmlib.nativelib.terrain.StructureLocateProbe;
 
@@ -53,7 +53,7 @@ public final class StructureLocateSearch<S> implements StructureLocateSearchAcce
         return ((long) chunkZ << 32) | (chunkX & 0xffffffffL);
     }
 
-    public record Options<S>(Engine engine, String structureKey, int blockX, int blockZ, int radius,
+    public record Options<S>(StructureWorld engine, String structureKey, int blockX, int blockZ, int radius,
                              StructureLocateProbe<S> probe,
                              Function<S, NativeStructureOwnershipRecord> ownership) {
     }

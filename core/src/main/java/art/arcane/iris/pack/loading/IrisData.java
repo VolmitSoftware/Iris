@@ -40,7 +40,6 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.graph.StructureGraphCatalog;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
@@ -104,6 +103,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Data
 public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
+    private volatile long structureResourceRevision;
     private static final String PACK_ONCE_KEY_PREFIX = "pack|";
     private static final String PACK_ONCE_KEY_SEPARATOR = "|";
     private static final Map<File, IrisData> dataLoaders = new ConcurrentHashMap<>();
@@ -704,9 +704,12 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         invalidateLoader(structureLoader);
         invalidateLoader(jigsawPoolLoader);
         invalidateLoader(jigsawPieceLoader);
-        for (Engine engine : getEngines()) {
-            IrisStructureLocator.invalidate(engine);
-        }
+        structureResourceRevision++;
+    }
+
+    /** Bumped whenever structure resources change, so indexes built from them know to rebuild. */
+    public long getStructureResourceRevision() {
+        return structureResourceRevision;
     }
 
     private void recoverStructureTransactions() {

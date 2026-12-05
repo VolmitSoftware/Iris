@@ -20,7 +20,6 @@ package art.arcane.iris.structure.placement;
 
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.iris.spi.PlatformStructureHooks;
-import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.volmlib.util.collection.KList;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -43,13 +42,13 @@ import java.util.Set;
  */
 public final class StructureReachability {
     /** Reachable keys of live engines; each engine invalidates its own entry when it closes. */
-    private static final Cache<Engine, Set<String>> REACHABLE_CACHE = Caffeine.newBuilder().build();
+    private static final Cache<StructureWorld, Set<String>> REACHABLE_CACHE = Caffeine.newBuilder().build();
 
     private StructureReachability() {
     }
 
-    public static Set<String> reachableKeys(Engine engine) {
-        Engine activeEngine = Objects.requireNonNull(engine, "Structure reachability requires an engine");
+    public static Set<String> reachableKeys(StructureWorld engine) {
+        StructureWorld activeEngine = Objects.requireNonNull(engine, "Structure reachability requires an engine");
         if (activeEngine.getData() == null) {
             throw new IllegalStateException("Structure reachability requires a bound pack data loader");
         }
@@ -59,23 +58,23 @@ public final class StructureReachability {
         return REACHABLE_CACHE.get(activeEngine, ignored -> build(activeEngine));
     }
 
-    public static boolean isReachable(Engine engine, String structureKey) {
+    public static boolean isReachable(StructureWorld engine, String structureKey) {
         String normalizedStructureKey = normalizeStructureKey(structureKey);
         return reachableKeys(engine).contains(normalizedStructureKey);
     }
 
-    public static void invalidate(Engine engine) {
+    public static void invalidate(StructureWorld engine) {
         if (engine == null) {
             return;
         }
         REACHABLE_CACHE.invalidate(engine);
     }
 
-    private static PlatformStructureHooks structureHooks(Engine engine) {
-        return engine.getEnvironment().platform().get().structureHooks();
+    private static PlatformStructureHooks structureHooks(StructureWorld engine) {
+        return engine.structureHooks();
     }
 
-    private static Set<String> build(Engine engine) {
+    private static Set<String> build(StructureWorld engine) {
         NativeWorld world = engine.requirePlatformWorld("Structure reachability requires");
         Set<String> reachable = new LinkedHashSet<>();
         for (String key : structureHooks(engine).reachableStructureKeys(world)) {
@@ -92,9 +91,9 @@ public final class StructureReachability {
      * does not produce. An empty list means the structure is reachable. Used by the structure verify
      * diagnostic to explain why a structure cannot generate.
      */
-    public static KList<String> missingBiomeKeys(Engine engine, String structureKey) {
+    public static KList<String> missingBiomeKeys(StructureWorld engine, String structureKey) {
         KList<String> missing = new KList<>();
-        Engine activeEngine = Objects.requireNonNull(engine, "Structure biome diagnostics require an engine");
+        StructureWorld activeEngine = Objects.requireNonNull(engine, "Structure biome diagnostics require an engine");
         String normalizedStructureKey = normalizeStructureKey(structureKey);
         NativeWorld world = activeEngine.requirePlatformWorld("Structure biome diagnostics require");
         Set<String> possible = new LinkedHashSet<>();

@@ -1,6 +1,5 @@
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -16,13 +15,13 @@ import java.util.Set;
 
 public final class StructurePlacementScope {
     /** Scope indexes of live engines; each engine invalidates its own entry when it closes. */
-    private static final Map<Engine, CachedScopeIndex> SCOPE_INDEXES = new IdentityHashMap<>();
+    private static final Map<StructureWorld, CachedScopeIndex> SCOPE_INDEXES = new IdentityHashMap<>();
 
     private StructurePlacementScope() {
     }
 
-    public static KList<IrisStructurePlacement> placementsAt(Engine engine, int chunkX, int chunkZ) {
-        Engine activeEngine = Objects.requireNonNull(engine, "Structure placement scope requires an engine");
+    public static KList<IrisStructurePlacement> placementsAt(StructureWorld engine, int chunkX, int chunkZ) {
+        StructureWorld activeEngine = Objects.requireNonNull(engine, "Structure placement scope requires an engine");
         IrisComplex complex = activeEngine.getComplex();
         int blockX = (chunkX << 4) + 8;
         int blockZ = (chunkZ << 4) + 8;
@@ -49,7 +48,7 @@ public final class StructurePlacementScope {
         return placements;
     }
 
-    public static boolean startsNear(Engine engine, int chunkX, int chunkZ, int reachChunks) {
+    public static boolean startsNear(StructureWorld engine, int chunkX, int chunkZ, int reachChunks) {
         long seed = engine.getSeedManager().getMantle();
         for (int startZ = chunkZ - reachChunks; startZ <= chunkZ + reachChunks; startZ++) {
             for (int startX = chunkX - reachChunks; startX <= chunkX + reachChunks; startX++) {
@@ -63,19 +62,19 @@ public final class StructurePlacementScope {
         return false;
     }
 
-    public static void invalidate(Engine engine) {
+    public static void invalidate(StructureWorld engine) {
         synchronized (SCOPE_INDEXES) {
             SCOPE_INDEXES.remove(engine);
         }
     }
 
-    static boolean isIndexed(Engine engine) {
+    static boolean isIndexed(StructureWorld engine) {
         synchronized (SCOPE_INDEXES) {
             return SCOPE_INDEXES.containsKey(engine);
         }
     }
 
-    private static ScopeIndex scopeIndex(Engine engine) {
+    private static ScopeIndex scopeIndex(StructureWorld engine) {
         if (engine.isClosed()) {
             return buildScopeIndex(engine);
         }
@@ -91,7 +90,7 @@ public final class StructurePlacementScope {
         }
     }
 
-    private static ScopeIndex buildScopeIndex(Engine engine) {
+    private static ScopeIndex buildScopeIndex(StructureWorld engine) {
         boolean biome = false;
         boolean caveBiome = false;
         KList<IrisBiome> allBiomes = engine.getAllBiomes();

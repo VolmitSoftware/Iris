@@ -36,7 +36,7 @@ public class BukkitPlatformErrorReportingTest {
         try (PrintStream errors = new PrintStream(output, true, StandardCharsets.UTF_8)) {
             System.setErr(errors);
 
-            new BukkitPlatform().reportError("Generation failed", failure);
+            new BukkitPlatform(new BukkitRegistries(), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter()).reportError("Generation failed", failure);
         } finally {
             System.setErr(previousError);
         }

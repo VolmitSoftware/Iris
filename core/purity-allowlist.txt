@@ -28,12 +28,8 @@ art/arcane/iris/platform/bootstrap/SlimJar.java
 art/arcane/iris/platform/bukkit/BukkitBiome.java
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java
 art/arcane/iris/platform/bukkit/BukkitBlockState.java
-art/arcane/iris/platform/bukkit/BukkitEntityType.java
 art/arcane/iris/platform/bukkit/BukkitEnvironment.java
-art/arcane/iris/platform/bukkit/BukkitItem.java
 art/arcane/iris/platform/bukkit/BukkitPlatform.java
-art/arcane/iris/platform/bukkit/BukkitRegistries.java
-art/arcane/iris/platform/bukkit/BukkitScheduler.java
 art/arcane/iris/platform/bukkit/BukkitWorld.java
 art/arcane/iris/platform/bukkit/BukkitWorldBinding.java
 art/arcane/iris/platform/bukkit/BukkitWorldGenerator.java

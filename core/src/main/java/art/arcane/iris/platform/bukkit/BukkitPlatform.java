@@ -99,11 +99,28 @@ public final class BukkitPlatform implements IrisPlatform {
         return bridge;
     }
 
-    private final BukkitRegistries registries = new BukkitRegistries();
-    private final BukkitScheduler scheduler = new BukkitScheduler();
-    private final BukkitStructureHooks structureHooks = new BukkitStructureHooks();
-    private final BukkitBiomeWriter biomeWriter = new BukkitBiomeWriter();
-    private final ClasspathVanillaDataSource vanillaData = new ClasspathVanillaDataSource(() -> Bukkit.class);
+    private final PlatformRegistries registries;
+    private final PlatformScheduler scheduler;
+    private final PlatformStructureHooks structureHooks;
+    private final PlatformBiomeWriter biomeWriter;
+    private final VanillaDataSource vanillaData = serverVanillaData();
+
+    public BukkitPlatform(
+            PlatformRegistries registries,
+            PlatformScheduler scheduler,
+            PlatformStructureHooks structureHooks,
+            PlatformBiomeWriter biomeWriter
+    ) {
+        this.registries = registries;
+        this.scheduler = scheduler;
+        this.structureHooks = structureHooks;
+        this.biomeWriter = biomeWriter;
+    }
+
+    /** The vanilla data the running server ships, read through the classloader that loaded Bukkit. */
+    public static VanillaDataSource serverVanillaData() {
+        return new ClasspathVanillaDataSource(() -> Bukkit.class);
+    }
 
     public static void hostPlugin(Plugin plugin) {
         PLUGIN = plugin;

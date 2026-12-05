@@ -36,7 +36,7 @@ public final class BukkitVanillaDataTest {
 
     @Test
     public void bukkitPlatformReadsTheServerPlainsBiome() throws IOException {
-        byte[] plains = new BukkitPlatform().vanillaData().read(PLAINS).orElseThrow();
+        byte[] plains = BukkitPlatform.serverVanillaData().read(PLAINS).orElseThrow();
         assertTrue(new String(plains, StandardCharsets.UTF_8).contains("\"temperature\""));
         try (PackResources vanilla = ServerPacksSource.createVanillaPackSource().fullResources()) {
             IoSupplier<InputStream> resource = vanilla.getResource(PackType.SERVER_DATA,
@@ -56,7 +56,7 @@ public final class BukkitVanillaDataTest {
                     (id, resource) -> expected.add("data/" + id.getNamespace() + "/" + id.getPath()));
         }
         Collections.sort(expected);
-        List<String> listed = new BukkitPlatform().vanillaData().list(BIOME_TAGS);
+        List<String> listed = BukkitPlatform.serverVanillaData().list(BIOME_TAGS);
         assertFalse(listed.isEmpty());
         assertTrue(listed.contains(BIOME_TAGS + "/is_overworld.json"));
         assertEquals(expected, listed);
@@ -66,7 +66,7 @@ public final class BukkitVanillaDataTest {
     public void headlessPlatformReadsTheSameVanillaData() {
         HeadlessNativePlatform platform = new HeadlessNativePlatform(new File("unused-native-platform"),
                 HeadlessNativeTestRegistries::get);
-        VanillaDataSource bukkit = new BukkitPlatform().vanillaData();
+        VanillaDataSource bukkit = BukkitPlatform.serverVanillaData();
         assertArrayEquals(bukkit.read(PLAINS).orElseThrow(), platform.vanillaData().read(PLAINS).orElseThrow());
         assertEquals(bukkit.list(BIOME_TAGS), platform.vanillaData().list(BIOME_TAGS));
     }

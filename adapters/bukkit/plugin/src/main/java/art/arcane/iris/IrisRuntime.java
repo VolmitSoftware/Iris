@@ -66,7 +66,11 @@ import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bootstrap.SlimJar;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 import art.arcane.iris.platform.bukkit.BukkitIrisSplash;
+import art.arcane.iris.platform.bukkit.BukkitBiomeWriter;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.BukkitRegistries;
+import art.arcane.iris.platform.bukkit.BukkitScheduler;
+import art.arcane.iris.platform.bukkit.BukkitStructureHooks;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
 import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
@@ -706,7 +710,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         Bukkit.getPluginManager().registerEvents(new IrisStartupAdmissionListener(), plugin);
         try {
             generatorResolver.refusals().attach(plugin);
-            IrisPlatforms.bind(new BukkitPlatform());
+            IrisPlatforms.bind(new BukkitPlatform(new BukkitRegistries(), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter()));
             Bukkit.getPluginManager().registerEvents(pendingWorldReplacements, plugin);
             pendingWorldReplacements.registerPlatformEntryListener();
             if (!INMS.isBound()) {

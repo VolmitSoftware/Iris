@@ -9,6 +9,7 @@ import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
+import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 
 import art.arcane.iris.pack.loading.IrisData;
@@ -283,6 +284,49 @@ public class NativeStructureObjectVetoTest {
 
         assertTrue(tree().place(0, 100, 0, placer, placement, new RNG(1234L), data) >= 0);
         assertFalse(placer.written().isEmpty());
+    }
+
+    @Test
+    public void translatedObjectIsVetoedWhereItLands() {
+        int[] trunk = plantedPositions().get(0);
+        RecordingPlacer placer = new RecordingPlacer(engine);
+        volumes(volume(trunk[0] + 8, plantedBottomY(), trunk[2], trunk[0] + 8, plantedTopY(), trunk[2]));
+
+        assertEquals(-1, tree().place(0, 0, placer, translatedPlacement(), new RNG(1234L), data));
+        assertTrue(placer.written().isEmpty());
+    }
+
+    @Test
+    public void translatedObjectIgnoresPiecesAtItsUntranslatedSpot() {
+        int[] trunk = plantedPositions().get(0);
+        RecordingPlacer placer = new RecordingPlacer(engine);
+        volumes(volume(trunk[0], plantedBottomY(), trunk[2], trunk[0], plantedTopY(), trunk[2]));
+
+        assertTrue(tree().place(0, 0, placer, translatedPlacement(), new RNG(1234L), data) >= 0);
+        assertFalse(placer.written().isEmpty());
+    }
+
+    @Test
+    public void airInsideAPieceDoesNotVeto() {
+        IrisObject object = new IrisObject(3, 3, 3);
+        object.setUnsigned(1, 0, 1, log);
+        object.setUnsigned(1, 1, 1, state("minecraft:air", false));
+        object.setUnsigned(1, 2, 1, log);
+        RecordingPlacer planted = new RecordingPlacer(engine);
+        assertTrue(object.place(0, 0, planted, placement(), new RNG(1234L), data) >= 0);
+        int bottom = planted.written().stream().mapToInt(position -> position[1]).min().orElseThrow();
+        int[] column = planted.written().get(0);
+        RecordingPlacer placer = new RecordingPlacer(engine);
+        volumes(volume(column[0], bottom + 1, column[2], column[0], bottom + 1, column[2]));
+
+        assertTrue(object.place(0, 0, placer, placement(), new RNG(1234L), data) >= 0);
+        assertFalse(placer.written().isEmpty());
+    }
+
+    private IrisObjectPlacement translatedPlacement() {
+        IrisObjectPlacement placement = placement();
+        placement.setTranslate(new IrisObjectTranslate().setX(8));
+        return placement;
     }
 
     private int plantedTopY() {

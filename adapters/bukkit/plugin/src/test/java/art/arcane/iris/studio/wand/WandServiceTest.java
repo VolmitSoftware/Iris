@@ -30,7 +30,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-public class WandSVCTest {
+public class WandServiceTest {
     private Iris previousPlugin;
     private Player player;
     private PlayerInventory inventory;
@@ -60,8 +60,8 @@ public class WandSVCTest {
         try (MockedStatic<WorldEditLink> worldEdit = mockStatic(WorldEditLink.class)) {
             worldEdit.when(() -> WorldEditLink.getSelection(player)).thenReturn(selection);
 
-            assertFalse(WandSVC.isHoldingWand(player));
-            assertNull(WandSVC.getCuboid(player));
+            assertFalse(WandService.isHoldingWand(player));
+            assertNull(WandService.getCuboid(player));
         }
     }
 
@@ -72,8 +72,8 @@ public class WandSVCTest {
         try (MockedStatic<WorldEditLink> worldEdit = mockStatic(WorldEditLink.class)) {
             worldEdit.when(() -> WorldEditLink.getSelection(player)).thenReturn(selection);
 
-            assertFalse(WandSVC.isHoldingWand(player));
-            assertNull(WandSVC.getCuboid(player));
+            assertFalse(WandService.isHoldingWand(player));
+            assertNull(WandService.getCuboid(player));
         }
     }
 
@@ -86,9 +86,9 @@ public class WandSVCTest {
         try (MockedStatic<WorldIdentity> worlds = mockStatic(WorldIdentity.class)) {
             worlds.when(() -> WorldIdentity.resolve("minecraft:overworld")).thenReturn(Optional.of(world));
 
-            assertTrue(WandSVC.isHoldingWand(player));
+            assertTrue(WandService.isHoldingWand(player));
             assertArrayEquals(new Location[]{new Location(world, 1D, 64D, 2D), new Location(world, 3D, 68D, 4D)},
-                    WandSVC.getCuboid(player));
+                    WandService.getCuboid(player));
         }
     }
 

@@ -115,7 +115,7 @@ import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.studio.view.BukkitGuiHost;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.PregeneratorJob;
-import art.arcane.iris.studio.wand.WandSVC;
+import art.arcane.iris.studio.wand.WandService;
 import art.arcane.iris.update.IrisUpdateNotifier;
 import art.arcane.iris.world.BukkitWorldReconciler;
 import art.arcane.iris.world.IrisStartupAdmissionListener;
@@ -327,7 +327,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new TreeService(scheduler, externalData),
                 new TreeFellerSVC(settings),
                 new EntityRiseService(),
-                new WandSVC(),
+                new WandService(),
                 board,
                 new IrisIntegrationService(plugin, scheduler, engines),
                 new MultiverseService(plugin),

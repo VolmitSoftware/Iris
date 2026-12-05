@@ -73,7 +73,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static art.arcane.iris.platform.registry.Particles.CRIT_MAGIC;
 import static art.arcane.iris.platform.registry.Particles.REDSTONE;
 
-public class WandSVC implements IrisService {
+public class WandService implements IrisService {
     private static final int MS_PER_TICK = Integer.parseInt(System.getProperty("iris.ms_per_tick", "30"));
     private static final int PLAYER_RESCAN_INTERVAL_TICKS = 100;
 

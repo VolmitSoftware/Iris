@@ -39,6 +39,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 public final class ModdedEngineMaintenanceService implements ModdedTickableService {
     private static final long MAINTENANCE_PERIOD_MILLIS = 2_000L;
@@ -48,8 +49,13 @@ public final class ModdedEngineMaintenanceService implements ModdedTickableServi
 
     private final Set<Engine> inFlight = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     private final Map<Engine, Long> lastSavedAt = Collections.synchronizedMap(new IdentityHashMap<>());
+    private final Supplier<IrisSettings> settings;
     private volatile ExecutorService service;
     private long lastMaintenanceAt;
+
+    public ModdedEngineMaintenanceService(Supplier<IrisSettings> settings) {
+        this.settings = settings;
+    }
 
     @Override
     public void onEnable() {
@@ -62,13 +68,14 @@ public final class ModdedEngineMaintenanceService implements ModdedTickableServi
             service = null;
         }
 
-        IrisSettings.IrisSettingsEngineSVC settings = IrisSettings.get().getPerformance().getEngineSVC();
-        ThreadFactory factory = (settings.isUseVirtualThreads()
+        IrisSettings configured = settings.get();
+        IrisSettings.IrisSettingsEngineSVC engineService = configured.getPerformance().getEngineSVC();
+        ThreadFactory factory = (engineService.isUseVirtualThreads()
                 ? Thread.ofVirtual()
-                : Thread.ofPlatform().priority(settings.getPriority()))
+                : Thread.ofPlatform().priority(engineService.getPriority()))
                 .name("Iris EngineSVC-", 0)
                 .factory();
-        service = Executors.newFixedThreadPool(EngineMaintenance.workerParallelism(IrisSettings.get()), factory);
+        service = Executors.newFixedThreadPool(EngineMaintenance.workerParallelism(configured), factory);
         lastMaintenanceAt = 0L;
         inFlight.clear();
         lastSavedAt.clear();

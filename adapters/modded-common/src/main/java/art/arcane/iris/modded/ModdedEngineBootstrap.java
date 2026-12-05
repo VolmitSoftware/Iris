@@ -18,6 +18,8 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeServerSpawn;
 
@@ -84,6 +86,7 @@ import art.arcane.iris.spi.CleanupFailures;
 
 import java.util.ArrayDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 public final class ModdedEngineBootstrap {
     private static final String[] CORE_SELF_TEST_CLASSES = {
@@ -400,6 +403,7 @@ public final class ModdedEngineBootstrap {
             ModdedPlatform created = new ModdedPlatform(boundLoader);
             ModdedServiceManager createdServices = new ModdedServiceManager();
             BindRollback rollback = new BindRollback();
+            Supplier<IrisSettings> settings = LiveEngineEnvironment.create().settings();
             try {
                 boolean previousDesktopSuppression = GuiHost.isDesktopSuppressed();
                 GuiHost.suppressDesktop(boundLoader.clientEnvironment());
@@ -437,12 +441,12 @@ public final class ModdedEngineBootstrap {
                 ModdedPreservationService preservation = createdServices.register(
                         ModdedPreservationService.class, new ModdedPreservationService());
                 createdServices.register(ModdedLogFilterService.class, new ModdedLogFilterService());
-                createdServices.register(ModdedEngineMaintenanceService.class, new ModdedEngineMaintenanceService());
+                createdServices.register(ModdedEngineMaintenanceService.class, new ModdedEngineMaintenanceService(settings));
                 createdServices.register(ModdedSettingsHotloadService.class, new ModdedSettingsHotloadService());
                 createdServices.register(ModdedPackUpdateService.class, new ModdedPackUpdateService());
                 ModdedStudioHotloadService studioHotloadService = createdServices.register(
                         ModdedStudioHotloadService.class, new ModdedStudioHotloadService());
-                registerWorldServices(createdServices);
+                registerWorldServices(createdServices, settings);
 
                 bindService(PreservationRegistry.class, preservation, rollback);
                 bindService(EngineEffectsProvider.class,
@@ -473,10 +477,10 @@ public final class ModdedEngineBootstrap {
         }
     }
 
-    private static void registerWorldServices(ModdedServiceManager services) {
+    private static void registerWorldServices(ModdedServiceManager services, Supplier<IrisSettings> settings) {
         services.register(ModdedChunkUpdateService.class, new ModdedChunkUpdateService());
         services.register(ModdedEntitySpawnService.class, new ModdedEntitySpawnService());
-        services.register(ModdedTreeFellerService.class, new ModdedTreeFellerService());
+        services.register(ModdedTreeFellerService.class, new ModdedTreeFellerService(settings));
         services.register(ModdedPrimaryWorldRouter.class, new ModdedPrimaryWorldRouter());
     }
 

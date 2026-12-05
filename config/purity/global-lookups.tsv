@@ -119,10 +119,8 @@ art/arcane/iris/modded/command/ModdedRegen.java	PLATFORMS	1
 art/arcane/iris/modded/command/ModdedReplaceCommands.java	SETTINGS	1
 art/arcane/iris/modded/command/ModdedStudioViewCommands.java	SETTINGS	3
 art/arcane/iris/modded/service/ModdedChunkUpdateService.java	SETTINGS	1
-art/arcane/iris/modded/service/ModdedEngineMaintenanceService.java	SETTINGS	2
 art/arcane/iris/modded/service/ModdedPackUpdateService.java	PLATFORMS	1
 art/arcane/iris/modded/service/ModdedSettingsHotloadService.java	PLATFORMS	1
-art/arcane/iris/modded/service/ModdedTreeFellerService.java	SETTINGS	2
 art/arcane/iris/pack/ContentKeyValidator.java	PLATFORMS	3
 art/arcane/iris/pack/ContentKeyValidator.java	SETTINGS	1
 art/arcane/iris/pack/DefaultPackBootstrapProvisioner.java	PLATFORMS	1

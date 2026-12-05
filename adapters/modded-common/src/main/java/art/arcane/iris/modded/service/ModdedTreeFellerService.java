@@ -30,14 +30,20 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 public final class ModdedTreeFellerService implements ModdedTickableService {
     private static final ThreadLocal<Integer> BREAK_PROBE_DEPTH = ThreadLocal.withInitial(() -> 0);
 
     private final AtomicBoolean enabled = new AtomicBoolean();
+    private final Supplier<IrisSettings> settings;
     private final Set<TreeClaim> activeClaims = ConcurrentHashMap.newKeySet();
     private final Set<FellingRun> activeRuns = ConcurrentHashMap.newKeySet();
     private final Map<Engine, TreeDefinitionIndex> definitions = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public ModdedTreeFellerService(Supplier<IrisSettings> settings) {
+        this.settings = settings;
+    }
 
     public static boolean isBreakProbe() {
         return BREAK_PROBE_DEPTH.get() > 0;
@@ -88,7 +94,7 @@ public final class ModdedTreeFellerService implements ModdedTickableService {
             NativeBlockPoint position,
             NativeBlockState state
     ) {
-        IrisSettings.IrisSettingsTreeFeller settings = IrisSettings.get().getTreeFeller();
+        IrisSettings.IrisSettingsTreeFeller settings = this.settings.get().getTreeFeller();
         if (!enabled.get()
                 || settings == null
                 || !settings.isEnabled()
@@ -322,7 +328,7 @@ public final class ModdedTreeFellerService implements ModdedTickableService {
     private boolean isRunControlActive(FellingRun run) {
         PreparedOrigin prepared = run.prepared;
         NativeHarvestSession harvest = prepared.harvest();
-        IrisSettings.IrisSettingsTreeFeller settings = IrisSettings.get().getTreeFeller();
+        IrisSettings.IrisSettingsTreeFeller settings = this.settings.get().getTreeFeller();
         return enabled.get() && settings != null && settings.isEnabled() && !run.finished.get()
                 && harvest.active() && harvest.survival() && harvest.sneaking() && harvest.holdingAxe();
     }

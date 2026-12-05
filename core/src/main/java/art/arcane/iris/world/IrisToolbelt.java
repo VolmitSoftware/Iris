@@ -383,13 +383,13 @@ public class IrisToolbelt {
     public static PregeneratorJob pregenerate(PregenTask task, PlatformChunkGenerator gen) {
         World world = BukkitWorldBinding.world(gen.getEngine().getWorld());
         int threads = IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism());
-        PregeneratorMethod method = BukkitPlatform.pregenMethods().parallel(world, threads);
+        PregeneratorMethod method = pregenMethods().parallel(world, threads);
         return pregenerate(task, method, gen.getEngine());
     }
 
     public static PregeneratorJob pregenerateSerial(PregenTask task, PlatformChunkGenerator gen) {
         World world = BukkitWorldBinding.world(gen.getEngine().getWorld());
-        PregeneratorMethod method = BukkitPlatform.pregenMethods().strictSerial(world);
+        PregeneratorMethod method = pregenMethods().strictSerial(world);
         return pregenerate(task, method, gen.getEngine());
     }
 
@@ -407,7 +407,7 @@ public class IrisToolbelt {
         }
 
         int threads = IrisSettings.getThreadCount(IrisSettings.get().getConcurrency().getParallelism());
-        PregeneratorMethod method = BukkitPlatform.pregenMethods().parallel(world, threads);
+        PregeneratorMethod method = pregenMethods().parallel(world, threads);
         return pregenerate(task, method, null);
     }
 
@@ -416,8 +416,12 @@ public class IrisToolbelt {
             return pregenerateSerial(task, access(world));
         }
 
-        PregeneratorMethod method = BukkitPlatform.pregenMethods().strictSerial(world);
+        PregeneratorMethod method = pregenMethods().strictSerial(world);
         return pregenerate(task, method, null);
+    }
+
+    private static PregenMethods pregenMethods() {
+        return IrisServices.get(PregenMethods.class);
     }
 
     /**

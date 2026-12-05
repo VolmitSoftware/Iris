@@ -268,8 +268,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 plugin::getJarFile,
                 () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
                 IrisVersions::minecraftVersion,
-                BukkitChunkGenerator::new,
-                new HybridPregenMethods()));
+                BukkitChunkGenerator::new));
         SlimJar.load();
         INMS.install(NmsBindingSelection::select);
         restoreAttachSignal();
@@ -315,6 +314,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
+        IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods());
         IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
     }
 

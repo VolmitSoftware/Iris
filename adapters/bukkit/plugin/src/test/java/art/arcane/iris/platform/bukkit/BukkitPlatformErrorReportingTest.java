@@ -28,7 +28,7 @@ public class BukkitPlatformErrorReportingTest {
                 failure -> {
                     reported.add(failure);
                     failure.printStackTrace(System.err);
-                }, null, null, null, null, null, null, null, null));
+                }, null, null, null, null, null, null, null));
         IllegalStateException failure = new IllegalStateException("raster failure",
                 new ArrayIndexOutOfBoundsException("invalid sample"));
         ByteArrayOutputStream output = new ByteArrayOutputStream();

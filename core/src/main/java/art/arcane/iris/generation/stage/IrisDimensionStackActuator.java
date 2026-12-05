@@ -20,7 +20,6 @@ package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.runtime.DimensionTerrainContext;
 import art.arcane.iris.generation.runtime.Engine;
@@ -189,56 +188,101 @@ public final class IrisDimensionStackActuator extends EngineAssignedActuator<Nat
             DimensionStackLayout.Layer layer,
             MetadataCleaner metadata
     ) {
-        DimensionTerrainContext terrainContext = layer.terrainContext();
-        IrisDimension dimension = terrainContext.getDimension();
-        IrisData data = terrainContext.getData();
-        PackRuntime runtime = PackRuntime.of(getEngine(), data);
-        IrisBiome biome = layer.biome();
-        int bedrockDepth = dimension.isBedrock() ? 1 : 0;
-        int surfaceDepth = Math.max(0, layer.normalTerrainHeight() + 1 - bedrockDepth);
-        int fluidDepth = Math.max(0, layer.fluidHeight() - layer.normalTerrainHeight());
-        KList<NativeBlockState> surfaceBlocks = biome == null || layer.terrainColumn() != null
-                ? null
-                : biome.generateLayersWithSlope(
-                        dimension,
-                        worldX,
-                        worldZ,
-                        rng,
-                        surfaceDepth,
-                        layer.normalTerrainHeight(),
-                        runtime,
-                        terrainContext.getSlopeStream()
-                );
-        int paletteSurfaceY = layer.normalTerrainHeight();
-        KList<NativeBlockState> ceilingBlocks = null;
-        int terrainSpan = layer.terrainColumn() == null ? -1 : layer.terrainColumn().spanCount() - 1;
-        KList<NativeBlockState> seaBlocks = biome == null || fluidDepth == 0
-                ? null
-                : biome.generateSeaLayers(worldX, worldZ, rng, fluidDepth, runtime);
+        new LayerColumn(localX, localZ, worldX, worldZ, output, layer, metadata).render();
+    }
 
-        for (int y = layer.renderMaxY(); y >= layer.renderMinY(); y--) {
+    /**
+     * Paints one stacked layer into one column from its top down. The surface and ceiling palettes are generated
+     * lazily and regenerated whenever the column reaches a new surface, so the random draws follow the painted spans.
+     */
+    private final class LayerColumn {
+        private final int localX;
+        private final int localZ;
+        private final int worldX;
+        private final int worldZ;
+        private final Hunk<NativeBlockState> output;
+        private final DimensionStackLayout.Layer layer;
+        private final MetadataCleaner metadata;
+        private final DimensionTerrainContext terrainContext;
+        private final IrisDimension dimension;
+        private final PackRuntime runtime;
+        private final IrisBiome biome;
+        private final int bedrockDepth;
+        private final KList<NativeBlockState> seaBlocks;
+        private KList<NativeBlockState> surfaceBlocks;
+        private KList<NativeBlockState> ceilingBlocks;
+        private int paletteSurfaceY;
+        private int terrainSpan;
+        private int spanCeilingY;
+
+        private LayerColumn(
+                int localX,
+                int localZ,
+                int worldX,
+                int worldZ,
+                Hunk<NativeBlockState> output,
+                DimensionStackLayout.Layer layer,
+                MetadataCleaner metadata
+        ) {
+            this.localX = localX;
+            this.localZ = localZ;
+            this.worldX = worldX;
+            this.worldZ = worldZ;
+            this.output = output;
+            this.layer = layer;
+            this.metadata = metadata;
+            this.terrainContext = layer.terrainContext();
+            this.dimension = terrainContext.getDimension();
+            this.runtime = PackRuntime.of(getEngine(), terrainContext.getData());
+            this.biome = layer.biome();
+            this.bedrockDepth = dimension.isBedrock() ? 1 : 0;
+            int surfaceDepth = Math.max(0, layer.normalTerrainHeight() + 1 - bedrockDepth);
+            int fluidDepth = Math.max(0, layer.fluidHeight() - layer.normalTerrainHeight());
+            this.surfaceBlocks = biome == null || layer.terrainColumn() != null
+                    ? null
+                    : biome.generateLayersWithSlope(
+                            dimension,
+                            worldX,
+                            worldZ,
+                            rng,
+                            surfaceDepth,
+                            layer.normalTerrainHeight(),
+                            runtime,
+                            terrainContext.getSlopeStream()
+                    );
+            this.paletteSurfaceY = layer.normalTerrainHeight();
+            this.terrainSpan = layer.terrainColumn() == null ? -1 : layer.terrainColumn().spanCount() - 1;
+            this.seaBlocks = biome == null || fluidDepth == 0
+                    ? null
+                    : biome.generateSeaLayers(worldX, worldZ, rng, fluidDepth, runtime);
+        }
+
+        private void render() {
+            for (int y = layer.renderMaxY(); y >= layer.renderMinY(); y--) {
+                paint(y);
+            }
+        }
+
+        private void paint(int y) {
             int sourceY = y - layer.localBaseY();
             if (sourceY == 0 && dimension.isBedrock()) {
-                writeBlock(output, metadata, localX, y, localZ, BEDROCK.get());
-                continue;
-            }
-            if (sourceY > layer.normalTerrainHeight() && sourceY <= layer.fluidHeight()) {
-                int fluidLayerDepth = layer.fluidY() - y;
-                writeBlock(output, metadata, localX, y, localZ, HydrologyFluidLayerSelector.select(
-                        seaBlocks,
-                        fluidLayerDepth,
-                        layer.fluidBlock(),
-                        false
-                ));
-                continue;
+                write(y, BEDROCK.get());
+                return;
             }
             if (sourceY > layer.normalTerrainHeight()) {
-                continue;
+                if (sourceY <= layer.fluidHeight()) {
+                    write(y, HydrologyFluidLayerSelector.select(seaBlocks, layer.fluidY() - y, layer.fluidBlock(), false));
+                }
+                return;
             }
             if (!layer.isSolid(y)) {
-                writeBlock(output, metadata, localX, y, localZ, AIR.get());
-                continue;
+                write(y, AIR.get());
+                return;
             }
+            paintSolid(y, sourceY);
+        }
+
+        private void paintSolid(int y, int sourceY) {
             int depth = layer.surfaceAt(y) - y;
             int sourceSurfaceY = sourceY + depth;
             if (sourceSurfaceY != paletteSurfaceY) {
@@ -247,34 +291,49 @@ public final class IrisDimensionStackActuator extends EngineAssignedActuator<Nat
                 ceilingBlocks = null;
             }
             if (depth == 0 && layer.surfaceBlock() != null) {
-                writeBlock(output, metadata, localX, y, localZ, layer.surfaceBlock());
-            } else {
-                if (terrainSpan >= 0) {
-                    while (terrainSpan >= 0 && sourceY < layer.terrainColumn().ceiling(terrainSpan)) {
-                        terrainSpan--;
-                    }
-                    int ceilingY = layer.terrainColumn().ceiling(terrainSpan);
-                    int ceilingDepth = sourceY - ceilingY;
-                    if (terrainSpan > 0 && depth >= 2 && ceilingDepth < 2) {
-                        if (ceilingBlocks == null && biome != null) {
-                            ceilingBlocks = biome.generateCeilingLayers(dimension, worldX, worldZ, rng,
-                                    2, ceilingY, runtime, null);
-                        }
-                        writeBlock(output, metadata, localX, y, localZ,
-                                ceilingBlocks != null && ceilingBlocks.hasIndex(ceilingDepth)
-                                        ? ceilingBlocks.get(ceilingDepth) : layer.rockBlock());
-                        continue;
-                    }
-                }
-                if (surfaceBlocks == null && biome != null) {
-                    surfaceBlocks = biome.generateLayersWithSlope(dimension, worldX, worldZ, rng,
-                            sourceSurfaceY + 1 - bedrockDepth, sourceSurfaceY, runtime,
-                            terrainContext.getSurfaceSlopeStream(sourceSurfaceY));
-                }
-                writeBlock(output, metadata, localX, y, localZ,
-                        surfaceBlocks != null && surfaceBlocks.hasIndex(depth)
-                                ? surfaceBlocks.get(depth) : layer.rockBlock());
+                write(y, layer.surfaceBlock());
+                return;
             }
+            if (terrainSpan >= 0 && underSpanCeiling(sourceY, depth)) {
+                write(y, ceilingBlock(sourceY - spanCeilingY));
+                return;
+            }
+            write(y, surfaceBlock(depth, sourceSurfaceY));
+        }
+
+        /**
+         * Steps down to the terrain span holding {@code sourceY} and reports whether the block sits in the two-block
+         * ceiling band of an overhang rather than under the open surface.
+         */
+        private boolean underSpanCeiling(int sourceY, int depth) {
+            while (terrainSpan >= 0 && sourceY < layer.terrainColumn().ceiling(terrainSpan)) {
+                terrainSpan--;
+            }
+            spanCeilingY = layer.terrainColumn().ceiling(terrainSpan);
+            return terrainSpan > 0 && depth >= 2 && sourceY - spanCeilingY < 2;
+        }
+
+        private NativeBlockState ceilingBlock(int ceilingDepth) {
+            if (ceilingBlocks == null && biome != null) {
+                ceilingBlocks = biome.generateCeilingLayers(dimension, worldX, worldZ, rng,
+                        2, spanCeilingY, runtime, null);
+            }
+            return ceilingBlocks != null && ceilingBlocks.hasIndex(ceilingDepth)
+                    ? ceilingBlocks.get(ceilingDepth) : layer.rockBlock();
+        }
+
+        private NativeBlockState surfaceBlock(int depth, int sourceSurfaceY) {
+            if (surfaceBlocks == null && biome != null) {
+                surfaceBlocks = biome.generateLayersWithSlope(dimension, worldX, worldZ, rng,
+                        sourceSurfaceY + 1 - bedrockDepth, sourceSurfaceY, runtime,
+                        terrainContext.getSurfaceSlopeStream(sourceSurfaceY));
+            }
+            return surfaceBlocks != null && surfaceBlocks.hasIndex(depth)
+                    ? surfaceBlocks.get(depth) : layer.rockBlock();
+        }
+
+        private void write(int y, NativeBlockState block) {
+            writeBlock(output, metadata, localX, y, localZ, block);
         }
     }
 

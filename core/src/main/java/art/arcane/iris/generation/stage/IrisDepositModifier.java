@@ -81,13 +81,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
     }
 
     public void generateDeposits(Hunk<NativeBlockState> terrain, int x, int z, boolean multicore, ChunkContext context) {
-        IrisRegion region = context.getRegion().get(7, 7);
-        IrisBiome biome = context.getBiome().get(7, 7);
-        List<IrisDepositGenerator> generators = new ArrayList<>(
-                getDimension().getDeposits().size() + region.getDeposits().size() + biome.getDeposits().size());
-        generators.addAll(getDimension().getDeposits());
-        generators.addAll(region.getDeposits());
-        generators.addAll(biome.getDeposits());
+        List<IrisDepositGenerator> generators = depositGenerators(context);
         if (generators.isEmpty()) {
             return;
         }
@@ -101,24 +95,8 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
         PreparationContext preparation = null;
         Throwable callerFailure = null;
         try {
-            List<DepositPlan> plans = new ArrayList<>(generators.size());
-            AboveTerrainHosts aboveTerrainHosts = new AboveTerrainHosts(terrain, context);
-            PackRuntime runtime = PackRuntime.of(getEngine(), getData());
-            int attempts = 0;
-            for (int i = 0; i < generators.size(); i++) {
-                try {
-                    DepositPlan plan = plan(generators.get(i), rng.nextParallelRNG(seed * (i + 1L)), context, runtime);
-                    if (plan.attempts() == 0 || footprintsMissTerrain(plan, highestSurface)
-                            || plan.generator().getPlacementScope() == IrisDepositPlacementScope.ABOVE_TERRAIN
-                            && !aboveTerrainHosts.present(plan.generator().getSurfaceClearance())) {
-                        continue;
-                    }
-                    plans.add(plan);
-                    attempts += plan.attempts();
-                } catch (Exception e) {
-                    GenerationFailures.skipPlacement(e, "deposit", String.valueOf(generators.get(i).getPalette()), x << 4, -1, z << 4, "none");
-                }
-            }
+            List<DepositPlan> plans = planDeposits(generators, terrain, x, z, seed, highestSurface, context);
+            int attempts = totalAttempts(plans);
             if (attempts == 0) {
                 return;
             }
@@ -145,16 +123,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
             if (failure != null) {
                 throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Deposit preparation failed", checked));
             }
-            try (IrisContext.Scope chunkScope = IrisContext.open(getEngine(), context.getGenerationSessionId(), context)) {
-                for (PreparedDeposit[] slice : prepared) {
-                    if (slice == null) {
-                        continue;
-                    }
-                    for (PreparedDeposit deposit : slice) {
-                        place(deposit, chunk, terrain, x, z, null, context);
-                    }
-                }
-            }
+            placePrepared(prepared, chunk, terrain, x, z, context);
         } catch (Throwable failure) {
             callerFailure = failure;
             throw failure;
@@ -168,6 +137,63 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
                 }
             } finally {
                 chunk.release();
+            }
+        }
+    }
+
+    private List<IrisDepositGenerator> depositGenerators(ChunkContext context) {
+        IrisRegion region = context.getRegion().get(7, 7);
+        IrisBiome biome = context.getBiome().get(7, 7);
+        List<IrisDepositGenerator> generators = new ArrayList<>(
+                getDimension().getDeposits().size() + region.getDeposits().size() + biome.getDeposits().size());
+        generators.addAll(getDimension().getDeposits());
+        generators.addAll(region.getDeposits());
+        generators.addAll(biome.getDeposits());
+        return generators;
+    }
+
+    /**
+     * Rolls each generator's plan for the chunk and keeps the ones that can place a clump somewhere in it.
+     */
+    private List<DepositPlan> planDeposits(List<IrisDepositGenerator> generators, Hunk<NativeBlockState> terrain, int x, int z,
+                                           long seed, int highestSurface, ChunkContext context) {
+        List<DepositPlan> plans = new ArrayList<>(generators.size());
+        AboveTerrainHosts aboveTerrainHosts = new AboveTerrainHosts(terrain, context);
+        PackRuntime runtime = PackRuntime.of(getEngine(), getData());
+        for (int i = 0; i < generators.size(); i++) {
+            try {
+                DepositPlan plan = plan(generators.get(i), rng.nextParallelRNG(seed * (i + 1L)), context, runtime);
+                if (plan.attempts() == 0 || footprintsMissTerrain(plan, highestSurface)
+                        || plan.generator().getPlacementScope() == IrisDepositPlacementScope.ABOVE_TERRAIN
+                        && !aboveTerrainHosts.present(plan.generator().getSurfaceClearance())) {
+                    continue;
+                }
+                plans.add(plan);
+            } catch (Exception e) {
+                GenerationFailures.skipPlacement(e, "deposit", String.valueOf(generators.get(i).getPalette()), x << 4, -1, z << 4, "none");
+            }
+        }
+        return plans;
+    }
+
+    private static int totalAttempts(List<DepositPlan> plans) {
+        int attempts = 0;
+        for (DepositPlan plan : plans) {
+            attempts += plan.attempts();
+        }
+        return attempts;
+    }
+
+    private void placePrepared(PreparedDeposit[][] prepared, MantleChunk<Matter> chunk, Hunk<NativeBlockState> terrain,
+                               int x, int z, ChunkContext context) {
+        try (IrisContext.Scope chunkScope = IrisContext.open(getEngine(), context.getGenerationSessionId(), context)) {
+            for (PreparedDeposit[] slice : prepared) {
+                if (slice == null) {
+                    continue;
+                }
+                for (PreparedDeposit deposit : slice) {
+                    place(deposit, chunk, terrain, x, z, null, context);
+                }
             }
         }
     }
@@ -268,122 +294,7 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
 
     private PreparedDeposit prepare(DepositPlan plan, int first, int limit, int cx, int cz, HeightMap heightMap,
                                     ChunkContext context, int highestSurface) {
-        IrisDepositGenerator k = plan.generator();
-        boolean oreDeposit = plan.ore();
-        boolean scalable = oreDeposit && packScan().oreScaling();
-        boolean needsCaveBiome = scalable || k.usesCaveBiomeFilter();
-        IrisDimensionCarvingResolver.State carvingState = needsCaveBiome ? new IrisDimensionCarvingResolver.State() : null;
-        boolean terrainScoped = k.getPlacementScope() == IrisDepositPlacementScope.TERRAIN;
-        int engineHeight = getEngine().getHeight();
-        List<PreparedClump> clumps = new ArrayList<>(limit - first);
-        for (int l = first; l < limit; l++) {
-            try {
-                PreparedClump prepared = prepareClump(k, plan, l, oreDeposit, scalable, needsCaveBiome, carvingState,
-                        terrainScoped, engineHeight, cx, cz, heightMap, context, highestSurface);
-                if (prepared != null) {
-                    clumps.add(prepared);
-                }
-            } catch (Exception e) {
-                GenerationFailures.skipPlacement(e, "deposit", String.valueOf(k.getPalette()), (cx << 4) + 8, -1, (cz << 4) + 8, "none");
-            }
-        }
-        return new PreparedDeposit(k, oreDeposit, clumps);
-    }
-
-    private PreparedClump prepareClump(IrisDepositGenerator k, DepositPlan plan, int l, boolean oreDeposit, boolean scalable,
-                                       boolean needsCaveBiome, IrisDimensionCarvingResolver.State carvingState,
-                                       boolean terrainScoped, int engineHeight, int cx, int cz, HeightMap heightMap,
-                                       ChunkContext context, int highestSurface) {
-        int highest = highestSurface;
-        DepositRandom clumpRng = new DepositRandom(clumpSeed(plan.seed(), l));
-        if (k.getPerClumpSpawnChance() < clumpRng.d()) {
-            return null;
-        }
-
-        IrisDepositGenerator.ClumpFootprint footprint = k.sampleClumpFootprint(clumpRng, getData());
-        if (footprint != null && footprint.empty() && !scalable) {
-            return null;
-        }
-        IrisObject clump = footprint == null ? k.getClump(plan.runtime(), clumpRng) : null;
-
-        int dim = footprint == null ? clump.getW() : footprint.width();
-        int min = dim / 2;
-        int max = (int) (16D - dim / 2D);
-
-        if (min > max || min < 0 || max > 15) {
-            min = 6;
-            max = 9;
-        }
-
-        int x = clumpRng.i(min, max + 1);
-        int z = clumpRng.i(min, max + 1);
-        int terrainSurface = getDepositTerrainSurface(cx, cz, x, z, heightMap, context);
-        int height = terrainScoped
-                ? depositSurfaceLimit(terrainSurface, k.getSurfaceClearance())
-                : engineHeight - 1;
-
-        if (height < 0) {
-            return null;
-        }
-
-        int y = sampleHeight(
-                k.getHeightDistribution(), clumpRng, k.getMinHeight(), k.getMaxHeight(),
-                Math.min(height, engineHeight - 1));
-        if (y == Integer.MIN_VALUE) {
-            return null;
-        }
-
-        boolean clippedHeight = k.getHeightDistribution() == IrisDepositHeightDistribution.CLIPPED_UNIFORM;
-        if (clippedHeight && y > height - 2) {
-            return null;
-        }
-
-        boolean footprintLimited = footprint != null && terrainScoped && !footprint.empty();
-        if (footprintLimited && highest == Integer.MIN_VALUE) {
-            highest = highestTerrainSurface(cx, cz, heightMap, context);
-        }
-        int terrainLimit = highest - Math.max(0, k.getSurfaceClearance());
-        if (footprintLimited && !scalable && y + footprint.minY() > terrainLimit) {
-            return null;
-        }
-
-        int biomeY = Math.max(0, Math.min(engineHeight - 1, y));
-        IrisBiome surfaceBiome = context.getBiome().get(x, z);
-        IrisBiome depositBiome = needsCaveBiome
-                ? getEngine().getCaveBiome(
-                        (cx << 4) + x, biomeY, (cz << 4) + z, carvingState)
-                : null;
-        if (!k.matchesBiome(surfaceBiome, depositBiome)) {
-            return null;
-        }
-
-        if (oreDeposit && depositBiome != null) {
-            double frequencyMultiplier = depositBiome.getOreDepositFrequencyMultiplier();
-            if (frequencyMultiplier < 1D
-                    && !passesOreFrequency(frequencyMultiplier, clumpRng.d())) {
-                return null;
-            }
-
-            double sizeMultiplier = depositBiome.getOreDepositSizeMultiplier();
-            if (sizeMultiplier != 1D) {
-                IrisObject scaledClump = k.getClump(plan.runtime(), clumpRng, sizeMultiplier);
-                int scaledDimension = scaledClump.getW();
-                x = clampDepositCenter(x, scaledDimension, 16);
-                if (clippedHeight) {
-                    y = clampDepositCenter(y, scaledDimension, engineHeight);
-                }
-                z = clampDepositCenter(z, scaledDimension, 16);
-                clump = scaledClump;
-            }
-        }
-
-        if (clump != null) {
-            return new PreparedClump(clump, null, x, y, z, clumpRng);
-        }
-        if (footprint.empty() || footprintLimited && y + footprint.minY() > terrainLimit) {
-            return null;
-        }
-        return new PreparedClump(null, footprint.cells(), x, y, z, clumpRng);
+        return new DepositPreparation(plan, cx, cz, heightMap, context, highestSurface).prepare(first, limit);
     }
 
     private void place(PreparedDeposit deposit, MantleChunk<Matter> chunk, Hunk<NativeBlockState> data,
@@ -804,6 +715,187 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
     }
 
     private record PreparedClump(IrisObject object, IrisDepositGenerator.ClumpCells cells, int x, int y, int z, RNG rng) {
+    }
+
+    private record ClumpCandidate(int x, int y, int z, IrisObject clump) {
+    }
+
+    /**
+     * Prepares the clumps of one deposit plan for one chunk: each clump draws its centre, height, biome check and
+     * ore scaling from its own seeded random.
+     */
+    private final class DepositPreparation {
+        private static final int NO_TERRAIN_LIMIT = Integer.MAX_VALUE;
+
+        private final DepositPlan plan;
+        private final IrisDepositGenerator generator;
+        private final boolean scalable;
+        private final boolean needsCaveBiome;
+        private final IrisDimensionCarvingResolver.State carvingState;
+        private final boolean terrainScoped;
+        private final boolean clippedHeight;
+        private final int engineHeight;
+        private final int chunkX;
+        private final int chunkZ;
+        private final HeightMap heightMap;
+        private final ChunkContext context;
+        private final int highestSurface;
+
+        private DepositPreparation(DepositPlan plan, int chunkX, int chunkZ, HeightMap heightMap, ChunkContext context,
+                                   int highestSurface) {
+            this.plan = plan;
+            this.generator = plan.generator();
+            this.scalable = plan.ore() && packScan().oreScaling();
+            this.needsCaveBiome = scalable || generator.usesCaveBiomeFilter();
+            this.carvingState = needsCaveBiome ? new IrisDimensionCarvingResolver.State() : null;
+            this.terrainScoped = generator.getPlacementScope() == IrisDepositPlacementScope.TERRAIN;
+            this.clippedHeight = generator.getHeightDistribution() == IrisDepositHeightDistribution.CLIPPED_UNIFORM;
+            this.engineHeight = getEngine().getHeight();
+            this.chunkX = chunkX;
+            this.chunkZ = chunkZ;
+            this.heightMap = heightMap;
+            this.context = context;
+            this.highestSurface = highestSurface;
+        }
+
+        private PreparedDeposit prepare(int first, int limit) {
+            List<PreparedClump> clumps = new ArrayList<>(limit - first);
+            for (int index = first; index < limit; index++) {
+                try {
+                    PreparedClump prepared = prepareClump(index);
+                    if (prepared != null) {
+                        clumps.add(prepared);
+                    }
+                } catch (Exception e) {
+                    GenerationFailures.skipPlacement(e, "deposit", String.valueOf(generator.getPalette()), (chunkX << 4) + 8, -1, (chunkZ << 4) + 8, "none");
+                }
+            }
+            return new PreparedDeposit(generator, plan.ore(), clumps);
+        }
+
+        private PreparedClump prepareClump(int index) {
+            DepositRandom clumpRng = new DepositRandom(clumpSeed(plan.seed(), index));
+            if (generator.getPerClumpSpawnChance() < clumpRng.d()) {
+                return null;
+            }
+
+            IrisDepositGenerator.ClumpFootprint footprint = generator.sampleClumpFootprint(clumpRng, getData());
+            if (footprint != null && footprint.empty() && !scalable) {
+                return null;
+            }
+            IrisObject clump = footprint == null ? generator.getClump(plan.runtime(), clumpRng) : null;
+            ClumpCandidate candidate = placeCandidate(clumpRng, footprint == null ? clump.getW() : footprint.width(), clump);
+            if (candidate == null) {
+                return null;
+            }
+
+            int terrainLimit = footprintTerrainLimit(footprint);
+            if (!scalable && footprintAboveTerrain(footprint, terrainLimit, candidate.y())) {
+                return null;
+            }
+            candidate = acceptedByBiome(candidate, clumpRng);
+            if (candidate == null) {
+                return null;
+            }
+
+            if (candidate.clump() != null) {
+                return new PreparedClump(candidate.clump(), null, candidate.x(), candidate.y(), candidate.z(), clumpRng);
+            }
+            if (footprint.empty() || footprintAboveTerrain(footprint, terrainLimit, candidate.y())) {
+                return null;
+            }
+            return new PreparedClump(null, footprint.cells(), candidate.x(), candidate.y(), candidate.z(), clumpRng);
+        }
+
+        /**
+         * Draws the clump centre and height, or returns null when no height in the column fits the generator.
+         */
+        private ClumpCandidate placeCandidate(DepositRandom clumpRng, int width, IrisObject clump) {
+            int min = width / 2;
+            int max = (int) (16D - width / 2D);
+            if (min > max || min < 0 || max > 15) {
+                min = 6;
+                max = 9;
+            }
+
+            int x = clumpRng.i(min, max + 1);
+            int z = clumpRng.i(min, max + 1);
+            int terrainSurface = getDepositTerrainSurface(chunkX, chunkZ, x, z, heightMap, context);
+            int height = terrainScoped
+                    ? depositSurfaceLimit(terrainSurface, generator.getSurfaceClearance())
+                    : engineHeight - 1;
+            if (height < 0) {
+                return null;
+            }
+
+            int y = sampleHeight(
+                    generator.getHeightDistribution(), clumpRng, generator.getMinHeight(), generator.getMaxHeight(),
+                    Math.min(height, engineHeight - 1));
+            if (y == Integer.MIN_VALUE || clippedHeight && y > height - 2) {
+                return null;
+            }
+            return new ClumpCandidate(x, y, z, clump);
+        }
+
+        /**
+         * The highest Y a terrain-scoped footprint may reach, or {@link #NO_TERRAIN_LIMIT} when the clump is not
+         * limited by the chunk's highest surface.
+         */
+        private int footprintTerrainLimit(IrisDepositGenerator.ClumpFootprint footprint) {
+            if (footprint == null || !terrainScoped || footprint.empty()) {
+                return NO_TERRAIN_LIMIT;
+            }
+            int highest = highestSurface == Integer.MIN_VALUE
+                    ? highestTerrainSurface(chunkX, chunkZ, heightMap, context)
+                    : highestSurface;
+            return highest - Math.max(0, generator.getSurfaceClearance());
+        }
+
+        private static boolean footprintAboveTerrain(IrisDepositGenerator.ClumpFootprint footprint, int terrainLimit, int y) {
+            return terrainLimit != NO_TERRAIN_LIMIT && y + footprint.minY() > terrainLimit;
+        }
+
+        /**
+         * Checks the surface and deposit biomes, then applies the deposit biome's ore scaling, or returns null when
+         * either rejects the clump.
+         */
+        private ClumpCandidate acceptedByBiome(ClumpCandidate candidate, DepositRandom clumpRng) {
+            IrisBiome surfaceBiome = context.getBiome().get(candidate.x(), candidate.z());
+            IrisBiome depositBiome = needsCaveBiome ? caveBiomeAt(candidate) : null;
+            if (!generator.matchesBiome(surfaceBiome, depositBiome)) {
+                return null;
+            }
+            if (!plan.ore() || depositBiome == null) {
+                return candidate;
+            }
+            return scaledForBiome(candidate, depositBiome, clumpRng);
+        }
+
+        private IrisBiome caveBiomeAt(ClumpCandidate candidate) {
+            int biomeY = Math.max(0, Math.min(engineHeight - 1, candidate.y()));
+            return getEngine().getCaveBiome((chunkX << 4) + candidate.x(), biomeY, (chunkZ << 4) + candidate.z(), carvingState);
+        }
+
+        /**
+         * Applies the deposit biome's ore frequency and size, or returns null when the frequency rejects the clump.
+         */
+        private ClumpCandidate scaledForBiome(ClumpCandidate candidate, IrisBiome depositBiome, DepositRandom clumpRng) {
+            double frequencyMultiplier = depositBiome.getOreDepositFrequencyMultiplier();
+            if (frequencyMultiplier < 1D && !passesOreFrequency(frequencyMultiplier, clumpRng.d())) {
+                return null;
+            }
+
+            double sizeMultiplier = depositBiome.getOreDepositSizeMultiplier();
+            if (sizeMultiplier == 1D) {
+                return candidate;
+            }
+            IrisObject scaledClump = generator.getClump(plan.runtime(), clumpRng, sizeMultiplier);
+            int scaledDimension = scaledClump.getW();
+            int x = clampDepositCenter(candidate.x(), scaledDimension, 16);
+            int y = clippedHeight ? clampDepositCenter(candidate.y(), scaledDimension, engineHeight) : candidate.y();
+            int z = clampDepositCenter(candidate.z(), scaledDimension, 16);
+            return new ClumpCandidate(x, y, z, scaledClump);
+        }
     }
 
     private final class ClumpPlacement {

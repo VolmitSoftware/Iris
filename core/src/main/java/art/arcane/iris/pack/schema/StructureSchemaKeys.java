@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package art.arcane.iris.structure;
+package art.arcane.iris.pack.schema;
 
 import art.arcane.volmlib.util.collection.KList;
 

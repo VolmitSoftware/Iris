@@ -18,12 +18,8 @@
 
 package art.arcane.iris.generation.geometry;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.math.AlignedPoint;
 import art.arcane.iris.pack.value.IrisPosition;
-import art.arcane.volmlib.util.data.Cuboid;
-import org.bukkit.World;
-import org.bukkit.util.BlockVector;
 
 public class AxisAlignedBB {
     private final double xa;
@@ -66,20 +62,7 @@ public class AxisAlignedBB {
         return new IrisPosition((int) xb, (int) yb, (int) zb);
     }
 
-
-    public BlockVector maxbv() {
-        return new BlockVector((int) xb, (int) yb, (int) zb);
-    }
-
     public IrisPosition min() {
         return new IrisPosition((int) xa, (int) ya, (int) za);
-    }
-
-    public BlockVector minbv() {
-        return new BlockVector((int) xa, (int) ya, (int) za);
-    }
-
-    public Cuboid toCuboid(World world) {
-        return new Cuboid(BukkitPlatform.toLocation(min(), world), BukkitPlatform.toLocation(max(), world));
     }
 }

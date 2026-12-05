@@ -95,7 +95,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         this.timeoutSeconds = Math.max(120, pregen.getChunkLoadTimeoutSeconds());
         this.backpressure = new PregenMantleBackpressure(
                 this::getMantle,
-                pregen.getEffectiveResidentTectonicPlates(engine.getHeight()),
+                pregen.getEffectiveResidentTectonicPlates(engine.getHeight(), MantleHeapPressure.memoryBudgetBytes()),
                 pregen.getMantleBackpressureWaitMs(),
                 pregen.getMantleBackpressureTimeoutMs(),
                 () -> {

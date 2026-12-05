@@ -18,6 +18,7 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
@@ -317,7 +318,7 @@ public class IrisToolbelt {
         }
         boolean useCachedWrapper = false;
         if (cached && engine != null) {
-            IrisRuntimeSchedulerMode runtimeSchedulerMode = IrisRuntimeSchedulerMode.resolve(IrisSettings.get().getPregen());
+            IrisRuntimeSchedulerMode runtimeSchedulerMode = RuntimeSchedulerModeResolver.resolve(IrisSettings.get().getPregen());
             useCachedWrapper = runtimeSchedulerMode != IrisRuntimeSchedulerMode.FOLIA;
         }
         PregeneratorMethod activeMethod = useCachedWrapper

@@ -20,8 +20,6 @@ package art.arcane.iris.pack.schema;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.structure.StructureSchemaKeys;
-import art.arcane.iris.generation.runtime.ListFunction;
 import art.arcane.iris.pack.schema.annotation.RegistryListBiome;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.RegistryListEnchantment;

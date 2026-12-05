@@ -1,4 +1,4 @@
-package art.arcane.iris.structure;
+package art.arcane.iris.pack.schema;
 
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;

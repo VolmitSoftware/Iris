@@ -21,8 +21,9 @@ package art.arcane.iris.world.pregen;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.TaskBoundary;
 import java.util.Map;
-import art.arcane.iris.world.IrisPaperLikeBackendMode;
-import art.arcane.iris.world.IrisRuntimeSchedulerMode;
+import art.arcane.iris.configuration.IrisPaperLikeBackendMode;
+import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
+import art.arcane.iris.world.RuntimeSchedulerModeResolver;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.nms.INMS;
@@ -125,7 +126,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
 
         this.world = world;
         IrisSettings.IrisSettingsPregen pregen = IrisSettings.get().getPregen();
-        this.runtimeSchedulerMode = IrisRuntimeSchedulerMode.resolve(pregen);
+        this.runtimeSchedulerMode = RuntimeSchedulerModeResolver.resolve(pregen);
         this.foliaRuntime = runtimeSchedulerMode == IrisRuntimeSchedulerMode.FOLIA;
         this.chunkRequests = PaperChunkRequests.resolve(world, URGENT_REQUESTS);
         int detectedWorkerPoolThreads = resolveWorkerPoolThreads();
@@ -177,7 +178,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
         int pregenWorldHeight = world.getMaxHeight() - world.getMinHeight();
         this.backpressure = new PregenMantleBackpressure(
                 this::resolveMantle,
-                pregen.getEffectiveResidentTectonicPlates(pregenWorldHeight),
+                pregen.getEffectiveResidentTectonicPlates(pregenWorldHeight, MantleHeapPressure.memoryBudgetBytes()),
                 pregen.getMantleBackpressureWaitMs(),
                 pregen.getMantleBackpressureTimeoutMs(),
                 this::lowerAdaptiveInFlightLimit,

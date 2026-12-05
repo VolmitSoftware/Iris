@@ -1,6 +1,6 @@
 package art.arcane.iris.pack.schema.annotation;
 
-import art.arcane.iris.generation.runtime.ListFunction;
+import art.arcane.iris.pack.schema.ListFunction;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.lang.annotation.Retention;

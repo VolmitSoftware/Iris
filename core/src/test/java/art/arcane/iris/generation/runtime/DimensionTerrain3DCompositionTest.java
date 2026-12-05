@@ -144,6 +144,23 @@ public class DimensionTerrain3DCompositionTest {
     }
 
     @Test
+    public void stackLayerSitsOnBedrockAndFloodsAboveItsFloorUpToTheFluidHeight() {
+        DimensionStackLayout.LayerInput flooded = input(4, 7, null);
+        when(flooded.terrainContext().getDimension()).thenReturn(new IrisDimension().setBedrock(true));
+        DimensionStackLayout layout = DimensionStackLayout.create(32, 0,
+                List.of(input(10, 0, null), flooded), new int[]{0});
+        Hunk<NativeBlockState> blocks = render(layout, 32);
+
+        assertEquals("BEDROCK", blocks.getRaw(0, 11, 0).key());
+        assertSame(state("rock"), blocks.getRaw(0, 12, 0));
+        assertSame(state("surface"), blocks.getRaw(0, 15, 0));
+        for (int y = 16; y <= 18; y++) {
+            assertSame("y=" + y, state("water"), blocks.getRaw(0, y, 0));
+        }
+        assertSame(state("root"), blocks.getRaw(0, 19, 0));
+    }
+
+    @Test
     public void clippedWorldCeilingFindsTheActualFloorBelowAnUndercut() {
         Terrain3DColumn terrain = Terrain3DColumnFixtures.spans(6, 0, 3, 7, 9);
         DimensionStackLayout layout = DimensionStackLayout.create(17, 0,

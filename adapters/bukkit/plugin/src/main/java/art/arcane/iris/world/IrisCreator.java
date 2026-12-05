@@ -799,7 +799,7 @@ public class IrisCreator {
 
         int id = taskId.getAndSet(-1);
         if (id >= 0) {
-            Scheduler.car(id);
+            Scheduler.cancelRepeating(id);
         }
     }
 

@@ -82,7 +82,7 @@ public final class StudioOpenProgressReporter {
             long elapsed = System.currentTimeMillis() - startMs.get();
 
             if (complete.get()) {
-                Scheduler.car(taskId.get());
+                Scheduler.cancelRepeating(taskId.get());
 
                 if (failed.get()) {
                     if (bossBar != null) {
@@ -164,7 +164,7 @@ public final class StudioOpenProgressReporter {
 
         taskId.set(scheduledTaskId);
         if (complete.get()) {
-            Scheduler.car(taskId.get());
+            Scheduler.cancelRepeating(taskId.get());
         }
     }
 

@@ -93,7 +93,7 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public void cancelRepeating(int taskId) {
-        Scheduler.car(taskId);
+        Scheduler.cancelRepeating(taskId);
     }
 
     @Override

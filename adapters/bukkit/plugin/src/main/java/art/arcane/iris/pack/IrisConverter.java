@@ -123,7 +123,7 @@ public class IrisConverter {
                     }
 
                     } finally {
-                        if (i != -1) Scheduler.car(i);
+                        if (i != -1) Scheduler.cancelRepeating(i);
                         if (reportProgress) {
                             sender.sendAction(" ");
                             BukkitPlatform.hudLanes().hide(sender.player(), "iris:job");

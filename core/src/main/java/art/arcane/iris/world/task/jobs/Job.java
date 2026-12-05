@@ -77,7 +77,7 @@ public interface Job {
             }
         }, sender.isPlayer() ? PLAYER_PROGRESS_INTERVAL_TICKS : CONSOLE_PROGRESS_INTERVAL_TICKS);
         f.whenComplete((fs, ff) -> {
-            Scheduler.car(c);
+            Scheduler.cancelRepeating(c);
             if (sender.isPlayer()) {
                 sender.sendAction(" ");
                 sender.hideProgressLane("iris:job");

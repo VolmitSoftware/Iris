@@ -190,7 +190,7 @@ final class WorldCreationProgressReporter {
     private void cancel() {
         int scheduledTaskId = taskId.getAndSet(-1);
         if (scheduledTaskId >= 0) {
-            Scheduler.car(scheduledTaskId);
+            Scheduler.cancelRepeating(scheduledTaskId);
         }
     }
 

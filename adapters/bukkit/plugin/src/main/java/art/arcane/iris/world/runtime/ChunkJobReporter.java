@@ -160,7 +160,7 @@ public final class ChunkJobReporter {
             long elapsed = System.currentTimeMillis() - startMs;
 
             if (complete.get()) {
-                Scheduler.car(taskId.get());
+                Scheduler.cancelRepeating(taskId.get());
                 finishReporter(bossBar, elapsed);
                 return;
             }
@@ -186,7 +186,7 @@ public final class ChunkJobReporter {
             }
         }, REPORT_INTERVAL_TICKS));
         if (complete.get()) {
-            Scheduler.car(taskId.get());
+            Scheduler.cancelRepeating(taskId.get());
         }
     }
 

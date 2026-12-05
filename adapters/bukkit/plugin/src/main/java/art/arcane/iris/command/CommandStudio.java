@@ -393,7 +393,7 @@ public class CommandStudio implements DirectorExecutor {
         ta.set(Scheduler.repeatOnServerThread(() -> {
             if (!Scheduler.runEntity(player, () -> {
                 if (player.getOpenInventory().getTopInventory() != inv) {
-                    Scheduler.csr(ta.get());
+                    Scheduler.cancelRepeating(ta.get());
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_OPENED_INVENTORY));
                     return;
                 }
@@ -405,13 +405,13 @@ public class CommandStudio implements DirectorExecutor {
                     EngineBukkitOps.addItems(engine, true, inv, tables, InventorySlotType.STORAGE,
                             location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
                 } catch (RuntimeException | Error failure) {
-                    Scheduler.csr(ta.get());
+                    Scheduler.cancelRepeating(ta.get());
                     IrisLogging.reportError(failure);
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE,
                             MessageArgument.untrusted("value", String.valueOf(failure.getMessage()))));
                 }
-            }, 0, () -> Scheduler.csr(ta.get()))) {
-                Scheduler.csr(ta.get());
+            }, 0, () -> Scheduler.cancelRepeating(ta.get()))) {
+                Scheduler.cancelRepeating(ta.get());
             }
         }, fast ? 5 : 35));
 
@@ -505,7 +505,7 @@ public class CommandStudio implements DirectorExecutor {
                                 MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
                     } finally {
                         if (c != -1) {
-                            Scheduler.car(c);
+                            Scheduler.cancelRepeating(c);
                         }
                         if (progressShown) {
                             sender.sendAction(" ");

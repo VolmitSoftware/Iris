@@ -43,7 +43,7 @@ public class EditSVC implements IrisService, BlockEditAccess<World, BlockData, B
     @Override
     public void onDisable() {
         if (updateTaskId != -1) {
-            Scheduler.csr(updateTaskId);
+            Scheduler.cancelRepeating(updateTaskId);
             updateTaskId = -1;
         }
         if (editors == null) {

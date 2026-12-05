@@ -398,7 +398,7 @@ public class WandSVC implements IrisService {
     public void onDisable() {
         enabled = false;
         if (taskId != -1) {
-            Scheduler.car(taskId);
+            Scheduler.cancelRepeating(taskId);
             taskId = -1;
         }
         wand = null;

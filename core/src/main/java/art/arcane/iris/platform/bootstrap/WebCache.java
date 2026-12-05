@@ -215,24 +215,9 @@ public final class WebCache {
         Thread interruptionWatchdog = null;
         boolean responseStarted = false;
         try {
-            URLConnection opened = URI.create(url).toURL().openConnection();
-            if (!(opened instanceof HttpURLConnection httpConnection)) {
-                throw new DownloadFailure("Download URL is not HTTP or HTTPS.", false);
-            }
-            connection = httpConnection;
-            connection.setConnectTimeout(timeoutMillis(CONNECT_TIMEOUT));
-            connection.setReadTimeout(timeoutMillis(readTimeout));
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestMethod("GET");
+            connection = openGet(url, readTimeout);
             interruptionWatchdog = startInterruptionWatchdog(connection);
-            int statusCode = connection.getResponseCode();
-            if (statusCode / 100 != 2) {
-                closeErrorResponse(connection);
-                throw new DownloadFailure(
-                        "HTTP " + statusCode + " while downloading " + name + ".",
-                        isRetryableStatus(statusCode)
-                );
-            }
+            requireSuccessStatus(name, connection);
             responseStarted = true;
             long declaredBytes = connection.getContentLengthLong();
             if (declaredBytes > maxBytes) {
@@ -245,29 +230,67 @@ public final class WebCache {
             if (Thread.currentThread().isInterrupted()) {
                 throw exception;
             }
-            String message = responseStarted && exception instanceof SocketTimeoutException
-                    ? "Download of " + name + " stalled for " + readTimeout.toSeconds()
-                    + " seconds without receiving data."
-                    : "Connection timed out or was interrupted while downloading " + name + ".";
-            throw new DownloadFailure(message, true, exception);
+            throw timedOut(name, readTimeout, responseStarted, exception);
         } catch (IOException exception) {
-            if (Thread.currentThread().isInterrupted()) {
-                InterruptedIOException interrupted = new InterruptedIOException("Download interrupted.");
-                interrupted.initCause(exception);
-                throw interrupted;
-            }
-            throw new DownloadFailure("Network failure while downloading " + name + ": "
-                    + errorDetail(exception), true, exception);
+            throw networkFailure(name, exception);
         } catch (IllegalArgumentException exception) {
             throw new DownloadFailure("Invalid download URL for " + name + ".", false, exception);
         } finally {
-            if (interruptionWatchdog != null) {
-                interruptionWatchdog.interrupt();
-            }
-            if (connection != null) {
-                connection.disconnect();
-            }
+            release(interruptionWatchdog, connection);
         }
+    }
+
+    private static void requireSuccessStatus(String name, HttpURLConnection connection) throws IOException {
+        int statusCode = connection.getResponseCode();
+        if (statusCode / 100 != 2) {
+            closeErrorResponse(connection);
+            throw new DownloadFailure(
+                    "HTTP " + statusCode + " while downloading " + name + ".",
+                    isRetryableStatus(statusCode)
+            );
+        }
+    }
+
+    /** An I/O failure on an interrupted thread surfaces as the interruption; otherwise it is a retryable failure. */
+    private static IOException networkFailure(String name, IOException exception) {
+        if (Thread.currentThread().isInterrupted()) {
+            InterruptedIOException interrupted = new InterruptedIOException("Download interrupted.");
+            interrupted.initCause(exception);
+            return interrupted;
+        }
+        return new DownloadFailure("Network failure while downloading " + name + ": "
+                + errorDetail(exception), true, exception);
+    }
+
+    private static void release(Thread interruptionWatchdog, HttpURLConnection connection) {
+        if (interruptionWatchdog != null) {
+            interruptionWatchdog.interrupt();
+        }
+        if (connection != null) {
+            connection.disconnect();
+        }
+    }
+
+    private static HttpURLConnection openGet(String url, Duration readTimeout) throws IOException {
+        URLConnection opened = URI.create(url).toURL().openConnection();
+        if (!(opened instanceof HttpURLConnection connection)) {
+            throw new DownloadFailure("Download URL is not HTTP or HTTPS.", false);
+        }
+        connection.setConnectTimeout(timeoutMillis(CONNECT_TIMEOUT));
+        connection.setReadTimeout(timeoutMillis(readTimeout));
+        connection.setInstanceFollowRedirects(true);
+        connection.setRequestMethod("GET");
+        return connection;
+    }
+
+    /** A read timeout once the body has started means the transfer stalled; anything else is a connection timeout. */
+    private static DownloadFailure timedOut(String name, Duration readTimeout, boolean responseStarted,
+                                            InterruptedIOException exception) {
+        String message = responseStarted && exception instanceof SocketTimeoutException
+                ? "Download of " + name + " stalled for " + readTimeout.toSeconds()
+                + " seconds without receiving data."
+                : "Connection timed out or was interrupted while downloading " + name + ".";
+        return new DownloadFailure(message, true, exception);
     }
 
     private static void streamResponse(String name, HttpURLConnection connection, Path staged, long maxBytes,

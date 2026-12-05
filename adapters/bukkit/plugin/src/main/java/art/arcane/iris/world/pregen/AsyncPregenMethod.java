@@ -376,7 +376,7 @@ public final class AsyncPregenMethod implements PregeneratorMethod {
             }
             int chunkX = chunk.getX();
             int chunkZ = chunk.getZ();
-            unloads.add(Scheduler.runRegionFuture(world, chunkX, chunkZ, () -> unloadChunkSafely(chunkX, chunkZ)));
+            unloads.add(Scheduler.completeInRegion(world, chunkX, chunkZ, () -> unloadChunkSafely(chunkX, chunkZ)));
         }
 
         CompletableFuture<Void> unloaded = CompletableFuture.allOf(unloads.toArray(CompletableFuture[]::new));

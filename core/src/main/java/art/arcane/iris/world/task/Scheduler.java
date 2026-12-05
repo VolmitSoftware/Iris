@@ -250,7 +250,7 @@ public class Scheduler {
         return true;
     }
 
-    public static CompletableFuture<Void> runRegionFuture(
+    public static CompletableFuture<Void> completeInRegion(
             World world,
             int chunkX,
             int chunkZ,

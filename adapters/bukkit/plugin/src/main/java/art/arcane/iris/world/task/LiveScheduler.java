@@ -148,7 +148,7 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public CompletableFuture<Void> completeInRegion(World world, int chunkX, int chunkZ, Runnable task) {
-        return Scheduler.runRegionFuture(world, chunkX, chunkZ, task);
+        return Scheduler.completeInRegion(world, chunkX, chunkZ, task);
     }
 
     @Override

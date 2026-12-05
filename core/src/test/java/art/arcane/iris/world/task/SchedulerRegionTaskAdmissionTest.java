@@ -64,7 +64,7 @@ public class SchedulerRegionTaskAdmissionTest {
 
             assertFalse(Scheduler.runRegion(world, 0, 0, () -> ran.set(true)));
             assertFalse(Scheduler.runRegion(world, 0, 0, () -> ran.set(true), 1));
-            CompletableFuture<Void> future = Scheduler.runRegionFuture(world, 0, 0, () -> ran.set(true));
+            CompletableFuture<Void> future = Scheduler.completeInRegion(world, 0, 0, () -> ran.set(true));
 
             assertTrue(future.isCompletedExceptionally());
             assertFalse(ran.get());
@@ -86,7 +86,7 @@ public class SchedulerRegionTaskAdmissionTest {
             assertTrue(Scheduler.runRegion(world, 0, 0, () -> ran.set(true), 0));
             assertTrue(ran.get());
             ran.set(false);
-            CompletableFuture<Void> future = Scheduler.runRegionFuture(world, 0, 0, () -> ran.set(true));
+            CompletableFuture<Void> future = Scheduler.completeInRegion(world, 0, 0, () -> ran.set(true));
             assertFalse(future.isCompletedExceptionally());
             assertTrue(ran.get());
             ran.set(false);

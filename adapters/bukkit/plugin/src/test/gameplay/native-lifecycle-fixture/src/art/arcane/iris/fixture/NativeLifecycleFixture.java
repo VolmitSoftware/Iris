@@ -125,7 +125,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
 
     private void runTreasureRegion(CommandSender sender, Runnable task) {
         ensureTreasureMapWorld()
-                .thenCompose(ignored -> Scheduler.runRegionFuture(Bukkit.getWorld(TREASURE_KEY), 0, 0, task))
+                .thenCompose(ignored -> Scheduler.completeInRegion(Bukkit.getWorld(TREASURE_KEY), 0, 0, task))
                 .whenComplete((ignored, failure) -> {
                     if (failure != null) {
                         fail(sender, failure);

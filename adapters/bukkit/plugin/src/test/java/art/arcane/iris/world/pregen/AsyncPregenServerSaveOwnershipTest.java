@@ -162,7 +162,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             return null;
         }).when(fixture.binding).flushChunkIO(fixture.world);
         try (SchedulingContext context = new SchedulingContext(fixture)) {
-            context.scheduling.when(() -> Scheduler.runRegionFuture(eq(fixture.world), anyInt(), anyInt(), any(Runnable.class)))
+            context.scheduling.when(() -> Scheduler.completeInRegion(eq(fixture.world), anyInt(), anyInt(), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         CompletableFuture<Void> completion = new CompletableFuture<>();
                         owners.add(new OwnedTask(invocation.getArgument(1), invocation.getArgument(2),

@@ -15,6 +15,6 @@ public final class SavedTerrainSnapshotPolicy extends SavedTerrainCapturePolicy 
 
     @Override
     public CompletableFuture<Void> runRegion(Region region, Runnable action) {
-        return Scheduler.runRegionFuture(region.world(), region.chunkX(), region.chunkZ(), action);
+        return Scheduler.completeInRegion(region.world(), region.chunkX(), region.chunkZ(), action);
     }
 }

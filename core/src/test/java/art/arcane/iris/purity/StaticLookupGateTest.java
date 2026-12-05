@@ -34,7 +34,8 @@ public class StaticLookupGateTest {
             "art/arcane/iris/pack/datapack/export/compile/structure/",
             "art/arcane/iris/pack/loading/",
             "art/arcane/iris/pack/schema/",
-            "art/arcane/iris/pack/validation/");
+            "art/arcane/iris/pack/validation/",
+            "art/arcane/iris/structure/placement/");
 
     private static final Map<String, Set<Lookup>> EXCEPTIONS = Map.ofEntries(
             // The shared worker pools are created when the class loads, before any engine exists, and size

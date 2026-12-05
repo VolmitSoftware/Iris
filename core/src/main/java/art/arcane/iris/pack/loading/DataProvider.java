@@ -16,9 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package art.arcane.iris.generation.block;
+package art.arcane.iris.pack.loading;
 
-import art.arcane.iris.pack.loading.IrisData;
 
 public interface DataProvider {
     IrisData getData();

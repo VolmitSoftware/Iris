@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.DataProvider;
+import art.arcane.iris.pack.loading.DataProvider;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.pack.value.IrisRaritySelection;
 import art.arcane.volmlib.util.collection.KList;

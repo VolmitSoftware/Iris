@@ -29,7 +29,7 @@ import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.util.collection.KList;
-import art.arcane.iris.generation.block.DataProvider;
+import art.arcane.iris.pack.loading.DataProvider;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

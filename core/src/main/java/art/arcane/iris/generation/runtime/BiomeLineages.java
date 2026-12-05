@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.DataProvider;
+import art.arcane.iris.pack.loading.DataProvider;
 
 import java.util.ArrayDeque;
 import java.util.Collection;

@@ -20,7 +20,6 @@ package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.spi.PlatformGenerationRegistry;

@@ -25,7 +25,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.generation.block.DataProvider;
+import art.arcane.iris.pack.loading.DataProvider;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import org.junit.After;

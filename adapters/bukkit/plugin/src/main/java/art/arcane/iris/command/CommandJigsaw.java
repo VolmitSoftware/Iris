@@ -8,7 +8,6 @@ import art.arcane.iris.command.specialhandlers.RegisteredStructureKeyHandler;
 import art.arcane.iris.command.specialhandlers.ExportFormatHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.studio.StudioOpenCoordinator;
 import art.arcane.iris.studio.jigsaw.JigsawPlanarArchetype;
 import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBay;

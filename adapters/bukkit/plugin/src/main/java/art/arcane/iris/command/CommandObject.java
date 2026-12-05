@@ -25,7 +25,6 @@ import art.arcane.iris.integration.WorldEditLink;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.studio.object.ObjectStudioActivation;
-import art.arcane.iris.studio.StudioOpenCoordinator;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.studio.object.ObjectSVC;

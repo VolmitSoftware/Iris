@@ -467,7 +467,7 @@ public class CommandStudio implements DirectorExecutor {
                     AtomicInteger completedTasks = new AtomicInteger(0);
                     AtomicReference<Throwable> firstFailure = new AtomicReference<>();
                     progressShown = true;
-                    c = Scheduler.ar(() -> {
+                    c = Scheduler.repeatAsync(() -> {
                         double jobProgress = (double) completedTasks.get() / totalTasks;
                         sender.sendProgress(jobProgress, IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS));
                         BukkitPlatform.showProgressLane(player, "iris:job", IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS) + " " + Form.pc(jobProgress, 0), jobProgress, 4000L);

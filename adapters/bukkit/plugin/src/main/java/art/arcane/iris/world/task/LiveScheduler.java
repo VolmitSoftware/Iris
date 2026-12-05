@@ -88,7 +88,7 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public int repeatAsync(Runnable task, int intervalTicks) {
-        return Scheduler.ar(task, intervalTicks);
+        return Scheduler.repeatAsync(task, intervalTicks);
     }
 
     @Override

@@ -154,7 +154,7 @@ public final class ChunkJobReporter {
             bossBar.setVisible(true);
         }
         AtomicInteger taskId = new AtomicInteger(-1);
-        taskId.set(Scheduler.ar(() -> {
+        taskId.set(Scheduler.repeatAsync(() -> {
             double currentProgress = Math.max(0.0D, Math.min(1.0D, progress.get()));
             int percent = (int) Math.round(currentProgress * 100.0D);
             long elapsed = System.currentTimeMillis() - startMs;

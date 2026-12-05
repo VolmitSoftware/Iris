@@ -69,7 +69,7 @@ public class Scheduler {
         SchedulerBridge.setAsyncScheduler(Scheduler::runAsync);
         SchedulerBridge.setDelayedAsyncScheduler(Scheduler::runAsyncLater);
         SchedulerBridge.setSyncRepeatingScheduler(Scheduler::repeatOnServerThread);
-        SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::ar);
+        SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::repeatAsync);
         SchedulerBridge.setCancelScheduler(Scheduler::car);
         SchedulerBridge.setErrorHandler(e -> {
             IrisLogging.reportError(e);
@@ -602,7 +602,7 @@ public class Scheduler {
         cancelRepeatingTask(id);
     }
 
-    public static int ar(Runnable r, int interval) {
+    public static int repeatAsync(Runnable r, int interval) {
         if (!canSchedule()) {
             return -1;
         }

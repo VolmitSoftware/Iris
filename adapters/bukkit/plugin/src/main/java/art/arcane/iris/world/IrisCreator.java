@@ -696,7 +696,7 @@ public class IrisCreator {
             int interval = studioProgressConsumer != null || creationReporter != null && sender.isPlayer()
                     ? PLAYER_PROGRESS_INTERVAL_TICKS
                     : CONSOLE_PROGRESS_INTERVAL_TICKS;
-            taskId.set(Scheduler.ar(() -> {
+            taskId.set(Scheduler.repeatAsync(() -> {
                 if (done.get()) {
                     cancelRepeatingTask(taskId);
                     return;
@@ -748,7 +748,7 @@ public class IrisCreator {
     ) {
         AtomicInteger taskId = new AtomicInteger(-1);
         int interval = sender.isPlayer() ? PLAYER_PROGRESS_INTERVAL_TICKS : CONSOLE_PROGRESS_INTERVAL_TICKS;
-        taskId.set(Scheduler.ar(() -> {
+        taskId.set(Scheduler.repeatAsync(() -> {
             if (done.get()) {
                 cancelRepeatingTask(taskId);
                 return;

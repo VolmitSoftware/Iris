@@ -75,7 +75,7 @@ public final class StudioOpenProgressReporter {
             bossBar = null;
         }
 
-        int scheduledTaskId = Scheduler.ar(() -> {
+        int scheduledTaskId = Scheduler.repeatAsync(() -> {
             double currentProgress = Math.max(0D, Math.min(0.99D, progress.get()));
             String currentStage = describeStage(stage.get());
             int percent = (int) Math.round(currentProgress * 100.0D);

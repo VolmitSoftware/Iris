@@ -84,7 +84,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             return;
         }
         hudActive = true;
-        int scheduledTaskId = Scheduler.ar(this::pulseHud, HUD_PULSE_TICKS);
+        int scheduledTaskId = Scheduler.repeatAsync(this::pulseHud, HUD_PULSE_TICKS);
         pulseTaskId = scheduledTaskId;
         if (finished || hudDisabled) {
             Scheduler.car(scheduledTaskId);

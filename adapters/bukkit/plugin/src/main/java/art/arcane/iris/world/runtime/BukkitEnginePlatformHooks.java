@@ -31,7 +31,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
-import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
+import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.generation.runtime.Engine;
@@ -115,7 +115,7 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     @Override
     public void fireHotloadEvent(Engine engine) {
         engine.getEnvironment().platform().get().callEvent(new IrisEngineHotloadEvent(engine));
-        IrisApiEventSVC.fireWorldPhase(BukkitWorldBinding.world(engine.getWorld()), IrisWorldPhase.ENGINE_HOTLOADED);
+        IrisApiEventService.fireWorldPhase(BukkitWorldBinding.world(engine.getWorld()), IrisWorldPhase.ENGINE_HOTLOADED);
     }
 
     @Override

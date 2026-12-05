@@ -76,7 +76,7 @@ import art.arcane.iris.platform.bukkit.BukkitScheduler;
 import art.arcane.iris.platform.bukkit.BukkitStructureHooks;
 import art.arcane.iris.platform.bukkit.BukkitServerRestart;
 import art.arcane.iris.platform.bukkit.BukkitServerTimeouts;
-import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
+import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
 import art.arcane.iris.platform.bukkit.api.IrisTerrainSVC;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
@@ -315,7 +315,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new IrisIntegrationService(plugin, scheduler, engines),
                 new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
-                new IrisApiEventSVC(),
+                new IrisApiEventService(),
                 new CommandService(settings)
         );
     }

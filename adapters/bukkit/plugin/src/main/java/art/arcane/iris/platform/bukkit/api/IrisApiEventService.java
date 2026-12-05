@@ -18,7 +18,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.event.Event;
 
-public class IrisApiEventSVC implements IrisService, PregenApiSink {
+public class IrisApiEventService implements IrisService, PregenApiSink {
     public static void fireWorldPhase(World world, IrisWorldPhase phase) {
         if (phase == null) {
             return;

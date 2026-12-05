@@ -213,12 +213,12 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
 
     @Override
     public void beginCloseMaintenance(NativeWorld world) {
-        IrisToolbelt.beginWorldMaintenance(bukkitWorld(world), CLOSE_MAINTENANCE_REASON, true);
+        worlds.beginMaintenance(bukkitWorld(world), CLOSE_MAINTENANCE_REASON, true);
     }
 
     @Override
     public void endCloseMaintenance(NativeWorld world) {
-        IrisToolbelt.endWorldMaintenance(bukkitWorld(world), CLOSE_MAINTENANCE_REASON, true);
+        worlds.endMaintenance(bukkitWorld(world), CLOSE_MAINTENANCE_REASON, true);
     }
 
     @Override

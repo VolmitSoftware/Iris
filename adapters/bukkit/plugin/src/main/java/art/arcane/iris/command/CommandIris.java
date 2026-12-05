@@ -577,7 +577,7 @@ public class CommandIris implements DirectorExecutor {
                         if (!Boolean.TRUE.equals(evacuated)) {
                             return CompletableFuture.completedFuture(false);
                         }
-                        IrisToolbelt.beginWorldMaintenance(world, "world-unload", true);
+                        worlds.beginMaintenance(world, "world-unload", true);
                         maintenanceEntered.set(true);
                         return WorldLifecycleService.get().unloadAsync(world, true);
                     })
@@ -594,7 +594,7 @@ public class CommandIris implements DirectorExecutor {
             guardUnloadCompletion(sequence, terminalTimeout, world.getName())
                     .whenComplete((unloaded, throwable) -> {
                         if (maintenanceEntered.get()) {
-                            IrisToolbelt.endWorldMaintenance(world, "world-unload", true);
+                            worlds.endMaintenance(world, "world-unload", true);
                         }
                         lease.close();
                         Runnable response = () -> reportUnloadResult(responseSender, world, unloaded, throwable);
@@ -605,7 +605,7 @@ public class CommandIris implements DirectorExecutor {
                     });
         } catch (Exception e) {
             if (maintenanceEntered.get()) {
-                IrisToolbelt.endWorldMaintenance(world, "world-unload", true);
+                worlds.endMaintenance(world, "world-unload", true);
             }
             lease.close();
             responseSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_FAILED_UNLOAD_WORLD_3, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));

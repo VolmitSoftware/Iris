@@ -6,6 +6,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisEntitySpawn.SpawnContext;
 import art.arcane.iris.world.entity.IrisMarker;
@@ -54,7 +55,7 @@ public class WorldEntitySpawnerMarkerSeedTest {
         reversed.add(first);
         Method spawn = WorldEntitySpawner.class.getDeclaredMethod("spawnPreparedMarker", PreparedMarkerSpawn.class, boolean.class);
         spawn.setAccessible(true);
-        WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler());
+        WorldEntitySpawner spawner = new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null));
         for (int x = -32; x < 32; x++) {
             IrisPosition position = new IrisPosition(x * 16 + 1, -49, -x * 16 + 3);
             spawn.invoke(spawner, new PreparedMarkerSpawn(position, forward, environment, marker), true);

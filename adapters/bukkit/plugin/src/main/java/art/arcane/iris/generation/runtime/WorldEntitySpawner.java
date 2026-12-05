@@ -20,7 +20,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.math.Rarity;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -77,13 +77,15 @@ import java.util.function.Supplier;
 final class WorldEntitySpawner {
     private final IrisWorldManager manager;
     private final RegionScheduler scheduler;
+    private final GeneratedWorlds worlds;
     private final AtomicInteger actuallySpawned = new AtomicInteger();
     private final AtomicBoolean entityCountWarningReported = new AtomicBoolean();
     private final AtomicBoolean entityCountErrorReported = new AtomicBoolean();
 
-    WorldEntitySpawner(IrisWorldManager manager, RegionScheduler scheduler) {
+    WorldEntitySpawner(IrisWorldManager manager, RegionScheduler scheduler, GeneratedWorlds worlds) {
         this.manager = manager;
         this.scheduler = scheduler;
+        this.worlds = worlds;
     }
 
     private IrisSettings currentSettings() {
@@ -194,7 +196,7 @@ final class WorldEntitySpawner {
             return false;
         }
 
-        if (IrisToolbelt.isWorldMaintenanceActive(world)) {
+        if (worlds.isUnderMaintenance(world)) {
             return true;
         }
 

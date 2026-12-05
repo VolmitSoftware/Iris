@@ -29,8 +29,8 @@ import org.bukkit.World;
 import java.util.function.Supplier;
 
 /**
- * Tells which Bukkit worlds Iris generates and hands out their generators, including the generator of the open studio
- * project when Bukkit does not report it as the world's generator.
+ * Tells which Bukkit worlds Iris generates, hands out their generators (including the generator of the open studio
+ * project when Bukkit does not report it as the world's generator) and opens and closes their maintenance windows.
  */
 public final class GeneratedWorlds {
     private static final GeneratedWorlds LIVE = new GeneratedWorlds(() -> IrisServices.getOrNull(StudioProjects.class));
@@ -85,6 +85,29 @@ public final class GeneratedWorlds {
         }
 
         return openStudioGeneratorFor(world);
+    }
+
+    /** Holds generation work off the world until a matching {@link #endMaintenance} closes the window. */
+    public void beginMaintenance(World world, String reason, boolean bypassMantleStages) {
+        if (world == null) {
+            return;
+        }
+        WorldMaintenance.beginWorldMaintenance(WorldIdentity.serialize(world), reason, bypassMantleStages);
+    }
+
+    public void endMaintenance(World world, String reason, boolean bypassMantleStages) {
+        if (world == null) {
+            return;
+        }
+        WorldMaintenance.endWorldMaintenance(WorldIdentity.serialize(world), reason, bypassMantleStages);
+    }
+
+    public boolean isUnderMaintenance(World world) {
+        return world != null && WorldMaintenance.isWorldMaintenanceActive(WorldIdentity.serialize(world));
+    }
+
+    public boolean isMaintenanceBypassingMantleStages(World world) {
+        return world != null && WorldMaintenance.isWorldMaintenanceBypassingMantleStages(WorldIdentity.serialize(world));
     }
 
     private PlatformChunkGenerator openStudioGeneratorFor(World world) {

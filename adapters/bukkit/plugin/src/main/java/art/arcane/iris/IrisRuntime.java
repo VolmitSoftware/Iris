@@ -521,9 +521,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
-                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer()));
+                (ExternalDataService) services.get(ExternalDataService.class), datapacks.ingest(), datapacks.installer(), worlds));
         IrisServices.register(EngineWorldManagerProvider.class,
-                (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
+                (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler, worlds));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
         IrisServices.register(ManagedWorldLoader.class, (ManagedWorldLoader) this::loadManagedWorld);
         SettingsHotloadWatch watch = new SettingsHotloadWatch(plugin.getDataFile("iris.json"));
@@ -1021,7 +1021,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             if (generator == null) {
                 continue;
             }
-            IrisToolbelt.beginWorldMaintenance(world, reason);
+            worlds.beginMaintenance(world, reason, false);
             if (!deferredShutdownGenerators.contains(generator)) {
                 deferredShutdownGenerators.add(generator);
             }
@@ -1162,7 +1162,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
 
         for (World world : irisWorlds) {
-            IrisToolbelt.beginWorldMaintenance(world, reason, true);
+            worlds.beginMaintenance(world, reason, true);
         }
 
         Scheduler.attempt(PregeneratorJob::shutdownInstance);

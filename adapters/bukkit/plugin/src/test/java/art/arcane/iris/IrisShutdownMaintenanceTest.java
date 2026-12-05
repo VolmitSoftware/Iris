@@ -65,8 +65,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -418,15 +420,15 @@ public class IrisShutdownMaintenanceTest {
         private final Engine engine = mock(Engine.class);
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
         private final FakeScheduler scheduler = new FakeScheduler().asFolia();
+        private final GeneratedWorlds generatedWorlds = spy(new GeneratedWorlds(() -> null));
         private final DatapackServices datapacks = new DatapackServices(
                 TestDatapacks.runtime(),
                 mock(ServerRestart.class),
                 mock(IrisDatapackInstaller.class),
                 mock(InstalledDatapackVerifier.class),
                 mock(DatapackIngestService.class));
-        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null, datapacks.ingest(), datapacks.installer());
+        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler, null, datapacks.ingest(), datapacks.installer(), generatedWorlds);
         private final INMSBinding binding = mock(INMSBinding.class);
-        private final GeneratedWorlds generatedWorlds = mock(GeneratedWorlds.class);
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
@@ -452,7 +454,7 @@ public class IrisShutdownMaintenanceTest {
             when(irisWorld.identity()).thenReturn(identity);
             when(generator.closeAsync()).thenReturn(CompletableFuture.completedFuture(null));
             bukkit.when(Bukkit::getWorlds).thenReturn(List.of(world));
-            when(generatedWorlds.access(world)).thenReturn(generator);
+            doReturn(generator).when(generatedWorlds).access(world);
             worlds.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
             nms.when(INMS::get).thenReturn(binding);
         }

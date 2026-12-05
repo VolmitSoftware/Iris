@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.volmlib.util.scheduling.Looper;
 import org.junit.Test;
 
@@ -89,7 +90,7 @@ public class IrisWorldManagerShutdownTest {
         when(world.name()).thenReturn("shutdown-test");
         when(target.getWorld()).thenReturn(world);
         when(engine.getTarget()).thenReturn(target);
-        return new IrisWorldManager(engine, new FakeScheduler());
+        return new IrisWorldManager(engine, new FakeScheduler(), new GeneratedWorlds(() -> null));
     }
 
     private static void setField(IrisWorldManager manager, String name, Object value) throws Exception {

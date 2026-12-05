@@ -5,6 +5,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisEntitySpawn.SpawnContext;
@@ -166,7 +167,7 @@ public class WorldEntitySpawnerInitialSeedTest {
                         return capacity;
                     });
             environment = new BiomeEnvironment(1L, biome, region, dimension, data);
-            spawner = new WorldEntitySpawner(manager, new FakeScheduler());
+            spawner = new WorldEntitySpawner(manager, new FakeScheduler(), new GeneratedWorlds(() -> null));
             spawn = WorldEntitySpawner.class.getDeclaredMethod("spawnAmbient", Chunk.class, boolean.class, BiomeEnvironment.class);
             spawn.setAccessible(true);
         }

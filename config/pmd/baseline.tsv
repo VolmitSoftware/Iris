@@ -196,12 +196,10 @@ NcssCount	art.arcane.iris.generation.mantle.MantleFloatingObjectComponent	Mantle
 CyclomaticComplexity	art.arcane.iris.generation.mantle.MantleWriter	MantleWriter#setData(int, int, int, T)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentAsync	2
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentTask	1
-CyclomaticComplexity	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#generateMatterWindow(int, int, boolean, ChunkContext, IrisComplex, MatterGenerationPhase)	49
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#completeComponentTask	1
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentAsync	1
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentTask	1
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentWithContext	1
-NcssCount	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#generateMatterWindow(int, int, boolean, ChunkContext, IrisComplex, MatterGenerationPhase)	120
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectContinuationBundle	ObjectContinuationBundle.Fragment#decode()	25
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction#commitFenced	1
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction.CommitJournal#rollback	1

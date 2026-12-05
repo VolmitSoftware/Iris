@@ -70,7 +70,7 @@ final class StudioWorldShutdown {
     }
 
     private static void addActiveProjectWorld(IrisProject activeProject, LinkedHashSet<String> worldNames) {
-        PlatformChunkGenerator activeProvider = activeProject == null ? null : activeProject.getActiveProvider();
+        StudioWorldRuntime activeProvider = activeProject == null ? null : activeProject.getActiveProvider();
         if (activeProvider == null) {
             return;
         }

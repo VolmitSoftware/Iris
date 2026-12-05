@@ -274,8 +274,7 @@ public class IrisToolbelt {
         if (studioService != null && studioService.isProjectOpen()) {
             IrisProject activeProject = studioService.getActiveProject();
             if (activeProject != null) {
-                PlatformChunkGenerator activeProvider = activeProject.getActiveProvider();
-                if (activeProvider != null) {
+                if (activeProject.getActiveProvider() instanceof PlatformChunkGenerator activeProvider) {
                     World activeWorld = BukkitWorldBinding.world(activeProvider.getTarget().getWorld());
                     if (activeWorld != null && WorldIdentity.key(activeWorld).equals(WorldIdentity.key(world))) {
                         if (activeProvider instanceof BukkitWorldGenerator bukkit) {

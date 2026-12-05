@@ -47,7 +47,7 @@ public final class StudioProjectWorlds {
     }
 
     public CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close(IrisProject project) {
-        if (project.getActiveProvider() == null) {
+        if (!project.isOpen()) {
             return CompletableFuture.completedFuture(StudioOpenCoordinator.StudioCloseResult.nothingToClose());
         }
 

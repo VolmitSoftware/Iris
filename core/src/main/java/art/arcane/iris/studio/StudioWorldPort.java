@@ -1,7 +1,6 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.localization.PlayerIdentity;
-import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
@@ -20,10 +19,10 @@ public interface StudioWorldPort {
 
     NativeWorld createWorld(StudioWorldCreation creation) throws Exception;
 
-    Optional<PlatformChunkGenerator> generatorOf(NativeWorld world);
+    Optional<StudioWorldRuntime> generatorOf(NativeWorld world);
 
     /** Completes once the native structure state is active and the generator has left its entry bootstrap. */
-    CompletableFuture<Void> finishEntryBootstrap(NativeWorld world, PlatformChunkGenerator generator);
+    CompletableFuture<Void> finishEntryBootstrap(NativeWorld world, StudioWorldRuntime generator);
 
     /** Leaves the native entry bootstrap after a failed open, adding any failure of its own to {@code failure}. */
     void abandonEntryBootstrap(NativeWorld world, Throwable failure);
@@ -32,7 +31,7 @@ public interface StudioWorldPort {
 
     void prepareGenerator(NativeWorld world);
 
-    Optional<StudioEntryPoint> resolveEntry(NativeWorld world, PlatformChunkGenerator generator);
+    Optional<StudioEntryPoint> resolveEntry(NativeWorld world, StudioWorldRuntime generator);
 
     Optional<PlayerIdentity> findOnlinePlayer(String playerName);
 

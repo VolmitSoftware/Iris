@@ -4,7 +4,6 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.localization.PlayerIdentity;
 import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
-import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
@@ -72,7 +71,7 @@ public final class StudioOpenCoordinator {
             return CompletableFuture.completedFuture(StudioCloseResult.nothingToClose());
         }
 
-        PlatformChunkGenerator provider = project.getActiveProvider();
+        StudioWorldRuntime provider = project.getActiveProvider();
         if (provider == null) {
             return CompletableFuture.completedFuture(StudioCloseResult.nothingToClose());
         }
@@ -85,7 +84,7 @@ public final class StudioOpenCoordinator {
         if (project == null || playerId == null) {
             return CompletableFuture.completedFuture(false);
         }
-        PlatformChunkGenerator provider = project.getActiveProvider();
+        StudioWorldRuntime provider = project.getActiveProvider();
         if (provider == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio runtime provider is unavailable."));
@@ -117,7 +116,7 @@ public final class StudioOpenCoordinator {
 
     private void executeOpen(StudioOpenRequest request, CompletableFuture<StudioOpenResult> future) {
         NativeWorld world = null;
-        PlatformChunkGenerator provider = null;
+        StudioWorldRuntime provider = null;
         CompletableFuture<Void> entryBootstrap = null;
         try {
             long openStart = System.nanoTime();
@@ -268,7 +267,7 @@ public final class StudioOpenCoordinator {
     }
 
     private void deferFailedOpenCleanupToRestart(
-            PlatformChunkGenerator provider,
+            StudioWorldRuntime provider,
             String worldName,
             NativeWorld world
     ) {
@@ -329,7 +328,7 @@ public final class StudioOpenCoordinator {
     }
 
     private CompletableFuture<Void> cleanupFailedOpen(
-            PlatformChunkGenerator provider,
+            StudioWorldRuntime provider,
             String worldName,
             NativeWorld world,
             IrisProject project
@@ -341,7 +340,7 @@ public final class StudioOpenCoordinator {
     }
 
     CompletableFuture<StudioCloseResult> closeWorldCoordinated(
-            PlatformChunkGenerator provider,
+            StudioWorldRuntime provider,
             String worldName,
             NativeWorld world,
             boolean deleteFolder,
@@ -398,7 +397,7 @@ public final class StudioOpenCoordinator {
 
 
     private CompletableFuture<StudioCloseResult> closeWorldReserved(
-            PlatformChunkGenerator provider,
+            StudioWorldRuntime provider,
             String worldName,
             NativeWorld world,
             boolean deleteFolder,

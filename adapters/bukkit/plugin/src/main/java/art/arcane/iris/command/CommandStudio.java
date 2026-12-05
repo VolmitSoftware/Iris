@@ -193,8 +193,7 @@ public class CommandStudio implements DirectorExecutor {
     public void hotload() {
         VolmitSender commandSender = sender();
         IrisProject project = Iris.service(StudioSVC.class).getActiveProject();
-        PlatformChunkGenerator generator = project == null ? null : project.getActiveProvider();
-        if (generator == null) {
+        if (project == null || !(project.getActiveProvider() instanceof PlatformChunkGenerator generator)) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS));
             return;
         }

@@ -78,12 +78,12 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     }
 
     @Override
-    public Optional<PlatformChunkGenerator> generatorOf(NativeWorld world) {
+    public Optional<StudioWorldRuntime> generatorOf(NativeWorld world) {
         return Optional.ofNullable(IrisToolbelt.access(bukkitWorld(world)));
     }
 
     @Override
-    public CompletableFuture<Void> finishEntryBootstrap(NativeWorld world, PlatformChunkGenerator generator) {
+    public CompletableFuture<Void> finishEntryBootstrap(NativeWorld world, StudioWorldRuntime generator) {
         if (!(generator instanceof BukkitWorldGenerator bukkitGenerator)) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio runtime provider cannot finish its entry bootstrap."));
@@ -136,8 +136,11 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     }
 
     @Override
-    public Optional<StudioEntryPoint> resolveEntry(NativeWorld world, PlatformChunkGenerator generator) {
-        Location anchor = runtimeControl().resolveGeneratorEntryAnchor(bukkitWorld(world), generator);
+    public Optional<StudioEntryPoint> resolveEntry(NativeWorld world, StudioWorldRuntime generator) {
+        if (!(generator instanceof PlatformChunkGenerator platformGenerator)) {
+            return Optional.empty();
+        }
+        Location anchor = runtimeControl().resolveGeneratorEntryAnchor(bukkitWorld(world), platformGenerator);
         if (anchor == null) {
             return Optional.empty();
         }

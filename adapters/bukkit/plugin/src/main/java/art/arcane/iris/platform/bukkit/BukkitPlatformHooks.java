@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.bukkit;
 
+import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.decoration.DecoratorPlatformHooks;
 
 /**
@@ -12,5 +13,6 @@ public final class BukkitPlatformHooks {
     public static void bind() {
         BukkitDecoratorHooks decorators = new BukkitDecoratorHooks();
         DecoratorPlatformHooks.bind(decorators, decorators);
+        BlockDataMergeSupport.bindPlatformMerger(new BukkitStateMerger(BukkitBlockResolution::get));
     }
 }

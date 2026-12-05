@@ -1,4 +1,3 @@
-art/arcane/iris/generation/block/BlockDataMergeSupport.java
 art/arcane/iris/generation/block/IrisCustomData.java
 art/arcane/iris/generation/block/LegacyTileData.java
 art/arcane/iris/generation/block/TileData.java

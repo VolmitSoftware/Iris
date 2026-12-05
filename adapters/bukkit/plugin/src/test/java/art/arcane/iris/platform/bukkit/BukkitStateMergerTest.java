@@ -1,6 +1,4 @@
-package art.arcane.iris.generation.block;
-
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
+package art.arcane.iris.platform.bukkit;
 
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
@@ -15,7 +13,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 
-public class IrisObjectBlockDataMergeTest {
+public class BukkitStateMergerTest {
     @Test
     public void reparsesBlockDataBeforeRetryingMerge() {
         BlockData base = mock(BlockData.class);
@@ -38,7 +36,7 @@ public class IrisObjectBlockDataMergeTest {
         doReturn("minecraft:oak_log[axis=y]").when(merged).getAsString();
         doReturn(merged).when(parsedBase).merge(parsedUpdate);
 
-        BlockData result = BlockDataMergeSupport.merge(base, update, resolver);
+        BlockData result = new BukkitStateMerger(resolver).merge(base, update);
 
         assertSame(merged, result);
     }
@@ -63,7 +61,7 @@ public class IrisObjectBlockDataMergeTest {
         doReturn("minecraft:stone[waterlogged=true]").when(parsedUpdate).getAsString();
         doThrow(new IllegalArgumentException("normalized merge failed")).when(parsedBase).merge(parsedUpdate);
 
-        BlockData result = BlockDataMergeSupport.merge(base, update, resolver);
+        BlockData result = new BukkitStateMerger(resolver).merge(base, update);
 
         assertSame(parsedUpdate, result);
     }
@@ -81,7 +79,7 @@ public class IrisObjectBlockDataMergeTest {
         doReturn("minecraft:stone[waterlogged=true]").when(merged).getAsString();
         doReturn(merged).when(base).merge(update);
 
-        BlockData result = BlockDataMergeSupport.merge(base, update, key -> null);
+        BlockData result = new BukkitStateMerger(key -> null).merge(base, update);
 
         assertSame(merged, result);
     }

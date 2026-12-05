@@ -11,7 +11,7 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.world.history.GenerationSemanticQueries;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.annotations.Director;
@@ -125,7 +125,7 @@ public class CommandFindHydrologyTest {
 
             verify(fixture.sender, never()).sendMessage("teleported");
             verify(fixture.sender).sendMessage(contains("Could not teleport"));
-            fixture.logging.verify(() -> IrisLogging.reportError(any(String.class), eq(failure)));
+            assertTrue(fixture.logging.reported("", failure));
         }
     }
 
@@ -212,7 +212,7 @@ public class CommandFindHydrologyTest {
             fixture.command.river("river", false);
             fixture.search.get().run();
 
-            fixture.logging.verify(() -> IrisLogging.reportError(any(String.class), eq(failure)));
+            assertTrue(fixture.logging.reported("", failure));
             verify(fixture.sender).sendMessage(contains("Could not search for river: LinkageError - sender gone"));
         }
     }
@@ -252,7 +252,7 @@ public class CommandFindHydrologyTest {
 
             verify(fixture.sender).sendMessage(contains("Could not search for lake: IllegalStateException - window planner exploded"));
             verify(fixture.sender, never()).sendMessage(contains("No lake found"));
-            fixture.logging.verify(() -> IrisLogging.reportError(any(String.class), eq(failure)));
+            assertTrue(fixture.logging.reported("", failure));
         }
     }
 
@@ -272,7 +272,7 @@ public class CommandFindHydrologyTest {
         private final MockedStatic<GenerationSemanticQueries> queries = mockStatic(GenerationSemanticQueries.class, CALLS_REAL_METHODS);
         private final MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class, invocation -> "teleported");
         private final MockedStatic<Iris> iris = mockStatic(Iris.class);
-        private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
+        private final LogCapture logging = LogCapture.open();
 
         private Fixture() {
             doReturn(engine).when(command).engine();

@@ -35,6 +35,7 @@ import art.arcane.iris.command.CommandWhat;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.IrisEngineSVC;
 import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
@@ -60,7 +61,7 @@ public final class CommandTrees {
                 new CommandWhat(new FakeScheduler()),
                 new CommandEdit(mock(StudioService.class)),
                 new CommandDeveloper(mock(IrisEngineSVC.class), mock(IrisDatapackInstaller.class), new FakeScheduler()),
-                new CommandPack(),
+                new CommandPack(PackValidation.LIVE, mock(StudioService.class)),
                 new CommandFind(),
                 new CommandDatapack(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDebug(IrisSettings::new)

@@ -247,14 +247,11 @@ ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	Iris
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#resolveDepositVariant	1
 NcssCount	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	60
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDimensionStackActuator	IrisDimensionStackActuator#renderLayer(int, int, int, int, Hunk<NativeBlockState>, Layer, MetadataCleaner)	31
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#decorateColumns(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	33
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generatePaletteLayers(IrisDimension, KList<IrisBiomePaletteLayer>, double, double, RNG, int, PackRuntime, IrisComplex)	19
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	31
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#createPaletteContext	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generateBottomPaletteLayers	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#generatePaletteLayers	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#writeIslandSkyBiomes	1
-NcssCount	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#onModify(int, int, Hunk<NativeBlockState>, boolean, ChunkContext)	65
 UnusedPrivateMethod	art.arcane.iris.generation.stage.IrisFloatingChildBiomeModifier	IrisFloatingChildBiomeModifier#usesBottomPalette(IrisFloatingChildBiomes)	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisPerfectionModifier	IrisPerfectionModifier#perfectColumn	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisTerrainNormalActuator	IrisTerrainNormalActuator#paintWaterMaterial	1

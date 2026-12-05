@@ -63,7 +63,6 @@ art/arcane/iris/world/IrisToolbelt.java
 art/arcane/iris/world/IrisWorldCreator.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/IrisWorlds.java
-art/arcane/iris/world/WorldCreationRollback.java
 art/arcane/iris/world/WorldCreatorCompat.java
 art/arcane/iris/world/entity/EntityRiseSVC.java
 art/arcane/iris/world/entity/IrisAttributeModifier.java

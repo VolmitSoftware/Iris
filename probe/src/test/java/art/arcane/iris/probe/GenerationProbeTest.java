@@ -73,7 +73,7 @@ public final class GenerationProbeTest {
 
     @Test
     public void schedulesTheExactNumberOfUniqueChunksAroundTheCenter() {
-        List<GenerationProbe.ChunkCoordinate> coordinates = GenerationProbe.scheduleCoordinates(1280, 2048, -2048);
+        List<GenerationProbe.ChunkCoordinate> coordinates = ProbeChunkSchedule.scheduleCoordinates(1280, 2048, -2048);
         Set<GenerationProbe.ChunkCoordinate> distinct = new HashSet<>(coordinates);
 
         assertEquals(1280, coordinates.size());
@@ -84,8 +84,8 @@ public final class GenerationProbeTest {
 
     @Test
     public void ordersMeasuredChunksOutwardFromTheCenterWithoutTouchingWarmup() {
-        List<GenerationProbe.ChunkCoordinate> coordinates = GenerationProbe.scheduleCoordinates(320, 2048, 2048);
-        List<Integer> order = GenerationProbe.spiralOrder(coordinates, 64, 2048, 2048);
+        List<GenerationProbe.ChunkCoordinate> coordinates = ProbeChunkSchedule.scheduleCoordinates(320, 2048, 2048);
+        List<Integer> order = ProbeChunkSchedule.spiralOrder(coordinates, 64, 2048, 2048);
 
         assertEquals(256, order.size());
         assertEquals(256, new HashSet<>(order).size());
@@ -103,13 +103,13 @@ public final class GenerationProbeTest {
     public void hydrologyRegionsCoverEveryScheduledChunkCentreFirst() {
         GenerationProbe.ProbeConfiguration configuration = new GenerationProbe.ProbeConfiguration(
                 new File("/tmp/pack"), "overworld", 64, 2048, 2048, 2048, true, false, 1337L);
-        List<long[]> regions = GenerationProbe.hydrologyRegions(configuration);
+        List<long[]> regions = ProbeChunkSchedule.hydrologyRegions(configuration);
         Set<Long> keys = new HashSet<>();
         for (long[] region : regions) {
             assertTrue(keys.add(region[0] << 32 | (region[1] & 0xFFFFFFFFL)));
         }
 
-        for (GenerationProbe.ChunkCoordinate coordinate : GenerationProbe.scheduleCoordinates(2112, 2048, 2048)) {
+        for (GenerationProbe.ChunkCoordinate coordinate : ProbeChunkSchedule.scheduleCoordinates(2112, 2048, 2048)) {
             long regionX = Math.floorDiv(coordinate.x(), WindowKey.SIZE >> 4);
             long regionZ = Math.floorDiv(coordinate.z(), WindowKey.SIZE >> 4);
             assertTrue(keys.contains(regionX << 32 | (regionZ & 0xFFFFFFFFL)));
@@ -208,9 +208,9 @@ public final class GenerationProbeTest {
     public void hydrologyPreplanCountsTheScheduleWindowsPlusTheirNeighbourRing() {
         GenerationProbe.ProbeConfiguration configuration = new GenerationProbe.ProbeConfiguration(
                 new File("/tmp/pack"), "overworld", 256, 1024, 2048, 2048, false, false, 1337L);
-        int[] bounds = GenerationProbe.scheduledChunkBounds(configuration);
+        int[] bounds = ProbeChunkSchedule.scheduledChunkBounds(configuration);
 
-        for (GenerationProbe.ChunkCoordinate chunk : GenerationProbe.scheduleCoordinates(1280, 2048, 2048)) {
+        for (GenerationProbe.ChunkCoordinate chunk : ProbeChunkSchedule.scheduleCoordinates(1280, 2048, 2048)) {
             assertTrue(chunk.x() >= bounds[0] && chunk.x() <= bounds[2]);
             assertTrue(chunk.z() >= bounds[1] && chunk.z() <= bounds[3]);
         }

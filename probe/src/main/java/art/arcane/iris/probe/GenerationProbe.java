@@ -39,7 +39,6 @@ import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
-import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.LiveEngineEnvironment;
 import art.arcane.iris.world.IrisWorld;
@@ -57,13 +56,10 @@ import art.arcane.volmlib.util.noise.FractalBillowSimplexNoise;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -78,7 +74,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 public final class GenerationProbe {
-    private static final List<Throwable> REPORTED = Collections.synchronizedList(new ArrayList<>());
 
     private static final class InertPreservation implements PreservationRegistry {
         @Override
@@ -347,21 +342,6 @@ public final class GenerationProbe {
         System.exit(exitCode);
     }
 
-    static List<ChunkCoordinate> scheduleCoordinates(int count, int centerChunkX, int centerChunkZ) {
-        if (count < 1) {
-            throw new IllegalArgumentException("Chunk count must be at least 1.");
-        }
-        int width = (int) Math.ceil(Math.sqrt(count));
-        int height = (count + width - 1) / width;
-        int startX = centerChunkX - (width / 2);
-        int startZ = centerChunkZ - (height / 2);
-        List<ChunkCoordinate> coordinates = new ArrayList<>(count);
-        for (int index = 0; index < count; index++) {
-            coordinates.add(new ChunkCoordinate(startX + (index % width), startZ + (index / width)));
-        }
-        return coordinates;
-    }
-
     private static ProbeResult run(ProbeConfiguration configuration, ProbeOptions options) throws Throwable {
         if (!configuration.packSource().isDirectory()) {
             throw new IllegalArgumentException("Pack folder not found: " + configuration.packSource().getAbsolutePath());
@@ -377,22 +357,7 @@ public final class GenerationProbe {
             File pack = clonePack(configuration.packSource(), workRoot);
             configureProbeRuntime(workRoot, options.historyRouter());
             validatePack(pack);
-
-            System.out.println("[genprobe] pack: " + configuration.packSource().getAbsolutePath());
-            System.out.println("[genprobe] dimension: " + configuration.dimensionKey());
-            System.out.println("[genprobe] seed: " + configuration.seed());
-            System.out.println("[genprobe] warmup chunks: " + configuration.warmupChunks());
-            System.out.println("[genprobe] measured chunks: " + configuration.measuredChunks());
-            System.out.println("[genprobe] center chunk: " + configuration.centerChunkX() + "," + configuration.centerChunkZ());
-            System.out.println("[genprobe] multicore: " + configuration.multicore());
-            System.out.println("[genprobe] studio: " + configuration.studio());
-            System.out.println("[genprobe] threads: " + options.threads());
-            System.out.println("[genprobe] pregen profile: " + options.pregenProfile());
-            System.out.println("[genprobe] hydrology preplan: " + options.hydrologyPreplan());
-            System.out.println("[genprobe] history router: " + options.historyRouter());
-            System.out.println("[genprobe] production buffers: " + options.productionBuffers());
-            System.out.println("[genprobe] counters: " + options.counters());
-            System.out.println("[genprobe] dump file: " + (options.dumpFile() == null ? "none" : options.dumpFile()));
+            printSettings(configuration, options);
 
             long engineStart = System.nanoTime();
             File worldFolder = new File(workRoot, "world");
@@ -416,9 +381,7 @@ public final class GenerationProbe {
                     .maxHeight(dimension.getMaxHeight())
                     .build();
             EngineTarget target = new EngineTarget(world, dimension, data);
-            IrisEngine.InitializationMode mode = configuration.studio()
-                    ? IrisEngine.InitializationMode.STUDIO
-                    : IrisEngine.InitializationMode.RUNTIME;
+            IrisEngine.InitializationMode mode = initializationMode(configuration);
             GenerationHistoryRuntimeRouter router = null;
             if (history == null) {
                 engine = new IrisEngine(target, LiveEngineEnvironment.create(), mode);
@@ -432,54 +395,96 @@ public final class GenerationProbe {
             }
             long engineReadyNanos = System.nanoTime() - engineStart;
 
-            List<Throwable> initNoise = settleAndDrain();
-            printDistinctCauses("engine-init reported errors (non-fatal, async)", initNoise);
-            System.out.println("[genprobe] engine ready: dim=" + engine.getDimension().getLoadKey()
-                    + " seed=" + engine.getSeedManager().getSeed()
-                    + " minY=" + engine.getMinHeight() + " maxY=" + engine.getMaxHeight()
-                    + " timeMs=" + String.format(Locale.ROOT, "%.3f", nanosToMillis(engineReadyNanos)));
-            System.out.println("IRIS_GENPROBE_MANTLE version=1 radius=" + engine.getMantle().getRadius()
-                    + " real_radius=" + engine.getMantle().getRealRadius());
+            List<Throwable> initNoise = ProbeErrorReports.settleAndDrain();
+            ProbeErrorReports.printDistinctCauses("engine-init reported errors (non-fatal, async)", initNoise);
+            printEngineReady(engine, engineReadyNanos);
             ProbeChunkGenerator generator = new ProbeChunkGenerator(engine, router, options.productionBuffers(),
                     options.historyDigest());
             long nativeSamplesBefore = FractalBillowSimplexNoise.nativeSampleCount();
             GenerationResult generation = generateWithProfile(generator, configuration, options);
             verifyBackend(nativeSamplesBefore);
-            if (options.productionBuffers()) {
-                System.out.println("IRIS_GENPROBE_BUFFERS version=1 mode=production biome_expanded_chunks="
-                        + generator.expandedBiomeHunks());
-            }
-            if (generator.historySummary() != null) {
-                System.out.println(generator.historySummary());
-            }
-            String status = generation.failedChunks() == 0 ? "PASS" : "FAIL";
+            printGeneratorSummaries(generator, options);
             printGenerationFailures(generation);
-            return new ProbeResult(
-                    status,
-                    configuration.dimensionKey(),
-                    configuration.warmupChunks(),
-                    configuration.measuredChunks(),
-                    configuration.multicore(),
-                    configuration.studio(),
-                    generation.successfulChunks(),
-                    generation.failedChunks(),
-                    engineReadyNanos,
-                    generation.firstChunkNanos(),
-                    generation.measuredTimings(),
-                    generation.signature());
+            return probeResult(configuration, generation, engineReadyNanos);
         } catch (Throwable e) {
             executionFailure = e;
             throw e;
         } finally {
-            Throwable cleanupFailure = closeProbe(engine, data, workRoot);
-            if (cleanupFailure != null) {
-                if (executionFailure != null) {
-                    executionFailure.addSuppressed(cleanupFailure);
-                } else {
-                    throw cleanupFailure;
-                }
-            }
+            settleCleanupFailure(closeProbe(engine, data, workRoot), executionFailure);
         }
+    }
+
+    private static void printSettings(ProbeConfiguration configuration, ProbeOptions options) {
+        System.out.println("[genprobe] pack: " + configuration.packSource().getAbsolutePath());
+        System.out.println("[genprobe] dimension: " + configuration.dimensionKey());
+        System.out.println("[genprobe] seed: " + configuration.seed());
+        System.out.println("[genprobe] warmup chunks: " + configuration.warmupChunks());
+        System.out.println("[genprobe] measured chunks: " + configuration.measuredChunks());
+        System.out.println("[genprobe] center chunk: " + configuration.centerChunkX() + "," + configuration.centerChunkZ());
+        System.out.println("[genprobe] multicore: " + configuration.multicore());
+        System.out.println("[genprobe] studio: " + configuration.studio());
+        System.out.println("[genprobe] threads: " + options.threads());
+        System.out.println("[genprobe] pregen profile: " + options.pregenProfile());
+        System.out.println("[genprobe] hydrology preplan: " + options.hydrologyPreplan());
+        System.out.println("[genprobe] history router: " + options.historyRouter());
+        System.out.println("[genprobe] production buffers: " + options.productionBuffers());
+        System.out.println("[genprobe] counters: " + options.counters());
+        System.out.println("[genprobe] dump file: " + (options.dumpFile() == null ? "none" : options.dumpFile()));
+    }
+
+    private static IrisEngine.InitializationMode initializationMode(ProbeConfiguration configuration) {
+        return configuration.studio()
+                ? IrisEngine.InitializationMode.STUDIO
+                : IrisEngine.InitializationMode.RUNTIME;
+    }
+
+    private static void printEngineReady(Engine engine, long engineReadyNanos) {
+        System.out.println("[genprobe] engine ready: dim=" + engine.getDimension().getLoadKey()
+                + " seed=" + engine.getSeedManager().getSeed()
+                + " minY=" + engine.getMinHeight() + " maxY=" + engine.getMaxHeight()
+                + " timeMs=" + String.format(Locale.ROOT, "%.3f", nanosToMillis(engineReadyNanos)));
+        System.out.println("IRIS_GENPROBE_MANTLE version=1 radius=" + engine.getMantle().getRadius()
+                + " real_radius=" + engine.getMantle().getRealRadius());
+    }
+
+    private static void printGeneratorSummaries(ProbeChunkGenerator generator, ProbeOptions options) {
+        if (options.productionBuffers()) {
+            System.out.println("IRIS_GENPROBE_BUFFERS version=1 mode=production biome_expanded_chunks="
+                    + generator.expandedBiomeHunks());
+        }
+        if (generator.historySummary() != null) {
+            System.out.println(generator.historySummary());
+        }
+    }
+
+    private static ProbeResult probeResult(ProbeConfiguration configuration, GenerationResult generation,
+                                           long engineReadyNanos) {
+        String status = generation.failedChunks() == 0 ? "PASS" : "FAIL";
+        return new ProbeResult(
+                status,
+                configuration.dimensionKey(),
+                configuration.warmupChunks(),
+                configuration.measuredChunks(),
+                configuration.multicore(),
+                configuration.studio(),
+                generation.successfulChunks(),
+                generation.failedChunks(),
+                engineReadyNanos,
+                generation.firstChunkNanos(),
+                generation.measuredTimings(),
+                generation.signature());
+    }
+
+    /** A cleanup failure joins the run's own failure, and is thrown only when the run itself succeeded. */
+    private static void settleCleanupFailure(Throwable cleanupFailure, Throwable executionFailure) throws Throwable {
+        if (cleanupFailure == null) {
+            return;
+        }
+        if (executionFailure != null) {
+            executionFailure.addSuppressed(cleanupFailure);
+            return;
+        }
+        throw cleanupFailure;
     }
 
     private static void verifyBackend(long nativeSamplesBefore) {
@@ -506,10 +511,10 @@ public final class GenerationProbe {
     }
 
     private static void configureProbeRuntime(File workRoot, boolean generationRegistry) {
-        REPORTED.clear();
+        ProbeErrorReports.clear();
         StubPlatform.bindGenerationStateHandlers();
         StubPlatform.verbose(false);
-        StubPlatform.errorSink(REPORTED::add);
+        StubPlatform.errorSink(ProbeErrorReports::record);
         IrisServices.register(PreservationRegistry.class, new InertPreservation());
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) (Engine engine) -> new InertWorldManager());
@@ -543,7 +548,7 @@ public final class GenerationProbe {
         }
         PregenPerformanceProfile.apply(engine);
         try (HydrologyPregeneration pregeneration = PregenHydrology.open(engine)) {
-            PregenHydrology.prepareAll(pregeneration, hydrologyRegions(configuration));
+            PregenHydrology.prepareAll(pregeneration, ProbeChunkSchedule.hydrologyRegions(configuration));
             preplanHydrology(engine, configuration, options);
             return generate(generator, configuration, options);
         } finally {
@@ -557,72 +562,16 @@ public final class GenerationProbe {
             return;
         }
         Optional<ProbeHydrologyPreplan> preplan = ProbeHydrologyPreplan.run(engine, configuration);
-        printDistinctCauses("hydrology preplan reported errors", drainReported());
+        ProbeErrorReports.printDistinctCauses("hydrology preplan reported errors", ProbeErrorReports.drainReported());
         System.out.println(preplan.map(ProbeHydrologyPreplan::machineLine)
                 .orElse("IRIS_GENPROBE_HYDROLOGY_PREPLAN version=2 windows=0 skipped=no-hydrology"));
-    }
-
-    static int[] scheduledChunkBounds(ProbeConfiguration configuration) {
-        List<ChunkCoordinate> coordinates = scheduleCoordinates(
-                configuration.warmupChunks() + configuration.measuredChunks(),
-                configuration.centerChunkX(), configuration.centerChunkZ());
-        int minimumX = Integer.MAX_VALUE;
-        int minimumZ = Integer.MAX_VALUE;
-        int maximumX = Integer.MIN_VALUE;
-        int maximumZ = Integer.MIN_VALUE;
-        for (ChunkCoordinate coordinate : coordinates) {
-            minimumX = Math.min(minimumX, coordinate.x());
-            minimumZ = Math.min(minimumZ, coordinate.z());
-            maximumX = Math.max(maximumX, coordinate.x());
-            maximumZ = Math.max(maximumZ, coordinate.z());
-        }
-        return new int[]{minimumX, minimumZ, maximumX, maximumZ};
-    }
-
-    static List<long[]> hydrologyRegions(ProbeConfiguration configuration) {
-        int[] bounds = scheduledChunkBounds(configuration);
-        int chunks = WindowKey.SIZE >> 4;
-        int minimumX = Math.floorDiv(bounds[0], chunks);
-        int minimumZ = Math.floorDiv(bounds[1], chunks);
-        int maximumX = Math.floorDiv(bounds[2], chunks);
-        int maximumZ = Math.floorDiv(bounds[3], chunks);
-        int centerX = Math.floorDiv(configuration.centerChunkX(), chunks);
-        int centerZ = Math.floorDiv(configuration.centerChunkZ(), chunks);
-        List<long[]> regions = new ArrayList<>();
-        for (int regionZ = minimumZ; regionZ <= maximumZ; regionZ++) {
-            for (int regionX = minimumX; regionX <= maximumX; regionX++) {
-                regions.add(new long[]{regionX, regionZ});
-            }
-        }
-        regions.sort(Comparator.comparingLong((long[] region) -> Math.max(Math.abs(region[0] - centerX), Math.abs(region[1] - centerZ))));
-        return regions;
-    }
-
-    static List<Integer> spiralOrder(List<ChunkCoordinate> coordinates, int fromIndex, int centerChunkX,
-                                     int centerChunkZ) {
-        List<Integer> order = new ArrayList<>(coordinates.size() - fromIndex);
-        for (int index = fromIndex; index < coordinates.size(); index++) {
-            order.add(index);
-        }
-        order.sort(Comparator
-                .comparingInt((Integer index) -> ringOf(coordinates.get(index), centerChunkX, centerChunkZ))
-                .thenComparingDouble(index -> angleOf(coordinates.get(index), centerChunkX, centerChunkZ)));
-        return order;
-    }
-
-    private static int ringOf(ChunkCoordinate coordinate, int centerChunkX, int centerChunkZ) {
-        return Math.max(Math.abs(coordinate.x() - centerChunkX), Math.abs(coordinate.z() - centerChunkZ));
-    }
-
-    private static double angleOf(ChunkCoordinate coordinate, int centerChunkX, int centerChunkZ) {
-        return Math.atan2(coordinate.z() - centerChunkZ, coordinate.x() - centerChunkX);
     }
 
     private static GenerationResult generate(ProbeChunkGenerator generator, ProbeConfiguration configuration,
                                              ProbeOptions options) throws Exception {
         Engine engine = generator.engine();
         int totalChunks = configuration.warmupChunks() + configuration.measuredChunks();
-        List<ChunkCoordinate> coordinates = scheduleCoordinates(
+        List<ChunkCoordinate> coordinates = ProbeChunkSchedule.scheduleCoordinates(
                 totalChunks, configuration.centerChunkX(), configuration.centerChunkZ());
         int height = engine.getTarget().getHeight();
         ChunkDump.Header header = new ChunkDump.Header(configuration.dimensionKey(), configuration.seed(),
@@ -650,9 +599,9 @@ public final class GenerationProbe {
                 measuredStartEvaluations = GeneratorEvaluations.snapshot();
                 measuredStart = ProbeWindowMetrics.capture(generator.engine(), options.counters());
             }
-            drainReported();
+            ProbeErrorReports.drainReported();
             ChunkOutcome outcome = generator.generate(index, coordinates.get(index), configuration.multicore());
-            outcome.failures().addAll(drainReported());
+            outcome.failures().addAll(ProbeErrorReports.drainReported());
             sink.accept(outcome, index >= configuration.warmupChunks());
             printProgress(configuration, index + 1, totalChunks);
         }
@@ -693,7 +642,7 @@ public final class GenerationProbe {
         long measuredWallNanos;
         List<Throwable> unattributed = new ArrayList<>();
         try {
-            drainReported();
+            ProbeErrorReports.drainReported();
             List<Integer> warmup = new ArrayList<>(configuration.warmupChunks());
             for (int index = 0; index < configuration.warmupChunks(); index++) {
                 warmup.add(index);
@@ -701,11 +650,11 @@ public final class GenerationProbe {
             long warmupStarted = System.nanoTime();
             runPhase(executor, generator, configuration, coordinates, warmup, outcomes);
             warmupWallNanos = System.nanoTime() - warmupStarted;
-            unattributed.addAll(drainReported());
+            unattributed.addAll(ProbeErrorReports.drainReported());
             System.out.println("[genprobe] warmup complete: " + configuration.warmupChunks() + " chunks on "
                     + options.threads() + " threads");
 
-            List<Integer> measured = spiralOrder(coordinates, configuration.warmupChunks(),
+            List<Integer> measured = ProbeChunkSchedule.spiralOrder(coordinates, configuration.warmupChunks(),
                     configuration.centerChunkX(), configuration.centerChunkZ());
             ProbeWindowMetrics measuredStart = ProbeWindowMetrics.capture(generator.engine(), options.counters());
             long measuredStartEpochMillis = System.currentTimeMillis();
@@ -716,7 +665,7 @@ public final class GenerationProbe {
             printWindow(generator.engine(), measuredStartEpochMillis, System.currentTimeMillis(), measuredStartEvaluations);
             printWindowMetrics(measuredStart, ProbeWindowMetrics.capture(generator.engine(), options.counters()),
                     configuration.measuredChunks(), options);
-            unattributed.addAll(drainReported());
+            unattributed.addAll(ProbeErrorReports.drainReported());
             System.out.println("[genprobe] measured progress: " + configuration.measuredChunks() + "/"
                     + configuration.measuredChunks());
         } finally {
@@ -792,7 +741,7 @@ public final class GenerationProbe {
         System.out.println("[genprobe] chunk " + coordinateLabel + " FAILED (" + failures.size() + " error(s))");
         for (Throwable failure : failures) {
             failure.printStackTrace(System.out);
-            String key = causeKey(failure);
+            String key = ProbeErrorReports.causeKey(failure);
             distinctFailures.merge(key, 1, Integer::sum);
             firstFailureChunk.putIfAbsent(key, coordinateLabel);
         }
@@ -808,47 +757,6 @@ public final class GenerationProbe {
                 nanosToMillis(generation.measuredTimings().medianNanos()),
                 nanosToMillis(generation.measuredTimings().p95Nanos()),
                 nanosToMillis(generation.measuredTimings().maxNanos())));
-    }
-
-    private static void updateSignature(MessageDigest digest, ChunkDump.ChunkSnapshot snapshot, int height) {
-        MessageDigest blockDigest = sha256();
-        MessageDigest biomeDigest = sha256();
-        String coordinateLabel = snapshot.chunkX() + "," + snapshot.chunkZ();
-        updateDigest(digest, coordinateLabel);
-        updateDigest(blockDigest, coordinateLabel);
-        updateDigest(biomeDigest, coordinateLabel);
-        byte[][] blockKeys = terminatedKeys(snapshot.blockPalette());
-        byte[][] biomeKeys = terminatedKeys(snapshot.biomePalette());
-        char[] blocks = snapshot.blocks();
-        char[] biomes = snapshot.biomes();
-        int size = 256 * height;
-        for (int index = 0; index < size; index++) {
-            byte[] stateKey = blockKeys[blocks[index]];
-            byte[] biomeKey = biomeKeys[biomes[index]];
-            digest.update(stateKey);
-            digest.update(biomeKey);
-            blockDigest.update(stateKey);
-            biomeDigest.update(biomeKey);
-        }
-        System.out.println("GENPROBE_CHUNK_HASH chunk=" + coordinateLabel
-                + " blocks=" + HexFormat.of().formatHex(blockDigest.digest()).substring(0, 16)
-                + " biomes=" + HexFormat.of().formatHex(biomeDigest.digest()).substring(0, 16));
-    }
-
-    private static byte[][] terminatedKeys(String[] palette) {
-        byte[][] encoded = new byte[palette.length][];
-        for (int index = 0; index < palette.length; index++) {
-            byte[] key = palette[index].getBytes(StandardCharsets.UTF_8);
-            byte[] terminated = new byte[key.length + 1];
-            System.arraycopy(key, 0, terminated, 0, key.length);
-            encoded[index] = terminated;
-        }
-        return encoded;
-    }
-
-    private static void updateDigest(MessageDigest digest, String value) {
-        digest.update(value.getBytes(StandardCharsets.UTF_8));
-        digest.update((byte) 0);
     }
 
     private static File clonePack(File source, File workRoot) throws Exception {
@@ -901,88 +809,12 @@ public final class GenerationProbe {
         return failure;
     }
 
-    private static List<Throwable> settleAndDrain() throws InterruptedException {
-        List<Throwable> drained = new ArrayList<>();
-        long quietSince = System.currentTimeMillis();
-        long start = quietSince;
-        while (System.currentTimeMillis() - start < 15000L) {
-            List<Throwable> batch = drainReported();
-            if (batch.isEmpty()) {
-                if (System.currentTimeMillis() - quietSince >= 1500L) {
-                    break;
-                }
-            } else {
-                drained.addAll(batch);
-                quietSince = System.currentTimeMillis();
-            }
-            Thread.sleep(50L);
-        }
-        return drained;
-    }
-
-    private static List<Throwable> drainReported() {
-        synchronized (REPORTED) {
-            List<Throwable> drained = new ArrayList<>(REPORTED);
-            REPORTED.clear();
-            return drained;
-        }
-    }
-
-    private static void printDistinctCauses(String label, List<Throwable> errors) {
-        if (errors.isEmpty()) {
-            return;
-        }
-        Map<String, Integer> distinct = new LinkedHashMap<>();
-        for (Throwable error : errors) {
-            distinct.merge(causeKey(error), 1, Integer::sum);
-        }
-        System.out.println("[genprobe] " + label + " (" + distinct.size() + " distinct):");
-        for (Map.Entry<String, Integer> entry : distinct.entrySet()) {
-            System.out.println("  x" + entry.getValue() + " " + entry.getKey());
-        }
-        for (Throwable error : errors) {
-            error.printStackTrace(System.out);
-        }
-    }
-
-    private static String causeKey(Throwable failure) {
-        List<Throwable> chain = new ArrayList<>();
-        Throwable cause = failure;
-        while (cause != null && !chain.contains(cause)) {
-            chain.add(cause);
-            cause = cause.getCause();
-        }
-        Throwable root = chain.get(chain.size() - 1);
-        return root.getClass().getName() + ": " + root.getMessage() + " @ " + siteOf(chain);
-    }
-
-    private static String siteOf(List<Throwable> chain) {
-        for (int i = chain.size() - 1; i >= 0; i--) {
-            for (StackTraceElement frame : chain.get(i).getStackTrace()) {
-                String className = frame.getClassName();
-                if (className.startsWith("art.arcane.") && !className.startsWith("art.arcane.iris.probe.")) {
-                    return frame.toString();
-                }
-            }
-        }
-        StackTraceElement[] trace = chain.get(chain.size() - 1).getStackTrace();
-        return trace.length > 0 ? trace[0].toString() : "<no frames>";
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     private static double nanosToMillis(long nanos) {
         return nanos / 1_000_000D;
     }
 
     private static final class OutcomeSink implements AutoCloseable {
-        private final MessageDigest signature = sha256();
+        private final MessageDigest signature = ChunkSignature.sha256();
         private final List<Long> measuredTimings;
         private final Map<String, Integer> distinctFailures = new LinkedHashMap<>();
         private final Map<String, String> firstFailureChunk = new LinkedHashMap<>();
@@ -1015,7 +847,7 @@ public final class GenerationProbe {
             successfulChunks++;
             ChunkDump.ChunkSnapshot snapshot = ChunkDump.capture(outcome.coordinate().x(), outcome.coordinate().z(),
                     outcome.blocks(), outcome.biomes(), height);
-            updateSignature(signature, snapshot, height);
+            ChunkSignature.updateSignature(signature, snapshot, height);
             if (dump != null) {
                 dump.write(snapshot);
             }
@@ -1024,7 +856,7 @@ public final class GenerationProbe {
         void reportUnattributed(List<Throwable> reports) {
             unattributedReports += reports.size();
             if (!reports.isEmpty()) {
-                printDistinctCauses("parallel generation reported errors without a chunk owner", reports);
+                ProbeErrorReports.printDistinctCauses("parallel generation reported errors without a chunk owner", reports);
             }
         }
 

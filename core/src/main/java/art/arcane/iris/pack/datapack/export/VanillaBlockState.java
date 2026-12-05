@@ -40,6 +40,10 @@ public record VanillaBlockState(String name, Map<String, String> properties) {
         if (body.isEmpty()) {
             throw new IllegalArgumentException("Empty property block in '" + value + "'");
         }
+        return new VanillaBlockState(name, parseProperties(body));
+    }
+
+    private static Map<String, String> parseProperties(String body) {
         Map<String, String> properties = new TreeMap<>();
         for (String property : body.split(",", -1)) {
             int separator = property.indexOf('=');
@@ -55,7 +59,7 @@ public record VanillaBlockState(String name, Map<String, String> properties) {
                 throw new IllegalArgumentException("Duplicate block property '" + propertyName + "'");
             }
         }
-        return new VanillaBlockState(name, properties);
+        return properties;
     }
 
     public VanillaBlockState waterlogged(boolean submerged) {

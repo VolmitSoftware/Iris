@@ -352,7 +352,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandFind(),
                 new CommandDatapack(),
                 new CommandDebug(settings)
-        ));
+        ), studio, datapacks.runtime(), datapacks.restart(), scheduler, settings);
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */

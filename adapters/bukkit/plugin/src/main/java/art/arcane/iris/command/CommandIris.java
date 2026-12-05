@@ -31,7 +31,6 @@ import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.PendingWorldReplacementManager;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.lifecycle.IrisWorldRemovalService;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
@@ -55,7 +54,6 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.Location;
@@ -85,6 +83,8 @@ import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.world.task.RegionScheduler;
+import java.util.function.Supplier;
 @Director(name = "iris", aliases = {"ir", "irs"}, description = "Basic Command", descriptionKey = "iris.director.commandiris.director.basic_command")
 public class CommandIris implements DirectorExecutor {
     private static final String NO_DOWNLOAD_SOURCE = "__none__";
@@ -105,7 +105,19 @@ public class CommandIris implements DirectorExecutor {
     private CommandDatapack datapack;
     private CommandDebug debug;
 
-    public CommandIris(Subcommands subcommands) {
+    private final StudioService studioService;
+    private final LoadedDatapackRuntime datapackRuntime;
+    private final ServerRestart serverRestart;
+    private final RegionScheduler scheduler;
+    private final Supplier<IrisSettings> settings;
+
+    public CommandIris(Subcommands subcommands, StudioService studioService, LoadedDatapackRuntime datapackRuntime,
+                       ServerRestart serverRestart, RegionScheduler scheduler, Supplier<IrisSettings> settings) {
+        this.studioService = studioService;
+        this.datapackRuntime = datapackRuntime;
+        this.serverRestart = serverRestart;
+        this.scheduler = scheduler;
+        this.settings = settings;
         this.studio = subcommands.studio();
         this.pregen = subcommands.pregen();
         this.object = subcommands.object();
@@ -181,14 +193,14 @@ public class CommandIris implements DirectorExecutor {
             return;
         }
 
-        Optional<String> startupDenial = IrisServices.get(LoadedDatapackRuntime.class).worldCreationDenialReason(false);
+        Optional<String> startupDenial = datapackRuntime.worldCreationDenialReason(false);
         if (startupDenial.isPresent()) {
             sender().sendMessage(LegacyChatColor.YELLOW + startupDenial.get());
             return;
         }
 
         String resolvedType = type.equalsIgnoreCase("default")
-                ? IrisSettings.get().getGenerator().getDefaultWorldType()
+                ? settings.get().getGenerator().getDefaultWorldType()
                 : type;
 
         IrisDimension dimension = IrisToolbelt.getDimension(resolvedType);
@@ -264,7 +276,7 @@ public class CommandIris implements DirectorExecutor {
         }
 
         String resolvedType = type.equalsIgnoreCase("default")
-                ? IrisSettings.get().getGenerator().getDefaultWorldType()
+                ? settings.get().getGenerator().getDefaultWorldType()
                 : type;
         IrisDimension dimension = IrisToolbelt.getDimension(resolvedType);
         if (dimension == null) {
@@ -342,7 +354,7 @@ public class CommandIris implements DirectorExecutor {
                     MessageArgument.untrusted("world", world.getName())
             ));
         };
-        if (!Scheduler.runEntity(target, teleportTask)) {
+        if (!scheduler.runEntity(target, teleportTask)) {
             teleportTask.run();
         }
     }
@@ -405,10 +417,10 @@ public class CommandIris implements DirectorExecutor {
         responseSender.sendMessage(LegacyChatColor.GRAY + "Removing Iris world '" + world + "'...");
         IrisWorldRemovalService.get().remove(world, delete).whenComplete((result, throwable) -> {
             Runnable response = () -> reportRemovalResult(responseSender, world, result, throwable);
-            if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
+            if (responseSender.isPlayer() && scheduler.runEntity(responseSender.player(), response)) {
                 return;
             }
-            Scheduler.runOnServerThread(response);
+            scheduler.runOnServerThread(response);
         });
     }
 
@@ -481,14 +493,14 @@ public class CommandIris implements DirectorExecutor {
             return;
         }
         if (builtInPack != null) {
-            Iris.service(StudioService.class).downloadBuiltIn(sender(), builtInPack, overwrite);
+            studioService.downloadBuiltIn(sender(), builtInPack, overwrite);
             return;
         }
         if (!PackDownloader.isDirectZipUrl(directLink)) {
             sender().sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_URL));
             return;
         }
-        Iris.service(StudioService.class).downloadUrl(sender(), directLink, overwrite);
+        studioService.downloadUrl(sender(), directLink, overwrite);
     }
 
     @Director(description = "Get metrics for your world", descriptionKey = "iris.director.commandiris.director.get_metrics_your_world", aliases = "measure", origin = DirectorOrigin.PLAYER)
@@ -582,10 +594,10 @@ public class CommandIris implements DirectorExecutor {
                         }
                         lease.close();
                         Runnable response = () -> reportUnloadResult(responseSender, world, unloaded, throwable);
-                        if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
+                        if (responseSender.isPlayer() && scheduler.runEntity(responseSender.player(), response)) {
                             return;
                         }
-                        Scheduler.runOnServerThread(response);
+                        scheduler.runOnServerThread(response);
                     });
         } catch (Exception e) {
             if (maintenanceEntered.get()) {
@@ -622,7 +634,7 @@ public class CommandIris implements DirectorExecutor {
             TimeoutException timeout = new TimeoutException(
                     "World unload did not settle within " + WORLD_UNLOAD_TIMEOUT_SECONDS
                             + " seconds for \"" + worldName + "\".");
-            IrisServices.get(ServerRestart.class).restart("World unload timed out for \"" + worldName + "\".");
+            serverRestart.restart("World unload timed out for \"" + worldName + "\".");
             guarded.completeExceptionally(timeout);
         });
         return guarded;
@@ -678,10 +690,10 @@ public class CommandIris implements DirectorExecutor {
                             logicalWorldName,
                             result,
                             failure);
-                    if (responseSender.isPlayer() && Scheduler.runEntity(responseSender.player(), response)) {
+                    if (responseSender.isPlayer() && scheduler.runEntity(responseSender.player(), response)) {
                         return;
                     }
-                    Scheduler.runOnServerThread(response);
+                    scheduler.runOnServerThread(response);
                 });
     }
 

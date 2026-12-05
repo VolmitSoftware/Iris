@@ -606,7 +606,6 @@ CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioObjectResizer	Jig
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioObjectResizer	JigsawStudioObjectResizer#resizePlanarPieceObject(IrisObject, IrisJigsawPiece, JigsawPlanarArchetype, JigsawStudioCellDimensions, String)	16
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioRegistry	JigsawStudioRegistry#scheduleUnregisterRetry	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioRegistry	JigsawStudioRegistry#register(Engine, JigsawStudioGenerator)	15
-CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioResourceBundleAssembler	JigsawStudioResourceBundleAssembler#assemble(Path, String, String, byte[], List<IrisJigsawConnector>, boolean)	29
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle	JigsawStudioSaveLifecycle#startSave	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle	JigsawStudioSaveLifecycle#startSave(ActiveStudio, World, JigsawStudioBay, Player, boolean)	24
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioSaveLifecycle	JigsawStudioSaveLifecycle#tryBeginClose(UUID, UUID, boolean)	15

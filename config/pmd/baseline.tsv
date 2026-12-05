@@ -574,8 +574,6 @@ ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioActivation	Jigs
 ExcessiveParameterList	art.arcane.iris.studio.jigsaw.JigsawStudioActivation	JigsawStudioActivation#stage	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	JigsawStudioAutosaveScheduler#drainAutosaveSynchronously	1
 CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	JigsawStudioAutosaveScheduler#drainAutosaveSynchronously(AutosaveTicket)	15
-CyclomaticComplexity	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	39
-NcssCount	art.arcane.iris.studio.jigsaw.JigsawStudioCapture	JigsawStudioCapture#aggregateSnapshots(JigsawStudioBounds, List<ChunkCaptureArea>, List<ChunkSnapshot>, int)	70
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#assembleAndPersist	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#captureChunk	1
 AvoidCatchingThrowable	art.arcane.iris.studio.jigsaw.JigsawStudioCaptureScheduler	JigsawStudioCaptureScheduler#persistCapture	1

@@ -122,6 +122,25 @@ final class JigsawStudioCapture {
     ) throws IOException {
         JigsawStudioBounds captureBounds = Objects.requireNonNull(bounds, "Jigsaw Studio capture bounds");
         int quarterTurns = Math.floorMod(displayRotationQuarterTurns, 4);
+        List<ChunkSnapshot> ordered = orderedSnapshots(expectedAreas, snapshots);
+        SnapshotAssembly assembly = new SnapshotAssembly(captureBounds, quarterTurns);
+        for (ChunkSnapshot snapshot : ordered) {
+            ChunkCaptureArea area = snapshot.area();
+            for (CapturedBlock block : snapshot.blocks()) {
+                assembly.addBlock(area, block);
+            }
+            for (CapturedConnector capturedConnector : snapshot.connectors()) {
+                assembly.addConnector(area, capturedConnector);
+            }
+        }
+        return assembly.toCapture();
+    }
+
+    /** Checks the snapshots cover exactly the required bay chunks, once each, and orders them by chunk. */
+    private static List<ChunkSnapshot> orderedSnapshots(
+            List<ChunkCaptureArea> expectedAreas,
+            List<ChunkSnapshot> snapshots
+    ) throws IOException {
         List<ChunkCaptureArea> requiredAreas = List.copyOf(expectedAreas);
         List<ChunkSnapshot> capturedSnapshots = List.copyOf(snapshots);
         Map<Long, ChunkCaptureArea> requiredByChunk = new HashMap<>();
@@ -155,94 +174,109 @@ final class JigsawStudioCapture {
         ordered.sort(Comparator
                 .comparingInt((ChunkSnapshot snapshot) -> snapshot.area().chunkX())
                 .thenComparingInt(snapshot -> snapshot.area().chunkZ()));
-        int sourceWidth = (quarterTurns & 1) == 0
-                ? captureBounds.dimensions().width()
-                : captureBounds.dimensions().depth();
-        int sourceDepth = (quarterTurns & 1) == 0
-                ? captureBounds.dimensions().depth()
-                : captureBounds.dimensions().width();
-        IrisObject object = new IrisObject(
-                sourceWidth,
-                captureBounds.dimensions().height(),
-                sourceDepth);
-        IrisObjectRotation inverseRotation = IrisObjectRotation.of(0, 90.0D * quarterTurns, 0);
-        List<IrisJigsawConnector> connectors = new ArrayList<>();
-        Set<LocalPosition> capturedBlocks = new HashSet<>();
-        Set<LocalPosition> capturedConnectors = new HashSet<>();
-        boolean hasBlockEntities = false;
-        for (ChunkSnapshot snapshot : ordered) {
-            ChunkCaptureArea area = snapshot.area();
-            for (CapturedBlock block : snapshot.blocks()) {
-                if (!area.contains(block.x(), block.z())
-                        || block.y() < 0
-                        || block.y() >= captureBounds.dimensions().height()) {
-                    throw new IOException("Captured block falls outside bay chunk "
-                            + area.chunkX() + "," + area.chunkZ());
-                }
-                LocalPosition position = inversePosition(
-                        block.x(), block.y(), block.z(), sourceWidth, sourceDepth, quarterTurns);
-                if (!capturedBlocks.add(position)) {
-                    throw new IOException("Duplicate captured block at "
-                            + block.x() + "," + block.y() + "," + block.z());
-                }
-                NativeBlockState sourceState = quarterTurns == 0
-                        ? block.state()
-                        : inverseRotation.rotate(block.state(), 0, 0, 0);
-                if (sourceState == null) {
-                    throw new IOException("Captured block state cannot be inverse-rotated at "
-                            + block.x() + "," + block.y() + "," + block.z());
-                }
-                object.setUnsigned(position.x(), position.y(), position.z(), sourceState);
-                TileData tileData = block.tileData();
-                if (tileData != null) {
-                    object.setUnsignedTile(position.x(), position.y(), position.z(), tileData.clone());
-                    hasBlockEntities = true;
-                }
+        return ordered;
+    }
+
+    /** Builds the source-orientation object and connectors from displayed bay blocks, undoing the display rotation. */
+    private static final class SnapshotAssembly {
+        private final int height;
+        private final int quarterTurns;
+        private final int sourceWidth;
+        private final int sourceDepth;
+        private final IrisObject object;
+        private final IrisObjectRotation inverseRotation;
+        private final List<IrisJigsawConnector> connectors = new ArrayList<>();
+        private final Set<LocalPosition> capturedBlocks = new HashSet<>();
+        private final Set<LocalPosition> capturedConnectors = new HashSet<>();
+        private boolean hasBlockEntities;
+
+        private SnapshotAssembly(JigsawStudioBounds captureBounds, int quarterTurns) {
+            this.height = captureBounds.dimensions().height();
+            this.quarterTurns = quarterTurns;
+            boolean upright = (quarterTurns & 1) == 0;
+            this.sourceWidth = upright ? captureBounds.dimensions().width() : captureBounds.dimensions().depth();
+            this.sourceDepth = upright ? captureBounds.dimensions().depth() : captureBounds.dimensions().width();
+            this.object = new IrisObject(sourceWidth, height, sourceDepth);
+            this.inverseRotation = IrisObjectRotation.of(0, 90.0D * quarterTurns, 0);
+        }
+
+        private void addBlock(ChunkCaptureArea area, CapturedBlock block) throws IOException {
+            if (!area.contains(block.x(), block.z()) || block.y() < 0 || block.y() >= height) {
+                throw new IOException("Captured block falls outside bay chunk "
+                        + area.chunkX() + "," + area.chunkZ());
             }
-            for (CapturedConnector capturedConnector : snapshot.connectors()) {
-                if (!area.contains(capturedConnector.x(), capturedConnector.z())
-                        || capturedConnector.y() < 0
-                        || capturedConnector.y() >= captureBounds.dimensions().height()) {
-                    throw new IOException("Captured connector falls outside bay chunk "
-                            + area.chunkX() + "," + area.chunkZ());
-                }
-                LocalPosition position = inversePosition(
-                        capturedConnector.x(),
-                        capturedConnector.y(),
-                        capturedConnector.z(),
-                        sourceWidth,
-                        sourceDepth,
-                        quarterTurns);
-                if (!capturedConnectors.add(position)) {
-                    throw new IOException("Duplicate captured connector at "
-                            + capturedConnector.x() + "," + capturedConnector.y() + ","
-                            + capturedConnector.z());
-                }
-                IrisJigsawConnector connector = capturedConnector.toConnector();
-                if (quarterTurns != 0) {
-                    connector.setPosition(new IrisPosition(position.x(), position.y(), position.z()));
-                    connector.setDirection(inverseRotation.rotate(connector.getDirection()));
-                    connector.setTop(inverseRotation.rotate(connector.getTop()));
-                    NativeBlockState finalState = BlockStates.getStateOrNull(connector.getFinalState(), false);
-                    if (finalState == null) {
-                        throw new IOException("Captured connector final state cannot be parsed at "
-                                + capturedConnector.x() + "," + capturedConnector.y() + ","
-                                + capturedConnector.z());
-                    }
-                    NativeBlockState sourceFinalState = inverseRotation.rotate(finalState, 0, 0, 0);
-                    if (sourceFinalState == null) {
-                        throw new IOException("Captured connector final state cannot be inverse-rotated at "
-                                + capturedConnector.x() + "," + capturedConnector.y() + ","
-                                + capturedConnector.z());
-                    }
-                    connector.setFinalState(sourceFinalState.key());
-                }
-                connectors.add(connector);
+            LocalPosition position = inversePosition(
+                    block.x(), block.y(), block.z(), sourceWidth, sourceDepth, quarterTurns);
+            if (!capturedBlocks.add(position)) {
+                throw new IOException("Duplicate captured block at "
+                        + block.x() + "," + block.y() + "," + block.z());
+            }
+            NativeBlockState sourceState = quarterTurns == 0
+                    ? block.state()
+                    : inverseRotation.rotate(block.state(), 0, 0, 0);
+            if (sourceState == null) {
+                throw new IOException("Captured block state cannot be inverse-rotated at "
+                        + block.x() + "," + block.y() + "," + block.z());
+            }
+            object.setUnsigned(position.x(), position.y(), position.z(), sourceState);
+            TileData tileData = block.tileData();
+            if (tileData != null) {
+                object.setUnsignedTile(position.x(), position.y(), position.z(), tileData.clone());
+                hasBlockEntities = true;
             }
         }
-        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            object.write(output);
-            return new Capture(output.toByteArray(), connectors, hasBlockEntities);
+
+        private void addConnector(ChunkCaptureArea area, CapturedConnector capturedConnector) throws IOException {
+            if (!area.contains(capturedConnector.x(), capturedConnector.z())
+                    || capturedConnector.y() < 0
+                    || capturedConnector.y() >= height) {
+                throw new IOException("Captured connector falls outside bay chunk "
+                        + area.chunkX() + "," + area.chunkZ());
+            }
+            LocalPosition position = inversePosition(
+                    capturedConnector.x(),
+                    capturedConnector.y(),
+                    capturedConnector.z(),
+                    sourceWidth,
+                    sourceDepth,
+                    quarterTurns);
+            if (!capturedConnectors.add(position)) {
+                throw new IOException("Duplicate captured connector at "
+                        + capturedConnector.x() + "," + capturedConnector.y() + ","
+                        + capturedConnector.z());
+            }
+            IrisJigsawConnector connector = capturedConnector.toConnector();
+            if (quarterTurns != 0) {
+                unrotateConnector(connector, position, capturedConnector);
+            }
+            connectors.add(connector);
+        }
+
+        private void unrotateConnector(IrisJigsawConnector connector, LocalPosition position,
+                                       CapturedConnector capturedConnector) throws IOException {
+            connector.setPosition(new IrisPosition(position.x(), position.y(), position.z()));
+            connector.setDirection(inverseRotation.rotate(connector.getDirection()));
+            connector.setTop(inverseRotation.rotate(connector.getTop()));
+            NativeBlockState finalState = BlockStates.getStateOrNull(connector.getFinalState(), false);
+            if (finalState == null) {
+                throw new IOException("Captured connector final state cannot be parsed at "
+                        + capturedConnector.x() + "," + capturedConnector.y() + ","
+                        + capturedConnector.z());
+            }
+            NativeBlockState sourceFinalState = inverseRotation.rotate(finalState, 0, 0, 0);
+            if (sourceFinalState == null) {
+                throw new IOException("Captured connector final state cannot be inverse-rotated at "
+                        + capturedConnector.x() + "," + capturedConnector.y() + ","
+                        + capturedConnector.z());
+            }
+            connector.setFinalState(sourceFinalState.key());
+        }
+
+        private Capture toCapture() throws IOException {
+            try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                object.write(output);
+                return new Capture(output.toByteArray(), connectors, hasBlockEntities);
+            }
         }
     }
 

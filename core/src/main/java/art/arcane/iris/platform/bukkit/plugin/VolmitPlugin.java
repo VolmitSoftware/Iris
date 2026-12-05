@@ -68,7 +68,7 @@ public abstract class VolmitPlugin extends JavaPlugin implements Listener {
     }
 
     public void onEnable() {
-        Scheduler.a(this::outputInfo);
+        Scheduler.runAsync(this::outputInfo);
         registerListener(this);
         start();
     }

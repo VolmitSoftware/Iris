@@ -23,7 +23,7 @@ public class Bindings {
         if (BSTATS_PLUGIN_ID <= 0) {
             return;
         }
-        Scheduler.s(() -> {
+        Scheduler.runOnServerThread(() -> {
             Metrics metrics = new Metrics(plugin, BSTATS_PLUGIN_ID);
             metrics.addCustomChart(new SingleLineChart("custom_dimensions", () -> Bukkit.getWorlds()
                     .stream()

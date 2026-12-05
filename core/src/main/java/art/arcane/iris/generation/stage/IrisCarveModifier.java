@@ -591,7 +591,6 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
         private final CaveInputs inputs;
         private final CaveBiomeLookup biomes;
         private final int[] surfaceHeights;
-        private final IrisData data;
         private final int chunkBlockX;
         private final int chunkBlockZ;
         private final PackRuntime wallRuntime;
@@ -605,7 +604,6 @@ public final class IrisCarveModifier extends EngineAssignedModifier<NativeBlockS
             this.inputs = biomes.inputs();
             this.biomes = biomes;
             this.surfaceHeights = surfaceHeights;
-            this.data = data;
             this.chunkBlockX = chunkBlockX;
             this.chunkBlockZ = chunkBlockZ;
             this.wallRuntime = inputs.runtime.scopeFor(data);

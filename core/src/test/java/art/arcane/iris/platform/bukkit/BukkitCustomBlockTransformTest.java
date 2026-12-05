@@ -1,7 +1,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.BukkitTestServer;
@@ -152,7 +152,7 @@ public class BukkitCustomBlockTransformTest {
     private static void resolveTo(MockedStatic<BukkitBlockResolution> resolution, IrisCustomData expected) {
         resolution.when(() -> BukkitBlockResolution.resolveOrNull(anyString())).thenAnswer(invocation -> {
             Identifier actual = Identifier.fromString(invocation.getArgument(0, String.class));
-            assertEquals(ExternalDataSVC.parseState(expected.getCustom()), ExternalDataSVC.parseState(actual));
+            assertEquals(ExternalDataService.parseState(expected.getCustom()), ExternalDataService.parseState(actual));
             return expected;
         });
     }

@@ -4,7 +4,7 @@ import art.arcane.iris.integration.ExternalDataProvider;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.volmlib.util.collection.Pair;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
@@ -86,7 +86,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
         if (!updateContent()) {
             return;
         }
-        ExternalDataSVC service = IrisServices.getOrNull(ExternalDataSVC.class);
+        ExternalDataService service = IrisServices.getOrNull(ExternalDataService.class);
         if (service != null) {
             service.notifyContentChanged();
         }
@@ -123,7 +123,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
         }
         FurnitureDefinition furniture = requireFurniture(blockId);
         KMap<String, String> properties = validateFurnitureProperties(blockId, furniture, state);
-        return IrisCustomData.of(BukkitBlockResolution.getAir(), ExternalDataSVC.buildState(blockId, properties));
+        return IrisCustomData.of(BukkitBlockResolution.getAir(), ExternalDataService.buildState(blockId, properties));
     }
 
     @Override
@@ -161,7 +161,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
 
     @Override
     public boolean placeBlock(@NotNull Block block, @NotNull Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> parsed = ExternalDataSVC.parseState(blockId);
+        Pair<Identifier, KMap<String, String>> parsed = ExternalDataService.parseState(blockId);
         ImmutableBlockState state = findBlockState(parsed.getA());
         if (state == null) {
             validateFurnitureProperties(parsed.getA(), requireFurniture(parsed.getA()), parsed.getB());
@@ -173,7 +173,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
 
     @Override
     public String processUpdate(@NotNull Engine engine, @NotNull Block block, @NotNull Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> statePair = ExternalDataSVC.parseState(blockId);
+        Pair<Identifier, KMap<String, String>> statePair = ExternalDataService.parseState(blockId);
         Identifier baseBlockId = statePair.getA();
         KMap<String, String> state = statePair.getB();
         ImmutableBlockState blockState = findBlockState(baseBlockId);

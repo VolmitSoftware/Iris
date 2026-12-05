@@ -209,7 +209,7 @@ public final class InPlaceChunkRegenerator {
         if (BukkitPlatform.isPaperServer()) {
             return BukkitPlatform.chunkAtAsync(world, chunkX, chunkZ, false);
         }
-        return Scheduler.sfut(() -> BukkitPlatform.chunkAtAsync(world, chunkX, chunkZ, false)).thenCompose(load -> load);
+        return Scheduler.supplyOnServerThread(() -> BukkitPlatform.chunkAtAsync(world, chunkX, chunkZ, false)).thenCompose(load -> load);
     }
 
     private void regenerateChunk(int chunkX, int chunkZ, Runnable release) {

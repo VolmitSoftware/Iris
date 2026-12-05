@@ -38,16 +38,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 final class TreeFellingRunner {
-    private final TreeFellerSVC service;
+    private final TreeFellerService service;
     private final TreeProvenance provenance;
 
-    TreeFellingRunner(TreeFellerSVC service, TreeProvenance provenance) {
+    TreeFellingRunner(TreeFellerService service, TreeProvenance provenance) {
         this.service = service;
         this.provenance = provenance;
     }
 
     void discover(FellingRun run) {
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             if (run.candidate.context().engine().isClosed()) {
                 finish(run);
                 return;
@@ -295,7 +295,7 @@ final class TreeFellingRunner {
         if (current == null
                 || inventory.getHeldItemSlot() != run.heldSlot
                 || !current.isSimilar(run.expectedTool)
-                || !TreeFellerSVC.isAxe(current)) {
+                || !TreeFellerService.isAxe(current)) {
             run.abortReason = "tool-changed";
             finish(run);
             return;
@@ -577,7 +577,7 @@ final class TreeFellingRunner {
     private void continueRun(FellingRun run) {
         int processed = run.processed.incrementAndGet();
         if (processed % run.blocksPerPulse == 0) {
-            Scheduler.s(() -> runTask(run, "Failed to continue an Iris tree-feller run.", () -> processNext(run)), 1);
+            Scheduler.runOnServerThreadLater(() -> runTask(run, "Failed to continue an Iris tree-feller run.", () -> processNext(run)), 1);
         } else {
             processNext(run);
         }

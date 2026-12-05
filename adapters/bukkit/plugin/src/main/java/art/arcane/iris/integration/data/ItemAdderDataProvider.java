@@ -3,7 +3,7 @@ package art.arcane.iris.integration.data;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.integration.ExternalDataProvider;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.util.collection.KMap;
@@ -52,7 +52,7 @@ public class ItemAdderDataProvider extends ExternalDataProvider implements Liste
         if (!updateContent()) {
             return;
         }
-        ExternalDataSVC service = IrisServices.getOrNull(ExternalDataSVC.class);
+        ExternalDataService service = IrisServices.getOrNull(ExternalDataService.class);
         if (service != null) {
             service.notifyContentChanged();
         }

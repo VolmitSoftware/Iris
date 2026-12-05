@@ -16,26 +16,26 @@ import static org.junit.Assert.assertTrue;
 public class IrisEngineLifecycleContractTest {
     @Test
     public void engineServiceExclusivelyOwnsWorldUnload() throws NoSuchMethodException {
-        assertMonitorUnloadHandler(IrisEngineSVC.class.getMethod("onWorldUnload", WorldUnloadEvent.class));
+        assertMonitorUnloadHandler(IrisEngineService.class.getMethod("onWorldUnload", WorldUnloadEvent.class));
         for (Method method : EngineAssignedWorldManager.class.getDeclaredMethods()) {
             boolean handlesWorldUnload = method.getParameterCount() == 1
                     && method.getParameterTypes()[0] == WorldUnloadEvent.class
                     && method.isAnnotationPresent(EventHandler.class);
-            assertFalse("EngineAssignedWorldManager must defer world unload ownership to IrisEngineSVC.", handlesWorldUnload);
+            assertFalse("EngineAssignedWorldManager must defer world unload ownership to IrisEngineService.", handlesWorldUnload);
         }
     }
 
     @Test
     public void registrationIdentityConflictsByWorldIdentityOrFolder() {
         Path sharedFolder = Path.of("build", "worlds", "shared");
-        IrisEngineSVC.RegistrationIdentity first =
-                new IrisEngineSVC.RegistrationIdentity("minecraft:first", sharedFolder);
-        IrisEngineSVC.RegistrationIdentity sameIdentity =
-                new IrisEngineSVC.RegistrationIdentity("minecraft:first", Path.of("build", "worlds", "other"));
-        IrisEngineSVC.RegistrationIdentity sameFolder =
-                new IrisEngineSVC.RegistrationIdentity("minecraft:other", sharedFolder);
-        IrisEngineSVC.RegistrationIdentity distinct =
-                new IrisEngineSVC.RegistrationIdentity("minecraft:distinct", Path.of("build", "worlds", "distinct"));
+        IrisEngineService.RegistrationIdentity first =
+                new IrisEngineService.RegistrationIdentity("minecraft:first", sharedFolder);
+        IrisEngineService.RegistrationIdentity sameIdentity =
+                new IrisEngineService.RegistrationIdentity("minecraft:first", Path.of("build", "worlds", "other"));
+        IrisEngineService.RegistrationIdentity sameFolder =
+                new IrisEngineService.RegistrationIdentity("minecraft:other", sharedFolder);
+        IrisEngineService.RegistrationIdentity distinct =
+                new IrisEngineService.RegistrationIdentity("minecraft:distinct", Path.of("build", "worlds", "distinct"));
 
         assertTrue(first.conflictsWith(sameIdentity));
         assertTrue(first.conflictsWith(sameFolder));

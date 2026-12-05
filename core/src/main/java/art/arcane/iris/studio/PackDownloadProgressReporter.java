@@ -84,10 +84,10 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
             return;
         }
         hudActive = true;
-        int scheduledTaskId = Scheduler.ar(this::pulseHud, HUD_PULSE_TICKS);
+        int scheduledTaskId = Scheduler.repeatAsync(this::pulseHud, HUD_PULSE_TICKS);
         pulseTaskId = scheduledTaskId;
         if (finished || hudDisabled) {
-            Scheduler.car(scheduledTaskId);
+            Scheduler.cancelRepeating(scheduledTaskId);
             pulseTaskId = -1;
         }
     }
@@ -361,7 +361,7 @@ final class PackDownloadProgressReporter implements PackDownloader.DownloadProgr
         int activeTaskId = pulseTaskId;
         pulseTaskId = -1;
         if (activeTaskId >= 0) {
-            Scheduler.car(activeTaskId);
+            Scheduler.cancelRepeating(activeTaskId);
         }
     }
 

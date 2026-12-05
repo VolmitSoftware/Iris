@@ -22,7 +22,7 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.data.DataType;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockProperty;
@@ -159,7 +159,7 @@ public final class BukkitRegistries implements PlatformRegistries {
                 keys.add(material.getKey().toString());
             }
         }
-        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
         if (external != null) {
             for (Identifier identifier : external.getAllIdentifiers(DataType.ITEM)) {
                 keys.add(identifier.toString());
@@ -187,7 +187,7 @@ public final class BukkitRegistries implements PlatformRegistries {
 
     @Override
     public List<String> specialEntityKeys() {
-        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
         if (external == null) {
             return List.of();
         }

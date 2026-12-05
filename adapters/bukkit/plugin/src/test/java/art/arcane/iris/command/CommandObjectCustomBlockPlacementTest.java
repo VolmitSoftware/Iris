@@ -1,8 +1,7 @@
 package art.arcane.iris.command;
 
-import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -37,21 +36,19 @@ public class CommandObjectCustomBlockPlacementTest {
         BlockData base = mock(BlockData.class);
         NativeBlockState state = mock(NativeBlockState.class);
         when(state.nativeHandle()).thenReturn(IrisCustomData.of(base, id));
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
+        ExternalDataService external = mock(ExternalDataService.class);
         when(external.captureBlockData(previous)).thenReturn(previousCustom);
         when(external.placeBlock(target, id)).thenReturn(true);
         Map<Block, BlockData> changes = new HashMap<>();
-        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, external)) {
-            IObjectPlacer placer = CommandObject.createPlacer(world, changes, null);
+        IObjectPlacer placer = CommandObject.createPlacer(world, changes, null, external);
 
-            placer.set(7, 80, -9, state);
-            placer.set(7, 80, -9, state);
+        placer.set(7, 80, -9, state);
+        placer.set(7, 80, -9, state);
 
-            assertSame(previousCustom, changes.get(target));
-            verify(external).captureBlockData(previous);
-            verify(external, times(2)).placeBlock(target, id);
-            verify(target, times(0)).setBlockData(any(BlockData.class), anyBoolean());
-        }
+        assertSame(previousCustom, changes.get(target));
+        verify(external).captureBlockData(previous);
+        verify(external, times(2)).placeBlock(target, id);
+        verify(target, times(0)).setBlockData(any(BlockData.class), anyBoolean());
     }
 
     @Test
@@ -64,12 +61,10 @@ public class CommandObjectCustomBlockPlacementTest {
         Identifier id = new Identifier("craftengine", "test/chair[variant=alpha]");
         NativeBlockState state = mock(NativeBlockState.class);
         when(state.nativeHandle()).thenReturn(IrisCustomData.of(base, id));
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
-        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, external)) {
-            CommandObject.createPlacer(world, new HashMap<>(), null).set(7, 80, -9, state);
+        ExternalDataService external = mock(ExternalDataService.class);
+        CommandObject.createPlacer(world, new HashMap<>(), null, external).set(7, 80, -9, state);
 
-            verify(external).placeBlock(target, id);
-            verify(target).setBlockData(base, false);
-        }
+        verify(external).placeBlock(target, id);
+        verify(target).setBlockData(base, false);
     }
 }

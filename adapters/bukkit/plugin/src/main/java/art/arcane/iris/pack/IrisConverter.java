@@ -85,7 +85,7 @@ public class IrisConverter {
                         IrisLogging.info(LegacyChatColor.GRAY + "Converting.. " + schem.getName() + " -> " + schem.getName().replace(".schem", ".iob"));
                         IrisLogging.info(LegacyChatColor.GRAY + "- It may take a while");
                         if (reportProgress) {
-                            i = Scheduler.ar(() -> {
+                            i = Scheduler.repeatAsync(() -> {
                                 double conversionProgress = (double) v.get() / mv;
                                 sender.sendProgress(conversionProgress, IrisLanguage.text(RuntimeUiMessages.CONVERTING));
                                 BukkitPlatform.showProgressLane(sender.player(), "iris:job", IrisLanguage.text(RuntimeUiMessages.CONVERTING) + " " + Form.pc(conversionProgress, 0), conversionProgress, 4000L);
@@ -123,7 +123,7 @@ public class IrisConverter {
                     }
 
                     } finally {
-                        if (i != -1) Scheduler.car(i);
+                        if (i != -1) Scheduler.cancelRepeating(i);
                         if (reportProgress) {
                             sender.sendAction(" ");
                             BukkitPlatform.hudLanes().hide(sender.player(), "iris:job");

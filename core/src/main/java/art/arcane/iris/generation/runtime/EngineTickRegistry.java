@@ -45,7 +45,7 @@ final class EngineTickRegistry {
         synchronized (TICK_LOCK) {
             TICK_ENGINES.add(engine);
             if (sharedTickTask == -1) {
-                sharedTickTask = Scheduler.ar(EngineTickRegistry::tickEngines, 1);
+                sharedTickTask = Scheduler.repeatAsync(EngineTickRegistry::tickEngines, 1);
             }
         }
     }
@@ -54,7 +54,7 @@ final class EngineTickRegistry {
         synchronized (TICK_LOCK) {
             TICK_ENGINES.remove(engine);
             if (TICK_ENGINES.isEmpty() && sharedTickTask != -1) {
-                Scheduler.car(sharedTickTask);
+                Scheduler.cancelRepeating(sharedTickTask);
                 sharedTickTask = -1;
             }
         }

@@ -18,7 +18,6 @@
 
 package art.arcane.iris.command;
 
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.command.action.DatapackExportAction;
 import art.arcane.iris.command.specialhandlers.ExportVersionHandler;
 import art.arcane.iris.command.specialhandlers.InstalledDatapackHandler;
@@ -38,7 +37,6 @@ import art.arcane.iris.pack.datapack.export.WorldgenExportServices;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
@@ -46,10 +44,18 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 
 import java.util.Comparator;
 import java.util.List;
+import art.arcane.iris.world.task.RegionScheduler;
 
 @Director(name = "datapack", aliases = {"datapacks", "dp"}, description = "Download & manage external datapack imports", descriptionKey = "iris.director.commanddatapack.director.download_manage_external_datapack_imports_modrinth")
 public class CommandDatapack implements DirectorExecutor {
     private static final int EXPORT_DIAGNOSTIC_LIMIT = 10;
+    private final DatapackIngestService datapackIngest;
+    private final RegionScheduler scheduler;
+
+    public CommandDatapack(DatapackIngestService datapackIngest, RegionScheduler scheduler) {
+        this.datapackIngest = datapackIngest;
+        this.scheduler = scheduler;
+    }
 
     @Director(description = "Download/update every datapack listed in a pack dimension's 'datapackImports' and install it into the world so its structures register like vanilla", descriptionKey = "iris.director.commanddatapack.director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into", aliases = {"pull"})
     public void ingest(
@@ -58,14 +64,14 @@ public class CommandDatapack implements DirectorExecutor {
     ) {
         VolmitSender sender = sender();
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_DATAPACK_STARTING_DATAPACK_INGEST));
-        Scheduler.a(() -> IrisServices.get(DatapackIngestService.class).ingestAll(sender, restart));
+        scheduler.submitAsync(() -> datapackIngest.ingestAll(sender, restart));
     }
 
     @Director(description = "List configured datapack imports and their installed versions", descriptionKey = "iris.director.commanddatapack.director.list_configured_datapack_imports_their_installed_versions", aliases = {"ls"})
     public void list() {
         VolmitSender sender = sender();
-        KList<String> configured = IrisServices.get(DatapackIngestService.class).collectConfiguredImports();
-        List<DatapackIngestService.Entry> installed = IrisServices.get(DatapackIngestService.class).installed();
+        KList<String> configured = datapackIngest.collectConfiguredImports();
+        List<DatapackIngestService.Entry> installed = datapackIngest.installed();
 
         ChatReport.Builder imports = ChatReport.of(ChatReport.Tone.INFO,
                         IrisLanguage.text(BukkitCommandMessages.COMMAND_DATAPACK_CONFIGURED_DATAPACK_IMPORTS, MessageArgument.untrusted("value", configured.size())))
@@ -90,7 +96,7 @@ public class CommandDatapack implements DirectorExecutor {
             @Param(description = "The datapack id (folder name) shown by /iris datapack list", descriptionKey = "iris.director.commanddatapack.param.datapack_id_folder_name_shown_by_iris_datapack_list", customHandler = InstalledDatapackHandler.class)
             String id
     ) {
-        IrisServices.get(DatapackIngestService.class).remove(sender(), id);
+        datapackIngest.remove(sender(), id);
     }
 
     @Director(description = "Export a dimension as a vanilla worldgen datapack", descriptionKey = "iris.director.commanddatapack.director.export_dimension_vanilla_worldgen_datapack")
@@ -125,7 +131,7 @@ public class CommandDatapack implements DirectorExecutor {
                 .replace(replace)
                 .exportRoot(IrisPlatforms.get().dataFolder("exports", "datapacks").toPath())
                 .build();
-        new DatapackExportAction(WorldgenExportServices.get(), Scheduler::a)
+        new DatapackExportAction(WorldgenExportServices.get(), scheduler::runAsync)
                 .start(new BukkitCommandCaller(sender), request, result -> sender.sendReport(exportReport(result)));
     }
 

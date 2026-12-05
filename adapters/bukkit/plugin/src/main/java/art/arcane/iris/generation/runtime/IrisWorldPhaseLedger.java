@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
+import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
 
 import art.arcane.iris.api.world.IrisWorldPhase;
 import org.bukkit.World;
@@ -20,7 +20,7 @@ final class IrisWorldPhaseLedger {
     private final Dispatch dispatch;
 
     IrisWorldPhaseLedger() {
-        this(IrisApiEventSVC::fireWorldPhase);
+        this(IrisApiEventService::fireWorldPhase);
     }
 
     IrisWorldPhaseLedger(Dispatch dispatch) {

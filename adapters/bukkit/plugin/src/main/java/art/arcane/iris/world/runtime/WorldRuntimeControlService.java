@@ -8,7 +8,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.lifecycle.CapabilitySnapshot;
 import art.arcane.iris.world.lifecycle.ServerFamily;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
-import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BoardService;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -434,7 +434,7 @@ public final class WorldRuntimeControlService implements WorldRuntimeControl {
 
                     if (Boolean.TRUE.equals(success)) {
                         if (future.complete(true)) {
-                            scheduler.runEntity(player, () -> IrisServices.get(BoardSVC.class).updatePlayer(player));
+                            scheduler.runEntity(player, () -> IrisServices.get(BoardService.class).updatePlayer(player));
                         }
                         return;
                     }

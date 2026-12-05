@@ -61,7 +61,7 @@ public class BlockSignal {
         };
         boolean scheduled = Scheduler.runAt(blockLocation, removeTask, ticks);
         if (!scheduled && !Scheduler.isFolia()) {
-            Scheduler.s(removeTask, ticks);
+            Scheduler.runOnServerThreadLater(removeTask, ticks);
         } else if (!scheduled) {
             removeTask.run();
         }
@@ -103,7 +103,7 @@ public class BlockSignal {
         Runnable createTask = () -> new BlockSignal(world.getBlockAt(x, y, z), ticks);
         if (!Scheduler.runAt(location, createTask)) {
             if (!Scheduler.isFolia()) {
-                Scheduler.s(createTask);
+                Scheduler.runOnServerThread(createTask);
             }
         }
     }

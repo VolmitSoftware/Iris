@@ -3,12 +3,12 @@ package art.arcane.iris.command;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.testsupport.FakeScheduler;
 import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -16,9 +16,7 @@ import org.bukkit.entity.Player;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
-import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -39,7 +37,7 @@ public class CommandWhatBiomeTest {
         Engine engine = mock(Engine.class);
         PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
         IrisBiome biome = mock(IrisBiome.class);
-        AtomicReference<Runnable> scheduled = new AtomicReference<>();
+        FakeScheduler scheduler = new FakeScheduler().holdTasks();
         when(sender.player()).thenReturn(player);
         when(sender.isPlayer()).thenReturn(true);
         when(player.getWorld()).thenReturn(world);
@@ -48,26 +46,21 @@ public class CommandWhatBiomeTest {
         when(generator.getEngine()).thenReturn(engine);
         when(engine.getBiome(19, 134, -3)).thenReturn(biome);
         when(biome.getLoadKey()).thenReturn("retained-flat");
-        try (MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
-             MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
-            scheduler.when(() -> Scheduler.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
-                scheduled.set(invocation.getArgument(1));
-                return true;
-            });
+        try (MockedStatic<IrisLanguage> language = mockStatic(IrisLanguage.class)) {
             language.when(() -> IrisLanguage.plain(RuntimeUiMessages.STATUS_UNREGISTERED)).thenReturn("unregistered");
             language.when(() -> IrisLanguage.text(eq(BukkitCommandMessagesExtended.COMMAND_WHAT_IBIOME),
                     any(MessageArgument.class), any(MessageArgument.class))).thenReturn("Iris biome: retained-flat");
             DirectorContext.touch(sender);
             try {
-                new CommandWhat().biome();
+                new CommandWhat(scheduler).biome();
             } finally {
                 DirectorContext.remove();
             }
             assertNull(DirectorContext.get());
-            assertNotNull(scheduled.get());
+            assertEquals(1, scheduler.queued().size());
             verifyNoInteractions(engine);
 
-            scheduled.get().run();
+            scheduler.runQueued();
 
             verify(engine).getBiome(19, 134, -3);
             verify(sender).sendMessage("Iris biome: retained-flat");

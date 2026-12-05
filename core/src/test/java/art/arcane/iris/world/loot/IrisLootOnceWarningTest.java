@@ -1,6 +1,6 @@
 package art.arcane.iris.world.loot;
 
-import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.CapturedLog;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -28,14 +28,14 @@ public class IrisLootOnceWarningTest {
     @Before
     public void captureLogAndRegisterEmptyProvider() {
         log = CapturedLog.bind();
-        ExternalDataSVC external = mock(ExternalDataSVC.class);
+        ExternalDataService external = mock(ExternalDataService.class);
         when(external.getItemStack(any(), any())).thenReturn(Optional.empty());
-        IrisServices.register(ExternalDataSVC.class, external);
+        IrisServices.register(ExternalDataService.class, external);
     }
 
     @After
     public void release() {
-        IrisServices.remove(ExternalDataSVC.class);
+        IrisServices.remove(ExternalDataService.class);
         log.close();
     }
 

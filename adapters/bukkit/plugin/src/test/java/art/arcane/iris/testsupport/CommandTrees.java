@@ -1,0 +1,71 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.testsupport;
+
+import art.arcane.iris.command.CommandDatapack;
+import art.arcane.iris.command.CommandDebug;
+import art.arcane.iris.command.CommandDeveloper;
+import art.arcane.iris.command.CommandEdit;
+import art.arcane.iris.command.CommandFind;
+import art.arcane.iris.command.CommandIris;
+import art.arcane.iris.command.CommandJigsaw;
+import art.arcane.iris.command.CommandJigsawAdopt;
+import art.arcane.iris.command.CommandObject;
+import art.arcane.iris.command.CommandPack;
+import art.arcane.iris.command.CommandPregen;
+import art.arcane.iris.command.CommandStructure;
+import art.arcane.iris.command.CommandStudio;
+import art.arcane.iris.command.CommandWhat;
+import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.generation.runtime.IrisEngineService;
+import art.arcane.iris.integration.ExternalDataService;
+import art.arcane.iris.pack.PackValidation;
+import art.arcane.iris.pack.datapack.DatapackIngestService;
+import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
+import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
+import art.arcane.iris.pack.datapack.ServerRestart;
+import art.arcane.iris.platform.bukkit.BoardService;
+import art.arcane.iris.studio.StudioService;
+import art.arcane.iris.studio.object.ObjectService;
+
+import static org.mockito.Mockito.mock;
+
+public final class CommandTrees {
+    private CommandTrees() {
+    }
+
+    public static CommandIris root() {
+        return new CommandIris(new CommandIris.Subcommands(
+                new CommandStudio(mock(StudioService.class), mock(BoardService.class), new FakeScheduler(), IrisSettings::new,
+                        new CommandEdit(mock(StudioService.class))),
+                new CommandPregen(),
+                new CommandObject(mock(StudioService.class), mock(ObjectService.class), mock(ExternalDataService.class), new FakeScheduler()),
+                new CommandStructure(new FakeScheduler(), mock(ObjectService.class), mock(ExternalDataService.class)),
+                new CommandJigsaw(mock(StudioService.class), new FakeScheduler(), new CommandJigsawAdopt(new FakeScheduler())),
+                new CommandWhat(new FakeScheduler()),
+                new CommandEdit(mock(StudioService.class)),
+                new CommandDeveloper(mock(IrisEngineService.class), mock(IrisDatapackInstaller.class), new FakeScheduler()),
+                new CommandPack(PackValidation.LIVE, mock(StudioService.class)),
+                new CommandFind(mock(DatapackIngestService.class), new FakeScheduler()),
+                new CommandDatapack(mock(DatapackIngestService.class), new FakeScheduler()),
+                new CommandDebug(IrisSettings::new)
+        ), mock(StudioService.class), mock(LoadedDatapackRuntime.class), mock(ServerRestart.class), new FakeScheduler(),
+                IrisSettings::new);
+    }
+}

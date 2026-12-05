@@ -21,7 +21,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioSession;
 import art.arcane.iris.studio.jigsaw.JigsawStudioVariant;
 import art.arcane.iris.studio.jigsaw.JigsawStudioGraphEvaluation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.structure.StructureImporter;
 import art.arcane.iris.structure.VillageImporter;
 import art.arcane.iris.structure.authoring.StructureKey;
@@ -43,7 +43,6 @@ import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.command.specialhandlers.IrisStructureHandler;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.DirectorParameterHandler;
@@ -68,6 +67,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import art.arcane.iris.world.task.RegionScheduler;
 
 @Director(name = "jigsaw", aliases = {"jig", "jgs"}, description = "Iris Jigsaw Studio tools",
         origin = DirectorOrigin.PLAYER)
@@ -84,6 +84,14 @@ public class CommandJigsaw implements DirectorExecutor {
     private CommandJigsawRules rules;
     private CommandJigsawPreview preview;
     private CommandJigsawAdopt adopt;
+    private final StudioService studio;
+    private final RegionScheduler scheduler;
+
+    public CommandJigsaw(StudioService studio, RegionScheduler scheduler, CommandJigsawAdopt adopt) {
+        this.studio = studio;
+        this.scheduler = scheduler;
+        this.adopt = adopt;
+    }
 
     @Director(description = "Create and open a new atomic Jigsaw Studio project", sync = true,
             origin = DirectorOrigin.PLAYER)
@@ -237,7 +245,7 @@ public class CommandJigsaw implements DirectorExecutor {
         }
         VolmitSender commandSender = sender();
         try {
-            Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.s(() -> {
+            studio.close().whenComplete((result, throwable) -> scheduler.runOnServerThread(() -> {
                 if (throwable != null || result == null || result.failureCause() != null) {
                     studioService.cancelClose(requestId);
                     Throwable failure = throwable != null ? throwable : result == null ? null : result.failureCause();
@@ -436,7 +444,7 @@ public class CommandJigsaw implements DirectorExecutor {
             sendError(exception.getMessage());
             return;
         }
-        Path exportRoot = new File(Iris.service(StudioSVC.class).getWorkspaceFolder(), "exports")
+        Path exportRoot = new File(studio.getWorkspaceFolder(), "exports")
                 .toPath().toAbsolutePath().normalize();
         Path destination;
         try {
@@ -488,7 +496,7 @@ public class CommandJigsaw implements DirectorExecutor {
         sender().sendMessage(LegacyChatColor.GRAY + "Exporting '" + operation.structureKey()
                 + "' in the background to " + destination + "...");
         try {
-            Scheduler.a(() -> CommandJigsawExports.runExport(operation));
+            scheduler.runAsync(() -> CommandJigsawExports.runExport(operation));
         } catch (RuntimeException exception) {
             operation.lease().release();
             IrisLogging.reportError("Failed to schedule vanilla Jigsaw export for '"

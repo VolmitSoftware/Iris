@@ -26,7 +26,7 @@ import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.StructureCaptureImporter;
 import art.arcane.iris.structure.StructureImporter;
 import art.arcane.iris.structure.StructureIndexService;
-import art.arcane.iris.studio.object.ObjectSVC;
+import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationPolicy;
@@ -40,7 +40,6 @@ import art.arcane.iris.structure.nativegen.IrisNativeStructureDecision;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
-import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.localization.LegacyChatColor;
@@ -52,7 +51,6 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -76,11 +74,23 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
+import art.arcane.iris.world.task.RegionScheduler;
+import art.arcane.iris.integration.ExternalDataService;
 @Director(name = "structure", aliases = {"struct", "str"}, description = "Iris structure tools (index, import, info)", descriptionKey = "iris.director.commandstructure.director.iris_structure_tools_index_import_info")
 public class CommandStructure implements DirectorExecutor {
     private static final int VERIFY_ITEM_LIMIT = 15;
     private static final int UNREACHABLE_BIOMES_SHOWN = 3;
     private static final String VANILLA_NAMESPACE = "minecraft:";
+    private final RegionScheduler scheduler;
+    private final ObjectService objects;
+    private final ExternalDataService externalData;
+
+    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataService externalData) {
+        this.scheduler = scheduler;
+        this.objects = objects;
+        this.externalData = externalData;
+    }
+
     @Director(description = "Regenerate structure-index.json listing all vanilla, datapack & iris structures", descriptionKey = "iris.director.commandstructure.director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures", aliases = {"ls"}, origin = DirectorOrigin.BOTH)
     public void list(
             @Param(description = "The dimension whose pack to index", descriptionKey = "iris.director.commandstructure.param.dimension_whose_pack_index", aliases = "dim")
@@ -176,7 +186,7 @@ public class CommandStructure implements DirectorExecutor {
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS, MessageArgument.untrusted("value", world.getName()), MessageArgument.untrusted("value2", center.getBlockX()), MessageArgument.untrusted("value3", center.getBlockZ()), MessageArgument.untrusted("searchRadius", searchRadius)));
         int centerX = center.getBlockX();
         int centerZ = center.getBlockZ();
-        Scheduler.a(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
+        scheduler.runAsync(() -> runVerification(engine, structureKeys, centerX, centerZ, searchRadius, commandSender, target));
     }
 
     private void runVerification(Engine engine, KList<String> structureKeys, int centerX, int centerZ,
@@ -293,9 +303,9 @@ public class CommandStructure implements DirectorExecutor {
     private void sendVerificationReport(VolmitSender commandSender, Player target, ChatReport report) {
         Runnable send = () -> commandSender.sendReport(report);
         if (target != null) {
-            Scheduler.runEntity(target, send);
+            scheduler.runEntity(target, send);
         } else {
-            Scheduler.s(send);
+            scheduler.runOnServerThread(send);
         }
     }
 
@@ -395,7 +405,7 @@ public class CommandStructure implements DirectorExecutor {
         World targetWorld = player().getWorld();
         PlatformChunkGenerator targetGenerator = IrisToolbelt.access(targetWorld);
         Engine targetEngine = targetGenerator == null ? null : targetGenerator.getEngine();
-        IObjectPlacer placer = CommandObject.createPlacer(targetWorld, future, targetEngine);
+        IObjectPlacer placer = CommandObject.createPlacer(targetWorld, future, targetEngine, externalData);
         for (PlacedStructurePiece p : pieces) {
             IrisObjectPlacement config = new IrisObjectPlacement();
             config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
@@ -406,7 +416,7 @@ public class CommandStructure implements DirectorExecutor {
             }
             p.getObject().place(p.getX(), p.getY(), p.getZ(), placer, config, rng, null, null, data);
         }
-        Scheduler.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(future));
+        scheduler.runGlobal(() -> objects.addChanges(future));
         int blockChanges = 0;
         for (Map.Entry<Block, BlockData> entry : future.entrySet()) {
             if (!entry.getKey().getBlockData().equals(entry.getValue())) {

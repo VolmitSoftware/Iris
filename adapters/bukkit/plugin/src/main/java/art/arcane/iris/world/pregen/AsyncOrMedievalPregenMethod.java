@@ -24,15 +24,19 @@ import io.papermc.lib.PaperLib;
 import org.bukkit.World;
 
 import java.util.List;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.world.ServerShutdownState;
+import java.util.function.Supplier;
 
 public class AsyncOrMedievalPregenMethod implements PregeneratorMethod {
     private final PregeneratorMethod method;
 
-    public AsyncOrMedievalPregenMethod(World world, int threads) {
+    public AsyncOrMedievalPregenMethod(World world, int threads, ServerShutdownState serverShutdown,
+                                       Supplier<INMSBinding> nativeBinding) {
         if (PaperLib.isPaper()) {
-            method = new AsyncPregenMethod(world, threads);
+            method = new AsyncPregenMethod(world, threads, serverShutdown, nativeBinding);
         } else {
-            method = new MedievalPregenMethod(world);
+            method = new MedievalPregenMethod(world, nativeBinding);
         }
     }
 
@@ -40,12 +44,13 @@ public class AsyncOrMedievalPregenMethod implements PregeneratorMethod {
         this.method = method;
     }
 
-    public static AsyncOrMedievalPregenMethod strictSerial(World world) {
+    public static AsyncOrMedievalPregenMethod strictSerial(World world, ServerShutdownState serverShutdown,
+                                                           Supplier<INMSBinding> nativeBinding) {
         if (!PaperLib.isPaper()) {
             throw new UnsupportedOperationException("Strict serial pregeneration requires Paper or a Paper-compatible server.");
         }
 
-        return new AsyncOrMedievalPregenMethod(AsyncPregenMethod.strictSerial(world));
+        return new AsyncOrMedievalPregenMethod(AsyncPregenMethod.strictSerial(world, serverShutdown, nativeBinding));
     }
 
     @Override

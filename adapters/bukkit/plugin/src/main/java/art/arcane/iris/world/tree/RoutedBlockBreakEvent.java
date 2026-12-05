@@ -9,7 +9,7 @@ import java.util.Collection;
 import java.util.Objects;
 
 final class RoutedBlockBreakEvent extends BlockBreakEvent implements BlockDropRouter {
-    private final TreeFellerSVC service;
+    private final TreeFellerService service;
     private final FellingRun run;
     private final ItemStack tool;
 
@@ -30,6 +30,6 @@ final class RoutedBlockBreakEvent extends BlockBreakEvent implements BlockDropRo
         return service.isServiceEnabled() && run.presentation.routeDrop(drop);
     }
 
-    record Options(Block block, Player player, FellingRun run, TreeFellerSVC service, ItemStack tool) {
+    record Options(Block block, Player player, FellingRun run, TreeFellerService service, ItemStack tool) {
     }
 }

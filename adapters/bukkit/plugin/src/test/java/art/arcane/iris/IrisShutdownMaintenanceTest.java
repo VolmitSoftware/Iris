@@ -54,6 +54,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import art.arcane.iris.testsupport.FakeScheduler;
+import art.arcane.iris.world.ServerShutdownState;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -433,6 +434,7 @@ public class IrisShutdownMaintenanceTest {
         private final MockedStatic<BukkitWorldBinding> worlds = mockStatic(BukkitWorldBinding.class);
         private final MockedStatic<INMS> nms = mockStatic(INMS.class);
         private final MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
+        private final AtomicBoolean serverStopping = new AtomicBoolean();
         private int quiesces;
 
         private Fixture() throws ReflectiveOperationException {
@@ -442,6 +444,7 @@ public class IrisShutdownMaintenanceTest {
             setField(runtime, "shutdownProtectionInitialized", true);
             setField(runtime, "lifecycle", lifecycle);
             setField(runtime, "datapacks", datapacks);
+            setField(runtime, "serverShutdown", (ServerShutdownState) serverStopping::get);
             setField(runtime, "deferredShutdownGenerators", new CopyOnWriteArrayList<PlatformChunkGenerator>());
             when(world.getKey()).thenReturn(NamespacedKey.fromString(identity));
             when(engine.getWorld()).thenReturn(irisWorld);
@@ -468,7 +471,7 @@ public class IrisShutdownMaintenanceTest {
         }
 
         private void commitReloadDuringServerStop() throws ReflectiveOperationException {
-            toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
+            serverStopping.set(true);
             doCallRealMethod().when(runtime).commitReload(any());
             runtime.commitReload(ReloadAware.PreUnloadReason.HOT_UNLOAD);
         }

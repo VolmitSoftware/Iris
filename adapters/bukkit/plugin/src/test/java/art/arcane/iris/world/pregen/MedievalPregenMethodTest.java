@@ -19,6 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -56,7 +57,7 @@ public class MedievalPregenMethodTest {
         ExecutorService announcers = Executors.newFixedThreadPool(CONCURRENT_PREPARES);
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             scheduling.when(Scheduler::isFolia).thenReturn(true);
-            MedievalPregenMethod method = new MedievalPregenMethod(world);
+            MedievalPregenMethod method = new MedievalPregenMethod(world, () -> mock(INMSBinding.class));
             method.onRegionBounds(-1, -1, 3, 1);
             method.onRegionsAhead(early);
             verifyNoInteractions(runtime);

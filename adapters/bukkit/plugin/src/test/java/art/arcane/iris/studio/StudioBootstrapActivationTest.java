@@ -43,11 +43,11 @@ public class StudioBootstrapActivationTest {
         CompletableFuture<Void> rings = new CompletableFuture<>();
         when(nms.completeStudioStructureBootstrap(world)).thenReturn(rings);
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.sfut(any(Supplier.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.supplyOnServerThread(any(Supplier.class))).thenAnswer(invocation -> {
                 Supplier<?> supplier = invocation.getArgument(0);
                 return CompletableFuture.completedFuture(supplier.get());
             });
-            scheduling.when(() -> Scheduler.sfut(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.completeOnServerThread(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable runnable = invocation.getArgument(0);
                 runnable.run();
                 return CompletableFuture.completedFuture(null);

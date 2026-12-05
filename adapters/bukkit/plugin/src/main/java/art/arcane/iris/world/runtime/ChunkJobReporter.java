@@ -154,13 +154,13 @@ public final class ChunkJobReporter {
             bossBar.setVisible(true);
         }
         AtomicInteger taskId = new AtomicInteger(-1);
-        taskId.set(Scheduler.ar(() -> {
+        taskId.set(Scheduler.repeatAsync(() -> {
             double currentProgress = Math.max(0.0D, Math.min(1.0D, progress.get()));
             int percent = (int) Math.round(currentProgress * 100.0D);
             long elapsed = System.currentTimeMillis() - startMs;
 
             if (complete.get()) {
-                Scheduler.car(taskId.get());
+                Scheduler.cancelRepeating(taskId.get());
                 finishReporter(bossBar, elapsed);
                 return;
             }
@@ -186,7 +186,7 @@ public final class ChunkJobReporter {
             }
         }, REPORT_INTERVAL_TICKS));
         if (complete.get()) {
-            Scheduler.car(taskId.get());
+            Scheduler.cancelRepeating(taskId.get());
         }
     }
 
@@ -215,7 +215,7 @@ public final class ChunkJobReporter {
                     MessageArgument.trusted("title", title),
                     MessageArgument.trusted("summary", summary)
             ));
-            Scheduler.a(() -> {
+            Scheduler.runAsyncLater(() -> {
                 bossBar.removeAll();
                 bossBar.setVisible(false);
             }, FINISH_LINGER_TICKS);

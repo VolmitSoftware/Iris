@@ -34,7 +34,7 @@ final class TreeProvenance {
             return null;
         }
         ItemStack tool = player.getInventory().getItemInMainHand();
-        if (!TreeFellerSVC.isAxe(tool)) {
+        if (!TreeFellerService.isAxe(tool)) {
             return null;
         }
         TreeContext context = resolveTreeContext(block);

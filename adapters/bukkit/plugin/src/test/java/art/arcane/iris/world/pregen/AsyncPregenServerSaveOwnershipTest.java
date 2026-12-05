@@ -1,9 +1,7 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.testsupport.LogCapture;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
-import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Chunk;
@@ -35,6 +33,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import art.arcane.iris.world.ServerShutdownState;
+import java.util.function.Supplier;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
@@ -162,7 +162,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             return null;
         }).when(fixture.binding).flushChunkIO(fixture.world);
         try (SchedulingContext context = new SchedulingContext(fixture)) {
-            context.scheduling.when(() -> Scheduler.runRegionFuture(eq(fixture.world), anyInt(), anyInt(), any(Runnable.class)))
+            context.scheduling.when(() -> Scheduler.completeInRegion(eq(fixture.world), anyInt(), anyInt(), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         CompletableFuture<Void> completion = new CompletableFuture<>();
                         owners.add(new OwnedTask(invocation.getArgument(1), invocation.getArgument(2),
@@ -205,9 +205,8 @@ public class AsyncPregenServerSaveOwnershipTest {
     @Test
     public void serverStopRetainsChunksForNativeSaveWithoutSchedulingEviction() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-             MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
+        fixture.stopping.set(true);
+        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
             assertTrue(eviction.isDone());
             assertFalse(eviction.isCompletedExceptionally());
@@ -223,10 +222,9 @@ public class AsyncPregenServerSaveOwnershipTest {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
             Future<?> flushed = executor.submit(() -> {
-                try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-                     MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-                    toolbelt.when(IrisToolbelt::isServerStopping).thenReturn(true);
-                    scheduling.when(() -> Scheduler.sfut(any(Runnable.class)))
+                fixture.stopping.set(true);
+                try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
+                    scheduling.when(() -> Scheduler.completeOnServerThread(any(Runnable.class)))
                             .thenReturn(CompletableFuture.completedFuture(null));
                     invoke(fixture.method, "flushAllRemainingChunks");
                     scheduling.verifyNoInteractions();
@@ -247,7 +245,7 @@ public class AsyncPregenServerSaveOwnershipTest {
     @Test
     public void serverStopDuringFlushWaitReturnsWithoutSchedulingALateFlush() throws Exception {
         Fixture fixture = new Fixture();
-        AtomicBoolean stopping = new AtomicBoolean();
+        AtomicBoolean stopping = fixture.stopping;
         CountDownLatch firstFlush = new CountDownLatch(1);
         doAnswer(invocation -> {
             firstFlush.countDown();
@@ -255,10 +253,8 @@ public class AsyncPregenServerSaveOwnershipTest {
         }).when(fixture.binding).flushChunkIO(fixture.world);
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try (SchedulingContext owner = new SchedulingContext(fixture)) {
-            owner.toolbelt.when(IrisToolbelt::isServerStopping).thenAnswer(invocation -> stopping.get());
             Future<?> flushed = executor.submit(() -> {
-                try (SchedulingContext context = new SchedulingContext(fixture)) {
-                    context.toolbelt.when(IrisToolbelt::isServerStopping).thenAnswer(invocation -> stopping.get());
+                try (SchedulingContext _ = new SchedulingContext(fixture)) {
                     invoke(fixture.method, "flushAllRemainingChunks");
                 }
                 return null;
@@ -551,6 +547,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         private final World world = mock(World.class);
         private final Chunk chunk = mock(Chunk.class);
         private final INMSBinding binding = mock(INMSBinding.class);
+        private final AtomicBoolean stopping = new AtomicBoolean();
         private final ConcurrentHashMap<Long, Queue<Chunk>> chunks = new ConcurrentHashMap<>();
         private final CompletableFuture<Void> pending = new CompletableFuture<>();
         private final ConcurrentHashMap<Long, AtomicInteger> pendingRegions = new ConcurrentHashMap<>();
@@ -562,6 +559,8 @@ public class AsyncPregenServerSaveOwnershipTest {
             Queue<CompletableFuture<Void>> evictions = new ConcurrentLinkedQueue<>();
             evictions.add(pending);
             set("world", world);
+            set("serverShutdown", (ServerShutdownState) stopping::get);
+            set("nativeBinding", (Supplier<INMSBinding>) () -> binding);
             set("regionChunks", chunks);
             set("regionPending", pendingRegions);
             set("pendingEvictions", evictions);
@@ -581,15 +580,12 @@ public class AsyncPregenServerSaveOwnershipTest {
     }
 
     private static final class SchedulingContext implements AutoCloseable {
-        private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
         private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-        private final MockedStatic<INMS> nativeAccess = mockStatic(INMS.class);
         private final MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
 
         private SchedulingContext(Fixture fixture) {
-            nativeAccess.when(INMS::get).thenReturn(fixture.binding);
             platform.when(BukkitPlatform::plugin).thenReturn(mock(Plugin.class));
-            scheduling.when(() -> Scheduler.sfut(any(Runnable.class))).thenAnswer(invocation -> {
+            scheduling.when(() -> Scheduler.completeOnServerThread(any(Runnable.class))).thenAnswer(invocation -> {
                 Runnable task = invocation.getArgument(0);
                 task.run();
                 return CompletableFuture.completedFuture(null);
@@ -599,9 +595,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         @Override
         public void close() {
             platform.close();
-            nativeAccess.close();
             scheduling.close();
-            toolbelt.close();
         }
     }
 

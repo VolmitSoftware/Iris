@@ -17,8 +17,8 @@ import static org.junit.Assert.assertTrue;
 public class TreeFellerEventOrderTest {
     @Test
     public void standaloneIntentPrecedesMonitorFinalization() throws Exception {
-        Method request = TreeFellerSVC.class.getMethod("requestStandalone", org.bukkit.event.block.BlockBreakEvent.class);
-        Method finalize = TreeFellerSVC.class.getMethod("finalizeBreak", org.bukkit.event.block.BlockBreakEvent.class);
+        Method request = TreeFellerService.class.getMethod("requestStandalone", org.bukkit.event.block.BlockBreakEvent.class);
+        Method finalize = TreeFellerService.class.getMethod("finalizeBreak", org.bukkit.event.block.BlockBreakEvent.class);
         EventHandler requestHandler = request.getAnnotation(EventHandler.class);
         EventHandler finalizeHandler = finalize.getAnnotation(EventHandler.class);
 
@@ -41,9 +41,9 @@ public class TreeFellerEventOrderTest {
 
     @Test
     public void playerControlChangesHaltRunsAtMonitor() throws Exception {
-        Method sneak = TreeFellerSVC.class.getMethod("haltWhenSneakingStops", PlayerToggleSneakEvent.class);
-        Method held = TreeFellerSVC.class.getMethod("haltWhenHeldSlotChanges", PlayerItemHeldEvent.class);
-        Method hands = TreeFellerSVC.class.getMethod("haltWhenHandsSwap", PlayerSwapHandItemsEvent.class);
+        Method sneak = TreeFellerService.class.getMethod("haltWhenSneakingStops", PlayerToggleSneakEvent.class);
+        Method held = TreeFellerService.class.getMethod("haltWhenHeldSlotChanges", PlayerItemHeldEvent.class);
+        Method hands = TreeFellerService.class.getMethod("haltWhenHandsSwap", PlayerSwapHandItemsEvent.class);
 
         assertMonitorCancellationHandler(sneak);
         assertMonitorCancellationHandler(held);

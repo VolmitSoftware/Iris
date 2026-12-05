@@ -124,7 +124,7 @@ public class DustRevealer {
         };
         Location at = hits.get(from).toBlock(world).getLocation();
         if (!Scheduler.runAt(at, batch, 1) && !Scheduler.isFolia()) {
-            Scheduler.s(batch, 1);
+            Scheduler.runOnServerThreadLater(batch, 1);
         }
     }
 
@@ -156,7 +156,7 @@ public class DustRevealer {
                         RuntimeUiMessages.DUST_FOUND_OBJECT,
                         MessageArgument.untrusted("object", a)
                 ));
-                Scheduler.a(() -> reveal(access, world, new BlockPosition(block.getX(), block.getY(), block.getZ()), a));
+                Scheduler.runAsync(() -> reveal(access, world, new BlockPosition(block.getX(), block.getY(), block.getZ()), a));
             }
         }
     }

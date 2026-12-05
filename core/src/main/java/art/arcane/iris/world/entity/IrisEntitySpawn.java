@@ -160,7 +160,7 @@ public class IrisEntitySpawn implements Rarity {
         World world = BukkitWorldBinding.world(gen.getWorld());
         if (context.marker() != null && context.marker().shouldExhaust(EntitySpawnSeed.entity(batchSeed, -1))) {
             if (Scheduler.isFolia()) {
-                Scheduler.a(() -> gen.getMantle().getMantle().remove(position.getX(),
+                Scheduler.runAsync(() -> gen.getMantle().getMantle().remove(position.getX(),
                         position.getY() - gen.getWorld().minHeight(), position.getZ(), MatterMarker.class));
             } else {
                 gen.getMantle().getMantle().remove(position.getX(),

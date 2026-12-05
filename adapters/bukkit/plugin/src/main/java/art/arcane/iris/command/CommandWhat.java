@@ -36,11 +36,9 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.matter.MatterMarker;
 import org.bukkit.Chunk;
@@ -59,8 +57,15 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.iris.world.task.RegionScheduler;
 @Director(name = "what", origin = DirectorOrigin.PLAYER, description = "Iris What?", descriptionKey = "iris.director.commandwhat.director.iris_what")
 public class CommandWhat implements DirectorExecutor {
+    private final RegionScheduler scheduler;
+
+    public CommandWhat(RegionScheduler scheduler) {
+        this.scheduler = scheduler;
+    }
+
     @Director(description = "What is in my hand?", descriptionKey = "iris.director.commandwhat.director.what_is_my_hand", origin = DirectorOrigin.PLAYER)
     public void hand() {
         try {
@@ -227,7 +232,7 @@ public class CommandWhat implements DirectorExecutor {
             }
             Engine engine = IrisToolbelt.access(world).getEngine();
 
-            Scheduler.a(() -> {
+            scheduler.runAsync(() -> {
                 KList<Location> hits = new KList<>();
                 MatterMarker matterMarker = new MatterMarker(marker);
                 try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_what_markers");
@@ -264,7 +269,7 @@ public class CommandWhat implements DirectorExecutor {
             Location at = hits.get(i);
             BlockSignal.of(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), 100);
         }
-        Scheduler.s(() -> emitMarkerSignals(player, engine, hits, to), 1);
+        scheduler.runOnServerThreadLater(() -> emitMarkerSignals(player, engine, hits, to), 1);
     }
 
     /**
@@ -275,7 +280,7 @@ public class CommandWhat implements DirectorExecutor {
             return;
         }
 
-        if (!Scheduler.runEntity(player, body)) {
+        if (!scheduler.runEntity(player, body)) {
             Iris.warn("Could not schedule /iris what on the thread owning " + player.getName() + ".");
         }
     }

@@ -1,7 +1,7 @@
 package art.arcane.iris.studio.jigsaw;
 
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BoardService;
 
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisServices;
@@ -543,10 +543,10 @@ public class JigsawStudioMenuControllerTest {
         Location location = mock(Location.class);
         PlayerChangedWorldEvent event = mock(PlayerChangedWorldEvent.class);
         JigsawStudioMenuController menu = mock(JigsawStudioMenuController.class);
-        BoardSVC board = mock(BoardSVC.class);
+        BoardService board = mock(BoardService.class);
         JigsawStudioService service = new JigsawStudioService(JigsawStudioMenuController::new, new FakeScheduler(),
                 mock(VolmitPlugin.class));
-        BoardSVC previousBoard = IrisServices.getOrNull(BoardSVC.class);
+        BoardService previousBoard = IrisServices.getOrNull(BoardService.class);
 
         when(event.getPlayer()).thenReturn(player);
         when(player.getUniqueId()).thenReturn(playerId);
@@ -558,7 +558,7 @@ public class JigsawStudioMenuControllerTest {
         Field menuField = JigsawStudioToolbelt.class.getDeclaredField("menuController");
         menuField.setAccessible(true);
         menuField.set(service.toolbelt, menu);
-        IrisServices.register(BoardSVC.class, board);
+        IrisServices.register(BoardService.class, board);
         try {
             service.protectionListener.onPlayerChangedWorld(event);
 
@@ -566,9 +566,9 @@ public class JigsawStudioMenuControllerTest {
             verify(board).clearJigsawContext(player);
         } finally {
             if (previousBoard == null) {
-                IrisServices.remove(BoardSVC.class);
+                IrisServices.remove(BoardService.class);
             } else {
-                IrisServices.register(BoardSVC.class, previousBoard);
+                IrisServices.register(BoardService.class, previousBoard);
             }
         }
     }

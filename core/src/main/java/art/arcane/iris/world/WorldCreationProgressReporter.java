@@ -65,7 +65,7 @@ final class WorldCreationProgressReporter {
 
     static WorldCreationProgressReporter start(ProgressFeedback sender, String worldName) {
         WorldCreationProgressReporter reporter = new WorldCreationProgressReporter(sender, worldName);
-        reporter.taskId.set(Scheduler.ar(reporter::tick, 3));
+        reporter.taskId.set(Scheduler.repeatAsync(reporter::tick, 3));
         return reporter;
     }
 
@@ -190,7 +190,7 @@ final class WorldCreationProgressReporter {
     private void cancel() {
         int scheduledTaskId = taskId.getAndSet(-1);
         if (scheduledTaskId >= 0) {
-            Scheduler.car(scheduledTaskId);
+            Scheduler.cancelRepeating(scheduledTaskId);
         }
     }
 

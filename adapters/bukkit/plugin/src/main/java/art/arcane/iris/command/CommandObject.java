@@ -26,10 +26,10 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.studio.object.ObjectStudioActivation;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
-import art.arcane.iris.integration.ExternalDataSVC;
-import art.arcane.iris.studio.object.ObjectSVC;
-import art.arcane.iris.studio.StudioSVC;
-import art.arcane.iris.studio.wand.WandSVC;
+import art.arcane.iris.integration.ExternalDataService;
+import art.arcane.iris.studio.object.ObjectService;
+import art.arcane.iris.studio.StudioService;
+import art.arcane.iris.studio.wand.WandService;
 import art.arcane.iris.pack.IrisConverter;
 import art.arcane.iris.studio.tree.TreePlausibilizeBatch;
 import art.arcane.iris.generation.runtime.Engine;
@@ -43,7 +43,6 @@ import art.arcane.iris.structure.object.IrisObjectScale;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.data.Cuboid;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -90,8 +89,22 @@ import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.world.task.RegionScheduler;
+import org.jetbrains.annotations.Nullable;
 @Director(name = "object", aliases = "o", origin = DirectorOrigin.PLAYER, description = "Iris object manipulation", descriptionKey = "iris.director.commandobject.director.iris_object_manipulation")
 public class CommandObject implements DirectorExecutor {
+    private final StudioService studio;
+    private final ObjectService objects;
+    private final ExternalDataService externalData;
+    private final RegionScheduler scheduler;
+
+    public CommandObject(StudioService studio, ObjectService objects, ExternalDataService externalData, RegionScheduler scheduler) {
+        this.studio = studio;
+        this.objects = objects;
+        this.externalData = externalData;
+        this.scheduler = scheduler;
+    }
+
     static final Set<Material> PASTE_TRANSPARENT_BLOCKS = Set.of(
             Material.AIR,
             Material.CAVE_AIR,
@@ -127,7 +140,7 @@ public class CommandObject implements DirectorExecutor {
             }
             sources.put(data.getDataFolder().getName(), data);
         } else {
-            File workspace = Iris.service(StudioSVC.class).getWorkspaceFolder();
+            File workspace = studio.getWorkspaceFolder();
             for (File pack : PackDirectoryResolver.listVisiblePackDirectories(workspace)) {
                 File dimensionsDir = new File(pack, "dimensions");
                 if (!dimensionsDir.isDirectory()) continue;
@@ -175,7 +188,7 @@ public class CommandObject implements DirectorExecutor {
 
         IrisDimension finalHost = hostDimension;
         try {
-            Iris.service(StudioSVC.class).open(
+            studio.open(
                     commandSender,
                     seed,
                     hostDimension.getLoadKey(),
@@ -192,7 +205,7 @@ public class CommandObject implements DirectorExecutor {
                             Player p = commandSender.player();
                             if (p != null) {
                                 Location target = new Location(world, 0.5D, 66D, 0.5D);
-                                Scheduler.runEntity(p, () -> {
+                                scheduler.runEntity(p, () -> {
                                     BukkitPlatform.teleportAsync(p, target).thenRun(() -> p.setGameMode(GameMode.CREATIVE));
                                 });
                             }
@@ -204,7 +217,8 @@ public class CommandObject implements DirectorExecutor {
         }
     }
 
-    public static IObjectPlacer createPlacer(World world, Map<Block, BlockData> futureBlockChanges, Engine targetEngine) {
+    public static IObjectPlacer createPlacer(World world, Map<Block, BlockData> futureBlockChanges, Engine targetEngine,
+                                             @Nullable ExternalDataService external) {
         return new IObjectPlacer() {
             @Override
             public int getHighest(int x, int z, IrisData data) {
@@ -224,7 +238,6 @@ public class CommandObject implements DirectorExecutor {
                 //Prevent blocks being set in or bellow bedrock
                 if (y <= world.getMinHeight() || block.getType() == Material.BEDROCK) return;
 
-                ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
                 futureBlockChanges.computeIfAbsent(block, target -> {
                     BlockData previous = target.getBlockData();
                     return external == null ? previous : external.captureBlockData(previous);
@@ -411,7 +424,7 @@ public class CommandObject implements DirectorExecutor {
 
         VolmitSender s = sender();
         List<TreePlausibilizeBatch.Target> queued = targets;
-        Scheduler.a(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
+        scheduler.runAsync(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
                 s.sendMessage(output.headline()
                         ? LegacyChatColor.IRIS + output.text()
                         : LegacyChatColor.GRAY + "  " + output.text())));
@@ -454,7 +467,7 @@ public class CommandObject implements DirectorExecutor {
         Player player = player();
 
         onPlayerThread(player, () -> {
-            player.getInventory().addItem(WandSVC.createDust());
+            player.getInventory().addItem(WandService.createDust());
             commandSender.playSound(Sound.AMBIENT_SOUL_SAND_VALLEY_ADDITIONS, 1f, 1.5f);
         });
     }
@@ -468,13 +481,13 @@ public class CommandObject implements DirectorExecutor {
         Player player = player();
 
         onPlayerThread(player, () -> {
-            if (!WandSVC.isHoldingWand(player)) {
+            if (!WandService.isHoldingWand(player)) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_HOLD_YOUR_WAND));
                 return;
             }
 
 
-            Location[] b = WandSVC.getCuboid(player);
+            Location[] b = WandService.getCuboid(player);
             if (b == null || b[0] == null || b[1] == null) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_NO_AREA_SELECTED));
                 return;
@@ -487,7 +500,7 @@ public class CommandObject implements DirectorExecutor {
             cursor = cursor.expand(d.getCuboidDirection(), -amount);
             b[0] = cursor.getLowerNE();
             b[1] = cursor.getUpperSW();
-            player.getInventory().setItemInMainHand(WandSVC.createWand(b[0], b[1]));
+            player.getInventory().setItemInMainHand(WandService.createWand(b[0], b[1]));
             player.updateInventory();
             commandSender.playSound(Sound.ENTITY_ITEM_FRAME_ROTATE_ITEM, 1f, 0.55f);
         });
@@ -502,13 +515,13 @@ public class CommandObject implements DirectorExecutor {
         Player player = player();
 
         onPlayerThread(player, () -> {
-            if (!WandSVC.isHoldingWand(player)) {
+            if (!WandService.isHoldingWand(player)) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_READY_YOUR_WAND));
                 return;
             }
 
-            if (WandSVC.isHoldingWand(player)) {
-                Location[] g = WandSVC.getCuboid(player);
+            if (WandService.isHoldingWand(player)) {
+                Location[] g = WandService.getCuboid(player);
 
                 if (g == null) {
                     return;
@@ -519,7 +532,7 @@ public class CommandObject implements DirectorExecutor {
                 } else {
                     g[1] = player.getLocation().getBlock().getLocation().clone().add(0, -1, 0);
                 }
-                player.getInventory().setItemInMainHand(WandSVC.createWand(g[0], g[1]));
+                player.getInventory().setItemInMainHand(WandService.createWand(g[0], g[1]));
             }
         });
     }
@@ -533,12 +546,12 @@ public class CommandObject implements DirectorExecutor {
         Player player = player();
 
         onPlayerThread(player, () -> {
-            if (!WandSVC.isHoldingWand(player)) {
+            if (!WandService.isHoldingWand(player)) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_READY_YOUR_WAND_2));
                 return;
             }
 
-            Location[] g = WandSVC.getCuboid(player);
+            Location[] g = WandService.getCuboid(player);
 
             if (g == null) {
                 return;
@@ -550,7 +563,7 @@ public class CommandObject implements DirectorExecutor {
             } else {
                 g[0] = player.getLocation().getBlock().getLocation().clone().add(0, -1, 0);
             }
-            player.getInventory().setItemInMainHand(WandSVC.createWand(g[0], g[1]));
+            player.getInventory().setItemInMainHand(WandService.createWand(g[0], g[1]));
         });
     }
 
@@ -604,9 +617,9 @@ public class CommandObject implements DirectorExecutor {
 
         // Block writes must run on the thread owning the target chunk; the undo log stays global.
         final IrisObject placed = o;
-        if (!Scheduler.runAt(block, () -> {
-            placed.place(block.getBlockX(), block.getBlockY() + placed.getCenter().getY(), block.getBlockZ(), createPlacer(block.getWorld(), futureChanges, null), placement, new RNG(), placed.getLoader());
-            Scheduler.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(futureChanges));
+        if (!scheduler.runAt(block, () -> {
+            placed.place(block.getBlockX(), block.getBlockY() + placed.getCenter().getY(), block.getBlockZ(), createPlacer(block.getWorld(), futureChanges, null, externalData), placement, new RNG(), placed.getLoader());
+            scheduler.runGlobal(() -> objects.addChanges(futureChanges));
 
             if (!edit) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_PLACED, MessageArgument.untrusted("object", object)));
@@ -618,12 +631,12 @@ public class CommandObject implements DirectorExecutor {
                         block.getBlockY() + placed.getCenter().getBlockY(), block.getBlockZ());
                 Location minimum = new Location(block.getWorld(), bounds.minX(), bounds.minY(), bounds.minZ());
                 Location maximum = new Location(block.getWorld(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
-                ItemStack newWand = WandSVC.createWand(maximum, minimum);
-                if (WandSVC.isWand(wand)) {
+                ItemStack newWand = WandService.createWand(maximum, minimum);
+                if (WandService.isWand(wand)) {
                     player.getInventory().setItemInMainHand(newWand);
                     commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_UPDATED_WAND_OBJECTS_IOB, MessageArgument.untrusted("value", placed.getLoadKey())));
                 } else {
-                    int slot = WandSVC.findWand(player.getInventory());
+                    int slot = WandService.findWand(player.getInventory());
                     if (slot == -1) {
                         player.getInventory().addItem(newWand);
                         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_GIVEN_NEW_WAND_OBJECTS_IOB, MessageArgument.untrusted("value", placed.getLoadKey())));
@@ -646,7 +659,7 @@ public class CommandObject implements DirectorExecutor {
             return;
         }
 
-        if (!Scheduler.runEntity(player, body)) {
+        if (!scheduler.runEntity(player, body)) {
             Iris.warn("Could not schedule /iris object on the thread owning " + player.getName() + ".");
         }
     }
@@ -662,14 +675,14 @@ public class CommandObject implements DirectorExecutor {
             @Param(description = "Use legacy TileState serialization if possible", descriptionKey = "iris.director.commandobject.param.use_legacy_tilestate_serialization_if_possible", defaultValue = "true")
             boolean legacy
     ) {
-        IrisObject o = WandSVC.createSchematic(player(), legacy);
+        IrisObject o = WandService.createSchematic(player(), legacy);
 
         if (o == null) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_YOU_NEED_HOLD_YOUR_WAND));
             return;
         }
 
-        File file = Iris.service(StudioSVC.class).getWorkspaceFile(dimension.getLoadKey(), "objects", name + ".iob");
+        File file = studio.getWorkspaceFile(dimension.getLoadKey(), "objects", name + ".iob");
 
         if (file.exists() && !overwrite) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FILE_ALREADY_EXISTS_SET_OVERWRITE_TRUE_OVERWRITE_IT));
@@ -696,12 +709,12 @@ public class CommandObject implements DirectorExecutor {
         Player player = player();
 
         onPlayerThread(player, () -> {
-            if (!WandSVC.isHoldingWand(player)) {
+            if (!WandService.isHoldingWand(player)) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_HOLD_YOUR_WAND_2));
                 return;
             }
 
-            Location[] b = WandSVC.getCuboid(player);
+            Location[] b = WandService.getCuboid(player);
             if (b == null || b[0] == null || b[1] == null) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_NO_AREA_SELECTED_2));
                 return;
@@ -717,7 +730,7 @@ public class CommandObject implements DirectorExecutor {
             Cuboid cursor = new Cuboid(a1, a2);
             b[0] = cursor.getLowerNE();
             b[1] = cursor.getUpperSW();
-            player.getInventory().setItemInMainHand(WandSVC.createWand(b[0], b[1]));
+            player.getInventory().setItemInMainHand(WandService.createWand(b[0], b[1]));
             player.updateInventory();
             commandSender.playSound(Sound.ENTITY_ITEM_FRAME_ROTATE_ITEM, 1f, 0.55f);
         });
@@ -728,9 +741,8 @@ public class CommandObject implements DirectorExecutor {
             @Param(description = "The amount of pastes to undo", descriptionKey = "iris.director.commandobject.param.amount_pastes_undo", defaultValue = "1")
             int amount
     ) {
-        ObjectSVC service = Iris.service(ObjectSVC.class);
-        int actualReverts = Math.min(service.getUndos().size(), amount);
-        service.revertChanges(actualReverts);
+        int actualReverts = Math.min(objects.getUndos().size(), amount);
+        objects.revertChanges(actualReverts);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_REVERTED_PASTES, MessageArgument.untrusted("actualReverts", actualReverts)));
     }
 
@@ -752,26 +764,26 @@ public class CommandObject implements DirectorExecutor {
         }
 
         onPlayerThread(player, () -> {
-            player.getInventory().addItem(WandSVC.createWand(locs.getLowerNE(), locs.getUpperSW()));
+            player.getInventory().addItem(WandService.createWand(locs.getLowerNE(), locs.getUpperSW()));
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FRESH_WAND_WITH_YOUR_CURRENT_WORLDEDIT_SELECTION_ON_IT));
         });
     }
 
     @Director(description = "Get an object wand", descriptionKey = "iris.director.commandobject.director.get_object_wand", sync = true)
     public void wand() {
-        player().getInventory().addItem(WandSVC.createWand());
+        player().getInventory().addItem(WandService.createWand());
         sender().playSound(Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1f, 1.5f);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_POOF_GOOD_LUCK_BUILDING));
     }
 
     @Director(name = "x&y", description = "Autoselect up, down & out", descriptionKey = "iris.director.commandobject.director.autoselect_up_down_out", sync = true)
     public void xay() {
-        if (!WandSVC.isHoldingWand(player())) {
+        if (!WandService.isHoldingWand(player())) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_HOLD_YOUR_WAND_3));
             return;
         }
 
-        Location[] b = WandSVC.getCuboid(player());
+        Location[] b = WandService.getCuboid(player());
         if (b == null || b[0] == null || b[1] == null) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_NO_AREA_SELECTED_3));
             return;
@@ -809,7 +821,7 @@ public class CommandObject implements DirectorExecutor {
         cursor = cursor.contract(Cuboid.CuboidDirection.West);
         b[0] = cursor.getLowerNE();
         b[1] = cursor.getUpperSW();
-        player().getInventory().setItemInMainHand(WandSVC.createWand(b[0], b[1]));
+        player().getInventory().setItemInMainHand(WandService.createWand(b[0], b[1]));
         player().updateInventory();
         sender().playSound(Sound.ENTITY_ITEM_FRAME_ROTATE_ITEM, 1f, 0.55f);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_AUTO_SELECT_COMPLETE));
@@ -817,12 +829,12 @@ public class CommandObject implements DirectorExecutor {
 
     @Director(name = "x+y", description = "Autoselect up & out", descriptionKey = "iris.director.commandobject.director.autoselect_up_out", sync = true)
     public void xpy() {
-        if (!WandSVC.isHoldingWand(player())) {
+        if (!WandService.isHoldingWand(player())) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_HOLD_YOUR_WAND_4));
             return;
         }
 
-        Location[] b = WandSVC.getCuboid(player());
+        Location[] b = WandService.getCuboid(player());
         if (b == null || b[0] == null || b[1] == null) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_NO_AREA_SELECTED_4));
             return;
@@ -850,7 +862,7 @@ public class CommandObject implements DirectorExecutor {
         cursor = cursor.contract(Cuboid.CuboidDirection.West);
         b[0] = cursor.getLowerNE();
         b[1] = cursor.getUpperSW();
-        player().getInventory().setItemInMainHand(WandSVC.createWand(b[0], b[1]));
+        player().getInventory().setItemInMainHand(WandService.createWand(b[0], b[1]));
         player().updateInventory();
         sender().playSound(Sound.ENTITY_ITEM_FRAME_ROTATE_ITEM, 1f, 0.55f);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_AUTO_SELECT_COMPLETE_2));

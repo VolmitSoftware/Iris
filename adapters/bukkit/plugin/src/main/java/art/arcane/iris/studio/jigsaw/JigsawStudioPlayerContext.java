@@ -1,6 +1,6 @@
 package art.arcane.iris.studio.jigsaw;
 
-import art.arcane.iris.platform.bukkit.BoardSVC;
+import art.arcane.iris.platform.bukkit.BoardService;
 
 import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.spi.IrisServices;
@@ -139,8 +139,8 @@ final class JigsawStudioPlayerContext {
         boardService().clearJigsawContext(player);
     }
 
-    static BoardSVC boardService() {
-        return IrisServices.get(BoardSVC.class);
+    static BoardService boardService() {
+        return IrisServices.get(BoardService.class);
     }
 
     private static JigsawStudioBoardState boardState(

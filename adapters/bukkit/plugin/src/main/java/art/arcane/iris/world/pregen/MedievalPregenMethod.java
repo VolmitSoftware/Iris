@@ -19,7 +19,6 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.world.IrisToolbelt;
@@ -50,6 +49,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 public class MedievalPregenMethod implements PregeneratorMethod {
     private static final long CHUNK_WAIT_TIMEOUT_SECONDS = 60L;
@@ -64,11 +64,13 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     private final ExecutorService prefetchPool;
     private final Executor chunkIoExecutor;
     private final PregenSerialWorker chunkFlush;
+    private final Supplier<INMSBinding> nativeBinding;
     private volatile Engine cachedEngine;
     private final AtomicBoolean closing = new AtomicBoolean();
     private final PregenHydrology hydrology = new PregenHydrology(this::resolveEngine);
 
-    public MedievalPregenMethod(World world) {
+    public MedievalPregenMethod(World world, Supplier<INMSBinding> nativeBinding) {
+        this.nativeBinding = nativeBinding;
         this.world = world;
         this.chunkFlush = new PregenSerialWorker("Iris Pregen Chunk Flush", world == null ? "unknown" : world.getName());
         this.chunkIoExecutor = chunkFlush.executor();
@@ -147,7 +149,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
             return;
         }
 
-        CompletableFuture<Void> unload = Scheduler.sfut(() -> {
+        CompletableFuture<Void> unload = Scheduler.completeOnServerThread(() -> {
             if (world == null) {
                 IrisLogging.warn("World was null somehow...");
                 return;
@@ -162,7 +164,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
             }
         });
         if (flushChunkIo && world != null) {
-            INMSBinding binding = INMS.get();
+            INMSBinding binding = nativeBinding.get();
             unload = unload.thenRunAsync(() -> binding.flushChunkIO(world), chunkIoExecutor);
         }
 
@@ -329,7 +331,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     private CompletableFuture<?> generateChunkDirectAsync(int x, int z, PregenListener listener) {
         CompletableFuture<Void> future = new CompletableFuture<>();
 
-        Scheduler.a(() -> {
+        Scheduler.runAsync(() -> {
             try {
                 loadChunk(x, z, listener);
                 future.complete(null);
@@ -355,7 +357,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     }
 
     private CompletableFuture<?> generateChunkSync(int x, int z, PregenListener listener) {
-        return Scheduler.sfut(() -> loadChunk(x, z, listener));
+        return Scheduler.completeOnServerThread(() -> loadChunk(x, z, listener));
     }
 
     private void loadChunk(int x, int z, PregenListener listener) {

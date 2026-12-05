@@ -172,7 +172,7 @@ public final class RealPackProbeSupportBarrierTest {
                 Runnable failedTask = () -> {
                     throw failure;
                 };
-                second.lazy(() -> first.lazy(() -> second.lazy(() -> Scheduler.a(failedTask))));
+                second.lazy(() -> first.lazy(() -> second.lazy(() -> Scheduler.runAsync(failedTask))));
             });
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             release.countDown();

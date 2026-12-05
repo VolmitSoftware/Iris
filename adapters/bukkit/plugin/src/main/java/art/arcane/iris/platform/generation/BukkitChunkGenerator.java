@@ -105,6 +105,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
+import art.arcane.iris.world.task.RegionScheduler;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -117,6 +118,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     private final File dataLocation;
     private final String dimensionKey;
     private final @Nullable GenerationHistory generationHistory;
+    private final RegionScheduler scheduler;
     private final Supplier<WorldRuntimeControlService> runtimeControl;
     private volatile ReactiveFolder folder;
     private volatile VolmitPlugin listenerOwner;
@@ -152,14 +154,15 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     @Setter
     private volatile StudioGenerator studioGenerator;
 
-    public BukkitChunkGenerator(
+    BukkitChunkGenerator(
             IrisWorld world,
             boolean studio,
             File dataLocation,
             String dimensionKey,
-            @Nullable GenerationHistory generationHistory
+            @Nullable GenerationHistory generationHistory,
+            RegionScheduler scheduler
     ) {
-        this(world, studio, dataLocation, dimensionKey, generationHistory, WorldRuntimeControlService::get);
+        this(world, studio, dataLocation, dimensionKey, generationHistory, scheduler, WorldRuntimeControlService::get);
     }
 
     BukkitChunkGenerator(
@@ -168,8 +171,10 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             File dataLocation,
             String dimensionKey,
             @Nullable GenerationHistory generationHistory,
+            RegionScheduler scheduler,
             Supplier<WorldRuntimeControlService> runtimeControl
     ) {
+        this.scheduler = scheduler;
         this.runtimeControl = runtimeControl;
         setup = new AtomicBoolean(false);
         studioGenerator = null;
@@ -191,9 +196,9 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
 
     /**
      * Starts watching the pack folder for hotloads and listens for the world's init event, which attaches the engine.
-     * Whoever creates the generator calls this once, before Bukkit initializes the world.
+     * {@link BukkitChunkGeneratorFactory} calls this once, before Bukkit initializes the world.
      */
-    public BukkitChunkGenerator start(VolmitPlugin owner) {
+    BukkitChunkGenerator start(VolmitPlugin owner) {
         folder = new ReactiveFolder(
                 dataLocation,
                 (_a, _b, _c) -> hotloadFromWatcher(),
@@ -226,13 +231,13 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
         world.setRawWorldSeed(event.getWorld().getSeed());
         if (startupTarget != null) {
             startupContentReady.whenComplete((ignored, failure) ->
-                    Scheduler.s(() -> resumeDeferredStartup(event.getWorld(), failure)));
+                    scheduler.runOnServerThread(() -> resumeDeferredStartup(event.getWorld(), failure)));
             return;
         }
         if (initialize(event.getWorld())) return;
 
         IrisLogging.warn("Failed to get Engine for " + event.getWorld().getName() + " re-trying...");
-        Scheduler.s(() -> {
+        scheduler.runOnServerThreadLater(() -> {
             if (!initialize(event.getWorld())) {
                 IrisLogging.error("Failed to get Engine for " + event.getWorld().getName() + "!");
             }
@@ -324,7 +329,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             IrisLogging.debug("Injected Iris Biome Source into " + world.getName());
             prefetchSpawnHydrology(engine, world);
             if (!studio) {
-                Scheduler.sfut(() -> updateSpawnLocation(world), 1)
+                Scheduler.completeOnServerThreadLater(() -> updateSpawnLocation(world), 1)
                         .whenComplete((ignored, failure) -> {
                             if (failure != null) {
                                 initialSpawnReady.completeExceptionally(failure);
@@ -439,7 +444,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
                                 "Initial spawn chunk request completed without a chunk for world \""
                                         + world.getName() + "\".");
                     }
-                    Scheduler.runRegionFuture(
+                    scheduler.completeInRegion(
                             chunk.getWorld(),
                             chunk.getX(),
                             chunk.getZ(),
@@ -935,7 +940,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             if (studioUpdatesBlocked() || Thread.currentThread().isInterrupted()) {
                 pending.cancel(true);
             } else {
-                Scheduler.a(() -> loadLock.completeExclusively(() -> {
+                scheduler.runAsync(() -> loadLock.completeExclusively(() -> {
                     if (!studioUpdatesBlocked()) {
                         IrisLogging.debug("Studio update admission: world=%s wait=%dms",
                                 getTarget().getWorld().name(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - queuedAt));
@@ -977,12 +982,12 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
     }
 
     public void withExclusiveControl(Runnable r) {
-        Scheduler.a(() -> loadLock.runExclusively(r));
+        scheduler.runAsync(() -> loadLock.runExclusively(r));
     }
 
     public CompletableFuture<Void> withExclusiveControlFuture(Runnable r) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        Scheduler.a(() -> loadLock.completeExclusively(r, future));
+        scheduler.runAsync(() -> loadLock.completeExclusively(r, future));
         return future;
     }
 
@@ -992,7 +997,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
             TimeUnit unit
     ) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        Scheduler.a(() -> loadLock.completeExclusively(operation, future, acquisitionTimeout, unit));
+        scheduler.runAsync(() -> loadLock.completeExclusively(operation, future, acquisitionTimeout, unit));
         return future;
     }
 

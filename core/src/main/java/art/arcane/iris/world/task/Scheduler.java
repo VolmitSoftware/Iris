@@ -25,17 +25,10 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.volmlib.util.function.NastyFunction;
-import art.arcane.volmlib.util.function.NastyFuture;
 import art.arcane.volmlib.util.function.NastyRunnable;
-import art.arcane.volmlib.util.function.NastySupplier;
-import art.arcane.volmlib.util.math.FinalInteger;
-import art.arcane.volmlib.util.scheduling.AR;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import art.arcane.volmlib.util.scheduling.JSupport;
-import art.arcane.volmlib.util.scheduling.SR;
 import art.arcane.volmlib.util.scheduling.SchedulerBridge;
-import art.arcane.volmlib.util.scheduling.StartupQueueSupport;
 import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -50,8 +43,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 @SuppressWarnings("ALL")
@@ -61,7 +52,6 @@ public class Scheduler {
     private static final String REPEATING_TASK_FAILURE = "Failed to run repeating task";
     private static final AtomicInteger TASK_IDS = new AtomicInteger(1);
     private static final Map<Integer, Runnable> REPEATING_CANCELLERS = new ConcurrentHashMap<>();
-    private static final StartupQueueSupport STARTUP_QUEUE = new StartupQueueSupport();
     private static final boolean BUKKIT_PRESENT = detectBukkit();
 
     private static boolean detectBukkit() {
@@ -74,13 +64,13 @@ public class Scheduler {
     }
 
     static {
-        SchedulerBridge.setSyncScheduler(Scheduler::s);
-        SchedulerBridge.setDelayedSyncScheduler(Scheduler::s);
-        SchedulerBridge.setAsyncScheduler(Scheduler::a);
-        SchedulerBridge.setDelayedAsyncScheduler(Scheduler::a);
-        SchedulerBridge.setSyncRepeatingScheduler(Scheduler::sr);
-        SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::ar);
-        SchedulerBridge.setCancelScheduler(Scheduler::car);
+        SchedulerBridge.setSyncScheduler(Scheduler::runOnServerThread);
+        SchedulerBridge.setDelayedSyncScheduler(Scheduler::runOnServerThreadLater);
+        SchedulerBridge.setAsyncScheduler(Scheduler::runAsync);
+        SchedulerBridge.setDelayedAsyncScheduler(Scheduler::runAsyncLater);
+        SchedulerBridge.setSyncRepeatingScheduler(Scheduler::repeatOnServerThread);
+        SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::repeatAsync);
+        SchedulerBridge.setCancelScheduler(Scheduler::cancelRepeating);
         SchedulerBridge.setErrorHandler(e -> {
             IrisLogging.reportError(e);
         });
@@ -94,23 +84,11 @@ public class Scheduler {
         });
     }
 
-    public static void dofor(int a, Function<Integer, Boolean> c, int ch, Consumer<Integer> d) {
-        JSupport.dofor(a, c, ch, d);
-    }
-
-    public static boolean doif(Supplier<Boolean> c, Runnable g) {
-        return JSupport.doif(c, g, IrisLogging::reportError);
-    }
-
-    public static void arun(Runnable a) {
-        a(a);
-    }
-
-    public static void a(Runnable a) {
+    public static void runAsync(Runnable a) {
         MultiBurst.burst.lazy(TaskBoundary.guard(ASYNC_TASK_FAILURE, a));
     }
 
-    public static void aBukkit(Runnable a) {
+    public static void runAsyncOnServerScheduler(Runnable a) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 IrisPlatforms.get().scheduler().async(a);
@@ -123,24 +101,16 @@ public class Scheduler {
         }
 
         if (!runAsyncImmediate(a)) {
-            a(a, 0);
+            runAsyncLater(a, 0);
         }
     }
 
-    public static <T> Future<T> a(Callable<T> a) {
+    public static <T> Future<T> submitAsync(Callable<T> a) {
         return MultiBurst.burst.lazySubmit(a);
     }
 
     public static void attemptAsync(NastyRunnable r) {
-        JSupport.attemptAsync(r::run, Scheduler::a);
-    }
-
-    public static <R> R attemptResult(NastyFuture<R> r, R onError) {
-        return JSupport.attemptResult(r::run, onError, IrisLogging::reportError);
-    }
-
-    public static <T, R> R attemptFunction(NastyFunction<T, R> r, T param, R onError) {
-        return JSupport.attemptFunction(r::run, param, onError, IrisLogging::reportError);
+        JSupport.attemptAsync(r::run, Scheduler::runAsync);
     }
 
     public static boolean sleep(long ms) {
@@ -151,28 +121,12 @@ public class Scheduler {
         return JSupport.attempt(r::run);
     }
 
-    public static <T> T attemptResult(NastySupplier<T> r) {
-        return JSupport.attemptNullable(r::get);
-    }
-
     public static Throwable attemptCatch(NastyRunnable r) {
         return JSupport.attemptCatch(r::run);
     }
 
     public static <T> T attempt(Supplier<T> t, T i) {
         return JSupport.attempt(t::get, i, IrisLogging::reportError);
-    }
-
-    public static void executeAfterStartupQueue() {
-        JSupport.executeAfterStartupQueue(STARTUP_QUEUE, Scheduler::s, Scheduler::a);
-    }
-
-    public static void ass(Runnable r) {
-        JSupport.enqueueAfterStartupSync(STARTUP_QUEUE, r, Scheduler::s);
-    }
-
-    public static void asa(Runnable r) {
-        JSupport.enqueueAfterStartupAsync(STARTUP_QUEUE, r, Scheduler::a);
     }
 
     public static boolean isFolia() {
@@ -226,7 +180,7 @@ public class Scheduler {
             return true;
         }
 
-        s(runnable);
+        runOnServerThread(runnable);
         return true;
     }
 
@@ -243,7 +197,7 @@ public class Scheduler {
             return true;
         }
 
-        s(() -> runEntity(entity, runnable), delayTicks);
+        runOnServerThreadLater(() -> runEntity(entity, runnable), delayTicks);
         return true;
     }
 
@@ -292,11 +246,11 @@ public class Scheduler {
             return false;
         }
 
-        s(runnable);
+        runOnServerThread(runnable);
         return true;
     }
 
-    public static CompletableFuture<Void> runRegionFuture(
+    public static CompletableFuture<Void> completeInRegion(
             World world,
             int chunkX,
             int chunkZ,
@@ -330,7 +284,7 @@ public class Scheduler {
             FutureCompletion.run(future, runnable::run);
             return future;
         }
-        return sfut(runnable);
+        return completeOnServerThread(runnable);
     }
 
     public static boolean runGlobal(Runnable runnable) {
@@ -390,7 +344,7 @@ public class Scheduler {
             return false;
         }
 
-        s(runnable, delayTicks);
+        runOnServerThreadLater(runnable, delayTicks);
         return true;
     }
 
@@ -437,7 +391,7 @@ public class Scheduler {
         }
     }
 
-    public static void s(Runnable r) {
+    public static void runOnServerThread(Runnable r) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 IrisPlatforms.get().scheduler().global(r);
@@ -472,7 +426,7 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
-    public static CompletableFuture<Void> sfut(Runnable r) {
+    public static CompletableFuture<Void> completeOnServerThread(Runnable r) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
         if (!canSchedule()) {
@@ -480,7 +434,7 @@ public class Scheduler {
             return f;
         }
 
-        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.run(f, r::run)));
+        FutureCompletion.handOff(f, () -> runOnServerThread(() -> FutureCompletion.run(f, r::run)));
 
         return f;
     }
@@ -488,7 +442,7 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the supplier throws or cannot be scheduled.
      */
-    public static <T> CompletableFuture<T> sfut(Supplier<T> r) {
+    public static <T> CompletableFuture<T> supplyOnServerThread(Supplier<T> r) {
         CompletableFuture<T> f = new CompletableFuture<>();
 
         if (!canSchedule()) {
@@ -496,7 +450,7 @@ public class Scheduler {
             return f;
         }
 
-        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.complete(f, r::get)));
+        FutureCompletion.handOff(f, () -> runOnServerThread(() -> FutureCompletion.complete(f, r::get)));
 
         return f;
     }
@@ -504,7 +458,7 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
-    public static CompletableFuture<Void> sfut(Runnable r, int delay) {
+    public static CompletableFuture<Void> completeOnServerThreadLater(Runnable r, int delay) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
         if (!canSchedule()) {
@@ -512,7 +466,7 @@ public class Scheduler {
             return f;
         }
 
-        FutureCompletion.handOff(f, () -> s(() -> FutureCompletion.run(f, r::run), delay));
+        FutureCompletion.handOff(f, () -> runOnServerThreadLater(() -> FutureCompletion.run(f, r::run), delay));
 
         return f;
     }
@@ -520,15 +474,15 @@ public class Scheduler {
     /**
      * Never returns null; the future always completes, exceptionally if the task throws or cannot be scheduled.
      */
-    public static CompletableFuture<Void> afut(Runnable r) {
+    public static CompletableFuture<Void> completeAsync(Runnable r) {
         CompletableFuture<Void> f = new CompletableFuture<>();
 
-        FutureCompletion.handOff(f, () -> Scheduler.a(() -> FutureCompletion.run(f, r::run)));
+        FutureCompletion.handOff(f, () -> Scheduler.runAsync(() -> FutureCompletion.run(f, r::run)));
 
         return f;
     }
 
-    public static void s(Runnable r, int delay) {
+    public static void runOnServerThreadLater(Runnable r, int delay) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 IrisPlatforms.get().scheduler().laterGlobal(r, delay);
@@ -541,7 +495,7 @@ public class Scheduler {
         }
 
         if (delay <= 0) {
-            s(r);
+            runOnServerThread(r);
             return;
         }
 
@@ -550,9 +504,9 @@ public class Scheduler {
                 return;
             }
 
-            a(() -> {
+            runAsync(() -> {
                 if (sleep(ticksToMilliseconds(delay))) {
-                    s(r);
+                    runOnServerThread(r);
                 }
             });
             return;
@@ -572,11 +526,7 @@ public class Scheduler {
         }
     }
 
-    public static void csr(int id) {
-        cancelRepeatingTask(id);
-    }
-
-    public static int sr(Runnable r, int interval) {
+    public static int repeatOnServerThread(Runnable r, int interval) {
         if (!canSchedule()) {
             return -1;
         }
@@ -601,34 +551,18 @@ public class Scheduler {
                 if (state.cancelled || !canSchedule()) {
                     REPEATING_CANCELLERS.remove(taskId);
                 } else {
-                    s(loop[0], safeInterval);
+                    runOnServerThreadLater(loop[0], safeInterval);
                 }
             }
         };
 
         // Delay 1, never inline: an immediate first run can execute before the caller has
         // stored the returned id, making the body's own cancel() target a nonexistent id.
-        s(loop[0], 1);
+        runOnServerThreadLater(loop[0], 1);
         return taskId;
     }
 
-    public static void sr(Runnable r, int interval, int intervals) {
-        FinalInteger fi = new FinalInteger(0);
-
-        new SR(interval) {
-            @Override
-            public void run() {
-                fi.add(1);
-                r.run();
-
-                if (fi.get() >= intervals) {
-                    cancel();
-                }
-            }
-        };
-    }
-
-    public static void a(Runnable r, int delay) {
+    public static void runAsyncLater(Runnable r, int delay) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
                 if (delay <= 0) {
@@ -646,13 +580,13 @@ public class Scheduler {
 
         if (delay <= 0) {
             if (!runAsyncImmediate(r)) {
-                a(r);
+                runAsync(r);
             }
             return;
         }
 
         if (!runAsyncDelayed(r, delay)) {
-            a(() -> {
+            runAsync(() -> {
                 if (sleep(ticksToMilliseconds(delay))) {
                     r.run();
                 }
@@ -660,11 +594,11 @@ public class Scheduler {
         }
     }
 
-    public static void car(int id) {
+    public static void cancelRepeating(int id) {
         cancelRepeatingTask(id);
     }
 
-    public static int ar(Runnable r, int interval) {
+    public static int repeatAsync(Runnable r, int interval) {
         if (!canSchedule()) {
             return -1;
         }
@@ -689,29 +623,13 @@ public class Scheduler {
                 if (state.cancelled || !canSchedule()) {
                     REPEATING_CANCELLERS.remove(taskId);
                 } else {
-                    a(loop[0], safeInterval);
+                    runAsyncLater(loop[0], safeInterval);
                 }
             }
         };
 
-        a(loop[0], 1);
+        runAsyncLater(loop[0], 1);
         return taskId;
-    }
-
-    public static void ar(Runnable r, int interval, int intervals) {
-        FinalInteger fi = new FinalInteger(0);
-
-        new AR(interval) {
-            @Override
-            public void run() {
-                fi.add(1);
-                r.run();
-
-                if (fi.get() >= intervals) {
-                    cancel();
-                }
-            }
-        };
     }
 
     private static int trackRepeatingTask(Runnable cancelAction) {

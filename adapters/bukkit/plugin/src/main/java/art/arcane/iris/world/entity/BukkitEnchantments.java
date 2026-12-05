@@ -17,7 +17,7 @@
  */package art.arcane.iris.world.entity;
 
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.volmlib.util.math.RNG;
+import art.arcane.iris.world.loot.IrisItemRecipe;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.enchantments.Enchantment;
@@ -27,25 +27,28 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Locale;
 
 /**
- * Applies pack {@link IrisEnchantment}s to Bukkit item meta.
+ * Applies the enchantments of a rolled loot entry to Bukkit item meta.
  */
 public final class BukkitEnchantments {
     private BukkitEnchantments() {
     }
 
-    public static void apply(IrisEnchantment enchantment, RNG rng, ItemMeta meta) {
+    /**
+     * Applies one rolled enchantment. An enchantment this server does not know is skipped without drawing a roll.
+     */
+    public static void apply(IrisItemRecipe recipe, IrisItemRecipe.EnchantmentRecipe enchantment, ItemMeta meta) {
         try {
-            Enchantment enchant = resolve(enchantment);
+            Enchantment enchant = resolve(enchantment.name());
             if (enchant == null) {
-                IrisLogging.warn("Unknown Enchantment: " + enchantment.getEnchantment());
+                IrisLogging.warn("Unknown Enchantment: " + enchantment.name());
                 return;
             }
-            if (rng.nextDouble() < enchantment.getChance()) {
+            if (recipe.chance() < enchantment.chance()) {
                 if (meta instanceof EnchantmentStorageMeta) {
-                    ((EnchantmentStorageMeta) meta).addStoredEnchant(enchant, enchantment.getLevel(rng), true);
+                    ((EnchantmentStorageMeta) meta).addStoredEnchant(enchant, enchantment.level(), true);
                     return;
                 }
-                meta.addEnchant(enchant, enchantment.getLevel(rng), true);
+                meta.addEnchant(enchant, enchantment.level(), true);
             }
         } catch (Exception e) {
             IrisLogging.reportError(e);
@@ -59,8 +62,7 @@ public final class BukkitEnchantments {
      */
     // Spigot has no replacement for this Paper-deprecated API.
     @SuppressWarnings("deprecation")
-    private static Enchantment resolve(IrisEnchantment enchantment) {
-        String raw = enchantment.getEnchantment();
+    private static Enchantment resolve(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }

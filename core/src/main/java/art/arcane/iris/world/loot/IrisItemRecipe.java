@@ -1,9 +1,8 @@
-package art.arcane.iris.modded;
+package art.arcane.iris.world.loot;
 
 import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.world.entity.IrisAttributeModifier;
 import art.arcane.iris.world.entity.IrisEnchantment;
-import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.volmlib.nativelib.item.NativeItemRecipe;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.RNG;
@@ -12,7 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
+/**
+ * The rolled description of one loot entry: amount, enchantments, attributes, durability and text, drawn lazily
+ * from the roll's RNG as a platform reads them. Platforms turn it into their own item stack.
+ */
+public record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
     private static final String COLOR_CODES = "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx";
 
     @Override
@@ -39,11 +42,11 @@ record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
     public Map<String, Object> customNbt() { return loot.getCustomNbt(); }
 
     @Override
-    public List<? extends Enchantment> enchantments() {
+    public List<EnchantmentRecipe> enchantments() {
         if (loot.getEnchantments().isEmpty()) {
             return List.of();
         }
-        List<Enchantment> entries = new ArrayList<>(loot.getEnchantments().size());
+        List<EnchantmentRecipe> entries = new ArrayList<>(loot.getEnchantments().size());
         for (IrisEnchantment enchantment : loot.getEnchantments()) {
             entries.add(new EnchantmentRecipe(enchantment, random));
         }
@@ -51,11 +54,11 @@ record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
     }
 
     @Override
-    public List<? extends Attribute> attributes() {
+    public List<AttributeRecipe> attributes() {
         if (loot.getAttributes().isEmpty()) {
             return List.of();
         }
-        List<Attribute> entries = new ArrayList<>(loot.getAttributes().size());
+        List<AttributeRecipe> entries = new ArrayList<>(loot.getAttributes().size());
         for (IrisAttributeModifier attribute : loot.getAttributes()) {
             entries.add(new AttributeRecipe(attribute, random));
         }
@@ -92,7 +95,7 @@ record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
         return new String(chars);
     }
 
-    private record EnchantmentRecipe(IrisEnchantment enchantment, RNG random) implements Enchantment {
+    public record EnchantmentRecipe(IrisEnchantment enchantment, RNG random) implements Enchantment {
         @Override
         public String name() { return enchantment.getEnchantment(); }
         @Override
@@ -101,7 +104,12 @@ record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
         public int level() { return enchantment.getLevel(random); }
     }
 
-    private record AttributeRecipe(IrisAttributeModifier modifier, RNG random) implements Attribute {
+    public record AttributeRecipe(IrisAttributeModifier modifier, RNG random) implements Attribute {
+        /**
+         * A modifier key unique to this roll. Draw it before {@link #amount()}.
+         */
+        public String key() { return modifier.modifierKey(random); }
+
         @Override
         public String attribute() { return modifier.getAttribute(); }
         @Override

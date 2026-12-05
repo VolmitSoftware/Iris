@@ -17,6 +17,7 @@
  */package art.arcane.iris.world.entity;
 
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.world.loot.IrisItemRecipe;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -40,23 +41,26 @@ public final class BukkitAttributes {
     private BukkitAttributes() {
     }
 
-    public static void apply(IrisAttributeModifier modifier, RNG rng, ItemMeta meta) {
-        if (rng.nextDouble() < modifier.getChance()) {
-            Attribute resolved = resolveAttribute(modifier);
+    /**
+     * Applies one rolled attribute of a loot entry when its chance roll passes.
+     */
+    public static void apply(IrisItemRecipe recipe, IrisItemRecipe.AttributeRecipe attribute, ItemMeta meta) {
+        if (recipe.chance() < attribute.chance()) {
+            Attribute resolved = resolveAttribute(attribute.modifier());
             if (resolved == null) {
                 return;
             }
-            meta.addAttributeModifier(resolved, createModifier(modifier, rng));
+            meta.addAttributeModifier(resolved, createModifier(attribute));
         }
     }
 
-    public static void apply(IrisAttributeModifier modifier, RNG rng, Attributable meta) {
+    public static void apply(IrisAttributeModifier modifier, RNG rng, Attributable entity) {
         if (rng.nextDouble() < modifier.getChance()) {
             Attribute resolved = resolveAttribute(modifier);
             if (resolved == null) {
                 return;
             }
-            meta.getAttribute(resolved).addModifier(createModifier(modifier, rng));
+            entity.getAttribute(resolved).addModifier(createModifier(new IrisItemRecipe.AttributeRecipe(modifier, rng)));
         }
     }
 
@@ -97,8 +101,8 @@ public final class BukkitAttributes {
         }
     }
 
-    static AttributeModifier createModifier(IrisAttributeModifier modifier, RNG rng) {
-        NamespacedKey key = NamespacedKey.minecraft(modifier.modifierKey(rng));
-        return new AttributeModifier(key, modifier.getAmount(rng), resolveOperation(modifier), EquipmentSlotGroup.ANY);
+    static AttributeModifier createModifier(IrisItemRecipe.AttributeRecipe attribute) {
+        NamespacedKey key = NamespacedKey.minecraft(attribute.key());
+        return new AttributeModifier(key, attribute.amount(), resolveOperation(attribute.modifier()), EquipmentSlotGroup.ANY);
     }
 }

@@ -281,7 +281,6 @@ AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedD
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#stagePack	2
 CyclomaticComplexity	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#installPack(PackStageContext, IDataFixer, KList<File>, Map<String, KSet<String>>, KList<String>, StagedTypes)	17
 CyclomaticComplexity	art.arcane.iris.modded.ModdedForcedDatapack	ModdedForcedDatapack#retainedPack(Path)	16
-ExcessiveParameterList	art.arcane.iris.modded.ModdedItemTranslator	ModdedItemTranslator#item	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#run	1
 AvoidCatchingThrowable	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#waitAndRun	1
 CyclomaticComplexity	art.arcane.iris.modded.ModdedParityProbe	ModdedParityProbe#diffDeep(int, int, ModdedBlockBuffer, int, int)	15
@@ -751,8 +750,7 @@ CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	W
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#prepareRollback(ReplacementPaths, boolean)	19
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#publish(ReplacementPaths, boolean, String)	19
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldsProviderBackend	WorldsProviderBackend#create	1
-CyclomaticComplexity	art.arcane.iris.world.loot.BukkitLoot	BukkitLoot#applyProperties(IrisLoot, ItemStack, RNG, boolean, IrisLootTable)	17
-ExcessiveParameterList	art.arcane.iris.world.loot.BukkitLoot	BukkitLoot#item	1
+CyclomaticComplexity	art.arcane.iris.world.loot.BukkitLoot	BukkitLoot#applyProperties(IrisItemRecipe, ItemStack, boolean, IrisLootTable)	17
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.AsyncPregenMethod	AsyncPregenMethod#requestChunkAsync	1
 ExcessiveParameterList	art.arcane.iris.world.pregen.CachedPregenMethod	CachedPregenMethod#onTick	1
 AvoidCatchingThrowable	art.arcane.iris.world.pregen.IrisPregenerator	IrisPregenerator#shutdownStep	1

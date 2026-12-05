@@ -23,12 +23,14 @@ import art.arcane.iris.pack.validation.CompatPools;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisRegistrant;
+import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -72,6 +74,44 @@ public class IrisLootTable extends IrisRegistrant {
     @Description("The loot in this table")
     @ArrayType(min = 1, type = IrisLoot.class)
     private KList<IrisLoot> loot = new KList<>();
+
+    /**
+     * Rolls this table for a container at a block position: picks how many entries to fill, which entries, and
+     * whether each one lands there, then lets the materializer build the picked entries. Entries for another
+     * slot, entries that miss their rarity at this position and items that come out empty do not count.
+     */
+    public <T> KList<T> roll(long lootSeed, InventorySlotType slot, int x, int y, int z, LootMaterializer<T> materializer) {
+        KList<T> rolled = new KList<>();
+        KList<IrisLoot> entries = getLoot();
+        if (entries.isEmpty() || getMaxTries() <= 0) {
+            return rolled;
+        }
+
+        RNG rng = LootResolver.tableRng(lootSeed, this, x, y, z);
+        int picked = 0;
+        int tries = 0;
+        int wanted = Math.max(0, LootResolver.inclusive(rng, getMinPicked(), getMaxPicked()));
+
+        while (picked < wanted && tries++ < getMaxTries()) {
+            int entryIndex = rng.nextInt(entries.size());
+            IrisLoot entry = entries.get(entryIndex);
+            if (entry == null || entry.getSlotTypes() != slot || !landsAt(entry, lootSeed, entryIndex, x, y, z)) {
+                continue;
+            }
+            T item = materializer.materialize(new IrisItemRecipe(entry, rng));
+            if (item != null && !materializer.isEmpty(item)) {
+                rolled.add(item);
+                picked++;
+            }
+        }
+
+        return rolled;
+    }
+
+    private boolean landsAt(IrisLoot entry, long lootSeed, int entryIndex, int x, int y, int z) {
+        long combinedRarity = LootResolver.combinedRarity(entry.getRarity(), getRarity());
+        return LootResolver.spatialOneIn(lootSeed, this, entryIndex, x, y, z, combinedRarity);
+    }
 
     /**
      * Cascade: the gate walker drops loot entries whose item is missing on this server. A table with nothing left to

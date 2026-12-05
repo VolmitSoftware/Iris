@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 public class JigsawStudioProtectionProbeTest {
     @Test
     public void previewDoesNotMarkStudioDirty() throws Exception {
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         JigsawStudioDirtyTracker tracker = mock(JigsawStudioDirtyTracker.class);
         JigsawStudioTileWatcher watcher = mock(JigsawStudioTileWatcher.class);
         setField(service, "dirtyTracker", tracker);
@@ -40,7 +40,7 @@ public class JigsawStudioProtectionProbeTest {
 
     @Test
     public void controlChestProbeRemainsDeniedWithoutOpeningItsMenu() throws Exception {
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         JigsawStudioProtection protection = mock(JigsawStudioProtection.class);
         JigsawStudioToolbelt toolbelt = mock(JigsawStudioToolbelt.class);
         setField(service, "protection", protection);
@@ -59,7 +59,7 @@ public class JigsawStudioProtectionProbeTest {
 
     @Test
     public void protectedWorkcellProbesAreDeniedWithoutChatMessages() throws Exception {
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         JigsawStudioProtection protection = mock(JigsawStudioProtection.class);
         setField(service, "protection", protection);
         PlayerInteractEvent event = probe();

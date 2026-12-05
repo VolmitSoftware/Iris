@@ -557,7 +557,7 @@ public class JigsawStudioMenuControllerTest {
         PlayerChangedWorldEvent event = mock(PlayerChangedWorldEvent.class);
         JigsawStudioMenuController menu = mock(JigsawStudioMenuController.class);
         BoardSVC board = mock(BoardSVC.class);
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = new JigsawStudioService(JigsawStudioMenuController::new);
         BoardSVC previousBoard = IrisServices.getOrNull(BoardSVC.class);
 
         when(event.getPlayer()).thenReturn(player);

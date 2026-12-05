@@ -52,7 +52,7 @@ public class JigsawStudioToolInteractionTest {
     }
 
     private static Fixture fixture() throws Exception {
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         JigsawStudioToolbelt toolbelt = mock(JigsawStudioToolbelt.class);
         JigsawStudioToolCodec codec = mock(JigsawStudioToolCodec.class);
         JigsawStudioTileWatcher watcher = mock(JigsawStudioTileWatcher.class);

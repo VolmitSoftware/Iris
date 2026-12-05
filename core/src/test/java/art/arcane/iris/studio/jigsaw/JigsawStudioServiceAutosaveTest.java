@@ -215,7 +215,7 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
                 JigsawStudioSession.DirtyIdentity.class,
                 int.class);
         scheduleAutosave.setAccessible(true);
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         Field studiosField = JigsawStudioService.class.getDeclaredField("studios");
         studiosField.setAccessible(true);
         @SuppressWarnings("unchecked")
@@ -311,7 +311,7 @@ public class JigsawStudioServiceAutosaveTest extends JigsawStudioServiceSupport 
         when(player.getUniqueId()).thenReturn(ownerId);
         when(player.getWorld()).thenReturn(world);
 
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         ConcurrentHashMap<String, JigsawStudioChunkWriter.BayPopulation> populations = new ConcurrentHashMap<>();
         populations.put(
                 bay.stableId(),

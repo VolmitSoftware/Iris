@@ -22,14 +22,12 @@ import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.hasMembership
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.title;
 import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat.variant;
 
-public final class JigsawStudioMenuController {
+public final class JigsawStudioMenuController implements JigsawStudioService.Menus {
     static final int VARIANTS_PER_PAGE = 28;
     static final int MEMBERSHIPS_PER_PAGE = 28;
     static final int THEME_SETS_PER_PAGE = 21;
     static final int TOOLS_PER_PAGE = 28;
     static final int CHANCE_STEP_PERCENTAGE_POINTS = 5;
-    static final int RULE_SHIFT_STEP = 5;
-    static final int PLACEMENT_RULE_SHIFT_STEP = 16;
 
     static final int[] GRID_POSITIONS = {-3, -2, -1, 0, 1, 2, 3};
 
@@ -59,6 +57,7 @@ public final class JigsawStudioMenuController {
         toolboxMenu = new JigsawStudioToolboxMenu(this);
     }
 
+    @Override
     public boolean open(Player player) {
         if (player == null) {
             return false;
@@ -117,6 +116,7 @@ public final class JigsawStudioMenuController {
         return true;
     }
 
+    @Override
     public boolean openWorkcellSettings(Player player, String workcellId) {
         if (player == null || workcellId == null || workcellId.isBlank()) {
             return false;
@@ -136,6 +136,7 @@ public final class JigsawStudioMenuController {
         return true;
     }
 
+    @Override
     public boolean openVariantSettings(Player player, String workcellId, String pieceKey) {
         if (player == null
                 || workcellId == null
@@ -171,6 +172,7 @@ public final class JigsawStudioMenuController {
         return true;
     }
 
+    @Override
     public boolean openVariantSizeSettings(Player player, String workcellId, String pieceKey) {
         if (player == null || workcellId == null || workcellId.isBlank()
                 || pieceKey == null || pieceKey.isBlank()) {
@@ -224,6 +226,7 @@ public final class JigsawStudioMenuController {
         return true;
     }
 
+    @Override
     public void close(Player player) {
         if (player == null) {
             return;
@@ -241,6 +244,7 @@ public final class JigsawStudioMenuController {
         Scheduler.runEntity(player, window::close);
     }
 
+    @Override
     public void closeAll() {
         List<UIWindow> activeWindows = new ArrayList<>(windows.values());
         windows.clear();

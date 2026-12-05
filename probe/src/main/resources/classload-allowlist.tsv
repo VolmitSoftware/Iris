@@ -40,10 +40,8 @@ art.arcane.iris.studio.StudioSVC	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.studio.generation.ObjectStudioGenerator	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.studio.jigsaw.JigsawStudioAutosaveScheduler	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.jigsaw.JigsawStudioGraphMutations	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.studio.jigsaw.JigsawStudioMainMenu	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.jigsaw.JigsawStudioMarkerParser$1	BUKKIT_API	org.bukkit.block.Orientation
 art.arcane.iris.studio.jigsaw.JigsawStudioMaterializer	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.studio.jigsaw.JigsawStudioMenuController	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat$RuleField	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat$RuleField$2	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.studio.jigsaw.JigsawStudioMenuFormat$RuleField$3	BUKKIT_API	org.bukkit.Material
@@ -58,7 +56,6 @@ art.arcane.iris.studio.jigsaw.JigsawStudioVariantEditor	BUKKIT_API	org.bukkit.en
 art.arcane.iris.studio.jigsaw.JigsawStudioVariantProperties	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.jigsaw.JigsawStudioVisualization	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.jigsaw.JigsawStudioWorkcellEditor	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.studio.jigsaw.JigsawStudioWorkcellMenu	BUKKIT_API	org.bukkit.entity.Entity
 art.arcane.iris.studio.object.ObjectStudioSaveService	BUKKIT_API	org.bukkit.event.Listener
 art.arcane.iris.studio.object.StudioOpenCoordinator	BUKKIT_API	org.bukkit.generator.WorldInfo
 art.arcane.iris.world.IrisCreator	BUKKIT_API	org.bukkit.command.CommandSender

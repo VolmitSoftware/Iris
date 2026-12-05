@@ -79,7 +79,7 @@ public class JigsawStudioToolbeltTest {
                 new JigsawStudioVariantCatalog(List.of(second, first)));
         JigsawStudioSession session = new JigsawStudioSession(REQUEST, "overworld", "test/project", layout);
         assertEquals("test/end-b", session.activeVariant("workcell/end").orElseThrow().pieceKey());
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         JigsawStudioVariantProperties properties = mock(JigsawStudioVariantProperties.class);
         setField(service, "variantProperties", properties);
         Player player = player(service, session);

@@ -12,10 +12,11 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
-import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuController.PLACEMENT_RULE_SHIFT_STEP;
-import static art.arcane.iris.studio.jigsaw.JigsawStudioMenuController.RULE_SHIFT_STEP;
 
 final class JigsawStudioMenuFormat {
+    static final int RULE_SHIFT_STEP = 5;
+    static final int PLACEMENT_RULE_SHIFT_STEP = 16;
+
     private JigsawStudioMenuFormat() {
     }
 

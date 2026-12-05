@@ -153,7 +153,7 @@ public class JigsawStudioVisualizationBoundsTest {
         constructor.setAccessible(true);
         Object studio = constructor.newInstance(worldId, world, mock(Engine.class), generator,
                 new ConcurrentHashMap<>(), ConcurrentHashMap.newKeySet(), new AtomicLong());
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         map(service, JigsawStudioService.class, "studios").put(worldId, studio);
         return new Fixture(service, player, world, requestId, studio);
     }

@@ -35,7 +35,7 @@ final class JigsawStudioToolbelt {
     final Map<UUID, DeferredDuplication> deferredDuplications = new ConcurrentHashMap<>();
     final Map<UUID, ToolConfirmation> toolConfirmations = new ConcurrentHashMap<>();
     final JigsawStudioToolCodec toolCodec = new JigsawStudioToolCodec();
-    volatile JigsawStudioMenuController menuController;
+    volatile JigsawStudioService.Menus menuController;
 
     JigsawStudioToolbelt(JigsawStudioService service) {
         this.service = Objects.requireNonNull(service, "Jigsaw Studio service");
@@ -158,12 +158,12 @@ final class JigsawStudioToolbelt {
                 return false;
             }
         }
-        JigsawStudioMenuController activeMenuController = menuController;
+        JigsawStudioService.Menus activeMenuController = menuController;
         return activeMenuController != null && activeMenuController.open(player);
     }
 
     void closeMenu(Player player) {
-        JigsawStudioMenuController activeMenuController = menuController;
+        JigsawStudioService.Menus activeMenuController = menuController;
         if (activeMenuController != null) {
             activeMenuController.close(player);
         }
@@ -266,13 +266,13 @@ final class JigsawStudioToolbelt {
     }
 
     private boolean openWorkcellSettingsFromTool(Player player, String workcellId) {
-        JigsawStudioMenuController activeMenuController = menuController;
+        JigsawStudioService.Menus activeMenuController = menuController;
         return activeMenuController != null
                 && activeMenuController.openWorkcellSettings(player, workcellId);
     }
 
     private boolean openVariantSettingsFromTool(Player player, JigsawStudioToolPayload payload) {
-        JigsawStudioMenuController activeMenuController = menuController;
+        JigsawStudioService.Menus activeMenuController = menuController;
         return activeMenuController != null
                 && activeMenuController.openVariantSettings(
                 player,
@@ -281,7 +281,7 @@ final class JigsawStudioToolbelt {
     }
 
     private boolean openVariantSizeSettingsFromTool(Player player, JigsawStudioToolPayload payload) {
-        JigsawStudioMenuController activeMenuController = menuController;
+        JigsawStudioService.Menus activeMenuController = menuController;
         return activeMenuController != null
                 && activeMenuController.openVariantSizeSettings(
                 player,

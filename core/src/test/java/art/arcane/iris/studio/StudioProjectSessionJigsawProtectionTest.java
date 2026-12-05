@@ -1,6 +1,7 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
+import art.arcane.iris.studio.jigsaw.JigsawStudioTestServices;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProject;
@@ -46,7 +47,7 @@ public class StudioProjectSessionJigsawProtectionTest {
         VolmitPlugin plugin = mock(VolmitPlugin.class);
         bukkitPlatform = mockStatic(BukkitPlatform.class);
         bukkitPlatform.when(BukkitPlatform::volmitPlugin).thenReturn(plugin);
-        jigsawService = new JigsawStudioService();
+        jigsawService = JigsawStudioTestServices.withoutMenus();
         jigsawService.onEnable();
     }
 

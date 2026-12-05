@@ -130,7 +130,7 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
                 populations,
                 ConcurrentHashMap.newKeySet(),
                 new AtomicLong());
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         Field studiosField = JigsawStudioService.class.getDeclaredField("studios");
         studiosField.setAccessible(true);
         @SuppressWarnings("unchecked")
@@ -230,7 +230,7 @@ public class JigsawStudioServiceHydrationTest extends JigsawStudioServiceSupport
 
     @Test
     public void saveRegistrationIsRequestScoped() {
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         UUID firstRequest = UUID.fromString("44444444-4444-4444-4444-444444444444");
         UUID secondRequest = UUID.fromString("55555555-5555-5555-5555-555555555555");
 

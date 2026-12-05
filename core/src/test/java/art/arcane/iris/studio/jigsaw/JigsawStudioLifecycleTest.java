@@ -77,7 +77,7 @@ public class JigsawStudioLifecycleTest {
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
         JigsawStudioSession session = JigsawStudioActivation.getSession(request.requestId());
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
 
         assertEquals(
                 JigsawStudioService.CloseStart.NOT_OWNER,
@@ -122,7 +122,7 @@ public class JigsawStudioLifecycleTest {
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
         JigsawStudioSession session = JigsawStudioActivation.getSession(request.requestId());
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         assertEquals(
                 JigsawStudioSession.DirtyStatus.MARKED,
                 session.markWorkcellDirty(JigsawStudioLayout.SPATIAL_WORKCELL_ID).status());
@@ -154,7 +154,7 @@ public class JigsawStudioLifecycleTest {
         assertTrue(JigsawStudioActivation.tryBeginOpen(OWNER));
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
 
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
             CompletableFuture<Void> readiness = service.saveLifecycle.awaitCloseForReplacement(
@@ -172,7 +172,7 @@ public class JigsawStudioLifecycleTest {
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
         JigsawStudioSession session = JigsawStudioActivation.getSession(request.requestId());
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         KMap<String, Object> baseline = new KMap<>();
         baseline.put("name", "iris:start");
         KMap<String, Object> updated = new KMap<>();
@@ -255,7 +255,7 @@ public class JigsawStudioLifecycleTest {
         assertTrue(JigsawStudioActivation.tryBeginOpen(OWNER));
         JigsawStudioActivation.Request request = activateOwnedStudio();
         JigsawStudioActivation.finishOpen(OWNER);
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
 
         assertEquals(
                 JigsawStudioService.ExportStart.NOT_OWNER,

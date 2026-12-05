@@ -43,7 +43,7 @@ final class JigsawStudioRegistry {
             IrisLogging.reportError("Failed to drain Jigsaw Studio autosaves during shutdown.", exception);
         }
         service.enabled = false;
-        JigsawStudioMenuController activeMenuController = service.toolbelt.menuController;
+        JigsawStudioService.Menus activeMenuController = service.toolbelt.menuController;
         service.toolbelt.menuController = null;
         if (activeMenuController != null) {
             try {

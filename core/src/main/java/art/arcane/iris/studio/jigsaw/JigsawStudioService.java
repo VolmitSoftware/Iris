@@ -25,6 +25,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -74,6 +75,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     final JigsawStudioCaptureScheduler captureScheduler = new JigsawStudioCaptureScheduler(this);
     final JigsawStudioAutosaveScheduler autosaveScheduler = new JigsawStudioAutosaveScheduler(this);
     final JigsawStudioTileWatcher tileWatcher = new JigsawStudioTileWatcher(this);
+    private final Menus.Factory menus;
     final JigsawStudioVisualization visualization = new JigsawStudioVisualization(this);
     final JigsawStudioFloorPainter floorPainter = new JigsawStudioFloorPainter(this);
     final JigsawStudioConnectorTool connectorTool = new JigsawStudioConnectorTool(this);
@@ -84,6 +86,30 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
         return service == null ? IrisServices.get(JigsawStudioService.class) : service;
     }
 
+    public JigsawStudioService(Menus.Factory menus) {
+        this.menus = Objects.requireNonNull(menus, "Jigsaw Studio menus");
+    }
+
+    /** The chest menus players edit a Jigsaw Studio through. The Bukkit plugin provides them. */
+    public interface Menus {
+        boolean open(Player player);
+
+        boolean openWorkcellSettings(Player player, String workcellId);
+
+        boolean openVariantSettings(Player player, String workcellId, String pieceKey);
+
+        boolean openVariantSizeSettings(Player player, String workcellId, String pieceKey);
+
+        void close(Player player);
+
+        void closeAll();
+
+        @FunctionalInterface
+        interface Factory {
+            Menus create(JavaPlugin plugin, JigsawStudioMenuActions actions);
+        }
+    }
+
     public static void clearAutosaveHistory(Path packRoot, String structureKey) throws IOException {
         new JigsawStudioHistoryStore(packRoot, structureKey).delete();
     }
@@ -92,7 +118,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     public void onEnable() {
         disableStarted.set(false);
         enabled = true;
-        toolbelt.menuController = new JigsawStudioMenuController(BukkitPlatform.volmitPlugin(), this);
+        toolbelt.menuController = menus.create(BukkitPlatform.volmitPlugin(), this);
         BukkitPlatform.volmitPlugin().registerListener(protectionListener);
         INSTANCE = this;
     }

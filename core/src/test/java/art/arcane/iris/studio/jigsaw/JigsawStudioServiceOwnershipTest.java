@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 public class JigsawStudioServiceOwnershipTest extends JigsawStudioServiceSupport {
     @Test
     public void shutdownQuiesceIsIdempotentAndResetsOnEnable() throws Exception {
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         VolmitPlugin plugin = mock(VolmitPlugin.class);
         Field disableStartedField = JigsawStudioService.class.getDeclaredField("disableStarted");
         Field enabledField = JigsawStudioService.class.getDeclaredField("enabled");

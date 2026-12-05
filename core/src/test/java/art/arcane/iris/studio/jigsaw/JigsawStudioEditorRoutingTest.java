@@ -51,7 +51,7 @@ public class JigsawStudioEditorRoutingTest {
                 new JigsawStudioCellDimensions(15, 15, 15),
                 new JigsawStudioVariantCatalog(List.of(variant)));
         JigsawStudioSession session = new JigsawStudioSession(REQUEST, "overworld", "demo", layout);
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         JigsawStudioVariantProperties properties = mock(JigsawStudioVariantProperties.class);
         setField(service, "variantProperties", properties);
         Player player = register(service, session);
@@ -68,7 +68,7 @@ public class JigsawStudioEditorRoutingTest {
 
     @Test
     public void pistonHeadsCannotExtendIntoProtectedStudioCells() throws Exception {
-        JigsawStudioService service = new JigsawStudioService();
+        JigsawStudioService service = JigsawStudioTestServices.withoutMenus();
         JigsawStudioProtection protection = mock(JigsawStudioProtection.class);
         setField(service, "protection", protection);
         World world = mock(World.class);

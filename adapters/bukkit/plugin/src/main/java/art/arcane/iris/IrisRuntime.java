@@ -82,6 +82,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.edit.EditSVC;
+import art.arcane.iris.studio.jigsaw.JigsawStudioMenuController;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.studio.object.ObjectStudioSaveService;
@@ -399,7 +400,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new EditSVC(),
                 new ObjectSVC(),
                 new ObjectStudioSaveService(),
-                new JigsawStudioService(),
+                new JigsawStudioService(JigsawStudioMenuController::new),
                 new StudioSVC(),
                 new DatapackStructureScopeSVC(),
                 new IrisEngineSVC(),

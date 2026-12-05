@@ -1,7 +1,7 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.GenerationFindCatalog;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -45,10 +45,8 @@ public class CommandSVCFindParsingTest {
         TestCommandService service = new TestCommandService(DirectorExecutionDispatcher.IMMEDIATE);
         IrisBiome plateau = biome("plateau");
         IrisBiome meadow = biome("meadow");
-        try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-             MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class);
+        try (MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class);
              MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class)) {
-            toolbelt.when(() -> IrisToolbelt.access(fixture.world)).thenReturn(fixture.generator);
             catalog.when(() -> GenerationFindCatalog.biomes(fixture.engine))
                     .thenReturn(new KList<>(plateau, meadow));
 
@@ -72,11 +70,9 @@ public class CommandSVCFindParsingTest {
         IrisBiome meadow = biome("meadow");
         IrisRegion oldRegion = new IrisRegion();
         oldRegion.setLoadKey("old-region");
-        try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-             MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class);
+        try (MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class);
              MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class);
              MockedStatic<ComponentMessenger> _ = mockStatic(ComponentMessenger.class)) {
-            toolbelt.when(() -> IrisToolbelt.access(fixture.world)).thenReturn(fixture.generator);
             catalog.when(() -> GenerationFindCatalog.biomes(fixture.engine)).thenReturn(new KList<>(meadow));
             catalog.when(() -> GenerationFindCatalog.regions(fixture.engine)).thenReturn(new KList<>(oldRegion));
             catalog.when(() -> GenerationFindCatalog.objectKeys(fixture.engine)).thenReturn(new KList<>("old-tree"));
@@ -124,7 +120,7 @@ public class CommandSVCFindParsingTest {
         private final Engine engine = mock(Engine.class);
         private final Player player = mock(Player.class);
         private final World world = mock(World.class);
-        private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
+        private final PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
 
         private Fixture() {
             when(player.getWorld()).thenReturn(world);

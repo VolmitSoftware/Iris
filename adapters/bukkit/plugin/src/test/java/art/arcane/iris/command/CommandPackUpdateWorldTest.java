@@ -5,8 +5,9 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.WorldPackPublishing;
-import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.volmlib.util.director.compat.DirectorAnnotationCompatibility;
 import art.arcane.volmlib.util.director.runtime.DirectorNodeDescriptor;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -48,13 +49,12 @@ public class CommandPackUpdateWorldTest {
         IrisDimension pack = new IrisDimension();
         pack.setLoadKey("overworld");
         when(world.getName()).thenReturn("example");
-        try (MockedStatic<Iris> iris = mockStatic(Iris.class);
-             MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
+        try (MockedStatic<Iris> iris = mockStatic(Iris.class)) {
             CommandPack.stageWorldUpdate(sender, world, pack, true);
-            toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
-            toolbelt.when(() -> IrisToolbelt.isIrisStudioWorld(world)).thenReturn(true);
+            PlatformChunkGenerator generator = IrisWorldGenerators.generatorOf(world);
+            when(generator.isStudio()).thenReturn(true);
             CommandPack.stageWorldUpdate(sender, world, pack, true);
-            toolbelt.when(() -> IrisToolbelt.isIrisStudioWorld(world)).thenReturn(false);
+            when(generator.isStudio()).thenReturn(false);
             CommandPack.stageWorldUpdate(sender, world, pack, false);
 
             iris.verifyNoInteractions();
@@ -94,9 +94,8 @@ public class CommandPackUpdateWorldTest {
         when(world.getName()).thenReturn("example");
         when(world.getWorldFolder()).thenReturn(folder);
         when(world.getSeed()).thenReturn(42L);
-        try (MockedStatic<WorldPackPublishing> publishing = mockStatic(WorldPackPublishing.class);
-             MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
-            toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
+        IrisWorldGenerators.generatorOf(world);
+        try (MockedStatic<WorldPackPublishing> publishing = mockStatic(WorldPackPublishing.class)) {
 
             CommandPack.stageWorldUpdate(sender, world, pack, true);
 

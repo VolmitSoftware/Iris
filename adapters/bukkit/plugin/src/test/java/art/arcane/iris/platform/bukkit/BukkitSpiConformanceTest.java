@@ -77,7 +77,7 @@ public class BukkitSpiConformanceTest {
     }
 
     private static PlatformRegistries registries() {
-        return new BukkitRegistries();
+        return new BukkitRegistries(() -> null);
     }
 
     private static boolean liveRegistriesAvailable() {
@@ -113,7 +113,7 @@ public class BukkitSpiConformanceTest {
 
     @Test
     public void mantleValuesUseStableBukkitInterfaceSlices() {
-        BukkitPlatform platform = new BukkitPlatform(new BukkitRegistries(), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter());
+        BukkitPlatform platform = new BukkitPlatform(new BukkitRegistries(() -> null), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter());
         assertTrue(platform.supportsMatterWorldIo());
         assertSame(World.class, platform.classifyMantleValue(mock(World.class)));
         assertSame(BlockData.class, platform.classifyMantleValue(blockData("minecraft:stone")));

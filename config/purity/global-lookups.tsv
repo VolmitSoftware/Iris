@@ -171,7 +171,6 @@ art/arcane/iris/platform/bukkit/BukkitEntityType.java	NMS	1
 art/arcane/iris/platform/bukkit/BukkitPlatform.java	NMS	6
 art/arcane/iris/platform/bukkit/BukkitPlatform.java	SETTINGS	1
 art/arcane/iris/platform/bukkit/BukkitRegistries.java	NMS	2
-art/arcane/iris/platform/bukkit/BukkitRegistries.java	SERVICES	2
 art/arcane/iris/platform/bukkit/BukkitScheduler.java	SCHEDULER	7
 art/arcane/iris/platform/bukkit/BukkitServerTimeouts.java	SCHEDULER	4
 art/arcane/iris/platform/bukkit/BukkitStructureHooks.java	NMS	14

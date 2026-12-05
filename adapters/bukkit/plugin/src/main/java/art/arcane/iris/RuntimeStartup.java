@@ -118,7 +118,7 @@ final class RuntimeStartup {
         Bukkit.getPluginManager().registerEvents(new IrisStartupAdmissionListener(), plugin);
         try {
             worlds.refuseUnservedWorlds(plugin);
-            IrisPlatforms.bind(new BukkitPlatform(new BukkitRegistries(), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter()));
+            IrisPlatforms.bind(new BukkitPlatform(new BukkitRegistries(() -> session.service(ExternalDataService.class)), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter()));
             worlds.listenForReplacements(plugin);
             if (!INMS.isBound()) {
                 refuseUnsupportedServer();

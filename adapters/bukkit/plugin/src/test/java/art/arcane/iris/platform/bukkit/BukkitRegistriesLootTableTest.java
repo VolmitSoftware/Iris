@@ -16,6 +16,6 @@ public class BukkitRegistriesLootTableTest {
             expected.add(table.getKey().toString());
         }
 
-        assertEquals(expected, new BukkitRegistries().lootTableKeys());
+        assertEquals(expected, new BukkitRegistries(() -> null).lootTableKeys());
     }
 }

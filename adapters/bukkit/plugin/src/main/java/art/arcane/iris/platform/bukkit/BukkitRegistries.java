@@ -23,7 +23,6 @@ import art.arcane.iris.integration.data.DataType;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.iris.integration.ExternalDataService;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockProperty;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -50,11 +49,20 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Bukkit adapter resolving namespaced keys against the live Bukkit registries.
  */
 public final class BukkitRegistries implements PlatformRegistries {
+    private final Supplier<ExternalDataService> externalData;
+
+    /**
+     * @param externalData the running external data service, or null while none is enabled
+     */
+    public BukkitRegistries(Supplier<ExternalDataService> externalData) {
+        this.externalData = externalData;
+    }
     @Override
     public PlatformGenerationRegistry generationRegistry() {
         return INMS.get().generationRegistry();
@@ -159,7 +167,7 @@ public final class BukkitRegistries implements PlatformRegistries {
                 keys.add(material.getKey().toString());
             }
         }
-        ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
+        ExternalDataService external = externalData.get();
         if (external != null) {
             for (Identifier identifier : external.getAllIdentifiers(DataType.ITEM)) {
                 keys.add(identifier.toString());
@@ -187,7 +195,7 @@ public final class BukkitRegistries implements PlatformRegistries {
 
     @Override
     public List<String> specialEntityKeys() {
-        ExternalDataService external = IrisServices.getOrNull(ExternalDataService.class);
+        ExternalDataService external = externalData.get();
         if (external == null) {
             return List.of();
         }

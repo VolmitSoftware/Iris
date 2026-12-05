@@ -240,7 +240,7 @@ public class EngineBukkitOpsLootTest {
         World world = mock(World.class);
         when(inventory.getContents()).thenReturn(new ItemStack[0]);
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             MockedStatic<IrisLootEvent> events = mockStatic(IrisLootEvent.class)) {
+             MockedStatic<IrisLootEvent> _ = mockStatic(IrisLootEvent.class)) {
             scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 2, -2)).thenReturn(true);
 
             EngineBukkitOps.addItems(engine, false, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
@@ -351,7 +351,7 @@ public class EngineBukkitOpsLootTest {
             try (MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class);
                  MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
                  MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-                 MockedStatic<IrisLootEvent> events = mockStatic(IrisLootEvent.class);
+                 MockedStatic<IrisLootEvent> _ = mockStatic(IrisLootEvent.class);
                  MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
                  MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
                 bukkit.when(Bukkit::getPluginManager).thenReturn(manager);

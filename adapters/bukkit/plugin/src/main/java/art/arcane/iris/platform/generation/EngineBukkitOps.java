@@ -38,6 +38,7 @@ import art.arcane.iris.generation.runtime.WrongEngineBroException;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.loot.IrisLootTable;
+import art.arcane.iris.world.loot.LootInventoryScramble;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.TileData;
@@ -460,42 +461,6 @@ public final class EngineBukkitOps {
         };
     }
 
-    public static void scramble(Engine engine, Inventory inventory, RNG rng) {
-        org.bukkit.inventory.ItemStack[] items = inventory.getContents();
-        org.bukkit.inventory.ItemStack[] nitems = new org.bukkit.inventory.ItemStack[inventory.getSize()];
-        System.arraycopy(items, 0, nitems, 0, items.length);
-        boolean packedFull = false;
-
-        splitting:
-        for (int i = 0; i < nitems.length; i++) {
-            ItemStack is = nitems[i];
-
-            if (is != null && is.getAmount() > 1 && !packedFull) {
-                for (int j = 0; j < nitems.length; j++) {
-                    if (nitems[j] == null) {
-                        int take = rng.nextInt(is.getAmount());
-                        take = take == 0 ? 1 : take;
-                        is.setAmount(is.getAmount() - take);
-                        nitems[j] = is.clone();
-                        nitems[j].setAmount(take);
-                        continue splitting;
-                    }
-                }
-
-                packedFull = true;
-            }
-        }
-
-        for (int i = nitems.length; i > 1; i--) {
-            int j = rng.nextInt(i);
-            ItemStack tmp = nitems[i - 1];
-            nitems[i - 1] = nitems[j];
-            nitems[j] = tmp;
-        }
-
-        inventory.setContents(nitems);
-    }
-
     public static KList<IrisLootTable> getLootTables(Engine engine, RNG rng, Block b) {
         MantleChunk<Matter> mc = engine.getMantle().getMantle().useChunk(b.getChunk());
         try {
@@ -584,7 +549,7 @@ public final class EngineBukkitOps {
                     inv.addItem(i.clone());
                 }
             }
-            scramble(engine, inv, rng);
+            LootInventoryScramble.scramble(inv, rng);
         } catch (RuntimeException | Error failure) {
             if (states.isEmpty()) {
                 if (contents != null) {
@@ -719,7 +684,7 @@ public final class EngineBukkitOps {
                     int bx = (at.getX() << 4) + 8;
                     int bz = (at.getZ() << 4) + 8;
                     try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_locator_result");
-                         IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                         IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
                         int by = engine.getMinHeight() + engine.getHeight(bx, bz, false) + 2;
                         Location destination = new Location(world, bx, by, bz);
                         if (locator instanceof BiomeLocator caveLocator) {
@@ -785,7 +750,7 @@ public final class EngineBukkitOps {
             }
             boolean scheduled = Scheduler.runRegion(world, target.x() >> 4, target.z() >> 4, () -> {
                 try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_cave_landing");
-                     IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                     IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
                     SubterrainPosition landing = locator.landing(engine, engine.getWorld().platformWorld(), target, read);
                     destination.complete(landing == null ? null
                             : new Location(world, landing.x() + 0.5, landing.y(), landing.z() + 0.5));

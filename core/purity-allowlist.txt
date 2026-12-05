@@ -55,7 +55,6 @@ art/arcane/iris/platform/bukkit/plugin/Chunks.java
 art/arcane/iris/platform/bukkit/plugin/IrisService.java
 art/arcane/iris/platform/bukkit/plugin/VolmitPlugin.java
 art/arcane/iris/platform/bukkit/plugin/VolmitSender.java
-art/arcane/iris/platform/generation/EngineBukkitOps.java
 art/arcane/iris/platform/reflect/KeyedType.java
 art/arcane/iris/platform/registry/KeyedRegistry.java
 art/arcane/iris/platform/registry/Materials.java
@@ -135,6 +134,7 @@ art/arcane/iris/world/loot/IrisBlockDrops.java
 art/arcane/iris/world/loot/IrisLoot.java
 art/arcane/iris/world/loot/IrisLootTable.java
 art/arcane/iris/world/loot/IrisVanillaLootTable.java
+art/arcane/iris/world/loot/LootInventoryScramble.java
 art/arcane/iris/world/runtime/BukkitPublicRuntimeControlBackend.java
 art/arcane/iris/world/runtime/ChunkJobReporter.java
 art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java

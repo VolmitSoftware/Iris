@@ -31,6 +31,7 @@ import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootReference;
 import art.arcane.iris.world.loot.IrisLootTable;
+import art.arcane.iris.world.loot.LootInventoryScramble;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
@@ -41,7 +42,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.LootResolver;
-import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.RegistryListEntityType;
@@ -574,7 +574,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
                         inventory.addItem(i);
                     }
 
-                    EngineBukkitOps.scramble(gen, inventory, rng);
+                    LootInventoryScramble.scramble(inventory, rng);
                 }
             });
         }

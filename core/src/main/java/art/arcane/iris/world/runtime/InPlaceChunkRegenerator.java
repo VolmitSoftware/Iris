@@ -28,7 +28,6 @@ import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.GenerationStagePermit;
-import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
 import art.arcane.iris.world.IrisToolbelt;
@@ -78,10 +77,19 @@ public final class InPlaceChunkRegenerator {
     private final int radius;
     private final ChunkJobReporter reporter;
     private final AtomicBoolean stopRequested = new AtomicBoolean();
+    private final MantleMaterializer materializer;
 
-    public InPlaceChunkRegenerator(World world, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius) {
+    /** Replays the mantle's deferred tiles, custom blocks and block updates onto a chunk whose blocks were rewritten. */
+    @FunctionalInterface
+    public interface MantleMaterializer {
+        void materialize(Engine engine, Chunk chunk, Mantle<Matter> mantle);
+    }
+
+    public InPlaceChunkRegenerator(World world, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius,
+                                   MantleMaterializer materializer) {
         this.world = world;
         this.engine = engine;
+        this.materializer = materializer;
         this.centerChunkX = centerChunkX;
         this.centerChunkZ = centerChunkZ;
         this.radius = Math.max(0, radius);
@@ -328,7 +336,7 @@ public final class InPlaceChunkRegenerator {
         } finally {
             records.release();
         }
-        EngineBukkitOps.updateChunk(engine, chunk, mantle);
+        materializer.materialize(engine, chunk, mantle);
         world.refreshChunk(chunkX, chunkZ);
     }
 

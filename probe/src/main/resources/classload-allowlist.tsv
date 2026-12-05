@@ -25,8 +25,6 @@ art.arcane.iris.platform.bukkit.plugin.VolmitPlugin	BUKKIT_API	org.bukkit.event.
 art.arcane.iris.platform.bukkit.plugin.VolmitSender	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.platform.bukkit.registry.Attributes	BUKKIT_API	org.bukkit.attribute.Attribute
 art.arcane.iris.platform.bukkit.registry.Materials	BUKKIT_API	org.bukkit.Material
-art.arcane.iris.platform.generation.EngineBukkitOps	BUKKIT_API	org.bukkit.entity.Entity
-art.arcane.iris.platform.generation.EngineBukkitOps$2	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.structure.object.IrisObjectRotation$1	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.structure.object.IrisObjectRotation$Faces	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.studio.PackDownloadProgressReporter	BUKKIT_API	org.bukkit.entity.Entity

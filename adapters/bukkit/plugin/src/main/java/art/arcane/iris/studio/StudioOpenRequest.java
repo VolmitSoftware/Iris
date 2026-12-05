@@ -18,8 +18,7 @@
 
 package art.arcane.iris.studio;
 
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
-import org.bukkit.World;
+import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import java.util.function.Consumer;
 
@@ -27,7 +26,7 @@ record StudioOpenRequest(
         long seed,
         String dimension,
         StudioOpenKind openKind,
-        Consumer<World> onDone,
+        Consumer<NativeWorld> onDone,
         long requestedAtNanos
 ) {
 }

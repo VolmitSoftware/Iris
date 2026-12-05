@@ -30,6 +30,7 @@ import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
+import art.arcane.iris.localization.PlayerIdentity;
 import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.iris.localization.IrisLanguage;
@@ -51,6 +52,7 @@ import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.jetbrains.annotations.NotNull;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -215,6 +217,15 @@ public class VolmitSender implements CommandSender, ProgressFeedback {
         int l = 44;
         int g = (int) ((percent < 0 ? 1D : percent) * l);
         sendActionNoProcessing("" + "" + LegacyChatColor.pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
+    }
+
+    @Override
+    public Optional<PlayerIdentity> viewer() {
+        if (!isPlayer()) {
+            return Optional.empty();
+        }
+        Player player = player();
+        return Optional.of(new PlayerIdentity(player.getUniqueId(), player.getName()));
     }
 
     @Override

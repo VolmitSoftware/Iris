@@ -34,13 +34,15 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisPackageCompiler;
 import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.studio.workspace.StudioProjectWorlds;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
+import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.iris.world.task.Scheduler;
+import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.World;
@@ -50,6 +52,7 @@ import java.io.File;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -61,7 +64,10 @@ public class StudioSVC implements IrisService, StudioProjects {
     private static final String SERVER_STUDIO = "server";
 
     private final StudioTransitionQueue<String> studioTransitions = new StudioTransitionQueue<>();
-    private final StudioProjectSession session = new StudioProjectSession(name -> new File(workspaceFolder(), name));
+    private final StudioProjectSession session = new StudioProjectSession(
+            name -> new File(workspaceFolder(), name),
+            new StudioProjectWorlds(new StudioOpenCoordinator(
+                    new BukkitStudioWorlds(), Scheduler::aBukkit, LiveScheduler.get())));
     private final StudioPackDownloads downloads;
     private final StudioProjectCreator creator;
     private final StudioOpenAdmission admission;
@@ -133,7 +139,7 @@ public class StudioSVC implements IrisService, StudioProjects {
     }
 
     public CompletableFuture<Boolean> teleportToActiveProject(Player player) {
-        Player target = Objects.requireNonNull(player, "Studio teleport player");
+        UUID target = Objects.requireNonNull(player, "Studio teleport player").getUniqueId();
         return studioTransitions.submit(SERVER_STUDIO, () -> session.teleport(target));
     }
 
@@ -169,7 +175,8 @@ public class StudioSVC implements IrisService, StudioProjects {
             StudioOpenKind openKind,
             Consumer<World> onDone
     ) throws IrisException {
-        StudioOpenRequest request = new StudioOpenRequest(seed, dimm, openKind, onDone, System.nanoTime());
+        StudioOpenRequest request = new StudioOpenRequest(
+                seed, dimm, openKind, onBukkitWorld(onDone), System.nanoTime());
         Optional<CompletableFuture<Void>> blockPluginWait = admission.waitForBlockPlugins(sender, dimm);
         if (blockPluginWait.isPresent()) {
             blockPluginWait.get().thenRun(() -> Scheduler.s(() -> openAdmitted(sender, request)));
@@ -204,7 +211,8 @@ public class StudioSVC implements IrisService, StudioProjects {
             Runnable beforeOpen,
             Consumer<World> onDone
     ) {
-        StudioOpenRequest request = new StudioOpenRequest(seed, dimension, openKind, onDone, System.nanoTime());
+        StudioOpenRequest request = new StudioOpenRequest(
+                seed, dimension, openKind, onBukkitWorld(onDone), System.nanoTime());
         Optional<CompletableFuture<Void>> blockPluginWait = admission.waitForBlockPlugins(sender, dimension);
         if (blockPluginWait.isPresent()) {
             return blockPluginWait.get()
@@ -229,6 +237,10 @@ public class StudioSVC implements IrisService, StudioProjects {
             Objects.requireNonNull(request.onDone(), "Studio open completion callback");
             return session.replaceTracked(sender, request, requiredBeforeOpen);
         });
+    }
+
+    private static Consumer<NativeWorld> onBukkitWorld(Consumer<World> onDone) {
+        return onDone == null ? null : world -> onDone.accept(BukkitPlatform.unwrapWorld(world));
     }
 
     @Override

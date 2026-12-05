@@ -1,38 +1,23 @@
-package art.arcane.iris.studio.object;
+package art.arcane.iris.studio;
 
-import art.arcane.iris.studio.StudioOpenKind;
-import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
-import art.arcane.iris.world.runtime.WorldDeletionQueue;
-import art.arcane.iris.world.runtime.WorldRuntimeControl;
-import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
-
-import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
-import art.arcane.iris.world.IrisWorldStorage;
-import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
-import art.arcane.iris.integration.MultiverseCoreLink;
-import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.generation.runtime.IrisEngine;
+import art.arcane.iris.localization.PlayerIdentity;
+import art.arcane.iris.localization.ProgressFeedback;
+import art.arcane.iris.pack.AtomicDirectoryPublisher;
+import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.world.lifecycle.WorldLifecycleService;
-import art.arcane.iris.pack.AtomicDirectoryPublisher;
-import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
-import art.arcane.iris.world.IrisCreator;
-import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
-import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.studio.workspace.IrisProject;
+import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
+import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
+import art.arcane.iris.world.runtime.WorldDeletionQueue;
+import art.arcane.iris.world.task.TaskScheduler;
+import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.exceptions.IrisException;
-import art.arcane.volmlib.util.bukkit.WorldIdentity;
-import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.io.IOException;
@@ -42,9 +27,11 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -56,57 +43,46 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+/**
+ * The order in which a studio world opens and closes: admission of the dimension, world creation, entry bootstrap,
+ * player hand-off, rollback of a failed open, and the staged close. The platform performs each step through
+ * {@link StudioWorldPort}.
+ */
 public final class StudioOpenCoordinator {
     private static final long STUDIO_CLOSE_WARNING_SECONDS = 120L;
-    private static volatile StudioOpenCoordinator instance;
 
-    private StudioOpenCoordinator() {
-    }
+    private final StudioWorldPort worlds;
+    private final Executor openWorker;
+    private final TaskScheduler scheduler;
 
-    public static StudioOpenCoordinator get() {
-        StudioOpenCoordinator current = instance;
-        if (current != null) {
-            return current;
-        }
-
-        synchronized (StudioOpenCoordinator.class) {
-            if (instance != null) {
-                return instance;
-            }
-
-            instance = new StudioOpenCoordinator();
-            return instance;
-        }
+    public StudioOpenCoordinator(StudioWorldPort worlds, Executor openWorker, TaskScheduler scheduler) {
+        this.worlds = Objects.requireNonNull(worlds, "Studio world port");
+        this.openWorker = Objects.requireNonNull(openWorker, "Studio open worker");
+        this.scheduler = Objects.requireNonNull(scheduler, "Studio scheduler");
     }
 
     public CompletableFuture<StudioOpenResult> open(StudioOpenRequest request) {
         CompletableFuture<StudioOpenResult> future = new CompletableFuture<>();
-        Scheduler.aBukkit(() -> executeOpen(request, future));
+        openWorker.execute(() -> executeOpen(request, future));
         return future;
     }
 
     public CompletableFuture<StudioCloseResult> closeProject(IrisProject project) {
         if (project == null) {
-            return CompletableFuture.completedFuture(new StudioCloseResult(null, true, true, false, null));
+            return CompletableFuture.completedFuture(StudioCloseResult.nothingToClose());
         }
 
         PlatformChunkGenerator provider = project.getActiveProvider();
         if (provider == null) {
-            return CompletableFuture.completedFuture(new StudioCloseResult(null, true, true, false, null));
+            return CompletableFuture.completedFuture(StudioCloseResult.nothingToClose());
         }
 
-        World world = BukkitWorldBinding.world(provider.getTarget().getWorld());
-        String worldName = world == null
-                ? IrisWorldStorage.logicalName(WorldIdentity.parse(provider.getTarget().getWorld().identity()))
-                : IrisWorldStorage.logicalName(world);
-        return closeWorldCoordinated(provider, worldName, world, true, project);
+        IrisWorld target = provider.getTarget().getWorld();
+        return closeWorldCoordinated(provider, worlds.logicalWorldName(target), loadedWorldOf(target), true, project);
     }
 
-    public CompletableFuture<Boolean> teleportPlayerToProject(
-            IrisProject project,
-            Player player
-    ) {
-        if (project == null || player == null) {
+    public CompletableFuture<Boolean> teleportPlayerToProject(IrisProject project, UUID playerId) {
+        if (project == null || playerId == null) {
             return CompletableFuture.completedFuture(false);
         }
         PlatformChunkGenerator provider = project.getActiveProvider();
@@ -114,19 +90,20 @@ public final class StudioOpenCoordinator {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio runtime provider is unavailable."));
         }
-        World world = BukkitWorldBinding.world(provider.getTarget().getWorld());
+        NativeWorld world = loadedWorldOf(provider.getTarget().getWorld());
         if (world == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio world is not loaded."));
         }
-        Location entry = runtimeControl().resolveGeneratorEntryAnchor(world, provider);
+        StudioEntryPoint entry = worlds.resolveEntry(world, provider).orElse(null);
         if (entry == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio entry point could not be resolved."));
         }
-        CompletableFuture<Boolean> teleport = project.getActiveOpenKind().teleportThroughStandardEntry()
-                ? runtimeControl().teleportInMode(player, entry, GameMode.SPECTATOR)
-                : runtimeControl().teleport(player, entry);
+        StudioArrival arrival = project.getActiveOpenKind().teleportThroughStandardEntry()
+                ? StudioArrival.SPECTATOR
+                : StudioArrival.CURRENT_GAME_MODE;
+        CompletableFuture<Boolean> teleport = worlds.teleport(playerId, world, entry, arrival);
         if (teleport == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio native teleport returned no completion future."));
@@ -134,15 +111,19 @@ public final class StudioOpenCoordinator {
         return teleport;
     }
 
+    private static NativeWorld loadedWorldOf(IrisWorld target) {
+        return target != null && target.hasPlatformWorld() ? target.platformWorld() : null;
+    }
+
     private void executeOpen(StudioOpenRequest request, CompletableFuture<StudioOpenResult> future) {
-        World world = null;
+        NativeWorld world = null;
         PlatformChunkGenerator provider = null;
         CompletableFuture<Void> entryBootstrap = null;
         try {
             long openStart = System.nanoTime();
             long t = openStart;
             updateStage(request, "resolve_dimension", 0.04D);
-            if (IrisToolbelt.getDimension(request.dimensionKey()) == null) {
+            if (!worlds.isInstalledDimension(request.dimensionKey())) {
                 throw new IrisException("Dimension cannot be found for id " + request.dimensionKey() + ".");
             }
 
@@ -151,29 +132,23 @@ public final class StudioOpenCoordinator {
             t = logStudioPhase(request, "resolve_dimension_and_cleanup", t, openStart);
 
             updateStage(request, "install_datapacks", 0.18D);
-            IrisCreator creator = IrisToolbelt.createWorld()
-                    .seed(request.seed())
-                    .sender(request.sender())
-                    .studio(true)
-                    .name(request.worldName())
-                    .dimension(request.dimensionKey())
-                    .datapackPreparation(request.openKind().datapackPreparation())
-                    .studioProgressConsumer((progress, stage) -> updateStage(request, mapCreatorStage(stage), progress))
-                    .studioTimingConsumer((phase, duration) -> logMeasuredStudioPhase(request, phase, duration));
-            world = creator.create();
+            world = worlds.createWorld(new StudioWorldCreation(
+                    request.worldName(),
+                    request.dimensionKey(),
+                    request.seed(),
+                    request.requester(),
+                    request.openKind().datapackPreparation(),
+                    (progress, stage) -> updateStage(request, mapCreatorStage(stage), progress),
+                    (phase, duration) -> logMeasuredStudioPhase(request, phase, duration)));
             t = logStudioPhase(request, "create_world_total", t, openStart);
-            provider = IrisToolbelt.access(world);
+            provider = worlds.generatorOf(world).orElse(null);
             if (provider == null) {
                 throw new IllegalStateException("Studio runtime provider is unavailable for world \"" + request.worldName() + "\".");
             }
-            World entryWorld = world;
-            PlatformChunkGenerator entryProvider = provider;
-            entryBootstrap = endStudioEntryBootstrap(entryWorld, entryProvider);
+            entryBootstrap = worlds.finishEntryBootstrap(world, provider);
 
             updateStage(request, "apply_world_rules", 0.72D);
-            final World rulesWorld = world;
-            CompletableFuture<Boolean> rulesApplied =
-                    Scheduler.sfut(() -> runtimeControl().applyStudioWorldRules(rulesWorld));
+            CompletableFuture<Boolean> rulesApplied = worlds.applyStudioRules(world);
             if (rulesApplied != null) {
                 rulesApplied.get();
             }
@@ -181,12 +156,12 @@ public final class StudioOpenCoordinator {
 
             updateStage(request, "prepare_generator", 0.78D);
             if (request.openKind().prepareGeneratorState()) {
-                runtimeControl().prepareGenerator(world);
+                worlds.prepareGenerator(world);
             }
             t = logStudioPhase(request, "prepare_generator", t, openStart);
 
-            Location entryAnchor = runtimeControl().resolveEntryAnchor(world);
-            if (entryAnchor == null) {
+            StudioEntryPoint entry = worlds.resolveEntry(world, provider).orElse(null);
+            if (entry == null) {
                 throw new IllegalStateException("Studio entry anchor could not be resolved.");
             }
             t = logStudioPhase(request, "resolve_entry_anchor", t, openStart);
@@ -196,45 +171,22 @@ public final class StudioOpenCoordinator {
             t = logStudioPhase(request, "prepare_structure_rings", t, openStart);
 
             updateStage(request, "prepare_generation_caches", 0.88D);
-            if (entryProvider.getEngine() instanceof IrisEngine irisEngine) {
+            if (provider.getEngine() instanceof IrisEngine irisEngine) {
                 irisEngine.awaitGenerationCacheWarm();
             }
             t = logStudioPhase(request, "prepare_generation_caches", t, openStart);
-
-            Location entryLocation = entryAnchor;
 
             if (request.openKind().teleportThroughStandardEntry()
                     && request.playerName() != null
                     && !request.playerName().isBlank()) {
                 updateStage(request, "teleport_player", 0.96D);
-                Player player = resolvePlayer(request.playerName());
-                if (player == null) {
-                    throw new IllegalStateException("Player \"" + request.playerName() + "\" is not online.");
-                }
-                Boolean teleported;
-                try {
-                    CompletableFuture<Boolean> nativeTeleportFuture = runtimeControl().teleportInMode(
-                            player,
-                            entryLocation,
-                            GameMode.SPECTATOR);
-                    if (nativeTeleportFuture == null) {
-                        throw new IllegalStateException(
-                                "Studio native teleport returned no completion future.");
-                    }
-                    teleported = nativeTeleportFuture.get();
-                } catch (ExecutionException e) {
-                    Throwable failure = unwrapFailure(e);
-                    throw new IllegalStateException("Studio teleport failed.", failure);
-                }
-                if (!Boolean.TRUE.equals(teleported)) {
-                    throw new IllegalStateException("Studio teleport did not complete successfully.");
-                }
+                PlayerIdentity player = sendPlayerToEntry(request.playerName(), world, entry);
                 t = logStudioPhase(request, "teleport_standard_entry", t, openStart);
                 IrisLogging.info("Studio player %s arrived in %dms: dimension=%s world=%s",
-                        player.getName(),
+                        player.name(),
                         elapsedMillis(request.requestedAtNanos()),
                         request.dimensionKey(),
-                        world.getName());
+                        world.name());
             }
 
             updateStage(request, "finalize_open", 1.00D);
@@ -248,10 +200,10 @@ public final class StudioOpenCoordinator {
             runOpenFinalizer(request.onDone(), world);
             t = logStudioPhase(request, "finalize_open", t, openStart);
 
-            IrisLogging.debug("Studio open: " + world.getName() + " ready in "
+            IrisLogging.debug("Studio open: " + world.name() + " ready in "
                     + elapsedMillis(openStart) + "ms");
             provider.completeInitialEntry();
-            future.complete(new StudioOpenResult(world, entryLocation));
+            future.complete(new StudioOpenResult(world, entry));
         } catch (Throwable e) {
             if (provider != null) {
                 CleanupFailures.run(e, provider::completeInitialEntry);
@@ -259,7 +211,9 @@ public final class StudioOpenCoordinator {
             if (entryBootstrap != null) {
                 entryBootstrap.handle((ignored, failure) -> null).join();
             }
-            abandonStudioEntryBootstrap(world, e);
+            if (world != null) {
+                worlds.abandonEntryBootstrap(world, e);
+            }
             IrisLogging.reportError("Studio open failed for world \"" + request.worldName() + "\".", e);
             if (!request.retainOnFailure()) {
                 updateStage(request, "cleanup", 1.00D);
@@ -288,10 +242,35 @@ public final class StudioOpenCoordinator {
         }
     }
 
+    private PlayerIdentity sendPlayerToEntry(String playerName, NativeWorld world, StudioEntryPoint entry)
+            throws InterruptedException {
+        PlayerIdentity player = worlds.findOnlinePlayer(playerName).orElse(null);
+        if (player == null) {
+            throw new IllegalStateException("Player \"" + playerName + "\" is not online.");
+        }
+        Boolean teleported;
+        try {
+            CompletableFuture<Boolean> nativeTeleportFuture =
+                    worlds.teleport(player.id(), world, entry, StudioArrival.SPECTATOR);
+            if (nativeTeleportFuture == null) {
+                throw new IllegalStateException(
+                        "Studio native teleport returned no completion future.");
+            }
+            teleported = nativeTeleportFuture.get();
+        } catch (ExecutionException e) {
+            Throwable failure = unwrapFailure(e);
+            throw new IllegalStateException("Studio teleport failed.", failure);
+        }
+        if (!Boolean.TRUE.equals(teleported)) {
+            throw new IllegalStateException("Studio teleport did not complete successfully.");
+        }
+        return player;
+    }
+
     private void deferFailedOpenCleanupToRestart(
             PlatformChunkGenerator provider,
             String worldName,
-            World world
+            NativeWorld world
     ) {
         if (provider != null || world != null || transientWorldStorageExists(worldName)) {
             queueStartupCleanup(
@@ -305,8 +284,7 @@ public final class StudioOpenCoordinator {
             return false;
         }
         try {
-            File root = IrisWorldStorage.requireSafeManagedDimensionRoot(
-                    IrisWorldStorage.managedKeyFromName(worldName));
+            File root = worlds.managedStorageRoot(worldName);
             return Files.exists(root.toPath(), LinkOption.NOFOLLOW_LINKS);
         } catch (RuntimeException failure) {
             return true;
@@ -324,17 +302,17 @@ public final class StudioOpenCoordinator {
         return now;
     }
 
-    private void runOpenFinalizer(Consumer<World> finalizer, World world)
+    private void runOpenFinalizer(Consumer<NativeWorld> finalizer, NativeWorld world)
             throws InterruptedException, ExecutionException {
         if (finalizer == null) {
             return;
         }
-        if (Scheduler.isPrimaryThread()) {
+        if (scheduler.isPrimaryThread()) {
             finalizer.accept(world);
             return;
         }
 
-        CompletableFuture<Void> completion = Scheduler.sfut(() -> finalizer.accept(world));
+        CompletableFuture<Void> completion = scheduler.completeOnServerThread(() -> finalizer.accept(world));
         completion.get();
     }
 
@@ -350,51 +328,10 @@ public final class StudioOpenCoordinator {
                 duration);
     }
 
-    private CompletableFuture<Void> endStudioEntryBootstrap(World world, PlatformChunkGenerator provider) {
-        if (!(provider instanceof BukkitWorldGenerator bukkitGenerator)) {
-            return CompletableFuture.failedFuture(new IllegalStateException(
-                    "Studio runtime provider cannot finish its entry bootstrap."));
-        }
-        CompletableFuture<CompletableFuture<Void>> scheduledActivation = Scheduler.sfut(() -> {
-            try {
-                return Objects.requireNonNull(INMS.get().completeStudioStructureBootstrap(world),
-                        "Studio native structure activation completion");
-            } catch (ReflectiveOperationException e) {
-                return CompletableFuture.failedFuture(new IllegalStateException(
-                        "Studio native structure state could not be activated after entry bootstrap.", e));
-            }
-        });
-        return scheduledActivation
-                .thenCompose(nativeActivation -> nativeActivation)
-                .thenCompose(ignored -> Scheduler.sfut(bukkitGenerator::endStudioEntryBootstrap));
-    }
-
-    private void abandonStudioEntryBootstrap(World world, Throwable failure) {
-        if (world == null) {
-            return;
-        }
-        if (Scheduler.isPrimaryThread()) {
-            CleanupFailures.run(failure, () -> INMS.get().abandonStudioStructureBootstrap(world));
-            return;
-        }
-        CompletableFuture<Void> abandonment = Scheduler.sfut(
-                () -> INMS.get().abandonStudioStructureBootstrap(world));
-        try {
-            abandonment.get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            failure.addSuppressed(new IllegalStateException(
-                    "Studio native structure abandonment was interrupted.", e));
-        } catch (ExecutionException e) {
-            failure.addSuppressed(new IllegalStateException(
-                    "Studio native structure abandonment did not complete.", unwrapFailure(e)));
-        }
-    }
-
     private CompletableFuture<Void> cleanupFailedOpen(
             PlatformChunkGenerator provider,
             String worldName,
-            World world,
+            NativeWorld world,
             IrisProject project
     ) {
         return closeWorldCoordinated(provider, worldName, world, true, project)
@@ -403,10 +340,10 @@ public final class StudioOpenCoordinator {
                         : CompletableFuture.failedFuture(result.failureCause()));
     }
 
-    private CompletableFuture<StudioCloseResult> closeWorldCoordinated(
+    CompletableFuture<StudioCloseResult> closeWorldCoordinated(
             PlatformChunkGenerator provider,
             String worldName,
-            World world,
+            NativeWorld world,
             boolean deleteFolder,
             IrisProject project
     ) {
@@ -459,10 +396,11 @@ public final class StudioOpenCoordinator {
         }).copy();
     }
 
+
     private CompletableFuture<StudioCloseResult> closeWorldReserved(
             PlatformChunkGenerator provider,
             String worldName,
-            World world,
+            NativeWorld world,
             boolean deleteFolder,
             IrisProject project
     ) {
@@ -473,7 +411,7 @@ public final class StudioOpenCoordinator {
                 () -> evacuateWorldFamily(worldName, world),
                 () -> {
                     if (world != null) {
-                        IrisToolbelt.beginWorldMaintenance(world, "studio-close", true);
+                        worlds.beginCloseMaintenance(world);
                     }
                 },
                 () -> provider == null ? CompletableFuture.completedFuture(null) : provider.quiesceStudioUpdatesAsync(),
@@ -491,7 +429,7 @@ public final class StudioOpenCoordinator {
                         project.setActiveOpenKind(null);
                     }
                     if (world != null) {
-                        IrisToolbelt.endWorldMaintenance(world, "studio-close", true);
+                        worlds.endCloseMaintenance(world);
                     }
                     return new StudioCloseResult(worldName, true, folderDeleted.get(), false, null);
                 })
@@ -538,34 +476,29 @@ public final class StudioOpenCoordinator {
         });
     }
 
-    private CompletableFuture<Void> evacuateWorldFamily(String worldName, World primaryWorld) {
-        List<World> loadedWorlds = loadedWorldFamily(worldName, primaryWorld);
+    private CompletableFuture<Void> evacuateWorldFamily(String worldName, NativeWorld primaryWorld) {
+        List<NativeWorld> loadedWorlds = loadedWorldFamily(worldName, primaryWorld);
         if (loadedWorlds.isEmpty()) {
             return CompletableFuture.completedFuture(null);
         }
 
         ArrayList<CompletableFuture<Void>> evacuations = new ArrayList<>(loadedWorlds.size());
-        for (World loadedWorld : loadedWorlds) {
-            CompletableFuture<Void> evacuation = Scheduler.sfut(() -> IrisToolbelt.evacuateAsync(loadedWorld))
-                    .thenCompose(evacuationFuture -> evacuationFuture)
+        for (NativeWorld loadedWorld : loadedWorlds) {
+            CompletableFuture<Void> evacuation = worlds.evacuate(loadedWorld)
                     .thenCompose(evacuated -> Boolean.TRUE.equals(evacuated)
                             ? CompletableFuture.completedFuture(null)
                             : CompletableFuture.failedFuture(new IllegalStateException(
-                                    "Studio player evacuation failed for \"" + loadedWorld.getName() + "\".")));
+                                    "Studio player evacuation failed for \"" + loadedWorld.name() + "\".")));
             evacuations.add(evacuation);
         }
         return CompletableFuture.allOf(evacuations.toArray(CompletableFuture[]::new));
     }
 
-    private CompletableFuture<Void> unloadWorldFamily(String worldName, World primaryWorld) {
-        List<World> loadedWorlds = loadedWorldFamily(worldName, primaryWorld);
+    private CompletableFuture<Void> unloadWorldFamily(String worldName, NativeWorld primaryWorld) {
+        List<NativeWorld> loadedWorlds = loadedWorldFamily(worldName, primaryWorld);
         ArrayList<CompletableFuture<Boolean>> unloads = new ArrayList<>(loadedWorlds.size());
-        for (World loadedWorld : loadedWorlds) {
-            CompletableFuture<Boolean> unload = Scheduler.sfut(() ->
-                            IrisServices.get(MultiverseCoreLink.class)
-                                    .removeIfPresent(loadedWorld))
-                    .thenCompose(ignored -> WorldLifecycleService.get().unloadSettledAsync(loadedWorld, false));
-            unloads.add(unload);
+        for (NativeWorld loadedWorld : loadedWorlds) {
+            unloads.add(worlds.unload(loadedWorld));
         }
 
         return CompletableFuture.allOf(unloads.toArray(CompletableFuture[]::new)).thenApply(ignored -> {
@@ -583,18 +516,19 @@ public final class StudioOpenCoordinator {
         });
     }
 
-    private List<World> loadedWorldFamily(String worldName, World primaryWorld) {
-        LinkedHashSet<World> worlds = new LinkedHashSet<>();
+    private List<NativeWorld> loadedWorldFamily(String worldName, NativeWorld primaryWorld) {
+        Map<Object, NativeWorld> worldsByHandle = new LinkedHashMap<>();
         if (primaryWorld != null) {
-            worlds.add(primaryWorld);
+            worldsByHandle.put(primaryWorld.nativeHandle(), primaryWorld);
         }
         if (worldName == null || worldName.isBlank()) {
-            return List.copyOf(worlds);
+            return List.copyOf(worldsByHandle.values());
         }
         for (String familyWorldName : TransientWorldCleanupSupport.worldFamilyNames(worldName)) {
-            WorldIdentity.resolve(IrisWorldStorage.keyFromName(familyWorldName)).ifPresent(worlds::add);
+            worlds.loadedWorld(familyWorldName)
+                    .ifPresent(loaded -> worldsByHandle.putIfAbsent(loaded.nativeHandle(), loaded));
         }
-        return List.copyOf(worlds);
+        return List.copyOf(worldsByHandle.values());
     }
 
     private CompletableFuture<Void> deleteWorldFamily(String worldName) {
@@ -613,8 +547,7 @@ public final class StudioOpenCoordinator {
                         throw new IOException("Studio world family became loaded before deletion for \""
                                 + worldName + "\".");
                     }
-                    File folder = IrisWorldStorage.requireSafeManagedDimensionRoot(
-                            IrisWorldStorage.managedKeyFromName(familyWorldName));
+                    File folder = worlds.managedStorageRoot(familyWorldName);
                     AtomicDirectoryPublisher.deleteTree(folder.toPath());
                 } catch (IOException | IllegalArgumentException failure) {
                     throw new CompletionException(failure);
@@ -666,8 +599,7 @@ public final class StudioOpenCoordinator {
 
     private LinkedHashSet<String> collectSafeTransientWorldNames() {
         LinkedHashSet<String> worldNames = new LinkedHashSet<>();
-        Path irisNamespace = IrisWorldStorage.levelRoot()
-                .toPath()
+        Path irisNamespace = worlds.levelRoot()
                 .toAbsolutePath()
                 .normalize()
                 .resolve("dimensions")
@@ -731,28 +663,13 @@ public final class StudioOpenCoordinator {
         return cursor;
     }
 
-    private Player resolvePlayer(String playerName) {
-        Player exact = Bukkit.getPlayerExact(playerName);
-        if (exact != null) {
-            return exact;
-        }
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getName().equalsIgnoreCase(playerName)) {
-                return player;
-            }
-        }
-
-        return null;
-    }
-
     private boolean isWorldFamilyLoaded(String worldName) {
         if (worldName == null || worldName.isBlank()) {
             return false;
         }
 
         for (String familyWorldName : TransientWorldCleanupSupport.worldFamilyNames(worldName)) {
-            if (WorldIdentity.resolve(IrisWorldStorage.keyFromName(familyWorldName)).isPresent()) {
+            if (worlds.loadedWorld(familyWorldName).isPresent()) {
                 return true;
             }
         }
@@ -763,14 +680,14 @@ public final class StudioOpenCoordinator {
     public record StudioOpenRequest(
             String dimensionKey,
             IrisProject project,
-            VolmitSender sender,
+            ProgressFeedback requester,
             long seed,
             String worldName,
             String playerName,
             StudioOpenKind openKind,
             boolean retainOnFailure,
             Consumer<StudioOpenProgress> progressConsumer,
-            Consumer<World> onDone,
+            Consumer<NativeWorld> onDone,
             long requestedAtNanos
     ) {
         public StudioOpenRequest {
@@ -782,15 +699,15 @@ public final class StudioOpenCoordinator {
 
         public static StudioOpenRequest studioProject(
                 IrisProject project,
-                VolmitSender sender,
+                ProgressFeedback requester,
                 long seed,
                 StudioOpenKind openKind,
                 Consumer<StudioOpenProgress> progressConsumer,
-                Consumer<World> onDone
+                Consumer<NativeWorld> onDone
         ) {
             return studioProject(
                     project,
-                    sender,
+                    requester,
                     seed,
                     openKind,
                     progressConsumer,
@@ -800,18 +717,20 @@ public final class StudioOpenCoordinator {
 
         public static StudioOpenRequest studioProject(
                 IrisProject project,
-                VolmitSender sender,
+                ProgressFeedback requester,
                 long seed,
                 StudioOpenKind openKind,
                 Consumer<StudioOpenProgress> progressConsumer,
-                Consumer<World> onDone,
+                Consumer<NativeWorld> onDone,
                 long requestedAtNanos
         ) {
-            String playerName = sender != null && sender.isPlayer() && sender.player() != null ? sender.player().getName() : null;
+            String playerName = requester == null
+                    ? null
+                    : requester.viewer().map(PlayerIdentity::name).orElse(null);
             return new StudioOpenRequest(
                     project.getName(),
                     project,
-                    sender,
+                    requester,
                     seed,
                     "iris-" + UUID.randomUUID(),
                     playerName,
@@ -827,7 +746,7 @@ public final class StudioOpenCoordinator {
     public record StudioOpenProgress(double progress, String stage) {
     }
 
-    public record StudioOpenResult(World world, Location entryLocation) {
+    public record StudioOpenResult(NativeWorld world, StudioEntryPoint entry) {
     }
 
     public record StudioCloseResult(
@@ -837,12 +756,12 @@ public final class StudioOpenCoordinator {
             boolean startupCleanupQueued,
             Throwable failureCause
     ) {
+        public static StudioCloseResult nothingToClose() {
+            return new StudioCloseResult(null, true, true, false, null);
+        }
+
         public boolean successful() {
             return failureCause == null;
         }
-    }
-
-    private static WorldRuntimeControl runtimeControl() {
-        return IrisServices.get(WorldRuntimeControlAccess.class).current();
     }
 }

@@ -1,9 +1,7 @@
-package art.arcane.iris.studio.object;
+package art.arcane.iris.studio;
 
 import art.arcane.iris.world.DatapackPreparation;
-import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.studio.workspace.IrisProject;
-import art.arcane.iris.world.IrisCreator;
 import org.junit.Test;
 
 import java.io.File;

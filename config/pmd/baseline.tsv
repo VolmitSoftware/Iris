@@ -599,6 +599,11 @@ ExcessiveParameterList	art.arcane.iris.structure.placement.LootResolver	LootReso
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#addCenterAnchor	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#anchorsInColumn	1
 ExcessiveParameterList	art.arcane.iris.structure.placement.StructureCaveAnchorResolver	StructureCaveAnchorResolver#centerAnchorsInColumn	1
+AvoidCatchingThrowable	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#closeWorldCoordinated	2
+AvoidCatchingThrowable	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen	2
+AvoidCatchingThrowable	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#queueStartupCleanup	1
+CyclomaticComplexity	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	23
+NcssCount	art.arcane.iris.studio.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	73
 ExcessiveParameterList	art.arcane.iris.studio.generation.JigsawStudioGenerator	JigsawStudioGenerator#JigsawStudioGenerator	1
 ExcessiveParameterList	art.arcane.iris.studio.generation.JigsawStudioGenerator	JigsawStudioGenerator#paintRectangle	1
 ExcessiveParameterList	art.arcane.iris.studio.generation.ObjectStudioGenerator	ObjectStudioGenerator#placeSlice	1
@@ -680,11 +685,6 @@ UnusedPrivateField	art.arcane.iris.studio.map.RegionNavigator	RegionNavigator#on
 ExcessiveParameterList	art.arcane.iris.studio.map.components.MapTile	MapTile#MapTile	1
 CyclomaticComplexity	art.arcane.iris.studio.object.ObjectStudioLayout	ObjectStudioLayout#load(File, Map<String, IrisData>, int)	17
 CyclomaticComplexity	art.arcane.iris.studio.object.ObjectStudioSaveService	ObjectStudioSaveService#captureAndSave(ActiveStudio, World, GridCell, Player)	19
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#closeWorldCoordinated	2
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen	2
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#queueStartupCleanup	1
-CyclomaticComplexity	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	30
-NcssCount	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	89
 CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizeBatch	TreePlausibilizeBatch#run(List<Target>, boolean, int, IrisData, Consumer<Output>)	15
 CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizer	TreePlausibilizer.Workspace#directConnect(List<Long>)	25
 AvoidCatchingThrowable	art.arcane.iris.studio.view.BukkitVisionOverlay	BukkitVisionOverlay#delegateTeleport	1

@@ -3,7 +3,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.world.DatapackPreparation;
 import art.arcane.iris.studio.StudioOpenKind;
 import art.arcane.iris.pack.BrokenPackException;
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
+import art.arcane.iris.studio.StudioOpenCoordinator;
 import art.arcane.iris.studio.jigsaw.JigsawPlanarArchetype;
 import art.arcane.iris.studio.jigsaw.JigsawStudioCellDimensions;
 import art.arcane.iris.studio.jigsaw.JigsawStudioLayout;

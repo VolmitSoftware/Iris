@@ -1,4 +1,4 @@
-package art.arcane.iris.studio.object;
+package art.arcane.iris.studio;
 
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.testsupport.RegisteredService;

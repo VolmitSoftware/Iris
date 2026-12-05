@@ -1,6 +1,5 @@
 package art.arcane.iris.studio;
 
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisProject;
 
 import java.util.concurrent.CompletableFuture;

@@ -1,11 +1,15 @@
 package art.arcane.iris.localization;
 
+import java.util.Optional;
+
 /**
  * A feedback sink that can also show progress live. Only a player has a live view (the action bar and the progress
  * lanes); a console only gets chat lines, so callers check {@link #isPlayer()} and fall back to messages.
  */
 public interface ProgressFeedback extends FeedbackSink {
     boolean isPlayer();
+
+    Optional<PlayerIdentity> viewer();
 
     void sendAction(String action);
 

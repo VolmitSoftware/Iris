@@ -24,13 +24,11 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.StudioProjectWorlds;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.MessageKey;
-import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.util.Objects;
@@ -46,10 +44,12 @@ final class StudioProjectSession {
     private static final String CLOSED_WITHOUT_RESULT = "Studio close completed without a result.";
 
     private final Function<String, File> projectFolders;
+    private final StudioProjectWorlds projectWorlds;
     private volatile IrisProject activeProject;
 
-    StudioProjectSession(Function<String, File> projectFolders) {
+    StudioProjectSession(Function<String, File> projectFolders, StudioProjectWorlds projectWorlds) {
         this.projectFolders = projectFolders;
+        this.projectWorlds = projectWorlds;
     }
 
     IrisProject activeProject() {
@@ -73,13 +73,13 @@ final class StudioProjectSession {
         activeProject = null;
     }
 
-    CompletableFuture<Boolean> teleport(Player player) {
+    CompletableFuture<Boolean> teleport(UUID playerId) {
         IrisProject project = activeProject;
         if (project == null || !project.isOpen()) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "No active Studio project is available for teleport."));
         }
-        return StudioOpenCoordinator.get().teleportPlayerToProject(project, player);
+        return projectWorlds.teleport(project, playerId);
     }
 
     CompletableFuture<Void> replace(VolmitSender sender, StudioOpenRequest request) {
@@ -130,20 +130,14 @@ final class StudioProjectSession {
     CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close() {
         IrisProject project = activeProject;
         if (project == null) {
-            return CompletableFuture.completedFuture(new StudioOpenCoordinator.StudioCloseResult(
-                    null,
-                    true,
-                    true,
-                    false,
-                    null
-            ));
+            return CompletableFuture.completedFuture(StudioOpenCoordinator.StudioCloseResult.nothingToClose());
         }
         String protectionFailure = jigsawCloseProtectionFailure(project);
         if (protectionFailure != null) {
             return CompletableFuture.failedFuture(new IllegalStateException(protectionFailure));
         }
         IrisLogging.debug("Closing Active Project");
-        return StudioProjectWorlds.close(project).whenComplete((result, throwable) -> {
+        return projectWorlds.close(project).whenComplete((result, throwable) -> {
             if (throwable == null
                     && result != null
                     && result.failureCause() == null
@@ -199,7 +193,7 @@ final class StudioProjectSession {
     ) {
         IrisProject project = new IrisProject(projectFolders.apply(request.dimension()));
         activeProject = project;
-        CompletableFuture<StudioOpenCoordinator.StudioOpenResult> opening = StudioProjectWorlds.open(
+        CompletableFuture<StudioOpenCoordinator.StudioOpenResult> opening = projectWorlds.open(
                 project,
                 sender,
                 request.seed(),

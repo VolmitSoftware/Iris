@@ -1,7 +1,8 @@
-package art.arcane.iris.studio.object;
+package art.arcane.iris.studio;
 
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.platform.bukkit.BukkitWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.task.Scheduler;
@@ -9,7 +10,6 @@ import org.bukkit.World;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
-import java.lang.reflect.Method;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.Supplier;
@@ -74,11 +74,7 @@ public class StudioBootstrapActivationTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private CompletableFuture<Void> activate(World world, PlatformChunkGenerator provider) throws Exception {
-        Method method = StudioOpenCoordinator.class.getDeclaredMethod(
-                "endStudioEntryBootstrap", World.class, PlatformChunkGenerator.class);
-        method.setAccessible(true);
-        return (CompletableFuture<Void>) method.invoke(StudioOpenCoordinator.get(), world, provider);
+    private CompletableFuture<Void> activate(World world, PlatformChunkGenerator provider) {
+        return new BukkitStudioWorlds().finishEntryBootstrap(new BukkitWorld(world), provider);
     }
 }

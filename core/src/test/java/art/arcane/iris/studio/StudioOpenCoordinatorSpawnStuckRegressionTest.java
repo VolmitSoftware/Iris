@@ -1,4 +1,4 @@
-package art.arcane.iris.studio.object;
+package art.arcane.iris.studio;
 
 import org.junit.Test;
 

@@ -1,4 +1,4 @@
-package art.arcane.iris.studio.object;
+package art.arcane.iris.studio;
 
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.pack.datapack.ServerRestart;
@@ -6,11 +6,10 @@ import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
-import org.bukkit.World;
+import art.arcane.iris.world.task.TaskScheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
-import java.lang.reflect.Method;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.Assert.assertFalse;
@@ -27,7 +26,7 @@ import static org.mockito.Mockito.when;
 
 public class StudioCloseRecoveryTest {
     @Test
-    public void failedGeneratorCloseKeepsMutationReservationWithoutRestartingServer() throws Exception {
+    public void failedGeneratorCloseKeepsMutationReservationWithoutRestartingServer() {
         PlatformChunkGenerator provider = mock(PlatformChunkGenerator.class);
         IllegalStateException failure = new IllegalStateException("generator cleanup failed");
         when(provider.closeAsync()).thenReturn(CompletableFuture.failedFuture(failure));
@@ -51,7 +50,7 @@ public class StudioCloseRecoveryTest {
     }
 
     @Test
-    public void pendingGeneratorRetainsProjectAndMutationReservationUntilCleanupFinishes() throws Exception {
+    public void pendingGeneratorRetainsProjectAndMutationReservationUntilCleanupFinishes() {
         PlatformChunkGenerator provider = mock(PlatformChunkGenerator.class);
         CompletableFuture<Void> generatorClose = new CompletableFuture<>();
         when(provider.closeAsync()).thenReturn(generatorClose);
@@ -80,7 +79,7 @@ public class StudioCloseRecoveryTest {
     }
 
     @Test
-    public void cancellingCloseResultDoesNotSkipCleanupOrLeaseRelease() throws Exception {
+    public void cancellingCloseResultDoesNotSkipCleanupOrLeaseRelease() {
         PlatformChunkGenerator provider = mock(PlatformChunkGenerator.class);
         CompletableFuture<Void> generatorClose = new CompletableFuture<>();
         when(provider.closeAsync()).thenReturn(generatorClose);
@@ -109,15 +108,12 @@ public class StudioCloseRecoveryTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private CompletableFuture<StudioOpenCoordinator.StudioCloseResult> close(
             PlatformChunkGenerator provider,
             IrisProject project
-    ) throws Exception {
-        Method method = StudioOpenCoordinator.class.getDeclaredMethod("closeWorldCoordinated",
-                PlatformChunkGenerator.class, String.class, World.class, boolean.class, IrisProject.class);
-        method.setAccessible(true);
-        return (CompletableFuture<StudioOpenCoordinator.StudioCloseResult>) method.invoke(
-                StudioOpenCoordinator.get(), provider, null, null, false, project);
+    ) {
+        StudioOpenCoordinator coordinator = new StudioOpenCoordinator(
+                mock(StudioWorldPort.class), Runnable::run, mock(TaskScheduler.class));
+        return coordinator.closeWorldCoordinated(provider, null, null, false, project);
     }
 }

@@ -505,7 +505,6 @@ CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompile
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validatePool(CompiledStructureGraph, Map<IrisJigsawWorkcellArchetype, ResolvedWorkcell>, String, IrisJigsawPool, List<VanillaJigsawExportDiagnostic>)	15
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validateSettings(VanillaJigsawExportSettings, List<VanillaJigsawExportDiagnostic>)	17
 CyclomaticComplexity	art.arcane.iris.structure.export.VanillaJigsawExportCompiler	VanillaJigsawExportCompiler#validateStructure(IrisStructure, VanillaJigsawExportSettings, List<VanillaJigsawExportDiagnostic>)	18
-CyclomaticComplexity	art.arcane.iris.structure.graph.IrisObjectFrameReader	IrisObjectFrameReader#readBounds(byte[], String)	22
 ExcessiveParameterList	art.arcane.iris.structure.graph.IrisObjectFrameReader	IrisObjectFrameReader#requirePosition	1
 CyclomaticComplexity	art.arcane.iris.structure.graph.PlanarJigsawWorkcellResolver	PlanarJigsawWorkcellResolver#resolve(IrisStructure)	15
 CyclomaticComplexity	art.arcane.iris.structure.jigsaw.IrisJigsawPool	IrisJigsawPool#evaluateCompat(ContentGate)	20

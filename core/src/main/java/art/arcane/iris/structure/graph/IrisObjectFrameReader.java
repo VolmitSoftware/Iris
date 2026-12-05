@@ -52,30 +52,13 @@ public final class IrisObjectFrameReader {
             throw malformed(resourceName, "invalid header");
         }
 
-        int paletteSize = input.readShort();
-        if (paletteSize < 0) {
-            throw malformed(resourceName, "palette exceeds the signed IOB limit");
-        }
-        for (int index = 0; index < paletteSize; index++) {
-            if (input.readUTF().isBlank()) {
-                throw malformed(resourceName, "palette entry " + index + " is blank");
-            }
-        }
-
+        int paletteSize = readPaletteSize(input, resourceName);
         int blockCount = input.readInt();
         if (blockCount < 0 || blockCount > volume || blockCount > 0 && paletteSize == 0) {
             throw malformed(resourceName, "invalid block count " + blockCount);
         }
         for (int index = 0; index < blockCount; index++) {
-            int x = input.readShort();
-            int y = input.readShort();
-            int z = input.readShort();
-            int paletteIndex = input.readShort();
-            requirePosition(resourceName, "block", index, x, y, z, width, height, depth);
-            if (paletteIndex < 0 || paletteIndex >= paletteSize) {
-                throw malformed(resourceName, "block " + index
-                        + " references invalid palette index " + paletteIndex);
-            }
+            requireBlock(input, resourceName, index, paletteSize, width, height, depth);
         }
 
         int tileCount = input.readInt();
@@ -89,6 +72,33 @@ public final class IrisObjectFrameReader {
         int tileStart = content.length - bytes.available();
         requireCompleteTileFraming(content, tileStart, tileCount, width, height, depth, resourceName);
         return new IrisObject(width, height, depth);
+    }
+
+    /** Reads past the palette, which must have no blank entries, and returns its size. */
+    private static int readPaletteSize(DataInputStream input, String resourceName) throws IOException {
+        int paletteSize = input.readShort();
+        if (paletteSize < 0) {
+            throw malformed(resourceName, "palette exceeds the signed IOB limit");
+        }
+        for (int index = 0; index < paletteSize; index++) {
+            if (input.readUTF().isBlank()) {
+                throw malformed(resourceName, "palette entry " + index + " is blank");
+            }
+        }
+        return paletteSize;
+    }
+
+    private static void requireBlock(DataInputStream input, String resourceName, int index, int paletteSize,
+                                     int width, int height, int depth) throws IOException {
+        int x = input.readShort();
+        int y = input.readShort();
+        int z = input.readShort();
+        int paletteIndex = input.readShort();
+        requirePosition(resourceName, "block", index, x, y, z, width, height, depth);
+        if (paletteIndex < 0 || paletteIndex >= paletteSize) {
+            throw malformed(resourceName, "block " + index
+                    + " references invalid palette index " + paletteIndex);
+        }
     }
 
     private static void requireCompleteTileFraming(

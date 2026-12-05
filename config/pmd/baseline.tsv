@@ -478,12 +478,8 @@ CyclomaticComplexity	art.arcane.iris.probe.CaveStiltBlocks	CaveStiltBlocks#color
 AvoidCatchingThrowable	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#noteLine(String[], String, int, int, int, Map<String, AtomicLong>, int)	28
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanChunk(Engine, GeneratedChunk, List<Run>, Map<Long, ColumnHash[]>, Map<String, Instance>, Map<String, AtomicLong>)	22
-CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanColumn(Engine, String[], String[], int, int, int, int, int, List<Run>, Map<String, AtomicLong>)	16
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanFloaters(GeneratedChunk, String[], String[], Map<String, AtomicLong>, List<String>)	17
 CyclomaticComplexity	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#summarize(long, List<Run>, Map<String, Instance>, Map<String, AtomicLong>, int)	24
-ExcessiveParameterList	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#biomeNear	1
-ExcessiveParameterList	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#noteInstance	1
-ExcessiveParameterList	art.arcane.iris.probe.CaveStiltProbe	CaveStiltProbe#scanColumn	1
 AvoidCatchingThrowable	art.arcane.iris.probe.ClassloadProbe	ClassloadProbe#main	1
 AvoidCatchingThrowable	art.arcane.iris.probe.DatapackCostProbe	DatapackCostProbe#main	1
 AvoidCatchingThrowable	art.arcane.iris.probe.DatapackCostProbe	DatapackCostProbe#onLargeStack	1

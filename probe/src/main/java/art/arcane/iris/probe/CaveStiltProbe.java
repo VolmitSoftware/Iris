@@ -196,6 +196,7 @@ public final class CaveStiltProbe {
                 int x = (chunk.chunkX() << 4) + lx;
                 int z = (chunk.chunkZ() << 4) + lz;
                 int surface = Engine.hostHeight(engine, x, z, true);
+                ColumnPosition column = new ColumnPosition(lx, lz, x, z);
                 long whole = 1125899906842597L;
                 long upper = 1125899906842597L;
                 byte mask = 0;
@@ -209,18 +210,23 @@ public final class CaveStiltProbe {
                     String marker = markers[index(lx, y, lz)];
                     if (marker != null && y < surface - SURFACE_MARGIN) {
                         mask = MASK_OBJECT;
-                        noteInstance(instances, marker, names, markers, lx, y, lz, x, z, height);
+                        noteInstance(instances, marker, names, markers, column, y, height);
                     }
                 }
                 hashes[lx << 4 | lz] = new ColumnHash(whole, upper, mask);
-                scanColumn(engine, names, markers, lx, lz, x, z, Math.min(surface - SURFACE_MARGIN, height), runs, cellCounts);
+                scanColumn(engine, names, markers, column, Math.min(surface - SURFACE_MARGIN, height), runs, cellCounts);
             }
         }
         columns.put(columnKey(chunk.chunkX(), chunk.chunkZ()), hashes);
         scanFloaters(chunk, names, markers, cellCounts, FLOATER_SAMPLES);
     }
 
-    private static void noteInstance(Map<String, Instance> instances, String marker, String[] names, String[] markers, int lx, int y, int lz, int x, int z, int height) {
+    private static void noteInstance(Map<String, Instance> instances, String marker, String[] names, String[] markers,
+                                     ColumnPosition column, int y, int height) {
+        int lx = column.localX();
+        int lz = column.localZ();
+        int x = column.worldX();
+        int z = column.worldZ();
         if (y + 1 < height && !marker.equals(markers[index(lx, y + 1, lz)]) && !CaveStiltBlocks.isOpen(names[index(lx, y + 1, lz)])) {
             Instance top = instances.computeIfAbsent(marker, ignored -> new Instance());
             synchronized (top) {
@@ -248,12 +254,28 @@ public final class CaveStiltProbe {
         }
     }
 
+    private record ColumnPosition(int localX, int localZ, int worldX, int worldZ) {
+    }
+
+    private static int minimumRunLength(String kind) {
+        return switch (kind) {
+            case "ore" -> ORE_RUN;
+            case "stem" -> STEM_RUN;
+            case "flora" -> FLORA_RUN;
+            default -> ROCK_RUN;
+        };
+    }
+
     private static int index(int lx, int y, int lz) {
         return y << 8 | lx << 4 | lz;
     }
 
-    private static void scanColumn(Engine engine, String[] names, String[] markers, int lx, int lz, int x, int z, int top, List<Run> runs,
-                                   Map<String, AtomicLong> cellCounts) {
+    private static void scanColumn(Engine engine, String[] names, String[] markers, ColumnPosition column, int top,
+                                   List<Run> runs, Map<String, AtomicLong> cellCounts) {
+        int lx = column.localX();
+        int lz = column.localZ();
+        int x = column.worldX();
+        int z = column.worldZ();
         int y = 1;
         while (y < top) {
             String name = names[index(lx, y, lz)];
@@ -263,12 +285,7 @@ public final class CaveStiltProbe {
             }
             if (!CaveStiltBlocks.isOpen(name)) {
                 String kind = CaveStiltBlocks.classify(name);
-                int minimum = switch (kind) {
-                    case "ore" -> ORE_RUN;
-                    case "stem" -> STEM_RUN;
-                    case "flora" -> FLORA_RUN;
-                    default -> ROCK_RUN;
-                };
+                int minimum = minimumRunLength(kind);
                 int length = end - y + 1;
                 if (length >= minimum && !kind.equals("other")) {
                     int exposed = 0;
@@ -289,7 +306,7 @@ public final class CaveStiltProbe {
                             source = "object";
                             object = marker.substring(0, marker.indexOf('@'));
                         }
-                        runs.add(new Run(x, z, y, end, name, kind, exposed, lonely, biomeNear(engine, names, lx, lz, x, z, y, end), source, object));
+                        runs.add(new Run(x, z, y, end, name, kind, exposed, lonely, biomeNear(engine, x, z, y, end), source, object));
                     }
                 }
             }
@@ -451,7 +468,7 @@ public final class CaveStiltProbe {
         return 0L;
     }
 
-    private static String biomeNear(Engine engine, String[] names, int lx, int lz, int x, int z, int bottom, int top) {
+    private static String biomeNear(Engine engine, int x, int z, int bottom, int top) {
         int y = (bottom + top) / 2;
         IrisBiome biome = engine.getCaveOrMantleBiome(x, y, z);
         return biome == null ? "?" : biome.getLoadKey();

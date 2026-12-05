@@ -7,7 +7,6 @@ art/arcane/iris/pack/validation/IrisCompat.java
 art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter.java
 art/arcane/iris/pack/validation/IrisCompatabilityItemFilter.java
 art/arcane/iris/platform/bootstrap/SlimJar.java
-art/arcane/iris/platform/bukkit/BukkitBiome.java
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java
 art/arcane/iris/platform/bukkit/BukkitBlockState.java
 art/arcane/iris/platform/bukkit/BukkitPlatform.java

@@ -26,7 +26,6 @@ import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.LogLevel;
-import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.spi.PlatformBiomeWriter;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.spi.PlatformScheduler;
@@ -46,7 +45,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.Server;
 import org.bukkit.World;
-import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -225,10 +223,6 @@ public final class BukkitPlatform implements IrisPlatform {
 
     public static World unwrapWorld(NativeWorld world) {
         return (World) world.nativeHandle();
-    }
-
-    public static NativeBiome wrapBiome(Object biome) {
-        return BukkitBiome.of((Biome) biome);
     }
 
     @Override

@@ -24,7 +24,9 @@ dependencies {
     // log4j-core Filter interface, so its constructor reference needs the type resolvable.
     compileOnly(libs.log4j.core)
     compileOnly(libs.commons.io)
+    compileOnly(libs.caffeine)
     testImplementation('junit:junit:4.13.2')
+    testImplementation(libs.caffeine)
     testImplementation(libs.mockito.core)
     testImplementation(libs.paper.api)
     testImplementation(libs.bstats)

@@ -21,6 +21,7 @@ package art.arcane.iris.platform.bukkit;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.spi.PlatformBiomeWriter;
+import org.bukkit.block.Biome;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +40,7 @@ public final class BukkitBiomeWriter implements PlatformBiomeWriter {
         List<?> natives = INMS.get().getBiomes();
         List<NativeBiome> biomes = new ArrayList<>(natives.size());
         for (Object biome : natives) {
-            biomes.add(BukkitPlatform.wrapBiome(biome));
+            biomes.add(BukkitBiome.of((Biome) biome));
         }
         return biomes;
     }

@@ -298,7 +298,6 @@ AvoidCatchingThrowable	art.arcane.iris.modded.api.ModdedCustomContentRegistry	Mo
 AvoidCatchingThrowable	art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs	ModdedWorldgenCatalogs#capture	1
 AvoidCatchingThrowable	art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs	ModdedWorldgenCatalogs#complete	1
 CyclomaticComplexity	art.arcane.iris.modded.command.IrisModdedCommands	IrisModdedCommands#parseDownloadRequest(String)	15
-CyclomaticComplexity	art.arcane.iris.modded.command.ModIngestArguments	ModIngestArguments#parse(String)	26
 CyclomaticComplexity	art.arcane.iris.modded.command.ModdedDatapackCommands	ModdedDatapackCommands#list(NativeCommandSource)	18
 CyclomaticComplexity	art.arcane.iris.modded.command.ModdedDatapackExportArguments	ModdedDatapackExportArguments#parse(String)	16
 CyclomaticComplexity	art.arcane.iris.modded.command.ModdedDustRevealer	ModdedDustRevealer#describe(NativeEditPlayer, NativeEditWorld, Engine, NativeBlockPoint)	20

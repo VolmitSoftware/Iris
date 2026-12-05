@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded.command;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +39,7 @@ record ModIngestArguments(String sourcePack, String targetPack, String dimension
     private static final String NAMESPACES_KEY = "namespaces";
     private static final String REPLACE_KEY = "replace";
     private static final String EXCLUDE_REGIONS_KEY = "excludeRegions";
+    private static final Set<String> OPTION_KEYS = Set.of(DIMENSION_KEY, NAMESPACES_KEY, REPLACE_KEY, EXCLUDE_REGIONS_KEY);
 
     ModIngestArguments {
         Objects.requireNonNull(sourcePack, "sourcePack");
@@ -50,30 +52,38 @@ record ModIngestArguments(String sourcePack, String targetPack, String dimension
     static ModIngestArguments parse(String raw) {
         String trimmed = raw == null ? "" : raw.trim();
         String[] tokens = trimmed.isEmpty() ? new String[0] : trimmed.split("\\s+");
-        String source = null;
-        String target = null;
+        List<String> packs = new ArrayList<>(2);
         Map<String, String> options = new HashMap<>(4);
         for (String token : tokens) {
             int equals = token.indexOf('=');
             if (equals < 0) {
-                if (source == null) {
-                    source = token;
-                } else if (target == null) {
-                    target = token;
-                } else {
-                    throw new IllegalArgumentException("unexpected argument '" + token + "'");
-                }
-                continue;
-            }
-            String key = token.substring(0, equals);
-            if (!key.equals(DIMENSION_KEY) && !key.equals(NAMESPACES_KEY) && !key.equals(REPLACE_KEY)
-                    && !key.equals(EXCLUDE_REGIONS_KEY)) {
-                throw new IllegalArgumentException("unknown option '" + key + "'");
-            }
-            if (options.putIfAbsent(key, token.substring(equals + 1)) != null) {
-                throw new IllegalArgumentException("option '" + key + "' given twice");
+                addPack(packs, token);
+            } else {
+                addOption(options, token.substring(0, equals), token.substring(equals + 1));
             }
         }
+        String source = packs.isEmpty() ? null : packs.get(0);
+        String target = packs.size() < 2 ? null : packs.get(1);
+        return validated(source, target, options);
+    }
+
+    private static void addPack(List<String> packs, String token) {
+        if (packs.size() == 2) {
+            throw new IllegalArgumentException("unexpected argument '" + token + "'");
+        }
+        packs.add(token);
+    }
+
+    private static void addOption(Map<String, String> options, String key, String value) {
+        if (!OPTION_KEYS.contains(key)) {
+            throw new IllegalArgumentException("unknown option '" + key + "'");
+        }
+        if (options.putIfAbsent(key, value) != null) {
+            throw new IllegalArgumentException("option '" + key + "' given twice");
+        }
+    }
+
+    private static ModIngestArguments validated(String source, String target, Map<String, String> options) {
         if (source == null) {
             throw new IllegalArgumentException("missing source pack");
         }

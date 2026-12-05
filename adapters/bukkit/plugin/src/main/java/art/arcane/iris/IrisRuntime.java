@@ -99,6 +99,7 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.pregen.HybridPregenMethods;
 import art.arcane.iris.world.pregen.PregenCaches;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -247,6 +248,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private ChunkTickets tickets;
     private volatile StudioService openedStudio;
     private final GeneratedWorlds worlds = new GeneratedWorlds(() -> openedStudio);
+    private final WorldEvacuation evacuation;
 
     IrisRuntime(Iris plugin) {
         this(plugin, LiveScheduler.get());
@@ -255,6 +257,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     IrisRuntime(Iris plugin, RegionScheduler scheduler) {
         this.plugin = plugin;
         this.scheduler = scheduler;
+        evacuation = new WorldEvacuation(scheduler, serverShutdown);
         datapacks = BukkitDatapackServices.create(scheduler);
         generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler, settings, IrisPlatforms.live(),
                 PackValidation.LIVE);
@@ -310,7 +313,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // engine/world services next, commands last.
         PreservationService preservation = new PreservationService();
         ExternalDataService externalData = new ExternalDataService();
-        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData, worlds);
+        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData, worlds, evacuation);
         openedStudio = studio;
         IrisEngineService engines = new IrisEngineService(settings, preservation, worlds);
         ObjectService objects = new ObjectService(scheduler, externalData);
@@ -356,7 +359,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandFind(datapacks.ingest(), scheduler),
                 new CommandDatapack(datapacks.ingest(), scheduler),
                 new CommandDebug(settings)
-        ), studio, datapacks.runtime(), datapacks.restart(), scheduler, settings, worlds);
+        ), studio, datapacks, scheduler, settings, worlds, evacuation);
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */

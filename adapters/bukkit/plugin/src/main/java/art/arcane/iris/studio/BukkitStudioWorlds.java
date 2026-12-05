@@ -18,6 +18,7 @@ import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.world.IrisWorldStorage;
+import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.world.runtime.WorldRuntimeControl;
 import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
@@ -47,14 +48,16 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
 
     private final Supplier<INMSBinding> nms;
     private final GeneratedWorlds worlds;
+    private final WorldEvacuation evacuation;
 
-    public BukkitStudioWorlds(GeneratedWorlds worlds) {
-        this(INMS::get, worlds);
+    public BukkitStudioWorlds(GeneratedWorlds worlds, WorldEvacuation evacuation) {
+        this(INMS::get, worlds, evacuation);
     }
 
-    BukkitStudioWorlds(Supplier<INMSBinding> nms, GeneratedWorlds worlds) {
+    BukkitStudioWorlds(Supplier<INMSBinding> nms, GeneratedWorlds worlds, WorldEvacuation evacuation) {
         this.nms = nms;
         this.worlds = worlds;
+        this.evacuation = evacuation;
     }
 
     @Override
@@ -207,7 +210,7 @@ public final class BukkitStudioWorlds implements StudioWorldPort {
     @Override
     public CompletableFuture<Boolean> evacuate(NativeWorld world) {
         World bukkitWorld = bukkitWorld(world);
-        return Scheduler.supplyOnServerThread(() -> IrisToolbelt.evacuateAsync(bukkitWorld))
+        return Scheduler.supplyOnServerThread(() -> evacuation.evacuateAsync(bukkitWorld))
                 .thenCompose(evacuation -> evacuation);
     }
 

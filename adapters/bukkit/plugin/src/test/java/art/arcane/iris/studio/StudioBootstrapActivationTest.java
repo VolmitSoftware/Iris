@@ -5,6 +5,7 @@ import art.arcane.iris.platform.bukkit.BukkitWorld;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
 import org.junit.Test;
@@ -73,6 +74,6 @@ public class StudioBootstrapActivationTest {
     }
 
     private CompletableFuture<Void> activate(World world, PlatformChunkGenerator provider, INMSBinding nms) {
-        return new BukkitStudioWorlds(() -> nms, new GeneratedWorlds(() -> null)).finishEntryBootstrap(new BukkitWorld(world), provider);
+        return new BukkitStudioWorlds(() -> nms, new GeneratedWorlds(() -> null), mock(WorldEvacuation.class)).finishEntryBootstrap(new BukkitWorld(world), provider);
     }
 }

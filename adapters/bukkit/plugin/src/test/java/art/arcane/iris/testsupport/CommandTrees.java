@@ -37,6 +37,8 @@ import art.arcane.iris.generation.runtime.IrisEngineService;
 import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
+import art.arcane.iris.pack.datapack.DatapackServices;
+import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
 import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.pack.datapack.ServerRestart;
@@ -44,6 +46,7 @@ import art.arcane.iris.platform.bukkit.BoardService;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.world.GeneratedWorlds;
+import art.arcane.iris.world.WorldEvacuation;
 
 import static org.mockito.Mockito.mock;
 
@@ -68,7 +71,12 @@ public final class CommandTrees {
                 new CommandFind(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDatapack(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDebug(IrisSettings::new)
-        ), mock(StudioService.class), mock(LoadedDatapackRuntime.class), mock(ServerRestart.class), new FakeScheduler(),
-                IrisSettings::new, NO_STUDIO_WORLDS);
+        ), mock(StudioService.class), datapacks(), new FakeScheduler(), IrisSettings::new, NO_STUDIO_WORLDS,
+                mock(WorldEvacuation.class));
+    }
+
+    private static DatapackServices datapacks() {
+        return new DatapackServices(mock(LoadedDatapackRuntime.class), mock(ServerRestart.class),
+                mock(IrisDatapackInstaller.class), mock(InstalledDatapackVerifier.class), mock(DatapackIngestService.class));
     }
 }

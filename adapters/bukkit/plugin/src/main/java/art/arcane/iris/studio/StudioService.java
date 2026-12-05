@@ -40,6 +40,7 @@ import art.arcane.iris.studio.workspace.StudioOpenProgressReporter;
 import art.arcane.iris.studio.workspace.StudioProjectWorlds;
 import art.arcane.iris.world.GeneratedWorlds;
 import art.arcane.iris.world.IrisToolbelt;
+import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.iris.world.task.Scheduler;
@@ -67,15 +68,17 @@ public class StudioService implements IrisService, StudioProjects {
     private final StudioProjectCreator creator;
     private final ServerShutdownState serverShutdown;
     private final Supplier<IrisSettings> irisSettings;
+    private final StudioWorldShutdown worldShutdown;
 
     public StudioService(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
-                     ExternalDataService externalData, GeneratedWorlds worlds) {
+                     ExternalDataService externalData, GeneratedWorlds worlds, WorldEvacuation evacuation) {
         this.irisSettings = irisSettings;
         this.serverShutdown = serverShutdown;
+        worldShutdown = new StudioWorldShutdown(worlds, evacuation);
         studio = new ServerStudio(
                 name -> new File(workspaceFolder(), name),
                 new StudioProjectWorlds(
-                        new StudioOpenCoordinator(new BukkitStudioWorlds(worlds), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
+                        new StudioOpenCoordinator(new BukkitStudioWorlds(worlds, evacuation), Scheduler::runAsyncOnServerScheduler, ForkJoinPool.commonPool(), LiveScheduler.get()),
                         StudioOpenProgressReporter::follow),
                 new JigsawStudioCloseGuard(),
                 new StudioOpenAdmission(
@@ -116,7 +119,7 @@ public class StudioService implements IrisService, StudioProjects {
     public void onDisable() {
         quiesceDownloadsForShutdown();
         IrisLogging.debug("Studio Mode Active: Closing Projects");
-        LinkedHashSet<String> worldNamesToDelete = StudioWorldShutdown.closeStudioWorlds(studio.releaseForShutdown(),
+        LinkedHashSet<String> worldNamesToDelete = worldShutdown.closeStudioWorlds(studio.releaseForShutdown(),
                 serverShutdown.isStopping());
         StudioWorldShutdown.scheduleDeletion(worldNamesToDelete);
     }

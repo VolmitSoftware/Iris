@@ -1,10 +1,16 @@
 package art.arcane.iris.probe;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 
 
 /** How the cave stilt probe reads a block name: open or solid, which kind of stilt it can form, and its sheet colour. */
 final class CaveStiltBlocks {
+    /** Unlisted solids get a stable colour derived from their name. */
+    private static final Map<String, Integer> SOLID_COLOURS = solidColours();
+
     private CaveStiltBlocks() {
     }
 
@@ -36,16 +42,21 @@ final class CaveStiltBlocks {
         if (plain.endsWith("_ore")) {
             return 0xf0d020;
         }
-        return switch (plain) {
-            case "mushroom_stem" -> 0xe8e0c8;
-            case "red_mushroom_block" -> 0xc02020;
-            case "brown_mushroom_block" -> 0x8a6a48;
-            case "stone", "deepslate", "andesite", "tuff", "diorite", "granite" -> 0x60606a;
-            case "dirt", "coarse_dirt", "podzol", "grass_block", "mycelium", "moss_block" -> 0x5a7040;
-            default -> {
-                int hash = plain.hashCode();
-                yield 0x404040 | (hash & 0x7f7f7f);
-            }
-        };
+        Integer known = SOLID_COLOURS.get(plain);
+        return known != null ? known : 0x404040 | (plain.hashCode() & 0x7f7f7f);
+    }
+
+    private static Map<String, Integer> solidColours() {
+        Map<String, Integer> colours = new HashMap<>();
+        colours.put("mushroom_stem", 0xe8e0c8);
+        colours.put("red_mushroom_block", 0xc02020);
+        colours.put("brown_mushroom_block", 0x8a6a48);
+        for (String rock : List.of("stone", "deepslate", "andesite", "tuff", "diorite", "granite")) {
+            colours.put(rock, 0x60606a);
+        }
+        for (String soil : List.of("dirt", "coarse_dirt", "podzol", "grass_block", "mycelium", "moss_block")) {
+            colours.put(soil, 0x5a7040);
+        }
+        return Map.copyOf(colours);
     }
 }

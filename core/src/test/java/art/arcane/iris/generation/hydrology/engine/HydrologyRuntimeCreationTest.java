@@ -59,20 +59,20 @@ public class HydrologyRuntimeCreationTest extends HydrologyRuntimeSupport {
         IrisBiome flooded = new IrisBiome().setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water"));
         IrisBiome magma = new IrisBiome().setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("magma"));
 
-        assertFalse(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
-        assertTrue(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain, flooded), settings()));
+        assertFalse(HydrologyRuntimeFactory.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
+        assertTrue(HydrologyRuntimeFactory.requireCaveFluids(dimension, List.of(region), List.of(plain, flooded), settings()));
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
-                () -> HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain, magma), settings()));
+                () -> HydrologyRuntimeFactory.requireCaveFluids(dimension, List.of(region), List.of(plain, magma), settings()));
         assertTrue(failure.getMessage(), failure.getMessage().contains("'magma'"));
 
         region.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water"));
-        assertTrue(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
+        assertTrue(HydrologyRuntimeFactory.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
         region.setHydrologyPolicy(null);
         dimension.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water"));
-        assertTrue(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
+        assertTrue(HydrologyRuntimeFactory.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
         dimension.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("magma"));
         failure = assertThrows(IllegalArgumentException.class,
-                () -> HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
+                () -> HydrologyRuntimeFactory.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
         assertTrue(failure.getMessage(), failure.getMessage().contains("'magma'"));
     }
 

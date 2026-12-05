@@ -1,5 +1,6 @@
 package art.arcane.iris.command;
 
+import art.arcane.iris.command.action.DatapackExportAction;
 import art.arcane.iris.command.handlers.DimensionHandler;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.IrisLanguage;
@@ -70,8 +71,8 @@ public class CommandDatapackExportContractTest {
 
     @Test
     public void validRequestResolvesItsTarget() {
-        assertSame(DataVersion.V26_3, CommandDatapack.validateExport(request().build()));
-        assertSame(DataVersion.V26_3, CommandDatapack.validateExport(request().version("26.3").build()));
+        assertSame(DataVersion.V26_3, DatapackExportAction.validate(request().build()));
+        assertSame(DataVersion.V26_3, DatapackExportAction.validate(request().version("26.3").build()));
     }
 
     @Test
@@ -94,7 +95,7 @@ public class CommandDatapackExportContractTest {
     }
 
     private static String reason(WorldgenExportRequest request) {
-        return assertThrows(IllegalArgumentException.class, () -> CommandDatapack.validateExport(request)).getMessage();
+        return assertThrows(IllegalArgumentException.class, () -> DatapackExportAction.validate(request)).getMessage();
     }
 
     private static Method exportMethod() throws NoSuchMethodException {

@@ -101,7 +101,6 @@ CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeProfiles	Tre
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeProfiles	TreeProfiles#radiusScale(IrisTreeProfile)	16
 CyclomaticComplexity	art.arcane.iris.generation.decoration.tree.TreeSupport	TreeSupport#ensureLeavesSupported(TreeBlockCanvas, int)	16
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.HydrologyFeatureSearch	HydrologyFeatureSearch#disabledReason(HydrologySettings, HydrologyFeatureType)	21
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.HydrologyRuntime	HydrologyRuntime#HydrologyRuntime	209
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource	IrisHydrologyTerrainSource.Slice#run	1
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource	IrisHydrologyTerrainSource#sampleParallel(int[], int[], HydrologySampleBuffer, boolean, int)	15
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.BasinExtractor	BasinExtractor#basins(DemGrid, float[], float, float)	19
@@ -112,9 +111,6 @@ CyclomaticComplexity	art.arcane.iris.generation.hydrology.grid.PriorityFlood	Pri
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache	HydrologyPlanCache#runNext	1
 AvoidCatchingThrowable	art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache	HydrologyPlanCache.Shelf#obtain	1
 UnusedPrivateField	art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache	HydrologyPlanCache.Job#order	1
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.HydrologySettings	HydrologySettings#HydrologySettings	248
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.HydrologySettings	HydrologySettings#delta(IrisHydrologyTier, float, String)	16
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.HydrologySettings	HydrologySettings#requireDecorator(IrisDecorator, String)	18
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.InlandHollows	InlandHollows#basin(Hollow, float, float)	16
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.plan.TrunkRouter	TrunkRouter#search(DemGrid, boolean[], int, int, int, int, int, int, float)	15
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.plan.TrunkRouter	TrunkRouter#search	1
@@ -126,22 +122,19 @@ CyclomaticComplexity	art.arcane.iris.generation.hydrology.raster.ReachSegments	R
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.raster.RiffleProfile	RiffleProfile.DistanceField#spread()	19
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.CavePoolFiller	CavePoolFiller.Search#flood(int, int)	18
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.CaveSpringPlacer	CaveSpringPlacer#contained(CarvedTerrain, int, int, int)	17
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#GrottoPlanner	212
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#check(WindowKey, View, Anchor, List<Anchor>, List<float[]>, float, float, boolean, boolean, float)	22
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#cutOff(Grotto)	16
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#room(View, Anchor, List<Anchor>, float, float, boolean, float[])	17
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#walk(WindowKey, View, Anchor, List<Anchor>, int)	23
-ExcessiveParameterList	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#check	1
+CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoCutOff	GrottoCutOff#plugs(Grotto, int)	16
+CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#room(GrottoView, Anchor, List<Anchor>, float, float, boolean, float[])	17
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#holes	1
-NcssCount	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#build(View, Anchor, List<Anchor>, Walk)	68
-NcssCount	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#walk(WindowKey, View, Anchor, List<Anchor>, int)	74
+NcssCount	art.arcane.iris.generation.hydrology.underground.GrottoPlanner	GrottoPlanner#build(GrottoView, Anchor, List<Anchor>, Walk)	68
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoRasterizer	GrottoRasterizer#cells(Grotto, int, int, Exclusion)	20
+CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoWalker	GrottoWalker#check(WindowKey, GrottoView, Anchor, List<Anchor>, List<float[]>, float, float, boolean, boolean, float)	22
+CyclomaticComplexity	art.arcane.iris.generation.hydrology.underground.GrottoWalker	GrottoWalker#walk(WindowKey, GrottoView, Anchor, List<Anchor>, int)	23
+ExcessiveParameterList	art.arcane.iris.generation.hydrology.underground.GrottoWalker	GrottoWalker#check	1
+NcssCount	art.arcane.iris.generation.hydrology.underground.GrottoWalker	GrottoWalker#walk(WindowKey, GrottoView, Anchor, List<Anchor>, int)	74
+CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.CoastDistance	CoastDistance#field(DemGrid, boolean[])	17
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.CupCarver	CupCarver#addCup	1
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#PondPlanner	236
-ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#box	2
+CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.InletHeads	InletHeads#groundedHead(float[], float[], long, long)	19
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#flooded	1
-ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#pond	1
-ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.PondPlanner	PondPlanner#shorelineMask	1
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.Reach	Reach#Reach	1
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.ReachFitter	ReachFitter#fit	1
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.ReachGrader	ReachGrader#grade(List<ReachDraft>, int[], int, int, PondChain, long)	20
@@ -149,10 +142,7 @@ ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.ReachGrader	Re
 CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.ReachShaper	ReachShaper#shape(WindowKey, DemGrid, int[], float[], BitSet, boolean[], List<Pond>, HeightLattice, long)	17
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.ReachShaper	ReachShaper#shape	1
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.StepPools	StepPools#group	1
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#TidalPlanner	202
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#coastDistance(DemGrid, boolean[])	17
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#groundedHead(float[], float[], long, long)	19
-CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#trace(Land, float[], boolean[], Anchor, List<Anchor>, int)	28
+CyclomaticComplexity	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#trace(CoastalLand, float[], boolean[], Anchor, List<Anchor>, int)	28
 ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.TidalPlanner	TidalPlanner#site	1
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#compile(IrisImageMap, IrisImage)	15
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#compileSourceTransform(IrisImageMap)	15
@@ -225,8 +215,6 @@ NcssCount	art.arcane.iris.generation.noise.GeneratorProgram	GeneratorProgram#fil
 CyclomaticComplexity	art.arcane.iris.generation.noise.IrisGeneratorStyle	IrisGeneratorStyle#createNoCache(RNG, PackRuntime, int, int, boolean)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.DetachedRuntimes	DetachedRuntimes#buildDetachedGenerationRuntime	1
 CyclomaticComplexity	art.arcane.iris.generation.runtime.DimensionStackLayout	DimensionStackLayout#create(int, int, List<LayerInput>, int[])	22
-CyclomaticComplexity	art.arcane.iris.generation.runtime.DimensionTerrainContext	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	28
-NcssCount	art.arcane.iris.generation.runtime.DimensionTerrainContext	DimensionTerrainContext#createCrossReferencing(Engine, IrisDimension, int, int, String, boolean)	133
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedActuator	EngineAssignedActuator#actuate	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedModifier	EngineAssignedModifier#modify	1
 AvoidCatchingThrowable	art.arcane.iris.generation.runtime.EngineAssignedWorldManager	EngineAssignedWorldManager#start	1

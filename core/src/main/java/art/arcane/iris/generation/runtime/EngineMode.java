@@ -28,7 +28,6 @@ import art.arcane.iris.generation.stage.IrisDimensionStackActuator;
 import art.arcane.iris.generation.stage.IrisTransitionGeometryActuator;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.generation.context.FloatingBiomeOverlay;
-import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -253,9 +252,8 @@ public interface EngineMode extends Staged {
             });
         }
         try {
-            SavedTerrainChunk terrain = IrisTransitionGeometryActuator.captureBoundary(
-                    x, z, blocks, biomes, getEngine().getMinHeight(), context, getEngine().getEnvironment().platform());
-            route.recordNaturalTerrain(terrain);
+            route.captureNaturalTerrain(new NaturalTerrainSample(
+                    x, z, blocks, biomes, getEngine().getMinHeight(), context, getEngine().getEnvironment().platform()));
             route.recordFloatingBiomes(x >> 4, z >> 4, floating);
         } catch (IOException failure) {
             throw new IllegalStateException("Unable to capture natural terrain at " + (x >> 4) + "," + (z >> 4), failure);

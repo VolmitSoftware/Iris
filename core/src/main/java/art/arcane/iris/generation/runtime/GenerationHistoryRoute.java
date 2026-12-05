@@ -4,7 +4,6 @@ import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.transition.EpochTransition;
-import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.util.matter.Matter;
 
 import java.io.IOException;
@@ -20,7 +19,8 @@ public interface GenerationHistoryRoute {
 
     boolean allowsObjectFootprint(EpochTransition plan, ObjectContinuationBundle.Bounds bounds);
 
-    void recordNaturalTerrain(SavedTerrainChunk terrain);
+    /** Captures the chunk's natural terrain into the history before content stages run. */
+    void captureNaturalTerrain(NaturalTerrainSample terrain) throws IOException;
 
     void recordFloatingBiomes(int chunkX, int chunkZ, FloatingBiomeOverlay overlay);
 

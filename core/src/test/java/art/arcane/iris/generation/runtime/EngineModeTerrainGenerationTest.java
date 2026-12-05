@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import java.io.IOException;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.context.FloatingBiomeOverlay;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
@@ -201,6 +202,7 @@ public final class EngineModeTerrainGenerationTest {
             when(engine.getMinHeight()).thenReturn(0);
             when(engine.getMode()).thenReturn(mode);
             when(engine.getGenerationHistoryRoute()).thenReturn(Optional.of(router));
+            captureThroughTheRealRouter(router);
             EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
             when(engine.getPlatformHooks()).thenReturn(hooks);
             when(hooks.shouldDisableChunkContextCache(engine)).thenReturn(true);
@@ -233,6 +235,14 @@ public final class EngineModeTerrainGenerationTest {
                 fill(x, z, blocks, physicalBiomes, context);
                 return null;
             }).when(mode).generateTerrain(anyInt(), anyInt(), any(), any(), anyBoolean(), any());
+        }
+
+        private static void captureThroughTheRealRouter(GenerationHistoryRuntimeRouter router) {
+            try {
+                doCallRealMethod().when(router).captureNaturalTerrain(any());
+            } catch (IOException failure) {
+                throw new AssertionError(failure);
+            }
         }
 
         private void fill(int x, int z, Hunk<NativeBlockState> blocks,

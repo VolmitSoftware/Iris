@@ -1,5 +1,7 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.stage.IrisTransitionGeometryActuator;
+import art.arcane.iris.generation.runtime.NaturalTerrainSample;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationRoute;
@@ -385,6 +387,11 @@ public final class GenerationHistoryRuntimeRouter implements GenerationHistoryRo
     }
 
     @Override
+    public void captureNaturalTerrain(NaturalTerrainSample terrain) throws IOException {
+        recordNaturalTerrain(IrisTransitionGeometryActuator.captureBoundary(terrain.x(), terrain.z(), terrain.blocks(),
+                terrain.biomes(), terrain.minimumY(), terrain.context(), terrain.platform()));
+    }
+
     public void recordNaturalTerrain(SavedTerrainChunk terrain) {
         SavedTerrainChunk captured = Objects.requireNonNull(terrain, "natural terrain");
         RuntimeRoute route = scopedRoute.get();

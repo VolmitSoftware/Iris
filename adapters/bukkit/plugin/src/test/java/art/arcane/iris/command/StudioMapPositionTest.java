@@ -59,7 +59,7 @@ public class StudioMapPositionTest {
         when(sender.isPlayer()).thenReturn(true);
         when(sender.player()).thenReturn(player);
         when(generator.getEngine()).thenReturn(engine);
-        CommandStudio command = new CommandStudio() {
+        CommandStudio command = new CommandStudio(null) {
             @Override
             public VolmitSender sender() {
                 return sender;

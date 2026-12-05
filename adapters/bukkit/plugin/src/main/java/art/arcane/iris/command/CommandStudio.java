@@ -97,6 +97,10 @@ public class CommandStudio implements DirectorExecutor {
     private CommandEdit edit;
     //private CommandDeepSearch deepSearch;
 
+    public CommandStudio(CommandEdit edit) {
+        this.edit = edit;
+    }
+
     private static String regionShareLine(String region, int rarity, double share) {
         return LegacyChatColor.WHITE + ChatReport.clean(region) + LegacyChatColor.DARK_GRAY + ": " + LegacyChatColor.IRIS + Form.pc(share, 1)
                 + LegacyChatColor.DARK_GRAY + " · " + LegacyChatColor.GRAY + "rarity " + rarity;

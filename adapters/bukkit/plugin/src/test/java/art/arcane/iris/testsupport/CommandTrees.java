@@ -33,6 +33,7 @@ import art.arcane.iris.command.CommandStudio;
 import art.arcane.iris.command.CommandWhat;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.object.ObjectService;
+import art.arcane.iris.studio.StudioService;
 import static org.mockito.Mockito.mock;
 
 public final class CommandTrees {
@@ -41,13 +42,13 @@ public final class CommandTrees {
 
     public static CommandIris root() {
         return new CommandIris(new CommandIris.Subcommands(
-                new CommandStudio(),
+                new CommandStudio(new CommandEdit(mock(StudioService.class))),
                 new CommandPregen(),
                 new CommandObject(),
                 new CommandStructure(new FakeScheduler(), mock(ObjectService.class)),
                 new CommandJigsaw(),
                 new CommandWhat(new FakeScheduler()),
-                new CommandEdit(),
+                new CommandEdit(mock(StudioService.class)),
                 new CommandDeveloper(),
                 new CommandPack(),
                 new CommandFind(),

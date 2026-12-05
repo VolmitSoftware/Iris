@@ -308,6 +308,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         ExternalDataSVC externalData = new ExternalDataSVC();
         IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
         ObjectService objects = new ObjectService(scheduler, externalData);
+        StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData);
         return List.of(
                 preservation,
                 new GlobalCacheService(settings),
@@ -317,7 +318,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 objects,
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
-                new StudioService(settings, datapacks, serverShutdown, externalData),
+                studio,
                 new DatapackStructureScopeService(datapacks.ingest()),
                 engines,
                 new IrisTerrainSVC(settings),
@@ -330,19 +331,19 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventService(),
-                new CommandService(settings, createCommandTree(objects))
+                new CommandService(settings, createCommandTree(objects, studio))
         );
     }
 
-    private CommandIris createCommandTree(ObjectService objects) {
+    private CommandIris createCommandTree(ObjectService objects, StudioService studio) {
         return new CommandIris(new CommandIris.Subcommands(
-                new CommandStudio(),
+                new CommandStudio(new CommandEdit(studio)),
                 new CommandPregen(),
                 new CommandObject(),
                 new CommandStructure(scheduler, objects),
                 new CommandJigsaw(),
                 new CommandWhat(scheduler),
-                new CommandEdit(),
+                new CommandEdit(studio),
                 new CommandDeveloper(),
                 new CommandPack(),
                 new CommandFind(),

@@ -59,6 +59,7 @@ public class CommandStudioDesktopTest {
         private final VolmitSender sender;
 
         private TestCommand(VolmitSender sender) {
+            super(null);
             this.sender = sender;
         }
 

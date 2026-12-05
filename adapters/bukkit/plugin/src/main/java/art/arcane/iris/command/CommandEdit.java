@@ -27,7 +27,6 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.localization.LegacyChatColor;
 
 import java.awt.Desktop;
 import java.awt.GraphicsEnvironment;
@@ -38,12 +37,18 @@ import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.volmlib.util.localization.MessageArgument;
 @Director(name = "edit", origin = DirectorOrigin.PLAYER, description = "Edit something", descriptionKey = "iris.director.commandedit.director.edit_something")
 public class CommandEdit implements DirectorExecutor {
+    private final StudioService studio;
+
+    public CommandEdit(StudioService studio) {
+        this.studio = studio;
+    }
+
     private boolean noStudio() {
         if (!sender().isPlayer()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_PLAYERS_ONLY));
             return true;
         }
-        if (!Iris.service(StudioService.class).isProjectOpen()) {
+        if (!studio.isProjectOpen()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_NO_STUDIO_WORLD_IS_OPEN));
             return true;
         }

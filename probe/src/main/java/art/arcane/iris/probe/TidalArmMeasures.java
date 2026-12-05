@@ -24,6 +24,22 @@ final class TidalArmMeasures {
         int points = widths.length;
         stats.mouthHalf = average(widths, Math.max(0, points - 1 - Math.max(1, points / 16)), points);
         stats.headHalf = average(widths, Math.min(points - 1, points / 8), Math.min(points, points / 8 + Math.max(1, points / 16)));
+        stats.besideShare = besideShare(arm, columns);
+        int[] box = TidalReachProbe.box(arm, Math.round(columns.plans.settings().underground().seaInlets().mouthHalfWidth().max()) + columns.plans.settings().underground().seaInlets().bankBand() + 4);
+        wetColumns(arm, columns, box, stats);
+        seams(arm, columns, box, stats);
+        edgeSteps(arm, columns, edgeHistogram, stats);
+        wallSteps(arm, columns, wallHistogram, stats);
+        headProfile(arm, columns, stats);
+        headWalls(arm, columns, stats);
+        boundary(arm, columns, box, stats);
+        return stats;
+    }
+
+    /** The share of centreline points that have open sea within ten blocks beyond the arm's half width. */
+    private static double besideShare(Reach arm, TidalReachProbe.Columns columns) {
+        float[] widths = arm.halfWidth();
+        int points = widths.length;
         int beside = 0;
         for (int point = 0; point < points; point++) {
             float radius = widths[point] + 10f;
@@ -34,8 +50,11 @@ final class TidalArmMeasures {
             }
             beside += sea ? 1 : 0;
         }
-        stats.besideShare = beside / (double) points;
-        int[] box = TidalReachProbe.box(arm, Math.round(columns.plans.settings().underground().seaInlets().mouthHalfWidth().max()) + columns.plans.settings().underground().seaInlets().bankBand() + 4);
+        return beside / (double) points;
+    }
+
+    /** Counts the arm's wet columns and the ones the sea cannot reach through them, plus overlap, low dry neighbours and bank cut. */
+    private static void wetColumns(Reach arm, TidalReachProbe.Columns columns, int[] box, ArmStats stats) {
         Set<Long> wet = new HashSet<>();
         ArrayDeque<int[]> queue = new ArrayDeque<>();
         Set<Long> reached = new HashSet<>();
@@ -44,23 +63,7 @@ final class TidalArmMeasures {
                 boolean own = columns.feature(x, z) == arm.id() && columns.role(x, z) == WaterRole.INLET;
                 if (own) {
                     wet.add(TidalReachProbe.key(x, z));
-                    stats.wet++;
-                    if (columns.head(x, z) != columns.sea) {
-                        stats.disconnected++;
-                    }
-                    for (int[] side : TidalReachProbe.SIDES) {
-                        int nx = x + side[0];
-                        int nz = z + side[1];
-                        if (columns.head(nx, nz) == Integer.MIN_VALUE && columns.height(nx, nz) < columns.sea && !columns.ocean(nx, nz)) {
-                            stats.lowerDry++;
-                        }
-                        if (columns.head(nx, nz) == Integer.MIN_VALUE && columns.ocean(nx, nz) && reached.add(TidalReachProbe.key(x, z))) {
-                            queue.add(new int[]{x, z});
-                        }
-                    }
-                    if (columns.ocean(x, z) && reached.add(TidalReachProbe.key(x, z))) {
-                        queue.add(new int[]{x, z});
-                    }
+                    wetColumn(columns, x, z, stats, reached, queue);
                 } else if (TidalReachProbe.inside(arm, x, z)) {
                     stats.overlap++;
                 }
@@ -69,6 +72,31 @@ final class TidalArmMeasures {
                 }
             }
         }
+        floodFromSea(wet, reached, queue);
+        stats.disconnected += wet.size() - reached.size();
+    }
+
+    private static void wetColumn(TidalReachProbe.Columns columns, int x, int z, ArmStats stats, Set<Long> reached, ArrayDeque<int[]> queue) {
+        stats.wet++;
+        if (columns.head(x, z) != columns.sea) {
+            stats.disconnected++;
+        }
+        for (int[] side : TidalReachProbe.SIDES) {
+            int nx = x + side[0];
+            int nz = z + side[1];
+            if (columns.head(nx, nz) == Integer.MIN_VALUE && columns.height(nx, nz) < columns.sea && !columns.ocean(nx, nz)) {
+                stats.lowerDry++;
+            }
+            if (columns.head(nx, nz) == Integer.MIN_VALUE && columns.ocean(nx, nz) && reached.add(TidalReachProbe.key(x, z))) {
+                queue.add(new int[]{x, z});
+            }
+        }
+        if (columns.ocean(x, z) && reached.add(TidalReachProbe.key(x, z))) {
+            queue.add(new int[]{x, z});
+        }
+    }
+
+    private static void floodFromSea(Set<Long> wet, Set<Long> reached, ArrayDeque<int[]> queue) {
         while (!queue.isEmpty()) {
             int[] column = queue.poll();
             for (int[] side : TidalReachProbe.SIDES) {
@@ -78,44 +106,54 @@ final class TidalArmMeasures {
                 }
             }
         }
-        stats.disconnected += wet.size() - reached.size();
-        seams(arm, columns, box, stats);
+    }
+
+    private static void edgeSteps(Reach arm, TidalReachProbe.Columns columns, long[] edgeHistogram, ArmStats stats) {
         long[] edges = new long[TidalReachProbe.HISTOGRAM];
         edges(arm, columns, edges);
-        long total = 0L;
-        long high = 0L;
-        for (int step = 0; step < TidalReachProbe.HISTOGRAM; step++) {
-            edgeHistogram[step] += edges[step];
-            total += edges[step];
-            high += step >= 4 ? edges[step] : 0L;
-        }
-        stats.edge4 = total == 0L ? 0D : high / (double) total;
-        long seen = 0L;
-        for (int step = 0; step < TidalReachProbe.HISTOGRAM; step++) {
-            seen += edges[step];
-            if (seen >= 0.9D * total) {
-                stats.edgeP90 = step;
-                break;
-            }
-        }
+        long total = addInto(edgeHistogram, edges);
+        stats.edge4 = total == 0L ? 0D : countFrom(edges, 4) / (double) total;
+        stats.edgeP90 = percentile90(edges, total, stats.edgeP90);
+    }
+
+    private static void wallSteps(Reach arm, TidalReachProbe.Columns columns, long[] wallHistogram, ArmStats stats) {
         long[] wallCounts = new long[TidalReachProbe.HISTOGRAM];
         stats.slotRun = walls(arm, columns, wallCounts, columns.plans.settings().underground().seaInlets().bankBand());
-        long wallTotal = 0L;
-        long wallHigh = 0L;
+        long wallTotal = addInto(wallHistogram, wallCounts);
+        stats.wall8 = wallTotal == 0L ? 0D : countFrom(wallCounts, 8) / (double) wallTotal;
+        stats.wallP90 = percentile90(wallCounts, wallTotal, stats.wallP90);
+    }
+
+    private static long addInto(long[] histogram, long[] counts) {
+        long total = 0L;
         for (int step = 0; step < TidalReachProbe.HISTOGRAM; step++) {
-            wallHistogram[step] += wallCounts[step];
-            wallTotal += wallCounts[step];
-            wallHigh += step >= 8 ? wallCounts[step] : 0L;
+            histogram[step] += counts[step];
+            total += counts[step];
         }
-        stats.wall8 = wallTotal == 0L ? 0D : wallHigh / (double) wallTotal;
-        long wallSeen = 0L;
+        return total;
+    }
+
+    private static long countFrom(long[] counts, int firstStep) {
+        long count = 0L;
+        for (int step = firstStep; step < TidalReachProbe.HISTOGRAM; step++) {
+            count += counts[step];
+        }
+        return count;
+    }
+
+    /** The first step at which ninety percent of the counts are covered, or the unchanged value when none is. */
+    private static double percentile90(long[] counts, long total, double unreached) {
+        long seen = 0L;
         for (int step = 0; step < TidalReachProbe.HISTOGRAM; step++) {
-            wallSeen += wallCounts[step];
-            if (wallSeen >= 0.9D * wallTotal) {
-                stats.wallP90 = step;
-                break;
+            seen += counts[step];
+            if (seen >= 0.9D * total) {
+                return step;
             }
         }
+        return unreached;
+    }
+
+    private static void headProfile(Reach arm, TidalReachProbe.Columns columns, ArmStats stats) {
         double headX = arm.xs()[0];
         double headZ = arm.zs()[0];
         int ahead = Math.min(arm.xs().length - 1, 8);
@@ -123,9 +161,6 @@ final class TidalArmMeasures {
         int[] forward = profile(columns, headX, headZ, (headX - arm.xs()[ahead]) / span, (headZ - arm.zs()[ahead]) / span, arm.halfWidth()[0], 32);
         stats.headRise8 = forward[Math.min(8, forward.length - 1)] - columns.sea;
         stats.headSteep = TidalReachMetrics.steepestRise(forward, 4);
-        headWalls(arm, columns, stats);
-        boundary(arm, columns, box, stats);
-        return stats;
     }
 
     private static void headWalls(Reach arm, TidalReachProbe.Columns columns, ArmStats stats) {

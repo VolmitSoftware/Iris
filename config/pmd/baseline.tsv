@@ -470,9 +470,7 @@ CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.Section
 CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.TerrainTopology#column(int, int, TopologyColumn)	15
 CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.TerrainTopology#inspect()	19
 ExcessiveParameterList	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.SectionRenderer#column	1
-CyclomaticComplexity	art.arcane.iris.probe.TidalArmMeasures	TidalArmMeasures#armStats(Reach, Columns, long[], long[])	36
 ExcessiveParameterList	art.arcane.iris.probe.TidalArmMeasures	TidalArmMeasures#edge	1
-NcssCount	art.arcane.iris.probe.TidalArmMeasures	TidalArmMeasures#armStats(Reach, Columns, long[], long[])	89
 AvoidCatchingThrowable	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe#scan(Reach, RasterCache, Map<Long, Slab>, int, Plans)	19
 CyclomaticComplexity	art.arcane.iris.probe.TidalReachProbe	TidalReachProbe.Slab#capture(Hunk<NativeBlockState>, int, int)	15

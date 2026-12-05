@@ -18,9 +18,9 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.command.action.DatapackExportAction;
 import art.arcane.iris.command.specialhandlers.ExportVersionHandler;
 import art.arcane.iris.command.specialhandlers.InstalledDatapackHandler;
-import art.arcane.iris.Iris;
 import art.arcane.iris.command.handlers.DimensionHandler;
 import art.arcane.iris.command.specialhandlers.ExportFormatHandler;
 import art.arcane.iris.command.specialhandlers.ExportModeHandler;
@@ -30,16 +30,10 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.DirectorCommandMessages;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
-import art.arcane.iris.pack.datapack.export.DatapackExportDestinations;
-import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
-import art.arcane.iris.pack.datapack.export.WorldgenExportService;
 import art.arcane.iris.pack.datapack.export.WorldgenExportServices;
-import art.arcane.iris.pack.datapack.export.WorldgenExportTargets;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -47,17 +41,13 @@ import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import art.arcane.volmlib.util.localization.TextKey;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
 
 @Director(name = "datapack", aliases = {"datapacks", "dp"}, description = "Download & manage external datapack imports", descriptionKey = "iris.director.commanddatapack.director.download_manage_external_datapack_imports_modrinth")
 public class CommandDatapack implements DirectorExecutor {
-    private static final int RESOURCE_REPORTS = 4;
     private static final int EXPORT_DIAGNOSTIC_LIMIT = 10;
 
     @Director(description = "Download/update every datapack listed in a pack dimension's 'datapackImports' and install it into the world so its structures register like vanilla", descriptionKey = "iris.director.commanddatapack.director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into", aliases = {"pull"})
@@ -134,48 +124,19 @@ public class CommandDatapack implements DirectorExecutor {
                 .replace(replace)
                 .exportRoot(IrisPlatforms.get().dataFolder("exports", "datapacks").toPath())
                 .build();
-        DataVersion target;
-        try {
-            target = validateExport(request);
-        } catch (IllegalArgumentException invalid) {
-            sender.sendMessage(LegacyChatColor.RED + IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_INVALID, MessageArgument.untrusted("reason", invalid.getMessage())));
-            return;
-        }
-        WorldgenExportService service = WorldgenExportServices.get();
-        sender.sendMessage(LegacyChatColor.GRAY + IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_STARTED, MessageArgument.untrusted("dimension", request.dimension()), MessageArgument.untrusted("version", target.getVersion())));
-        UUID audience = LanguageAudience.current();
-        ExportFeedback feedback = new ExportFeedback(sender);
-        Scheduler.a(() -> LanguageAudience.run(audience, () -> runExport(service, request, feedback)));
+        new DatapackExportAction(WorldgenExportServices.get(), Scheduler::a)
+                .start(new BukkitCommandCaller(sender), request, result -> sender.sendReport(exportReport(result)));
     }
 
-    static DataVersion validateExport(WorldgenExportRequest request) {
-        DataVersion target = WorldgenExportTargets.resolve(request.version());
-        WorldgenExportMode.parse(request.mode());
-        DatapackExportDestinations.parseFormat(request.format());
-        return target;
-    }
-
-    private static void runExport(WorldgenExportService service, WorldgenExportRequest request, ExportFeedback feedback) {
-        WorldgenExportResult result;
-        try {
-            result = service.export(request, feedback);
-        } catch (Exception failure) {
-            Iris.reportError("Datapack export failed for '" + request.dimension() + "'.", failure);
-            feedback.send(LegacyChatColor.RED, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_FAILED, MessageArgument.untrusted("reason", IrisLanguage.errorDetail(failure))));
-            return;
-        }
-        reportExport(feedback, result);
-    }
-
-    private static void reportExport(ExportFeedback feedback, WorldgenExportResult result) {
+    private static ChatReport exportReport(WorldgenExportResult result) {
         ChatReport.Builder report = ChatReport.of(exportTone(result), exportTitle(result)).limit(EXPORT_DIAGNOSTIC_LIMIT);
         result.diagnostics().stream()
                 .sorted(Comparator.comparingInt((ExportDiagnostic diagnostic) -> diagnostic.severity().ordinal()).reversed())
                 .forEach(diagnostic -> report.styledItem(diagnosticColor(diagnostic.severity())
                         + ChatReport.clean(IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_DIAGNOSTIC,
-                        MessageArgument.untrusted("key", diagnosticLabel(diagnostic)),
+                        MessageArgument.untrusted("key", DatapackExportAction.diagnosticLabel(diagnostic)),
                         MessageArgument.untrusted("message", diagnostic.message())))));
-        feedback.report(report.build());
+        return report.build();
     }
 
     private static ChatReport.Tone exportTone(WorldgenExportResult result) {
@@ -188,13 +149,7 @@ public class CommandDatapack implements DirectorExecutor {
     }
 
     private static String exportTitle(WorldgenExportResult result) {
-        if (result.isSuccess()) {
-            return IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_EXPORTED, MessageArgument.untrusted("path", result.output()));
-        }
-        TextKey outcome = result.status() == WorldgenExportResult.Status.REJECTED
-                ? DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_REJECTED
-                : DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_FAILED;
-        return IrisLanguage.text(outcome, MessageArgument.untrusted("reason", result.message()));
+        return IrisLanguage.text(DatapackExportAction.outcomeKey(result), DatapackExportAction.outcomeArgument(result));
     }
 
     private static LegacyChatColor diagnosticColor(ExportDiagnostic.Severity severity) {
@@ -203,50 +158,5 @@ public class CommandDatapack implements DirectorExecutor {
             case WARNING -> LegacyChatColor.YELLOW;
             case INFO -> LegacyChatColor.GRAY;
         };
-    }
-
-    private static String diagnosticLabel(ExportDiagnostic diagnostic) {
-        return diagnostic.resource().isEmpty()
-                ? diagnostic.limit().name()
-                : diagnostic.limit().name() + " " + diagnostic.resource();
-    }
-
-    private static final class ExportFeedback implements WorldgenExportProgress {
-        private final VolmitSender sender;
-
-        private ExportFeedback(VolmitSender sender) {
-            this.sender = sender;
-        }
-
-        @Override
-        public void stage(String stage) {
-            send(LegacyChatColor.GRAY, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_STAGE, MessageArgument.untrusted("stage", stage)));
-        }
-
-        @Override
-        public void resources(int done, int total) {
-            int stride = Math.max(1, total / RESOURCE_REPORTS);
-            if (done != total && done % stride != 0) {
-                return;
-            }
-            send(LegacyChatColor.GRAY, IrisLanguage.text(DirectorCommandMessages.COMMAND_DATAPACK_EXPORT_RESOURCES, MessageArgument.untrusted("done", done), MessageArgument.untrusted("total", total)));
-        }
-
-        private void send(LegacyChatColor color, String message) {
-            String line = color + message;
-            deliver(() -> sender.sendMessage(line));
-        }
-
-        private void report(ChatReport report) {
-            deliver(() -> sender.sendReport(report));
-        }
-
-        private void deliver(Runnable delivery) {
-            if (sender.isPlayer()) {
-                Scheduler.runEntity(sender.player(), delivery);
-                return;
-            }
-            delivery.run();
-        }
     }
 }

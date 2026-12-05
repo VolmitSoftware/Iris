@@ -499,8 +499,6 @@ AvoidCatchingThrowable	art.arcane.iris.probe.GenerationOrderProbe	GenerationOrde
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationProbe	GenerationProbe#closeProbe	3
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationProbe	GenerationProbe#main	2
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run	1
-CyclomaticComplexity	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	15
-NcssCount	art.arcane.iris.probe.GenerationProbe	GenerationProbe#run(ProbeConfiguration, ProbeOptions)	75
 AvoidCatchingThrowable	art.arcane.iris.probe.GrottoProbe	GrottoProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#blocks(Target, File, int, int, int, int)	20
 CyclomaticComplexity	art.arcane.iris.probe.GrottoProbe	GrottoProbe#section(Grotto, GrottoVolume, int, Stats)	26

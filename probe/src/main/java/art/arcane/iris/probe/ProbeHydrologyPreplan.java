@@ -36,7 +36,7 @@ record ProbeHydrologyPreplan(int windows, long elapsedNanos) {
         if (hydrology == null || !hydrology.enabled()) {
             return Optional.empty();
         }
-        int[] bounds = GenerationProbe.scheduledChunkBounds(configuration);
+        int[] bounds = ProbeChunkSchedule.scheduledChunkBounds(configuration);
         long started = System.nanoTime();
         try {
             hydrology.prepareWindowsAround(bounds[0], bounds[1], bounds[2], bounds[3], RINGS).get();

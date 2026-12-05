@@ -12,6 +12,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.storage.matter.TileWrapper;
+import art.arcane.iris.world.task.LiveScheduler;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockChangeSet;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
@@ -343,7 +344,7 @@ public final class CraftEngineNativeFixture extends JavaPlugin {
         mantle.flag(chunkX, 0, MantleFlag.ETCHED, false);
         mantle.flag(chunkX, 0, MantleFlag.TILE, false);
         mantle.flag(chunkX, 0, MantleFlag.CUSTOM, false);
-        EngineBukkitOps.updateChunk(engine, world.getChunkAt(chunkX, 0), mantle);
+        new EngineBukkitOps(LiveScheduler.get()).updateChunk(engine, world.getChunkAt(chunkX, 0), mantle);
     }
 
     private int furnitureAt(World world, int x) {

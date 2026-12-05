@@ -44,6 +44,7 @@ import art.arcane.iris.pack.datapack.IrisDatapackInstaller;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.platform.bukkit.BoardService;
+import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.object.ObjectService;
 import art.arcane.iris.world.GeneratedWorlds;
@@ -63,6 +64,10 @@ public final class CommandTrees {
     }
 
     public static CommandIris root(Iris plugin) {
+        return root(plugin, new EngineBukkitOps(new FakeScheduler()));
+    }
+
+    public static CommandIris root(Iris plugin, EngineBukkitOps engineOps) {
         return new CommandIris(new CommandIris.Subcommands(
                 new CommandStudio(mock(StudioService.class), mock(BoardService.class), new FakeScheduler(), IrisSettings::new,
                         new CommandEdit(mock(StudioService.class)), NO_STUDIO_WORLDS),
@@ -74,7 +79,7 @@ public final class CommandTrees {
                 new CommandEdit(mock(StudioService.class)),
                 new CommandDeveloper(mock(IrisEngineService.class), mock(IrisDatapackInstaller.class), new FakeScheduler(), NO_STUDIO_WORLDS, plugin),
                 new CommandPack(PackValidation.LIVE, mock(StudioService.class), NO_STUDIO_WORLDS, plugin),
-                new CommandFind(mock(DatapackIngestService.class), new FakeScheduler()),
+                new CommandFind(mock(DatapackIngestService.class), new FakeScheduler(), engineOps),
                 new CommandDatapack(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDebug(IrisSettings::new, plugin)
         ), mock(StudioService.class), datapacks(), new FakeScheduler(), IrisSettings::new, NO_STUDIO_WORLDS,

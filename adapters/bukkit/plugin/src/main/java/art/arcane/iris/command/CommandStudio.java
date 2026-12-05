@@ -98,6 +98,7 @@ public class CommandStudio implements DirectorExecutor {
     private final StudioService studio;
     private final BoardService board;
     private final RegionScheduler scheduler;
+    private final EngineBukkitOps engineOps;
     private final Supplier<IrisSettings> settings;
     private final GeneratedWorlds worlds;
     private CommandEdit edit;
@@ -109,6 +110,7 @@ public class CommandStudio implements DirectorExecutor {
         this.studio = studio;
         this.board = board;
         this.scheduler = scheduler;
+        this.engineOps = new EngineBukkitOps(scheduler);
         this.settings = settings;
         this.edit = edit;
     }
@@ -251,7 +253,7 @@ public class CommandStudio implements DirectorExecutor {
             int centerX = player.getLocation().getBlockX() >> 4;
             int centerZ = player.getLocation().getBlockZ() >> 4;
 
-            InPlaceChunkRegenerator regenerator = new InPlaceChunkRegenerator(world, engine, commandSender, centerX, centerZ, radius);
+            InPlaceChunkRegenerator regenerator = new InPlaceChunkRegenerator(world, engine, commandSender, centerX, centerZ, radius, engineOps);
             if (!regenerator.start()) {
                 InPlaceChunkRegenerator.activeIn(world).ifPresent(running -> sendRegenAlreadyRunning(commandSender, world, running));
                 return;
@@ -391,7 +393,7 @@ public class CommandStudio implements DirectorExecutor {
         Inventory inv = Bukkit.createInventory(null, 27 * 2);
 
         try {
-            EngineBukkitOps.addItems(engine(), true, inv, tables, InventorySlotType.STORAGE, player().getWorld(), player().getLocation().getBlockX(), player().getLocation().getBlockY(), player().getLocation().getBlockZ());
+            engineOps.addItems(engine(), true, inv, tables, InventorySlotType.STORAGE, player().getWorld(), player().getLocation().getBlockX(), player().getLocation().getBlockY(), player().getLocation().getBlockZ());
         } catch (Exception e) {
             IrisLogging.reportError(e);
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
@@ -418,7 +420,7 @@ public class CommandStudio implements DirectorExecutor {
                 }
                 Location location = player.getLocation();
                 try {
-                    EngineBukkitOps.addItems(engine, true, inv, tables, InventorySlotType.STORAGE,
+                    engineOps.addItems(engine, true, inv, tables, InventorySlotType.STORAGE,
                             location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
                 } catch (RuntimeException | Error failure) {
                     scheduler.cancelRepeating(ta.get());

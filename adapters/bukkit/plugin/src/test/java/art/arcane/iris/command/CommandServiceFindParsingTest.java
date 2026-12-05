@@ -35,6 +35,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -44,11 +46,11 @@ public class CommandServiceFindParsingTest {
     @Test
     public void registeredBiomeHandlerResolvesActiveThenRemovedNamesDuringParsing() throws Exception {
         Fixture fixture = new Fixture();
-        TestCommandService service = new TestCommandService(DirectorExecutionDispatcher.IMMEDIATE);
+        EngineBukkitOps operations = mock(EngineBukkitOps.class);
+        TestCommandService service = new TestCommandService(DirectorExecutionDispatcher.IMMEDIATE, operations);
         IrisBiome plateau = biome("plateau");
         IrisBiome meadow = biome("meadow");
-        try (MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class);
-             MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class)) {
+        try (MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class)) {
             catalog.when(() -> GenerationFindCatalog.biomes(fixture.engine))
                     .thenReturn(new KList<>(plateau, meadow));
 
@@ -57,8 +59,8 @@ public class CommandServiceFindParsingTest {
             assertTrue(execute(service, fixture.player, "biome", "biome=meadow").isSuccess());
             assertNull(DirectorContext.get());
 
-            operations.verify(() -> EngineBukkitOps.gotoBiome(same(fixture.engine), same(plateau), same(fixture.player), eq(true)));
-            operations.verify(() -> EngineBukkitOps.gotoBiome(same(fixture.engine), same(meadow), same(fixture.player), eq(true)));
+            verify(operations).gotoBiome(same(fixture.engine), same(plateau), same(fixture.player), eq(true));
+            verify(operations).gotoBiome(same(fixture.engine), same(meadow), same(fixture.player), eq(true));
             catalog.verify(() -> GenerationFindCatalog.biomes(fixture.engine), times(2));
             catalog.verifyNoMoreInteractions();
         }
@@ -68,21 +70,20 @@ public class CommandServiceFindParsingTest {
     public void registeredHistoricalHandlersParseBeforeDeferredInvocationAndClearFailedContext() throws Exception {
         Fixture fixture = new Fixture();
         List<Runnable> queued = new ArrayList<>();
-        TestCommandService service = new TestCommandService((mode, action) -> queued.add(action));
+        EngineBukkitOps operations = mock(EngineBukkitOps.class);
+        TestCommandService service = new TestCommandService((mode, action) -> queued.add(action), operations);
         IrisBiome meadow = biome("meadow");
         IrisRegion oldRegion = new IrisRegion();
         oldRegion.setLoadKey("old-region");
         try (MockedStatic<GenerationFindCatalog> catalog = mockStatic(GenerationFindCatalog.class);
-             MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class);
              MockedStatic<ComponentMessenger> _ = mockStatic(ComponentMessenger.class)) {
             catalog.when(() -> GenerationFindCatalog.biomes(fixture.engine)).thenReturn(new KList<>(meadow));
             catalog.when(() -> GenerationFindCatalog.regions(fixture.engine)).thenReturn(new KList<>(oldRegion));
             catalog.when(() -> GenerationFindCatalog.objectKeys(fixture.engine)).thenReturn(new KList<>("old-tree"));
-            operations.when(() -> EngineBukkitOps.gotoBiome(fixture.engine, meadow, fixture.player, true))
-                    .thenAnswer(invocation -> {
-                        assertSame(fixture.player, DirectorContext.get().player());
-                        return null;
-                    });
+            doAnswer(invocation -> {
+                assertSame(fixture.player, DirectorContext.get().player());
+                return null;
+            }).when(operations).gotoBiome(fixture.engine, meadow, fixture.player, true);
 
             assertTrue(execute(service, fixture.player, "biome", "biome=meadow").isSuccess());
             assertTrue(execute(service, fixture.player, "region", "region=old-region").isSuccess());
@@ -92,7 +93,7 @@ public class CommandServiceFindParsingTest {
 
             queued.getFirst().run();
             assertNull(DirectorContext.get());
-            operations.verify(() -> EngineBukkitOps.gotoBiome(fixture.engine, meadow, fixture.player, true));
+            verify(operations).gotoBiome(fixture.engine, meadow, fixture.player, true);
 
             DirectorExecutionResult rejected = execute(service, fixture.player, "biome", "biome=authoring-only");
             assertFalse(rejected.isSuccess());
@@ -134,9 +135,9 @@ public class CommandServiceFindParsingTest {
     private static final class TestCommandService extends CommandService {
         private final DirectorRuntimeEngine director;
 
-        private TestCommandService(DirectorExecutionDispatcher dispatcher) {
+        private TestCommandService(DirectorExecutionDispatcher dispatcher, EngineBukkitOps operations) {
             super(IrisSettings::new, CommandTrees.root(), mock(Iris.class));
-            director = DirectorEngineFactory.create(CommandTrees.root(), DirectorEngineOptions.builder()
+            director = DirectorEngineFactory.create(CommandTrees.root(mock(Iris.class), operations), DirectorEngineOptions.builder()
                     .dispatcher(dispatcher)
                     .invocationHook(this)
                     .build());

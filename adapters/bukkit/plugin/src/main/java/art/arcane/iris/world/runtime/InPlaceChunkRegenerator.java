@@ -78,8 +78,10 @@ public final class InPlaceChunkRegenerator {
     private final int radius;
     private final ChunkJobReporter reporter;
     private final AtomicBoolean stopRequested = new AtomicBoolean();
+    private final EngineBukkitOps engineOps;
 
-    public InPlaceChunkRegenerator(World world, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius) {
+    public InPlaceChunkRegenerator(World world, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius, EngineBukkitOps engineOps) {
+        this.engineOps = engineOps;
         this.world = world;
         this.engine = engine;
         this.centerChunkX = centerChunkX;
@@ -328,7 +330,7 @@ public final class InPlaceChunkRegenerator {
         } finally {
             records.release();
         }
-        EngineBukkitOps.updateChunk(engine, chunk, mantle);
+        engineOps.updateChunk(engine, chunk, mantle);
         world.refreshChunk(chunkX, chunkZ);
     }
 

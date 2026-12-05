@@ -25,6 +25,7 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
@@ -47,10 +48,8 @@ import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.reflect.KeyedType;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.task.jobs.SingleJob;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.iris.generation.context.IrisContext;
@@ -107,16 +106,18 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 public final class EngineBukkitOps {
-    private static final ConcurrentHashMap<UUID, CompletableFuture<Position2>> ACTIVE_LOCATE_REQUESTS = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, CompletableFuture<Position2>> activeLocateRequests = new ConcurrentHashMap<>();
+    private final RegionScheduler scheduler;
 
-    private EngineBukkitOps() {
+    public EngineBukkitOps(RegionScheduler scheduler) {
+        this.scheduler = scheduler;
     }
 
-    public static void updateChunk(Engine engine, Chunk c) {
+    public void updateChunk(Engine engine, Chunk c) {
         updateChunk(engine, c, engine.getMantle().getMantle());
     }
 
-    public static void updateChunk(Engine engine, Chunk c, Mantle<Matter> mantle) {
+    public void updateChunk(Engine engine, Chunk c, Mantle<Matter> mantle) {
         for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
                 if (c.getWorld().isChunkLoaded(c.getX() + x, c.getZ() + z))
@@ -132,8 +133,8 @@ public final class EngineBukkitOps {
             return;
         }
 
-        if (!Scheduler.isFolia() && !Scheduler.isPrimaryThread()) {
-            awaitMaterialization(Scheduler.completeOnServerThread(() -> updateChunk(engine, c, mantle)));
+        if (!scheduler.isFolia() && !scheduler.isPrimaryThread()) {
+            awaitMaterialization(scheduler.completeOnServerThread(() -> updateChunk(engine, c, mantle)));
             return;
         }
 
@@ -211,7 +212,7 @@ public final class EngineBukkitOps {
         stale.report("custom block", chunk);
     }
 
-    static void materializeUpdates(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {
+    void materializeUpdates(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {
         materializeUpdates(
                 engine,
                 chunk,
@@ -306,21 +307,21 @@ public final class EngineBukkitOps {
         });
     }
 
-    private static boolean shouldRunChunkUpdateInline(Chunk chunk) {
+    private boolean shouldRunChunkUpdateInline(Chunk chunk) {
         if (chunk == null) {
             return false;
         }
 
-        if (!Scheduler.isFolia()) {
+        if (!scheduler.isFolia()) {
             return true;
         }
 
-        return Scheduler.isOwnedByCurrentRegion(chunk.getWorld(), chunk.getX(), chunk.getZ());
+        return scheduler.isOwnedByCurrentRegion(chunk.getWorld(), chunk.getX(), chunk.getZ());
     }
 
-    private static void runScheduledMaterializationPasses(Chunk contextChunk, Runnable runnable) {
+    private void runScheduledMaterializationPasses(Chunk contextChunk, Runnable runnable) {
         CompletableFuture<Void> completion = new CompletableFuture<>();
-        boolean scheduled = Scheduler.runRegion(contextChunk.getWorld(), contextChunk.getX(), contextChunk.getZ(), () -> {
+        boolean scheduled = scheduler.runRegion(contextChunk.getWorld(), contextChunk.getX(), contextChunk.getZ(), () -> {
             FutureCompletion.run(completion, runnable::run);
         });
 
@@ -347,7 +348,7 @@ public final class EngineBukkitOps {
         }
     }
 
-    public static void update(Engine engine, int x, int y, int z, Chunk c, MantleChunk<Matter> mc) {
+    public void update(Engine engine, int x, int y, int z, Chunk c, MantleChunk<Matter> mc) {
         World world = c.getWorld();
         if (y < world.getMinHeight() || y >= world.getMaxHeight()) {
             return;
@@ -508,8 +509,8 @@ public final class EngineBukkitOps {
         return tables;
     }
 
-    public static void addItems(Engine engine, boolean debug, Inventory inv, KList<IrisLootTable> tables, InventorySlotType slot, World world, int x, int y, int z) {
-        if (!Scheduler.isOwnedByCurrentRegion(world, x >> 4, z >> 4)) {
+    public void addItems(Engine engine, boolean debug, Inventory inv, KList<IrisLootTable> tables, InventorySlotType slot, World world, int x, int y, int z) {
+        if (!scheduler.isOwnedByCurrentRegion(world, x >> 4, z >> 4)) {
             throw new IllegalStateException("Loot inventory mutation requires the owning region at "
                     + world.getName() + " [" + x + "," + y + "," + z + "].");
         }
@@ -612,15 +613,15 @@ public final class EngineBukkitOps {
         return engine.getRegion((c.getX() << 4) + 8, (c.getZ() << 4) + 8);
     }
 
-    public static void gotoBiome(Engine engine, IrisBiome biome, Player player, boolean teleport) {
+    public void gotoBiome(Engine engine, IrisBiome biome, Player player, boolean teleport) {
         find(engine, BiomeLocator.forBiome(engine, biome.getLoadKey(), player.getLocation().getBlockY()), player, teleport, "Biome " + biome.getName());
     }
 
-    public static void gotoObject(Engine engine, String s, Player player, boolean teleport) {
+    public void gotoObject(Engine engine, String s, Player player, boolean teleport) {
         find(engine, Locator.object(s), player, teleport, "Object " + s);
     }
 
-    public static void gotoRegion(Engine engine, IrisRegion r, Player player, boolean teleport) {
+    public void gotoRegion(Engine engine, IrisRegion r, Player player, boolean teleport) {
         if (GenerationFindCatalog.region(engine, r.getLoadKey()) == null) {
             ComponentMessenger.sendSection(player, IrisLanguage.text(BukkitRuntimeMessages.ENGINE_BUKKIT_OPS_IS_NOT_DEFINED_DIMENSION, MessageArgument.untrusted("name", String.valueOf(r.getName()))));
             return;
@@ -629,15 +630,15 @@ public final class EngineBukkitOps {
         find(engine, Locator.region(r.getLoadKey()), player, teleport, "Region " + r.getName());
     }
 
-    public static void gotoPOI(Engine engine, String type, Player p, boolean teleport) {
+    public void gotoPOI(Engine engine, String type, Player p, boolean teleport) {
         find(engine, Locator.poi(type), p, teleport, "POI " + type);
     }
 
-    public static void gotoStructure(Engine engine, String key, Player player, boolean teleport) {
+    public void gotoStructure(Engine engine, String key, Player player, boolean teleport) {
         find(engine, Locator.structure(key), player, teleport, "Structure " + key);
     }
 
-    private static void find(Engine engine, Locator<?> locator, Player player, boolean teleport, String message) {
+    private void find(Engine engine, Locator<?> locator, Player player, boolean teleport, String message) {
         find(engine, locator, player, 120_000, teleport, location -> {
             if (location == null) {
                 ComponentMessenger.sendSection(player, IrisLanguage.text(BukkitRuntimeMessages.ENGINE_BUKKIT_OPS_COULD_NOT_FIND_WITHIN_SEARCH_RANGE, MessageArgument.untrusted("message", String.valueOf(message))));
@@ -646,7 +647,7 @@ public final class EngineBukkitOps {
             if (teleport && locator instanceof BiomeLocator) {
                 teleportToCave(player, location, message);
             } else if (teleport) {
-                Scheduler.runEntity(player, () -> teleportAsyncSafely(player, location));
+                scheduler.runEntity(player, () -> teleportAsyncSafely(player, location));
                 ComponentMessenger.sendSection(player, IrisLanguage.text(BukkitRuntimeMessages.ENGINE_BUKKIT_OPS_TELEPORTING, MessageArgument.untrusted("message", String.valueOf(message))));
             } else {
                 ComponentMessenger.sendSection(player, IrisLanguage.text(BukkitRuntimeMessages.ENGINE_BUKKIT_OPS_AT, MessageArgument.untrusted("message", String.valueOf(message)), MessageArgument.untrusted("blockX", String.valueOf(location.getBlockX())), MessageArgument.untrusted("blockY", String.valueOf(location.getBlockY())), MessageArgument.untrusted("blockZ", String.valueOf(location.getBlockZ()))));
@@ -654,7 +655,7 @@ public final class EngineBukkitOps {
         });
     }
 
-    private static void find(Engine engine, Locator<?> locator, Player player, long timeout, boolean resolveLanding, Consumer<Location> consumer) {
+    private void find(Engine engine, Locator<?> locator, Player player, long timeout, boolean resolveLanding, Consumer<Location> consumer) {
         AtomicLong checks = new AtomicLong();
         long ms = M.ms();
         World world = player.getWorld();
@@ -667,12 +668,12 @@ public final class EngineBukkitOps {
             UUID playerId = player.getUniqueId();
             try {
                 search = locator.find(engine, new Position2(originChunkX, originChunkZ), timeout, checks::set);
-                CompletableFuture<Position2> previous = ACTIVE_LOCATE_REQUESTS.put(playerId, search);
+                CompletableFuture<Position2> previous = activeLocateRequests.put(playerId, search);
                 if (previous != null && previous != search) {
                     previous.cancel(true);
                 }
                 Position2 at = search.get();
-                if (ACTIVE_LOCATE_REQUESTS.get(playerId) != search) {
+                if (activeLocateRequests.get(playerId) != search) {
                     return;
                 }
 
@@ -710,7 +711,7 @@ public final class EngineBukkitOps {
                 }
             } finally {
                 if (search != null && !resultDispatched) {
-                    ACTIVE_LOCATE_REQUESTS.remove(playerId, search);
+                    activeLocateRequests.remove(playerId, search);
                 }
             }
         }) {
@@ -734,7 +735,7 @@ public final class EngineBukkitOps {
         }.execute(new VolmitSender(player));
     }
 
-    static CompletableFuture<Location> caveDestination(Engine engine, BiomeLocator locator, World world,
+    CompletableFuture<Location> caveDestination(Engine engine, BiomeLocator locator, World world,
                                                                 SubterrainPosition target) {
         CompletableFuture<Location> destination = new CompletableFuture<>();
         BukkitPlatform.chunkAtAsync(world, target.x() >> 4, target.z() >> 4, true)
@@ -744,7 +745,7 @@ public final class EngineBukkitOps {
                 destination.completeExceptionally(error);
                 return;
             }
-            boolean scheduled = Scheduler.runRegion(world, target.x() >> 4, target.z() >> 4, () -> {
+            boolean scheduled = scheduler.runRegion(world, target.x() >> 4, target.z() >> 4, () -> {
                 FutureCompletion.handOff(destination, () -> {
                     try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_cave_landing");
                          IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
@@ -761,21 +762,21 @@ public final class EngineBukkitOps {
         return destination;
     }
 
-    private static boolean dispatchLocateFailure(Player player, World world, UUID playerId,
+    private boolean dispatchLocateFailure(Player player, World world, UUID playerId,
                                                   CompletableFuture<Position2> search) {
-        return Scheduler.runEntity(player, () -> {
-            if (!ACTIVE_LOCATE_REQUESTS.remove(playerId, search) || !player.isOnline() || !world.equals(player.getWorld())) {
+        return scheduler.runEntity(player, () -> {
+            if (!activeLocateRequests.remove(playerId, search) || !player.isOnline() || !world.equals(player.getWorld())) {
                 return;
             }
             ComponentMessenger.sendSection(player, "Could not complete the search. See the server console for details.");
         });
     }
 
-    private static boolean dispatchLocateResult(Player player, World world, Consumer<Location> consumer,
+    private boolean dispatchLocateResult(Player player, World world, Consumer<Location> consumer,
                                                 Location location, UUID playerId,
                                                 CompletableFuture<Position2> search) {
-        boolean scheduled = Scheduler.runEntity(player, () -> {
-            if (!ACTIVE_LOCATE_REQUESTS.remove(playerId, search)) {
+        boolean scheduled = scheduler.runEntity(player, () -> {
+            if (!activeLocateRequests.remove(playerId, search)) {
                 return;
             }
             if (!player.isOnline() || !world.equals(player.getWorld())) {
@@ -789,13 +790,13 @@ public final class EngineBukkitOps {
         return scheduled;
     }
 
-    static void teleportToCave(Player player, Location location, String message) {
+    void teleportToCave(Player player, Location location, String message) {
         try {
             player.teleportAsync(location).whenComplete((teleported, error) -> {
                 if (error != null) {
                     IrisLogging.reportError(error);
                 }
-                Scheduler.runEntity(player, () -> {
+                scheduler.runEntity(player, () -> {
                     if (!player.isOnline()) {
                         return;
                     }

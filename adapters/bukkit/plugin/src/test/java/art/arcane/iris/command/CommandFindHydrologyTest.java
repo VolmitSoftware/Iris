@@ -12,6 +12,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.testsupport.FakeScheduler;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.world.history.GenerationSemanticQueries;
@@ -266,7 +267,8 @@ public class CommandFindHydrologyTest {
         private final World world = mock(World.class);
         private final VolmitSender sender = mock(VolmitSender.class);
         private final AtomicReference<Runnable> search = new AtomicReference<>();
-        private final CommandFind command = spy(new CommandFind(mock(DatapackIngestService.class), new FakeScheduler().runAsyncOn(search::set)));
+        private final CommandFind command = spy(new CommandFind(mock(DatapackIngestService.class), new FakeScheduler().runAsyncOn(search::set),
+                mock(EngineBukkitOps.class)));
         private final CompletableFuture<Chunk> chunk = new CompletableFuture<>();
         private final CompletableFuture<Boolean> teleport = new CompletableFuture<>();
         private final MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);

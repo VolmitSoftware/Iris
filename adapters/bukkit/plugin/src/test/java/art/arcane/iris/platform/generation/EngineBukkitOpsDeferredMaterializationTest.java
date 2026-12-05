@@ -12,10 +12,10 @@ import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.runtime.IrisWorld;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.iris.world.storage.matter.PreObjectMatterTest;
 import art.arcane.volmlib.util.function.Consumer4;
@@ -35,7 +35,6 @@ import org.bukkit.block.data.BlockData;
 import org.junit.ClassRule;
 import org.junit.Test;
 import org.mockito.InOrder;
-import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +55,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -93,11 +91,10 @@ public class EngineBukkitOpsDeferredMaterializationTest {
         when(saved.useChunk(chunk)).thenAnswer(invocation -> stored.use());
         ExternalDataService provider = mock(ExternalDataService.class);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, provider)) {
-            scheduling.when(Scheduler::isPrimaryThread).thenReturn(true);
-
-            EngineBukkitOps.updateChunk(engine, chunk, saved);
+        RegionScheduler scheduler = mock(RegionScheduler.class);
+        when(scheduler.isPrimaryThread()).thenReturn(true);
+        try (RegisteredService<ExternalDataService> _ = RegisteredService.of(ExternalDataService.class, provider)) {
+            new EngineBukkitOps(scheduler).updateChunk(engine, chunk, saved);
         }
 
         verify(provider).processUpdate(engine, block, identifier);

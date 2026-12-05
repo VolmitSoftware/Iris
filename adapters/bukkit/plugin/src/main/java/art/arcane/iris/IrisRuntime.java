@@ -20,6 +20,7 @@ package art.arcane.iris;
 
 import art.arcane.iris.pack.PackValidation;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FailurePropagation;
 import java.util.function.Supplier;
@@ -358,7 +359,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandEdit(studio),
                 new CommandDeveloper(engines, datapacks.installer(), scheduler, worlds, plugin),
                 new CommandPack(PackValidation.LIVE, studio, worlds, plugin),
-                new CommandFind(datapacks.ingest(), scheduler),
+                new CommandFind(datapacks.ingest(), scheduler, new EngineBukkitOps(scheduler)),
                 new CommandDatapack(datapacks.ingest(), scheduler),
                 new CommandDebug(settings, plugin)
         ), studio, datapacks, scheduler, settings, worlds, evacuation);

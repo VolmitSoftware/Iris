@@ -65,6 +65,7 @@ final class WorldChunkMaintenance {
 
     private final IrisWorldManager manager;
     private final RegionScheduler scheduler;
+    private final EngineBukkitOps engineOps;
     private final Set<Long> mantleWarmupQueue = ConcurrentHashMap.newKeySet();
     private final Set<Long> markerFlagQueue = ConcurrentHashMap.newKeySet();
     private final Set<Long> completedInitialSpawns = Collections.synchronizedSet(new LinkedHashSet<>());
@@ -78,9 +79,10 @@ final class WorldChunkMaintenance {
     private int forcedChunkUpdateCursor = 0;
     private volatile boolean closed;
 
-    WorldChunkMaintenance(IrisWorldManager manager, RegionScheduler scheduler) {
+    WorldChunkMaintenance(IrisWorldManager manager, RegionScheduler scheduler, EngineBukkitOps engineOps) {
         this.manager = manager;
         this.scheduler = scheduler;
+        this.engineOps = engineOps;
     }
 
     void close() {
@@ -347,7 +349,7 @@ final class WorldChunkMaintenance {
 
     private boolean materializeChunk(Chunk chunk, Mantle<Matter> mantle) {
         try {
-            EngineBukkitOps.updateChunk(manager.getEngine(), chunk, mantle);
+            engineOps.updateChunk(manager.getEngine(), chunk, mantle);
         } catch (SavedBiomeUnavailableException unavailable) {
             if (!unavailable.isLoading() || unavailable.getSuppressed().length != 0) {
                 throw unavailable;

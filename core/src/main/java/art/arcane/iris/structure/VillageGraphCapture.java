@@ -4,9 +4,6 @@ import art.arcane.iris.structure.authoring.StructureCapability;
 import art.arcane.iris.structure.authoring.StructureLoss;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.nativelib.terrain.NativeStructureReader;
-import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
-import org.bukkit.structure.Structure;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -29,6 +26,7 @@ final class VillageGraphCapture {
     private final String name;
     private final String startPoolKey;
     private final Random random;
+    private final TemplateSource templates;
     private final List<StructureLoss> losses = new ArrayList<>();
     private final Set<String> visitedPools = new HashSet<>();
     private final Deque<String> poolQueue = new ArrayDeque<>();
@@ -42,11 +40,13 @@ final class VillageGraphCapture {
     private int pieceBlocks;
     private int emittedPoolMembers;
 
-    VillageGraphCapture(NativeStructureReader.Session session, String name, String startPoolKey, Random random) {
+    VillageGraphCapture(NativeStructureReader.Session session, String name, String startPoolKey, Random random,
+                        TemplateSource templates) {
         this.session = session;
         this.name = name;
         this.startPoolKey = startPoolKey;
         this.random = random;
+        this.templates = templates;
         capabilities.add(StructureCapability.BLOCKS);
         capabilities.add(StructureCapability.CONNECTORS);
         capabilities.add(StructureCapability.IRIS_PLACEMENT);
@@ -54,6 +54,28 @@ final class VillageGraphCapture {
                 StructureCapability.NATIVE_PLACEMENT,
                 "native_placement_settings_not_imported",
                 "Native jigsaw placement settings other than the start pool, maximum depth, and maximum distance are not represented by the Iris assembly."));
+    }
+
+    /** Where the village's structure templates come from: the server's structure manager in production. */
+    interface TemplateSource {
+        boolean isTemplateKey(String templateLocation);
+
+        TemplateLoad load(String templateLocation);
+    }
+
+    /** The outcome of loading one structure template and capturing it as an Iris object. */
+    sealed interface TemplateLoad {
+        record Captured(StructureImporter.CapturedStructure structure) implements TemplateLoad {
+        }
+
+        record Unregistered() implements TemplateLoad {
+        }
+
+        record LoadFailed(Exception failure) implements TemplateLoad {
+        }
+
+        record CaptureFailed(Exception failure) implements TemplateLoad {
+        }
     }
 
     private record Connectors(
@@ -259,15 +281,14 @@ final class VillageGraphCapture {
 
     private void captureTemplateMember(PoolContext pool, NativeStructureReader.Element element, String templateLocation,
                                        int weight) {
-        NamespacedKey pieceNbtKey = NamespacedKey.fromString(templateLocation.toLowerCase());
-        if (pieceNbtKey == null) {
+        if (!templates.isTemplateKey(templateLocation)) {
             fatalErrors.add("invalid piece key " + templateLocation + " in pool " + pool.poolKey());
             return;
         }
         String irisPieceName = VillageImporter.pieceName(name, templateLocation);
         VillageImporter.ImportedTemplate importedTemplate = importedTemplates.get(irisPieceName);
         if (importedTemplate == null) {
-            importedTemplate = importTemplate(element, pieceNbtKey, templateLocation, irisPieceName);
+            importedTemplate = importTemplate(element, templateLocation, irisPieceName);
         }
         if (importedTemplate == null) {
             return;
@@ -276,26 +297,15 @@ final class VillageGraphCapture {
     }
 
     /** Loads and captures a template the first time a pool names it, queueing the pools its connectors target. */
-    private VillageImporter.ImportedTemplate importTemplate(NativeStructureReader.Element element, NamespacedKey pieceNbtKey,
-                                                           String templateLocation, String irisPieceName) {
-        Structure sourceTemplate;
-        try {
-            sourceTemplate = Bukkit.getStructureManager().loadStructure(pieceNbtKey);
-        } catch (Exception e) {
-            recordRetryableFailure(e);
-            fatalErrors.add(templateLocation + ": failed to load structure template: " + VillageImporter.failureDetail(e));
-            return null;
-        }
-        if (sourceTemplate == null || sourceTemplate.getPalettes().isEmpty()) {
-            fatalErrors.add(templateLocation + ": no loadable structure template was registered");
-            return null;
-        }
-        StructureImporter.CapturedStructure captured;
-        try {
-            captured = StructureImporter.captureStructure(sourceTemplate);
-        } catch (Exception e) {
-            recordRetryableFailure(e);
-            fatalErrors.add(templateLocation + ": failed to capture structure template: " + VillageImporter.failureDetail(e));
+    private VillageImporter.ImportedTemplate importTemplate(NativeStructureReader.Element element, String templateLocation,
+                                                           String irisPieceName) {
+        StructureImporter.CapturedStructure captured = switch (templates.load(templateLocation)) {
+            case TemplateLoad.Captured(StructureImporter.CapturedStructure structure) -> structure;
+            case TemplateLoad.Unregistered() -> templateRejected(templateLocation + ": no loadable structure template was registered");
+            case TemplateLoad.LoadFailed(Exception failure) -> templateFailed(templateLocation, "load", failure);
+            case TemplateLoad.CaptureFailed(Exception failure) -> templateFailed(templateLocation, "capture", failure);
+        };
+        if (captured == null) {
             return null;
         }
         for (StructureLoss loss : captured.losses()) {
@@ -313,6 +323,17 @@ final class VillageGraphCapture {
         poolQueue.addAll(connectors.targetPoolKeys());
         losses.addAll(connectors.losses());
         return importedTemplate;
+    }
+
+    private StructureImporter.CapturedStructure templateRejected(String reason) {
+        fatalErrors.add(reason);
+        return null;
+    }
+
+    private StructureImporter.CapturedStructure templateFailed(String templateLocation, String stage, Exception failure) {
+        recordRetryableFailure(failure);
+        fatalErrors.add(templateLocation + ": failed to " + stage + " structure template: " + VillageImporter.failureDetail(failure));
+        return null;
     }
 
     private void emitMember(PoolContext pool, String templateLocation, String irisPieceName, int weight,

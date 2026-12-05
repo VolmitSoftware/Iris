@@ -267,6 +267,40 @@ public final class IrisRuntime implements IrisPluginRuntime {
         restoreAttachSignal();
     }
 
+    private List<IrisService> createOrderedServices() {
+        // Explicit, ordered service list: the previous reflective jar scan gave hash-ordered
+        // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
+        // engine/world services next, commands last.
+        Supplier<IrisSettings> settings = IrisSettings::get;
+        PreservationSVC preservation = new PreservationSVC();
+        ExternalDataSVC externalData = new ExternalDataSVC();
+        IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
+        return List.of(
+                preservation,
+                new GlobalCacheSVC(settings),
+                new LogFilterSVC(),
+                externalData,
+                new EditSVC(),
+                new ObjectSVC(scheduler, externalData),
+                new ObjectStudioSaveService(),
+                new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
+                new StudioSVC(settings),
+                new DatapackStructureScopeSVC(),
+                engines,
+                new IrisTerrainSVC(settings),
+                new TreeSVC(scheduler, externalData),
+                new TreeFellerSVC(settings),
+                new EntityRiseSVC(),
+                new WandSVC(),
+                new BoardSVC(),
+                new IrisIntegrationService(plugin, scheduler, engines),
+                new MultiverseSVC(),
+                new IrisProtocolService(plugin, scheduler, preservation),
+                new IrisApiEventSVC(),
+                new CommandSVC(settings)
+        );
+    }
+
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */
     private void registerServicePorts() {
         IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
@@ -391,37 +425,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         timings.mark("bootstrap");
         services = new KMap<>();
         BukkitPlatform.hostHud(new HudActionBar(plugin), new HudBossBarLane());
-        // Explicit, ordered service list: the previous reflective jar scan gave hash-ordered
-        // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
-        // engine/world services next, commands last.
-        Supplier<IrisSettings> settings = IrisSettings::get;
-        PreservationSVC preservation = new PreservationSVC();
-        ExternalDataSVC externalData = new ExternalDataSVC();
-        IrisEngineSVC engines = new IrisEngineSVC(settings, preservation);
-        List<IrisService> orderedServices = List.of(
-                preservation,
-                new GlobalCacheSVC(settings),
-                new LogFilterSVC(),
-                externalData,
-                new EditSVC(),
-                new ObjectSVC(scheduler, externalData),
-                new ObjectStudioSaveService(),
-                new JigsawStudioService(JigsawStudioMenuController::new, scheduler),
-                new StudioSVC(settings),
-                new DatapackStructureScopeSVC(),
-                engines,
-                new IrisTerrainSVC(settings),
-                new TreeSVC(scheduler, externalData),
-                new TreeFellerSVC(settings),
-                new EntityRiseSVC(),
-                new WandSVC(),
-                new BoardSVC(),
-                new IrisIntegrationService(plugin, scheduler, engines),
-                new MultiverseSVC(),
-                new IrisProtocolService(plugin, scheduler, preservation),
-                new IrisApiEventSVC(),
-                new CommandSVC(settings)
-        );
+        List<IrisService> orderedServices = createOrderedServices();
         for (IrisService i : orderedServices) {
             Class<? extends IrisService> serviceType = i.getClass().asSubclass(IrisService.class);
             services.put(serviceType, i);
@@ -451,7 +455,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(MultiverseCoreLink.class, multiverseCoreLink);
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
-        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler, externalData));
+        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
+                (ExternalDataSVC) services.get(ExternalDataSVC.class)));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);

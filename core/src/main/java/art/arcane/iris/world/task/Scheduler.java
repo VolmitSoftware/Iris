@@ -26,11 +26,8 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.volmlib.util.function.NastyRunnable;
-import art.arcane.volmlib.util.math.FinalInteger;
-import art.arcane.volmlib.util.scheduling.AR;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import art.arcane.volmlib.util.scheduling.JSupport;
-import art.arcane.volmlib.util.scheduling.SR;
 import art.arcane.volmlib.util.scheduling.SchedulerBridge;
 import art.arcane.iris.spi.TaskBoundary;
 import org.bukkit.Bukkit;
@@ -569,22 +566,6 @@ public class Scheduler {
         return taskId;
     }
 
-    public static void sr(Runnable r, int interval, int intervals) {
-        FinalInteger fi = new FinalInteger(0);
-
-        new SR(interval) {
-            @Override
-            public void run() {
-                fi.add(1);
-                r.run();
-
-                if (fi.get() >= intervals) {
-                    cancel();
-                }
-            }
-        };
-    }
-
     public static void runAsyncLater(Runnable r, int delay) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
@@ -653,22 +634,6 @@ public class Scheduler {
 
         runAsyncLater(loop[0], 1);
         return taskId;
-    }
-
-    public static void ar(Runnable r, int interval, int intervals) {
-        FinalInteger fi = new FinalInteger(0);
-
-        new AR(interval) {
-            @Override
-            public void run() {
-                fi.add(1);
-                r.run();
-
-                if (fi.get() >= intervals) {
-                    cancel();
-                }
-            }
-        };
     }
 
     private static int trackRepeatingTask(Runnable cancelAction) {

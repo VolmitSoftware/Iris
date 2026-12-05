@@ -4,6 +4,7 @@ import art.arcane.volmlib.util.collection.KMap;
 import org.junit.Test;
 
 import java.awt.image.BufferedImage;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -469,6 +470,47 @@ public class IrisImageMapCompilerTest {
         assertEquals(1_024, compiled.getSourceHeight());
         assertEquals(0D, compiled.sampleNormalized(0D, 1_023D), 0D);
         assertEquals(1D, compiled.sampleNormalized(1D, 1_023D), 0D);
+    }
+
+    @Test
+    public void reportsEveryTypeAndFormatMismatch() {
+        assertEquals(List.of("Image-map type is required"),
+                diagnostics(scalarDefinition(null), grayscale8(new int[][]{{0}})));
+        assertEquals(List.of("GRAYSCALE_HEIGHT requires a grayscale PNG, got RGB"),
+                diagnostics(scalarDefinition(IrisImageMapType.GRAYSCALE_HEIGHT), rgb(new int[][]{{0}})));
+        assertEquals(List.of(
+                        "RGB_HEIGHT requires an RGB or RGBA PNG, got GRAYSCALE",
+                        "RGB_HEIGHT requires canonical 8-bit RGB channels, got 16-bit"),
+                diagnostics(scalarDefinition(IrisImageMapType.RGB_HEIGHT), grayscale16(new int[][]{{0}})));
+        assertEquals(List.of(
+                        "BINARY_MASK requires a grayscale PNG, got RGBA",
+                        "BINARY_MASK requires NEAREST sampling"),
+                diagnostics(scalarDefinition(IrisImageMapType.BINARY_MASK).setSampling(IrisImageMapSampling.BILINEAR),
+                        rgba(new int[][]{{0xFFFFFFFF}})));
+        assertEquals(List.of(
+                        "ALPHA_MASK requires an 8-bit RGBA PNG",
+                        "ALPHA_MASK requires an 8-bit alpha channel, got 16-bit color channels",
+                        "ALPHA_MASK requires alpha=IGNORE because alpha is the map data"),
+                diagnostics(scalarDefinition(IrisImageMapType.ALPHA_MASK).setAlpha(IrisImageMapAlpha.MASK),
+                        grayscale16(new int[][]{{0}})));
+    }
+
+    @Test
+    public void colorMapsRejectFilteredSamplingAndSmoothing() {
+        KMap<String, String> colors = new KMap<>();
+        colors.put("#000000", "minecraft:stone");
+        List<String> diagnostics = diagnostics(colorDefinition(colors)
+                        .setSampling(IrisImageMapSampling.BICUBIC)
+                        .setSmoothingRadius(2),
+                grayscale8(new int[][]{{0}}));
+
+        assertTrue(diagnostics.contains("COLOR_MAP requires an RGB or RGBA PNG, got GRAYSCALE"));
+        assertTrue(diagnostics.contains("COLOR_MAP requires NEAREST sampling"));
+        assertTrue(diagnostics.contains("COLOR_MAP does not support numeric smoothing"));
+    }
+
+    private static List<String> diagnostics(IrisImageMap definition, BufferedImage image) {
+        return assertThrows(IrisImageMapValidationException.class, () -> compile(definition, image)).getDiagnostics();
     }
 
     private static CompiledIrisImageMap compile(IrisImageMap definition, BufferedImage image) {

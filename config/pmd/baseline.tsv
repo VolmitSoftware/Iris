@@ -134,7 +134,6 @@ ExcessiveParameterList	art.arcane.iris.generation.hydrology.water.TidalPlanner	T
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#compile(IrisImageMap, IrisImage)	15
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#compileSourceTransform(IrisImageMap)	15
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#validateLegend(IrisImageMap, List<String>)	16
-CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapCompiler	IrisImageMapCompiler#validateType(IrisImageMap, IrisImage, List<String>)	25
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapRuntime	IrisImageMapRuntime#compileBinding(IrisImageMapBinding, IrisData, IrisDimension, Set<IrisRegion>, Set<IrisBiome>)	22
 CyclomaticComplexity	art.arcane.iris.generation.image.IrisImageMapRuntime	IrisImageMapRuntime#validateApplication(String, IrisImageMapApplication, IrisImageMapType, List<IrisImageMapMask>)	15
 CyclomaticComplexity	art.arcane.iris.generation.kernel.GenerationKernelCatalog	GenerationKernelCatalog#parse(byte[])	23

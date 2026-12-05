@@ -213,39 +213,47 @@ public final class IrisImageMapCompiler {
             diagnostics.add("Image-map type is required");
             return;
         }
-
-        IrisImageColorMode colorMode = image.getColorMode();
-        int bitDepth = image.getBitDepth();
         switch (type) {
-            case GRAYSCALE_HEIGHT, BINARY_MASK, GRAYSCALE_MASK -> {
-                if (colorMode != IrisImageColorMode.GRAYSCALE) {
-                    diagnostics.add(type + " requires a grayscale PNG, got " + colorMode);
-                }
-                if (bitDepth != 8 && bitDepth != 16) {
-                    diagnostics.add(type + " requires 8-bit or 16-bit grayscale samples, got " + bitDepth + "-bit");
-                }
-            }
-            case RGB_HEIGHT, COLOR_MAP -> {
-                if (colorMode != IrisImageColorMode.RGB && colorMode != IrisImageColorMode.RGBA) {
-                    diagnostics.add(type + " requires an RGB or RGBA PNG, got " + colorMode);
-                }
-                if (bitDepth != 8) {
-                    diagnostics.add(type + " requires canonical 8-bit RGB channels, got " + bitDepth + "-bit");
-                }
-            }
-            case ALPHA_MASK -> {
-                if (colorMode != IrisImageColorMode.RGBA || !image.hasAlpha()) {
-                    diagnostics.add("ALPHA_MASK requires an 8-bit RGBA PNG");
-                }
-                if (bitDepth != 8) {
-                    diagnostics.add("ALPHA_MASK requires an 8-bit alpha channel, got " + bitDepth + "-bit color channels");
-                }
-                if (definition.getAlpha() != null && definition.getAlpha() != IrisImageMapAlpha.IGNORE) {
-                    diagnostics.add("ALPHA_MASK requires alpha=IGNORE because alpha is the map data");
-                }
-            }
+            case GRAYSCALE_HEIGHT, BINARY_MASK, GRAYSCALE_MASK -> validateGrayscaleFormat(type, image, diagnostics);
+            case RGB_HEIGHT, COLOR_MAP -> validateRgbFormat(type, image, diagnostics);
+            case ALPHA_MASK -> validateAlphaMaskFormat(definition, image, diagnostics);
         }
+        validateTypeSampling(definition, type, diagnostics);
+    }
 
+    private static void validateGrayscaleFormat(IrisImageMapType type, IrisImage image, List<String> diagnostics) {
+        if (image.getColorMode() != IrisImageColorMode.GRAYSCALE) {
+            diagnostics.add(type + " requires a grayscale PNG, got " + image.getColorMode());
+        }
+        int bitDepth = image.getBitDepth();
+        if (bitDepth != 8 && bitDepth != 16) {
+            diagnostics.add(type + " requires 8-bit or 16-bit grayscale samples, got " + bitDepth + "-bit");
+        }
+    }
+
+    private static void validateRgbFormat(IrisImageMapType type, IrisImage image, List<String> diagnostics) {
+        IrisImageColorMode colorMode = image.getColorMode();
+        if (colorMode != IrisImageColorMode.RGB && colorMode != IrisImageColorMode.RGBA) {
+            diagnostics.add(type + " requires an RGB or RGBA PNG, got " + colorMode);
+        }
+        if (image.getBitDepth() != 8) {
+            diagnostics.add(type + " requires canonical 8-bit RGB channels, got " + image.getBitDepth() + "-bit");
+        }
+    }
+
+    private static void validateAlphaMaskFormat(IrisImageMap definition, IrisImage image, List<String> diagnostics) {
+        if (image.getColorMode() != IrisImageColorMode.RGBA || !image.hasAlpha()) {
+            diagnostics.add("ALPHA_MASK requires an 8-bit RGBA PNG");
+        }
+        if (image.getBitDepth() != 8) {
+            diagnostics.add("ALPHA_MASK requires an 8-bit alpha channel, got " + image.getBitDepth() + "-bit color channels");
+        }
+        if (definition.getAlpha() != null && definition.getAlpha() != IrisImageMapAlpha.IGNORE) {
+            diagnostics.add("ALPHA_MASK requires alpha=IGNORE because alpha is the map data");
+        }
+    }
+
+    private static void validateTypeSampling(IrisImageMap definition, IrisImageMapType type, List<String> diagnostics) {
         if ((type == IrisImageMapType.COLOR_MAP || type == IrisImageMapType.BINARY_MASK)
                 && definition.getSampling() != null
                 && definition.getSampling() != IrisImageMapSampling.NEAREST) {

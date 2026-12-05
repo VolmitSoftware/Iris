@@ -45,6 +45,7 @@ public class BukkitFreePackageGateTest {
             "art/arcane/iris/studio/tree/",
             "art/arcane/iris/studio/view/",
             "art/arcane/iris/world/history/",
+            "art/arcane/iris/world/pregen/",
             "art/arcane/iris/world/safeguard/",
             "art/arcane/iris/world/tree/");
 

@@ -2,6 +2,7 @@ package art.arcane.iris.studio.map;
 
 import org.junit.Test;
 
+import javax.swing.ImageIcon;
 import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.Component;
@@ -20,9 +21,10 @@ import static org.junit.Assert.assertTrue;
 
 public class OrbitViewportLoadingTest {
     private static final long LOAD_START_MILLIS = 1_000_000L;
-    private static final int VIEW_SIZE = 96;
+    private static final int VIEW_SIZE = 320;
     private static final long PICTURE_WAIT_MILLIS = TimeUnit.SECONDS.toMillis(10);
     private static final Color SCENE_COLOR = new Color(10, 200, 30);
+    private static final Color EMPTY_ICON_COLOR = new Color(200, 20, 180);
 
     private final AtomicLong clockMillis = new AtomicLong(LOAD_START_MILLIS);
 
@@ -66,6 +68,26 @@ public class OrbitViewportLoadingTest {
             assertTrue(onSwingThread(() -> frameRateLabel(viewport).isVisible()));
             assertFalse(containsColor(painted, StudioTheme.ACCENT));
             assertTrue(containsColor(painted, SCENE_COLOR));
+        } finally {
+            SwingUtilities.invokeAndWait(viewport::close);
+        }
+    }
+
+    @Test
+    public void anEmptyStateReplacesThePictureAndEndsTheLoad() throws Exception {
+        OrbitViewport viewport = loadingViewport();
+        try {
+            showSceneAt(viewport, LOAD_START_MILLIS + LoadingAnimation.SHOW_AFTER_MILLIS + 100);
+
+            SwingUtilities.invokeAndWait(() -> viewport.showEmptyState(new EmptyState(
+                    new ImageIcon(solid(EMPTY_ICON_COLOR, 12, 12)), "No objects yet", "Add one", "objects/", "")));
+
+            BufferedImage painted = paint(viewport);
+            assertTrue(containsColor(painted, EMPTY_ICON_COLOR));
+            assertFalse(containsColor(painted, SCENE_COLOR));
+            assertFalse(containsColor(painted, StudioTheme.ACCENT));
+            assertFalse(onSwingThread(() -> frameRateLabel(viewport).isVisible()));
+            assertFalse(onSwingThread(viewport::isShowingScene));
         } finally {
             SwingUtilities.invokeAndWait(viewport::close);
         }
@@ -127,6 +149,18 @@ public class OrbitViewportLoadingTest {
         });
     }
 
+    private static BufferedImage solid(Color color, int width, int height) {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            graphics.setColor(color);
+            graphics.fillRect(0, 0, width, height);
+        } finally {
+            graphics.dispose();
+        }
+        return image;
+    }
+
     private static boolean containsColor(BufferedImage image, Color color) {
         int wanted = color.getRGB() & 0xFFFFFF;
         for (int y = 0; y < image.getHeight(); y++) {
@@ -153,15 +187,7 @@ public class OrbitViewportLoadingTest {
 
         @Override
         public OrbitPicture render(OrbitCamera camera, int width, int height, int coveredLeftWidth) {
-            BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-            Graphics2D graphics = image.createGraphics();
-            try {
-                graphics.setColor(SCENE_COLOR);
-                graphics.fillRect(0, 0, width, height);
-            } finally {
-                graphics.dispose();
-            }
-            return OrbitPicture.whole(image, OptionalDouble.empty());
+            return OrbitPicture.whole(solid(SCENE_COLOR, width, height), OptionalDouble.empty());
         }
 
         @Override

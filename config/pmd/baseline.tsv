@@ -293,9 +293,6 @@ NcssCount	art.arcane.iris.generation.terrain.Terrain3DRuntime	Terrain3DRuntime#c
 CyclomaticComplexity	art.arcane.iris.generation.terrain.transform.TerrainTransformRuntime	TerrainTransformRuntime#generate(int, int, Hunk<NativeBlockState>, Hunk<NativeBiome>, boolean, ChunkContext)	18
 CyclomaticComplexity	art.arcane.iris.generation.terrain.transform.TerrainTransformRuntime	TerrainTransformRuntime.Snapshot#Snapshot(SnapshotData, boolean)	16
 AvoidCatchingThrowable	art.arcane.iris.generation.validation.ChunkSpiralScan	ChunkSpiralScan#scan	1
-CyclomaticComplexity	art.arcane.iris.generation.validation.GoldenHashEngine	GoldenHashEngine#diagnose(String)	29
-CyclomaticComplexity	art.arcane.iris.generation.validation.GoldenHashEngine	GoldenHashEngine#verify(Map<Long, String>)	15
-NcssCount	art.arcane.iris.generation.validation.GoldenHashEngine	GoldenHashEngine#diagnose(String)	60
 ExcessiveParameterList	art.arcane.iris.generation.validation.GoldenHashScanner	GoldenHashScanner#GoldenHashScanner	1
 CyclomaticComplexity	art.arcane.iris.integration.ExternalDataSVC	ExternalDataSVC#parseState(Identifier)	17
 EmptyCatchBlock	art.arcane.iris.integration.MultiverseCoreLink	MultiverseCoreLink#describeFailure	1

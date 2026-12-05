@@ -100,6 +100,8 @@ public final class GoldenHashEngine {
     private static final String FORMAT = "iris-goldenhash v1";
     private static final int BIOME_STEP = 4;
     private static final int MAX_REPORTED_MISMATCHES = 10;
+    private static final int MAX_REPEAT_DIFFS = 50;
+    private static final int MAX_MANTLE_DIFFS = 80;
 
     private final Engine engine;
     private final Request request;
@@ -282,6 +284,32 @@ public final class GoldenHashEngine {
     }
 
     private boolean verify(Map<Long, String> lines) throws IOException {
+        GoldenCapture golden = readGolden();
+        if (!sameWorld(golden.meta())) {
+            return false;
+        }
+
+        List<String> body = orderedBody(lines);
+        Mismatches mismatches = compare(body, golden.chunks());
+        String combined = combinedHash(body);
+        if (mismatches.displayed().isEmpty()) {
+            feedback.ok(IrisLanguage.plain(
+                    RuntimeProgressMessages.GOLDEN_MATCH,
+                    MessageArgument.trusted("current", body.size()),
+                    MessageArgument.trusted("golden", golden.chunks().size()),
+                    MessageArgument.trusted("hash", shortHash(combined))
+            ));
+            IrisLogging.info("goldenhash MATCH: " + goldenFile.getName() + " combined=" + combined);
+            return true;
+        }
+
+        reportMismatches(mismatches.displayed(), body, combined);
+        progress.stage(IrisLanguage.plain(RuntimeProgressMessages.CHUNK_STAGE_DIAGNOSING));
+        diagnose(mismatches.firstKey());
+        return false;
+    }
+
+    private GoldenCapture readGolden() throws IOException {
         List<String> existing = Files.readAllLines(goldenFile.toPath(), StandardCharsets.UTF_8);
         Map<String, String> meta = new HashMap<>();
         Map<String, String> goldenChunks = new HashMap<>();
@@ -296,7 +324,10 @@ public final class GoldenHashEngine {
                 goldenChunks.put(line.substring(0, second), line);
             }
         }
+        return new GoldenCapture(meta, goldenChunks);
+    }
 
+    private boolean sameWorld(Map<String, String> meta) {
         String expectedSeed = String.valueOf(request.seed());
         String expectedDim = engine.getDimension().getLoadKey();
         if (!expectedSeed.equals(meta.get("seed")) || !expectedDim.equals(meta.get("dim"))) {
@@ -316,8 +347,10 @@ public final class GoldenHashEngine {
                     MessageArgument.untrusted("version", request.mcVersion())
             ));
         }
+        return true;
+    }
 
-        List<String> body = orderedBody(lines);
+    private static Mismatches compare(List<String> body, Map<String, String> goldenChunks) {
         List<String> mismatches = new ArrayList<>();
         // Display strings and diagnosis input are different shapes: diagnose() parses a bare
         // "<x> <z>" key, and feeding it a localized sentence aborted the diagnosis whenever
@@ -339,19 +372,10 @@ public final class GoldenHashEngine {
                         : key);
             }
         }
+        return new Mismatches(mismatches, firstMismatchKey);
+    }
 
-        String combined = combinedHash(body);
-        if (mismatches.isEmpty()) {
-            feedback.ok(IrisLanguage.plain(
-                    RuntimeProgressMessages.GOLDEN_MATCH,
-                    MessageArgument.trusted("current", body.size()),
-                    MessageArgument.trusted("golden", goldenChunks.size()),
-                    MessageArgument.trusted("hash", shortHash(combined))
-            ));
-            IrisLogging.info("goldenhash MATCH: " + goldenFile.getName() + " combined=" + combined);
-            return true;
-        }
-
+    private void reportMismatches(List<String> mismatches, List<String> body, String combined) throws IOException {
         feedback.fail(IrisLanguage.plain(
                 RuntimeProgressMessages.GOLDEN_MISMATCH,
                 MessageArgument.trusted("mismatches", mismatches.size()),
@@ -379,10 +403,6 @@ public final class GoldenHashEngine {
                 MessageArgument.untrusted("file", current.getName())
         ));
         IrisLogging.info("goldenhash MISMATCH: " + mismatches.size() + "/" + body.size() + " -> " + current.getAbsolutePath());
-
-        progress.stage(IrisLanguage.plain(RuntimeProgressMessages.CHUNK_STAGE_DIAGNOSING));
-        diagnose(firstMismatchKey);
-        return false;
     }
 
     private void diagnose(String mismatchKey) {
@@ -394,93 +414,13 @@ public final class GoldenHashEngine {
             ChunkSnapshot first = source.generate(chunkX, chunkZ);
             ChunkSnapshot second = source.generate(chunkX, chunkZ);
 
-            int minY = first.minY();
-            int maxY = first.maxY();
-            List<String> diffs = new ArrayList<>();
-            for (int x = 0; x < 16 && diffs.size() < 50; x++) {
-                for (int z = 0; z < 16 && diffs.size() < 50; z++) {
-                    for (int y = minY; y < maxY && diffs.size() < 50; y++) {
-                        String a = first.block(x, y, z).key();
-                        String b = second.block(x, y, z).key();
-                        if (!a.equals(b)) {
-                            diffs.add(x + " " + y + " " + z + " | " + a + " | " + b);
-                        }
-                    }
-                }
-            }
-
-            List<String> mantleDiffs = new ArrayList<>();
-            String mantleStatus;
-            boolean mantleStable = false;
-            try {
-                EngineMantle engineMantle = engine.getMantle();
-                int margin = Math.max(engineMantle.getRadius(), engineMantle.getRealRadius()) + 1;
-                for (int dx = -margin; dx <= margin; dx++) {
-                    for (int dz = -margin; dz <= margin; dz++) {
-                        engineMantle.getMantle().deleteChunk(chunkX + dx, chunkZ + dz);
-                    }
-                }
-                ChunkSnapshot reset = source.generate(chunkX, chunkZ);
-                for (int x = 0; x < 16 && mantleDiffs.size() < 80; x++) {
-                    for (int z = 0; z < 16 && mantleDiffs.size() < 80; z++) {
-                        for (int y = minY; y < maxY && mantleDiffs.size() < 80; y++) {
-                            String a = first.block(x, y, z).key();
-                            String b = reset.block(x, y, z).key();
-                            if (!a.equals(b)) {
-                                mantleDiffs.add(x + " " + y + " " + z + " | scan: " + a + " | mantle-reset: " + b);
-                            }
-                        }
-                    }
-                }
-                mantleStable = mantleDiffs.isEmpty();
-                mantleStatus = mantleStable
-                        ? IrisLanguage.plain(RuntimeProgressMessages.GOLDEN_MANTLE_STABLE)
-                        : IrisLanguage.plain(
-                                RuntimeProgressMessages.GOLDEN_MANTLE_DIVERGED,
-                                MessageArgument.trusted("diffs", mantleDiffs.size())
-                        );
-            } catch (Exception t) {
-                mantleDiffs.clear();
-                mantleStatus = IrisLanguage.plain(
-                        RuntimeProgressMessages.GOLDEN_MANTLE_SKIPPED,
-                        MessageArgument.untrusted("type", t.getClass().getSimpleName())
-                );
-            }
-
-            List<String> report = new ArrayList<>();
-            report.add("#goldenhash diagnosis chunk=" + chunkX + "," + chunkZ);
-            report.add("#repeat-generation: " + (diffs.isEmpty() ? "STABLE (nondeterminism is order/state-dependent, not per-call)" : "UNSTABLE (" + diffs.size() + "+ diffs between two back-to-back generations)"));
-            report.addAll(diffs);
-            report.add("#mantle-reset regeneration: " + mantleStatus);
-            report.addAll(mantleDiffs);
-            report.add("#full non-air dump of generation 1 follows (x y z state)");
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int y = minY; y < maxY; y++) {
-                        String state = first.block(x, y, z).key();
-                        if (!state.equals("minecraft:air") && !state.equals("minecraft:cave_air") && !state.equals("minecraft:void_air")) {
-                            report.add(x + " " + y + " " + z + " " + state);
-                        }
-                    }
-                }
-            }
+            List<String> diffs = blockDiffs(first, second, MAX_REPEAT_DIFFS,
+                    (x, y, z, a, b) -> x + " " + y + " " + z + " | " + a + " | " + b);
+            MantleCheck mantle = mantleReset(chunkX, chunkZ, first);
 
             File diag = new File(goldenFile.getParentFile(), goldenFile.getName() + ".diag-c" + chunkX + "x" + chunkZ + ".txt");
-            Files.write(diag.toPath(), report, StandardCharsets.UTF_8);
-            if (diffs.isEmpty() && mantleStable) {
-                feedback.warn(IrisLanguage.plain(
-                        RuntimeProgressMessages.GOLDEN_DIAG_STABLE,
-                        MessageArgument.trusted("mantleStatus", mantleStatus),
-                        MessageArgument.untrusted("file", diag.getName())
-                ));
-            } else {
-                feedback.fail(IrisLanguage.plain(
-                        RuntimeProgressMessages.GOLDEN_DIAG_UNSTABLE,
-                        MessageArgument.trusted("diffs", diffs.size()),
-                        MessageArgument.trusted("mantleStatus", mantleStatus),
-                        MessageArgument.untrusted("file", diag.getName())
-                ));
-            }
+            Files.write(diag.toPath(), diagnosisReport(chunkX, chunkZ, first, diffs, mantle), StandardCharsets.UTF_8);
+            reportDiagnosis(diag, diffs, mantle);
             IrisLogging.debug("goldenhash diag: chunk=" + chunkX + "," + chunkZ + " repeatStable=" + diffs.isEmpty() + " -> " + diag.getAbsolutePath());
         } catch (Exception e) {
             IrisLogging.reportError(e);
@@ -489,6 +429,107 @@ public final class GoldenHashEngine {
                     MessageArgument.untrusted("error", String.valueOf(e.getMessage()))
             ));
         }
+    }
+
+    /** Regenerates the chunk after deleting the mantle around it, to tell mantle state apart from per-call nondeterminism. */
+    private MantleCheck mantleReset(int chunkX, int chunkZ, ChunkSnapshot first) {
+        try {
+            EngineMantle engineMantle = engine.getMantle();
+            int margin = Math.max(engineMantle.getRadius(), engineMantle.getRealRadius()) + 1;
+            for (int dx = -margin; dx <= margin; dx++) {
+                for (int dz = -margin; dz <= margin; dz++) {
+                    engineMantle.getMantle().deleteChunk(chunkX + dx, chunkZ + dz);
+                }
+            }
+            ChunkSnapshot reset = source.generate(chunkX, chunkZ);
+            List<String> mantleDiffs = blockDiffs(first, reset, MAX_MANTLE_DIFFS,
+                    (x, y, z, a, b) -> x + " " + y + " " + z + " | scan: " + a + " | mantle-reset: " + b);
+            boolean mantleStable = mantleDiffs.isEmpty();
+            String mantleStatus = mantleStable
+                    ? IrisLanguage.plain(RuntimeProgressMessages.GOLDEN_MANTLE_STABLE)
+                    : IrisLanguage.plain(
+                            RuntimeProgressMessages.GOLDEN_MANTLE_DIVERGED,
+                            MessageArgument.trusted("diffs", mantleDiffs.size())
+                    );
+            return new MantleCheck(mantleStatus, mantleDiffs, mantleStable);
+        } catch (Exception t) {
+            return new MantleCheck(IrisLanguage.plain(
+                    RuntimeProgressMessages.GOLDEN_MANTLE_SKIPPED,
+                    MessageArgument.untrusted("type", t.getClass().getSimpleName())
+            ), List.of(), false);
+        }
+    }
+
+    private static List<String> blockDiffs(ChunkSnapshot first, ChunkSnapshot other, int limit, DiffLine line) {
+        int minY = first.minY();
+        int maxY = first.maxY();
+        List<String> diffs = new ArrayList<>();
+        for (int x = 0; x < 16 && diffs.size() < limit; x++) {
+            for (int z = 0; z < 16 && diffs.size() < limit; z++) {
+                for (int y = minY; y < maxY && diffs.size() < limit; y++) {
+                    String a = first.block(x, y, z).key();
+                    String b = other.block(x, y, z).key();
+                    if (!a.equals(b)) {
+                        diffs.add(line.format(x, y, z, a, b));
+                    }
+                }
+            }
+        }
+        return diffs;
+    }
+
+    private static List<String> diagnosisReport(int chunkX, int chunkZ, ChunkSnapshot first, List<String> diffs, MantleCheck mantle) {
+        int minY = first.minY();
+        int maxY = first.maxY();
+        List<String> report = new ArrayList<>();
+        report.add("#goldenhash diagnosis chunk=" + chunkX + "," + chunkZ);
+        report.add("#repeat-generation: " + (diffs.isEmpty() ? "STABLE (nondeterminism is order/state-dependent, not per-call)" : "UNSTABLE (" + diffs.size() + "+ diffs between two back-to-back generations)"));
+        report.addAll(diffs);
+        report.add("#mantle-reset regeneration: " + mantle.status());
+        report.addAll(mantle.diffs());
+        report.add("#full non-air dump of generation 1 follows (x y z state)");
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = minY; y < maxY; y++) {
+                    String state = first.block(x, y, z).key();
+                    if (!state.equals("minecraft:air") && !state.equals("minecraft:cave_air") && !state.equals("minecraft:void_air")) {
+                        report.add(x + " " + y + " " + z + " " + state);
+                    }
+                }
+            }
+        }
+        return report;
+    }
+
+    private void reportDiagnosis(File diag, List<String> diffs, MantleCheck mantle) {
+        if (diffs.isEmpty() && mantle.stable()) {
+            feedback.warn(IrisLanguage.plain(
+                    RuntimeProgressMessages.GOLDEN_DIAG_STABLE,
+                    MessageArgument.trusted("mantleStatus", mantle.status()),
+                    MessageArgument.untrusted("file", diag.getName())
+            ));
+        } else {
+            feedback.fail(IrisLanguage.plain(
+                    RuntimeProgressMessages.GOLDEN_DIAG_UNSTABLE,
+                    MessageArgument.trusted("diffs", diffs.size()),
+                    MessageArgument.trusted("mantleStatus", mantle.status()),
+                    MessageArgument.untrusted("file", diag.getName())
+            ));
+        }
+    }
+
+    @FunctionalInterface
+    private interface DiffLine {
+        String format(int x, int y, int z, String first, String other);
+    }
+
+    private record GoldenCapture(Map<String, String> meta, Map<String, String> chunks) {
+    }
+
+    private record Mismatches(List<String> displayed, String firstKey) {
+    }
+
+    private record MantleCheck(String status, List<String> diffs, boolean stable) {
     }
 
     private void writeDeepDump(int chunkX, int chunkZ, ChunkSnapshot snapshot) throws IOException {
@@ -558,3 +599,4 @@ public final class GoldenHashEngine {
         }
     }
 }
+

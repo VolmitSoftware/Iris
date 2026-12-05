@@ -26,7 +26,7 @@ import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.chunk.ChunkDataHunkView;
 import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.GenerationStagePermit;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.generation.runtime.Engine;
@@ -266,7 +266,7 @@ public final class InPlaceChunkRegenerator {
     }
 
     private GenerationStagePermit acquireGenerationStage() {
-        if (IrisToolbelt.access(world) instanceof BukkitChunkGenerator generator) {
+        if (IrisToolbelt.access(world) instanceof BukkitWorldGenerator generator) {
             return generator.acquireGenerationStage(GENERATION_STAGE);
         }
         return GenerationStagePermit.noop();

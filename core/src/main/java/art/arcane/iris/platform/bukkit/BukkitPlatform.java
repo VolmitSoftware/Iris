@@ -81,7 +81,8 @@ public final class BukkitPlatform implements IrisPlatform {
             java.util.function.Function<String[], File> dataFile,
             Supplier<File> pluginJar,
             java.util.function.IntSupplier irisVersion,
-            java.util.function.IntSupplier minecraftVersion) {
+            java.util.function.IntSupplier minecraftVersion,
+            BukkitWorldGenerator.Factory worldGenerators) {
     }
 
     public static void hostBridge(HostBridge bridge) {
@@ -132,6 +133,10 @@ public final class BukkitPlatform implements IrisPlatform {
             return host;
         }
         throw new IllegalStateException("Hosted Iris plugin is not a VolmitPlugin");
+    }
+
+    public static BukkitWorldGenerator.Factory worldGenerators() {
+        return bridge().worldGenerators();
     }
 
     public static void hostHud(HudActionBar hudBar, HudBossBarLane hudLanes) {

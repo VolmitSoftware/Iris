@@ -34,6 +34,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -55,9 +56,8 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         doAnswer(invocation -> {
             injecting.countDown();
             assertTrue(release.await(5L, TimeUnit.SECONDS));
-            fixture.generator.setStudioGenerator(fixture.selected);
-            return null;
-        }).when(fixture.mode).inject(fixture.generator);
+            return fixture.selected;
+        }).when(fixture.mode).createStudioGenerator(fixture.engine);
         ExecutorService workers = Executors.newFixedThreadPool(2);
         try {
             Future<StudioGenerator> first = workers.submit(() -> resolve(fixture.generator));
@@ -72,7 +72,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
 
             assertSame(fixture.selected, first.get(5L, TimeUnit.SECONDS));
             assertSame(fixture.selected, second.get(5L, TimeUnit.SECONDS));
-            verify(fixture.mode).inject(fixture.generator);
+            verify(fixture.mode).createStudioGenerator(fixture.engine);
         } finally {
             release.countDown();
             workers.shutdownNow();
@@ -89,16 +89,15 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         doAnswer(invocation -> {
             throw failure;
         }).doAnswer(invocation -> {
-            fixture.generator.setStudioGenerator(fixture.selected);
-            return null;
-        }).when(fixture.mode).inject(fixture.generator);
+            return fixture.selected;
+        }).when(fixture.mode).createStudioGenerator(fixture.engine);
 
         assertSame(failure, assertThrows(IllegalStateException.class, () -> resolve(fixture.generator)));
         assertSame(StudioMode.NORMAL, fixture.generator.getLastMode());
         assertSame(previous, fixture.generator.getStudioGenerator());
         assertSame(fixture.selected, resolve(fixture.generator));
         assertSame(fixture.mode, fixture.generator.getLastMode());
-        verify(fixture.mode, times(2)).inject(fixture.generator);
+        verify(fixture.mode, times(2)).createStudioGenerator(fixture.engine);
     }
 
     @Test
@@ -106,9 +105,8 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         Fixture fixture = new Fixture();
         doAnswer(invocation -> {
             assertFalse(fixture.setup.get());
-            fixture.generator.setStudioGenerator(fixture.selected);
-            return null;
-        }).when(fixture.mode).inject(fixture.generator);
+            return fixture.selected;
+        }).when(fixture.mode).createStudioGenerator(any(Engine.class));
         try (MockedStatic<StudioGenerationRules> methods = mockStatic(StudioGenerationRules.class, CALLS_REAL_METHODS);
              MockedConstruction<IrisEngine> engines = mockConstruction(IrisEngine.class,
                      (created, context) -> when(created.getDimension()).thenReturn(fixture.dimension))) {
@@ -120,7 +118,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
             assertSame(fixture.selected, fixture.generator.getStudioGenerator());
             assertSame(fixture.mode, fixture.generator.getLastMode());
             assertEquals(1, engines.constructed().size());
-            verify(fixture.mode).inject(fixture.generator);
+            verify(fixture.mode).createStudioGenerator(engines.constructed().getFirst());
         }
     }
 
@@ -131,7 +129,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         IllegalStateException closeFailure = new IllegalStateException("engine close failed");
         doAnswer(invocation -> {
             throw failure;
-        }).when(fixture.mode).inject(fixture.generator);
+        }).when(fixture.mode).createStudioGenerator(any(Engine.class));
         try (MockedStatic<StudioGenerationRules> methods = mockStatic(StudioGenerationRules.class, CALLS_REAL_METHODS);
              MockedConstruction<IrisEngine> engines = mockConstruction(IrisEngine.class, (created, context) -> {
                  when(created.getDimension()).thenReturn(fixture.dimension);
@@ -160,7 +158,7 @@ public class BukkitChunkGeneratorStudioSelectionTest {
 
         assertNull(resolve(fixture.generator));
         assertSame(StudioMode.NORMAL, fixture.generator.getLastMode());
-        verify(fixture.mode, never()).inject(fixture.generator);
+        verify(fixture.mode, never()).createStudioGenerator(fixture.engine);
     }
 
     private static StudioGenerator resolve(BukkitChunkGenerator generator) throws Exception {
@@ -187,11 +185,11 @@ public class BukkitChunkGeneratorStudioSelectionTest {
         private final BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
         private final IrisDimension dimension = mock(IrisDimension.class);
         private final StudioMode mode = mock(StudioMode.class);
+        private final Engine engine = mock(Engine.class);
         private final StudioGenerator selected = mock(StudioGenerator.class);
         private final AtomicBoolean setup = new AtomicBoolean();
 
         private Fixture() throws Exception {
-            Engine engine = mock(Engine.class);
             EngineTarget target = mock(EngineTarget.class);
             IrisWorld world = mock(IrisWorld.class);
             when(world.hasPlatformWorld()).thenReturn(true);

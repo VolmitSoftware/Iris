@@ -2,7 +2,7 @@ package art.arcane.iris.studio.object;
 
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.World;
@@ -38,7 +38,7 @@ public class StudioBootstrapActivationTest {
     // Mockito's class matcher yields the raw Supplier type.
     @SuppressWarnings("unchecked")
     private void verifyActivation(boolean fail) throws Exception {
-        BukkitChunkGenerator provider = mock(BukkitChunkGenerator.class);
+        BukkitWorldGenerator provider = mock(BukkitWorldGenerator.class);
         World world = mock(World.class);
         INMSBinding nms = mock(INMSBinding.class);
         CompletableFuture<Void> rings = new CompletableFuture<>();

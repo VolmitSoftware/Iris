@@ -26,6 +26,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import java.util.concurrent.CompletableFuture;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.world.IrisWorlds;
@@ -104,7 +105,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public final class BukkitChunkGenerator extends ChunkGenerator implements PlatformChunkGenerator, Listener {
+public final class BukkitChunkGenerator extends ChunkGenerator implements BukkitWorldGenerator, Listener {
     private static final int LOAD_LOCKS = Runtime.getRuntime().availableProcessors() * 4;
     private static final long HOTLOAD_LOOP_DELAY_MS = 250L;
     private static final long HOTLOAD_MAINTENANCE_DELAY_MS = 4000L;
@@ -323,6 +324,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         return getInitialSpawnLocation(world);
     }
 
+    @Override
     public Location getInitialSpawnLocation(World world) {
         int minY = world.getMinHeight() + 1;
         int maxY = world.getMaxHeight() - 2;
@@ -498,7 +500,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
     }
 
     private void setupEngine() {
-        try (GenerationAdmission.RuntimeLease startupAdmission = generationHistory == null ? null : generationHistory.retainRuntime();
+        try (GenerationAdmission.RuntimeLease _ = generationHistory == null ? null : generationHistory.retainRuntime();
              GenerationHistory.StartupPreparation preparation = generationHistory == null ? null
                      : prepareGenerationHistoryTarget(IrisSettings.get().getGenerator().getGenerationTransitionWidthBlocks())) {
             lastMode = StudioMode.NORMAL;
@@ -807,6 +809,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         initialPlayerEntryPending = false;
     }
 
+    @Override
     public void endStudioEntryBootstrap() {
         Engine activeEngine = engine;
         if (activeEngine instanceof IrisEngine irisEngine) {
@@ -818,28 +821,34 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         studioEntryBootstrapActive.set(false);
     }
 
+    @Override
     public boolean isStudioEntryBootstrapActive() {
         return studioEntryBootstrapActive.get();
     }
 
+    @Override
     public boolean isJigsawStudioActive() {
         return jigsawStudioActive;
     }
 
+    @Override
     public boolean isAuthoringStudio() {
         return jigsawStudioActive || objectStudioActive;
     }
 
+    @Override
     public boolean usesFlatStudioTerrain() {
         Engine activeEngine = engine;
         return StudioGenerationRules.usesFlatStudioTerrain(studio, isAuthoringStudio(),
                 activeEngine == null ? null : activeEngine.getDimension().getStudioMode());
     }
 
+    @Override
     public int getAuthoringFloorY() {
         return Math.max(engine.getMinHeight(), ObjectStudioLayout.FLOOR_Y);
     }
 
+    @Override
     public int getAuthoringBaseHeight() {
         return StudioGenerationRules.authoringBaseHeight(engine.getMinHeight(), engine.getMaxHeight());
     }
@@ -938,6 +947,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         return withExclusiveControlFuture(activeEngine::hotloadComplex, acquisitionTimeout, unit);
     }
 
+    @Override
     public GenerationStagePermit acquireGenerationStage(String operation) {
         return loadLock.acquireStage(operation);
     }
@@ -962,6 +972,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
         return future;
     }
 
+    @Override
     public void touch(World world) {
         if (!startupReady.isDone() || startupReady.isCompletedExceptionally()) {
             return;
@@ -996,7 +1007,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
                 try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
                              openGenerationHistoryCoordinateScope(engine, x << 4, z << 4);
                      GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_terrain_stage");
-                    IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                    IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
                     engine.generate(x << 4, z << 4, blocks, biomes,
                             initialEntryPending || studioEntryBootstrapActive.get() || MulticoreGeneration.appliesTo(engine));
                     ChunkDataOutput.apply(d, blocks);
@@ -1050,10 +1061,10 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             default -> false;
         };
 
-        try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
+        try (GenerationHistoryRuntimeRouter.CoordinateScope _ =
                      openGenerationHistoryCoordinateScope(currentEngine, x, z);
              GenerationSessionLease lease = currentEngine.acquireGenerationLease("bukkit_base_height");
-             IrisContext.Scope ignored = IrisContext.open(currentEngine, lease.sessionId(), null)) {
+             IrisContext.Scope _ = IrisContext.open(currentEngine, lease.sessionId(), null)) {
             return currentEngine.getMinHeight() + currentEngine.getHeight(x, z, ignoreFluid) + 1;
         } catch (GenerationSessionException | IOException e) {
             throw new IllegalStateException("Iris base height query was rejected for world '"
@@ -1088,7 +1099,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Platfo
             desired = StudioMode.OBJECT_BUFFET;
         }
         if (!desired.equals(lastMode)) {
-            desired.inject(this);
+            setStudioGenerator(desired.createStudioGenerator(getEngine()));
             lastMode = desired;
         }
         return studioGenerator;

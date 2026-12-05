@@ -49,6 +49,7 @@ art/arcane/iris/platform/bukkit/BukkitRegistries.java
 art/arcane/iris/platform/bukkit/BukkitScheduler.java
 art/arcane/iris/platform/bukkit/BukkitWorld.java
 art/arcane/iris/platform/bukkit/BukkitWorldBinding.java
+art/arcane/iris/platform/bukkit/BukkitWorldGenerator.java
 art/arcane/iris/platform/bukkit/nms/BukkitBinding.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGenerationPolicy.java
@@ -63,8 +64,6 @@ art/arcane/iris/platform/bukkit/plugin/Chunks.java
 art/arcane/iris/platform/bukkit/plugin/IrisService.java
 art/arcane/iris/platform/bukkit/plugin/VolmitPlugin.java
 art/arcane/iris/platform/bukkit/plugin/VolmitSender.java
-art/arcane/iris/platform/generation/BukkitChunkGenerator.java
-art/arcane/iris/platform/generation/DummyBiomeProvider.java
 art/arcane/iris/platform/generation/EngineBukkitOps.java
 art/arcane/iris/platform/reflect/KeyedType.java
 art/arcane/iris/platform/registry/KeyedRegistry.java

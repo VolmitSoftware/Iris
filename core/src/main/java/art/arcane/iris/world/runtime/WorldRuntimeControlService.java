@@ -9,7 +9,7 @@ import art.arcane.iris.world.lifecycle.ServerFamily;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.world.task.Scheduler;
@@ -281,7 +281,7 @@ public final class WorldRuntimeControlService {
             return null;
         }
 
-        if (provider != null && provider.isStudio() && provider instanceof BukkitChunkGenerator bukkitProvider) {
+        if (provider != null && provider.isStudio() && provider instanceof BukkitWorldGenerator bukkitProvider) {
             Location initialSpawn = bukkitProvider.getInitialSpawnLocation(world);
             if (initialSpawn != null) {
                 return initialSpawn.clone();

@@ -1,6 +1,6 @@
 package art.arcane.iris.world.runtime;
 
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.world.task.Scheduler;
@@ -66,7 +66,7 @@ public class WorldRuntimeControlServiceSafeEntryTest {
     @Test
     public void resolvesStudioEntryAnchorFromGeneratorInsteadOfMutableWorldSpawn() {
         World world = mock(World.class);
-        BukkitChunkGenerator provider = mock(BukkitChunkGenerator.class);
+        BukkitWorldGenerator provider = mock(BukkitWorldGenerator.class);
         Location initialSpawn = new Location(world, 0.5D, 96D, 0.5D);
         Location mutableWorldSpawn = new Location(world, 128.5D, 80D, -64.5D);
 

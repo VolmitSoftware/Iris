@@ -23,7 +23,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
     @Test
     public void manualHotloadCompletesAfterExclusiveEngineRefresh() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<Scheduler> scheduling = fixture.captureScheduling()) {
+        try (MockedStatic<Scheduler> _ = fixture.captureScheduling()) {
             CompletableFuture<Void> result = fixture.generator.hotloadAsync();
 
             assertFalse(result.isDone());
@@ -51,7 +51,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
     @Test
     public void queuedHotloadFailsWhenStudioClosesBeforeExecution() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<Scheduler> scheduling = fixture.captureScheduling()) {
+        try (MockedStatic<Scheduler> _ = fixture.captureScheduling()) {
             CompletableFuture<Void> result = fixture.generator.hotloadAsync();
             setField(fixture.generator, "closing", true);
             fixture.queued.get().run();
@@ -65,7 +65,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
     public void failedHotloadReleasesControlForTheNextRequest() throws Exception {
         Fixture fixture = new Fixture();
         doThrow(new IllegalStateException("Invalid pack")).doNothing().when(fixture.engine).hotload();
-        try (MockedStatic<Scheduler> scheduling = fixture.captureScheduling()) {
+        try (MockedStatic<Scheduler> _ = fixture.captureScheduling()) {
             CompletableFuture<Void> failed = fixture.generator.hotloadAsync();
             fixture.queued.get().run();
             assertTrue(failed.isCompletedExceptionally());

@@ -21,8 +21,8 @@ package art.arcane.iris.world;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitEnvironment;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
@@ -34,6 +34,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 public class IrisWorldCreator {
+    private final BukkitWorldGenerator.Factory generators;
     private String name;
     private boolean studio = false;
     private String dimensionName = null;
@@ -43,8 +44,8 @@ public class IrisWorldCreator {
     private File studioPackSource;
     private GenerationHistory generationHistory;
 
-    public IrisWorldCreator() {
-
+    public IrisWorldCreator(BukkitWorldGenerator.Factory generators) {
+        this.generators = Objects.requireNonNull(generators, "world generators");
     }
 
     public IrisWorldCreator dimension(String loadKey) {
@@ -119,7 +120,7 @@ public class IrisWorldCreator {
                 : history != null
                 ? history.paths().packRoot(history.activeEpoch().epochId()).toFile()
                 : new File(w.worldFolder(), "iris/pack");
-        ChunkGenerator g = new BukkitChunkGenerator(
+        ChunkGenerator g = generators.create(
                 w,
                 studio,
                 packRoot,

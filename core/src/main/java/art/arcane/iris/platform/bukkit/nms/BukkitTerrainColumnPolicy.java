@@ -5,7 +5,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.TerrainNativeBlockKeys;
@@ -17,9 +17,9 @@ import java.util.Optional;
 
 public final class BukkitTerrainColumnPolicy implements NativeTerrainColumnPolicy {
     private final Engine engine;
-    private final BukkitChunkGenerator generator;
+    private final BukkitWorldGenerator generator;
 
-    public BukkitTerrainColumnPolicy(Engine engine, BukkitChunkGenerator generator) {
+    public BukkitTerrainColumnPolicy(Engine engine, BukkitWorldGenerator generator) {
         this.engine = engine;
         this.generator = generator;
     }

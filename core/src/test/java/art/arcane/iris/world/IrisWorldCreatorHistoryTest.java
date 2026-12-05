@@ -1,7 +1,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
@@ -10,10 +10,10 @@ import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import org.bukkit.NamespacedKey;
 import org.bukkit.WorldCreator;
+import org.bukkit.generator.ChunkGenerator;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import java.io.File;
@@ -31,13 +31,20 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class IrisWorldCreatorHistoryTest {
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
+    private final List<File> generatedPackRoots = new ArrayList<>();
+    private final List<GenerationHistory> generatedHistories = new ArrayList<>();
+    private final BukkitWorldGenerator.Factory generators = (world, studio, packRoot, dimensionKey, generationHistory) -> {
+        generatedPackRoots.add(packRoot);
+        generatedHistories.add(generationHistory);
+        return mock(ChunkGenerator.class);
+    };
 
     @Test
     public void normalCreationHandsThePublishedHistoryToItsGeneratorWithoutReopening() throws Exception {
@@ -57,7 +64,7 @@ public class IrisWorldCreatorHistoryTest {
     @Test
     public void suppliedHistoryMustMatchTheDimensionRootAndSeed() throws Exception {
         GenerationHistory history = createHistory();
-        IrisWorldCreator creator = new IrisWorldCreator().persistent(true).seed(42L).generationHistory(history);
+        IrisWorldCreator creator = new IrisWorldCreator(generators).persistent(true).seed(42L).generationHistory(history);
 
         assertThrows(IllegalArgumentException.class, () -> creator.resolveGenerationHistory(
                 temporaryFolder.newFolder("different-world")));
@@ -68,7 +75,7 @@ public class IrisWorldCreatorHistoryTest {
     @Test
     public void transientWorldsDoNotAcquireGenerationHistory() throws Exception {
         GenerationHistory history = createHistory();
-        IrisWorldCreator creator = new IrisWorldCreator();
+        IrisWorldCreator creator = new IrisWorldCreator(generators);
 
         assertNull(creator.resolveGenerationHistory(history.paths().dimensionRoot().toFile()));
         assertThrows(IllegalStateException.class, () -> creator.generationHistory(history)
@@ -79,13 +86,13 @@ public class IrisWorldCreatorHistoryTest {
     public void finalGeneratorPreparationRejectsTamperingAfterTheHandoff() throws Exception {
         GenerationHistory history = createHistory();
         Path pack = history.paths().packRoot(history.activeEpoch().epochId());
-        IrisWorldCreator creator = new IrisWorldCreator().persistent(true).seed(42L).generationHistory(history);
+        IrisWorldCreator creator = new IrisWorldCreator(generators).persistent(true).seed(42L).generationHistory(history);
         GenerationHistory resolved = creator.resolveGenerationHistory(history.paths().dimensionRoot().toFile());
         Files.writeString(pack.resolve("dimensions/overworld.json"), "changed after publication");
 
         assertSame(history, resolved);
         assertThrows(IOException.class, () -> resolved.prepareCurrentGenerator(128));
-        assertThrows(IllegalStateException.class, () -> new IrisWorldCreator().persistent(true).seed(42L)
+        assertThrows(IllegalStateException.class, () -> new IrisWorldCreator(generators).persistent(true).seed(42L)
                 .resolveGenerationHistory(history.paths().dimensionRoot().toFile()));
     }
 
@@ -99,7 +106,7 @@ public class IrisWorldCreatorHistoryTest {
         when(dimension.getMinHeight()).thenReturn(-64);
         when(dimension.getMaxHeight()).thenReturn(320);
         StudioSVC.GenerationPublication publication = new StudioSVC.GenerationPublication(dimension, history);
-        IrisWorldCreator creator = new IrisWorldCreator().name("created").dimension(publication.dimension())
+        IrisWorldCreator creator = new IrisWorldCreator(generators).name("created").dimension(publication.dimension())
                 .studio(studio).persistent(!studio).studioPackSource(authoring).seed(42L);
         if (handoff) {
             creator.generationHistory(publication.history());
@@ -107,8 +114,6 @@ public class IrisWorldCreatorHistoryTest {
         NamespacedKey key = new NamespacedKey("iris", "created");
         WorldCreator bukkitCreator = mock(WorldCreator.class, RETURNS_SELF);
         when(bukkitCreator.name()).thenReturn("world_iris_created");
-        List<GenerationHistory> histories = new ArrayList<>();
-        List<File> packs = new ArrayList<>();
         AtomicInteger hashes = new AtomicInteger();
         try (MockedStatic<IrisWorldStorage> storage = mockStatic(IrisWorldStorage.class);
              MockedStatic<WorldCreatorCompat> compatibility = mockStatic(WorldCreatorCompat.class);
@@ -117,12 +122,7 @@ public class IrisWorldCreatorHistoryTest {
                      hashes.incrementAndGet();
                  }
                  return invocation.callRealMethod();
-             });
-             MockedConstruction<BukkitChunkGenerator> generators = mockConstruction(BukkitChunkGenerator.class,
-                     (generator, context) -> {
-                         packs.add((File) context.arguments().get(2));
-                         histories.add((GenerationHistory) context.arguments().get(4));
-                     })) {
+             })) {
             storage.when(() -> IrisWorldStorage.keyFromName("created")).thenReturn(key);
             storage.when(() -> IrisWorldStorage.dimensionRoot(key)).thenReturn(root);
             compatibility.when(() -> WorldCreatorCompat.ofKey(key)).thenReturn(bukkitCreator);
@@ -131,14 +131,13 @@ public class IrisWorldCreatorHistoryTest {
 
             assertSame(bukkitCreator, creator.create());
 
-            assertEquals(1, generators.constructed().size());
-            assertEquals(List.of(studio ? authoring : pack), packs);
+            assertEquals(List.of(studio ? authoring : pack), generatedPackRoots);
             assertEquals(handoff ? 0 : 1, hashes.get());
             if (handoff) {
-                assertSame(history, histories.getFirst());
+                assertSame(history, generatedHistories.getFirst());
             } else {
-                assertNotSame(history, histories.getFirst());
-                assertEquals(history.activeEpoch(), histories.getFirst().activeEpoch());
+                assertNotSame(history, generatedHistories.getFirst());
+                assertEquals(history.activeEpoch(), generatedHistories.getFirst().activeEpoch());
             }
         }
     }

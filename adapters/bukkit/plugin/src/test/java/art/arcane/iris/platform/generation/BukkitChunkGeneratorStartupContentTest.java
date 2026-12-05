@@ -105,7 +105,7 @@ public class BukkitChunkGeneratorStartupContentTest {
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
              MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
+             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class);
              MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             platform.when(BukkitPlatform::volmitPlugin).thenReturn(plugin);
             identity.when(() -> WorldIdentity.key(world)).thenReturn(NamespacedKey.fromString("iris:test"));

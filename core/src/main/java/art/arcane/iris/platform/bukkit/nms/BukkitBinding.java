@@ -4,7 +4,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
 import art.arcane.iris.pack.datapack.DatapackStructureScopeIndex;
 import art.arcane.iris.pack.datapack.DataVersion;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
@@ -114,7 +114,7 @@ public final class BukkitBinding implements INMSBinding {
     public DatapackStructureScopeResult scopeDatapackStructures(World world, DatapackStructureScopeIndex scope,
                                                                Set<String> declaredSources, IrisImportedStructureControl control)
             throws NoSuchFieldException, IllegalAccessException {
-        BukkitChunkGenerator generator = world.getGenerator() instanceof BukkitChunkGenerator current ? current : null;
+        BukkitWorldGenerator generator = world.getGenerator() instanceof BukkitWorldGenerator current ? current : null;
         NativeWorldGeneration.ScopeMode mode = generator != null && generator.isAuthoringStudio()
                 ? NativeWorldGeneration.ScopeMode.AUTHORING
                 : generator != null && generator.isStudioEntryBootstrapActive()

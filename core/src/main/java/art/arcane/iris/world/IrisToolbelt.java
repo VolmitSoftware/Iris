@@ -42,7 +42,7 @@ import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
+import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -234,7 +234,7 @@ public class IrisToolbelt {
         }
 
         if (world.getGenerator() instanceof PlatformChunkGenerator f) {
-            if (f instanceof BukkitChunkGenerator bukkit) {
+            if (f instanceof BukkitWorldGenerator bukkit) {
                 bukkit.touch(world);
             }
             return true;
@@ -270,7 +270,7 @@ public class IrisToolbelt {
                 if (activeProvider != null) {
                     World activeWorld = BukkitWorldBinding.world(activeProvider.getTarget().getWorld());
                     if (activeWorld != null && WorldIdentity.key(activeWorld).equals(WorldIdentity.key(world))) {
-                        if (activeProvider instanceof BukkitChunkGenerator bukkit) {
+                        if (activeProvider instanceof BukkitWorldGenerator bukkit) {
                             bukkit.touch(world);
                         }
                         return activeProvider;

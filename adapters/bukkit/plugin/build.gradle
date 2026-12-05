@@ -31,6 +31,10 @@ dependencies {
     testImplementation(libs.paperlib)
     testImplementation(project(':core'))
     testImplementation(testFixtures(project(':core')))
+    // Tests of the generator that moved out of core still build on core's generation-history test support,
+    // and run against the libraries core downloads at runtime.
+    testImplementation(files(rootProject.project(':core').sourceSets.test.output))
+    testRuntimeOnly(files(rootProject.project(':core').sourceSets.test.runtimeClasspath))
     testImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
     }

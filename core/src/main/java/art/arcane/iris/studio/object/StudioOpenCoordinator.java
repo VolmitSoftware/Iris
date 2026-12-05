@@ -2,7 +2,8 @@ package art.arcane.iris.studio.object;
 
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
-import art.arcane.iris.world.runtime.WorldRuntimeControlService;
+import art.arcane.iris.world.runtime.WorldRuntimeControl;
+import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.world.IrisWorldStorage;
@@ -116,14 +117,14 @@ public final class StudioOpenCoordinator {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio world is not loaded."));
         }
-        Location entry = WorldRuntimeControlService.resolveEntryAnchor(world, provider);
+        Location entry = runtimeControl().resolveGeneratorEntryAnchor(world, provider);
         if (entry == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio entry point could not be resolved."));
         }
         CompletableFuture<Boolean> teleport = project.getActiveOpenKind().teleportThroughStandardEntry()
-                ? WorldRuntimeControlService.get().teleportInMode(player, entry, GameMode.SPECTATOR)
-                : WorldRuntimeControlService.get().teleport(player, entry);
+                ? runtimeControl().teleportInMode(player, entry, GameMode.SPECTATOR)
+                : runtimeControl().teleport(player, entry);
         if (teleport == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio native teleport returned no completion future."));
@@ -170,7 +171,7 @@ public final class StudioOpenCoordinator {
             updateStage(request, "apply_world_rules", 0.72D);
             final World rulesWorld = world;
             CompletableFuture<Boolean> rulesApplied =
-                    Scheduler.sfut(() -> WorldRuntimeControlService.get().applyStudioWorldRules(rulesWorld));
+                    Scheduler.sfut(() -> runtimeControl().applyStudioWorldRules(rulesWorld));
             if (rulesApplied != null) {
                 rulesApplied.get();
             }
@@ -178,11 +179,11 @@ public final class StudioOpenCoordinator {
 
             updateStage(request, "prepare_generator", 0.78D);
             if (request.openKind().prepareGeneratorState()) {
-                WorldRuntimeControlService.get().prepareGenerator(world);
+                runtimeControl().prepareGenerator(world);
             }
             t = logStudioPhase(request, "prepare_generator", t, openStart);
 
-            Location entryAnchor = WorldRuntimeControlService.get().resolveEntryAnchor(world);
+            Location entryAnchor = runtimeControl().resolveEntryAnchor(world);
             if (entryAnchor == null) {
                 throw new IllegalStateException("Studio entry anchor could not be resolved.");
             }
@@ -210,7 +211,7 @@ public final class StudioOpenCoordinator {
                 }
                 Boolean teleported;
                 try {
-                    CompletableFuture<Boolean> nativeTeleportFuture = WorldRuntimeControlService.get().teleportInMode(
+                    CompletableFuture<Boolean> nativeTeleportFuture = runtimeControl().teleportInMode(
                             player,
                             entryLocation,
                             GameMode.SPECTATOR);
@@ -904,4 +905,7 @@ public final class StudioOpenCoordinator {
         }
     }
 
+    private static WorldRuntimeControl runtimeControl() {
+        return IrisServices.get(WorldRuntimeControlAccess.class).current();
+    }
 }

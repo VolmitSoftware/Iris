@@ -10,6 +10,7 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
+import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
@@ -201,6 +202,7 @@ public class IrisShutdownMaintenanceTest {
         try (Fixture fixture = new Fixture();
              MockedStatic<Iris> iris = mockStatic(Iris.class);
              MockedStatic<IrisRuntimeStatics> _ = mockStatic(IrisRuntimeStatics.class);
+             MockedStatic<WorldRuntimeControlService> runtimeControl = mockStatic(WorldRuntimeControlService.class);
              MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class);
              MockedStatic<BukkitPlatform> bukkitPlatform = mockStatic(BukkitPlatform.class);
              MockedStatic<SlimJar> _ = mockStatic(SlimJar.class)) {
@@ -230,6 +232,7 @@ public class IrisShutdownMaintenanceTest {
                 verify(fixture.binding).releasePluginClassLoaderClose();
                 platforms.verify(IrisPlatforms::unbind);
                 bukkitPlatform.verify(BukkitPlatform::releaseHost);
+                runtimeControl.verify(WorldRuntimeControlService::reset);
             } finally {
                 MultiBurst.burst.reopen();
                 MultiBurst.hydrology.reopen();

@@ -103,6 +103,8 @@ import art.arcane.iris.world.PendingWorldDeleteQueue;
 import art.arcane.iris.world.PendingWorldReplacementManager;
 import art.arcane.iris.world.entity.EntityRiseSVC;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
+import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
+import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.world.lifecycle.ManagedWorldLoader;
 import art.arcane.iris.world.lifecycle.MissingWorldStorageLog;
 import art.arcane.iris.world.lifecycle.PaperLibBootstrap;
@@ -307,6 +309,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheSVC.class));
+        IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
     }
 
     @SuppressWarnings("unchecked")
@@ -927,6 +930,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 Iris.reportError("Failed to close Iris I/O workers.", failure);
             }
             IrisRuntimeStatics.reset();
+            WorldRuntimeControlService.reset();
             releaseStatics();
         }
     }

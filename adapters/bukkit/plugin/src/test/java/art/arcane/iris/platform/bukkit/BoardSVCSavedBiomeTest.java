@@ -220,7 +220,7 @@ public class BoardSVCSavedBiomeTest {
                 Fixture created = new Fixture();
                 when(created.engine.getGenerationSessions()).thenReturn(sessions);
                 when(created.engine.getHeight(8, 8)).thenAnswer(invocation -> {
-                    try (GenerationTransitionGate.Participation ignored = sessions.transitionGate().enter()) {
+                    try (GenerationTransitionGate.Participation _ = sessions.transitionGate().enter()) {
                         return height.get();
                     }
                 });
@@ -232,7 +232,7 @@ public class BoardSVCSavedBiomeTest {
             assertTrue(board.lines().contains("70"));
 
             CompletableFuture<Void> cutover = CompletableFuture.runAsync(() -> {
-                try (GenerationTransitionGate.Transition ignored = sessions.transitionGate().beginTransition(2_000L)) {
+                try (GenerationTransitionGate.Transition _ = sessions.transitionGate().beginTransition(2_000L)) {
                     sessions.sealAndAwait("Studio generation cutover", 2_000L);
                     Future<?> refresh = owner.submit(board::tick);
                     owner.submit(checkpoints::incrementAndGet).get(2L, TimeUnit.SECONDS);

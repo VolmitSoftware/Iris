@@ -1,6 +1,5 @@
 package art.arcane.iris.world.lifecycle;
 
-import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import org.junit.After;
@@ -12,8 +11,7 @@ import static org.junit.Assert.assertNull;
 
 /**
  * Iris keeps process-wide caches that describe the running server: the service registry, and the lifecycle
- * and runtime-control singletons that each hold a capability snapshot of reflective handles onto the live
- * server. Nothing cleared them on disable, so a re-enable in the same JVM kept answering from the previous
+ * singleton that holds a capability snapshot of reflective handles onto the live server. Nothing cleared them on disable, so a re-enable in the same JVM kept answering from the previous
  * boot's snapshot.
  */
 public class IrisRuntimeStaticsTest {
@@ -39,13 +37,11 @@ public class IrisRuntimeStaticsTest {
     }
 
     @Test
-    public void resetDropsTheCachedCapabilitySingletons() {
+    public void resetDropsTheCachedLifecycleSingleton() {
         WorldLifecycleService lifecycle = WorldLifecycleService.get();
-        WorldRuntimeControlService control = WorldRuntimeControlService.get();
 
         IrisRuntimeStatics.reset();
 
         assertNotSame(lifecycle, WorldLifecycleService.get());
-        assertNotSame(control, WorldRuntimeControlService.get());
     }
 }

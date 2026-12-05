@@ -21,7 +21,8 @@ package art.arcane.iris.world;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
-import art.arcane.iris.world.runtime.WorldRuntimeControlService;
+import art.arcane.iris.world.runtime.WorldRuntimeControl;
+import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 import art.arcane.iris.world.history.GenerationHistory;
 import com.google.common.util.concurrent.AtomicDouble;
 import art.arcane.iris.spi.IrisLogging;
@@ -506,11 +507,11 @@ public class IrisCreator {
     static CompletableFuture<Boolean> teleportSenderToCreatedWorld(
             Player player,
             World world,
-            WorldRuntimeControlService runtimeControl
+            WorldRuntimeControl runtimeControl
     ) {
         Player requiredPlayer = Objects.requireNonNull(player, "player");
         World requiredWorld = Objects.requireNonNull(world, "world");
-        WorldRuntimeControlService requiredRuntime = Objects.requireNonNull(runtimeControl, "runtimeControl");
+        WorldRuntimeControl requiredRuntime = Objects.requireNonNull(runtimeControl, "runtimeControl");
         Location entryAnchor = requiredRuntime.resolveEntryAnchor(requiredWorld);
         if (entryAnchor == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
@@ -563,7 +564,7 @@ public class IrisCreator {
 
         CompletableFuture<Boolean> teleportFuture;
         try {
-            teleportFuture = teleportSenderToCreatedWorld(player, world, WorldRuntimeControlService.get());
+            teleportFuture = teleportSenderToCreatedWorld(player, world, IrisServices.get(WorldRuntimeControlAccess.class).current());
         } catch (Exception e) {
             reportSenderTeleportFailure(player, world, e);
             return;

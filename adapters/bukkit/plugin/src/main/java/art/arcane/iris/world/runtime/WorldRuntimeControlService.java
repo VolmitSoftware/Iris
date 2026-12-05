@@ -12,7 +12,8 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.LiveScheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -39,7 +40,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-public final class WorldRuntimeControlService {
+public final class WorldRuntimeControlService implements WorldRuntimeControl {
     private static final int MAX_SAFE_ENTRY_HORIZONTAL_RADIUS = 15;
     private static final int SAFE_ENTRY_UPWARD_ALLOWANCE = 32;
     private static final double BLOCK_CENTER = 0.5D;
@@ -65,9 +66,11 @@ public final class WorldRuntimeControlService {
     private final CapabilitySnapshot capabilities;
     private final WorldRuntimeControlBackend backend;
     private final String capabilityDescription;
+    private final RegionScheduler scheduler;
 
-    private WorldRuntimeControlService(CapabilitySnapshot capabilities) {
+    WorldRuntimeControlService(CapabilitySnapshot capabilities, RegionScheduler scheduler) {
         this.capabilities = capabilities;
+        this.scheduler = scheduler;
         this.backend = selectBackend(capabilities);
         this.capabilityDescription = "family=" + capabilities.serverFamily().id()
                 + ", backend=" + backend.backendName()
@@ -92,7 +95,7 @@ public final class WorldRuntimeControlService {
             }
 
             CapabilitySnapshot capabilities = WorldLifecycleService.get().capabilities();
-            instance = new WorldRuntimeControlService(capabilities);
+            instance = new WorldRuntimeControlService(capabilities, LiveScheduler.get());
             IrisLogging.info("WorldRuntimeControl capabilities: %s", instance.capabilityDescription);
             return instance;
         }
@@ -110,6 +113,7 @@ public final class WorldRuntimeControlService {
         return backend.readDayTime(world);
     }
 
+    @Override
     public boolean applyStudioWorldRules(World world) {
         if (world == null) {
             return false;
@@ -230,6 +234,7 @@ public final class WorldRuntimeControlService {
         }
     }
 
+    @Override
     public CompletableFuture<Chunk> requestChunkAsync(World world, int chunkX, int chunkZ, boolean generate) {
         return backend.requestChunkAsync(world, chunkX, chunkZ, generate);
     }
@@ -244,6 +249,7 @@ public final class WorldRuntimeControlService {
         return backend.requestChunkAsync(world, chunkX, chunkZ, generate, urgent);
     }
 
+    @Override
     public void prepareGenerator(World world) {
         if (world == null) {
             return;
@@ -267,12 +273,18 @@ public final class WorldRuntimeControlService {
         }
     }
 
+    @Override
     public Location resolveEntryAnchor(World world) {
         if (world == null) {
             return null;
         }
 
         PlatformChunkGenerator provider = IrisToolbelt.access(world);
+        return resolveEntryAnchor(world, provider);
+    }
+
+    @Override
+    public Location resolveGeneratorEntryAnchor(World world, PlatformChunkGenerator provider) {
         return resolveEntryAnchor(world, provider);
     }
 
@@ -298,6 +310,7 @@ public final class WorldRuntimeControlService {
         return new Location(world, 0.5D, y, 0.5D);
     }
 
+    @Override
     public CompletableFuture<Location> resolveSafeEntry(World world, Location source) {
         if (world == null || source == null) {
             return CompletableFuture.completedFuture(null);
@@ -307,7 +320,7 @@ public final class WorldRuntimeControlService {
         int chunkX = destination.getBlockX() >> 4;
         int chunkZ = destination.getBlockZ() >> 4;
         CompletableFuture<Location> future = new CompletableFuture<>();
-        boolean scheduled = Scheduler.runRegion(world, chunkX, chunkZ, () -> {
+        boolean scheduled = scheduler.runRegion(world, chunkX, chunkZ, () -> {
             try {
                 if (!future.isDone()) {
                     future.complete(findTopSafeLocationWithTicket(world, destination, chunkX, chunkZ));
@@ -339,30 +352,35 @@ public final class WorldRuntimeControlService {
         }
     }
 
+    @Override
     public CompletableFuture<Boolean> teleport(Player player, Location location) {
-        return scheduleTeleport(player, location, null);
+        return scheduleTeleport(scheduler, player, location, null);
     }
 
+    @Override
     public CompletableFuture<Boolean> teleportInMode(
             Player player,
             Location location,
             GameMode gameMode
     ) {
         return scheduleTeleport(
+                scheduler,
                 player,
                 location,
                 Objects.requireNonNull(gameMode, "Teleport game mode"));
     }
 
     static CompletableFuture<Boolean> scheduleTeleport(
+            RegionScheduler scheduler,
             Player player,
             Location location,
             GameMode gameMode
     ) {
-        return scheduleTeleport(player, location, gameMode, PaperLib::teleportAsync);
+        return scheduleTeleport(scheduler, player, location, gameMode, PaperLib::teleportAsync);
     }
 
     static CompletableFuture<Boolean> scheduleTeleport(
+            RegionScheduler scheduler,
             Player player,
             Location location,
             GameMode gameMode,
@@ -375,7 +393,7 @@ public final class WorldRuntimeControlService {
         Location destination = location.clone();
 
         CompletableFuture<Boolean> future = new CompletableFuture<>();
-        GameModeRestore modeRestore = new GameModeRestore(player);
+        GameModeRestore modeRestore = new GameModeRestore(player, scheduler);
         AtomicReference<CompletableFuture<Boolean>> activeTeleport = new AtomicReference<>();
         future.whenComplete((success, failure) -> {
             if (Boolean.TRUE.equals(success)) {
@@ -387,7 +405,7 @@ public final class WorldRuntimeControlService {
             }
             modeRestore.restore();
         });
-        boolean scheduled = Scheduler.runEntity(player, () -> {
+        boolean scheduled = scheduler.runEntity(player, () -> {
             try {
                 if (future.isDone()) {
                     return;
@@ -419,7 +437,7 @@ public final class WorldRuntimeControlService {
 
                     if (Boolean.TRUE.equals(success)) {
                         if (future.complete(true)) {
-                            Scheduler.runEntity(player, () -> IrisServices.get(BoardSVC.class).updatePlayer(player));
+                            scheduler.runEntity(player, () -> IrisServices.get(BoardSVC.class).updatePlayer(player));
                         }
                         return;
                     }
@@ -756,12 +774,14 @@ public final class WorldRuntimeControlService {
 
     private static final class GameModeRestore {
         private final Player player;
+        private final RegionScheduler scheduler;
         private final AtomicBoolean changed;
         private final AtomicBoolean restored;
         private GameMode previousMode;
 
-        private GameModeRestore(Player player) {
+        private GameModeRestore(Player player, RegionScheduler scheduler) {
             this.player = player;
+            this.scheduler = scheduler;
             changed = new AtomicBoolean(false);
             restored = new AtomicBoolean(false);
         }
@@ -787,7 +807,7 @@ public final class WorldRuntimeControlService {
                     IrisLogging.reportError("Failed to restore a player's game mode after an unsuccessful teleport.", failure);
                 }
             };
-            if (!Scheduler.runEntity(player, restoration)) {
+            if (!scheduler.runEntity(player, restoration)) {
                 IrisLogging.reportError(
                         "Failed to restore a player's game mode after an unsuccessful teleport.",
                         new IllegalStateException("The player entity scheduler rejected the game-mode restoration."));

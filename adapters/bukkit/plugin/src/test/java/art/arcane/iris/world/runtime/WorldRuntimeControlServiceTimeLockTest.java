@@ -1,5 +1,7 @@
 package art.arcane.iris.world.runtime;
 
+import art.arcane.iris.testsupport.FakeScheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.iris.world.lifecycle.CapabilitySnapshot;
 import art.arcane.volmlib.nativelib.terrain.NativeWorldRuntime;
 import art.arcane.volmlib.nativelib.terrain.NativeWorldClock;
@@ -106,9 +108,9 @@ public class WorldRuntimeControlServiceTimeLockTest {
         CapabilitySnapshot snapshot = snapshotConstructor.newInstance(
                 ServerFamily.PAPER, false, null, null, null, "test", runtime, null);
 
-        Constructor<WorldRuntimeControlService> serviceConstructor = WorldRuntimeControlService.class.getDeclaredConstructor(CapabilitySnapshot.class);
+        Constructor<WorldRuntimeControlService> serviceConstructor = WorldRuntimeControlService.class.getDeclaredConstructor(CapabilitySnapshot.class, RegionScheduler.class);
         serviceConstructor.setAccessible(true);
-        return serviceConstructor.newInstance(snapshot);
+        return serviceConstructor.newInstance(snapshot, new FakeScheduler());
     }
 
     private World createWorldProxy(String name, boolean fixedTime, AtomicBoolean setTimeCalled,

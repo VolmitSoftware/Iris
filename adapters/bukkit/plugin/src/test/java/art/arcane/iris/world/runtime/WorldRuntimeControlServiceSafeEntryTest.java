@@ -3,7 +3,9 @@ package art.arcane.iris.world.runtime;
 import art.arcane.iris.platform.bukkit.BukkitWorldGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.testsupport.FakeScheduler;
+import art.arcane.iris.world.lifecycle.CapabilitySnapshot;
+import art.arcane.iris.world.lifecycle.ServerFamily;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -17,7 +19,6 @@ import org.mockito.MockedStatic;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.Assert.assertEquals;
@@ -30,9 +31,9 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 public class WorldRuntimeControlServiceSafeEntryTest {
     private static final BoundingBox FULL_BLOCK = new BoundingBox(0D, 0D, 0D, 1D, 1D, 1D);
@@ -45,19 +46,15 @@ public class WorldRuntimeControlServiceSafeEntryTest {
         doReturn(62).when(world).getHighestBlockYAt(anyInt(), anyInt(), eq(HeightMap.MOTION_BLOCKING_NO_LEAVES));
         doAnswer(invocation -> (int) invocation.getArgument(1) == 62 ? stone : air)
                 .when(world).getBlockAt(anyInt(), anyInt(), anyInt());
-        AtomicReference<Runnable> task = new AtomicReference<>();
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-             MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class)) {
-            scheduling.when(() -> Scheduler.runRegion(eq(world), eq(0), eq(0), any(Runnable.class)))
-                    .thenAnswer(invocation -> {
-                        task.set(invocation.getArgument(3));
-                        return true;
-                    });
-            WorldRuntimeControlService service = mock(WorldRuntimeControlService.class, CALLS_REAL_METHODS);
+        FakeScheduler scheduling = new FakeScheduler().holdTasks();
+        CapabilitySnapshot capabilities = mock(CapabilitySnapshot.class);
+        when(capabilities.serverFamily()).thenReturn(ServerFamily.SPIGOT);
+        try (MockedStatic<BukkitPlatform> _ = mockStatic(BukkitPlatform.class)) {
+            WorldRuntimeControlService service = new WorldRuntimeControlService(capabilities, scheduling);
             Location source = new Location(world, 0.5D, 63D, 0.5D);
             CompletableFuture<Location> result = service.resolveSafeEntry(world, source);
             source.setX(32.5D);
-            task.get().run();
+            scheduling.runNextQueued();
             assertNotNull(result.join());
             assertEquals(0.5D, result.join().getX(), 0D);
         }

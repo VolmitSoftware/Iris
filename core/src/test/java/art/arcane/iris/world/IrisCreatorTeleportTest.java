@@ -1,7 +1,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.pack.datapack.ServerConfigurator;
-import art.arcane.iris.world.runtime.WorldRuntimeControlService;
+import art.arcane.iris.world.runtime.WorldRuntimeControl;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -50,7 +50,7 @@ public class IrisCreatorTeleportTest {
         Player player = mock(Player.class);
         World world = mock(World.class);
         Chunk chunk = mock(Chunk.class);
-        WorldRuntimeControlService runtimeControl = mock(WorldRuntimeControlService.class);
+        WorldRuntimeControl runtimeControl = mock(WorldRuntimeControl.class);
         Location anchor = new Location(world, 32.5D, 80D, -15.5D);
         Location safeEntry = new Location(world, 33.5D, 91D, -14.5D);
         doReturn(anchor).when(runtimeControl).resolveEntryAnchor(world);
@@ -76,7 +76,7 @@ public class IrisCreatorTeleportTest {
     public void teleportSenderToCreatedWorld_preservesFalseTeleportResult() {
         Player player = mock(Player.class);
         World world = mock(World.class);
-        WorldRuntimeControlService runtimeControl = mock(WorldRuntimeControlService.class);
+        WorldRuntimeControl runtimeControl = mock(WorldRuntimeControl.class);
         Location anchor = new Location(world, 0.5D, 80D, 0.5D);
         doReturn(anchor).when(runtimeControl).resolveEntryAnchor(world);
         doReturn(CompletableFuture.completedFuture(mock(Chunk.class)))
@@ -95,7 +95,7 @@ public class IrisCreatorTeleportTest {
     public void teleportSenderToCreatedWorld_failsWhenEntryAnchorCannotResolve() {
         Player player = mock(Player.class);
         World world = mock(World.class);
-        WorldRuntimeControlService runtimeControl = mock(WorldRuntimeControlService.class);
+        WorldRuntimeControl runtimeControl = mock(WorldRuntimeControl.class);
         doReturn("irisworld").when(world).getName();
         doReturn(null).when(runtimeControl).resolveEntryAnchor(world);
 
@@ -110,7 +110,7 @@ public class IrisCreatorTeleportTest {
     public void teleportSenderToCreatedWorld_failsWhenNoSafeEntryExists() {
         Player player = mock(Player.class);
         World world = mock(World.class);
-        WorldRuntimeControlService runtimeControl = mock(WorldRuntimeControlService.class);
+        WorldRuntimeControl runtimeControl = mock(WorldRuntimeControl.class);
         Location anchor = new Location(world, 0.5D, 80D, 0.5D);
         doReturn("irisworld").when(world).getName();
         doReturn(anchor).when(runtimeControl).resolveEntryAnchor(world);
@@ -133,7 +133,7 @@ public class IrisCreatorTeleportTest {
     public void cancellingEntryCancelsAnAlreadyStartedRuntimeTeleport() {
         Player player = mock(Player.class);
         World world = mock(World.class);
-        WorldRuntimeControlService runtimeControl = mock(WorldRuntimeControlService.class);
+        WorldRuntimeControl runtimeControl = mock(WorldRuntimeControl.class);
         Location anchor = new Location(world, 0.5D, 80D, 0.5D);
         CompletableFuture<Boolean> teleport = new CompletableFuture<>();
         doReturn(anchor).when(runtimeControl).resolveEntryAnchor(world);
@@ -152,7 +152,7 @@ public class IrisCreatorTeleportTest {
     public void cancellingEntryBeforeSafeResolutionPreventsTeleport() {
         Player player = mock(Player.class);
         World world = mock(World.class);
-        WorldRuntimeControlService runtimeControl = mock(WorldRuntimeControlService.class);
+        WorldRuntimeControl runtimeControl = mock(WorldRuntimeControl.class);
         Location anchor = new Location(world, 0.5D, 80D, 0.5D);
         CompletableFuture<Location> safeEntry = new CompletableFuture<>();
         doReturn(anchor).when(runtimeControl).resolveEntryAnchor(world);

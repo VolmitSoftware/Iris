@@ -398,10 +398,10 @@ CyclomaticComplexity	art.arcane.iris.pack.validation.CompatWalker	CompatWalker.C
 CyclomaticComplexity	art.arcane.iris.pack.validation.ContentGate	ContentGate#keySet(CompatRegistry)	15
 CyclomaticComplexity	art.arcane.iris.pack.validation.IrisCompat	IrisCompat#getItem(String)	15
 NcssCount	art.arcane.iris.pack.validation.LegacyBlockRenames	LegacyBlockRenames#defaults0()	132
-CyclomaticComplexity	art.arcane.iris.pack.value.IrisDirection	IrisDirection#getDirection(BlockFace)	20
 AvoidCatchingThrowable	art.arcane.iris.platform.agent.AttachSignal	AttachSignal#restoreJvmHandler	1
 CyclomaticComplexity	art.arcane.iris.platform.bootstrap.WebCache	WebCache#transfer(String, String, Path, long, Duration, TransferProgressListener)	23
 CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitBlockState	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
+CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitFaces	BukkitFaces#direction(BlockFace)	20
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#closeAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoise	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoiseChunk	1

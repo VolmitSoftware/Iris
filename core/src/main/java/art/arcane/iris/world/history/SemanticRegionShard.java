@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /** The generation semantics of every recorded chunk in one region; updates return a new shard. */
 final class SemanticRegionShard {

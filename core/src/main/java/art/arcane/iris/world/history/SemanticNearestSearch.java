@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Predicate;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * Finds the recorded chunk, structure or river feature nearest to an origin. Regions are visited nearest first and

@@ -32,6 +32,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Predicate;
 import java.util.function.BooleanSupplier;
 import art.arcane.iris.generation.transition.TransitionDisplacement;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public final class GenerationSemanticQueries {
     public static final int RIVER_SEARCH_DISTANCE = 7168;

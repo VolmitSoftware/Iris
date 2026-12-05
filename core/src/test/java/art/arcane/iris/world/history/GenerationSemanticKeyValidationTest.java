@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;

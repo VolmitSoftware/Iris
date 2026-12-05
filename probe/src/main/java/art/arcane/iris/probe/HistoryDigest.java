@@ -18,7 +18,7 @@
 
 package art.arcane.iris.probe;
 
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.SavedBiomeChunk;
 

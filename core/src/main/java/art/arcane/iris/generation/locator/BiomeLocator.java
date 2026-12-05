@@ -22,7 +22,6 @@ import art.arcane.iris.world.history.GenerationSemanticIndex;
 import art.arcane.iris.world.history.GenerationSemanticQueries;
 import art.arcane.iris.world.history.GenerationFindCatalog;
 import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.math.Position2;

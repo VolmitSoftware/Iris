@@ -9,7 +9,6 @@ import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.SavedBiomeRuntime;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationSemanticIndex;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import java.util.function.Predicate;
 import art.arcane.iris.generation.subterrain.SubterrainPosition;
 import art.arcane.iris.generation.terrain.IrisDimension;

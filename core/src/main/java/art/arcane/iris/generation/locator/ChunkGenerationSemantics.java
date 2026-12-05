@@ -1,4 +1,4 @@
-package art.arcane.iris.world.history;
+package art.arcane.iris.generation.locator;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 
@@ -12,10 +12,10 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public final class ChunkGenerationSemantics {
-    static final int MAX_KEY_BYTES = 1_024;
-    static final int MAX_KEYS_PER_KIND = 2_048;
-    static final int MAX_RIVER_FEATURES = 16_384;
-    static final int MAX_STRUCTURES = 4_096;
+    public static final int MAX_KEY_BYTES = 1_024;
+    public static final int MAX_KEYS_PER_KIND = 2_048;
+    public static final int MAX_RIVER_FEATURES = 16_384;
+    public static final int MAX_STRUCTURES = 4_096;
 
     private static final Comparator<StructureOccurrence> STRUCTURE_COMPARATOR = Comparator
             .comparing(StructureOccurrence::key)
@@ -227,15 +227,15 @@ public final class ChunkGenerationSemantics {
                 + "]";
     }
 
-    static Comparator<StructureOccurrence> structureComparator() {
+    public static Comparator<StructureOccurrence> structureComparator() {
         return STRUCTURE_COMPARATOR;
     }
 
-    static Comparator<RiverFeatureOccurrence> riverFeatureComparator() {
+    public static Comparator<RiverFeatureOccurrence> riverFeatureComparator() {
         return RIVER_FEATURE_COMPARATOR;
     }
 
-    static String requireResourceKey(String key) {
+    public static String requireResourceKey(String key) {
         String requiredKey = Objects.requireNonNull(key, "key");
         if (requiredKey.isBlank()) {
             throw new IllegalArgumentException("Generation semantic resource keys must not be blank");
@@ -307,7 +307,7 @@ public final class ChunkGenerationSemantics {
         return Collections.unmodifiableSet(copy);
     }
 
-    static Comparator<PointOfInterest> pointComparator() {
+    public static Comparator<PointOfInterest> pointComparator() {
         return POI_COMPARATOR;
     }
 

@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;
 import static org.junit.Assert.assertEquals;

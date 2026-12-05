@@ -6,6 +6,7 @@ import art.arcane.iris.world.history.GenerationSemanticIndex.SemanticKind;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.file.Path;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * Reads the chunk records of one shard body against its key palette, rejecting anything that is not in the

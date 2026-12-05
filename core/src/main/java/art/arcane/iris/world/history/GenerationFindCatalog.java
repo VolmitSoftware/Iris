@@ -14,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public final class GenerationFindCatalog {
     private static final Map<GenerationHistory, RetainedCatalog> RETAINED = new WeakHashMap<>();

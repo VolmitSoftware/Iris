@@ -58,6 +58,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 import static art.arcane.iris.generation.runtime.PlannedSubterrainCells.withPlannedSubterrain;
 import static art.arcane.iris.testsupport.TestEngineEnvironment.withLiveEnvironment;

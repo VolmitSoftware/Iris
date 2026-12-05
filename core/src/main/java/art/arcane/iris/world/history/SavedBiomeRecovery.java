@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public final class SavedBiomeRecovery {
     private static final int CHUNK_WIDTH = 16;

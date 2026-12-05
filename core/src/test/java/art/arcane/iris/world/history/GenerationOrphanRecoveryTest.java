@@ -6,6 +6,7 @@ import org.junit.rules.TemporaryFolder;
 
 import java.nio.file.Path;
 import java.util.Set;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

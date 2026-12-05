@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import art.arcane.iris.generation.transition.TransitionDisplacement;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public final class GenerationSemanticCapture {
     private static final int CHUNK_SIZE = 16;

@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeSet;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * Which keys, river feature types and activations occur anywhere in one region. Stored at the front of each

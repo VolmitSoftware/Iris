@@ -16,6 +16,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * The {@code .isem} shard format: a fixed header, the region summary, a sorted key palette and the chunk

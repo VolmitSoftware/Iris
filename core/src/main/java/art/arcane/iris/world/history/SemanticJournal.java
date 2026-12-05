@@ -14,6 +14,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.CRC32;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * The per-region {@code .iswal} append log of claims not yet compacted into a shard. Each entry is a magic, a

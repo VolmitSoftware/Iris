@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /** Writes chunk records as palette indexes, in the canonical order {@link SemanticRecordReader} expects. */
 final class SemanticRecordWriter {

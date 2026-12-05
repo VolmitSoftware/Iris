@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public final class GenerationHistory {
 

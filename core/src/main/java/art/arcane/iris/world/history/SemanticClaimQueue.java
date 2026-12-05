@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.LockSupport;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * Queues the semantic claims of concurrent generation stages so one writer persists them in batches under the history

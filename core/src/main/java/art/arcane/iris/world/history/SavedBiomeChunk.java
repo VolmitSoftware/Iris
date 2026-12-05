@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import art.arcane.iris.generation.context.FloatingBiomeOverlay;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public final class SavedBiomeChunk {
     public static final int MAXIMUM_HEIGHT = FloatingBiomeOverlay.MAXIMUM_HEIGHT;

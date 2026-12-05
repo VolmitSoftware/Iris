@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * The record body of one saved biome chunk: its coordinates and decoded length, then a deflated payload holding the

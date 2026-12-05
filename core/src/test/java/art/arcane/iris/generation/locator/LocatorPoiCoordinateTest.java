@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.locator;
 
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
 
 import art.arcane.iris.generation.runtime.Engine;
 

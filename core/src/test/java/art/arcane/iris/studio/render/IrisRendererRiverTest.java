@@ -11,7 +11,7 @@ import art.arcane.iris.generation.hydrology.water.ReachStyle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.stream.ProvisionalSampling;

@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Predicate;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 /**
  * Durable per-chunk generation semantics of one dimension, sharded by region. Claims are appended to a region

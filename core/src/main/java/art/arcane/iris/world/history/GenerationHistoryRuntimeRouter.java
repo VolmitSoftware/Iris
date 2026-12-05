@@ -30,6 +30,7 @@ import java.util.Objects;
 import java.util.Optional;
 import art.arcane.iris.generation.transition.EpochTransition;
 import art.arcane.iris.generation.context.FloatingBiomeOverlay;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     public static final int DEFAULT_TRANSITION_WIDTH_BLOCKS = 256;

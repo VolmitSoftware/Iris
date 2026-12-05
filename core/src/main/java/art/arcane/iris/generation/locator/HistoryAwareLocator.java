@@ -3,7 +3,6 @@ package art.arcane.iris.generation.locator;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationSemanticIndex;
 import art.arcane.volmlib.util.math.Position2;

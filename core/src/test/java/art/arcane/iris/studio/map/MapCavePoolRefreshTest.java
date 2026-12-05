@@ -14,7 +14,7 @@ import art.arcane.iris.studio.map.components.MapTile;
 import art.arcane.iris.studio.map.components.MapTileRenderer;
 import art.arcane.iris.studio.map.components.TileType;
 import art.arcane.iris.studio.render.IrisRenderer;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.volmlib.util.stream.ProceduralStream;

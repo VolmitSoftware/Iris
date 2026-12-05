@@ -11,6 +11,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeSpawnSelection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 public record NativeBiomeSpawnSelection(Mode mode, String derivativeKey) implements NativeSpawnSelection {
     private static final NativeBiomeSpawnSelection CURRENT = new NativeBiomeSpawnSelection(Mode.CURRENT, "");

@@ -6,7 +6,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.world.history.ChunkGenerationOwnership;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;

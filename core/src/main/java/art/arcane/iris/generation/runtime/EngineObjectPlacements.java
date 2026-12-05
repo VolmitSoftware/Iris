@@ -22,7 +22,7 @@ import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.placement.PlacedObject;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;

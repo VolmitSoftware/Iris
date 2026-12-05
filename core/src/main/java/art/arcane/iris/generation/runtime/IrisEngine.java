@@ -26,7 +26,7 @@ import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
 import art.arcane.iris.world.history.GenerationBoundarySignatureSampler;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 import art.arcane.iris.generation.kernel.GenerationKernelRegistry;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.DimensionFocus;

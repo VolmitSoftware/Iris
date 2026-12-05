@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import art.arcane.iris.generation.locator.ChunkGenerationSemantics;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

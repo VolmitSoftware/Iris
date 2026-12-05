@@ -420,8 +420,6 @@ CyclomaticComplexity	art.arcane.iris.probe.DensityJsonBreakdown	DensityJsonBreak
 AvoidCatchingThrowable	art.arcane.iris.probe.DeserializationProbe	DeserializationProbe#main	1
 AvoidCatchingThrowable	art.arcane.iris.probe.DeserializationProbe	DeserializationProbe#run	1
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationDiff	GenerationDiff#main	1
-CyclomaticComplexity	art.arcane.iris.probe.GenerationDiff	GenerationDiff#compareChunk(Totals, ChunkSnapshot, int, ChunkSnapshot, int)	25
-NcssCount	art.arcane.iris.probe.GenerationDiff	GenerationDiff#compareChunk(Totals, ChunkSnapshot, int, ChunkSnapshot, int)	94
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationOrderProbe	GenerationOrderProbe#main	2
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationProbe	GenerationProbe#closeProbe	3
 AvoidCatchingThrowable	art.arcane.iris.probe.GenerationProbe	GenerationProbe#main	2

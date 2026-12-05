@@ -33,6 +33,10 @@ public final class GenerationDiff {
     private static final int DEFAULT_WORST_CHUNKS = 10;
     private static final Set<String> AIR = Set.of("air", "cave_air", "void_air");
     private static final Set<String> FLUID = Set.of("water", "lava", "bubble_column");
+    private static final int AIR_CATEGORY = Category.AIR.ordinal();
+    private static final int FLUID_CATEGORY = Category.FLUID.ordinal();
+    private static final int TERRAIN_CATEGORY = Category.TERRAIN.ordinal();
+    private static final int ORE_CATEGORY = Category.ORE.ordinal();
     private static final Set<String> ORE_BLOCKS = Set.of("ancient_debris", "raw_iron_block", "raw_copper_block",
             "raw_gold_block");
     private static final Set<String> DECOR_EXACT = Set.of("snow", "fire", "grass", "short_grass", "tall_grass",
@@ -177,86 +181,120 @@ public final class GenerationDiff {
 
     private static void compareChunk(Totals totals, ChunkDump.ChunkSnapshot baseline, int baselineMinY,
                                      ChunkDump.ChunkSnapshot candidate, int candidateMinY) {
-        String[] baselinePalette = baseline.blockPalette();
-        String[] candidatePalette = candidate.blockPalette();
-        int[] baselineBlockIds = canonicalIds(totals, baselinePalette);
-        int[] candidateBlockIds = canonicalIds(totals, candidatePalette);
+        int[] baselineBlockIds = canonicalIds(totals, baseline.blockPalette());
+        int[] candidateBlockIds = canonicalIds(totals, candidate.blockPalette());
         int[] baselineBiomeIds = canonicalIds(totals, baseline.biomePalette());
         int[] candidateBiomeIds = canonicalIds(totals, candidate.biomePalette());
-        byte[] baselineCategories = categories(baselinePalette);
-        byte[] candidateCategories = categories(candidatePalette);
-        int air = Category.AIR.ordinal();
-        int fluid = Category.FLUID.ordinal();
-        int terrain = Category.TERRAIN.ordinal();
-        int ore = Category.ORE.ordinal();
-        int baselineHeight = baseline.height();
-        int candidateHeight = candidate.height();
-        int lowY = Math.min(baselineMinY, candidateMinY);
-        int highY = Math.max(baselineMinY + baselineHeight, candidateMinY + candidateHeight) - 1;
-        int biomeLowY = Math.max(baselineMinY, candidateMinY);
-        int biomeHighY = Math.min(baselineMinY + baselineHeight, candidateMinY + candidateHeight) - 1;
-        char[] baselineBlocks = baseline.blocks();
-        char[] candidateBlocks = candidate.blocks();
-        char[] baselineBiomes = baseline.biomes();
-        char[] candidateBiomes = candidate.biomes();
-        long blockMismatches = 0L;
-        long nonAirPositions = 0L;
-        long nonAirMismatches = 0L;
-        long surfaceDeltaSum = 0L;
-        int surfaceMaxDelta = 0;
-        long biomeMismatches = 0L;
+        ChunkView before = new ChunkView(baseline, baselineMinY, baselineBlockIds, baselineBiomeIds);
+        ChunkView after = new ChunkView(candidate, candidateMinY, candidateBlockIds, candidateBiomeIds);
+        ChunkTally tally = new ChunkTally();
         for (int column = 0; column < 256; column++) {
-            int baselineBase = column * baselineHeight;
-            int candidateBase = column * candidateHeight;
-            int baselineSurface = lowY - 1;
-            int candidateSurface = lowY - 1;
-            int baselineTerrainSurface = lowY - 1;
-            int candidateTerrainSurface = lowY - 1;
-            for (int y = lowY; y <= highY; y++) {
-                int baselineY = y - baselineMinY;
-                int candidateY = y - candidateMinY;
-                boolean baselineInside = baselineY >= 0 && baselineY < baselineHeight;
-                boolean candidateInside = candidateY >= 0 && candidateY < candidateHeight;
-                int baselineIndex = baselineInside ? baselineBlocks[baselineBase + baselineY] : -1;
-                int candidateIndex = candidateInside ? candidateBlocks[candidateBase + candidateY] : -1;
-                int baselineCategory = baselineIndex < 0 ? air : baselineCategories[baselineIndex];
-                int candidateCategory = candidateIndex < 0 ? air : candidateCategories[candidateIndex];
-                boolean equal;
-                if (baselineIndex < 0 || candidateIndex < 0) {
-                    equal = baselineCategory == air && candidateCategory == air;
-                } else {
-                    equal = baselineBlockIds[baselineIndex] == candidateBlockIds[candidateIndex];
-                }
-                totals.positions++;
-                totals.baselineCategoryCounts[baselineCategory]++;
-                totals.candidateCategoryCounts[candidateCategory]++;
-                if (equal) {
-                    totals.identical++;
-                } else {
-                    blockMismatches++;
-                    totals.matrix[baselineCategory][candidateCategory]++;
-                }
-                if (baselineCategory != air || candidateCategory != air) {
-                    nonAirPositions++;
-                    if (!equal) {
-                        nonAirMismatches++;
-                    }
-                }
-                if (baselineCategory != air && baselineCategory != fluid) {
-                    baselineSurface = y;
-                }
-                if (candidateCategory != air && candidateCategory != fluid) {
-                    candidateSurface = y;
-                }
-                if (baselineCategory == terrain || baselineCategory == ore) {
-                    baselineTerrainSurface = y;
-                }
-                if (candidateCategory == terrain || candidateCategory == ore) {
-                    candidateTerrainSurface = y;
-                }
+            compareColumnBlocks(totals, tally, before, after, column);
+            compareColumnBiomes(totals, tally, before, after, column);
+        }
+        totals.nonAirPositions += tally.nonAirPositions;
+        totals.nonAirIdentical += tally.nonAirPositions - tally.nonAirMismatches;
+        totals.scores.add(new ChunkScore(baseline.chunkX(), baseline.chunkZ(), tally.blockMismatches, tally.nonAirPositions,
+                tally.nonAirMismatches, tally.surfaceDeltaSum, tally.surfaceMaxDelta, tally.biomeMismatches));
+    }
+
+    /** Walks one column over the union of both dumps' heights; outside a dump's range a position reads as air. */
+    private static void compareColumnBlocks(Totals totals, ChunkTally tally, ChunkView before, ChunkView after, int column) {
+        int lowY = Math.min(before.minY(), after.minY());
+        int highY = Math.max(before.topY(), after.topY()) - 1;
+        int baselineSurface = lowY - 1;
+        int candidateSurface = lowY - 1;
+        int baselineTerrainSurface = lowY - 1;
+        int candidateTerrainSurface = lowY - 1;
+        for (int y = lowY; y <= highY; y++) {
+            int baselineIndex = before.blockIndex(column, y);
+            int candidateIndex = after.blockIndex(column, y);
+            int baselineCategory = before.category(baselineIndex);
+            int candidateCategory = after.category(candidateIndex);
+            boolean equal = baselineIndex < 0 || candidateIndex < 0
+                    ? baselineCategory == AIR_CATEGORY && candidateCategory == AIR_CATEGORY
+                    : before.blockIds()[baselineIndex] == after.blockIds()[candidateIndex];
+            tally.recordPosition(totals, baselineCategory, candidateCategory, equal);
+            baselineSurface = isSurface(baselineCategory) ? y : baselineSurface;
+            candidateSurface = isSurface(candidateCategory) ? y : candidateSurface;
+            baselineTerrainSurface = isTerrainSurface(baselineCategory) ? y : baselineTerrainSurface;
+            candidateTerrainSurface = isTerrainSurface(candidateCategory) ? y : candidateTerrainSurface;
+        }
+        tally.recordSurfaces(totals, Math.abs(baselineSurface - candidateSurface),
+                Math.abs(baselineTerrainSurface - candidateTerrainSurface));
+    }
+
+    /** Biomes compare only where both dumps have the position. */
+    private static void compareColumnBiomes(Totals totals, ChunkTally tally, ChunkView before, ChunkView after, int column) {
+        int lowY = Math.max(before.minY(), after.minY());
+        int highY = Math.min(before.topY(), after.topY()) - 1;
+        for (int y = lowY; y <= highY; y++) {
+            totals.biomePositions++;
+            if (before.biomeId(column, y) == after.biomeId(column, y)) {
+                totals.biomeIdentical++;
+            } else {
+                tally.biomeMismatches++;
             }
-            int delta = Math.abs(baselineSurface - candidateSurface);
-            int terrainDelta = Math.abs(baselineTerrainSurface - candidateTerrainSurface);
+        }
+    }
+
+    private static boolean isSurface(int category) {
+        return category != AIR_CATEGORY && category != FLUID_CATEGORY;
+    }
+
+    private static boolean isTerrainSurface(int category) {
+        return category == TERRAIN_CATEGORY || category == ORE_CATEGORY;
+    }
+
+    /** One dump's chunk with its palette indices mapped to ids shared by both dumps. */
+    private record ChunkView(char[] blocks, char[] biomes, byte[] categories, int[] blockIds, int[] biomeIds, int minY, int height) {
+        ChunkView(ChunkDump.ChunkSnapshot snapshot, int minY, int[] blockIds, int[] biomeIds) {
+            this(snapshot.blocks(), snapshot.biomes(), GenerationDiff.categories(snapshot.blockPalette()), blockIds, biomeIds, minY, snapshot.height());
+        }
+
+        int topY() {
+            return minY + height;
+        }
+
+        int blockIndex(int column, int y) {
+            int localY = y - minY;
+            return localY >= 0 && localY < height ? blocks[column * height + localY] : -1;
+        }
+
+        int category(int blockIndex) {
+            return blockIndex < 0 ? AIR_CATEGORY : categories[blockIndex];
+        }
+
+        int biomeId(int column, int y) {
+            return biomeIds[biomes[column * height + y - minY]];
+        }
+    }
+
+    private static final class ChunkTally {
+        private long blockMismatches;
+        private long nonAirPositions;
+        private long nonAirMismatches;
+        private long surfaceDeltaSum;
+        private int surfaceMaxDelta;
+        private long biomeMismatches;
+
+        private void recordPosition(Totals totals, int baselineCategory, int candidateCategory, boolean equal) {
+            totals.positions++;
+            totals.baselineCategoryCounts[baselineCategory]++;
+            totals.candidateCategoryCounts[candidateCategory]++;
+            if (equal) {
+                totals.identical++;
+            } else {
+                blockMismatches++;
+                totals.matrix[baselineCategory][candidateCategory]++;
+            }
+            if (baselineCategory != AIR_CATEGORY || candidateCategory != AIR_CATEGORY) {
+                nonAirPositions++;
+                nonAirMismatches += equal ? 0L : 1L;
+            }
+        }
+
+        private void recordSurfaces(Totals totals, int delta, int terrainDelta) {
             totals.columns++;
             if (delta == 0) {
                 totals.surfaceIdentical++;
@@ -270,21 +308,7 @@ public final class GenerationDiff {
             totals.terrainSurfaceMaxDelta = Math.max(totals.terrainSurfaceMaxDelta, terrainDelta);
             surfaceDeltaSum += delta;
             surfaceMaxDelta = Math.max(surfaceMaxDelta, delta);
-            for (int y = biomeLowY; y <= biomeHighY; y++) {
-                int baselineBiome = baselineBiomes[baselineBase + y - baselineMinY];
-                int candidateBiome = candidateBiomes[candidateBase + y - candidateMinY];
-                totals.biomePositions++;
-                if (baselineBiomeIds[baselineBiome] == candidateBiomeIds[candidateBiome]) {
-                    totals.biomeIdentical++;
-                } else {
-                    biomeMismatches++;
-                }
-            }
         }
-        totals.nonAirPositions += nonAirPositions;
-        totals.nonAirIdentical += nonAirPositions - nonAirMismatches;
-        totals.scores.add(new ChunkScore(baseline.chunkX(), baseline.chunkZ(), blockMismatches, nonAirPositions,
-                nonAirMismatches, surfaceDeltaSum, surfaceMaxDelta, biomeMismatches));
     }
 
     private static int[] canonicalIds(Totals totals, String[] palette) {

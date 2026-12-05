@@ -43,7 +43,6 @@ import art.arcane.iris.structure.object.IrisObjectScale;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.data.Cuboid;
 import art.arcane.iris.generation.block.IrisCustomData;
@@ -90,8 +89,22 @@ import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.world.task.RegionScheduler;
+import org.jetbrains.annotations.Nullable;
 @Director(name = "object", aliases = "o", origin = DirectorOrigin.PLAYER, description = "Iris object manipulation", descriptionKey = "iris.director.commandobject.director.iris_object_manipulation")
 public class CommandObject implements DirectorExecutor {
+    private final StudioService studio;
+    private final ObjectService objects;
+    private final ExternalDataSVC externalData;
+    private final RegionScheduler scheduler;
+
+    public CommandObject(StudioService studio, ObjectService objects, ExternalDataSVC externalData, RegionScheduler scheduler) {
+        this.studio = studio;
+        this.objects = objects;
+        this.externalData = externalData;
+        this.scheduler = scheduler;
+    }
+
     static final Set<Material> PASTE_TRANSPARENT_BLOCKS = Set.of(
             Material.AIR,
             Material.CAVE_AIR,
@@ -127,7 +140,7 @@ public class CommandObject implements DirectorExecutor {
             }
             sources.put(data.getDataFolder().getName(), data);
         } else {
-            File workspace = Iris.service(StudioService.class).getWorkspaceFolder();
+            File workspace = studio.getWorkspaceFolder();
             for (File pack : PackDirectoryResolver.listVisiblePackDirectories(workspace)) {
                 File dimensionsDir = new File(pack, "dimensions");
                 if (!dimensionsDir.isDirectory()) continue;
@@ -175,7 +188,7 @@ public class CommandObject implements DirectorExecutor {
 
         IrisDimension finalHost = hostDimension;
         try {
-            Iris.service(StudioService.class).open(
+            studio.open(
                     commandSender,
                     seed,
                     hostDimension.getLoadKey(),
@@ -192,7 +205,7 @@ public class CommandObject implements DirectorExecutor {
                             Player p = commandSender.player();
                             if (p != null) {
                                 Location target = new Location(world, 0.5D, 66D, 0.5D);
-                                Scheduler.runEntity(p, () -> {
+                                scheduler.runEntity(p, () -> {
                                     BukkitPlatform.teleportAsync(p, target).thenRun(() -> p.setGameMode(GameMode.CREATIVE));
                                 });
                             }
@@ -204,7 +217,8 @@ public class CommandObject implements DirectorExecutor {
         }
     }
 
-    public static IObjectPlacer createPlacer(World world, Map<Block, BlockData> futureBlockChanges, Engine targetEngine) {
+    public static IObjectPlacer createPlacer(World world, Map<Block, BlockData> futureBlockChanges, Engine targetEngine,
+                                             @Nullable ExternalDataSVC external) {
         return new IObjectPlacer() {
             @Override
             public int getHighest(int x, int z, IrisData data) {
@@ -224,7 +238,6 @@ public class CommandObject implements DirectorExecutor {
                 //Prevent blocks being set in or bellow bedrock
                 if (y <= world.getMinHeight() || block.getType() == Material.BEDROCK) return;
 
-                ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
                 futureBlockChanges.computeIfAbsent(block, target -> {
                     BlockData previous = target.getBlockData();
                     return external == null ? previous : external.captureBlockData(previous);
@@ -411,7 +424,7 @@ public class CommandObject implements DirectorExecutor {
 
         VolmitSender s = sender();
         List<TreePlausibilizeBatch.Target> queued = targets;
-        Scheduler.runAsync(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
+        scheduler.runAsync(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
                 s.sendMessage(output.headline()
                         ? LegacyChatColor.IRIS + output.text()
                         : LegacyChatColor.GRAY + "  " + output.text())));
@@ -604,9 +617,9 @@ public class CommandObject implements DirectorExecutor {
 
         // Block writes must run on the thread owning the target chunk; the undo log stays global.
         final IrisObject placed = o;
-        if (!Scheduler.runAt(block, () -> {
-            placed.place(block.getBlockX(), block.getBlockY() + placed.getCenter().getY(), block.getBlockZ(), createPlacer(block.getWorld(), futureChanges, null), placement, new RNG(), placed.getLoader());
-            Scheduler.runGlobal(() -> Iris.service(ObjectService.class).addChanges(futureChanges));
+        if (!scheduler.runAt(block, () -> {
+            placed.place(block.getBlockX(), block.getBlockY() + placed.getCenter().getY(), block.getBlockZ(), createPlacer(block.getWorld(), futureChanges, null, externalData), placement, new RNG(), placed.getLoader());
+            scheduler.runGlobal(() -> objects.addChanges(futureChanges));
 
             if (!edit) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_PLACED, MessageArgument.untrusted("object", object)));
@@ -646,7 +659,7 @@ public class CommandObject implements DirectorExecutor {
             return;
         }
 
-        if (!Scheduler.runEntity(player, body)) {
+        if (!scheduler.runEntity(player, body)) {
             Iris.warn("Could not schedule /iris object on the thread owning " + player.getName() + ".");
         }
     }
@@ -669,7 +682,7 @@ public class CommandObject implements DirectorExecutor {
             return;
         }
 
-        File file = Iris.service(StudioService.class).getWorkspaceFile(dimension.getLoadKey(), "objects", name + ".iob");
+        File file = studio.getWorkspaceFile(dimension.getLoadKey(), "objects", name + ".iob");
 
         if (file.exists() && !overwrite) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FILE_ALREADY_EXISTS_SET_OVERWRITE_TRUE_OVERWRITE_IT));
@@ -728,9 +741,8 @@ public class CommandObject implements DirectorExecutor {
             @Param(description = "The amount of pastes to undo", descriptionKey = "iris.director.commandobject.param.amount_pastes_undo", defaultValue = "1")
             int amount
     ) {
-        ObjectService service = Iris.service(ObjectService.class);
-        int actualReverts = Math.min(service.getUndos().size(), amount);
-        service.revertChanges(actualReverts);
+        int actualReverts = Math.min(objects.getUndos().size(), amount);
+        objects.revertChanges(actualReverts);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_REVERTED_PASTES, MessageArgument.untrusted("actualReverts", actualReverts)));
     }
 

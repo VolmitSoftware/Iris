@@ -32,6 +32,7 @@ import art.arcane.iris.command.CommandStructure;
 import art.arcane.iris.command.CommandStudio;
 import art.arcane.iris.command.CommandWhat;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.platform.bukkit.BoardService;
 import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.object.ObjectService;
@@ -47,8 +48,8 @@ public final class CommandTrees {
                 new CommandStudio(mock(StudioService.class), mock(BoardService.class), new FakeScheduler(), IrisSettings::new,
                         new CommandEdit(mock(StudioService.class))),
                 new CommandPregen(),
-                new CommandObject(),
-                new CommandStructure(new FakeScheduler(), mock(ObjectService.class)),
+                new CommandObject(mock(StudioService.class), mock(ObjectService.class), mock(ExternalDataSVC.class), new FakeScheduler()),
+                new CommandStructure(new FakeScheduler(), mock(ObjectService.class), mock(ExternalDataSVC.class)),
                 new CommandJigsaw(),
                 new CommandWhat(new FakeScheduler()),
                 new CommandEdit(mock(StudioService.class)),

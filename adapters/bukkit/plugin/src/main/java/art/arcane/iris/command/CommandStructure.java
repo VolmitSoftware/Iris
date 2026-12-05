@@ -75,6 +75,7 @@ import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.world.task.RegionScheduler;
+import art.arcane.iris.integration.ExternalDataSVC;
 @Director(name = "structure", aliases = {"struct", "str"}, description = "Iris structure tools (index, import, info)", descriptionKey = "iris.director.commandstructure.director.iris_structure_tools_index_import_info")
 public class CommandStructure implements DirectorExecutor {
     private static final int VERIFY_ITEM_LIMIT = 15;
@@ -82,10 +83,12 @@ public class CommandStructure implements DirectorExecutor {
     private static final String VANILLA_NAMESPACE = "minecraft:";
     private final RegionScheduler scheduler;
     private final ObjectService objects;
+    private final ExternalDataSVC externalData;
 
-    public CommandStructure(RegionScheduler scheduler, ObjectService objects) {
+    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataSVC externalData) {
         this.scheduler = scheduler;
         this.objects = objects;
+        this.externalData = externalData;
     }
 
     @Director(description = "Regenerate structure-index.json listing all vanilla, datapack & iris structures", descriptionKey = "iris.director.commandstructure.director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures", aliases = {"ls"}, origin = DirectorOrigin.BOTH)
@@ -402,7 +405,7 @@ public class CommandStructure implements DirectorExecutor {
         World targetWorld = player().getWorld();
         PlatformChunkGenerator targetGenerator = IrisToolbelt.access(targetWorld);
         Engine targetEngine = targetGenerator == null ? null : targetGenerator.getEngine();
-        IObjectPlacer placer = CommandObject.createPlacer(targetWorld, future, targetEngine);
+        IObjectPlacer placer = CommandObject.createPlacer(targetWorld, future, targetEngine, externalData);
         for (PlacedStructurePiece p : pieces) {
             IrisObjectPlacement config = new IrisObjectPlacement();
             config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);

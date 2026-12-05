@@ -36,7 +36,7 @@ public class CommandObjectFluidHeightTest {
         when(complex.getWaterHeadStream()).thenReturn(waterHead);
         when(waterHead.get(12, -7)).thenReturn(131D);
 
-        IObjectPlacer placer = CommandObject.createPlacer(world, future, engine);
+        IObjectPlacer placer = CommandObject.createPlacer(world, future, engine, null);
 
         assertEquals(63, placer.getFluidHeight());
         assertEquals(67, placer.getFluidHeight(12, -7));

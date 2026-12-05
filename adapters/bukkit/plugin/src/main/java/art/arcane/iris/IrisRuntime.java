@@ -332,16 +332,17 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new MultiverseService(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventService(),
-                new CommandService(settings, createCommandTree(objects, studio, board))
+                new CommandService(settings, createCommandTree(objects, studio, board, externalData))
         );
     }
 
-    private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board) {
+    private CommandIris createCommandTree(ObjectService objects, StudioService studio, BoardService board,
+                                          ExternalDataSVC externalData) {
         return new CommandIris(new CommandIris.Subcommands(
                 new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio)),
                 new CommandPregen(),
-                new CommandObject(),
-                new CommandStructure(scheduler, objects),
+                new CommandObject(studio, objects, externalData, scheduler),
+                new CommandStructure(scheduler, objects, externalData),
                 new CommandJigsaw(),
                 new CommandWhat(scheduler),
                 new CommandEdit(studio),

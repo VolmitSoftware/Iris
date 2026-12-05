@@ -29,6 +29,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -50,15 +51,21 @@ final class EngineBackgroundTasks {
     private final Object backgroundTaskLock = new Object();
     private final List<TrackedBackgroundTask> backgroundTasks = new ArrayList<>();
     private final LongSupplier clock;
+    private final AsyncSubmitter submitter;
     private boolean backgroundTaskAdmission;
     private int activeDrains;
 
     EngineBackgroundTasks() {
-        this(System::nanoTime);
+        this(Scheduler::a);
     }
 
-    EngineBackgroundTasks(LongSupplier clock) {
+    EngineBackgroundTasks(AsyncSubmitter submitter) {
+        this(System::nanoTime, submitter);
+    }
+
+    EngineBackgroundTasks(LongSupplier clock, AsyncSubmitter submitter) {
         this.clock = Objects.requireNonNull(clock);
+        this.submitter = Objects.requireNonNull(submitter);
     }
 
     boolean scheduleTrackedTask(Runnable task) {
@@ -88,7 +95,7 @@ final class EngineBackgroundTasks {
                 return false;
             }
             TrackedBackgroundTask tracked = new TrackedBackgroundTask();
-            Future<Void> future = Scheduler.a(() -> {
+            Future<Void> future = submitter.submit(() -> {
                 // The pool behind J.a cannot stop a callable it already dequeued, so the claim is
                 // decided here: a cancellation that won the claim first means this body never runs.
                 if (!tracked.claim.compareAndSet(TrackedBackgroundTask.QUEUED, TrackedBackgroundTask.RUNNING)) {
@@ -265,5 +272,10 @@ final class EngineBackgroundTasks {
                 throw new IllegalStateException("Iris background tasks remain active during " + reason + ".");
             }
         }
+    }
+
+    @FunctionalInterface
+    interface AsyncSubmitter {
+        Future<Void> submit(Callable<Void> task);
     }
 }

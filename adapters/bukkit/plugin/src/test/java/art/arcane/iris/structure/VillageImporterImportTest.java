@@ -45,7 +45,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class VillageImporterImportTest {
-    private static final NamespacedKey VILLAGE = new NamespacedKey("minecraft", "village/test");
+    private static final String VILLAGE = "minecraft:village/test";
     private static final String START_POOL = "minecraft:village/start";
     private static final String STREET_POOL = "minecraft:village/street";
     private static final String FALLBACK_POOL = "minecraft:village/fallback";
@@ -57,6 +57,7 @@ public class VillageImporterImportTest {
     private final Map<String, Structure> templates = new HashMap<>();
     private MockedStatic<NativeAdapters> adapters;
     private MockedStatic<Bukkit> bukkit;
+    private StructureTemplates previousTemplates;
     private NativeStructureReader.Structure structure;
     private IrisData data;
 
@@ -66,7 +67,7 @@ public class VillageImporterImportTest {
         NativeStructureReader.Session session = mock(NativeStructureReader.Session.class);
         structure = mock(NativeStructureReader.Structure.class);
         when(reader.open()).thenReturn(session);
-        when(session.structure(VILLAGE.toString())).thenAnswer(invocation -> structure);
+        when(session.structure(VILLAGE)).thenAnswer(invocation -> structure);
         when(session.pool(any())).thenAnswer(invocation -> pools.get(invocation.<String>getArgument(0)));
         when(structure.jigsaw()).thenReturn(true);
         when(structure.typeName()).thenReturn("JigsawStructure");
@@ -81,12 +82,14 @@ public class VillageImporterImportTest {
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::getStructureManager).thenReturn(structures);
         bukkit.when(Bukkit::getBukkitVersion).thenReturn("26.2-R0.1-SNAPSHOT");
+        previousTemplates = BoundStructureTemplates.bind(new BukkitStructureTemplates());
         data = mock(IrisData.class);
         when(data.getDataFolder()).thenReturn(temporaryFolder.getRoot());
     }
 
     @After
     public void unbindServer() {
+        BoundStructureTemplates.restore(previousTemplates);
         bukkit.close();
         adapters.close();
     }

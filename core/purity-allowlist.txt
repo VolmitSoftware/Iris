@@ -30,9 +30,6 @@ art/arcane/iris/platform/registry/KeyedRegistry.java
 art/arcane/iris/platform/registry/Materials.java
 art/arcane/iris/platform/registry/RegistryTypeAdapter.java
 art/arcane/iris/platform/registry/RegistryUtil.java
-art/arcane/iris/structure/BulkStructureImporter.java
-art/arcane/iris/structure/StructureImporter.java
-art/arcane/iris/structure/VillageImporter.java
 art/arcane/iris/structure/object/IrisObjectPlacement.java
 art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/world/IrisWorldStorage.java

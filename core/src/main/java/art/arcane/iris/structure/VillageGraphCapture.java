@@ -26,7 +26,7 @@ final class VillageGraphCapture {
     private final String name;
     private final String startPoolKey;
     private final Random random;
-    private final TemplateSource templates;
+    private final StructureTemplates templates;
     private final List<StructureLoss> losses = new ArrayList<>();
     private final Set<String> visitedPools = new HashSet<>();
     private final Deque<String> poolQueue = new ArrayDeque<>();
@@ -41,7 +41,7 @@ final class VillageGraphCapture {
     private int emittedPoolMembers;
 
     VillageGraphCapture(NativeStructureReader.Session session, String name, String startPoolKey, Random random,
-                        TemplateSource templates) {
+                        StructureTemplates templates) {
         this.session = session;
         this.name = name;
         this.startPoolKey = startPoolKey;
@@ -54,28 +54,6 @@ final class VillageGraphCapture {
                 StructureCapability.NATIVE_PLACEMENT,
                 "native_placement_settings_not_imported",
                 "Native jigsaw placement settings other than the start pool, maximum depth, and maximum distance are not represented by the Iris assembly."));
-    }
-
-    /** Where the village's structure templates come from: the server's structure manager in production. */
-    interface TemplateSource {
-        boolean isTemplateKey(String templateLocation);
-
-        TemplateLoad load(String templateLocation);
-    }
-
-    /** The outcome of loading one structure template and capturing it as an Iris object. */
-    sealed interface TemplateLoad {
-        record Captured(StructureImporter.CapturedStructure structure) implements TemplateLoad {
-        }
-
-        record Unregistered() implements TemplateLoad {
-        }
-
-        record LoadFailed(Exception failure) implements TemplateLoad {
-        }
-
-        record CaptureFailed(Exception failure) implements TemplateLoad {
-        }
     }
 
     private record Connectors(
@@ -300,10 +278,10 @@ final class VillageGraphCapture {
     private VillageImporter.ImportedTemplate importTemplate(NativeStructureReader.Element element, String templateLocation,
                                                            String irisPieceName) {
         StructureImporter.CapturedStructure captured = switch (templates.load(templateLocation)) {
-            case TemplateLoad.Captured(StructureImporter.CapturedStructure structure) -> structure;
-            case TemplateLoad.Unregistered() -> templateRejected(templateLocation + ": no loadable structure template was registered");
-            case TemplateLoad.LoadFailed(Exception failure) -> templateFailed(templateLocation, "load", failure);
-            case TemplateLoad.CaptureFailed(Exception failure) -> templateFailed(templateLocation, "capture", failure);
+            case StructureTemplates.TemplateLoad.Captured(StructureImporter.CapturedStructure structure) -> structure;
+            case StructureTemplates.TemplateLoad.Unregistered() -> templateRejected(templateLocation + ": no loadable structure template was registered");
+            case StructureTemplates.TemplateLoad.LoadFailed(Exception failure) -> templateFailed(templateLocation, "load", failure);
+            case StructureTemplates.TemplateLoad.CaptureFailed(Exception failure) -> templateFailed(templateLocation, "capture", failure);
         };
         if (captured == null) {
             return null;

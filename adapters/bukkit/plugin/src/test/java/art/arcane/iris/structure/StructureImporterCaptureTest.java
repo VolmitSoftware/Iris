@@ -60,7 +60,7 @@ public class StructureImporterCaptureTest {
         when(marker.getBlockData()).thenReturn(markerData);
         when(markerData.getMaterial()).thenReturn(Material.STRUCTURE_BLOCK);
 
-        StructureImporter.CapturedStructure captured = StructureImporter.captureStructure(structure);
+        StructureImporter.CapturedStructure captured = BukkitStructureTemplates.captureStructure(structure);
 
         assertEquals(2, captured.width());
         assertEquals(3, captured.height());
@@ -86,7 +86,7 @@ public class StructureImporterCaptureTest {
         when(structure.getPalettes()).thenReturn(List.of(palette));
         when(palette.getBlocks()).thenReturn(List.of(air, stone));
 
-        StructureImporter.CapturedStructure captured = StructureImporter.captureStructure(structure);
+        StructureImporter.CapturedStructure captured = BukkitStructureTemplates.captureStructure(structure);
 
         assertEquals(2, captured.blocks());
         assertEquals(1, captured.nonAirBlocks());

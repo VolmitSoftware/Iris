@@ -509,6 +509,7 @@ AvoidCatchingThrowable	art.arcane.iris.spi.IrisLogging	IrisLogging#reportError	1
 AvoidCatchingThrowable	art.arcane.iris.spi.TaskBoundary	TaskBoundary#run	1
 CyclomaticComplexity	art.arcane.iris.spi.protocol.IrisMessageCodec	IrisMessageCodec#decode(byte[])	18
 NcssCount	art.arcane.iris.spi.protocol.IrisMessageCodec	IrisMessageCodec#encode(IrisMessage)	80
+CyclomaticComplexity	art.arcane.iris.structure.BukkitStructureTemplates	BukkitStructureTemplates#captureStructure(Structure)	21
 CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importAllVanilla(IrisData, Mode, boolean, VolmitSender)	16
 CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	27
 NcssCount	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	103
@@ -523,8 +524,6 @@ CyclomaticComplexity	art.arcane.iris.structure.FeatureImporter	FeatureImporter#c
 CyclomaticComplexity	art.arcane.iris.structure.FeatureImporter	FeatureImporter#importAllObjectFeatures(IrisData, int, VolmitSender)	15
 AvoidCatchingThrowable	art.arcane.iris.structure.StructureCaptureImporter	StructureCaptureImporter#captureOne	1
 CyclomaticComplexity	art.arcane.iris.structure.StructureCaptureImporter	StructureCaptureImporter#importStructures(IrisData, Mode, VolmitSender, Set<String>)	15
-CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#captureStructure(Structure)	21
-CyclomaticComplexity	art.arcane.iris.structure.StructureImporter	StructureImporter#importStructure(IrisData, NamespacedKey, String, Mode, boolean, Ownership)	15
 AvoidCatchingThrowable	art.arcane.iris.structure.StructureIndexService	StructureIndexService#writeOnce	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#buildBundle	1
 ExcessiveParameterList	art.arcane.iris.structure.VillageImporter	VillageImporter#connectorJson	1

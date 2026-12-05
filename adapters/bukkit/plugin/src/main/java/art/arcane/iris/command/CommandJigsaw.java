@@ -185,7 +185,7 @@ public class CommandJigsaw implements DirectorExecutor {
 
         VillageImporter.Result result = VillageImporter.importVillage(
                 data,
-                sourceKey,
+                sourceKey.toString(),
                 targetKey,
                 StructureImporter.Mode.ADD_ONLY);
         if (!result.success()) {
@@ -616,7 +616,7 @@ public class CommandJigsaw implements DirectorExecutor {
         String normalized = Objects.requireNonNull(value, "Conversion target").trim()
                 .toLowerCase(Locale.ROOT);
         if (normalized.isEmpty() || "auto".equals(normalized)) {
-            return StructureImporter.deriveName(source);
+            return StructureImporter.deriveName(source.toString());
         }
         StructureKey target = StructureKey.parse(normalized, "iris");
         if (!"iris".equals(target.namespace())) {

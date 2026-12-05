@@ -36,9 +36,6 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.spi.IrisLogging;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
-import org.bukkit.structure.Structure;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -51,7 +48,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class VillageImporter {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Set<String> PRINTED_FAILURE_SIGNATURES = ConcurrentHashMap.newKeySet();
-    private static final VillageGraphCapture.TemplateSource SERVER_TEMPLATES = new ServerTemplates();
 
     public record Result(
             boolean success,
@@ -73,13 +69,13 @@ public final class VillageImporter {
     private VillageImporter() {
     }
 
-    public static Result importVillage(IrisData data, NamespacedKey structureKey, String name, StructureImporter.Mode mode) {
+    public static Result importVillage(IrisData data, String structureKey, String name, StructureImporter.Mode mode) {
         return importVillage(data, structureKey, name, mode, StructureImporter.Ownership.EDITABLE);
     }
 
     static Result importVillage(
             IrisData data,
-            NamespacedKey structureKey,
+            String structureKey,
             String name,
             StructureImporter.Mode mode,
             StructureImporter.Ownership ownership
@@ -96,7 +92,7 @@ public final class VillageImporter {
         int maxDepth;
         int maxDistanceFromCenter;
         try {
-            nativeStructure = session.structure(structureKey.toString());
+            nativeStructure = session.structure(structureKey);
             if (nativeStructure == null) {
                 return failed("No structure registered for key " + structureKey, List.of());
             }
@@ -122,8 +118,9 @@ public final class VillageImporter {
             return failed("Could not resolve the start pool key for " + structureKey, List.of());
         }
 
-        VillageGraphCapture graph = new VillageGraphCapture(session, name, startPoolKey, new java.util.Random(structureKey.hashCode()),
-                SERVER_TEMPLATES);
+        StructureTemplates templates = BoundStructureTemplates.require();
+        VillageGraphCapture graph = new VillageGraphCapture(session, name, startPoolKey,
+                new java.util.Random(templates.templatePickSeed(structureKey)), templates);
         graph.capture();
         if (graph.incomplete()) {
             return failed("Failed to capture the complete graph for " + structureKey + ": " + graph.incompleteReason(),
@@ -132,13 +129,15 @@ public final class VillageImporter {
         if (graph.emittedPoolMembers() == 0) {
             return failed("Imported 0 attachable or empty pool members for " + structureKey, graph.losses());
         }
-        VillageRoot root = new VillageRoot(structureKey, name, startPoolKey, maxDepth, maxDistanceFromCenter);
+        VillageRoot root = new VillageRoot(structureKey, templates.sourceVersion(), name, startPoolKey, maxDepth,
+                maxDistanceFromCenter);
         return writeGraph(data, ownership, writeMode(mode), root, graph);
     }
 
-    /** The imported structure's identity and the limits its graph is assembled under. */
+    /** The imported structure's identity, the game version it was read from and the limits its graph is assembled under. */
     private record VillageRoot(
-            NamespacedKey structureKey,
+            String structureKey,
+            String sourceVersion,
             String name,
             String startPoolKey,
             int maxDepth,
@@ -190,13 +189,13 @@ public final class VillageImporter {
 
     private static StructureResourceBundle bundle(VillageRoot root, VillageGraphCapture graph) throws IOException {
         Set<StructureCapability> capabilities = graph.capabilities();
-        StructureKey sourceKey = StructureKey.parse(root.structureKey().toString());
-        StructureSource.Kind sourceKind = root.structureKey().getNamespace().equals("minecraft")
+        StructureKey sourceKey = StructureKey.parse(root.structureKey());
+        StructureSource.Kind sourceKind = sourceKey.namespace().equals("minecraft")
                 ? StructureSource.Kind.VANILLA : StructureSource.Kind.DATAPACK;
-        StructureSource source = new StructureSource(sourceKind, sourceKey, Bukkit.getBukkitVersion(), "");
+        StructureSource source = new StructureSource(sourceKind, sourceKey, root.sourceVersion(), "");
         Map<String, byte[]> objectResources = graph.serializedObjects();
         Map<String, Object> rootStructure = structureJson(
-                root.structureKey().toString(),
+                root.structureKey(),
                 poolName(root.name(), root.startPoolKey()),
                 root.maxDepth(),
                 root.maxDistanceFromCenter());
@@ -566,35 +565,5 @@ public final class VillageImporter {
             int listLevels,
             int omittedElements
     ) {
-    }
-
-    /** Reads village templates from the server's structure manager. */
-    private static final class ServerTemplates implements VillageGraphCapture.TemplateSource {
-        @Override
-        public boolean isTemplateKey(String templateLocation) {
-            return templateKey(templateLocation) != null;
-        }
-
-        @Override
-        public VillageGraphCapture.TemplateLoad load(String templateLocation) {
-            Structure template;
-            try {
-                template = Bukkit.getStructureManager().loadStructure(templateKey(templateLocation));
-            } catch (Exception e) {
-                return new VillageGraphCapture.TemplateLoad.LoadFailed(e);
-            }
-            if (template == null || template.getPalettes().isEmpty()) {
-                return new VillageGraphCapture.TemplateLoad.Unregistered();
-            }
-            try {
-                return new VillageGraphCapture.TemplateLoad.Captured(StructureImporter.captureStructure(template));
-            } catch (Exception e) {
-                return new VillageGraphCapture.TemplateLoad.CaptureFailed(e);
-            }
-        }
-
-        private static NamespacedKey templateKey(String templateLocation) {
-            return NamespacedKey.fromString(templateLocation.toLowerCase());
-        }
     }
 }

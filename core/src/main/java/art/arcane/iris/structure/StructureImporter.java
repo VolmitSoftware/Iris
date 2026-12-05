@@ -32,19 +32,9 @@ import art.arcane.iris.structure.authoring.StructureWriteResult;
 import art.arcane.iris.structure.graph.StructureGraphValidationException;
 import art.arcane.iris.structure.graph.StructureResourceBundleGraphCompiler;
 import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.iris.generation.block.LegacyTileData;
 import art.arcane.iris.spi.IrisLogging;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.block.BlockState;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.structure.Palette;
-import org.bukkit.structure.Structure;
-import org.bukkit.util.BlockVector;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
@@ -57,7 +47,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 public final class StructureImporter {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -99,7 +88,7 @@ public final class StructureImporter {
         }
     }
 
-    record CapturedStructure(
+    public record CapturedStructure(
             IrisObject object,
             int blocks,
             int nonAirBlocks,
@@ -111,7 +100,7 @@ public final class StructureImporter {
             List<StructureCapability> capabilities,
             List<StructureLoss> losses
     ) {
-        CapturedStructure {
+        public CapturedStructure {
             Objects.requireNonNull(object);
             capabilities = List.copyOf(capabilities);
             losses = List.copyOf(losses);
@@ -132,48 +121,41 @@ public final class StructureImporter {
         };
     }
 
-    public static String deriveName(NamespacedKey key) {
-        return (key.getNamespace() + "_" + key.getKey()).replace('/', '_').replace(':', '_');
-    }
-
     public static String deriveName(String key) {
         return key.toLowerCase().replace('/', '_').replace(':', '_');
     }
 
-    public static Result importStructure(IrisData data, NamespacedKey key, String name, Mode mode) {
+    public static Result importStructure(IrisData data, String key, String name, Mode mode) {
         return importStructure(data, key, name, mode, false, Ownership.EDITABLE);
     }
 
-    public static Result importStructure(IrisData data, NamespacedKey key, String name, Mode mode, boolean objectOnly) {
+    public static Result importStructure(IrisData data, String key, String name, Mode mode, boolean objectOnly) {
         return importStructure(data, key, name, mode, objectOnly, Ownership.EDITABLE);
     }
 
     static Result importStructure(
             IrisData data,
-            NamespacedKey key,
+            String key,
             String name,
             Mode mode,
             boolean objectOnly,
             Ownership ownership
     ) {
         Mode activeMode = mode == null ? Mode.ADD_ONLY : mode;
-        Structure structure;
-        try {
-            structure = Bukkit.getStructureManager().loadStructure(key);
-        } catch (Exception e) {
-            IrisLogging.reportError(e);
-            return new Result(false, "Failed to load structure " + key + ": " + e.getMessage(), 0, List.of(), true);
-        }
-        if (structure == null || structure.getPalettes().isEmpty()) {
-            return new Result(false, "No loadable structure NBT for key " + key + " (jigsaw structures must be imported by their piece keys)", 0, List.of());
-        }
-
         CapturedStructure captured;
-        try {
-            captured = captureStructure(structure);
-        } catch (Exception e) {
-            IrisLogging.reportError(e);
-            return new Result(false, "Failed to capture structure " + key + ": " + e.getMessage(), 0, List.of(), true);
+        switch (BoundStructureTemplates.require().load(key)) {
+            case StructureTemplates.TemplateLoad.Captured(CapturedStructure structure) -> captured = structure;
+            case StructureTemplates.TemplateLoad.Unregistered() -> {
+                return new Result(false, "No loadable structure NBT for key " + key + " (jigsaw structures must be imported by their piece keys)", 0, List.of());
+            }
+            case StructureTemplates.TemplateLoad.LoadFailed(Exception failure) -> {
+                IrisLogging.reportError(failure);
+                return new Result(false, "Failed to load structure " + key + ": " + failure.getMessage(), 0, List.of(), true);
+            }
+            case StructureTemplates.TemplateLoad.CaptureFailed(Exception failure) -> {
+                IrisLogging.reportError(failure);
+                return new Result(false, "Failed to capture structure " + key + ": " + failure.getMessage(), 0, List.of(), true);
+            }
         }
 
         IrisObject object = captured.object();
@@ -191,9 +173,9 @@ public final class StructureImporter {
         }
         String writeNote = "";
         try {
-            StructureKey sourceKey = StructureKey.parse(key.toString());
+            StructureKey sourceKey = StructureKey.parse(key);
             StructureKey bundleKey = new StructureKey("iris", name);
-            StructureSource.Kind sourceKind = key.getNamespace().equals("minecraft")
+            StructureSource.Kind sourceKind = sourceKey.namespace().equals("minecraft")
                     ? StructureSource.Kind.VANILLA : StructureSource.Kind.DATAPACK;
             StructureSource source = StructureSource.of(sourceKind, sourceKey);
             IrisStructureBundleFactory.SinglePieceOptions options = new IrisStructureBundleFactory.SinglePieceOptions(
@@ -228,125 +210,6 @@ public final class StructureImporter {
                 + " tiles, " + w + "x" + h + "x" + d + lossSummary + ")" + writeNote, count, losses);
     }
 
-    static CapturedStructure captureStructure(Structure structure) {
-        Structure activeStructure = Objects.requireNonNull(structure);
-        if (activeStructure.getPalettes().isEmpty()) {
-            throw new IllegalArgumentException("Structure has no palettes");
-        }
-
-        BlockVector size = activeStructure.getSize();
-        int w = Math.max(1, size.getBlockX());
-        int h = Math.max(1, size.getBlockY());
-        int d = Math.max(1, size.getBlockZ());
-        IrisObject object = new IrisObject(w, h, d);
-        int count = 0;
-        int nonAirBlocks = 0;
-        int tiles = 0;
-        int structureMarkers = 0;
-        int invalidFinalStates = 0;
-        Palette palette = activeStructure.getPalettes().get(0);
-        for (BlockState block : palette.getBlocks()) {
-            Location loc = block.getLocation();
-            int x = loc.getBlockX();
-            int y = loc.getBlockY();
-            int z = loc.getBlockZ();
-            if (x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= d) {
-                continue;
-            }
-            BlockData blockData = block.getBlockData();
-            Material mat = blockData.getMaterial();
-            if (mat == Material.STRUCTURE_VOID) {
-                continue;
-            }
-            boolean structural = mat == Material.JIGSAW || mat == Material.STRUCTURE_BLOCK;
-            if (structural) {
-                structureMarkers++;
-            }
-            if (mat == Material.JIGSAW) {
-                FinalStateResult finalState = readJigsawFinalState(block);
-                BlockData resolved = finalState.blockData();
-                if (finalState.invalidSourceState()) {
-                    invalidFinalStates++;
-                }
-                if (resolved == null || isAir(resolved)) {
-                    continue;
-                }
-                blockData = resolved;
-            } else if (mat == Material.STRUCTURE_BLOCK) {
-                continue;
-            }
-            object.setUnsigned(x, y, z, art.arcane.iris.platform.bukkit.BukkitBlockState.of(blockData));
-            count++;
-            if (!isAir(blockData)) {
-                nonAirBlocks++;
-            }
-            if (!structural) {
-                LegacyTileData tile = captureTile(block);
-                if (tile != null) {
-                    object.setUnsignedTile(x, y, z, tile);
-                    tiles++;
-                }
-            }
-        }
-
-        List<StructureCapability> capabilities = new ArrayList<>();
-        capabilities.add(StructureCapability.BLOCKS);
-        if (tiles > 0) {
-            capabilities.add(StructureCapability.BLOCK_ENTITIES);
-        }
-        return new CapturedStructure(
-                object,
-                count,
-                nonAirBlocks,
-                tiles,
-                w,
-                h,
-                d,
-                structureMarkers,
-                capabilities,
-                importLosses(activeStructure, structureMarkers, invalidFinalStates)
-        );
-    }
-
-    private static boolean isAir(BlockData data) {
-        Material m = data.getMaterial();
-        return m == Material.AIR || m == Material.CAVE_AIR || m == Material.VOID_AIR;
-    }
-
-    private static List<StructureLoss> importLosses(
-            Structure structure,
-            int structureMarkers,
-            int invalidFinalStates
-    ) {
-        List<StructureLoss> losses = new ArrayList<>();
-        if (structure.getPaletteCount() > 1) {
-            losses.add(StructureLoss.warning(
-                    StructureCapability.BLOCKS,
-                    "palette_variants_not_imported",
-                    "Only palette 0 was converted; " + (structure.getPaletteCount() - 1) + " additional palette(s) remain native-only."));
-        }
-        if (structure.getEntityCount() > 0) {
-            losses.add(StructureLoss.warning(
-                    StructureCapability.ENTITIES,
-                    "entities_not_imported",
-                    structure.getEntityCount() + " structure entit" + (structure.getEntityCount() == 1 ? "y was" : "ies were")
-                            + " not converted into the Iris snapshot."));
-        }
-        if (structureMarkers > 0) {
-            losses.add(StructureLoss.warning(
-                    StructureCapability.BLOCKS,
-                    "structure_markers_resolved",
-                    structureMarkers + " jigsaw or structure marker(s) were resolved to final blocks or omitted from the Iris snapshot."));
-        }
-        if (invalidFinalStates > 0) {
-            losses.add(StructureLoss.warning(
-                    StructureCapability.BLOCKS,
-                    "invalid_jigsaw_final_state",
-                    invalidFinalStates + " jigsaw final-state value(s) were invalid and omitted from the Iris snapshot."));
-        }
-        return losses;
-    }
-
     private static void reportWriteFailure(StructureWriteResult result) {
         result.failure().ifPresent((Throwable failure) -> {
             IrisLogging.reportError(failure);
@@ -371,37 +234,7 @@ public final class StructureImporter {
         return "Failed writing import for '" + name + "' in " + mode.name().toLowerCase() + " mode: " + failure;
     }
 
-    private static FinalStateResult readJigsawFinalState(BlockState block) {
-        String finalState;
-        try {
-            Object nbt = block.getClass().getMethod("getSnapshotNBT").invoke(block);
-            if (nbt == null) {
-                return new FinalStateResult(null, false);
-            }
-            Object res = nbt.getClass().getMethod("getString", String.class).invoke(nbt, "final_state");
-            finalState = null;
-            if (res instanceof String s) {
-                finalState = s;
-            } else if (res instanceof Optional<?> o && o.isPresent()) {
-                finalState = String.valueOf(o.get());
-            }
-            if (finalState == null || finalState.isBlank()) {
-                return new FinalStateResult(null, false);
-            }
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            IrisLogging.reportError(e);
-            if (VillageImporter.shouldPrintFullTrace(e)) {
-            }
-            return new FinalStateResult(null, false);
-        }
-        try {
-            return new FinalStateResult(Bukkit.createBlockData(normalizeJigsawFinalState(finalState)), false);
-        } catch (IllegalArgumentException e) {
-            return new FinalStateResult(null, true);
-        }
-    }
-
-    static String normalizeJigsawFinalState(String finalState) {
+    public static String normalizeJigsawFinalState(String finalState) {
         if (finalState == null) {
             return null;
         }
@@ -417,18 +250,6 @@ public final class StructureImporter {
             return finalState;
         }
         return finalState.replaceAll("([\\[,])half=(top|bottom)(?=[,\\]])", "$1type=$2");
-    }
-
-    private record FinalStateResult(BlockData blockData, boolean invalidSourceState) {
-    }
-
-    private static LegacyTileData captureTile(BlockState block) {
-        try {
-            return LegacyTileData.fromBukkit(block);
-        } catch (Exception e) {
-            IrisLogging.reportError(e);
-            return null;
-        }
     }
 
     public static Result importTemplateGroup(IrisData data, String groupName, String vanillaSource, String prefix, Mode mode) {

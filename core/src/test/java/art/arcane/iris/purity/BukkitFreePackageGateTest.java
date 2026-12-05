@@ -57,8 +57,6 @@ public class BukkitFreePackageGateTest {
             "reads or writes Bukkit block data on the Bukkit placement path";
     private static final String BUKKIT_SERVER_INSTALL =
             "installs into the Bukkit server's world folder and server configuration";
-    private static final String BUKKIT_STRUCTURE_IMPORT =
-            "captures structures through the Bukkit structure and world API";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("art/arcane/iris/generation/block/IrisCustomData", BUKKIT_BLOCK_EDGE),
@@ -71,9 +69,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityItemFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/platform/bootstrap/SlimJar", "loads runtime libraries through the hosting Bukkit plugin"),
             Map.entry("art/arcane/iris/platform/reflect/KeyedType", "resolves pack keys against Bukkit Keyed registries"),
-            Map.entry("art/arcane/iris/structure/BulkStructureImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/StructureImporter", BUKKIT_STRUCTURE_IMPORT),
-            Map.entry("art/arcane/iris/structure/VillageImporter", BUKKIT_STRUCTURE_IMPORT),
             Map.entry("art/arcane/iris/structure/object/IrisObjectPlacement", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/structure/object/IrisObjectRotation", PACK_TYPE_EDGE));
 

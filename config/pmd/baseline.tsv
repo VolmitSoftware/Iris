@@ -465,7 +465,6 @@ CyclomaticComplexity	art.arcane.iris.probe.RealPackProbeSupport	RealPackProbeSup
 AvoidCatchingThrowable	art.arcane.iris.probe.RiverTransectProbe	RiverTransectProbe#main	1
 CyclomaticComplexity	art.arcane.iris.probe.StubPlatform	StubPlatform.StubBlockState#canPlaceOnto(NativeBlockState)	17
 AvoidCatchingThrowable	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe#main	1
-CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe#inspectColumn(int, boolean[], boolean[], boolean[], boolean[])	33
 CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.SectionRenderer#color(NativeBlockState, Terrain3DColumn, int, int)	16
 CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.TerrainTopology#column(int, int, TopologyColumn)	15
 CyclomaticComplexity	art.arcane.iris.probe.Terrain3DProbe	Terrain3DProbe.TerrainTopology#inspect()	19

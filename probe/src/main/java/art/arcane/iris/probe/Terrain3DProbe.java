@@ -180,6 +180,22 @@ public final class Terrain3DProbe {
         if (height < 1 || terrain.length != height || generated.length != height || retainedTerrain.length != height) {
             throw new IllegalArgumentException("All column buffers must have the same positive height.");
         }
+        LayerCounts layers = countLayers(baseTop, predicted, terrain, generated, retainedTerrain);
+        GapCounts covered = countCoveredGaps(predicted, terrain, generated, retainedTerrain);
+        return new ColumnEvidence(layers.additive(), layers.retainedAdditive(), covered.gaps(), covered.retainedGaps(),
+                layers.carved(), layers.retainedCarved(), layers.mismatches(), layers.finalDifferences(), layers.top(),
+                covered.maximumGap());
+    }
+
+    private record LayerCounts(int additive, int retainedAdditive, int carved, int retainedCarved, int mismatches,
+                               int finalDifferences, int top) {
+    }
+
+    private record GapCounts(int gaps, int retainedGaps, int maximumGap) {
+    }
+
+    private static LayerCounts countLayers(int baseTop, boolean[] predicted, boolean[] terrain, boolean[] generated,
+                                           boolean[] retainedTerrain) {
         int additive = 0;
         int retainedAdditive = 0;
         int carved = 0;
@@ -187,7 +203,7 @@ public final class Terrain3DProbe {
         int mismatches = 0;
         int finalDifferences = 0;
         int top = -1;
-        for (int y = 0; y < height; y++) {
+        for (int y = 0; y < predicted.length; y++) {
             if (terrain[y]) {
                 top = y;
             }
@@ -206,38 +222,56 @@ public final class Terrain3DProbe {
                 retainedCarved += !generated[y] ? 1 : 0;
             }
         }
+        return new LayerCounts(additive, retainedAdditive, carved, retainedCarved, mismatches, finalDifferences, top);
+    }
+
+    /** Air gaps under predicted terrain that have a terrain floor and roof and are tall enough to count as an overhang. */
+    private static GapCounts countCoveredGaps(boolean[] predicted, boolean[] terrain, boolean[] generated,
+                                              boolean[] retainedTerrain) {
+        int height = predicted.length;
         int gaps = 0;
         int retainedGaps = 0;
         int maximumGap = 0;
         for (int bottom = 1; bottom < height - 1; bottom++) {
-            if (predicted[bottom] || !predicted[bottom - 1] || terrain[bottom]) {
+            if (!opensPredictedGap(predicted, terrain, bottom)) {
                 continue;
             }
-            int roof = bottom + 1;
-            while (roof < height && !predicted[roof]) {
-                roof++;
-            }
+            int roof = predictedRoof(predicted, bottom);
             int gapHeight = roof - bottom;
             if (roof >= height || gapHeight < MINIMUM_GAP_HEIGHT || !terrain[bottom - 1] || !terrain[roof]) {
                 continue;
             }
-            boolean rawAir = true;
-            boolean finalAir = true;
-            for (int y = bottom; y < roof; y++) {
-                rawAir &= !terrain[y];
-                finalAir &= !generated[y];
-            }
-            if (rawAir) {
+            if (isAir(terrain, bottom, roof)) {
                 gaps++;
                 maximumGap = Math.max(maximumGap, gapHeight);
-                if (finalAir && retainedTerrain[bottom - 1] && retainedTerrain[roof]) {
+                if (isAir(generated, bottom, roof) && retainedTerrain[bottom - 1] && retainedTerrain[roof]) {
                     retainedGaps++;
                 }
             }
             bottom = roof;
         }
-        return new ColumnEvidence(additive, retainedAdditive, gaps, retainedGaps, carved, retainedCarved,
-                mismatches, finalDifferences, top, maximumGap);
+        return new GapCounts(gaps, retainedGaps, maximumGap);
+    }
+
+    private static boolean opensPredictedGap(boolean[] predicted, boolean[] terrain, int bottom) {
+        return !predicted[bottom] && predicted[bottom - 1] && !terrain[bottom];
+    }
+
+    private static int predictedRoof(boolean[] predicted, int bottom) {
+        int roof = bottom + 1;
+        while (roof < predicted.length && !predicted[roof]) {
+            roof++;
+        }
+        return roof;
+    }
+
+    private static boolean isAir(boolean[] column, int bottom, int roof) {
+        for (int y = bottom; y < roof; y++) {
+            if (column[y]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     static ColumnMorphology inspectMorphology(boolean[] terrain) {

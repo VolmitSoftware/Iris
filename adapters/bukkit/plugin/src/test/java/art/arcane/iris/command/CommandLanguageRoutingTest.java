@@ -37,7 +37,7 @@ public class CommandLanguageRoutingTest {
         Player player = mock(Player.class);
         String[] arguments = {"language", "self", "de_DE"};
 
-        new CommandSVC(IrisSettings::new).executeRoot(player, "iris", arguments);
+        new CommandService(IrisSettings::new).executeRoot(player, "iris", arguments);
 
         verify(plugin).selectLanguage(player, new String[]{"self", "de_DE"});
         verify(player, never()).hasPermission("iris.all");
@@ -50,7 +50,7 @@ public class CommandLanguageRoutingTest {
         String[] languageArguments = {"self", "de"};
         when(plugin.completeLanguage(sender, languageArguments)).thenReturn(List.of("de_DE"));
 
-        assertEquals(List.of("de_DE"), new CommandSVC(IrisSettings::new).tabCompleteRoot(sender, "iris", arguments));
+        assertEquals(List.of("de_DE"), new CommandService(IrisSettings::new).tabCompleteRoot(sender, "iris", arguments));
         verify(plugin).completeLanguage(sender, languageArguments);
     }
 }

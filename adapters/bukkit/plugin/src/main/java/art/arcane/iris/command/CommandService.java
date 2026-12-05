@@ -65,7 +65,7 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import java.io.IOException;
-public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, DirectorInvocationHook {
+public class CommandService implements IrisService, CommandExecutor, TabCompleter, DirectorInvocationHook {
     private static final String ROOT_COMMAND = "iris";
     private static final String ROOT_PERMISSION = "iris.all";
 
@@ -75,7 +75,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
     private final transient ThreadLocal<CommandSender> dispatchSenders = new ThreadLocal<>();
     private final Supplier<IrisSettings> irisSettings;
 
-    public CommandSVC(Supplier<IrisSettings> irisSettings) {
+    public CommandService(Supplier<IrisSettings> irisSettings) {
         this.irisSettings = irisSettings;
     }
 
@@ -238,7 +238,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
                     true,
                     getClass().getClassLoader()
             );
-            Method register = registrarType.getDeclaredMethod("register", Iris.class, CommandSVC.class);
+            Method register = registrarType.getDeclaredMethod("register", Iris.class, CommandService.class);
             register.invoke(null, Iris.instance, this);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();

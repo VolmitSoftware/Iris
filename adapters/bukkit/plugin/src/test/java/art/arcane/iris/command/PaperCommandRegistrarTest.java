@@ -69,7 +69,7 @@ public class PaperCommandRegistrarTest {
         return null;
     }
 
-    private static final class RecordingCommandService extends CommandSVC {
+    private static final class RecordingCommandService extends CommandService {
         private CommandSender sender;
         private String label;
         private String[] arguments;

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Paper-only command registration. Lives outside {@code art.arcane.iris.generation.runtime} on purpose:
  * that package is eagerly Class.forName-scanned by JarScanner during enable, and resolving this
- * class on plain Spigot throws NoClassDefFoundError for the Paper lifecycle types. CommandSVC
+ * class on plain Spigot throws NoClassDefFoundError for the Paper lifecycle types. CommandService
  * loads it reflectively only when the Bukkit plugin.yml command is unavailable (Paper path).
  */
 public final class PaperCommandRegistrar {
@@ -21,7 +21,7 @@ public final class PaperCommandRegistrar {
     private PaperCommandRegistrar() {
     }
 
-    public static void register(Iris plugin, CommandSVC commandService) {
+    public static void register(Iris plugin, CommandService commandService) {
         plugin.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(
                         ROOT_COMMAND,
@@ -32,11 +32,11 @@ public final class PaperCommandRegistrar {
         );
     }
 
-    static BasicCommand command(CommandSVC commandService) {
+    static BasicCommand command(CommandService commandService) {
         return new PaperCommand(commandService);
     }
 
-    private record PaperCommand(CommandSVC commandService) implements BasicCommand {
+    private record PaperCommand(CommandService commandService) implements BasicCommand {
         @Override
         public void execute(CommandSourceStack source, String[] args) {
             commandService.executeRoot(source.getSender(), ROOT_COMMAND, args);

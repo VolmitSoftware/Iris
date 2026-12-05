@@ -1,7 +1,7 @@
 package art.arcane.iris;
 
 import art.arcane.iris.diagnostics.splash.IrisSplashPackScanner;
-import art.arcane.iris.command.CommandSVC;
+import art.arcane.iris.command.CommandService;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.spi.IrisLogging;
 import org.junit.Test;
@@ -25,7 +25,7 @@ public class IrisDiagnosticsTest {
         Class<?> registrar = Class.forName("art.arcane.iris.command.PaperCommandRegistrar");
 
         assertFalse(IrisRuntime.isConcreteImplementation(registrar, IrisService.class));
-        assertTrue(IrisRuntime.isConcreteImplementation(CommandSVC.class, IrisService.class));
+        assertTrue(IrisRuntime.isConcreteImplementation(CommandService.class, IrisService.class));
         // The service package is eagerly Class.forName-scanned by JarScanner at enable; a class
         // referencing Paper-only types there prints an NCDFE stack trace on plain Spigot.
         assertFalse(

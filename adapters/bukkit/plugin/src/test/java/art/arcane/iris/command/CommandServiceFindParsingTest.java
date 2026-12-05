@@ -38,7 +38,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
-public class CommandSVCFindParsingTest {
+public class CommandServiceFindParsingTest {
     @Test
     public void registeredBiomeHandlerResolvesActiveThenRemovedNamesDuringParsing() throws Exception {
         Fixture fixture = new Fixture();
@@ -102,9 +102,9 @@ public class CommandSVCFindParsingTest {
         }
     }
 
-    private static DirectorExecutionResult execute(CommandSVC service, Player player, String command, String argument)
+    private static DirectorExecutionResult execute(CommandService service, Player player, String command, String argument)
             throws Exception {
-        Method run = CommandSVC.class.getDeclaredMethod("runDirector", CommandSender.class, String.class, String[].class);
+        Method run = CommandService.class.getDeclaredMethod("runDirector", CommandSender.class, String.class, String[].class);
         run.setAccessible(true);
         return (DirectorExecutionResult) run.invoke(service, player, "iris",
                 new String[]{"find", command, argument, "teleport=true"});
@@ -129,7 +129,7 @@ public class CommandSVCFindParsingTest {
         }
     }
 
-    private static final class TestCommandService extends CommandSVC {
+    private static final class TestCommandService extends CommandService {
         private final DirectorRuntimeEngine director;
 
         private TestCommandService(DirectorExecutionDispatcher dispatcher) {

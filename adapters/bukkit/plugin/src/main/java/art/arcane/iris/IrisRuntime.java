@@ -23,7 +23,7 @@ import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.FailurePropagation;
 import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisTerrainService;
-import art.arcane.iris.command.CommandSVC;
+import art.arcane.iris.command.CommandService;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.configuration.SettingsHotloadWatch;
 import art.arcane.iris.diagnostics.BuildChannel;
@@ -316,7 +316,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new MultiverseSVC(plugin),
                 new IrisProtocolService(plugin, scheduler, preservation),
                 new IrisApiEventSVC(),
-                new CommandSVC(settings)
+                new CommandService(settings)
         );
     }
 

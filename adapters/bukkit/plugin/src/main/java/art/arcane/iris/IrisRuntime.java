@@ -210,7 +210,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private final List<IrisService> enabledServices = new CopyOnWriteArrayList<>();
     private final List<PlatformChunkGenerator> deferredShutdownGenerators = new CopyOnWriteArrayList<>();
     private final Iris plugin;
-    private final RegionScheduler scheduler = LiveScheduler.get();
+    private final RegionScheduler scheduler;
     private final IrisWorldGeneratorResolver generatorResolver;
     private final BukkitWorldReconciler worldReconciler;
     private final PendingWorldDeleteQueue pendingWorldDeletes;
@@ -224,8 +224,13 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private ChunkTickets tickets;
 
     IrisRuntime(Iris plugin) {
+        this(plugin, LiveScheduler.get());
+    }
+
+    IrisRuntime(Iris plugin, RegionScheduler scheduler) {
         this.plugin = plugin;
-        generatorResolver = new IrisWorldGeneratorResolver(plugin);
+        this.scheduler = scheduler;
+        generatorResolver = new IrisWorldGeneratorResolver(plugin, scheduler);
         worldReconciler = new BukkitWorldReconciler(generatorResolver);
         pendingWorldDeletes = new PendingWorldDeleteQueue(plugin);
         pendingWorldReplacements = new PendingWorldReplacementManager(plugin, scheduler);
@@ -458,7 +463,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(MultiverseCoreLink.class, multiverseCoreLink);
         IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
-        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks());
+        IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler));
         IrisServices.register(EngineWorldManagerProvider.class,
                 (EngineWorldManagerProvider) engine -> new IrisWorldManager(engine, scheduler));
         IrisServices.register(WorldDeletionQueue.class, pendingWorldDeletes);
@@ -503,21 +508,21 @@ public final class IrisRuntime implements IrisPluginRuntime {
         pendingWorldReplacements.processPendingStartupReplacements();
         pendingWorldDeletes.processPendingStartupWorldDeletes();
 
-        if (Scheduler.isFolia() && IrisStartupValidation.isReady()) {
-            Scheduler.s(this::reconcileStartupWorlds, 1);
+        if (scheduler.isFolia() && IrisStartupValidation.isReady()) {
+            scheduler.runOnServerThreadLater(this::reconcileStartupWorlds, 1);
         }
 
-        Scheduler.s(() -> {
+        scheduler.runOnServerThread(() -> {
             pendingWorldReplacements.captureVanillaLevelContext();
             pendingWorldReplacements.verifyLoadedPublishedWorlds();
-            Scheduler.a(this::bstats);
-            Scheduler.ar(watch::checkConfigHotload, 10);
-            Scheduler.s(this::setupPapi);
+            scheduler.runAsync(this::bstats);
+            scheduler.repeatAsync(watch::checkConfigHotload, 10);
+            scheduler.runOnServerThread(this::setupPapi);
             if (IrisStartupValidation.isReady()) {
-                Scheduler.a(DatapackIngestService::runPostStartupTasks, 60);
+                scheduler.runAsyncLater(DatapackIngestService::runPostStartupTasks, 60);
                 autoStartStudio();
             }
-            if (!Scheduler.isFolia() && IrisStartupValidation.isReady()) {
+            if (!scheduler.isFolia() && IrisStartupValidation.isReady()) {
                 reconcileStartupWorlds();
             }
             IrisToolbelt.retainMantleDataForSlice(String.class.getCanonicalName());
@@ -606,7 +611,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 Iris.reportError("Could not resume Iris startup world reconciliation.", failure);
                 return;
             }
-            Scheduler.s(() -> worldReconciler.checkForBukkitWorlds(s -> true));
+            scheduler.runOnServerThread(() -> worldReconciler.checkForBukkitWorlds(s -> true));
         });
     }
 
@@ -678,14 +683,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
                 Iris.service(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, IrisSettings.get().getGenerator().getDefaultWorldType(), (w) -> {
-                    Scheduler.s(() -> {
+                    scheduler.runOnServerThread(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
                             final Runnable playerTask = () -> {
                                 i.setGameMode(GameMode.SPECTATOR);
                                 BukkitPlatform.teleportAsync(i, spawn);
                             };
-                            if (!Scheduler.runEntity(i, playerTask)) {
+                            if (!scheduler.runEntity(i, playerTask)) {
                                 playerTask.run();
                             }
                         }
@@ -761,7 +766,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         Iris.error(failure.getMessage());
         // Deferred one tick: disablePlugin from inside onEnable re-enters onDisable
         // synchronously and the loader then continues registering the half-enabled plugin.
-        Scheduler.s(() -> Bukkit.getPluginManager().disablePlugin(plugin), 1);
+        scheduler.runOnServerThreadLater(() -> Bukkit.getPluginManager().disablePlugin(plugin), 1);
     }
 
     private static void reportLockedRuntime() {
@@ -954,7 +959,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
 
         try {
-            if (Scheduler.isFolia()) {
+            if (scheduler.isFolia()) {
                 PregeneratorJob.shutdownAndWait(SERVER_STOP_PREGEN_TIMEOUT_MILLIS);
             } else {
                 List<World> worlds = Bukkit.getWorlds();

@@ -24,7 +24,6 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.world.runtime.BukkitEnginePlatformHooks;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.nativelib.terrain.ServerShutdownBoundary;
 import art.arcane.volmlib.integration.ReloadAware;
 import org.bukkit.Bukkit;
@@ -47,6 +46,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -403,7 +403,8 @@ public class IrisShutdownMaintenanceTest {
         private final IrisWorld irisWorld = mock(IrisWorld.class);
         private final Engine engine = mock(Engine.class);
         private final PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
-        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks();
+        private final FakeScheduler scheduler = new FakeScheduler().asFolia();
+        private final BukkitEnginePlatformHooks hooks = new BukkitEnginePlatformHooks(scheduler);
         private final INMSBinding binding = mock(INMSBinding.class);
         private final String identity = "iris:shutdown_test";
         private final IrisSettings previousSettings = IrisSettings.settings;
@@ -412,13 +413,13 @@ public class IrisShutdownMaintenanceTest {
         private final MockedStatic<BukkitWorldBinding> worlds = mockStatic(BukkitWorldBinding.class);
         private final MockedStatic<IrisServices> services = mockStatic(IrisServices.class);
         private final MockedStatic<INMS> nms = mockStatic(INMS.class);
-        private final MockedStatic<Scheduler> tasks = mockStatic(Scheduler.class, CALLS_REAL_METHODS);
         private final MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
         private int quiesces;
 
         private Fixture() throws ReflectiveOperationException {
             IrisSettings.settings = new IrisSettings();
             setField(runtime, "plugin", plugin);
+            setField(runtime, "scheduler", scheduler);
             setField(runtime, "shutdownProtectionInitialized", true);
             setField(runtime, "alreadyDrained", new AtomicBoolean());
             setField(runtime, "servicesDisabled", new AtomicBoolean());
@@ -437,7 +438,6 @@ public class IrisShutdownMaintenanceTest {
             toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
             worlds.when(() -> BukkitWorldBinding.world(irisWorld)).thenReturn(world);
             nms.when(INMS::get).thenReturn(binding);
-            tasks.when(Scheduler::isFolia).thenReturn(true);
         }
 
         private void quiesce() throws ReflectiveOperationException {
@@ -485,7 +485,6 @@ public class IrisShutdownMaintenanceTest {
                 WorldMaintenance.endWorldMaintenance(identity, "server_stop");
             }
             pregenerator.close();
-            tasks.close();
             nms.close();
             services.close();
             worlds.close();

@@ -6,6 +6,7 @@ import art.arcane.iris.world.IrisWorldBoundary;
 import art.arcane.iris.world.IrisWorldBoundaryCenter;
 import org.bukkit.WorldBorder;
 import org.junit.Test;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -18,7 +19,7 @@ public class BukkitWorldBoundaryTest {
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(new IrisDimension());
 
-        new BukkitEnginePlatformHooks().applyWorldBoundary(engine);
+        new BukkitEnginePlatformHooks(new FakeScheduler()).applyWorldBoundary(engine);
 
         verify(engine, never()).getWorld();
     }

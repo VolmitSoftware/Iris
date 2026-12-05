@@ -51,7 +51,7 @@ import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import lombok.NonNull;
 import org.bukkit.Bukkit;
@@ -89,13 +89,15 @@ public final class IrisWorldGeneratorResolver {
     private static final long EXTERNAL_CONTENT_STARTUP_TIMEOUT_SECONDS = 120L;
 
     private final VolmitPlugin plugin;
+    private final RegionScheduler scheduler;
     private final AtomicBoolean externalContentRefreshQueued = new AtomicBoolean();
     private final AtomicBoolean externalContentRefreshRequested = new AtomicBoolean();
     private final Map<Path, PendingSnapshot> pendingSnapshots = new ConcurrentHashMap<>();
     private final WorldRefusalReporter refusals = new WorldRefusalReporter();
 
-    public IrisWorldGeneratorResolver(VolmitPlugin plugin) {
+    public IrisWorldGeneratorResolver(VolmitPlugin plugin, RegionScheduler scheduler) {
         this.plugin = plugin;
+        this.scheduler = scheduler;
     }
 
     public void validateAllPacks() {
@@ -108,7 +110,7 @@ public final class IrisWorldGeneratorResolver {
             return;
         }
         try {
-            Scheduler.a(this::runExternalContentRefresh);
+            scheduler.runAsync(this::runExternalContentRefresh);
         } catch (RuntimeException | LinkageError error) {
             externalContentRefreshQueued.set(false);
             throw error;

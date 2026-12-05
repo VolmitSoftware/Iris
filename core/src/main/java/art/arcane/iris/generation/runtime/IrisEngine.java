@@ -742,6 +742,7 @@ public class IrisEngine implements Engine {
         return generationHistory.openCoordinateScope(blockX, blockZ);
     }
 
+    @Override
     public boolean hasGenerationRuntimeScope() {
         return threadState.binding() != null;
     }
@@ -830,10 +831,12 @@ public class IrisEngine implements Engine {
         detachedRuntimes.close(binding);
     }
 
+    @Override
     public void addGenerationRuntimeRetirementListener(IntConsumer listener) {
         runtimes.addRetirementListener(listener);
     }
 
+    @Override
     public void removeGenerationRuntimeRetirementListener(IntConsumer listener) {
         runtimes.removeRetirementListener(listener);
     }

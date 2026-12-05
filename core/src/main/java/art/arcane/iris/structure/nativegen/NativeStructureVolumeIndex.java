@@ -279,15 +279,11 @@ public final class NativeStructureVolumeIndex {
     }
 
     private void attachRetirementListener(Engine engine) {
-        if (engine instanceof IrisEngine irisEngine) {
-            irisEngine.addGenerationRuntimeRetirementListener(retirementListener);
-        }
+        engine.addGenerationRuntimeRetirementListener(retirementListener);
     }
 
     private void detachRetirementListener(Engine engine) {
-        if (engine instanceof IrisEngine irisEngine) {
-            irisEngine.removeGenerationRuntimeRetirementListener(retirementListener);
-        }
+        engine.removeGenerationRuntimeRetirementListener(retirementListener);
     }
 
     private static final class VolumeCache {

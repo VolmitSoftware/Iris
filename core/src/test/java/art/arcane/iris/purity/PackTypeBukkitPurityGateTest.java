@@ -13,14 +13,20 @@ import java.io.File;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -78,6 +84,8 @@ public class PackTypeBukkitPurityGateTest {
     private static final String BUKKIT_DEPENDENT_CANARY = "art.arcane.iris.structure.object.IrisObjectRotation$Faces";
     private static final String IRIS_PACKAGE = "art/arcane/iris";
     private static final String IRIS_DATA = "art.arcane.iris.pack.loading.IrisData";
+    private static final String IRIS_PACKAGE_PREFIX = "art.arcane.iris.";
+    private static final String NESTED_PACK_TYPE = "art.arcane.iris.structure.object.IrisObjectPlacement";
 
     /**
      * Every type handed to {@code registerLoader} in {@code IrisData.hotloaded()} - i.e. every root
@@ -422,6 +430,60 @@ public class PackTypeBukkitPurityGateTest {
         }
 
         assertPure(failures);
+    }
+
+    @Test
+    public void noTypeReachableFromAPackFieldIsBukkitKeyed() throws Exception {
+        ClassLoader app = getClass().getClassLoader();
+        Set<Class<?>> reached = new LinkedHashSet<>();
+        Deque<java.lang.reflect.Type> pending = new ArrayDeque<>();
+        for (String name : gateTypes()) {
+            pending.add(Class.forName(name, false, app));
+        }
+        while (!pending.isEmpty()) {
+            Class<?> type = enqueueTypeArguments(pending.poll(), pending);
+            if (type == null || !reached.add(type) || !type.getName().startsWith(IRIS_PACKAGE_PREFIX)) {
+                continue;
+            }
+            pending.add(type.getGenericSuperclass() == null ? Object.class : type.getGenericSuperclass());
+            for (Field field : type.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers()) && !Modifier.isTransient(field.getModifiers())) {
+                    pending.add(field.getGenericType());
+                }
+            }
+        }
+
+        List<String> keyed = reached.stream()
+                .filter(org.bukkit.Keyed.class::isAssignableFrom)
+                .map(Class::getName)
+                .toList();
+        assertTrue("the walk must reach nested pack types, not just the roots",
+                reached.contains(Class.forName(NESTED_PACK_TYPE, false, app)));
+        assertEquals("pack types reach Bukkit Keyed types, so Gson and the schema still need a registry adapter for them",
+                List.of(), keyed);
+    }
+
+    /** The raw class of {@code type}, after queueing whatever its type arguments, bounds or components name. */
+    private static Class<?> enqueueTypeArguments(java.lang.reflect.Type type, Deque<java.lang.reflect.Type> pending) {
+        return switch (type) {
+            case Class<?> raw when raw.isArray() -> enqueueTypeArguments(raw.getComponentType(), pending);
+            case Class<?> raw -> raw;
+            case ParameterizedType parameterized -> {
+                pending.addAll(List.of(parameterized.getActualTypeArguments()));
+                yield enqueueTypeArguments(parameterized.getRawType(), pending);
+            }
+            case GenericArrayType array -> enqueueTypeArguments(array.getGenericComponentType(), pending);
+            case WildcardType wildcard -> {
+                pending.addAll(List.of(wildcard.getUpperBounds()));
+                pending.addAll(List.of(wildcard.getLowerBounds()));
+                yield null;
+            }
+            case TypeVariable<?> variable -> {
+                pending.addAll(List.of(variable.getBounds()));
+                yield null;
+            }
+            default -> null;
+        };
     }
 
     private static void record(List<String> failures, List<String> skipped, String member, Throwable e) {

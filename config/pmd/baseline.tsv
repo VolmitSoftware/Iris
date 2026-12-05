@@ -235,7 +235,6 @@ UnusedPrivateField	art.arcane.iris.generation.stage.IrisDecorantActuator	IrisDec
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits	1
 AvoidCatchingThrowable	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#scopedDepositTask	1
 CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generateDeposits(Hunk<NativeBlockState>, int, int, boolean, ChunkContext)	15
-CyclomaticComplexity	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier.ClumpPlacement#place(int, int, int, NativeBlockState, RNG)	25
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#generate	2
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#prepare	1
 ExcessiveParameterList	art.arcane.iris.generation.stage.IrisDepositModifier	IrisDepositModifier#resolveDepositVariant	1

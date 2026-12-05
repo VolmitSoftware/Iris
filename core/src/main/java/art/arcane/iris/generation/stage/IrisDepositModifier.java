@@ -948,27 +948,35 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
         }
 
         private void place(int nx, int ny, int nz, NativeBlockState block, RNG rng) {
-            if (nx > 15 || nx < 0 || ny >= height || ny < 0 || nz < 0 || nz > 15) {
+            if (outsideChunk(nx, ny, nz)) {
                 return;
             }
             int columnSurface = getDepositTerrainSurface(chunkX, chunkZ, nx, nz, heightMap, context);
             if (!placementSurfaceAllows(scope, ny, columnSurface, surfaceClearance)) {
                 return;
             }
-
             DimensionStackLayout stackLayout = context.getDimensionStackLayout(nx, nz);
             if (stackLayout != null && stackLayout.isHostFeatureProtectedY(ny)) {
                 return;
             }
-
             NativeBlockState current = data.get(nx, ny, nz);
-            if (current == null || !hosts.target(current)) {
+            if (!acceptsHost(current, nx, ny, nz, columnSurface) || discardsExposed(nx, ny, nz, rng)) {
                 return;
+            }
+            writeDeposit(nx, ny, nz, block, current);
+        }
+
+        private boolean outsideChunk(int nx, int ny, int nz) {
+            return nx > 15 || nx < 0 || ny >= height || ny < 0 || nz < 0 || nz > 15;
+        }
+
+        private boolean acceptsHost(NativeBlockState current, int nx, int ny, int nz, int columnSurface) {
+            if (current == null || !hosts.target(current)) {
+                return false;
             }
             if (!replaceBedrock && hosts.bedrock(current)) {
-                return;
+                return false;
             }
-
             IrisBiome candidateSurfaceBiome = null;
             boolean exteriorSurface = false;
             if (ore) {
@@ -976,23 +984,26 @@ public final class IrisDepositModifier extends EngineAssignedModifier<NativeBloc
                 exteriorSurface = generator.hasSurfaceReplaceableBlocks(candidateSurfaceBiome)
                         && isTerrainSurface(data, nx, ny, nz, columnSurface);
             }
-            if (exteriorSurface
-                    ? !canReplaceDepositHost(generator, current, candidateSurfaceBiome, true)
-                    : !hosts.replaceable(current)) {
+            return exteriorSurface
+                    ? canReplaceDepositHost(generator, current, candidateSurfaceBiome, true)
+                    : hosts.replaceable(current);
+        }
+
+        private boolean discardsExposed(int nx, int ny, int nz, RNG rng) {
+            if (discardChance <= 0D) {
+                return false;
+            }
+            boolean adjacentToAir = isAdjacentToAir(data, nx, ny, nz);
+            return shouldDiscardExposed(discardChance, rng.d(), adjacentToAir);
+        }
+
+        private void writeDeposit(int nx, int ny, int nz, NativeBlockState block, NativeBlockState current) {
+            if (chunk.get(nx, ny, nz, MatterCavern.class) != null || protectedHydrology(chunk, nx, ny, nz)) {
                 return;
             }
-            if (discardChance > 0D) {
-                boolean adjacentToAir = isAdjacentToAir(data, nx, ny, nz);
-                if (shouldDiscardExposed(discardChance, rng.d(), adjacentToAir)) {
-                    return;
-                }
-            }
-
-            if (chunk.get(nx, ny, nz, MatterCavern.class) == null && !protectedHydrology(chunk, nx, ny, nz)) {
-                NativeBlockState remapped = variants ? resolveDepositVariant(
-                        chunkX, chunkZ, nx, ny, nz, block, dimension, context, carvingState()) : null;
-                data.set(nx, ny, nz, remapped != null ? remapped : BlockStates.toDeepSlateOre(current, block));
-            }
+            NativeBlockState remapped = variants ? resolveDepositVariant(
+                    chunkX, chunkZ, nx, ny, nz, block, dimension, context, carvingState()) : null;
+            data.set(nx, ny, nz, remapped != null ? remapped : BlockStates.toDeepSlateOre(current, block));
         }
     }
 }

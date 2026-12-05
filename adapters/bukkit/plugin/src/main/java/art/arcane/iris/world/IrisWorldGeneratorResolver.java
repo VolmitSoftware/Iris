@@ -722,7 +722,7 @@ public final class IrisWorldGeneratorResolver {
 
         Iris.debug("Generator Config: " + world);
 
-        return new BukkitChunkGenerator(world, false, snapshotRoot, dimension.getLoadKey(), history).start(plugin);
+        return new BukkitChunkGenerator(world, false, snapshotRoot, dimension.getLoadKey(), history, scheduler).start(plugin);
     }
 
     /** Whether a pack fails validation only because a block provider plugin has not registered its blocks yet. */
@@ -761,7 +761,7 @@ public final class IrisWorldGeneratorResolver {
             Path snapshotPath = snapshotRoot.toPath().toAbsolutePath().normalize();
             CompletableFuture<Void> contentReady = new CompletableFuture<>();
             BukkitChunkGenerator generator = new BukkitChunkGenerator(
-                    world, false, snapshotRoot, dimensionKey, history).start(plugin);
+                    world, false, snapshotRoot, dimensionKey, history, scheduler).start(plugin);
             generator.deferStartup(new EngineTarget(world, dimension, data), contentReady);
             PendingSnapshot pending = new PendingSnapshot(history, dimensionKey, contentReady, generator.getStartupReady());
             if (pendingSnapshots.putIfAbsent(snapshotPath, pending) != null) {

@@ -1,21 +1,18 @@
 package art.arcane.iris.platform.generation;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.testsupport.FakeScheduler;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -23,15 +20,13 @@ public class BukkitChunkGeneratorManualHotloadTest {
     @Test
     public void manualHotloadCompletesAfterExclusiveEngineRefresh() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<Scheduler> _ = fixture.captureScheduling()) {
-            CompletableFuture<Void> result = fixture.generator.hotloadAsync();
+        CompletableFuture<Void> result = fixture.generator.hotloadAsync();
 
-            assertFalse(result.isDone());
-            verify(fixture.engine, never()).hotload();
-            fixture.queued.get().run();
-            result.join();
-            verify(fixture.engine).hotload();
-        }
+        assertFalse(result.isDone());
+        verify(fixture.engine, never()).hotload();
+        fixture.queued.get().run();
+        result.join();
+        verify(fixture.engine).hotload();
     }
 
     @Test
@@ -51,29 +46,25 @@ public class BukkitChunkGeneratorManualHotloadTest {
     @Test
     public void queuedHotloadFailsWhenStudioClosesBeforeExecution() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<Scheduler> _ = fixture.captureScheduling()) {
-            CompletableFuture<Void> result = fixture.generator.hotloadAsync();
-            setField(fixture.generator, "closing", true);
-            fixture.queued.get().run();
+        CompletableFuture<Void> result = fixture.generator.hotloadAsync();
+        setField(fixture.generator, "closing", true);
+        fixture.queued.get().run();
 
-            assertTrue(result.isCompletedExceptionally());
-            verify(fixture.engine, never()).hotload();
-        }
+        assertTrue(result.isCompletedExceptionally());
+        verify(fixture.engine, never()).hotload();
     }
 
     @Test
     public void failedHotloadReleasesControlForTheNextRequest() throws Exception {
         Fixture fixture = new Fixture();
         doThrow(new IllegalStateException("Invalid pack")).doNothing().when(fixture.engine).hotload();
-        try (MockedStatic<Scheduler> _ = fixture.captureScheduling()) {
-            CompletableFuture<Void> failed = fixture.generator.hotloadAsync();
-            fixture.queued.get().run();
-            assertTrue(failed.isCompletedExceptionally());
+        CompletableFuture<Void> failed = fixture.generator.hotloadAsync();
+        fixture.queued.get().run();
+        assertTrue(failed.isCompletedExceptionally());
 
-            CompletableFuture<Void> retried = fixture.generator.hotloadAsync();
-            fixture.queued.get().run();
-            retried.join();
-        }
+        CompletableFuture<Void> retried = fixture.generator.hotloadAsync();
+        fixture.queued.get().run();
+        retried.join();
     }
 
     private static void setField(BukkitChunkGenerator generator, String name, Object value) throws Exception {
@@ -91,15 +82,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
             generator.setEngine(engine);
             setField(generator, "studio", true);
             setField(generator, "loadLock", new GenerationStageGate(1, () -> false));
-        }
-
-        private MockedStatic<Scheduler> captureScheduling() {
-            MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-            scheduling.when(() -> Scheduler.a(any(Runnable.class))).thenAnswer(invocation -> {
-                queued.set(invocation.getArgument(0));
-                return null;
-            });
-            return scheduling;
+            setField(generator, "scheduler", new FakeScheduler().runAsyncOn(queued::set));
         }
     }
 }

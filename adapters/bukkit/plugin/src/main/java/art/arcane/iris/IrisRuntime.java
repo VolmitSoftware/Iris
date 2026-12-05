@@ -281,7 +281,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 plugin::getJarFile,
                 () -> IrisVersions.irisVersion(VolmitPlugin.versionOf(plugin)),
                 IrisVersions::minecraftVersion,
-                BukkitChunkGenerator::new));
+                (world, studio, packRoot, dimensionKey, history) -> new BukkitChunkGenerator(
+                        world, studio, packRoot, dimensionKey, history, scheduler).start(plugin)));
         SlimJar.load();
         INMS.install(NmsBindingSelection::select);
         restoreAttachSignal();

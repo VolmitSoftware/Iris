@@ -1,13 +1,11 @@
 package art.arcane.iris.platform.generation;
 
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.world.task.Scheduler;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -16,12 +14,12 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import art.arcane.iris.testsupport.FakeScheduler;
+import art.arcane.iris.world.task.RegionScheduler;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -29,13 +27,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class BukkitChunkGeneratorInitialSpawnTest {
+    private final FakeScheduler scheduler = new FakeScheduler().holdTasks();
     private WorldRuntimeControlService runtimeControl;
 
     @Test
@@ -45,33 +43,21 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         World world = world("spawn-success");
         Chunk chunk = chunk(world);
         CompletableFuture<Chunk> chunkFuture = new CompletableFuture<>();
-        AtomicReference<Runnable> regionTask = new AtomicReference<>();
         when(world.getChunkAtAsync(0, 0, true)).thenReturn(chunkFuture);
         when(world.getSpawnLocation()).thenReturn(new Location(world, 0.5D, 64D, 0.5D));
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(70);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.runRegionFuture(
-                            any(World.class),
-                            anyInt(),
-                            anyInt(),
-                            any(Runnable.class)))
-                    .thenAnswer(invocation -> {
-                        regionTask.set(invocation.getArgument(3, Runnable.class));
-                        return CompletableFuture.completedFuture(null);
-                    });
 
-            invokeUpdateSpawnLocation(generator, world);
-            assertFalse(readiness.isDone());
+        invokeUpdateSpawnLocation(generator, world);
+        assertFalse(readiness.isDone());
 
-            chunkFuture.complete(chunk);
-            assertNotNull(regionTask.get());
-            assertFalse(readiness.isDone());
-            regionTask.get().run();
-            readiness.get(5L, TimeUnit.SECONDS);
-            verify(world).getChunkAtAsync(0, 0, true);
-            verify(world, never()).getChunkAtAsync(0, 0, true, true);
-        }
+        chunkFuture.complete(chunk);
+        assertEquals(1, scheduler.queued().size());
+        assertFalse(readiness.isDone());
+        scheduler.runNextQueued();
+        readiness.get(5L, TimeUnit.SECONDS);
+        verify(world).getChunkAtAsync(0, 0, true);
+        verify(world, never()).getChunkAtAsync(0, 0, true, true);
     }
 
     @Test
@@ -82,36 +68,24 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         World world = world("fresh-spawn-success");
         Chunk chunk = chunk(world);
         CompletableFuture<Chunk> chunkFuture = new CompletableFuture<>();
-        AtomicReference<Runnable> regionTask = new AtomicReference<>();
         WorldRuntimeControlService runtime = mock(WorldRuntimeControlService.class);
         when(runtime.requestChunkAsync(world, 0, 0, true, true)).thenReturn(chunkFuture);
         when(world.getSpawnLocation()).thenReturn(new Location(world, 0.5D, 64D, 0.5D));
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(70);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            runtimeControl = runtime;
-            scheduling.when(() -> Scheduler.runRegionFuture(
-                            any(World.class),
-                            anyInt(),
-                            anyInt(),
-                            any(Runnable.class)))
-                    .thenAnswer(invocation -> {
-                        regionTask.set(invocation.getArgument(3, Runnable.class));
-                        return CompletableFuture.completedFuture(null);
-                    });
+        runtimeControl = runtime;
 
-            invokeUpdateSpawnLocation(generator, world);
-            verify(runtime).requestChunkAsync(world, 0, 0, true, true);
-            verify(runtime, times(1)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
-            verify(world, never()).getChunkAtAsync(0, 0, true);
-            assertFalse(readiness.isDone());
+        invokeUpdateSpawnLocation(generator, world);
+        verify(runtime).requestChunkAsync(world, 0, 0, true, true);
+        verify(runtime, times(1)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
+        verify(world, never()).getChunkAtAsync(0, 0, true);
+        assertFalse(readiness.isDone());
 
-            chunkFuture.complete(chunk);
-            assertNotNull(regionTask.get());
-            assertFalse(readiness.isDone());
-            regionTask.get().run();
-            readiness.get(5L, TimeUnit.SECONDS);
-        }
+        chunkFuture.complete(chunk);
+        assertEquals(1, scheduler.queued().size());
+        assertFalse(readiness.isDone());
+        scheduler.runNextQueued();
+        readiness.get(5L, TimeUnit.SECONDS);
     }
 
     @Test
@@ -123,40 +97,32 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         Chunk chunk = chunk(world);
         CompletableFuture<Chunk> canonical = new CompletableFuture<>();
         CompletableFuture<Chunk> neighbours = new CompletableFuture<>();
-        AtomicReference<Runnable> regionTask = new AtomicReference<>();
         WorldRuntimeControlService runtime = mock(WorldRuntimeControlService.class);
         when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(neighbours);
         when(runtime.requestChunkAsync(world, 0, 0, true, true)).thenReturn(canonical);
         when(world.getSpawnLocation()).thenReturn(new Location(world, 0.5D, 64D, 0.5D));
         when(world.getHighestBlockYAt(any(Location.class))).thenReturn(52);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            runtimeControl = runtime;
-            scheduling.when(() -> Scheduler.runRegionFuture(any(World.class), anyInt(), anyInt(), any(Runnable.class)))
-                    .thenAnswer(invocation -> {
-                        regionTask.set(invocation.getArgument(3, Runnable.class));
-                        return CompletableFuture.completedFuture(null);
-                    });
+        runtimeControl = runtime;
 
-            invokeUpdateSpawnLocation(generator, world);
-            verify(runtime).requestChunkAsync(world, 0, 0, true, true);
-            verify(runtime).requestChunkAsync(world, -1, -1, true, true);
-            verify(runtime).requestChunkAsync(world, -1, 0, true, true);
-            verify(runtime).requestChunkAsync(world, 0, -1, true, true);
-            verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
-            assertFalse(canonical.isDone());
-            neighbours.complete(chunk);
-            assertNull(regionTask.get());
-            assertFalse(readiness.isDone());
-            verify(world, never()).getHighestBlockYAt(any(Location.class));
+        invokeUpdateSpawnLocation(generator, world);
+        verify(runtime).requestChunkAsync(world, 0, 0, true, true);
+        verify(runtime).requestChunkAsync(world, -1, -1, true, true);
+        verify(runtime).requestChunkAsync(world, -1, 0, true, true);
+        verify(runtime).requestChunkAsync(world, 0, -1, true, true);
+        verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
+        assertFalse(canonical.isDone());
+        neighbours.complete(chunk);
+        assertTrue(scheduler.queued().isEmpty());
+        assertFalse(readiness.isDone());
+        verify(world, never()).getHighestBlockYAt(any(Location.class));
 
-            canonical.complete(chunk);
-            assertNotNull(regionTask.get());
-            assertFalse(readiness.isDone());
-            regionTask.get().run();
-            readiness.get(5L, TimeUnit.SECONDS);
-            verify(world).setSpawnLocation(new Location(world, 0.5D, 53D, 0.5D));
-        }
+        canonical.complete(chunk);
+        assertEquals(1, scheduler.queued().size());
+        assertFalse(readiness.isDone());
+        scheduler.runNextQueued();
+        readiness.get(5L, TimeUnit.SECONDS);
+        verify(world).setSpawnLocation(new Location(world, 0.5D, 53D, 0.5D));
     }
 
     @Test
@@ -171,15 +137,13 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(pending);
         when(runtime.requestChunkAsync(world, -1, -1, true, true)).thenThrow(failure);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            runtimeControl = runtime;
-            invokeUpdateSpawnLocation(generator, world);
-            verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
-            assertFalse(readiness.isDone());
-            pending.complete(chunk(world));
-            assertSame(failure, awaitFailure(readiness));
-            scheduling.verifyNoInteractions();
-        }
+        runtimeControl = runtime;
+        invokeUpdateSpawnLocation(generator, world);
+        verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
+        assertFalse(readiness.isDone());
+        pending.complete(chunk(world));
+        assertSame(failure, awaitFailure(readiness));
+        assertTrue(scheduler.queued().isEmpty());
     }
 
     @Test
@@ -266,23 +230,17 @@ public class BukkitChunkGeneratorInitialSpawnTest {
 
     @Test
     public void rejectedRegionScheduleFailsSpawnReadiness() throws Exception {
+        IllegalStateException failure = new IllegalStateException("region rejected");
+        RegionScheduler rejecting = mock(RegionScheduler.class);
+        when(rejecting.completeInRegion(any(World.class), anyInt(), anyInt(), any(Runnable.class)))
+                .thenReturn(CompletableFuture.failedFuture(failure));
         CompletableFuture<Void> readiness = new CompletableFuture<>();
-        BukkitChunkGenerator generator = generatorWithReadiness(readiness);
+        BukkitChunkGenerator generator = generatorWithReadiness(readiness, rejecting);
         World world = world("spawn-schedule-failure");
         Chunk chunk = chunk(world);
-        IllegalStateException failure = new IllegalStateException("region rejected");
         when(world.getChunkAtAsync(0, 0, true)).thenReturn(CompletableFuture.completedFuture(chunk));
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.runRegionFuture(
-                            any(World.class),
-                            anyInt(),
-                            anyInt(),
-                            any(Runnable.class)))
-                    .thenReturn(CompletableFuture.failedFuture(failure));
-
-            invokeUpdateSpawnLocation(generator, world);
-        }
+        invokeUpdateSpawnLocation(generator, world);
 
         assertSame(failure, awaitFailure(readiness));
     }
@@ -297,19 +255,8 @@ public class BukkitChunkGeneratorInitialSpawnTest {
         when(world.getChunkAtAsync(0, 0, true)).thenReturn(CompletableFuture.completedFuture(chunk));
         when(world.getSpawnLocation()).thenThrow(failure);
 
-        try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class)) {
-            scheduling.when(() -> Scheduler.runRegionFuture(
-                            any(World.class),
-                            anyInt(),
-                            anyInt(),
-                            any(Runnable.class)))
-                    .thenAnswer(invocation -> {
-                        invocation.getArgument(3, Runnable.class).run();
-                        return CompletableFuture.completedFuture(null);
-                    });
-
-            invokeUpdateSpawnLocation(generator, world);
-        }
+        invokeUpdateSpawnLocation(generator, world);
+        scheduler.runQueued();
 
         assertSame(failure, awaitFailure(readiness));
     }
@@ -317,8 +264,16 @@ public class BukkitChunkGeneratorInitialSpawnTest {
     private BukkitChunkGenerator generatorWithReadiness(
             CompletableFuture<Void> readiness
     ) throws ReflectiveOperationException {
+        return generatorWithReadiness(readiness, scheduler);
+    }
+
+    private BukkitChunkGenerator generatorWithReadiness(
+            CompletableFuture<Void> readiness,
+            RegionScheduler regionScheduler
+    ) throws ReflectiveOperationException {
         BukkitChunkGenerator generator = new BukkitChunkGenerator(
-                mock(IrisWorld.class), false, new File("initial-spawn"), "test", null, () -> runtimeControl);
+                mock(IrisWorld.class), false, new File("initial-spawn"), "test", null, regionScheduler,
+                () -> runtimeControl);
         Field readinessField = BukkitChunkGenerator.class.getDeclaredField("initialSpawnReady");
         readinessField.setAccessible(true);
         readinessField.set(generator, readiness);

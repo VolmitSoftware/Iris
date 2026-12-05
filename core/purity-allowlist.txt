@@ -5,8 +5,6 @@ art/arcane/iris/generation/block/TileData.java
 art/arcane/iris/generation/chunk/ChunkDataHunkView.java
 art/arcane/iris/generation/chunk/LinkedTerrainChunk.java
 art/arcane/iris/generation/chunk/TerrainChunk.java
-art/arcane/iris/generation/decoration/DecoratorCore.java
-art/arcane/iris/generation/decoration/IrisSpeleothems.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataService.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java

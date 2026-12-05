@@ -24,21 +24,15 @@ import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.math.RNG;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.BlockSupport;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.block.data.MultipleFacing;
 
 final class DecoratorCore {
 
     private static final long SEED_OFFSET = 29356788L;
     private static final long PART_FACTOR = 10439677L;
-    private static final String VINE = "minecraft:vine";
     private static final String WEEPING_VINES = "minecraft:weeping_vines";
     private static final String WEEPING_VINES_PLANT = "minecraft:weeping_vines_plant";
     private static final String TWISTING_VINES = "minecraft:twisting_vines";
@@ -457,89 +451,7 @@ final class DecoratorCore {
         if (!BlockStates.isVineBlock(state)) {
             return state;
         }
-        DecoratorPlatformHooks.FaceFixer fixer = DecoratorPlatformHooks.faceFixer();
-        if (fixer != null) {
-            return fixer.fixFaces(state, column, y, mantle);
-        }
-        BlockData cloned = ((BlockData) state.nativeHandle()).clone();
-        MultipleFacing facing = (MultipleFacing) cloned;
-        if (keepSupportedSides(facing, VINE.equals(IrisProceduralBlocks.materialKey(state)), column, y, mantle)) {
-            return BukkitBlockState.of(cloned);
-        }
-        for (BlockFace face : facing.getFaces()) {
-            facing.setFace(face, false);
-        }
-
-        boolean found = false;
-        for (BlockFace face : Faces.CARTESIAN) {
-            if (facing.getAllowedFaces().contains(face) && sturdy(face, column, y, mantle)) {
-                found = true;
-                facing.setFace(face, true);
-            }
-        }
-        if (!found) {
-            BlockFace fallback = facing.getAllowedFaces().contains(BlockFace.DOWN) ? BlockFace.DOWN : BlockFace.UP;
-            if (facing.getAllowedFaces().contains(fallback)) {
-                facing.setFace(fallback, true);
-            }
-        }
-        return BukkitBlockState.of(cloned);
-    }
-
-    private static boolean keepSupportedSides(MultipleFacing facing, boolean vine, DecorationColumn column, int y,
-                                              EngineMantle mantle) {
-        boolean ceiling = sturdy(BlockFace.UP, column, y, mantle);
-        boolean side = false;
-        for (BlockFace face : Faces.SIDES) {
-            if (!facing.getAllowedFaces().contains(face) || !facing.hasFace(face)) {
-                continue;
-            }
-            if (sturdy(face, column, y, mantle) || vine && (ceiling || vineAboveCarries(face, column, y, mantle))) {
-                side = true;
-            } else {
-                facing.setFace(face, false);
-            }
-        }
-        if (!side) {
-            return false;
-        }
-        if (facing.getAllowedFaces().contains(BlockFace.UP)) {
-            facing.setFace(BlockFace.UP, ceiling);
-        }
-        if (facing.getAllowedFaces().contains(BlockFace.DOWN) && facing.hasFace(BlockFace.DOWN) && !sturdy(BlockFace.DOWN, column, y, mantle)) {
-            facing.setFace(BlockFace.DOWN, false);
-        }
-        return true;
-    }
-
-    private static boolean sturdy(BlockFace face, DecorationColumn column, int y, EngineMantle mantle) {
-        int neighbourY = y + face.getModY();
-        BlockFace attached = face.getOppositeFace();
-        if (mantle != null && sturdy(mantle.getMantle().get(column.worldX() + face.getModX(), neighbourY,
-                column.worldZ() + face.getModZ(), NativeBlockState.class), attached)) {
-            return true;
-        }
-        int neighbourX = column.localX() + face.getModX();
-        int neighbourZ = column.localZ() + face.getModZ();
-        return neighbourX >= 0 && neighbourX <= 15 && neighbourZ >= 0 && neighbourZ <= 15 && neighbourY >= 0 && neighbourY < column.height()
-                && sturdy(column.output().get(neighbourX, neighbourY, neighbourZ), attached);
-    }
-
-    private static boolean sturdy(NativeBlockState state, BlockFace attached) {
-        return state != null && ((BlockData) state.nativeHandle()).isFaceSturdy(attached, BlockSupport.FULL);
-    }
-
-    private static boolean vineAboveCarries(BlockFace face, DecorationColumn column, int y, EngineMantle mantle) {
-        if (mantle != null && carries(mantle.getMantle().get(column.worldX(), y + 1, column.worldZ(),
-                NativeBlockState.class), face)) {
-            return true;
-        }
-        return y + 1 < column.height() && carries(column.get(y + 1), face);
-    }
-
-    private static boolean carries(NativeBlockState state, BlockFace face) {
-        return state != null && state.nativeHandle() instanceof MultipleFacing facing
-                && VINE.equals(IrisProceduralBlocks.materialKey(state)) && facing.hasFace(face);
+        return DecoratorPlatformHooks.faceFixer().fixFaces(state, column, y, mantle);
     }
 
     static boolean canGoOn(NativeBlockState decorator, NativeBlockState surface) {
@@ -631,11 +543,5 @@ final class DecoratorCore {
             case TWISTING_VINES_PLANT -> twistingVinesPlant == null ? twistingVinesPlant = BlockStates.getState(key) : twistingVinesPlant;
             default -> state;
         };
-    }
-
-    private static final class Faces {
-        private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
-        private static final BlockFace[] CARTESIAN = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST,
-                BlockFace.UP, BlockFace.DOWN};
     }
 }

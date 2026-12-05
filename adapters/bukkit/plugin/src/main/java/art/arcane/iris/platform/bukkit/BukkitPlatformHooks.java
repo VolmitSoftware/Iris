@@ -1,0 +1,16 @@
+package art.arcane.iris.platform.bukkit;
+
+import art.arcane.iris.generation.decoration.DecoratorPlatformHooks;
+
+/**
+ * Binds the Bukkit side of the block rules core generation asks the platform for.
+ */
+public final class BukkitPlatformHooks {
+    private BukkitPlatformHooks() {
+    }
+
+    public static void bind() {
+        BukkitDecoratorHooks decorators = new BukkitDecoratorHooks();
+        DecoratorPlatformHooks.bind(decorators, decorators);
+    }
+}

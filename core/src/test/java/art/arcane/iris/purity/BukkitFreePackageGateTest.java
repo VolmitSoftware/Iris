@@ -70,8 +70,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/generation/chunk/ChunkDataHunkView", BUKKIT_CHUNK_BUFFER),
             Map.entry("art/arcane/iris/generation/chunk/LinkedTerrainChunk", BUKKIT_CHUNK_BUFFER),
             Map.entry("art/arcane/iris/generation/chunk/TerrainChunk", BUKKIT_CHUNK_BUFFER),
-            Map.entry("art/arcane/iris/generation/decoration/DecoratorCore", BUKKIT_BLOCK_EDGE),
-            Map.entry("art/arcane/iris/generation/decoration/IrisSpeleothems", BUKKIT_BLOCK_EDGE),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/InstalledDatapackVerifier", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/LoadedDatapackRuntime", BUKKIT_SERVER_INSTALL),

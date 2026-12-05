@@ -16,9 +16,9 @@ import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
-import org.bukkit.block.BlockSupport;
-import org.bukkit.block.data.BlockData;
+import art.arcane.iris.testsupport.SturdySurfaces;
 import org.junit.ClassRule;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.BeforeClass;
 import org.junit.AfterClass;
@@ -36,6 +36,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class IrisShoreLineDecoratorTest {
+    @Rule
+    public final SturdySurfaces surfaces = SturdySurfaces.bound();
+
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
@@ -286,11 +289,8 @@ public class IrisShoreLineDecoratorTest {
 
     private NativeBlockState sturdyState() {
         NativeBlockState support = mock(NativeBlockState.class);
-        BlockData blockData = mock(BlockData.class);
         when(support.isSolid()).thenReturn(true);
-        when(support.nativeHandle()).thenReturn(blockData);
-        when(blockData.isFaceSturdy(any(), eq(BlockSupport.FULL))).thenReturn(true);
-        return support;
+        return surfaces.sturdy(support);
     }
 
     private record Fixture(

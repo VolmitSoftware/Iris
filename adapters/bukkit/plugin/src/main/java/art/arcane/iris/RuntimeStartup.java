@@ -16,6 +16,7 @@ import art.arcane.iris.platform.bootstrap.Bindings;
 import art.arcane.iris.platform.bootstrap.SlimJar;
 import art.arcane.iris.platform.bukkit.BukkitBiomeWriter;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.BukkitPlatformHooks;
 import art.arcane.iris.platform.bukkit.BukkitRegistries;
 import art.arcane.iris.platform.bukkit.BukkitScheduler;
 import art.arcane.iris.platform.bukkit.BukkitStructureHooks;
@@ -119,6 +120,7 @@ final class RuntimeStartup {
         try {
             worlds.refuseUnservedWorlds(plugin);
             IrisPlatforms.bind(new BukkitPlatform(new BukkitRegistries(() -> session.service(ExternalDataService.class)), new BukkitScheduler(), new BukkitStructureHooks(), new BukkitBiomeWriter()));
+            BukkitPlatformHooks.bind();
             worlds.listenForReplacements(plugin);
             if (!INMS.isBound()) {
                 refuseUnsupportedServer();

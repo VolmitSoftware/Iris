@@ -4,8 +4,8 @@ import art.arcane.iris.generation.decoration.IrisSpeleothems;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
-import org.bukkit.block.BlockSupport;
-import org.bukkit.block.data.BlockData;
+import art.arcane.iris.testsupport.SturdySurfaces;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.LinkedHashMap;
@@ -14,13 +14,14 @@ import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class IrisPerfectionModifierSpeleothemTest {
+    @Rule
+    public final SturdySurfaces surfaces = SturdySurfaces.bound();
+
     @Test
     public void poolReplacementRemovesPreviouslySupportedSpikesInBothDirections() {
         for (String material : new String[]{"minecraft:sulfur_spike", "minecraft:pointed_dripstone"}) {
@@ -122,13 +123,10 @@ public class IrisPerfectionModifierSpeleothemTest {
         return state;
     }
 
-    private static NativeBlockState sturdyState() {
+    private NativeBlockState sturdyState() {
         NativeBlockState state = mock(NativeBlockState.class);
-        BlockData nativeState = mock(BlockData.class);
         when(state.key()).thenReturn("minecraft:sulfur");
-        when(state.nativeHandle()).thenReturn(nativeState);
-        when(nativeState.isFaceSturdy(any(), eq(BlockSupport.FULL))).thenReturn(true);
-        return state;
+        return surfaces.sturdy(state);
     }
 
     private static NativeBlockState fluid(String material) {
@@ -139,7 +137,7 @@ public class IrisPerfectionModifierSpeleothemTest {
         return state;
     }
 
-    private static class Fixture {
+    private class Fixture {
         private final NativeBlockState air = mock(NativeBlockState.class);
         private final NativeBlockState water = fluid("minecraft:water");
         private final Hunk<NativeBlockState> output = Hunk.newArrayHunk(1, 9, 1);

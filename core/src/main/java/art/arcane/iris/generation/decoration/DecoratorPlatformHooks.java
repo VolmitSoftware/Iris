@@ -49,11 +49,19 @@ public final class DecoratorPlatformHooks {
     }
 
     static FaceFixer faceFixer() {
-        return FACE_FIXER;
+        FaceFixer faceFixer = FACE_FIXER;
+        if (faceFixer == null) {
+            throw new IllegalStateException("No platform face fixer is bound; the platform binds one before it decorates");
+        }
+        return faceFixer;
     }
 
     static SurfaceSturdiness surfaceSturdiness() {
-        return SURFACE_STURDINESS;
+        SurfaceSturdiness sturdiness = SURFACE_STURDINESS;
+        if (sturdiness == null) {
+            throw new IllegalStateException("No platform surface sturdiness is bound; the platform binds one before it decorates");
+        }
+        return sturdiness;
     }
 
     public record Bindings(FaceFixer faceFixer, SurfaceSturdiness surfaceSturdiness) {

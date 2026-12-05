@@ -28,7 +28,7 @@ import art.arcane.iris.studio.object.ObjectStudioActivation;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.studio.object.ObjectSVC;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.wand.WandSVC;
 import art.arcane.iris.pack.IrisConverter;
 import art.arcane.iris.studio.tree.TreePlausibilizeBatch;
@@ -127,7 +127,7 @@ public class CommandObject implements DirectorExecutor {
             }
             sources.put(data.getDataFolder().getName(), data);
         } else {
-            File workspace = Iris.service(StudioSVC.class).getWorkspaceFolder();
+            File workspace = Iris.service(StudioService.class).getWorkspaceFolder();
             for (File pack : PackDirectoryResolver.listVisiblePackDirectories(workspace)) {
                 File dimensionsDir = new File(pack, "dimensions");
                 if (!dimensionsDir.isDirectory()) continue;
@@ -175,7 +175,7 @@ public class CommandObject implements DirectorExecutor {
 
         IrisDimension finalHost = hostDimension;
         try {
-            Iris.service(StudioSVC.class).open(
+            Iris.service(StudioService.class).open(
                     commandSender,
                     seed,
                     hostDimension.getLoadKey(),
@@ -669,7 +669,7 @@ public class CommandObject implements DirectorExecutor {
             return;
         }
 
-        File file = Iris.service(StudioSVC.class).getWorkspaceFile(dimension.getLoadKey(), "objects", name + ".iob");
+        File file = Iris.service(StudioService.class).getWorkspaceFile(dimension.getLoadKey(), "objects", name + ".iob");
 
         if (file.exists() && !overwrite) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FILE_ALREADY_EXISTS_SET_OVERWRITE_TRUE_OVERWRITE_IT));

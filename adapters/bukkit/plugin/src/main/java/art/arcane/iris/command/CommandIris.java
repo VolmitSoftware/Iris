@@ -38,7 +38,7 @@ import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.PackDirectoryResolver;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.generation.runtime.Engine;
@@ -450,14 +450,14 @@ public class CommandIris implements DirectorExecutor {
             return;
         }
         if (builtInPack != null) {
-            Iris.service(StudioSVC.class).downloadBuiltIn(sender(), builtInPack, overwrite);
+            Iris.service(StudioService.class).downloadBuiltIn(sender(), builtInPack, overwrite);
             return;
         }
         if (!PackDownloader.isDirectZipUrl(directLink)) {
             sender().sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_URL));
             return;
         }
-        Iris.service(StudioSVC.class).downloadUrl(sender(), directLink, overwrite);
+        Iris.service(StudioService.class).downloadUrl(sender(), directLink, overwrite);
     }
 
     @Director(description = "Get metrics for your world", descriptionKey = "iris.director.commandiris.director.get_metrics_your_world", aliases = "measure", origin = DirectorOrigin.PLAYER)

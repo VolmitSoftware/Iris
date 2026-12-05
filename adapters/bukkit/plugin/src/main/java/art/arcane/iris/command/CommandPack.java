@@ -30,7 +30,7 @@ import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.WorldPackPublishing;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -169,7 +169,7 @@ public class CommandPack implements DirectorExecutor {
             @Param(name = "minify", description = "Whether or not to minify the pack", descriptionKey = "iris.director.commandstudio.param.whether_not_minify_pack", defaultValue = "true")
             boolean minify
     ) {
-        Iris.service(StudioSVC.class).compilePackage(sender(), dimension.getLoadKey(), obfuscate, minify);
+        Iris.service(StudioService.class).compilePackage(sender(), dimension.getLoadKey(), obfuscate, minify);
     }
 
     @Director(description = "Preview or apply unused-resource cleanup", descriptionKey = "iris.director.commandpack.director.preview_apply_unused_resource_cleanup", aliases = {"c"})

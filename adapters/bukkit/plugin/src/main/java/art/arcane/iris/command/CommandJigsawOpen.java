@@ -12,7 +12,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioGraphMapper;
 import art.arcane.iris.studio.jigsaw.JigsawStudioLayout;
 import art.arcane.iris.studio.jigsaw.JigsawStudioSession;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -128,7 +128,7 @@ final class CommandJigsawOpen {
                 + layout.bays().size() + " workcells.");
 
         try {
-            Iris.service(StudioSVC.class).openTracked(
+            Iris.service(StudioService.class).openTracked(
                             commandSender,
                             seed,
                             packKey,

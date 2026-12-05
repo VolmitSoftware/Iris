@@ -3,7 +3,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.volmlib.util.director.annotations.Director;
@@ -30,12 +30,12 @@ public class CommandStudioHotloadTest {
     @Test
     public void hotloadAndRefreshReportWhenNoStudioIsOpen() throws Exception {
         RecordingSender sender = new RecordingSender();
-        StudioSVC studio = mock(StudioSVC.class);
+        StudioService studio = mock(StudioService.class);
         Method hotload = CommandStudio.class.getDeclaredMethod("hotload");
         assertTrue(List.of(hotload.getAnnotation(Director.class).aliases()).contains("refresh"));
 
         try (MockedStatic<Iris> iris = mockStatic(Iris.class)) {
-            iris.when(() -> Iris.service(StudioSVC.class)).thenReturn(studio);
+            iris.when(() -> Iris.service(StudioService.class)).thenReturn(studio);
             hotload.invoke(new TestCommand(sender));
             assertTrue(sender.messages.getLast(), sender.messages.getLast().contains("No open studio"));
         }
@@ -53,7 +53,7 @@ public class CommandStudioHotloadTest {
 
     private void assertCompletionFeedback(Throwable failure, String expected) {
         RecordingSender sender = new RecordingSender();
-        StudioSVC studio = mock(StudioSVC.class);
+        StudioService studio = mock(StudioService.class);
         PlatformChunkGenerator generator = mock(PlatformChunkGenerator.class);
         IrisProject project = new IrisProject(new File("tutorial"));
         project.setActiveProvider(generator);
@@ -64,7 +64,7 @@ public class CommandStudioHotloadTest {
 
         try (MockedStatic<Iris> iris = mockStatic(Iris.class);
              LogCapture logging = LogCapture.open()) {
-            iris.when(() -> Iris.service(StudioSVC.class)).thenReturn(studio);
+            iris.when(() -> Iris.service(StudioService.class)).thenReturn(studio);
             LanguageAudience.run(audience, () -> new TestCommand(sender).hotload());
             assertNull(LanguageAudience.current());
 

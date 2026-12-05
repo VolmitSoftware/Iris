@@ -33,7 +33,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.collection.KList;
@@ -255,7 +255,7 @@ final class StudioPerformanceProfile {
     }
 
     private PlatformChunkGenerator resolveProfileGenerator(IrisDimension dimension) {
-        StudioSVC studioService = Iris.service(StudioSVC.class);
+        StudioService studioService = Iris.service(StudioService.class);
         if (studioService != null && studioService.isProjectOpen()) {
             IrisProject activeProject = studioService.getActiveProject();
             if (activeProject != null) {

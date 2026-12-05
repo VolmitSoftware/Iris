@@ -20,7 +20,7 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -43,7 +43,7 @@ public class CommandEdit implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_PLAYERS_ONLY));
             return true;
         }
-        if (!Iris.service(StudioSVC.class).isProjectOpen()) {
+        if (!Iris.service(StudioService.class).isProjectOpen()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_NO_STUDIO_WORLD_IS_OPEN));
             return true;
         }

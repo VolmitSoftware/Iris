@@ -49,7 +49,7 @@ public class SwallowedFailurePolicyTest {
             "src/main/java/art/arcane/iris/world/tree",
             "src/main/java/art/arcane/iris/world/entity/EntityRiseStamp.java",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/entity/EntityRiseSVC.java",
-            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/studio/StudioSVC.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/studio/StudioService.java",
             "src/main/java/art/arcane/iris/studio/WorldPackPublishing.java",
             "src/main/java/art/arcane/iris/studio/FailureDetail.java",
             "src/main/java/art/arcane/iris/studio/GenerationHistoryPublisher.java",

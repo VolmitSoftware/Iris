@@ -57,7 +57,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import art.arcane.iris.world.ServerShutdownState;
 
-public class StudioSVC implements IrisService, StudioProjects {
+public class StudioService implements IrisService, StudioProjects {
     public static final String WORKSPACE_NAME = "packs";
     private static final long DEFAULT_STUDIO_SEED = 1337L;
 
@@ -67,7 +67,7 @@ public class StudioSVC implements IrisService, StudioProjects {
     private final ServerShutdownState serverShutdown;
     private final Supplier<IrisSettings> irisSettings;
 
-    public StudioSVC(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
+    public StudioService(Supplier<IrisSettings> irisSettings, DatapackServices datapacks, ServerShutdownState serverShutdown,
                      ExternalDataSVC externalData) {
         this.irisSettings = irisSettings;
         this.serverShutdown = serverShutdown;
@@ -82,8 +82,8 @@ public class StudioSVC implements IrisService, StudioProjects {
                         datapacks.runtime(),
                         () -> externalData),
                 LiveScheduler.get());
-        downloads = new StudioPackDownloads(StudioSVC::workspaceFolder, studio::hasActiveProject, datapacks.runtime());
-        creator = new StudioProjectCreator(StudioSVC::workspaceFolder, datapacks.installer());
+        downloads = new StudioPackDownloads(StudioService::workspaceFolder, studio::hasActiveProject, datapacks.runtime());
+        creator = new StudioProjectCreator(StudioService::workspaceFolder, datapacks.installer());
     }
 
 

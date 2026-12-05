@@ -31,7 +31,7 @@ import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.platform.bukkit.BoardService;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.FeatureImporter;
 import art.arcane.iris.structure.StructureImporter;
@@ -110,7 +110,7 @@ public class CommandStudio implements DirectorExecutor {
             long seed,
             @Param(defaultValue = "false", description = "Attempt to open Studio before a required registry restart", aliases = "f")
             boolean force) {
-        Iris.service(StudioSVC.class).open(sender(), seed, dimension.getLoadKey(), force);
+        Iris.service(StudioService.class).open(sender(), seed, dimension.getLoadKey(), force);
     }
 
     @Director(description = "Import vanilla trees, mushrooms & objects (and structures/jigsaw) from the server into a pack's objects/vanilla folder", descriptionKey = "iris.director.commandstudio.director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s", aliases = {"importv", "iv"}, origin = DirectorOrigin.BOTH)
@@ -157,19 +157,19 @@ public class CommandStudio implements DirectorExecutor {
             IrisDimension dimension
     ) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_VSCODE_PACK, MessageArgument.untrusted("value", dimension.getName())));
-        Iris.service(StudioSVC.class).openVSCode(dimension.getLoadKey());
+        Iris.service(StudioService.class).openVSCode(dimension.getLoadKey());
     }
 
     @Director(description = "Close an open studio project", descriptionKey = "iris.director.commandstudio.director.close_open_studio_project", aliases = {"x"}, sync = true)
     public void close() {
         VolmitSender commandSender = sender();
-        if (!Iris.service(StudioSVC.class).isProjectOpen()) {
+        if (!Iris.service(StudioService.class).isProjectOpen()) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS));
             return;
         }
 
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_CLOSING_STUDIO));
-        Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> {
+        Iris.service(StudioService.class).close().whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> {
             if (throwable != null) {
                 commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_STUDIO_CLOSE_FAILED, MessageArgument.untrusted("value", String.valueOf(throwable.getMessage()))));
                 return;
@@ -192,7 +192,7 @@ public class CommandStudio implements DirectorExecutor {
     @Director(description = "Hotload the active Studio pack", descriptionKey = "iris.director.commandstudio.director.hotload_active_studio_pack", aliases = {"refresh"}, origin = DirectorOrigin.BOTH)
     public void hotload() {
         VolmitSender commandSender = sender();
-        IrisProject project = Iris.service(StudioSVC.class).getActiveProject();
+        IrisProject project = Iris.service(StudioService.class).getActiveProject();
         if (project == null || !(project.getActiveProvider() instanceof PlatformChunkGenerator generator)) {
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS));
             return;
@@ -317,9 +317,9 @@ public class CommandStudio implements DirectorExecutor {
             )
             IrisDimension template) {
         if (template != null) {
-            Iris.service(StudioSVC.class).create(sender(), name, template);
+            Iris.service(StudioService.class).create(sender(), name, template);
         } else {
-            Iris.service(StudioSVC.class).create(sender(), name);
+            Iris.service(StudioService.class).create(sender(), name);
         }
     }
 
@@ -626,7 +626,7 @@ public class CommandStudio implements DirectorExecutor {
 
     @Director(description = "Teleport to the active studio world", descriptionKey = "iris.director.commandstudio.director.teleport_active_studio_world", aliases = "stp", origin = DirectorOrigin.PLAYER, sync = true)
     public void tpstudio() {
-        StudioSVC studioService = Iris.service(StudioSVC.class);
+        StudioService studioService = Iris.service(StudioService.class);
         if (!studioService.isProjectOpen()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN));
             return;
@@ -741,7 +741,7 @@ public class CommandStudio implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PLAYERS_ONLY));
             return true;
         }
-        if (!Iris.service(StudioSVC.class).isProjectOpen()) {
+        if (!Iris.service(StudioService.class).isProjectOpen()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN_2));
             return true;
         }

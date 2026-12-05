@@ -21,7 +21,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioSession;
 import art.arcane.iris.studio.jigsaw.JigsawStudioVariant;
 import art.arcane.iris.studio.jigsaw.JigsawStudioGraphEvaluation;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.structure.StructureImporter;
 import art.arcane.iris.structure.VillageImporter;
 import art.arcane.iris.structure.authoring.StructureKey;
@@ -237,7 +237,7 @@ public class CommandJigsaw implements DirectorExecutor {
         }
         VolmitSender commandSender = sender();
         try {
-            Iris.service(StudioSVC.class).close().whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> {
+            Iris.service(StudioService.class).close().whenComplete((result, throwable) -> Scheduler.runOnServerThread(() -> {
                 if (throwable != null || result == null || result.failureCause() != null) {
                     studioService.cancelClose(requestId);
                     Throwable failure = throwable != null ? throwable : result == null ? null : result.failureCause();
@@ -436,7 +436,7 @@ public class CommandJigsaw implements DirectorExecutor {
             sendError(exception.getMessage());
             return;
         }
-        Path exportRoot = new File(Iris.service(StudioSVC.class).getWorkspaceFolder(), "exports")
+        Path exportRoot = new File(Iris.service(StudioService.class).getWorkspaceFolder(), "exports")
                 .toPath().toAbsolutePath().normalize();
         Path destination;
         try {

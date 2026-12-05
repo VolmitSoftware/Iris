@@ -92,7 +92,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.StudioProjects;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.edit.EditSVC;
 import art.arcane.iris.studio.jigsaw.JigsawStudioMenuController;
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
@@ -303,7 +303,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectSVC(scheduler, externalData),
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(JigsawStudioMenuController::new, scheduler, plugin),
-                new StudioSVC(settings, datapacks, serverShutdown, externalData),
+                new StudioService(settings, datapacks, serverShutdown, externalData),
                 new DatapackStructureScopeService(datapacks.ingest()),
                 engines,
                 new IrisTerrainSVC(settings),
@@ -325,7 +325,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         BukkitDatapackServices.register(datapacks);
         IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
-        IrisServices.register(StudioProjects.class, services.get(StudioSVC.class));
+        IrisServices.register(StudioProjects.class, services.get(StudioService.class));
         IrisServices.register(PregenCaches.class, services.get(GlobalCacheService.class));
         IrisServices.register(IrisToolbelt.PregenMethods.class, new HybridPregenMethods(serverShutdown, INMS::get));
         IrisServices.register(WorldRuntimeControlAccess.class, (WorldRuntimeControlAccess) WorldRuntimeControlService::get);
@@ -489,7 +489,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(ManagedWorldLoader.class, (ManagedWorldLoader) this::loadManagedWorld);
         SettingsHotloadWatch watch = new SettingsHotloadWatch(plugin.getDataFile("iris.json"));
         settingsHotloadWatch = watch;
-        StudioSVC.gateDownloadsOnStaleTempCleanup(MultiBurst.ioBurst.completeValueAsync(() -> {
+        StudioService.gateDownloadsOnStaleTempCleanup(MultiBurst.ioBurst.completeValueAsync(() -> {
             IO.delete(getTemp());
             return null;
         }));
@@ -701,7 +701,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             Iris.debug("Starting up auto Studio!");
             try {
                 Player r = new KList<>(plugin.getServer().getOnlinePlayers()).getRandom();
-                enabledService(StudioSVC.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, settings.get().getGenerator().getDefaultWorldType(), (w) -> {
+                enabledService(StudioService.class).open(r != null ? new VolmitSender(r, plugin.getTag()) : IrisConsole.getSender(), 1337, settings.get().getGenerator().getDefaultWorldType(), (w) -> {
                     scheduler.runOnServerThread(() -> {
                         final Location spawn = w.getSpawnLocation();
                         for (Player i : plugin.getServer().getOnlinePlayers()) {
@@ -959,7 +959,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         if (jigsawStudioService != null) {
             CleanupFailures.report("Failed to quiesce Jigsaw Studio before server shutdown.", jigsawStudioService::quiesceForServerShutdown);
         }
-        StudioSVC studioService = enabledService(StudioSVC.class);
+        StudioService studioService = enabledService(StudioService.class);
         if (studioService != null) {
             studioService.quiesceDownloadsForShutdown();
         }
@@ -1241,7 +1241,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private void splash() {
-        File packFolder = enabledService(StudioSVC.class).getWorkspaceFolder();
+        File packFolder = enabledService(StudioService.class).getWorkspaceFolder();
         List<IrisSplashPackScanner.SplashPackMetadata> packs = IrisSplashPackScanner.collect(packFolder, IrisLogging::reportError);
         List<List<IrisSplashComposer.Detail>> startupFacts = startupFacts(packs);
         if (settings.get().getGeneral().isSplashLogoStartup()) {

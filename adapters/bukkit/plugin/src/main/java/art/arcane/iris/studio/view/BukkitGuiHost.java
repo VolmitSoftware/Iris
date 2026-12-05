@@ -25,7 +25,7 @@ import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.StudioService;
 import art.arcane.iris.studio.StudioWorldRuntime;
 import art.arcane.iris.studio.workspace.IrisProject;
 import org.bukkit.Bukkit;
@@ -82,7 +82,7 @@ public final class BukkitGuiHost implements GuiHost.Provider {
 
     private static Engine findStudioEngine() {
         try {
-            StudioSVC studio = Iris.service(StudioSVC.class);
+            StudioService studio = Iris.service(StudioService.class);
             IrisProject project = studio == null || !studio.isProjectOpen() ? null : studio.getActiveProject();
             StudioWorldRuntime provider = project == null ? null : project.getActiveProvider();
             Engine engine = provider == null ? null : provider.getEngine();

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.pack.loading.UnknownStreamException;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.noise.IrisExpression;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -105,7 +106,7 @@ public class IrisEngineStreamTypeTest {
     }
 
     private static void assertUnknownStream(String name, ThrowingRunnable load) {
-        IrisEngineStreamType.UnknownStreamException failure = assertThrows(IrisEngineStreamType.UnknownStreamException.class, load);
+        UnknownStreamException failure = assertThrows(UnknownStreamException.class, load);
         assertTrue(failure.getMessage(), failure.getMessage().contains("Unknown engine stream '" + name + "'"));
         assertTrue(failure.getMessage(), failure.getMessage().contains("WATER_HEAD"));
     }

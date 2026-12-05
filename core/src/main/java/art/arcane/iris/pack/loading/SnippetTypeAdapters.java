@@ -18,7 +18,6 @@
 
 package art.arcane.iris.pack.loading;
 
-import art.arcane.iris.generation.runtime.IrisEngineStreamType;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisLogging;
 import com.google.gson.Gson;
@@ -89,7 +88,7 @@ final class SnippetTypeAdapters {
                 JsonElement value = gson.getAdapter(JsonElement.class).read(reader);
                 try {
                     return adapter.fromJsonTree(value);
-                } catch (IrisEngineStreamType.UnknownStreamException unknownStream) {
+                } catch (UnknownStreamException unknownStream) {
                     throw unknownStream;
                 } catch (Exception e) {
                     IrisLogging.error("Failed to read " + typeToken.getRawType().getCanonicalName() + " at " + path
@@ -114,7 +113,7 @@ final class SnippetTypeAdapters {
 
         try {
             return adapter.fromJsonTree(snippet);
-        } catch (IrisEngineStreamType.UnknownStreamException unknownStream) {
+        } catch (UnknownStreamException unknownStream) {
             throw unknownStream;
         } catch (Exception e) {
             IrisLogging.error("Couldn't read snippet " + reference + " in " + path + " (" + e.getMessage() + ")");

@@ -25,7 +25,6 @@ import art.arcane.iris.pack.schema.SchemaBuilder;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.generation.runtime.IrisEngineStreamType;
 import art.arcane.iris.generation.cache.MeteredCache;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.collection.KList;
@@ -456,7 +455,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         } catch (Exception e) {
             IrisLogging.reportError(e);
             failLoad(j, rawText, e);
-            if (e instanceof IrisEngineStreamType.UnknownStreamException unknownStream) {
+            if (e instanceof UnknownStreamException unknownStream) {
                 throw unknownStream;
             }
             return null;

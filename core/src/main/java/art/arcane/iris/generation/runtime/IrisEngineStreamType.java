@@ -18,9 +18,9 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.pack.loading.UnknownStreamException;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.volmlib.util.stream.ProceduralStream;
-import com.google.gson.JsonParseException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.stream.JsonReader;
@@ -79,12 +79,6 @@ public enum IrisEngineStreamType {
         }
         throw new UnknownStreamException("Unknown engine stream '" + name + "'. Known engine streams: "
                 + Arrays.toString(values()) + ".");
-    }
-
-    public static final class UnknownStreamException extends JsonParseException {
-        private UnknownStreamException(String message) {
-            super(message);
-        }
     }
 
     public static final class Adapter extends TypeAdapter<IrisEngineStreamType> {

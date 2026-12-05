@@ -1,6 +1,8 @@
 package art.arcane.iris.modded;
 
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedChunkGenerator;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -19,14 +21,13 @@ import java.lang.reflect.Field;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
@@ -58,7 +59,7 @@ public class ModdedBindFailureTest {
 
         try (MockedStatic<NativeModdedServer> servers = mockStatic(NativeModdedServer.class);
              MockedStatic<ModdedWorldEngines> engines = mockStatic(ModdedWorldEngines.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             LogCapture logs = LogCapture.open()) {
             servers.when(() -> NativeModdedServer.forWorld(level)).thenReturn(server);
             engines.when(() -> ModdedWorldEngines.get(eq(level), any(), any(), anyLong(), any()))
                     .thenThrow(new IllegalStateException("broken world binding"));
@@ -70,8 +71,8 @@ public class ModdedBindFailureTest {
             assertSame(recorded, second.getCause());
             assertSame(recorded, third.getCause());
             engines.verify(() -> ModdedWorldEngines.get(eq(level), any(), any(), anyLong(), any()), times(1));
-            log.verify(() -> ModdedIrisLog.error(argThat((String line) -> line != null && line.startsWith("Cause: ")
-                    && line.contains("broken world binding"))), times(1));
+            assertEquals(1, logs.messages(LogLevel.ERROR).stream()
+                    .filter(line -> line.startsWith("Cause: ") && line.contains("broken world binding")).count());
         }
     }
 
@@ -90,7 +91,7 @@ public class ModdedBindFailureTest {
 
         try (MockedStatic<NativeModdedServer> servers = mockStatic(NativeModdedServer.class);
              MockedStatic<ModdedWorldEngines> engines = mockStatic(ModdedWorldEngines.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             LogCapture logs = LogCapture.open()) {
             servers.when(() -> NativeModdedServer.forWorld(level)).thenReturn(server);
             engines.when(() -> ModdedWorldEngines.get(eq(level), any(), any(), anyLong(), any())).thenThrow(closed);
 
@@ -98,7 +99,7 @@ public class ModdedBindFailureTest {
             assertSame(closed, assertThrows(MantleClosedException.class, generator::engine));
 
             engines.verify(() -> ModdedWorldEngines.get(eq(level), any(), any(), anyLong(), any()), times(2));
-            log.verify(() -> ModdedIrisLog.error(anyString()), never());
+            assertTrue(logs.messages(LogLevel.ERROR).isEmpty());
         }
     }
 
@@ -117,8 +118,7 @@ public class ModdedBindFailureTest {
         when(server.generateStructures()).thenReturn(false);
 
         try (MockedStatic<NativeModdedServer> servers = mockStatic(NativeModdedServer.class);
-             MockedStatic<ModdedWorldEngines> engines = mockStatic(ModdedWorldEngines.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             MockedStatic<ModdedWorldEngines> engines = mockStatic(ModdedWorldEngines.class)) {
             servers.when(() -> NativeModdedServer.forWorld(level)).thenReturn(server);
             engines.when(() -> ModdedWorldEngines.get(eq(level), any(), any(), anyLong(), any()))
                     .thenAnswer(invocation -> { throw new IllegalStateException("broken world binding"); });

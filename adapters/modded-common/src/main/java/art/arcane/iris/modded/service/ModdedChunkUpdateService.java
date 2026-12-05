@@ -67,9 +67,18 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
     private static final long PASS_PERIOD_MILLIS = 3_000L;
     private static final int PLAYER_CHUNK_RADIUS = 1;
 
+    private final ChestLoot chestLoot;
     private final Set<Long> warmupQueue = ConcurrentHashMap.newKeySet();
     private volatile ExecutorService warmupExecutor;
     private long lastPassAt;
+
+    public ModdedChunkUpdateService() {
+        this(ModdedLootApplier::apply);
+    }
+
+    ModdedChunkUpdateService(ChestLoot chestLoot) {
+        this.chestLoot = chestLoot;
+    }
 
     @Override
     public void onEnable() {
@@ -409,7 +418,7 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
             if (!state.isStorageChest()) {
                 return;
             }
-            ModdedLootApplier.apply(engine, level, pos, state, chunk);
+            chestLoot.apply(engine, level, pos, state, chunk);
         } else {
             NativeWorldMaintenance.refresh(level, pos);
         }
@@ -450,5 +459,10 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
             }
             return IrisProceduralBlocks.materialKey(resolved.state());
         }
+    }
+
+    @FunctionalInterface
+    interface ChestLoot {
+        void apply(Engine engine, NativeWorld level, NativeBlockPoint pos, NativeBlockState state, MantleChunk<Matter> chunk);
     }
 }

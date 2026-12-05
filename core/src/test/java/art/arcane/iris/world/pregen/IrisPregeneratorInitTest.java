@@ -1,7 +1,7 @@
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.matter.Matter;
@@ -258,7 +258,7 @@ public class IrisPregeneratorInitTest {
                 .build();
         IrisPregenerator pregenerator = new IrisPregenerator(task, generator, new NoOpPregenListener(), null);
         try (MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             pressure.when(MantleHeapPressure::overHighWater).thenReturn(true, false);
             pregenerator.start();
             InOrder order = inOrder(generator, mantle);
@@ -267,8 +267,7 @@ public class IrisPregeneratorInitTest {
             order.verify(mantle).saveOldestIdleTectonicPlate();
             pressure.verify(MantleHeapPressure::requestPanicReclaim);
             if (failReclaim) {
-                logging.verify(() -> IrisLogging.reportError(
-                        "Pregen could not reclaim completed server chunks under memory pressure.", failure));
+                assertTrue(logs.reported("Pregen could not reclaim completed server chunks under memory pressure.", failure));
             }
         }
     }

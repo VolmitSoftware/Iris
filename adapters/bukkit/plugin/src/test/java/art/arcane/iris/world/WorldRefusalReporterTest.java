@@ -111,9 +111,7 @@ public class WorldRefusalReporterTest {
             }
         };
 
-        try (MockedStatic<Iris> _ = mockStatic(Iris.class)) {
-            new WorldRefusalReporter().report("moon", MOON, unreadable);
-        }
+        new WorldRefusalReporter().report("moon", MOON, unreadable);
     }
 
     private static String reportAndCapture(WorldRefusalReporter reporter) {

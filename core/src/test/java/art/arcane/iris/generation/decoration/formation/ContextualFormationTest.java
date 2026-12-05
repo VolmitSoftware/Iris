@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.decoration.formation;
 
-import art.arcane.iris.generation.block.BlockStates;
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -10,7 +10,6 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.Map;
 
@@ -18,7 +17,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class ContextualFormationTest {
@@ -29,8 +27,8 @@ public class ContextualFormationTest {
                 .setRoughness(0).setLean(0);
         NativeBlockState rock = mock(NativeBlockState.class);
         when(rock.key()).thenReturn("minecraft:stone");
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(rock);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().blockOrNull("minecraft:stone", false)).thenReturn(rock);
             IrisData data = mock(IrisData.class);
             IrisObject shortRoom = formation.getVariantObject(data, new RNG(143L), room(12));
             IrisObject tallRoom = formation.getVariantObject(data, new RNG(143L), room(40));

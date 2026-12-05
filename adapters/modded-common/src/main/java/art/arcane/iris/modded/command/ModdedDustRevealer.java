@@ -18,10 +18,10 @@
 
 package art.arcane.iris.modded.command;
 
+import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEditPlayer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEditWorld;
-import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.generation.runtime.Engine;
@@ -29,7 +29,6 @@ import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.iris.modded.ModdedEngineBootstrap;
 import art.arcane.iris.modded.ModdedScheduler;
 import art.arcane.iris.generation.context.IrisContext;
@@ -75,7 +74,7 @@ public final class ModdedDustRevealer {
                     () -> engine.getObjectPlacementKey(pos.x(), relativeY, pos.z()));
         } catch (SavedBiomeUnavailableException unavailable) {
             if (!unavailable.isLoading()) {
-                ModdedIrisLog.error("Iris dust saved biome lookup failed at {}", coordinates(pos), unavailable);
+                IrisLogging.reportError(IrisLogging.format("Iris dust saved biome lookup failed at %s", coordinates(pos)), unavailable);
             }
             player.sendSystemMessage(NativeCommandText.literal(IrisLanguage.plain(unavailable.isLoading()
                     ? RuntimeUiMessages.DUST_BIOME_LOADING
@@ -221,7 +220,7 @@ public final class ModdedDustRevealer {
     }
 
     private static void revealFailure(ModdedScheduler scheduler, RevealRun run, Throwable error) {
-        ModdedIrisLog.error("Iris dust reveal failed for {} at {}", run.key(), coordinates(run.origin()), error);
+        IrisLogging.reportError(IrisLogging.format("Iris dust reveal failed for %s at %s", run.key(), coordinates(run.origin())), error);
         scheduler.global(() -> {
             if (ACTIVE_RUNS.remove(run.playerId(), run)) {
                 run.player().sendSystemMessage(NativeCommandText.literal(
@@ -405,8 +404,7 @@ public final class ModdedDustRevealer {
                 }
             }
         } catch (Exception error) {
-            ModdedIrisLog.error("Iris dust column-object lookup failed at {}, {}, {}",
-                    x, relativeY + minHeight, z, error);
+            IrisLogging.reportError(IrisLogging.format("Iris dust column-object lookup failed at %s, %s, %s", x, relativeY + minHeight, z), error);
         }
         return null;
     }
@@ -446,7 +444,7 @@ public final class ModdedDustRevealer {
         } catch (SavedBiomeUnavailableException unavailable) {
             throw unavailable;
         } catch (Exception error) {
-            ModdedIrisLog.error("Iris dust {} failed", operation, error);
+            IrisLogging.reportError(IrisLogging.format("Iris dust %s failed", operation), error);
             return null;
         }
     }

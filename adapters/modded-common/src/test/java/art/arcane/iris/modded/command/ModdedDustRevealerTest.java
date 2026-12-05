@@ -4,7 +4,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
-import art.arcane.iris.modded.ModdedIrisLog;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEditPlayer;
@@ -60,7 +60,7 @@ public class ModdedDustRevealerTest {
                 .thenReturn(biome);
 
         try (MockedStatic<IrisModdedCommands> commands = mockStatic(IrisModdedCommands.class);
-             MockedStatic<ModdedIrisLog> logging = mockStatic(ModdedIrisLog.class)) {
+             LogCapture logs = LogCapture.open()) {
             commands.when(() -> IrisModdedCommands.engineFor(world)).thenReturn(engine);
 
             ModdedDustRevealer.reveal(player, level, position);
@@ -70,7 +70,7 @@ public class ModdedDustRevealerTest {
             assertEquals(IrisLanguage.plain(RuntimeUiMessages.DUST_BIOME_LOADING), notice.getValue().getString());
             verify(engine, never()).getBiome(4, 80, 7);
             verify(level, never()).sound(any(), any(), any());
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
 
             clearInvocations(player);
             ModdedDustRevealer.reveal(player, level, position);
@@ -79,7 +79,7 @@ public class ModdedDustRevealerTest {
                     message -> message.getString().startsWith("Surface biome: saved-forest")));
             verify(player, never()).sendSystemMessage(argThat(
                     message -> message.getString().equals(IrisLanguage.plain(RuntimeUiMessages.DUST_BIOME_LOADING))));
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
         }
     }
 
@@ -94,7 +94,7 @@ public class ModdedDustRevealerTest {
         when(engine.getSurfaceBiome(4, 7)).thenThrow(failure);
 
         try (MockedStatic<IrisModdedCommands> commands = mockStatic(IrisModdedCommands.class);
-             MockedStatic<ModdedIrisLog> logging = mockStatic(ModdedIrisLog.class)) {
+             LogCapture logs = LogCapture.open()) {
             commands.when(() -> IrisModdedCommands.engineFor(world)).thenReturn(engine);
 
             ModdedDustRevealer.reveal(player, level, new NativeBlockPoint(4, 80, 7));
@@ -102,8 +102,7 @@ public class ModdedDustRevealerTest {
             ArgumentCaptor<NativeCommandText> notice = ArgumentCaptor.forClass(NativeCommandText.class);
             verify(player).sendSystemMessage(notice.capture());
             assertEquals(IrisLanguage.plain(RuntimeUiMessages.DUST_REVEAL_FAILED), notice.getValue().getString());
-            logging.verify(() -> ModdedIrisLog.error("Iris dust saved biome lookup failed at {}", "4, 80, 7", failure));
-            logging.verifyNoMoreInteractions();
+            logs.assertOnlyReported("Iris dust saved biome lookup failed at 4, 80, 7", failure);
             verify(engine, never()).getBiome(4, 80, 7);
             verify(level, never()).sound(any(), any(), any());
         }

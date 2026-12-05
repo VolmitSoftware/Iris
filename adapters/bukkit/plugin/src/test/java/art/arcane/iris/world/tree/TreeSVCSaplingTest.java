@@ -13,7 +13,6 @@ import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.testsupport.PlatformBinding;
@@ -151,8 +150,7 @@ public class TreeSVCSaplingTest {
         }
 
         private void grow(StructureGrowEvent event) {
-            try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-                 MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
                 toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
                 toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
                 service.on(event);

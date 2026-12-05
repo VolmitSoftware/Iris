@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.runtime.Engine;
@@ -10,7 +11,6 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.data.CraftEngineDataProvider;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.registry.RegistryUtil;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.function.Consumer4;
@@ -95,9 +95,8 @@ public class CraftEngineStaleRecordTest {
              MockedStatic<CraftEngineItems> items = mockStatic(CraftEngineItems.class);
              MockedStatic<RegistryUtil> _ = materialRegistry();
              MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
-             MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
+             RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, service)) {
             resolution.when(BukkitBlockResolution::getAir).thenReturn(air);
-            services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(service);
             blocks.when(CraftEngineBlocks::loadedBlocks).thenReturn(Map.of(Key.of("test:lamp"), lampDefinition));
             furniture.when(CraftEngineFurniture::loadedFurniture).thenReturn(Map.of(Key.of("test:chair"), chairDefinition));
             items.when(CraftEngineItems::loadedItems).thenReturn(Map.of());

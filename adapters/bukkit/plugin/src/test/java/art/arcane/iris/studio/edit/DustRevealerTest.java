@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.edit;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.localization.IrisLanguage;
@@ -8,7 +9,6 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.task.Scheduler;
@@ -44,7 +44,7 @@ public class DustRevealerTest {
             verifyNoMoreInteractions(fixture.sender);
             verify(fixture.engine).getObjectPlacementKey(192, 96, 816);
             fixture.verifyNoLaterQueriesOrReveal();
-            fixture.logging.verifyNoInteractions();
+            fixture.logs.assertNothingLogged();
         }
     }
 
@@ -60,7 +60,7 @@ public class DustRevealerTest {
             verifyNoMoreInteractions(fixture.sender);
             verify(fixture.engine, never()).getObjectPlacementKey(anyInt(), anyInt(), anyInt());
             fixture.verifyNoLaterQueriesOrReveal();
-            fixture.logging.verifyNoInteractions();
+            fixture.logs.assertNothingLogged();
         }
     }
 
@@ -84,7 +84,7 @@ public class DustRevealerTest {
             assertTrue(messages.getAllValues().stream().anyMatch(message -> message.contains("ready-biome")));
             verify(fixture.sender, never()).sendMessage(IrisLanguage.text(RuntimeUiMessages.DUST_BIOME_LOADING));
             verify(fixture.sender, never()).sendMessage(IrisLanguage.text(RuntimeUiMessages.DUST_REVEAL_FAILED));
-            fixture.logging.verifyNoInteractions();
+            fixture.logs.assertNothingLogged();
         }
     }
 
@@ -97,8 +97,7 @@ public class DustRevealerTest {
 
             DustRevealer.spawn(fixture.block, fixture.sender);
 
-            fixture.logging.verify(() -> IrisLogging.reportError(failure));
-            fixture.logging.verifyNoMoreInteractions();
+            fixture.logs.assertOnlyReported(failure);
             verify(fixture.sender).sendMessage(IrisLanguage.text(RuntimeUiMessages.DUST_REVEAL_FAILED));
             verifyNoMoreInteractions(fixture.sender);
             verify(fixture.engine).getObjectPlacementKey(192, 96, 816);
@@ -108,7 +107,7 @@ public class DustRevealerTest {
 
     private static final class Fixture implements AutoCloseable {
         private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-        private final MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class);
+        private final LogCapture logs = LogCapture.open();
         private final MockedStatic<INMS> nativeAccess = mockStatic(INMS.class);
         private final MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
         private final Engine engine = mock(Engine.class);
@@ -143,7 +142,7 @@ public class DustRevealerTest {
         public void close() {
             scheduling.close();
             nativeAccess.close();
-            logging.close();
+            logs.close();
             toolbelt.close();
         }
     }

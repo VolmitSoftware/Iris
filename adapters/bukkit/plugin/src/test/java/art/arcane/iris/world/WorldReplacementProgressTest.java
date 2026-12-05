@@ -1,8 +1,8 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.localization.MessageArgs;
@@ -74,14 +74,14 @@ public class WorldReplacementProgressTest {
         List<String> messages = new ArrayList<>();
         doAnswer(invocation -> messages.add(invocation.getArgument(0))).when(sender).sendMessage(anyString());
         IllegalStateException failure = new IllegalStateException("Scheduler stopped");
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             when(scheduler.repeatAsync(any(Runnable.class), eq(200))).thenThrow(failure);
             try (WorldReplacementProgress progress = WorldReplacementProgress.start(sender, "minecraft:overworld", scheduler)) {
                 progress.stage(RuntimeProgressMessages.WORLD_REPLACE_STAGE_PACK);
             }
 
             assertEquals(2, messages.size());
-            logging.verify(() -> IrisLogging.reportError(anyString(), eq(failure)));
+            assertTrue(logs.reported(failure));
             verify(scheduler, times(0)).cancelRepeating(anyInt());
         }
     }

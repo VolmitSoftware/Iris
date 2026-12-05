@@ -1,33 +1,34 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldTeleport;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
-import org.junit.After;
 import org.junit.BeforeClass;
 import org.junit.Test;
-import org.mockito.MockedStatic;
-import org.mockito.invocation.InvocationOnMock;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -41,15 +42,13 @@ public class ModdedPrimaryWorldRouterTest {
     private static final int TICK_INTERVAL = 20;
     private static final String PRIMARY = "iris:primary";
 
+    private final SaveState save = new SaveState();
+    private final ModdedPrimaryWorldRouter router = new ModdedPrimaryWorldRouter(save);
+
     @BeforeClass
     public static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-    }
-
-    @After
-    public void clearRouter() {
-        ModdedPrimaryWorldRouter.clear();
     }
 
     @Test
@@ -57,26 +56,18 @@ public class ModdedPrimaryWorldRouterTest {
         NativeModdedServer server = mock(NativeModdedServer.class);
         NativeProtocolPlayer online = mock(NativeProtocolPlayer.class);
         onlinePlayers(server, online);
-        ModdedModConfig routed = config(true, PRIMARY);
+        save.config = config(true, PRIMARY);
+        save.persisted = persisted();
 
-        try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
-             MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
-            configs.when(ModdedModConfig::get).thenReturn(routed);
-            manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
-            registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY)).thenReturn(persisted());
-            startup.when(ModdedStartup::dimensionsRestored).thenReturn(true);
-
+        try (LogCapture logs = LogCapture.open()) {
             evaluate(server);
             evaluate(server);
 
             verify(online, times(2)).disconnect(contains(PRIMARY));
-            log.verify(() -> ModdedIrisLog.error(argThat((String line) -> line != null && line.startsWith("Cause: ")
-                    && line.contains(PRIMARY))), times(1));
+            assertEquals(1, logs.messages(LogLevel.ERROR).stream()
+                    .filter(line -> line.startsWith("Cause: ") && line.contains(PRIMARY)).count());
             NativeProtocolPlayer joining = mock(NativeProtocolPlayer.class);
-            assertTrue(ModdedPrimaryWorldRouter.refuseIfUnavailable(joining));
+            assertTrue(router.refuseIfUnavailable(joining));
             verify(joining).disconnect(contains(PRIMARY));
         }
     }
@@ -90,25 +81,16 @@ public class ModdedPrimaryWorldRouterTest {
         NativeModdedServer server = mock(NativeModdedServer.class);
         NativeProtocolPlayer online = mock(NativeProtocolPlayer.class);
         onlinePlayers(server, online);
-        ModdedModConfig routed = config(true, PRIMARY);
+        save.config = config(true, PRIMARY);
 
-        try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
-             MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
-            configs.when(ModdedModConfig::get).thenReturn(routed);
-            manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
-            registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY)).thenReturn(null);
-            startup.when(ModdedStartup::dimensionsRestored).thenReturn(true);
-
+        try (LogCapture logs = LogCapture.open()) {
             evaluate(server);
             evaluate(server);
 
             verify(online, never()).disconnect(anyString());
-            assertFalse(ModdedPrimaryWorldRouter.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
-            log.verify(() -> ModdedIrisLog.warn(argThat((String line) -> line != null && line.contains(PRIMARY))), times(1));
-            log.verify(() -> ModdedIrisLog.error(anyString()), never());
+            assertFalse(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
+            assertEquals(1, logs.messages(LogLevel.WARN).stream().filter(line -> line.contains(PRIMARY)).count());
+            assertTrue(logs.messages(LogLevel.ERROR).isEmpty());
         }
     }
 
@@ -121,21 +103,13 @@ public class ModdedPrimaryWorldRouterTest {
         NativeModdedServer server = mock(NativeModdedServer.class);
         NativeProtocolPlayer online = mock(NativeProtocolPlayer.class);
         onlinePlayers(server, online);
-        ModdedModConfig routed = config(true, PRIMARY);
+        save.config = config(true, PRIMARY);
+        save.dimensionsRestored = false;
 
-        try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
-             MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
-            configs.when(ModdedModConfig::get).thenReturn(routed);
-            manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
-            startup.when(ModdedStartup::dimensionsRestored).thenReturn(false);
+        evaluate(server);
 
-            evaluate(server);
-
-            verify(online, never()).disconnect(anyString());
-            assertFalse(ModdedPrimaryWorldRouter.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
-        }
+        verify(online, never()).disconnect(anyString());
+        assertFalse(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
     }
 
     @Test
@@ -145,28 +119,22 @@ public class ModdedPrimaryWorldRouterTest {
         when(server.overworld()).thenReturn(overworld);
         onlinePlayers(server, mock(NativeProtocolPlayer.class));
         ModdedModConfig routed = config(true, PRIMARY);
-        ModdedModConfig unconfigured = config(true, "");
+        save.persisted = persisted();
 
-        try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
-             MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
-            registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY)).thenReturn(persisted());
-            startup.when(ModdedStartup::dimensionsRestored).thenReturn(true);
-            configs.when(ModdedModConfig::get).thenReturn(routed);
+        try (LogCapture ignored = LogCapture.open()) {
+            save.config = routed;
             evaluate(server);
-            assertTrue(ModdedPrimaryWorldRouter.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
+            assertTrue(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
 
-            configs.when(ModdedModConfig::get).thenReturn(unconfigured);
+            save.config = config(true, "");
             evaluate(server);
-            assertFalse(ModdedPrimaryWorldRouter.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
+            assertFalse(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
 
-            configs.when(ModdedModConfig::get).thenReturn(routed);
+            save.config = routed;
             evaluate(server);
-            manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(overworld);
+            save.level = overworld;
             evaluate(server);
-            assertFalse(ModdedPrimaryWorldRouter.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
+            assertFalse(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
         }
     }
 
@@ -178,23 +146,36 @@ public class ModdedPrimaryWorldRouterTest {
         NativeModdedServer server = mock(NativeModdedServer.class);
         NativeProtocolPlayer online = mock(NativeProtocolPlayer.class);
         onlinePlayers(server, online);
-        ModdedModConfig routed = config(true, PRIMARY);
+        save.config = config(true, PRIMARY);
+        save.registryFailure = new IllegalStateException("registry could not be read");
 
-        try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
-             MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<ModdedDimensionRegistryStore> registry = mockStatic(ModdedDimensionRegistryStore.class);
-             MockedStatic<ModdedStartup> startup = mockStatic(ModdedStartup.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
-            configs.when(ModdedModConfig::get).thenReturn(routed);
-            manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(null);
-            registry.when(() -> ModdedDimensionRegistryStore.get(server, PRIMARY))
-                    .thenThrow(new IllegalStateException("registry could not be read"));
-            startup.when(ModdedStartup::dimensionsRestored).thenReturn(true);
-
+        try (LogCapture logs = LogCapture.open()) {
             evaluate(server);
 
             verify(online).disconnect(contains(PRIMARY));
-            assertTrue(ModdedPrimaryWorldRouter.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
+            assertTrue(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
+            assertTrue(logs.reported(PRIMARY, save.registryFailure));
+        }
+    }
+
+    /**
+     * A refusal judged for one save is dropped when the server stops, so the next save the same process opens is
+     * judged on its own registry.
+     */
+    @Test
+    public void disablingTheRouterDropsTheRefusalOfTheStoppedSave() {
+        NativeModdedServer server = mock(NativeModdedServer.class);
+        onlinePlayers(server, mock(NativeProtocolPlayer.class));
+        save.config = config(true, PRIMARY);
+        save.persisted = persisted();
+
+        try (LogCapture ignored = LogCapture.open()) {
+            evaluate(server);
+            assertTrue(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
+
+            router.onDisable();
+
+            assertFalse(router.refuseIfUnavailable(mock(NativeProtocolPlayer.class)));
         }
     }
 
@@ -214,32 +195,19 @@ public class ModdedPrimaryWorldRouterTest {
         when(player.id()).thenReturn(UUID.randomUUID());
         when(player.isInWorld(overworld)).thenReturn(true);
         onlinePlayers(server, player);
-        ModdedModConfig routed = config(true, PRIMARY);
-        AtomicReference<NativeWorldTeleport.Destination> requested = new AtomicReference<>();
+        save.config = config(true, PRIMARY);
+        save.level = primary;
+        save.teleports.add(new CompletableFuture<>());
 
         long before = System.nanoTime();
-        try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
-             MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<NativeWorldTeleport> teleport = mockStatic(NativeWorldTeleport.class)) {
-            configs.when(ModdedModConfig::get).thenReturn(routed);
-            manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(primary);
-            teleport.when(() -> NativeWorldTeleport.teleport(any(), any())).thenAnswer((InvocationOnMock invocation) -> {
-                requested.set(invocation.getArgument(1));
-                return new CompletableFuture<Boolean>();
-            });
-
-            evaluate(server);
-        }
+        evaluate(server);
         long after = System.nanoTime();
 
-        assertSame(primary, requested.get().world());
-        long deadline = requested.get().deadlineNanos();
+        NativeWorldTeleport.Destination requested = save.requested.get(0);
+        assertSame(primary, requested.world());
+        long deadline = requested.deadlineNanos();
         assertTrue("deadline must outlast a cold first chunk", deadline - before >= TimeUnit.SECONDS.toNanos(60L));
         assertTrue("deadline must be bounded", deadline - after <= TimeUnit.SECONDS.toNanos(120L));
-    }
-
-    private static ModdedDimensionRegistryStore.PersistentDimension persisted() {
-        return new ModdedDimensionRegistryStore.PersistentDimension(PRIMARY, "overworld", "overworld", 1337L);
     }
 
     @Test
@@ -257,29 +225,31 @@ public class ModdedPrimaryWorldRouterTest {
         onlinePlayers(server, player);
         CompletableFuture<Boolean> oldRoute = new CompletableFuture<>();
         CompletableFuture<Boolean> newRoute = new CompletableFuture<>();
-        ModdedModConfig config = config(true, PRIMARY);
-        try (MockedStatic<ModdedModConfig> configs = mockStatic(ModdedModConfig.class);
-             MockedStatic<ModdedDimensionManager> manager = mockStatic(ModdedDimensionManager.class);
-             MockedStatic<NativeWorldTeleport> teleport = mockStatic(NativeWorldTeleport.class)) {
-            configs.when(ModdedModConfig::get).thenReturn(config);
-            manager.when(() -> ModdedDimensionManager.level(server, PRIMARY)).thenReturn(primary);
-            teleport.when(() -> NativeWorldTeleport.teleport(any(), any())).thenReturn(oldRoute, newRoute);
-            evaluate(server);
-            ModdedPrimaryWorldRouter.forget(id);
-            assertTrue(oldRoute.isCancelled());
-            evaluate(server);
-            oldRoute.complete(true);
-            evaluate(server);
-            teleport.verify(() -> NativeWorldTeleport.teleport(any(), any()), times(2));
-            assertFalse(newRoute.isDone());
-            ModdedPrimaryWorldRouter.clear();
-            assertTrue(newRoute.isCancelled());
-        }
+        save.config = config(true, PRIMARY);
+        save.level = primary;
+        save.teleports.add(oldRoute);
+        save.teleports.add(newRoute);
+
+        evaluate(server);
+        router.forget(id);
+        assertTrue(oldRoute.isCancelled());
+        evaluate(server);
+        oldRoute.complete(true);
+        evaluate(server);
+
+        assertEquals(2, save.requested.size());
+        assertFalse(newRoute.isDone());
+        router.clear();
+        assertTrue(newRoute.isCancelled());
     }
 
-    private static void evaluate(NativeModdedServer server) {
+    private static ModdedDimensionRegistryStore.PersistentDimension persisted() {
+        return new ModdedDimensionRegistryStore.PersistentDimension(PRIMARY, "overworld", "overworld", 1337L);
+    }
+
+    private void evaluate(NativeModdedServer server) {
         for (int tick = 0; tick < TICK_INTERVAL; tick++) {
-            ModdedPrimaryWorldRouter.tick(server);
+            router.onServerTick(server);
         }
     }
 
@@ -296,5 +266,44 @@ public class ModdedPrimaryWorldRouterTest {
         when(config.routePlayersToPrimaryWorld()).thenReturn(route);
         when(config.primaryWorld()).thenReturn(primary);
         return config;
+    }
+
+    private static final class SaveState implements ModdedPrimaryWorldRouter.Sources {
+        private ModdedModConfig config;
+        private NativeWorld level;
+        private boolean dimensionsRestored = true;
+        private ModdedDimensionRegistryStore.PersistentDimension persisted;
+        private RuntimeException registryFailure;
+        private final Deque<CompletableFuture<Boolean>> teleports = new ArrayDeque<>();
+        private final List<NativeWorldTeleport.Destination> requested = new ArrayList<>();
+
+        @Override
+        public ModdedModConfig config() {
+            return config;
+        }
+
+        @Override
+        public NativeWorld level(NativeModdedServer server, String dimensionId) {
+            return level;
+        }
+
+        @Override
+        public boolean dimensionsRestored() {
+            return dimensionsRestored;
+        }
+
+        @Override
+        public ModdedDimensionRegistryStore.PersistentDimension persisted(NativeModdedServer server, String dimensionId) {
+            if (registryFailure != null) {
+                throw registryFailure;
+            }
+            return persisted;
+        }
+
+        @Override
+        public CompletableFuture<Boolean> teleport(NativeProtocolPlayer player, NativeWorldTeleport.Destination destination) {
+            requested.add(destination);
+            return teleports.isEmpty() ? new CompletableFuture<>() : teleports.poll();
+        }
     }
 }

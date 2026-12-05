@@ -11,7 +11,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.data.Cuboid;
 import org.bukkit.Location;
 import org.bukkit.TreeType;
@@ -137,8 +136,7 @@ public class TreeSVCLifecycleTest {
         }
 
         private void grow(StructureGrowEvent event) {
-            try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class);
-                 MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+            try (MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class)) {
                 toolbelt.when(() -> IrisToolbelt.isIrisWorld(world)).thenReturn(true);
                 toolbelt.when(() -> IrisToolbelt.access(world)).thenReturn(generator);
                 service.on(event);

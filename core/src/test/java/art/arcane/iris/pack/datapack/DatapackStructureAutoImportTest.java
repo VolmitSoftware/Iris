@@ -3,7 +3,6 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.structure.BulkStructureImporter;
@@ -41,7 +40,6 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
     private MockedStatic<BulkStructureImporter> importer;
     private MockedStatic<DatapackStagingGuard> staging;
     private MockedStatic<DatapackScratchRecovery> recovery;
-    private MockedStatic<IrisLogging> logging;
     private IrisSettings irisSettings;
     private DatapackStructureImports structureImports;
     private File root;
@@ -89,12 +87,10 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
                 .thenReturn(new StagingInspection(true, false, false));
         recovery = mockStatic(DatapackScratchRecovery.class);
         recovery.when(() -> DatapackScratchRecovery.recoverTransactions(any(), any())).thenReturn(false);
-        logging = mockStatic(IrisLogging.class);
     }
 
     @After
     public void unbindServer() {
-        logging.close();
         recovery.close();
         staging.close();
         importer.close();

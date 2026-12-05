@@ -3,7 +3,6 @@ package art.arcane.iris.studio.view;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.DesktopUiMessages;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.spi.IrisLogging;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -154,15 +153,7 @@ public class PregenRendererTest {
                     throw new IllegalStateException("scheduler refused pause");
                 }
             });
-            try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class, invocation -> {
-                if (invocation.getMethod().getName().equals("reportError")
-                        && invocation.getMethod().getParameterCount() == 2
-                        && invocation.getMethod().getParameterTypes()[0] == String.class
-                        && invocation.getMethod().getParameterTypes()[1] == Throwable.class) {
-                    return null;
-                }
-                return invocation.callRealMethod();
-            })) {
+            try {
                 JButton button = field(renderer, "pauseButton", JButton.class);
                 JTextArea details = field(renderer, "failureLabel", JTextArea.class);
                 assertTrue(details.getLineWrap());

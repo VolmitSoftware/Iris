@@ -30,7 +30,8 @@ import static org.mockito.Mockito.when;
 public class EngineHotloaderRetirementTest {
     @Test
     public void studioPromotionDrainsHydrologyWorkersOutsideLifecycleLock() throws Exception {
-        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class));
+        IrisSettings settings = mock(IrisSettings.class, RETURNS_DEEP_STUBS);
+        IrisEngine engine = withLiveEnvironment(mock(IrisEngine.class), settings);
         EngineBackgroundTasks background = mock(EngineBackgroundTasks.class);
         when(background.drainBackgroundTasks(anyString())).thenReturn(
                 new EngineBackgroundTasks.BackgroundTaskDrain(null, true));
@@ -65,15 +66,12 @@ public class EngineHotloaderRetirementTest {
             return null;
         }).when(cutover).promotePending();
         StudioGenerationUpdate update = mock(StudioGenerationUpdate.class);
-        IrisSettings settings = mock(IrisSettings.class, RETURNS_DEEP_STUBS);
 
         try (MockedStatic<StudioGenerationUpdate> updates = mockStatic(StudioGenerationUpdate.class);
              MockedStatic<IrisBoundarySignatureSampler> signatures = mockStatic(IrisBoundarySignatureSampler.class);
              MockedStatic<IrisStructureLocator> structures = mockStatic(IrisStructureLocator.class);
-             MockedStatic<StructureReachability> reachability = mockStatic(StructureReachability.class);
-             MockedStatic<IrisSettings> configuration = mockStatic(IrisSettings.class)) {
+             MockedStatic<StructureReachability> reachability = mockStatic(StructureReachability.class)) {
             updates.when(() -> StudioGenerationUpdate.prepare(engine, history)).thenReturn(update);
-            configuration.when(IrisSettings::get).thenReturn(settings);
 
             hotloader.hotloadStudio(router);
         }

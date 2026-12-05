@@ -1,9 +1,9 @@
 package art.arcane.iris.generation.runtime;
 
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.task.Scheduler;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -24,7 +24,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
@@ -33,6 +32,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class IrisEngineWorldSaveTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     @Test
     public void ownerReturnsWhileStorageFlushesAndShutdownDrainWaits() throws Exception {
         Fixture fixture = fixture();
@@ -51,9 +53,8 @@ public class IrisEngineWorldSaveTest {
             assertSame(owner, Thread.currentThread());
             return null;
         }).when(fixture.engine()).saveEngineData();
-        try (ExecutorService io = Executors.newSingleThreadExecutor();
-             ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = schedule(fixture, io)) {
+        try (ExecutorService io = fixture.io();
+             ExecutorService closer = Executors.newSingleThreadExecutor()) {
             try {
                 assertTrue(fixture.engine().requestSave());
                 assertTrue(fixture.entered().await(5, TimeUnit.SECONDS));
@@ -78,8 +79,7 @@ public class IrisEngineWorldSaveTest {
     @Test
     public void alreadyAdmittedSaveSurvivesConcurrentAdmissionClosure() throws Exception {
         Fixture fixture = fixture();
-        try (ExecutorService io = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = schedule(fixture, io)) {
+        try (ExecutorService io = fixture.io()) {
             try {
                 assertTrue(EngineLifecycleTasks.run(fixture.engine(), "world_save_event", () -> {
                     fixture.tasks().closeBackgroundTaskAdmission();
@@ -104,9 +104,8 @@ public class IrisEngineWorldSaveTest {
         IllegalStateException failure = new IllegalStateException("ownership storage write failed");
         fixture.failure().set(failure);
         AtomicReference<Thread> closeThread = new AtomicReference<>();
-        try (ExecutorService io = Executors.newSingleThreadExecutor();
-             ExecutorService closer = Executors.newSingleThreadExecutor();
-             MockedStatic<Scheduler> scheduler = schedule(fixture, io)) {
+        try (ExecutorService io = fixture.io();
+             ExecutorService closer = Executors.newSingleThreadExecutor()) {
             try {
                 assertTrue(fixture.engine().requestSave());
                 assertTrue(fixture.entered().await(5, TimeUnit.SECONDS));
@@ -121,7 +120,7 @@ public class IrisEngineWorldSaveTest {
                 assertSame(failure, drain.failure().getCause());
                 assertThrows(IllegalStateException.class, () -> drain.requireComplete("close"));
                 io.submit(() -> {}).get(5, TimeUnit.SECONDS);
-                assertSame(failure, fixture.logged().get());
+                assertTrue(logs.reported(failure));
             } finally {
                 fixture.release().countDown();
             }
@@ -138,39 +137,29 @@ public class IrisEngineWorldSaveTest {
         assertFalse(fixture.engine().requestSave());
     }
 
-    @SuppressWarnings("unchecked")
-    private static MockedStatic<Scheduler> schedule(Fixture fixture, ExecutorService io) {
-        MockedStatic<Scheduler> scheduler = mockStatic(Scheduler.class);
-        scheduler.when(() -> Scheduler.a(any(Callable.class))).thenAnswer(invocation -> {
-            Callable<Void> task = invocation.getArgument(0);
-            return io.submit(() -> {
-                try (MockedStatic<NativeStructureOwnershipStore> storage = mockStatic(NativeStructureOwnershipStore.class);
-                     MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-                    storage.when(() -> NativeStructureOwnershipStore.flush(fixture.engine())).thenAnswer(call -> {
-                        fixture.flushThread().set(Thread.currentThread());
-                        fixture.entered().countDown();
-                        assertTrue(fixture.release().await(5, TimeUnit.SECONDS));
-                        if (fixture.failure().get() != null) {
-                            throw fixture.failure().get();
-                        }
-                        return null;
-                    });
-                    logging.when(() -> IrisLogging.reportError(any(Throwable.class))).thenAnswer(call -> {
-                        fixture.logged().set(call.getArgument(0));
-                        return null;
-                    });
-                    return task.call();
-                }
-            });
-        });
-        return scheduler;
-    }
-
     private static Fixture fixture() throws Exception {
-        EngineBackgroundTasks tasks = new EngineBackgroundTasks();
+        IrisEngine engine = mock(IrisEngine.class);
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicReference<Thread> flushThread = new AtomicReference<>();
+        AtomicReference<IllegalStateException> failure = new AtomicReference<>();
+        ExecutorService io = Executors.newSingleThreadExecutor();
+        EngineBackgroundTasks tasks = new EngineBackgroundTasks(task -> io.submit(() -> {
+            try (MockedStatic<NativeStructureOwnershipStore> storage = mockStatic(NativeStructureOwnershipStore.class)) {
+                storage.when(() -> NativeStructureOwnershipStore.flush(engine)).thenAnswer(call -> {
+                    flushThread.set(Thread.currentThread());
+                    entered.countDown();
+                    assertTrue(release.await(5, TimeUnit.SECONDS));
+                    if (failure.get() != null) {
+                        throw failure.get();
+                    }
+                    return null;
+                });
+                return task.call();
+            }
+        }));
         tasks.openBackgroundTaskAdmission();
         GenerationSessionManager sessions = new GenerationSessionManager(true);
-        IrisEngine engine = mock(IrisEngine.class);
         when(engine.getGenerationSessions()).thenReturn(sessions);
         when(engine.getGenerationSessionId()).thenAnswer(invocation -> sessions.currentSessionId());
         when(engine.getMantle()).thenReturn(mock(EngineMantle.class));
@@ -179,8 +168,7 @@ public class IrisEngineWorldSaveTest {
         background.setAccessible(true);
         background.set(engine, tasks);
         doCallRealMethod().when(engine).requestSave();
-        return new Fixture(engine, tasks, sessions, new CountDownLatch(1), new CountDownLatch(1),
-                new AtomicReference<>(), new AtomicReference<>(), new AtomicReference<>());
+        return new Fixture(engine, tasks, sessions, entered, release, flushThread, failure, io);
     }
 
     private static void awaitDrainWaiter(AtomicReference<Thread> reference) {
@@ -202,6 +190,6 @@ public class IrisEngineWorldSaveTest {
 
     private record Fixture(IrisEngine engine, EngineBackgroundTasks tasks, GenerationSessionManager sessions,
                            CountDownLatch entered, CountDownLatch release, AtomicReference<Thread> flushThread,
-                           AtomicReference<IllegalStateException> failure, AtomicReference<Throwable> logged) {
+                           AtomicReference<IllegalStateException> failure, ExecutorService io) {
     }
 }

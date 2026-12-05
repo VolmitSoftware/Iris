@@ -1,11 +1,11 @@
 package art.arcane.iris.integration.data;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.platform.registry.RegistryUtil;
@@ -141,13 +141,12 @@ public class CraftEngineDataProviderTest {
         when(plugin.isFullyLoaded()).thenReturn(true);
         Key oldKey = Key.of("test:old");
         Key newKey = Key.of("test:new");
+        ExternalDataSVC service = mock(ExternalDataSVC.class);
         try (MockedStatic<BukkitCraftEngine> engine = mockStatic(BukkitCraftEngine.class);
              MockedStatic<CraftEngineBlocks> blocks = mockStatic(CraftEngineBlocks.class);
              MockedStatic<CraftEngineFurniture> furniture = mockStatic(CraftEngineFurniture.class);
              MockedStatic<CraftEngineItems> items = mockStatic(CraftEngineItems.class);
-             MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            ExternalDataSVC service = mock(ExternalDataSVC.class);
-            services.when(() -> IrisServices.getOrNull(ExternalDataSVC.class)).thenReturn(service);
+             RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, service)) {
             engine.when(BukkitCraftEngine::instance).thenReturn(plugin);
             blocks.when(CraftEngineBlocks::loadedBlocks).thenReturn(Map.of(oldKey, mock(BlockDefinition.class)));
             items.when(CraftEngineItems::loadedItems).thenReturn(Map.of(oldKey, mock(BukkitItemDefinition.class)));

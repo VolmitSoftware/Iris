@@ -37,8 +37,7 @@ public class CommandVersionTest {
         when(invocationSender.getName()).thenReturn("Console");
         DirectorContextRegistry contexts = new DirectorContextRegistry();
         contexts.register(CommandSender.class, (invocation, arguments) -> sender);
-        try (MockedStatic<Iris> _ = mockStatic(Iris.class);
-             MockedStatic<ComponentMessenger> messages = mockStatic(ComponentMessenger.class)) {
+        try (MockedStatic<ComponentMessenger> messages = mockStatic(ComponentMessenger.class)) {
             DirectorRuntimeEngine engine = DirectorEngineFactory.create(new CommandIris(),
                     DirectorEngineOptions.builder().contexts(contexts).build());
 

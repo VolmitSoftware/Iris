@@ -1,8 +1,8 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.bake.GeneratorEvaluations;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.stream.ChunkFillableDoubleStream2D;
@@ -42,6 +42,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class IrisComplexBakeParityTest {
+    private final PlatformRegistries registries = mock(PlatformRegistries.class);
+
     @ClassRule public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
     @Rule public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
@@ -55,6 +57,7 @@ public class IrisComplexBakeParityTest {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
         when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
+        when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
     }
 
@@ -177,15 +180,14 @@ public class IrisComplexBakeParityTest {
         Files.writeString(pack.resolve("biomes/" + key + ".json"), "{\"generators\":" + generators + extra + "}");
     }
 
-    private static final class Statics implements AutoCloseable {
-        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
+    private final class Statics implements AutoCloseable {
         private final MockedStatic<IrisImageMapRuntime> imageRuntimes = mockStatic(IrisImageMapRuntime.class);
 
         private Statics() {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(registries.block(anyString())).thenReturn(block);
+            when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
             when(images.has(IrisImageMapApplication.BIOME)).thenReturn(false);
             when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble()))
@@ -196,7 +198,6 @@ public class IrisComplexBakeParityTest {
         @Override
         public void close() {
             imageRuntimes.close();
-            blocks.close();
         }
     }
 

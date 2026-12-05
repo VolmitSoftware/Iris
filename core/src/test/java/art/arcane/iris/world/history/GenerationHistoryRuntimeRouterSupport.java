@@ -1,13 +1,12 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.junit.BeforeClass;
-import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,16 +26,14 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 abstract class GenerationHistoryRuntimeRouterSupport extends GenerationHistorySupport {
     @BeforeClass
     public static void initializeMantleBlockState() throws Exception {
         NativeBlockState air = mock(NativeBlockState.class);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
     }

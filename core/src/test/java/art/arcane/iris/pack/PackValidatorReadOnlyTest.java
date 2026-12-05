@@ -3,7 +3,6 @@ package art.arcane.iris.pack;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisLogging;
 import org.mockito.MockedStatic;
 import org.junit.Rule;
 import org.junit.Test;
@@ -59,8 +58,7 @@ public class PackValidatorReadOnlyTest {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.minecraftVersion()).thenReturn("26.3");
         try (MockedStatic<IrisPlatforms> platforms = mockStatic(IrisPlatforms.class);
-             MockedStatic<IrisData> data = mockStatic(IrisData.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             MockedStatic<IrisData> data = mockStatic(IrisData.class)) {
             platforms.when(IrisPlatforms::isBound).thenReturn(true);
             platforms.when(IrisPlatforms::get).thenReturn(platform);
             data.when(() -> IrisData.openRuntime(pack)).thenThrow(new IllegalStateException("Registry unavailable"));

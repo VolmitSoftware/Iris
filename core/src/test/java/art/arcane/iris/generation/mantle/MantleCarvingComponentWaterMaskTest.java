@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
@@ -28,7 +28,6 @@ import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Before;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -47,7 +46,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class MantleCarvingComponentWaterMaskTest {
@@ -132,8 +130,8 @@ public class MantleCarvingComponentWaterMaskTest {
         int chunkX = plan.centerX() >> 4;
         int chunkZ = plan.centerZ() >> 4;
         when(complex.getSubterrainPlanner()).thenReturn(planner);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(mock(NativeBlockState.class));
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block(anyString())).thenReturn(mock(NativeBlockState.class));
             List<Integer> open = openedHeights(chunkX, chunkZ);
             assertTrue("open subterrain cells " + open.size(), open.size() > 20);
             int threshold = open.stream().mapToInt(Integer::intValue).sorted().toArray()[open.size() / 2];

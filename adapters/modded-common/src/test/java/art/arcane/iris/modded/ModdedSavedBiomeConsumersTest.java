@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedPlatformWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -32,7 +33,6 @@ import net.minecraft.server.level.ServerPlayer;
 import org.junit.Test;
 import org.junit.BeforeClass;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.BlockStates;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Constructor;
@@ -58,8 +58,8 @@ public class ModdedSavedBiomeConsumersTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         NativeBlockState air = mock(NativeBlockState.class);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("AIR")).thenReturn(air);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
     }

@@ -125,7 +125,7 @@ public final class ModdedProtocolHandler {
     }
 
     public static void onPlayerJoin(NativeProtocolPlayer player) {
-        if (player == null || ModdedPrimaryWorldRouter.refuseIfUnavailable(player)) {
+        if (player == null || refusedByPrimaryWorld(player)) {
             return;
         }
         ModdedReplacementEntry.onPlayerJoin(ModdedEngineBootstrap.currentServer(), player);
@@ -143,6 +143,11 @@ public final class ModdedProtocolHandler {
         current.register(new IrisSession(sessionId, currentTransport));
     }
 
+    private static boolean refusedByPrimaryWorld(NativeProtocolPlayer player) {
+        ModdedPrimaryWorldRouter router = ModdedEngineBootstrap.services().service(ModdedPrimaryWorldRouter.class);
+        return router != null && router.refuseIfUnavailable(player);
+    }
+
     public static void onPlayerDisconnect(NativeProtocolPlayer player) {
         if (player == null) {
             return;
@@ -152,7 +157,10 @@ public final class ModdedProtocolHandler {
         if (sessionId == null) {
             sessionId = id.toString();
         }
-        ModdedPrimaryWorldRouter.forget(id);
+        ModdedPrimaryWorldRouter router = ModdedEngineBootstrap.services().service(ModdedPrimaryWorldRouter.class);
+        if (router != null) {
+            router.forget(id);
+        }
         NativeProtocolServer server = serverContext;
         if (server != null) {
             server.forget(id);

@@ -1,5 +1,7 @@
 package art.arcane.iris.modded.service;
 
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
@@ -9,7 +11,6 @@ import art.arcane.iris.modded.api.ModdedBlockPlacementContext;
 import art.arcane.iris.modded.api.ModdedCustomContentRegistry;
 import art.arcane.iris.modded.api.ModdedDataProvider;
 import art.arcane.iris.modded.api.ModdedDataType;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -30,12 +31,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 import org.mockito.invocation.InvocationOnMock;
 
 import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -44,9 +42,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class ModdedChunkUpdateServiceCarrierTest {
@@ -81,17 +77,12 @@ public class ModdedChunkUpdateServiceCarrierTest {
                 2, Blocks.AIR.defaultBlockState(),
                 3, Blocks.COBBLESTONE.defaultBlockState(),
                 4, Blocks.COBBLESTONE.defaultBlockState()));
-        List<String> debug = new ArrayList<>();
         Engine engine = engine(chunk);
+        List<String> debug;
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            logging.when(() -> IrisLogging.debug(anyString(), any(Object[].class))).thenAnswer((InvocationOnMock invocation) -> {
-                Object[] arguments = invocation.getArguments();
-                debug.add(String.format((String) arguments[0], Arrays.copyOfRange(arguments, 1, arguments.length)));
-                return null;
-            });
-
+        try (LogCapture logs = LogCapture.open()) {
             new ModdedChunkUpdateService().updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0);
+            debug = logs.messages(LogLevel.DEBUG);
         }
 
         assertEquals(List.of(new BlockPos(1, 6, 1), new BlockPos(4, 6, 4)), PLACED);

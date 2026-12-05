@@ -4,7 +4,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.world.task.Scheduler;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
@@ -105,7 +104,6 @@ public class BukkitChunkGeneratorStartupContentTest {
         try (MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
              MockedStatic<BukkitPlatform> platform = mockStatic(BukkitPlatform.class);
              MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
-             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class);
              MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             platform.when(BukkitPlatform::volmitPlugin).thenReturn(plugin);
             identity.when(() -> WorldIdentity.key(world)).thenReturn(NamespacedKey.fromString("iris:test"));

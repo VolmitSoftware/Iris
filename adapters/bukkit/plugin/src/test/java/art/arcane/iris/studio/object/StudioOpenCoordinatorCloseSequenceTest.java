@@ -3,20 +3,17 @@ package art.arcane.iris.studio.object;
 import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.testsupport.RegisteredService;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicReference;
-import art.arcane.iris.spi.IrisLogging;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 public class StudioOpenCoordinatorCloseSequenceTest {
@@ -162,8 +159,7 @@ public class StudioOpenCoordinatorCloseSequenceTest {
         ArrayList<String> phases = new ArrayList<>();
         CompletableFuture<Void> unload = new CompletableFuture<>();
         AtomicReference<Runnable> warning = new AtomicReference<>();
-        try (RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class);
-             MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
+        try (RegisteredService<ServerRestart> restart = RegisteredService.mocked(ServerRestart.class)) {
             CompletableFuture<Void> close = StudioOpenCoordinator.sequenceStudioClose(
                     () -> phase(phases, "evacuate"),
                     () -> phases.add("maintenance"),

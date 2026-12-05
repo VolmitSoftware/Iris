@@ -14,9 +14,9 @@ import org.mockito.MockedStatic;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -30,25 +30,23 @@ public class ModdedCaveLocateTest {
     public void caveTeleportUsesValidatedUndergroundPosition() throws Exception {
         Fixture fixture = new Fixture();
         when(fixture.player.teleport(fixture.world, 8.5, -42, 8.5)).thenReturn(true);
-        try (MockedStatic<IrisModdedCommands> commands = mockStatic(IrisModdedCommands.class);
-             MockedStatic<IrisContext> context = mockStatic(IrisContext.class)) {
+        try (MockedStatic<IrisContext> context = mockStatic(IrisContext.class)) {
             fixture.context(context);
             fixture.teleport();
             verify(fixture.player).teleport(fixture.world, 8.5, -42, 8.5);
-            commands.verify(() -> IrisModdedCommands.ok(eq(fixture.source), anyString()));
-            commands.verify(() -> IrisModdedCommands.fail(eq(fixture.source), anyString()), never());
+            verify(fixture.source).sendSuccess(any(), eq(false));
+            verify(fixture.source, never()).sendFailure(any());
         }
     }
 
     @Test
     public void failedTeleportNeverReportsSuccess() throws Exception {
         Fixture fixture = new Fixture();
-        try (MockedStatic<IrisModdedCommands> commands = mockStatic(IrisModdedCommands.class);
-             MockedStatic<IrisContext> context = mockStatic(IrisContext.class)) {
+        try (MockedStatic<IrisContext> context = mockStatic(IrisContext.class)) {
             fixture.context(context);
             fixture.teleport();
-            commands.verify(() -> IrisModdedCommands.fail(eq(fixture.source), anyString()));
-            commands.verify(() -> IrisModdedCommands.ok(eq(fixture.source), anyString()), never());
+            verify(fixture.source).sendFailure(any());
+            verify(fixture.source, never()).sendSuccess(any(), anyBoolean());
         }
     }
 
@@ -56,12 +54,11 @@ public class ModdedCaveLocateTest {
     public void worldChangeCancelsBeforeCaveLookupOrTeleport() throws Exception {
         Fixture fixture = new Fixture();
         when(fixture.player.inWorld(fixture.world)).thenReturn(false);
-        try (MockedStatic<IrisModdedCommands> commands = mockStatic(IrisModdedCommands.class)) {
-            fixture.teleport();
-            verifyNoInteractions(fixture.locator);
-            verify(fixture.player, never()).teleport(any(), anyDouble(), anyDouble(), anyDouble());
-            commands.verify(() -> IrisModdedCommands.fail(eq(fixture.source), anyString()));
-        }
+        fixture.teleport();
+
+        verifyNoInteractions(fixture.locator);
+        verify(fixture.player, never()).teleport(any(), anyDouble(), anyDouble(), anyDouble());
+        verify(fixture.source).sendFailure(any());
     }
 
     private static final class Fixture {

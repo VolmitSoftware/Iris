@@ -97,17 +97,15 @@ public class BukkitChunkGeneratorEntryMulticoreTest {
 
     private static final class Fixture implements AutoCloseable {
         private final BukkitChunkGenerator generator = mock(BukkitChunkGenerator.class, CALLS_REAL_METHODS);
-        private final Engine engine = withLiveEnvironment(mock(Engine.class));
-        private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final IrisSettings settings = new IrisSettings();
+        private final Engine engine = withLiveEnvironment(mock(Engine.class), settings);
+        private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final WorldInfo world = mock(WorldInfo.class);
         private final ChunkGenerator.ChunkData chunk = mock(ChunkGenerator.ChunkData.class);
         private final ArrayList<Boolean> multicore = new ArrayList<>();
-        private final MockedStatic<IrisSettings> settingsAccess = mockStatic(IrisSettings.class);
         private final MockedStatic<INMS> nativeAccess = mockStatic(INMS.class);
 
         private Fixture(boolean studio) throws Exception {
-            settingsAccess.when(IrisSettings::get).thenReturn(settings);
             INMSBinding binding = mock(INMSBinding.class);
             nativeAccess.when(INMS::get).thenReturn(binding);
             when(binding.applyChunkDataBlocks(any(), any())).thenReturn(true);
@@ -149,7 +147,6 @@ public class BukkitChunkGeneratorEntryMulticoreTest {
         @Override
         public void close() {
             nativeAccess.close();
-            settingsAccess.close();
         }
     }
 }

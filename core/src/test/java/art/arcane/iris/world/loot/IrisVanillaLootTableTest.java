@@ -1,6 +1,5 @@
 package art.arcane.iris.world.loot;
 
-import art.arcane.iris.spi.IrisLogging;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -33,8 +32,7 @@ public class IrisVanillaLootTableTest {
         when(before.populateLoot(any(), any())).thenReturn(List.of(previousItem));
         when(after.populateLoot(any(), any())).thenReturn(List.of(currentItem));
 
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             IrisVanillaLootTable table = new IrisVanillaLootTable(key.toString());
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(before);
             assertSame(previousItem, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 0, 64, 0).getFirst());

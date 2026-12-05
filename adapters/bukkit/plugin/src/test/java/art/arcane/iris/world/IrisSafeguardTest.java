@@ -1,10 +1,10 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.world.safeguard.IrisSafeguard;
 import art.arcane.iris.world.safeguard.Mode;
 import art.arcane.iris.world.safeguard.Task;
 import art.arcane.iris.world.safeguard.Tasks;
-import art.arcane.iris.spi.IrisLogging;
 import org.junit.After;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -15,7 +15,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
 
 public class IrisSafeguardTest {
@@ -44,7 +43,7 @@ public class IrisSafeguardTest {
         assertTrue(IrisStartupValidation.isReady());
 
         try (MockedStatic<Tasks> tasks = mockStatic(Tasks.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             tasks.when(Tasks::getTasks).thenReturn(List.of(injection));
 
             IrisSafeguard.execute();
@@ -56,7 +55,7 @@ public class IrisSafeguardTest {
             assertEquals("Iris runtime injection failed. Resolve the startup errors and restart the server.",
                     IrisStartupValidation.denialReason().orElseThrow());
             assertThrows(IllegalStateException.class, IrisStartupValidation::requireWorldCreationReady);
-            logging.verify(() -> IrisLogging.reportError(anyString(), org.mockito.ArgumentMatchers.same(injectionFailure)));
+            assertTrue(logs.reported(injectionFailure));
         }
     }
 }

@@ -1,12 +1,13 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.testsupport.RegisteredService;
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.storage.matter.TileWrapper;
@@ -22,23 +23,19 @@ import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
 import org.junit.ClassRule;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 import org.mockito.invocation.InvocationOnMock;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -164,11 +161,11 @@ public class EngineBukkitOpsStaleRecordTest {
         BlockData stone = blockData(Material.STONE);
         when(replaced.getBlockData()).thenReturn(stone);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             EngineBukkitOps.materializeTiles(fixture.engine, fixture.chunk, tileRecords(new Placed<>(7, 10, 7, chest)));
 
-            logging.verify(() -> IrisLogging.warn(anyString(), any(Object[].class)), never());
-            logging.verify(() -> IrisLogging.debug(anyString(), any(Object[].class)), times(1));
+            assertTrue(logs.messages(LogLevel.WARN).isEmpty());
+            assertEquals(1, logs.messages(LogLevel.DEBUG).size());
         }
         verify(chest, never()).toBukkitTry(any());
     }
@@ -183,10 +180,10 @@ public class EngineBukkitOpsStaleRecordTest {
         when(intact.getState()).thenReturn(mock(TileState.class));
         doReturn(true).when(chest).toBukkitTry(intact);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             EngineBukkitOps.materializeTiles(fixture.engine, fixture.chunk, tileRecords(new Placed<>(8, 10, 8, chest)));
 
-            logging.verify(() -> IrisLogging.warn(anyString(), any(Object[].class)), never());
+            assertTrue(logs.messages(LogLevel.WARN).isEmpty());
         }
         verify(chest).toBukkitTry(intact);
     }
@@ -267,25 +264,17 @@ public class EngineBukkitOpsStaleRecordTest {
         }
 
         private void materializeCustomBlocks(MantleChunk<Matter> records) {
-            try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-                services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(service);
+            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, service)) {
                 EngineBukkitOps.materializeCustomBlocks(engine, chunk, records);
             }
         }
 
         private List<String> materializeCustomBlocksCapturingDebug(MantleChunk<Matter> records) {
-            List<String> messages = new ArrayList<>();
-            try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class);
-                 MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-                services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(service);
-                logging.when(() -> IrisLogging.debug(anyString(), any(Object[].class))).thenAnswer((InvocationOnMock invocation) -> {
-                    Object[] arguments = invocation.getArguments();
-                    messages.add(String.format((String) arguments[0], Arrays.copyOfRange(arguments, 1, arguments.length)));
-                    return null;
-                });
+            try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, service);
+                 LogCapture logs = LogCapture.open()) {
                 EngineBukkitOps.materializeCustomBlocks(engine, chunk, records);
+                return logs.messages(LogLevel.DEBUG);
             }
-            return messages;
         }
     }
 }

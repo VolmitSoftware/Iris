@@ -53,8 +53,7 @@ public class ModdedStructureBindingOrderTest {
         }).when(nativeGenerator).initializeStructureState(world);
 
         try (MockedStatic<NativeModdedServer> servers = mockStatic(NativeModdedServer.class);
-             MockedStatic<ModdedWorldEngines> engines = mockStatic(ModdedWorldEngines.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+             MockedStatic<ModdedWorldEngines> engines = mockStatic(ModdedWorldEngines.class)) {
             servers.when(() -> NativeModdedServer.forWorld(world)).thenReturn(server);
             engines.when(() -> ModdedWorldEngines.get(eq(world), any(), any(), anyLong(), any())).thenReturn(engine);
 

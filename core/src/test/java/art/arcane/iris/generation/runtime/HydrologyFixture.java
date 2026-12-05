@@ -1,6 +1,8 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.generation.block.BlockStates;
+import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
@@ -52,9 +54,22 @@ final class HydrologyFixture implements AutoCloseable {
     final IrisData data;
     final IrisComplex complex;
     final FakeHydrology hydrology;
-    private final MockedStatic<BlockStates> blocks;
     private final MockedStatic<IrisImageMapRuntime> imageRuntimes;
     private final List<IrisComplex> extras = new ArrayList<>();
+
+    private static void resolveEveryBlockAsFluid() {
+        IrisPlatform platform = IrisPlatforms.get();
+        PlatformRegistries registries = platform.registries();
+        if (registries == null) {
+            registries = mock(PlatformRegistries.class);
+            when(platform.registries()).thenReturn(registries);
+        }
+
+        NativeBlockState block = mock(NativeBlockState.class);
+        when(block.isFluid()).thenReturn(true);
+        when(registries.block(anyString())).thenReturn(block);
+        when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
+    }
 
     HydrologyFixture(Path pack) {
         this(pack, null, true);
@@ -65,12 +80,8 @@ final class HydrologyFixture implements AutoCloseable {
     }
 
     private HydrologyFixture(Path pack, File worldFolder, boolean fake) {
-        blocks = mockStatic(BlockStates.class);
+        resolveEveryBlockAsFluid();
         imageRuntimes = mockStatic(IrisImageMapRuntime.class);
-        NativeBlockState block = mock(NativeBlockState.class);
-        when(block.isFluid()).thenReturn(true);
-        blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-        blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
         IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
         when(images.has(IrisImageMapApplication.BIOME)).thenReturn(false);
         when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble())).thenAnswer(invocation -> invocation.<Double>getArgument(2));
@@ -175,7 +186,6 @@ final class HydrologyFixture implements AutoCloseable {
             data.close();
         } finally {
             imageRuntimes.close();
-            blocks.close();
             Mockito.framework().clearInlineMock(engine);
             Mockito.framework().clearInlineMock(hooks);
         }

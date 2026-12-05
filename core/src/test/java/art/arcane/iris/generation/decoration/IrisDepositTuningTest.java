@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.decoration;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
@@ -11,12 +12,10 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import com.google.gson.Gson;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -30,7 +29,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class IrisDepositTuningTest {
@@ -90,9 +88,9 @@ public class IrisDepositTuningTest {
         when(stone.key()).thenReturn("minecraft:stone");
         when(dirt.key()).thenReturn("minecraft:dirt");
 
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(stone);
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:dirt", false)).thenReturn(dirt);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().blockOrNull("minecraft:stone", false)).thenReturn(stone);
+            when(platform.registries().blockOrNull("minecraft:dirt", false)).thenReturn(dirt);
 
             assertTrue(generator.canReplaceSurface(stone));
             assertFalse(generator.canReplaceSurface(dirt));
@@ -118,9 +116,9 @@ public class IrisDepositTuningTest {
         when(stone.key()).thenReturn("minecraft:stone");
         when(sand.key()).thenReturn("minecraft:sand");
 
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(stone);
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:sand", false)).thenReturn(sand);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().blockOrNull("minecraft:stone", false)).thenReturn(stone);
+            when(platform.registries().blockOrNull("minecraft:sand", false)).thenReturn(sand);
 
             assertTrue(generator.canReplaceSurface(stone, inherited));
             assertFalse(generator.canReplaceSurface(sand, inherited));
@@ -152,9 +150,9 @@ public class IrisDepositTuningTest {
         when(stone.key()).thenReturn("minecraft:stone");
         when(sand.key()).thenReturn("minecraft:sand");
 
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(stone);
-            blocks.when(() -> BlockStates.getStateOrNull("minecraft:sand", false)).thenReturn(sand);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().blockOrNull("minecraft:stone", false)).thenReturn(stone);
+            when(platform.registries().blockOrNull("minecraft:sand", false)).thenReturn(sand);
 
             biome.setSurfaceOreReplaceableBlocks(new KList<String>().qadd("minecraft:stone"));
             assertTrue(biome.canReplaceSurfaceOre(stone));

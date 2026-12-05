@@ -20,7 +20,6 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.ChunkedDataCache;
@@ -37,7 +36,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 import art.arcane.iris.pack.loading.ResourceLoader;
 
 import java.util.Arrays;
@@ -52,11 +50,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -71,6 +67,13 @@ public class IrisDepositModifierParityTest {
         IrisPlatforms.unbind();
         PlatformRegistries registries = mock(PlatformRegistries.class, withSettings().stubOnly());
         when(registries.block(anyString())).thenAnswer(invocation -> state(invocation.getArgument(0)));
+        when(registries.blockOrNull(anyString(), anyBoolean())).thenAnswer(invocation -> state(invocation.getArgument(0)));
+        when(registries.deepSlateOre(any(), any())).thenAnswer(invocation -> {
+            NativeBlockState host = invocation.getArgument(0);
+            NativeBlockState ore = invocation.getArgument(1);
+            return host.isDeepSlate() && ore.isOre()
+                    ? state("deepslate_" + ore.key().substring(10)) : ore;
+        });
         IrisPlatform platform = mock(IrisPlatform.class, withSettings().stubOnly());
         when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
@@ -318,15 +321,7 @@ public class IrisDepositModifierParityTest {
         }
         MultiBurst burst = new MultiBurst("Deposit parity", () -> 4);
         when(engine.burst()).thenReturn(burst);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS))) {
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), anyBoolean()))
-                    .thenAnswer(invocation -> state(invocation.getArgument(0)));
-            blocks.when(() -> BlockStates.toDeepSlateOre(any(), any())).thenAnswer(invocation -> {
-                NativeBlockState host = invocation.getArgument(0);
-                NativeBlockState ore = invocation.getArgument(1);
-                return host.isDeepSlate() && ore.isOre()
-                        ? state("deepslate_" + ore.key().substring(10)) : ore;
-            });
+        try {
             new IrisDepositModifier(engine).generateDeposits(terrain, -3, 5, multicore, context);
         } finally {
             burst.close();

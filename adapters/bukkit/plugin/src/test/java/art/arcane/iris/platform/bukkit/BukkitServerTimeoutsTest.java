@@ -1,6 +1,8 @@
 package art.arcane.iris.platform.bukkit;
 
-import art.arcane.iris.spi.IrisLogging;
+import java.util.concurrent.atomic.AtomicLong;
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -16,6 +18,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doAnswer;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -35,11 +40,12 @@ public class BukkitServerTimeoutsTest {
         Files.writeString(file, "settings:\n  timeout-time: 60\n  sample-setting: retained\n");
         YamlConfiguration live = load(file);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            logging.when(() -> IrisLogging.warn(anyString())).thenAnswer(invocation -> {
-                assertEquals(300L, load(file).getLong("settings.timeout-time"));
+        try (LogCapture logs = LogCapture.open()) {
+            AtomicLong timeoutWhenWarned = new AtomicLong();
+            doAnswer(invocation -> {
+                timeoutWhenWarned.set(load(file).getLong("settings.timeout-time"));
                 return null;
-            });
+            }).when(logs.platform()).log(eq(LogLevel.WARN), anyString());
 
             BukkitServerTimeouts.increaseKeepAliveSpigot(file, live, timeouts());
 
@@ -49,8 +55,9 @@ public class BukkitServerTimeoutsTest {
             YamlConfiguration persisted = load(file);
             assertEquals(300L, persisted.getLong("settings.timeout-time"));
             assertEquals("retained", persisted.getString("settings.sample-setting"));
-            logging.verify(() -> IrisLogging.warn("Updated " + file + " settings.timeout-time: 60 -> 300"
-                    + " seconds. Takes effect after a server restart."));
+            verify(logs.platform()).log(LogLevel.WARN, "Updated " + file + " settings.timeout-time: 60 -> 300"
+                    + " seconds. Takes effect after a server restart.");
+            assertEquals(300L, timeoutWhenWarned.get());
         }
     }
 
@@ -61,12 +68,12 @@ public class BukkitServerTimeoutsTest {
         Files.writeString(file, original);
         YamlConfiguration live = load(file);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             BukkitServerTimeouts.increaseKeepAliveSpigot(file, live, timeouts());
 
             assertEquals(600L, live.getLong("settings.timeout-time"));
             assertEquals(original, Files.readString(file));
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
         }
     }
 
@@ -80,15 +87,13 @@ public class BukkitServerTimeoutsTest {
         Files.createSymbolicLink(link, relativeTarget);
         YamlConfiguration live = load(link);
 
-        try (MockedStatic<IrisLogging> _ = mockStatic(IrisLogging.class)) {
-            BukkitServerTimeouts.increaseKeepAliveSpigot(link, live, timeouts());
+        BukkitServerTimeouts.increaseKeepAliveSpigot(link, live, timeouts());
 
-            assertTrue(Files.isSymbolicLink(link));
-            assertEquals(relativeTarget, Files.readSymbolicLink(link));
-            assertEquals(300L, load(target).getLong("settings.timeout-time"));
-            assertEquals("retained", load(target).getString("settings.sample-setting"));
-            assertEquals(300L, live.getLong("settings.timeout-time"));
-        }
+        assertTrue(Files.isSymbolicLink(link));
+        assertEquals(relativeTarget, Files.readSymbolicLink(link));
+        assertEquals(300L, load(target).getLong("settings.timeout-time"));
+        assertEquals("retained", load(target).getString("settings.sample-setting"));
+        assertEquals(300L, live.getLong("settings.timeout-time"));
     }
 
     @Test
@@ -98,14 +103,14 @@ public class BukkitServerTimeoutsTest {
         Files.writeString(file, "watchdog:\n  early-warning-delay: 10000\n  early-warning-every: 5000\n"
                 + "misc:\n  sample-setting: retained\n");
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             BukkitServerTimeouts.increasePaperWatchdog(file, timeouts());
 
             YamlConfiguration persisted = load(file);
             assertEquals(180000L, persisted.getLong("watchdog.early-warning-delay"));
             assertEquals(5000L, persisted.getLong("watchdog.early-warning-every"));
             assertEquals("retained", persisted.getString("misc.sample-setting"));
-            logging.verify(() -> IrisLogging.warn("Updated " + file + " watchdog.early-warning-delay: 10000 -> 180000"
+            assertTrue(logs.logged(LogLevel.WARN, "Updated " + file + " watchdog.early-warning-delay: 10000 -> 180000"
                     + " milliseconds. Takes effect after a server restart."));
         }
     }
@@ -116,11 +121,11 @@ public class BukkitServerTimeoutsTest {
         String original = "# Keep this configuration\nwatchdog:\n  early-warning-delay: 240000\n";
         Files.writeString(file, original);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             BukkitServerTimeouts.increasePaperWatchdog(file, timeouts());
 
             assertEquals(original, Files.readString(file));
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
         }
     }
 
@@ -130,11 +135,11 @@ public class BukkitServerTimeoutsTest {
         String malformed = "watchdog:\n  early-warning-delay: [invalid\n";
         Files.writeString(file, malformed);
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             assertThrows(InvalidConfigurationException.class, () -> BukkitServerTimeouts.increasePaperWatchdog(file, timeouts()));
 
             assertEquals(malformed, Files.readString(file));
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
         }
     }
 
@@ -146,14 +151,14 @@ public class BukkitServerTimeoutsTest {
         live.set("settings.timeout-time", 60L);
         live.set("settings.sample-setting", "retained");
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (LogCapture logs = LogCapture.open()) {
             assertThrows(IOException.class, () -> BukkitServerTimeouts.increaseKeepAliveSpigot(
                     blockedParent.resolve("spigot.yml"), live, timeouts()));
 
             assertEquals(60L, live.getLong("settings.timeout-time"));
             assertEquals("retained", live.getString("settings.sample-setting"));
             assertEquals("retained", Files.readString(blockedParent));
-            logging.verifyNoInteractions();
+            logs.assertNothingLogged();
         }
     }
 

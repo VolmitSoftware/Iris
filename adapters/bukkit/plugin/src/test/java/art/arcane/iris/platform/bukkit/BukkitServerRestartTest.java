@@ -1,6 +1,8 @@
 package art.arcane.iris.platform.bukkit;
 
-import art.arcane.iris.spi.IrisLogging;
+import java.util.List;
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import org.bukkit.Bukkit;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -11,6 +13,7 @@ import org.objectweb.asm.Opcodes;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mockStatic;
@@ -20,15 +23,17 @@ public class BukkitServerRestartTest {
     @Test
     public void startupBoundaryRestartsImmediatelyAndStopsIfRestartReturns() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             BukkitServerRestart.restartAtStartupBoundary(" updated external datapacks ");
 
             bukkit.verify(Bukkit::restart, times(1));
             bukkit.verify(Bukkit::shutdown, times(1));
-            logging.verify(() -> IrisLogging.warn(
-                    "updated external datapacks Restarting server before default worlds are loaded."));
-            logging.verify(() -> IrisLogging.error(
-                    "The immediate Iris startup restart returned unexpectedly; stopping the server instead."));
+            assertEquals(List.of(
+                    new LogCapture.Line(LogLevel.WARN,
+                            "updated external datapacks Restarting server before default worlds are loaded."),
+                    new LogCapture.Line(LogLevel.ERROR,
+                            "The immediate Iris startup restart returned unexpectedly; stopping the server instead.")),
+                    logs.lines());
         }
     }
 
@@ -36,15 +41,14 @@ public class BukkitServerRestartTest {
     public void startupBoundaryStopsWhenImmediateRestartThrows() {
         IllegalStateException failure = new IllegalStateException("restart unavailable");
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+             LogCapture logs = LogCapture.open()) {
             bukkit.when(Bukkit::restart).thenThrow(failure);
 
             BukkitServerRestart.restartAtStartupBoundary(null);
 
             bukkit.verify(Bukkit::restart, times(1));
             bukkit.verify(Bukkit::shutdown, times(1));
-            logging.verify(() -> IrisLogging.reportError(
-                    "Unable to restart the server at the Iris startup boundary.", failure));
+            assertTrue(logs.reported("Unable to restart the server at the Iris startup boundary.", failure));
         }
     }
 

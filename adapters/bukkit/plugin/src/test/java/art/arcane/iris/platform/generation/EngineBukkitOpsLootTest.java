@@ -1,9 +1,9 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.event.IrisLootEvent;
 import art.arcane.iris.world.loot.InventorySlotType;
@@ -51,7 +51,6 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
@@ -353,9 +352,8 @@ public class EngineBukkitOpsLootTest {
                  MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
                  MockedStatic<IrisLootEvent> _ = mockStatic(IrisLootEvent.class);
                  MockedStatic<Scheduler> scheduling = mockStatic(Scheduler.class);
-                 MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+                 LogCapture logs = LogCapture.open()) {
                 bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
-                logging.when(() -> IrisLogging.errorOnce(anyString(), anyString())).thenReturn(true, false);
                 scheduling.when(() -> Scheduler.isOwnedByCurrentRegion(world, 0, 0)).thenReturn(true);
                 resolution.when(() -> BukkitBlockResolution.isStorage(state)).thenReturn(true);
                 resolution.when(() -> BukkitBlockResolution.isStorageChest(state)).thenReturn(true);
@@ -376,7 +374,7 @@ public class EngineBukkitOpsLootTest {
                 assertFalse(mantle.isFlagged(MantleFlag.ETCHED));
                 assertSame(failure, assertThrows(IllegalStateException.class, pass::run));
                 assertTrue(pending.get());
-                logging.verify(() -> IrisLogging.reportError(failure));
+                assertTrue(logs.reported(failure));
 
                 pass.run();
                 pass.run();

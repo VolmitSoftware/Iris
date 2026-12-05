@@ -24,7 +24,6 @@ import art.arcane.iris.generation.runtime.GenerationSessionManager;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.testsupport.PlatformBinding;
@@ -432,7 +431,6 @@ public class IrisShutdownMaintenanceTest {
         private final MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
         private final MockedStatic<IrisToolbelt> toolbelt = mockStatic(IrisToolbelt.class, CALLS_REAL_METHODS);
         private final MockedStatic<BukkitWorldBinding> worlds = mockStatic(BukkitWorldBinding.class);
-        private final MockedStatic<IrisServices> services = mockStatic(IrisServices.class);
         private final MockedStatic<INMS> nms = mockStatic(INMS.class);
         private final MockedStatic<PregeneratorJob> pregenerator = mockStatic(PregeneratorJob.class);
         private int quiesces;
@@ -499,7 +497,6 @@ public class IrisShutdownMaintenanceTest {
             }
             pregenerator.close();
             nms.close();
-            services.close();
             worlds.close();
             toolbelt.close();
             bukkit.close();

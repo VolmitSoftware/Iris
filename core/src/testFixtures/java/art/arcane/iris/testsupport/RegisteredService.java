@@ -18,6 +18,10 @@ public final class RegisteredService<T> implements AutoCloseable {
         return new RegisteredService<>(type, mock(type));
     }
 
+    public static <T> RegisteredService<T> of(Class<T> type, T service) {
+        return new RegisteredService<>(type, service);
+    }
+
     public T service() {
         return service;
     }

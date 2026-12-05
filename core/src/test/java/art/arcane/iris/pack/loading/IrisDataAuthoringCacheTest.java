@@ -1,9 +1,9 @@
 package art.arcane.iris.pack.loading;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.spi.IrisServices;
@@ -14,7 +14,6 @@ import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -29,7 +28,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class IrisDataAuthoringCacheTest {
@@ -162,11 +160,11 @@ public class IrisDataAuthoringCacheTest {
             Path resource = root.resolve(folder + "/sample.json");
             Files.writeString(resource, "{}");
             source = IrisData.openRuntime(root.toFile());
-            try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+            try (PlatformBinding platform = PlatformBinding.open()) {
                 NativeBlockState state = mock(NativeBlockState.class);
                 when(state.placementBaseState()).thenReturn(state);
                 when(state.materialKey()).thenReturn("minecraft:stone");
-                blocks.when(() -> BlockStates.getStateOrNull("minecraft:stone", false)).thenReturn(state);
+                when(platform.registries().blockOrNull("minecraft:stone", false)).thenReturn(state);
                 source.setContentGate(mock(ContentGate.class));
                 assertTrue(source.hasBlockDropRules("minecraft:stone"));
                 source.prepareBlockDropRules();
@@ -200,8 +198,8 @@ public class IrisDataAuthoringCacheTest {
         when(custom.placementBaseState()).thenReturn(carrier);
         when(carrier.materialKey()).thenReturn("minecraft:note_block");
 
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getStateOrNull("rocks:ruby_ore", false)).thenReturn(custom);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().blockOrNull("rocks:ruby_ore", false)).thenReturn(custom);
 
             source.prepareBlockDropRules();
 

@@ -231,11 +231,18 @@ public final class ModdedWorldCommands {
         IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_FAILED_INJECT_IRIS_WORLD, MessageArgument.untrusted("dimensionId", request.dimensionId()), MessageArgument.untrusted("value", cause.getClass().getSimpleName()), MessageArgument.trusted("errorMessage", IrisLanguage.errorDetail(cause))));
     }
 
+    private static void clearPrimaryWorldRouting() {
+        ModdedPrimaryWorldRouter router = ModdedEngineBootstrap.services().service(ModdedPrimaryWorldRouter.class);
+        if (router != null) {
+            router.clear();
+        }
+    }
+
     private static void reportPrimaryCreation(NativeCommandSource source, CreationRequest request, Throwable failure) {
         Throwable cause = creationCause(failure);
         if (cause == null) {
             ModdedModConfig.setPrimaryWorld(request.dimensionId());
-            ModdedPrimaryWorldRouter.clear();
+            clearPrimaryWorldRouting();
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_IRIS_PRIMARY_WORLD_SET_PACK_DIMENSION_SEED, MessageArgument.untrusted("dimensionId", request.dimensionId()), MessageArgument.untrusted("pack", request.pack()), MessageArgument.untrusted("packDimension", request.packDimension()), MessageArgument.untrusted("seed", request.seed())));
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_VANILLA_OVERWORLD_GENERATOR_CANNOT_BE_HOT_SWAPPED_SO_THIS_DOES));
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_INSTEAD_IS_NOW_CONFIGURED_PRIMARY_WORLD_PLAYERS_VANILLA_OVERWORLD_ARE, MessageArgument.untrusted("dimensionId", request.dimensionId())));
@@ -493,7 +500,7 @@ public final class ModdedWorldCommands {
         }
         if (dimensionId.equals(ModdedModConfig.get().primaryWorld())) {
             ModdedModConfig.setPrimaryWorld("");
-            ModdedPrimaryWorldRouter.clear();
+            clearPrimaryWorldRouting();
         }
         if (!removed) {
             if (wipeStorage) {

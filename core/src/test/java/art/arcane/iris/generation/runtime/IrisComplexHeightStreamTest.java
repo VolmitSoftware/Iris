@@ -1,8 +1,10 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformRegistries;
+import art.arcane.iris.spi.LogLevel;
+import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkedDoubleDataCache;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
@@ -19,9 +21,6 @@ import art.arcane.iris.generation.stream.ChunkFillableDoubleStream2D;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.spi.IrisPlatform;
-import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.map.components.MapLayer;
 import art.arcane.iris.studio.map.components.MapTile;
@@ -72,16 +71,19 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class IrisComplexHeightStreamTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     private static final HydrologySettings RASTER_SETTINGS = FakeHydrology.settings(HydrologyFixture.SEA_LEVEL);
 
     @ClassRule public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
     @Rule public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
+    private final PlatformRegistries registries = mock(PlatformRegistries.class);
     private IrisSettings previousSettings;
 
     @Before
@@ -89,15 +91,13 @@ public class IrisComplexHeightStreamTest {
         previousSettings = IrisSettings.settings;
         IrisSettings.settings = new IrisSettings();
         IrisServices.register(PreservationRegistry.class, mock(PreservationRegistry.class));
-        IrisPlatform platform = mock(IrisPlatform.class);
-        when(platform.platformName()).thenReturn("bukkit");
-        when(platform.laysOutStudioBiomeBuffet()).thenReturn(true);
-        IrisPlatforms.bind(platform);
+        when(logs.platform().platformName()).thenReturn("bukkit");
+        when(logs.platform().laysOutStudioBiomeBuffet()).thenReturn(true);
+        when(logs.platform().registries()).thenReturn(registries);
     }
 
     @After
     public void releaseRuntime() {
-        IrisPlatforms.unbind();
         IrisServices.remove(PreservationRegistry.class);
         IrisSettings.settings = previousSettings;
     }
@@ -334,16 +334,19 @@ public class IrisComplexHeightStreamTest {
 
     @Test(timeout = 120_000L)
     public void legacyCaveCellFluidKeysFallBackToTheDimensionFluidWithAWarningPerKey() throws Exception {
-        try (HydrologyFixture fixture = new HydrologyFixture(enabledHydrologyPack());
-             MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+        try (HydrologyFixture fixture = new HydrologyFixture(enabledHydrologyPack())) {
             assertSame(fixture.complex.getWaterFluidStreams().get("water").get(4, 4), fixture.complex.resolveCaveCellFluid("water", 4, 4));
             assertSame(fixture.complex.resolveSeaFluid(7, 4), fixture.complex.resolveCaveCellFluid(HydrologyCaveCell.SEA_FLUID, 7, 4));
-            logging.verifyNoInteractions();
+            assertTrue(logs.messages(LogLevel.WARN).isEmpty());
             assertSame(fixture.complex.getFluidStream().get(4, 4), fixture.complex.resolveCaveCellFluid("river", 4, 4));
             assertSame(fixture.complex.getFluidStream().get(5, 4), fixture.complex.resolveCaveCellFluid("river", 5, 4));
             assertSame(fixture.complex.getFluidStream().get(6, 4), fixture.complex.resolveCaveCellFluid("deep_lava", 6, 4));
-            logging.verify(() -> IrisLogging.warnOnce(eq("hydrology-cave-cell-fluid:river"), anyString(), eq("river")), times(2));
-            logging.verify(() -> IrisLogging.warnOnce(eq("hydrology-cave-cell-fluid:deep_lava"), anyString(), eq("deep_lava")));
+            assertEquals(List.of(
+                    "Cave water with the unknown fluid profile 'river' uses the dimension fluid instead.",
+                    "Cave water with the unknown fluid profile 'deep_lava' uses the dimension fluid instead."),
+                    logs.messages(LogLevel.WARN));
+            assertTrue(logs.logged(LogLevel.DEBUG, "unknown fluid profile 'river'"));
+            assertFalse(logs.logged(LogLevel.DEBUG, "unknown fluid profile 'deep_lava'"));
         }
     }
 
@@ -514,11 +517,10 @@ public class IrisComplexHeightStreamTest {
         assertEquals(Double.doubleToRawLongBits(expected), Double.doubleToRawLongBits(actual));
     }
 
-    private static final class Fixture implements AutoCloseable {
+    private final class Fixture implements AutoCloseable {
         private final Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         private final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
         private final AtomicBoolean mainThread = new AtomicBoolean();
-        private final MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class);
         private final MockedStatic<IrisImageMapRuntime> imageRuntimes = mockStatic(IrisImageMapRuntime.class);
         private final IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
         private final IrisData data;
@@ -527,8 +529,8 @@ public class IrisComplexHeightStreamTest {
         private Fixture(Path pack) {
             NativeBlockState block = mock(NativeBlockState.class);
             when(block.isFluid()).thenReturn(true);
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(registries.block(anyString())).thenReturn(block);
+            when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             imageRuntimes.when(() -> IrisImageMapRuntime.compile(engine)).thenReturn(images);
             when(images.has(IrisImageMapApplication.BIOME)).thenReturn(true);
             when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble()))
@@ -563,7 +565,6 @@ public class IrisComplexHeightStreamTest {
                 data.close();
             } finally {
                 imageRuntimes.close();
-                blocks.close();
                 Mockito.framework().clearInlineMock(engine);
                 Mockito.framework().clearInlineMock(hooks);
             }

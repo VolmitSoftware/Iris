@@ -6,6 +6,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
+import art.arcane.iris.testsupport.LogCapture;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -188,14 +189,16 @@ public class ModdedPackValidationPublicationTest {
     public void validationFailurePublishesBlockedRoot() throws Exception {
         File root = temporaryFolder.newFolder("terrain");
         try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
-             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
-            validator.when(() -> PackValidator.validate(root)).thenThrow(new IllegalStateException("Invalid terrain"));
+             LogCapture logs = LogCapture.open()) {
+            IllegalStateException invalid = new IllegalStateException("Invalid terrain");
+            validator.when(() -> PackValidator.validate(root)).thenThrow(invalid);
 
             PackValidationResult result = ModdedStartup.validatePack(root);
 
             assertFalse(result.isLoadable());
             assertSame(result, PackValidationRegistry.get(root.toPath()));
             assertSame(result, PackValidationRegistry.get(root.getName()));
+            logs.assertOnlyReported("Iris pack validation failed for 'terrain'", invalid);
         }
     }
 

@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.bukkit;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.integration.ExternalDataSVC;
@@ -7,7 +8,6 @@ import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
@@ -121,9 +121,8 @@ public class BukkitPersistedBlockStateTest {
         when(provider.getBlockData(Identifier.fromString(key))).thenReturn(Optional.of(custom));
         when(provider.withoutDecay(custom)).thenReturn(custom);
         IrisSettings configuration = new IrisSettings();
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class);
+        try (RegisteredService<ExternalDataSVC> _ = RegisteredService.of(ExternalDataSVC.class, provider);
              MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
-            services.when(() -> IrisServices.get(ExternalDataSVC.class)).thenReturn(provider);
             settings.when(IrisSettings::get).thenReturn(configuration);
             NativeBlockState decoded = registries.decodeBlockState(key);
             assertEquals(key, decoded.key());

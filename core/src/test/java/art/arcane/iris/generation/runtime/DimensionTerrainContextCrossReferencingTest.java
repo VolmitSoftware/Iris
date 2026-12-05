@@ -1,8 +1,8 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
@@ -17,7 +17,6 @@ import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import java.nio.file.Files;
@@ -30,12 +29,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class DimensionTerrainContextCrossReferencingTest {
     private static final int SAMPLE_SPAN = 1600;
     private static final int SAMPLE_STEP = 37;
+
+    private final PlatformRegistries registries = mock(PlatformRegistries.class);
 
     @ClassRule public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
     @Rule public TemporaryFolder temporaryFolder = new TemporaryFolder();
@@ -49,6 +49,7 @@ public class DimensionTerrainContextCrossReferencingTest {
         IrisServices.register(PreservationRegistry.class, mock(PreservationRegistry.class));
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("bukkit");
+        when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
     }
 
@@ -83,10 +84,10 @@ public class DimensionTerrainContextCrossReferencingTest {
         Path pack = pack();
         Engine engine = withLiveEnvironment(mock(Engine.class, CALLS_REAL_METHODS));
         IrisData data = IrisData.openRuntime(pack.toFile());
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
+        try {
             NativeBlockState block = mock(NativeBlockState.class);
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(block);
-            blocks.when(() -> BlockStates.getStateOrNull(anyString(), eq(false))).thenReturn(block);
+            when(registries.block(anyString())).thenReturn(block);
+            when(registries.blockOrNull(anyString(), eq(false))).thenReturn(block);
             doReturn(data).when(engine).getData();
             doReturn(data.getDimensionLoader().load("main")).when(engine).getDimension();
             doReturn(384).when(engine).getHeight();

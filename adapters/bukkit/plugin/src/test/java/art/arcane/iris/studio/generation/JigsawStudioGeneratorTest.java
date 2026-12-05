@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.generation;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.studio.jigsaw.JigsawPlanarTopology;
@@ -26,13 +27,11 @@ import art.arcane.iris.structure.jigsaw.JigsawJoint;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator.ChunkData;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.HashMap;
 import java.util.List;
@@ -54,7 +53,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class JigsawStudioGeneratorTest {
@@ -112,8 +110,8 @@ public class JigsawStudioGeneratorTest {
 
         NativeBlockState marker = mock(NativeBlockState.class);
         fixture.generator().getSession().setConnectorsVisible(workcell.stableId(), true);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState("minecraft:jigsaw[orientation=north_up]")).thenReturn(marker);
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block("minecraft:jigsaw[orientation=north_up]")).thenReturn(marker);
             assertSame(marker, stateAt(fixture.generator(), worldX, worldY, worldZ));
         }
     }
@@ -185,7 +183,7 @@ public class JigsawStudioGeneratorTest {
         int centerX = dimensions.width() / 2;
         int centerZ = dimensions.depth() / 2;
 
-        try (MockedStatic<BlockStates> _ = mockStatic(BlockStates.class)) {
+        try (PlatformBinding _ = PlatformBinding.open()) {
             assertSame(fixture.palette().horizontalSocket(), stateAt(
                     fixture.generator(), corner.bounds().originX() + centerX, floorY, corner.bounds().originZ()));
             assertSame(fixture.palette().horizontalSocket(), stateAt(
@@ -265,7 +263,7 @@ public class JigsawStudioGeneratorTest {
         int originZ = workcell.bounds().originZ();
         int floorY = workcell.bounds().originY() - 1;
 
-        try (MockedStatic<BlockStates> _ = mockStatic(BlockStates.class)) {
+        try (PlatformBinding _ = PlatformBinding.open()) {
             assertSame(fixture.palette().upAndDownSocket(), stateAt(fixture.generator(), originX + 2, floorY, originZ + 2));
             assertSame(fixture.palette().downSocket(), stateAt(fixture.generator(), originX, floorY, originZ + 4));
             assertSame(fixture.palette().horizontalSocket(), stateAt(fixture.generator(), originX + 2, floorY, originZ));

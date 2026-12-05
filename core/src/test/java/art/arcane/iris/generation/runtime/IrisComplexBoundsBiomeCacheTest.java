@@ -1,17 +1,16 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.testsupport.RegisteredService;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisInterpolator;
 import art.arcane.iris.generation.stream.CachedStream2D;
-import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 import art.arcane.volmlib.util.interpolation.NoiseBounds;
 import art.arcane.volmlib.util.interpolation.NoiseBoundsProvider;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -31,7 +30,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.mockingDetails;
 
@@ -43,9 +41,7 @@ public class IrisComplexBoundsBiomeCacheTest {
         ProceduralStream<IrisBiome> source = ProceduralStream.of(
                 (x, z) -> x.intValue() < 0 || z.intValue() < 0 ? first : second,
                 Interpolated.of(value -> 0D, value -> first));
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            services.when(() -> IrisServices.get(PreservationRegistry.class))
-                    .thenReturn(mock(PreservationRegistry.class));
+        try (RegisteredService<PreservationRegistry> _ = RegisteredService.of(PreservationRegistry.class, mock(PreservationRegistry.class))) {
             CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", withLiveEnvironment(mock(Engine.class)), source, 16));
             Fixture fixture = new Fixture(stream);
             IrisInterpolator interpolator = new IrisInterpolator()
@@ -80,9 +76,7 @@ public class IrisComplexBoundsBiomeCacheTest {
         ProceduralStream<IrisBiome> source = ProceduralStream.of(
                 (x, z) -> x.intValue() < 0 || z.intValue() < 0 ? first : second,
                 Interpolated.of(value -> 0D, value -> first));
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            services.when(() -> IrisServices.get(PreservationRegistry.class))
-                    .thenReturn(mock(PreservationRegistry.class));
+        try (RegisteredService<PreservationRegistry> _ = RegisteredService.of(PreservationRegistry.class, mock(PreservationRegistry.class))) {
             CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", withLiveEnvironment(mock(Engine.class)), source, 16));
             Fixture fixture = new Fixture(stream);
             IrisInterpolator interpolator = new IrisInterpolator()
@@ -112,9 +106,7 @@ public class IrisComplexBoundsBiomeCacheTest {
     public void replacingAWholeColumnStreamDropsSharedSamples() throws Exception {
         IrisBiome first = new IrisBiome();
         IrisBiome second = new IrisBiome();
-        try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
-            services.when(() -> IrisServices.get(PreservationRegistry.class))
-                    .thenReturn(mock(PreservationRegistry.class));
+        try (RegisteredService<PreservationRegistry> _ = RegisteredService.of(PreservationRegistry.class, mock(PreservationRegistry.class))) {
             Fixture fixture = new Fixture(new CachedStream2D<>("bounds", withLiveEnvironment(mock(Engine.class)), constant(first), 16));
             IrisInterpolator interpolator = new IrisInterpolator();
             fixture.setBounds(interpolator, first, -10D, 20D);

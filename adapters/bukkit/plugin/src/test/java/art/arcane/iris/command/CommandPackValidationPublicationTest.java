@@ -48,8 +48,7 @@ public class CommandPackValidationPublicationTest {
         Iris plugin = mock(Iris.class);
         Iris.instance = plugin;
         when(plugin.getDataFile("cache", "pack-validation.json")).thenReturn(cacheFile);
-        try (MockedStatic<Iris> _ = mockStatic(Iris.class);
-             MockedStatic<PackValidationCache> cache = mockStatic(PackValidationCache.class, CALLS_REAL_METHODS)) {
+        try (MockedStatic<PackValidationCache> cache = mockStatic(PackValidationCache.class, CALLS_REAL_METHODS)) {
             cache.when(PackValidationCache::contextFingerprint).thenReturn("context");
             PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
             PackValidationRegistry.publish(valid);
@@ -92,8 +91,7 @@ public class CommandPackValidationPublicationTest {
     @Test
     public void mutationDuringValidationCannotRepublishStaleResult() throws Exception {
         File root = temporaryFolder.newFolder("terrain");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
-             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
+        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
             validator.when(() -> PackValidator.validate(root)).thenAnswer(invocation -> {
                 try (PackValidationRegistry.RootMutation _ = PackValidationRegistry.beginRootMutation(root.toPath())) {
                     return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
@@ -111,8 +109,7 @@ public class CommandPackValidationPublicationTest {
         File root = temporaryFolder.newFolder("terrain");
         File content = new File(root, "dimension.json");
         Files.writeString(content.toPath(), "original");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
-             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
+        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
             validator.when(() -> PackValidator.validate(root)).thenAnswer(invocation -> {
                 Files.writeString(content.toPath(), "changed");
                 return new PackValidationResult(root.getName(), List.of(), List.of(), 1L);

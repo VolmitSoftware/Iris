@@ -123,7 +123,6 @@ public final class ModdedEngineBootstrap {
         // outside ModdedServerAccess (vanilla boot, other mods) before the rest of the tick reads it.
         ModdedScheduler.tick(server.refreshWorlds());
         ModdedStartup.runOnce(server);
-        ModdedPrimaryWorldRouter.tick(server);
         services().tick(server);
         ModdedPregenBossBar.tick();
         ModdedProtocolHandler.tickDimensionSync();
@@ -291,7 +290,6 @@ public final class ModdedEngineBootstrap {
     private static void closeStoppedServer() {
         Throwable failure = null;
         failure = runStopStage(failure, "world engines", ModdedWorldEngines::shutdown);
-        failure = runStopStage(failure, "primary world router", ModdedPrimaryWorldRouter::clear);
         failure = runStopStage(failure, "replacement entry guard", ModdedReplacementEntry::clear);
         failure = runStopStage(failure, "dimension manager", ModdedDimensionManager::clear);
         ModdedScheduler scheduler = schedulerOrNull();
@@ -500,9 +498,7 @@ public final class ModdedEngineBootstrap {
                 createdServices.register(ModdedPackUpdateService.class, new ModdedPackUpdateService());
                 ModdedStudioHotloadService studioHotloadService = createdServices.register(
                         ModdedStudioHotloadService.class, new ModdedStudioHotloadService());
-                createdServices.register(ModdedChunkUpdateService.class, new ModdedChunkUpdateService());
-                createdServices.register(ModdedEntitySpawnService.class, new ModdedEntitySpawnService());
-                createdServices.register(ModdedTreeFellerService.class, new ModdedTreeFellerService());
+                registerWorldServices(createdServices);
 
                 bindService(PreservationRegistry.class, preservation, rollback);
                 bindService(EngineEffectsProvider.class,
@@ -531,6 +527,13 @@ public final class ModdedEngineBootstrap {
                 throw FailurePropagation.unchecked(failure, checked -> new IllegalStateException("Iris modded platform binding failed", checked));
             }
         }
+    }
+
+    private static void registerWorldServices(ModdedServiceManager services) {
+        services.register(ModdedChunkUpdateService.class, new ModdedChunkUpdateService());
+        services.register(ModdedEntitySpawnService.class, new ModdedEntitySpawnService());
+        services.register(ModdedTreeFellerService.class, new ModdedTreeFellerService());
+        services.register(ModdedPrimaryWorldRouter.class, new ModdedPrimaryWorldRouter());
     }
 
     private static <T> void bindService(Class<T> type, T service, BindRollback rollback) {

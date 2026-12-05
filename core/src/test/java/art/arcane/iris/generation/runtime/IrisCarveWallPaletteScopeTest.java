@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.mantle.EngineMantle;
@@ -11,7 +12,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.BlockStates;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.context.IrisContext;
@@ -30,13 +30,13 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
-import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.mockito.Mockito.when;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,7 +49,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 
 @RunWith(Parameterized.class)
@@ -79,10 +78,8 @@ public class IrisCarveWallPaletteScopeTest {
         NativeBlockState air = block("minecraft:cave_air", false);
         NativeBlockState stone = block("minecraft:stone", true);
         NativeBlockState wall = block("minecraft:calcite", true);
-        try (MockedStatic<BlockStates> blocks = mockStatic(BlockStates.class)) {
-            blocks.when(() -> BlockStates.getState(anyString())).thenReturn(air);
-            blocks.when(() -> BlockStates.isSolid(any())).thenAnswer(call ->
-                    call.<NativeBlockState>getArgument(0).isSolid());
+        try (PlatformBinding platform = PlatformBinding.open()) {
+            when(platform.registries().block(anyString())).thenReturn(air);
             Fixture fixture = new Fixture(air, wall);
             GenerationRuntime selected = mode == Mode.DETACHED ? fixture.detached : fixture.active;
             IrisData expectedData = mode == Mode.ASSEMBLY ? fixture.assemblyData : selected.data();

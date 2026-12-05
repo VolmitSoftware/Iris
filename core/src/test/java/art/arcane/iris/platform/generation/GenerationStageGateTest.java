@@ -1,8 +1,8 @@
 package art.arcane.iris.platform.generation;
 
-import art.arcane.iris.spi.IrisLogging;
+import org.junit.Rule;
+import art.arcane.iris.testsupport.LogCapture;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -26,9 +26,11 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 
 public class GenerationStageGateTest {
+    @Rule
+    public final LogCapture logs = LogCapture.install();
+
     @Test
     public void activeStageDelaysExclusiveControl() throws Exception {
         AtomicBoolean closing = new AtomicBoolean(false);
@@ -394,14 +396,12 @@ public class GenerationStageGateTest {
         CompletableFuture<Void> pending = new CompletableFuture<>();
         IllegalStateException failure = new IllegalStateException("Admitted cutover failed");
 
-        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
-            gate.completeExclusively(() -> {
-                pending.cancel(true);
-                throw failure;
-            }, pending);
+        gate.completeExclusively(() -> {
+            pending.cancel(true);
+            throw failure;
+        }, pending);
 
-            logging.verify(() -> IrisLogging.reportError(failure));
-        }
+        assertTrue(logs.reported(failure));
         assertTrue(pending.isCancelled());
         assertFalse(Thread.currentThread().isInterrupted());
         assertEquals(1, gate.availablePermits());

@@ -83,7 +83,7 @@ public final class LiveScheduler implements RegionScheduler {
 
     @Override
     public int repeatOnServerThread(Runnable task, int intervalTicks) {
-        return Scheduler.sr(task, intervalTicks);
+        return Scheduler.repeatOnServerThread(task, intervalTicks);
     }
 
     @Override

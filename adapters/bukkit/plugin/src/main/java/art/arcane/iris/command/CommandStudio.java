@@ -390,7 +390,7 @@ public class CommandStudio implements DirectorExecutor {
         Player player = player();
         Engine engine = engine();
 
-        ta.set(Scheduler.sr(() -> {
+        ta.set(Scheduler.repeatOnServerThread(() -> {
             if (!Scheduler.runEntity(player, () -> {
                 if (player.getOpenInventory().getTopInventory() != inv) {
                     Scheduler.csr(ta.get());

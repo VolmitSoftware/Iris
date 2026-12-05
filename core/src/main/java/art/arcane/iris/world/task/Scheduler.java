@@ -68,7 +68,7 @@ public class Scheduler {
         SchedulerBridge.setDelayedSyncScheduler(Scheduler::runOnServerThreadLater);
         SchedulerBridge.setAsyncScheduler(Scheduler::runAsync);
         SchedulerBridge.setDelayedAsyncScheduler(Scheduler::runAsyncLater);
-        SchedulerBridge.setSyncRepeatingScheduler(Scheduler::sr);
+        SchedulerBridge.setSyncRepeatingScheduler(Scheduler::repeatOnServerThread);
         SchedulerBridge.setAsyncRepeatingScheduler(Scheduler::ar);
         SchedulerBridge.setCancelScheduler(Scheduler::car);
         SchedulerBridge.setErrorHandler(e -> {
@@ -530,7 +530,7 @@ public class Scheduler {
         cancelRepeatingTask(id);
     }
 
-    public static int sr(Runnable r, int interval) {
+    public static int repeatOnServerThread(Runnable r, int interval) {
         if (!canSchedule()) {
             return -1;
         }

@@ -37,7 +37,7 @@ public class EditSVC implements IrisService, BlockEditAccess<World, BlockData, B
     @Override
     public void onEnable() {
         this.editors = new KMap<>();
-        updateTaskId = Scheduler.sr(this::update, 1000);
+        updateTaskId = Scheduler.repeatOnServerThread(this::update, 1000);
     }
 
     @Override

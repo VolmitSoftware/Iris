@@ -28,7 +28,6 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONException;
 import art.arcane.volmlib.util.json.JSONObject;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import lombok.Data;
 
 import java.io.File;

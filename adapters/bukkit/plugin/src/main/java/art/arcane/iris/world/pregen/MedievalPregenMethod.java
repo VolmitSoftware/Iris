@@ -21,6 +21,7 @@ package art.arcane.iris.world.pregen;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
@@ -119,12 +120,8 @@ public class MedievalPregenMethod implements PregeneratorMethod {
         if (engine == null) {
             return;
         }
-        try {
-            engine.syncGenerationHistory();
-        } catch (Throwable e) {
-            IrisLogging.reportError("Medieval pregen could not force generation history to stable storage for world "
-                    + world.getName() + ".", e);
-        }
+        CleanupFailures.report("Medieval pregen could not force generation history to stable storage for world " + world.getName() + ".",
+                engine::syncGenerationHistory);
     }
 
     private void waitForChunks() {

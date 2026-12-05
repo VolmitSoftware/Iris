@@ -19,6 +19,7 @@
 package art.arcane.iris.studio.view;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.generation.runtime.Engine;
 
@@ -140,11 +141,7 @@ public final class GuiHost {
     public static void shutdown() {
         closeWindows();
         for (Runnable task : SHUTDOWN_TASKS) {
-            try {
-                task.run();
-            } catch (Throwable error) {
-                IrisLogging.reportError(error);
-            }
+            CleanupFailures.report(task::run);
         }
         SHUTDOWN_TASKS.clear();
     }

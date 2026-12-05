@@ -90,6 +90,15 @@ public class CleanupFailuresTest {
     }
 
     @Test
+    public void aStepReportedWithoutContextIsContainedEvenWhenItIsAnError() {
+        assertTrue(CleanupFailures.report(() -> {
+        }));
+        assertFalse(CleanupFailures.report(() -> {
+            throw new StackOverflowError("expected by the test");
+        }));
+    }
+
+    @Test
     public void aReportedStepFailureIsContainedEvenWhenItIsAnError() {
         assertTrue(CleanupFailures.report("clean step", () -> {
         }));

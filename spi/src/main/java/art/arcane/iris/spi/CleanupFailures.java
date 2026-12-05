@@ -57,6 +57,16 @@ public final class CleanupFailures {
         return false;
     }
 
+    /** {@link #report(String, CleanupStep)} for a step whose failure speaks for itself: it is reported without a context line. */
+    public static boolean report(CleanupStep step) {
+        Throwable failure = run(null, step);
+        if (failure == null) {
+            return true;
+        }
+        IrisLogging.reportError(failure);
+        return false;
+    }
+
     /**
      * {@code added} attached to {@code failure} as suppressed, or {@code added} itself when there is no earlier
      * failure. A null or repeated {@code added} leaves {@code failure} unchanged.

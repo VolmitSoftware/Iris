@@ -18,6 +18,7 @@
 
 package art.arcane.iris;
 
+import art.arcane.iris.spi.CleanupFailures;
 import java.util.function.Supplier;
 import art.arcane.iris.api.terrain.IrisTerrainService;
 import art.arcane.iris.command.CommandSVC;
@@ -932,21 +933,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 return;
             }
 
-            try {
-                MultiBurst.burst.close();
-            } catch (Throwable failure) {
-                IrisLogging.reportError("Failed to close Iris generation workers.", failure);
-            }
-            try {
-                MultiBurst.hydrology.close();
-            } catch (Throwable failure) {
-                IrisLogging.reportError("Failed to close Iris hydrology workers.", failure);
-            }
-            try {
-                MultiBurst.ioBurst.close();
-            } catch (Throwable failure) {
-                IrisLogging.reportError("Failed to close Iris I/O workers.", failure);
-            }
+            CleanupFailures.report("Failed to close Iris generation workers.", MultiBurst.burst::close);
+            CleanupFailures.report("Failed to close Iris hydrology workers.", MultiBurst.hydrology::close);
+            CleanupFailures.report("Failed to close Iris I/O workers.", MultiBurst.ioBurst::close);
             IrisRuntimeStatics.reset();
             WorldRuntimeControlService.reset();
             datapacks.runtime().reset();
@@ -964,18 +953,14 @@ public final class IrisRuntime implements IrisPluginRuntime {
         lifecycle.deferToServerStop();
         JigsawStudioService jigsawStudioService = IrisServices.getOrNull(JigsawStudioService.class);
         if (jigsawStudioService != null) {
-            try {
-                jigsawStudioService.quiesceForServerShutdown();
-            } catch (Throwable e) {
-                IrisLogging.reportError("Failed to quiesce Jigsaw Studio before server shutdown.", e);
-            }
+            CleanupFailures.report("Failed to quiesce Jigsaw Studio before server shutdown.", jigsawStudioService::quiesceForServerShutdown);
         }
         StudioSVC studioService = IrisServices.getOrNull(StudioSVC.class);
         if (studioService != null) {
             studioService.quiesceDownloadsForShutdown();
         }
 
-        try {
+        CleanupFailures.report("Failed to quiesce the Iris pregenerator before server shutdown.", () -> {
             if (scheduler.isFolia()) {
                 PregeneratorJob.shutdownAndWait(SERVER_STOP_PREGEN_TIMEOUT_MILLIS);
             } else {
@@ -986,9 +971,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                     }
                 });
             }
-        } catch (Throwable e) {
-            IrisLogging.reportError("Failed to quiesce the Iris pregenerator before server shutdown.", e);
-        }
+        });
 
         for (World world : Bukkit.getWorlds()) {
             PlatformChunkGenerator generator = IrisToolbelt.access(world);
@@ -1059,13 +1042,11 @@ public final class IrisRuntime implements IrisPluginRuntime {
         if (!lifecycle.claim(TeardownStage.TERMINAL_CLEANUP_DONE)) {
             return;
         }
-        try {
+        CleanupFailures.report("Failed to remove Iris world-generation hooks.", () -> {
             if (INMS.isBound()) {
                 INMS.get().uninjectBukkit();
             }
-        } catch (Throwable failure) {
-            IrisLogging.reportError("Failed to remove Iris world-generation hooks.", failure);
-        }
+        });
         try {
             plugin.runPostShutdown();
         } catch (Throwable e) {
@@ -1145,11 +1126,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
         List<CompletableFuture<Void>> closes = new ArrayList<>();
         for (PlatformChunkGenerator generator : generators) {
-            try {
-                closes.add(generator.closeAsync());
-            } catch (Throwable t) {
-                IrisLogging.reportError(t);
-            }
+            CleanupFailures.report(() -> closes.add(generator.closeAsync()));
         }
 
         if (closes.isEmpty()) return;

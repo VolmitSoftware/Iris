@@ -59,7 +59,6 @@ art/arcane/iris/world/entity/IrisEffect.java
 art/arcane/iris/world/entity/IrisEnchantment.java
 art/arcane/iris/world/entity/IrisEntity.java
 art/arcane/iris/world/entity/IrisEntitySpawn.java
-art/arcane/iris/world/entity/IrisPotionEffect.java
 art/arcane/iris/world/entity/PotionEffectTypes.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java
 art/arcane/iris/world/loot/IrisBlockDrops.java

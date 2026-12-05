@@ -182,7 +182,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.world.entity.IrisEffect", "pt", "platform types resolved from the effect's own keys"),
             config("art.arcane.iris.world.entity.IrisEffect", "soundResolved", "platform types resolved from the effect's own keys"),
             config("art.arcane.iris.world.entity.IrisEntitySpawn", "ent", "entity resolved through the pack's IrisData"),
-            config("art.arcane.iris.world.entity.IrisPotionEffect", "pt", "potion type resolved from its own key"),
             config("art.arcane.iris.world.loot.IrisBlockDrops", "data", "block data parsed from its own list"),
             config("art.arcane.iris.world.loot.IrisLoot", "dyeColorResolved", "dye color parsed from its own key"),
             config("art.arcane.iris.world.loot.IrisLootReference", "tt", "loot tables resolved through the pack's IrisData"),

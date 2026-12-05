@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
@@ -464,14 +465,10 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         private void rollback(Throwable failure) {
             for (int index = originals.size() - 1; index >= 0; index--) {
                 Original original = originals.get(index);
-                try {
+                CleanupFailures.run(failure, () -> {
                     writer.restoreData(original.x(), original.y(), original.z(), original.type(),
                             original.value() == CLEARED ? null : original.value());
-                } catch (Throwable rollbackFailure) {
-                    if (rollbackFailure != failure) {
-                        failure.addSuppressed(rollbackFailure);
-                    }
-                }
+                });
             }
         }
     }

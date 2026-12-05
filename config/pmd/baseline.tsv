@@ -177,7 +177,6 @@ ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterG
 ExcessiveParameterList	art.arcane.iris.generation.mantle.MatterGenerator	MatterGenerator#runComponentWithContext	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectContinuationBundle	ObjectContinuationBundle.Fragment#decode()	25
 AvoidCatchingThrowable	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction#commitFenced	1
-AvoidCatchingThrowable	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction.CommitJournal#rollback	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectDestinationTransaction	ObjectDestinationTransaction#commitFenced()	18
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectHydrologyVeto	ObjectHydrologyVeto#keeps(int, int, int, boolean, ObjectWaterRule)	18
 CyclomaticComplexity	art.arcane.iris.generation.mantle.ObjectSourcePlan	ObjectSourcePlan#ObjectSourcePlan(MutationLog, int, List<PlacementRange>)	15
@@ -686,12 +685,11 @@ UnusedPrivateField	art.arcane.iris.studio.map.RegionNavigator	RegionNavigator#on
 ExcessiveParameterList	art.arcane.iris.studio.map.components.MapTile	MapTile#MapTile	1
 CyclomaticComplexity	art.arcane.iris.studio.object.ObjectStudioLayout	ObjectStudioLayout#load(File, Map<String, IrisData>, int)	17
 CyclomaticComplexity	art.arcane.iris.studio.object.ObjectStudioSaveService	ObjectStudioSaveService#captureAndSave(ActiveStudio, World, GridCell, Player)	19
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#abandonStudioEntryBootstrap	1
 AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#closeWorldCoordinated	2
-AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen	3
+AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen	2
 AvoidCatchingThrowable	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#queueStartupCleanup	1
-CyclomaticComplexity	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	32
-NcssCount	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	92
+CyclomaticComplexity	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	30
+NcssCount	art.arcane.iris.studio.object.StudioOpenCoordinator	StudioOpenCoordinator#executeOpen(StudioOpenRequest, CompletableFuture<StudioOpenResult>)	89
 CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizeBatch	TreePlausibilizeBatch#run(List<Target>, boolean, int, IrisData, Consumer<Output>)	15
 CyclomaticComplexity	art.arcane.iris.studio.tree.TreePlausibilizer	TreePlausibilizer.Workspace#directConnect(List<Long>)	25
 AvoidCatchingThrowable	art.arcane.iris.studio.view.BukkitVisionOverlay	BukkitVisionOverlay#delegateTeleport	1
@@ -705,7 +703,6 @@ CyclomaticComplexity	art.arcane.iris.studio.wand.WandSVC	WandSVC#draw(Location[]
 CyclomaticComplexity	art.arcane.iris.studio.workspace.ImageMapStudioExporter	ImageMapStudioExporter.AtomicFileSet#close()	16
 NcssCount	art.arcane.iris.studio.workspace.IrisCodeWorkspace	IrisCodeWorkspace#createCodeWorkspaceConfig(boolean)	63
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#checkForBukkitWorlds	4
-AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#guardCreateCompletion	1
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadConfiguredWorld	2
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWithLease	4
 AvoidCatchingThrowable	art.arcane.iris.world.BukkitWorldReconciler	BukkitWorldReconciler#loadWorld	2
@@ -783,13 +780,12 @@ CyclomaticComplexity	art.arcane.iris.world.lifecycle.BukkitWorldConfiguration	Bu
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.BukkitWorldRemovalBackend	BukkitWorldRemovalBackend#unregister	1
 ExcessiveParameterList	art.arcane.iris.world.lifecycle.CapabilitySnapshot	CapabilitySnapshot#CapabilitySnapshot	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#completeAndRelease	1
-AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#phase	3
+AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#phase	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.IrisWorldRemovalService	IrisWorldRemovalService#remove	2
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.PaperLikeRuntimeBackend	PaperLikeRuntimeBackend#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#unloadSettledAsync	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleSupport	WorldLifecycleSupport.IrisWorldRuntimeExecution#runGlobal	2
-AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	WorldReplacementBootstrap#republishAfterConfigurationFailure	1
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	WorldReplacementBootstrap#reconcileTransaction(Path, Path, File, Transaction, Consumer<String>)	23
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#prepareRollback(ReplacementPaths, boolean)	19
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#publish(ReplacementPaths, boolean, String)	19

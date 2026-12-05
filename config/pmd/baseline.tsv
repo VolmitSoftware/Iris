@@ -313,8 +313,6 @@ CyclomaticComplexity	art.arcane.iris.modded.command.ModdedReplaceArguments	Modde
 CyclomaticComplexity	art.arcane.iris.modded.command.ModdedReplaceTarget	ModdedReplaceTarget#resolve(String, String)	20
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#closeTransition	1
 AvoidCatchingThrowable	art.arcane.iris.modded.command.ModdedStudioCommands	ModdedStudioCommands#executeStudioOpen	1
-CyclomaticComplexity	art.arcane.iris.modded.command.ModdedStudioPackageCompiler	ModdedStudioPackageCompiler#compilePackage(File, String)	32
-NcssCount	art.arcane.iris.modded.command.ModdedStudioPackageCompiler	ModdedStudioPackageCompiler#compilePackage(File, String)	111
 ExcessiveParameterList	art.arcane.iris.modded.service.ModdedChunkUpdateService	ModdedChunkUpdateService#update	1
 ExcessiveParameterList	art.arcane.iris.modded.service.ModdedLogFilterService	ModdedLogFilterService#filter	7
 AvoidCatchingThrowable	art.arcane.iris.modded.service.ModdedStudioHotloadService	ModdedStudioHotloadService#applyWorldBoundary	3

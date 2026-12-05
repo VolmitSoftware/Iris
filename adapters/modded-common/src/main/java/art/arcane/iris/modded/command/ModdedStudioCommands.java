@@ -796,7 +796,8 @@ public final class ModdedStudioCommands {
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACKAGING_DIMENSION, MessageArgument.untrusted("dimKey", dimKey)));
         Thread thread = new Thread(() -> {
             try {
-                File result = ModdedStudioPackageCompiler.compilePackage(folder, dimKey);
+                File exports = ModdedEngineBootstrap.loader().configDir().resolve("irisworldgen").resolve("exports").toFile();
+                File result = ModdedStudioPackageCompiler.compilePackage(folder, dimKey, exports);
                 server.execute(() -> IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACKAGE_COMPILED, MessageArgument.untrusted("value", result.getAbsolutePath()))));
             } catch (Exception e) {
                 ModdedIrisLog.error("Iris package failed for {}", dimKey, e);

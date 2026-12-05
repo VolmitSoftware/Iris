@@ -140,10 +140,6 @@ CyclomaticComplexity	art.arcane.iris.generation.locator.BiomeLocator	BiomeLocato
 CyclomaticComplexity	art.arcane.iris.generation.locator.BiomeLocator	BiomeLocator#landingScoped(Engine, NativeWorld, SubterrainPosition, Optional<ReadSession>)	15
 CyclomaticComplexity	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#biomePlan(Engine, String)	15
 CyclomaticComplexity	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#objectPlan(Engine, String)	16
-CyclomaticComplexity	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#search(Engine, SearchPlan, Position2, int, SearchCandidate, long, Consumer<Integer>, AtomicBoolean)	19
-ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#processBatch	1
-ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#refine	1
-ExcessiveParameterList	art.arcane.iris.generation.locator.HintedLocator	HintedLocator#search	1
 CyclomaticComplexity	art.arcane.iris.generation.locator.SubterrainLocator	SubterrainLocator#dryLanding(SubterrainPlanner, Result, BooleanSupplier, Predicate<Result>)	16
 ExcessiveParameterList	art.arcane.iris.generation.locator.SubterrainLocator	SubterrainLocator#nearest	1
 CyclomaticComplexity	art.arcane.iris.generation.mantle.CaveObjectPlacementTransaction	CaveObjectPlacementTransaction#commit()	16

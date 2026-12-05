@@ -104,6 +104,11 @@ public final class HintedLocator<T> implements Locator<T> {
             return strideChunks;
         }
 
+        /** The locator that confirms a candidate chunk: this plan's override when it has one, else the fallback. */
+        Locator<?> verifierOr(Locator<?> fallback) {
+            return exactOverride != null ? exactOverride : fallback;
+        }
+
         public Locator<?> getExactOverride() {
             return exactOverride;
         }
@@ -149,38 +154,32 @@ public final class HintedLocator<T> implements Locator<T> {
                  IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
                 SearchPlan plan = planner.apply(engine);
 
-                SearchCandidate nearest = search(engine, plan, pos, activeRadius, recorded, timeout, checks, stop);
+                SearchCandidate nearest = search(engine, plan, new SearchRequest(pos, activeRadius, timeout, checks, stop),
+                        recorded);
                 return nearest == null ? null : nearest.chunk();
             }
         });
         return LocatorCanceller.requestScoped(search, stop);
     }
 
-    private SearchCandidate search(
-            Engine engine,
-            SearchPlan plan,
-            Position2 pos,
-            int maximumRadius,
-            SearchCandidate recorded,
-            long timeout,
-            Consumer<Integer> checks,
-            AtomicBoolean stop
-    ) {
+    private SearchCandidate search(Engine engine, SearchPlan plan, SearchRequest request, SearchCandidate recorded) {
+        Position2 pos = request.origin();
+        int maximumRadius = request.maximumRadius();
         if (!plan.isPossible()
                 && !GenerationLocatorPolicy.hasHistoricalFallbackInSquare(engine, pos, maximumRadius)) {
             return recorded;
         }
-        Locator<?> verifier = plan.getExactOverride() != null ? plan.getExactOverride() : exact;
+        Locator<?> verifier = plan.verifierOr(exact);
         int stride = Math.max(1, plan.getStrideChunks());
         int batchTarget = Math.max(1, IrisSettings.getThreadCount(engine.getEnvironment().currentSettings().getConcurrency().getParallelism()) * 32);
         int maxRing = Math.max(0, (maximumRadius + stride - 1) / stride + 1);
-        PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
-        AtomicInteger covered = new AtomicInteger();
-        AtomicReference<SearchCandidate> nearest = new AtomicReference<>(recorded);
+        SearchRun run = new SearchRun(engine, plan, verifier, request, stride, PrecisionStopwatch.start(),
+                new AtomicInteger(), new AtomicReference<>(recorded));
+        AtomicReference<SearchCandidate> nearest = run.nearest();
         KList<Position2> batch = new KList<>();
 
         for (int ring = 0; ring <= maxRing; ring++) {
-            if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout) {
+            if (run.expired()) {
                 return nearest.get();
             }
 
@@ -194,10 +193,9 @@ public final class HintedLocator<T> implements Locator<T> {
                 if (batch.size() < batchTarget) {
                     continue;
                 }
-                processBatch(engine, plan, verifier, batch, pos, maximumRadius, nearest,
-                        stride, timeout, stopwatch, covered, checks, stop);
+                processBatch(run, batch);
                 batch.clear();
-                if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout) {
+                if (run.expired()) {
                     return nearest.get();
                 }
             }
@@ -205,8 +203,7 @@ public final class HintedLocator<T> implements Locator<T> {
             int radius = Locator.activeSearchRadius(pos, nearest.get(), maximumRadius);
             if (ring == maxRing || nearest.get() != null && (long) ring * stride > radius) {
                 if (!batch.isEmpty()) {
-                    processBatch(engine, plan, verifier, batch, pos, maximumRadius, nearest,
-                            stride, timeout, stopwatch, covered, checks, stop);
+                    processBatch(run, batch);
                 }
                 return nearest.get();
             }
@@ -215,24 +212,24 @@ public final class HintedLocator<T> implements Locator<T> {
         return nearest.get();
     }
 
-    private void processBatch(Engine engine, SearchPlan plan, Locator<?> verifier, KList<Position2> batch,
-                              Position2 origin, int maximumRadius, AtomicReference<SearchCandidate> nearest,
-                              int stride, long timeout, PrecisionStopwatch stopwatch, AtomicInteger covered,
-                              Consumer<Integer> checks, AtomicBoolean stop) {
+    private void processBatch(SearchRun run, KList<Position2> batch) {
+        Engine engine = run.engine();
+        Position2 origin = run.origin();
+        int stride = run.stride();
+        AtomicReference<SearchCandidate> nearest = run.nearest();
         batch.sort(Comparator.comparingLong(sample -> chunkDistanceSquared(origin, sample)));
         int size = batch.size();
         boolean[] hits = new boolean[size];
         boolean fine = stride <= 1;
-        CoarseSample coarse = plan.getCoarse();
-        int radius = Locator.activeSearchRadius(origin, nearest.get(), maximumRadius);
+        CoarseSample coarse = run.plan().getCoarse();
+        int radius = Locator.activeSearchRadius(origin, nearest.get(), run.request().maximumRadius());
         BurstExecutor executor = MultiBurst.burst.burst(size);
 
         for (int i = 0; i < size; i++) {
             int index = i;
             Position2 sample = batch.get(i);
             executor.queue(() -> {
-                if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout
-                        || !intersectsSearchRadius(origin, sample, fine ? 0 : stride, radius)) {
+                if (run.expired() || !intersectsSearchRadius(origin, sample, fine ? 0 : stride, radius)) {
                     return;
                 }
 
@@ -244,13 +241,13 @@ public final class HintedLocator<T> implements Locator<T> {
                         fine ? 0 : stride
                 );
 
-                if (!historicalFallback && (!plan.isPossible()
+                if (!historicalFallback && (!run.plan().isPossible()
                         || coarse != null && !coarse.test(blockX, blockZ))) {
                     return;
                 }
 
                 if (fine) {
-                    if (verifier.matchesForSearch(engine, sample)) {
+                    if (run.verifier().matchesForSearch(engine, sample)) {
                         recordCandidate(engine, sample, origin, nearest);
                     }
 
@@ -262,9 +259,9 @@ public final class HintedLocator<T> implements Locator<T> {
         }
 
         executor.complete();
-        covered.updateAndGet(value -> (int) Math.min(Integer.MAX_VALUE,
+        run.covered().updateAndGet(value -> (int) Math.min(Integer.MAX_VALUE,
                 (long) value + (long) size * stride * stride));
-        checks.accept(covered.get());
+        run.request().checks().accept(run.covered().get());
 
         if (fine) {
             return;
@@ -275,25 +272,24 @@ public final class HintedLocator<T> implements Locator<T> {
                 continue;
             }
 
-            if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout) {
+            if (run.expired()) {
                 return;
             }
 
-            int searchRadius = Locator.activeSearchRadius(origin, nearest.get(), maximumRadius);
+            int searchRadius = Locator.activeSearchRadius(origin, nearest.get(), run.request().maximumRadius());
             if (intersectsSearchRadius(origin, batch.get(i), stride, searchRadius)) {
-                refine(engine, verifier, batch.get(i), origin, searchRadius, nearest,
-                        stride, timeout, stopwatch, stop);
+                refine(run, batch.get(i), searchRadius);
             }
         }
     }
 
-    private void refine(Engine engine, Locator<?> verifier, Position2 candidate, Position2 origin,
-                        int searchRadius, AtomicReference<SearchCandidate> nearest,
-                        int stride, long timeout, PrecisionStopwatch stopwatch, AtomicBoolean stop) {
+    private void refine(SearchRun run, Position2 candidate, int searchRadius) {
+        Engine engine = run.engine();
+        Position2 origin = run.origin();
         KList<Position2> cells = new KList<>();
 
-        for (int ring = 0; ring <= stride; ring++) {
-            if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout) {
+        for (int ring = 0; ring <= run.stride(); ring++) {
+            if (run.expired()) {
                 return;
             }
 
@@ -303,13 +299,12 @@ public final class HintedLocator<T> implements Locator<T> {
 
             for (Position2 cell : cells) {
                 executor.queue(() -> {
-                    if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout
-                            || !intersectsSearchRadius(origin, cell, 0, searchRadius)) {
+                    if (run.expired() || !intersectsSearchRadius(origin, cell, 0, searchRadius)) {
                         return;
                     }
 
-                    if (verifier.matchesForSearch(engine, cell)) {
-                        recordCandidate(engine, cell, origin, nearest);
+                    if (run.verifier().matchesForSearch(engine, cell)) {
+                        recordCandidate(engine, cell, origin, run.nearest());
                     }
                 });
             }
@@ -733,6 +728,24 @@ public final class HintedLocator<T> implements Locator<T> {
             }
 
             return false;
+        }
+    }
+
+    /** Where one search starts, how far and how long it may look, who hears its progress and what stops it. */
+    private record SearchRequest(Position2 origin, int maximumRadius, long timeout, Consumer<Integer> checks,
+                                 AtomicBoolean stop) {
+    }
+
+    /** One search in progress: its request, the plan and verifier it runs, and what it has found and covered so far. */
+    private record SearchRun(Engine engine, SearchPlan plan, Locator<?> verifier, SearchRequest request, int stride,
+                             PrecisionStopwatch stopwatch, AtomicInteger covered,
+                             AtomicReference<SearchCandidate> nearest) {
+        Position2 origin() {
+            return request.origin();
+        }
+
+        boolean expired() {
+            return request.stop().get() || engine.isClosing() || stopwatch.getMilliseconds() >= request.timeout();
         }
     }
 }

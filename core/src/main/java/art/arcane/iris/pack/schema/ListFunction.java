@@ -1,4 +1,4 @@
-package art.arcane.iris.generation.runtime;
+package art.arcane.iris.pack.schema;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.PlatformSource;

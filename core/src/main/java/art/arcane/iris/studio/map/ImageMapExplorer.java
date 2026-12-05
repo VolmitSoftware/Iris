@@ -33,7 +33,6 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -47,12 +46,8 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Insets;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -79,38 +74,38 @@ final class ImageMapExplorer {
     private final List<JComponent> controls = new ArrayList<>();
     private final JSplitPane view;
     private final JComboBox<String> presetPicker = new JComboBox<>();
-    private final JTextField bindingKeyField = field("image-map");
-    private final JTextField mapKeyField = field("image-map");
-    private final JTextField imageKeyField = field("image-map");
-    private final JComboBox<IrisImageMapType> typePicker = combo(IrisImageMapType.values());
-    private final JComboBox<IrisImageMapApplication> applicationPicker = combo(IrisImageMapApplication.values());
-    private final JTextField blocksPerPixelField = field("1");
-    private final JTextField originXField = field("0");
-    private final JTextField originZField = field("0");
-    private final JTextField sourceOriginXField = field("0");
-    private final JTextField sourceOriginZField = field("0");
-    private final JComboBox<IrisImageMapRotation> rotationPicker = combo(IrisImageMapRotation.values());
-    private final JCheckBox mirrorXCheck = check();
-    private final JCheckBox mirrorZCheck = check();
-    private final JComboBox<IrisImageMapSampling> samplingPicker = combo(IrisImageMapSampling.values());
-    private final JComboBox<IrisImageMapOutOfBounds> outOfBoundsPicker = combo(IrisImageMapOutOfBounds.values());
-    private final JTextField fallbackValueField = field("0");
-    private final JTextField fallbackTargetField = field("");
-    private final JComboBox<IrisImageMapAlpha> alphaPicker = combo(IrisImageMapAlpha.values());
-    private final JTextField minimumHeightField = field("-64");
-    private final JTextField maximumHeightField = field("320");
-    private final JTextField verticalOffsetField = field("0");
-    private final JCheckBox clampCheck = check();
-    private final JCheckBox heightInvertedCheck = check();
-    private final JTextField heightCurveExponentField = field("1");
-    private final JTextField heightSmoothingRadiusField = field("0");
-    private final JCheckBox maskInvertedCheck = check();
-    private final JTextField maskCurveExponentField = field("1");
-    private final JTextField maskSmoothingRadiusField = field("0");
-    private final JTextField thresholdField = field("0.5");
-    private final JTextField falloffField = field("0");
-    private final JTextField toleranceField = field("0");
-    private final JComboBox<IrisImageMapUnknownColor> unknownColorPicker = combo(IrisImageMapUnknownColor.values());
+    private final JTextField bindingKeyField = ImageMapWidgets.field("image-map");
+    private final JTextField mapKeyField = ImageMapWidgets.field("image-map");
+    private final JTextField imageKeyField = ImageMapWidgets.field("image-map");
+    private final JComboBox<IrisImageMapType> typePicker = ImageMapWidgets.combo(IrisImageMapType.values());
+    private final JComboBox<IrisImageMapApplication> applicationPicker = ImageMapWidgets.combo(IrisImageMapApplication.values());
+    private final JTextField blocksPerPixelField = ImageMapWidgets.field("1");
+    private final JTextField originXField = ImageMapWidgets.field("0");
+    private final JTextField originZField = ImageMapWidgets.field("0");
+    private final JTextField sourceOriginXField = ImageMapWidgets.field("0");
+    private final JTextField sourceOriginZField = ImageMapWidgets.field("0");
+    private final JComboBox<IrisImageMapRotation> rotationPicker = ImageMapWidgets.combo(IrisImageMapRotation.values());
+    private final JCheckBox mirrorXCheck = ImageMapWidgets.check();
+    private final JCheckBox mirrorZCheck = ImageMapWidgets.check();
+    private final JComboBox<IrisImageMapSampling> samplingPicker = ImageMapWidgets.combo(IrisImageMapSampling.values());
+    private final JComboBox<IrisImageMapOutOfBounds> outOfBoundsPicker = ImageMapWidgets.combo(IrisImageMapOutOfBounds.values());
+    private final JTextField fallbackValueField = ImageMapWidgets.field("0");
+    private final JTextField fallbackTargetField = ImageMapWidgets.field("");
+    private final JComboBox<IrisImageMapAlpha> alphaPicker = ImageMapWidgets.combo(IrisImageMapAlpha.values());
+    private final JTextField minimumHeightField = ImageMapWidgets.field("-64");
+    private final JTextField maximumHeightField = ImageMapWidgets.field("320");
+    private final JTextField verticalOffsetField = ImageMapWidgets.field("0");
+    private final JCheckBox clampCheck = ImageMapWidgets.check();
+    private final JCheckBox heightInvertedCheck = ImageMapWidgets.check();
+    private final JTextField heightCurveExponentField = ImageMapWidgets.field("1");
+    private final JTextField heightSmoothingRadiusField = ImageMapWidgets.field("0");
+    private final JCheckBox maskInvertedCheck = ImageMapWidgets.check();
+    private final JTextField maskCurveExponentField = ImageMapWidgets.field("1");
+    private final JTextField maskSmoothingRadiusField = ImageMapWidgets.field("0");
+    private final JTextField thresholdField = ImageMapWidgets.field("0.5");
+    private final JTextField falloffField = ImageMapWidgets.field("0");
+    private final JTextField toleranceField = ImageMapWidgets.field("0");
+    private final JComboBox<IrisImageMapUnknownColor> unknownColorPicker = ImageMapWidgets.combo(IrisImageMapUnknownColor.values());
     private final DefaultTableModel legendModel = new DefaultTableModel(new Object[]{"#RRGGBB", "Target"}, 0);
     private final JTable legendTable = new JTable(legendModel);
     private final DefaultTableModel composedMaskModel = new DefaultTableModel(
@@ -123,12 +118,12 @@ final class ImageMapExplorer {
     };
     private final JTable composedMaskTable = new JTable(composedMaskModel);
     private final JPanel typeCards = new JPanel(new CardLayout());
-    private final JTextArea metadataArea = area(3);
-    private final JTextArea diagnosticsArea = area(5);
-    private final JCheckBox chunksOverlay = selectedCheck();
-    private final JCheckBox regionsOverlay = selectedCheck();
-    private final JCheckBox boundaryOverlay = selectedCheck();
-    private final JCheckBox coverageOverlay = selectedCheck();
+    private final JTextArea metadataArea = ImageMapWidgets.area(3);
+    private final JTextArea diagnosticsArea = ImageMapWidgets.area(5);
+    private final JCheckBox chunksOverlay = ImageMapWidgets.selectedCheck();
+    private final JCheckBox regionsOverlay = ImageMapWidgets.selectedCheck();
+    private final JCheckBox boundaryOverlay = ImageMapWidgets.selectedCheck();
+    private final JCheckBox coverageOverlay = ImageMapWidgets.selectedCheck();
     private Path sourcePath;
     private IrisWorldBoundary boundary;
     private boolean controlsUpdating;
@@ -248,11 +243,11 @@ final class ImageMapExplorer {
         editor.setLayout(new BoxLayout(editor, BoxLayout.Y_AXIS));
         editor.setBackground(StudioTheme.PANEL_BACKGROUND);
         editor.setBorder(StudioTheme.emptyBorder(10, 10, 10, 10));
-        editor.add(section(DesktopUiMessages.IMAGEMAP_METADATA, metadataPanel()));
+        editor.add(ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_METADATA, metadataPanel()));
         editor.add(Box.createVerticalStrut(StudioTheme.scale(9)));
-        editor.add(section(DesktopUiMessages.IMAGEMAP_RESOURCE, resourcePanel()));
+        editor.add(ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_RESOURCE, resourcePanel()));
         editor.add(Box.createVerticalStrut(StudioTheme.scale(9)));
-        editor.add(section(DesktopUiMessages.IMAGEMAP_COORDINATES, coordinatePanel()));
+        editor.add(ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_COORDINATES, coordinatePanel()));
         editor.add(Box.createVerticalStrut(StudioTheme.scale(9)));
         typeCards.add(heightPanel(), "HEIGHT");
         typeCards.add(colorPanel(), "COLOR");
@@ -261,88 +256,88 @@ final class ImageMapExplorer {
         typeCards.setAlignmentX(Component.LEFT_ALIGNMENT);
         editor.add(typeCards);
         editor.add(Box.createVerticalStrut(StudioTheme.scale(9)));
-        editor.add(section(DesktopUiMessages.IMAGEMAP_COMPOSED_MASKS, composedMaskPanel()));
+        editor.add(ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_COMPOSED_MASKS, composedMaskPanel()));
         editor.add(Box.createVerticalStrut(StudioTheme.scale(9)));
-        editor.add(section(DesktopUiMessages.IMAGEMAP_OVERLAYS, overlayPanel()));
+        editor.add(ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_OVERLAYS, overlayPanel()));
         editor.add(Box.createVerticalStrut(StudioTheme.scale(9)));
-        editor.add(section(DesktopUiMessages.IMAGEMAP_DIAGNOSTICS, diagnosticsPanel()));
+        editor.add(ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_DIAGNOSTICS, diagnosticsPanel()));
         return editor;
     }
 
     private JPanel metadataPanel() {
         metadataArea.setText(text(DesktopUiMessages.IMAGEMAP_NO_SOURCE));
-        return single(metadataArea);
+        return ImageMapWidgets.single(metadataArea);
     }
 
     private JPanel resourcePanel() {
-        JPanel panel = form();
-        addRow(panel, 0, DesktopUiMessages.IMAGEMAP_BINDING_KEY, bindingKeyField);
-        addRow(panel, 1, DesktopUiMessages.IMAGEMAP_MAP_KEY, mapKeyField);
-        addRow(panel, 2, DesktopUiMessages.IMAGEMAP_IMAGE_KEY, imageKeyField);
-        addRow(panel, 3, DesktopUiMessages.IMAGEMAP_TYPE, typePicker);
-        addRow(panel, 4, DesktopUiMessages.IMAGEMAP_APPLICATION, applicationPicker);
+        JPanel panel = ImageMapWidgets.form();
+        ImageMapWidgets.addRow(panel, 0, DesktopUiMessages.IMAGEMAP_BINDING_KEY, bindingKeyField);
+        ImageMapWidgets.addRow(panel, 1, DesktopUiMessages.IMAGEMAP_MAP_KEY, mapKeyField);
+        ImageMapWidgets.addRow(panel, 2, DesktopUiMessages.IMAGEMAP_IMAGE_KEY, imageKeyField);
+        ImageMapWidgets.addRow(panel, 3, DesktopUiMessages.IMAGEMAP_TYPE, typePicker);
+        ImageMapWidgets.addRow(panel, 4, DesktopUiMessages.IMAGEMAP_APPLICATION, applicationPicker);
         return panel;
     }
 
     private JPanel coordinatePanel() {
-        JPanel panel = form();
-        addRow(panel, 0, DesktopUiMessages.IMAGEMAP_BLOCKS_PER_PIXEL, blocksPerPixelField);
-        addRow(panel, 1, DesktopUiMessages.IMAGEMAP_ORIGIN_X, originXField);
-        addRow(panel, 2, DesktopUiMessages.IMAGEMAP_ORIGIN_Z, originZField);
-        addRow(panel, 3, DesktopUiMessages.IMAGEMAP_SOURCE_ORIGIN_X, sourceOriginXField);
-        addRow(panel, 4, DesktopUiMessages.IMAGEMAP_SOURCE_ORIGIN_Z, sourceOriginZField);
-        addRow(panel, 5, DesktopUiMessages.IMAGEMAP_ROTATION, rotationPicker);
-        addRow(panel, 6, DesktopUiMessages.IMAGEMAP_MIRROR_X, mirrorXCheck);
-        addRow(panel, 7, DesktopUiMessages.IMAGEMAP_MIRROR_Z, mirrorZCheck);
-        addRow(panel, 8, DesktopUiMessages.IMAGEMAP_SAMPLING, samplingPicker);
-        addRow(panel, 9, DesktopUiMessages.IMAGEMAP_OUT_OF_BOUNDS, outOfBoundsPicker);
-        addRow(panel, 10, DesktopUiMessages.IMAGEMAP_ALPHA, alphaPicker);
-        addRow(panel, 11, DesktopUiMessages.IMAGEMAP_FALLBACK_VALUE, fallbackValueField);
-        addRow(panel, 12, DesktopUiMessages.IMAGEMAP_FALLBACK_TARGET, fallbackTargetField);
+        JPanel panel = ImageMapWidgets.form();
+        ImageMapWidgets.addRow(panel, 0, DesktopUiMessages.IMAGEMAP_BLOCKS_PER_PIXEL, blocksPerPixelField);
+        ImageMapWidgets.addRow(panel, 1, DesktopUiMessages.IMAGEMAP_ORIGIN_X, originXField);
+        ImageMapWidgets.addRow(panel, 2, DesktopUiMessages.IMAGEMAP_ORIGIN_Z, originZField);
+        ImageMapWidgets.addRow(panel, 3, DesktopUiMessages.IMAGEMAP_SOURCE_ORIGIN_X, sourceOriginXField);
+        ImageMapWidgets.addRow(panel, 4, DesktopUiMessages.IMAGEMAP_SOURCE_ORIGIN_Z, sourceOriginZField);
+        ImageMapWidgets.addRow(panel, 5, DesktopUiMessages.IMAGEMAP_ROTATION, rotationPicker);
+        ImageMapWidgets.addRow(panel, 6, DesktopUiMessages.IMAGEMAP_MIRROR_X, mirrorXCheck);
+        ImageMapWidgets.addRow(panel, 7, DesktopUiMessages.IMAGEMAP_MIRROR_Z, mirrorZCheck);
+        ImageMapWidgets.addRow(panel, 8, DesktopUiMessages.IMAGEMAP_SAMPLING, samplingPicker);
+        ImageMapWidgets.addRow(panel, 9, DesktopUiMessages.IMAGEMAP_OUT_OF_BOUNDS, outOfBoundsPicker);
+        ImageMapWidgets.addRow(panel, 10, DesktopUiMessages.IMAGEMAP_ALPHA, alphaPicker);
+        ImageMapWidgets.addRow(panel, 11, DesktopUiMessages.IMAGEMAP_FALLBACK_VALUE, fallbackValueField);
+        ImageMapWidgets.addRow(panel, 12, DesktopUiMessages.IMAGEMAP_FALLBACK_TARGET, fallbackTargetField);
         return panel;
     }
 
     private JPanel heightPanel() {
-        JPanel panel = form();
-        addRow(panel, 0, DesktopUiMessages.IMAGEMAP_MINIMUM_HEIGHT, minimumHeightField);
-        addRow(panel, 1, DesktopUiMessages.IMAGEMAP_MAXIMUM_HEIGHT, maximumHeightField);
-        addRow(panel, 2, DesktopUiMessages.IMAGEMAP_VERTICAL_OFFSET, verticalOffsetField);
-        addRow(panel, 3, DesktopUiMessages.IMAGEMAP_CLAMP, clampCheck);
-        addRow(panel, 4, DesktopUiMessages.IMAGEMAP_INVERTED, heightInvertedCheck);
-        addRow(panel, 5, DesktopUiMessages.IMAGEMAP_CURVE_EXPONENT, heightCurveExponentField);
-        addRow(panel, 6, DesktopUiMessages.IMAGEMAP_SMOOTHING_RADIUS, heightSmoothingRadiusField);
-        return section(DesktopUiMessages.IMAGEMAP_HEIGHT, panel);
+        JPanel panel = ImageMapWidgets.form();
+        ImageMapWidgets.addRow(panel, 0, DesktopUiMessages.IMAGEMAP_MINIMUM_HEIGHT, minimumHeightField);
+        ImageMapWidgets.addRow(panel, 1, DesktopUiMessages.IMAGEMAP_MAXIMUM_HEIGHT, maximumHeightField);
+        ImageMapWidgets.addRow(panel, 2, DesktopUiMessages.IMAGEMAP_VERTICAL_OFFSET, verticalOffsetField);
+        ImageMapWidgets.addRow(panel, 3, DesktopUiMessages.IMAGEMAP_CLAMP, clampCheck);
+        ImageMapWidgets.addRow(panel, 4, DesktopUiMessages.IMAGEMAP_INVERTED, heightInvertedCheck);
+        ImageMapWidgets.addRow(panel, 5, DesktopUiMessages.IMAGEMAP_CURVE_EXPONENT, heightCurveExponentField);
+        ImageMapWidgets.addRow(panel, 6, DesktopUiMessages.IMAGEMAP_SMOOTHING_RADIUS, heightSmoothingRadiusField);
+        return ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_HEIGHT, panel);
     }
 
     private JPanel maskPanel() {
-        JPanel panel = form();
-        addRow(panel, 0, DesktopUiMessages.IMAGEMAP_THRESHOLD, thresholdField);
-        addRow(panel, 1, DesktopUiMessages.IMAGEMAP_FALLOFF, falloffField);
-        addRow(panel, 2, DesktopUiMessages.IMAGEMAP_INVERTED, maskInvertedCheck);
-        addRow(panel, 3, DesktopUiMessages.IMAGEMAP_CURVE_EXPONENT, maskCurveExponentField);
-        addRow(panel, 4, DesktopUiMessages.IMAGEMAP_SMOOTHING_RADIUS, maskSmoothingRadiusField);
-        return section(DesktopUiMessages.IMAGEMAP_MASK, panel);
+        JPanel panel = ImageMapWidgets.form();
+        ImageMapWidgets.addRow(panel, 0, DesktopUiMessages.IMAGEMAP_THRESHOLD, thresholdField);
+        ImageMapWidgets.addRow(panel, 1, DesktopUiMessages.IMAGEMAP_FALLOFF, falloffField);
+        ImageMapWidgets.addRow(panel, 2, DesktopUiMessages.IMAGEMAP_INVERTED, maskInvertedCheck);
+        ImageMapWidgets.addRow(panel, 3, DesktopUiMessages.IMAGEMAP_CURVE_EXPONENT, maskCurveExponentField);
+        ImageMapWidgets.addRow(panel, 4, DesktopUiMessages.IMAGEMAP_SMOOTHING_RADIUS, maskSmoothingRadiusField);
+        return ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_MASK, panel);
     }
 
     private JPanel colorPanel() {
         JPanel panel = new JPanel(new BorderLayout(0, StudioTheme.scale(7)));
         panel.setOpaque(false);
-        JPanel settings = form();
-        addRow(settings, 0, DesktopUiMessages.IMAGEMAP_COLOR_TOLERANCE, toleranceField);
-        addRow(settings, 1, DesktopUiMessages.IMAGEMAP_UNKNOWN_COLOR, unknownColorPicker);
+        JPanel settings = ImageMapWidgets.form();
+        ImageMapWidgets.addRow(settings, 0, DesktopUiMessages.IMAGEMAP_COLOR_TOLERANCE, toleranceField);
+        ImageMapWidgets.addRow(settings, 1, DesktopUiMessages.IMAGEMAP_UNKNOWN_COLOR, unknownColorPicker);
         panel.add(settings, BorderLayout.NORTH);
         configureTable(legendTable);
         panel.add(tableScroll(legendTable, 160), BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, StudioTheme.scale(6), 0));
         actions.setOpaque(false);
-        JButton add = button(DesktopUiMessages.IMAGEMAP_ADD_COLOR);
+        JButton add = ImageMapWidgets.button(DesktopUiMessages.IMAGEMAP_ADD_COLOR);
         add.addActionListener(event -> legendModel.addRow(new Object[]{"#000000", "iris:"}));
         actions.add(add);
-        JButton remove = button(DesktopUiMessages.IMAGEMAP_REMOVE_COLOR);
+        JButton remove = ImageMapWidgets.button(DesktopUiMessages.IMAGEMAP_REMOVE_COLOR);
         remove.addActionListener(event -> removeLegendRows());
         actions.add(remove);
         panel.add(actions, BorderLayout.SOUTH);
-        return section(DesktopUiMessages.IMAGEMAP_COLOR_MAP, panel);
+        return ImageMapWidgets.section(DesktopUiMessages.IMAGEMAP_COLOR_MAP, panel);
     }
 
     private JPanel overlayPanel() {
@@ -365,12 +360,12 @@ final class ImageMapExplorer {
         panel.add(tableScroll(composedMaskTable, 120), BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, StudioTheme.scale(6), 0));
         actions.setOpaque(false);
-        JButton add = button(DesktopUiMessages.IMAGEMAP_ADD_MASK);
+        JButton add = ImageMapWidgets.button(DesktopUiMessages.IMAGEMAP_ADD_MASK);
         add.addActionListener(event -> composedMaskModel.addRow(new Object[]{
                 "", IrisImageMapMaskOperation.MULTIPLY, false, "0", "0"
         }));
         actions.add(add);
-        JButton remove = button(DesktopUiMessages.IMAGEMAP_REMOVE_COLOR);
+        JButton remove = ImageMapWidgets.button(DesktopUiMessages.IMAGEMAP_REMOVE_COLOR);
         remove.addActionListener(event -> removeRows(composedMaskTable, composedMaskModel));
         actions.add(remove);
         panel.add(actions, BorderLayout.SOUTH);
@@ -379,7 +374,7 @@ final class ImageMapExplorer {
 
     private JPanel diagnosticsPanel() {
         diagnosticsArea.setText(text(DesktopUiMessages.IMAGEMAP_READY));
-        return single(diagnosticsArea);
+        return ImageMapWidgets.single(diagnosticsArea);
     }
 
     private void refreshPresets() {
@@ -523,7 +518,7 @@ final class ImageMapExplorer {
         setStatus(DesktopUiMessages.IMAGEMAP_PREVIEWING);
         diagnosticsArea.setText("");
         Path currentSource = sourcePath;
-        IrisImageMapApplication currentApplication = selected(applicationPicker, "application");
+        IrisImageMapApplication currentApplication = ImageMapFieldValues.selected(applicationPicker, "application");
         DoubleBinaryOperator proceduralHeightSampler = null;
         if (currentApplication == IrisImageMapApplication.TERRAIN_HEIGHT
                 && !engine.isClosed()
@@ -596,7 +591,7 @@ final class ImageMapExplorer {
         String bindingKey = bindingKeyField.getText().trim();
         String mapKey = mapKeyField.getText().trim();
         String imageKey = imageKeyField.getText().trim();
-        IrisImageMapApplication application = selected(applicationPicker, "application");
+        IrisImageMapApplication application = ImageMapFieldValues.selected(applicationPicker, "application");
         ImageMapStudioExporter.ExportRequest request = new ImageMapStudioExporter.ExportRequest(
                 packFolder,
                 dimensionKey,
@@ -641,7 +636,7 @@ final class ImageMapExplorer {
     }
 
     private IrisImageMap readDefinition() {
-        IrisImageMapType type = selected(typePicker, "type");
+        IrisImageMapType type = ImageMapFieldValues.selected(typePicker, "type");
         IrisImageMap defaults = new IrisImageMap();
         boolean heightType = type == IrisImageMapType.GRAYSCALE_HEIGHT || type == IrisImageMapType.RGB_HEIGHT;
         boolean maskType = type == IrisImageMapType.BINARY_MASK
@@ -649,53 +644,53 @@ final class ImageMapExplorer {
                 || type == IrisImageMapType.ALPHA_MASK;
         boolean colorType = type == IrisImageMapType.COLOR_MAP;
         IrisImageMap definition = new IrisImageMap()
-                .setSource(requiredText(imageKeyField, "Image key"))
+                .setSource(ImageMapFieldValues.requiredText(imageKeyField, "Image key"))
                 .setType(type)
-                .setBlocksPerPixel(number(blocksPerPixelField, "Blocks per pixel"))
+                .setBlocksPerPixel(ImageMapFieldValues.number(blocksPerPixelField, "Blocks per pixel"))
                 .setOrigin(new IrisImageMapOrigin(
-                        number(originXField, "Origin X"),
-                        number(originZField, "Origin Z")
+                        ImageMapFieldValues.number(originXField, "Origin X"),
+                        ImageMapFieldValues.number(originZField, "Origin Z")
                 ))
                 .setSourceOrigin(new IrisImageMapOrigin(
-                        number(sourceOriginXField, "Source origin X"),
-                        number(sourceOriginZField, "Source origin Z")
+                        ImageMapFieldValues.number(sourceOriginXField, "Source origin X"),
+                        ImageMapFieldValues.number(sourceOriginZField, "Source origin Z")
                 ))
-                .setRotation(selected(rotationPicker, "rotation"))
+                .setRotation(ImageMapFieldValues.selected(rotationPicker, "rotation"))
                 .setMirrorX(mirrorXCheck.isSelected())
                 .setMirrorZ(mirrorZCheck.isSelected())
-                .setSampling(selected(samplingPicker, "sampling"))
-                .setOutOfBounds(selected(outOfBoundsPicker, "out-of-bounds policy"))
-                .setFallbackValue(number(fallbackValueField, "Fallback value"))
+                .setSampling(ImageMapFieldValues.selected(samplingPicker, "sampling"))
+                .setOutOfBounds(ImageMapFieldValues.selected(outOfBoundsPicker, "out-of-bounds policy"))
+                .setFallbackValue(ImageMapFieldValues.number(fallbackValueField, "Fallback value"))
                 .setFallbackTarget(fallbackTargetField.getText().trim())
-                .setAlpha(selected(alphaPicker, "alpha policy"))
+                .setAlpha(ImageMapFieldValues.selected(alphaPicker, "alpha policy"))
                 .setMinimumHeight(heightType
-                        ? number(minimumHeightField, "Minimum height") : defaults.getMinimumHeight())
+                        ? ImageMapFieldValues.number(minimumHeightField, "Minimum height") : defaults.getMinimumHeight())
                 .setMaximumHeight(heightType
-                        ? number(maximumHeightField, "Maximum height") : defaults.getMaximumHeight())
+                        ? ImageMapFieldValues.number(maximumHeightField, "Maximum height") : defaults.getMaximumHeight())
                 .setVerticalOffset(heightType
-                        ? number(verticalOffsetField, "Vertical offset") : defaults.getVerticalOffset())
+                        ? ImageMapFieldValues.number(verticalOffsetField, "Vertical offset") : defaults.getVerticalOffset())
                 .setClamp(heightType ? clampCheck.isSelected() : defaults.isClamp())
                 .setInverted(heightType
                         ? heightInvertedCheck.isSelected()
                         : maskType && maskInvertedCheck.isSelected())
                 .setCurveExponent(heightType
-                        ? number(heightCurveExponentField, "Curve exponent")
+                        ? ImageMapFieldValues.number(heightCurveExponentField, "Curve exponent")
                         : maskType
-                        ? number(maskCurveExponentField, "Curve exponent")
+                        ? ImageMapFieldValues.number(maskCurveExponentField, "Curve exponent")
                         : defaults.getCurveExponent())
                 .setSmoothingRadius(heightType
-                        ? integer(heightSmoothingRadiusField, "Smoothing radius")
+                        ? ImageMapFieldValues.integer(heightSmoothingRadiusField, "Smoothing radius")
                         : maskType
-                        ? integer(maskSmoothingRadiusField, "Smoothing radius")
+                        ? ImageMapFieldValues.integer(maskSmoothingRadiusField, "Smoothing radius")
                         : defaults.getSmoothingRadius())
                 .setThreshold(type == IrisImageMapType.BINARY_MASK
-                        ? number(thresholdField, "Threshold") : defaults.getThreshold())
+                        ? ImageMapFieldValues.number(thresholdField, "Threshold") : defaults.getThreshold())
                 .setFalloff(type == IrisImageMapType.BINARY_MASK
-                        ? number(falloffField, "Falloff") : defaults.getFalloff())
+                        ? ImageMapFieldValues.number(falloffField, "Falloff") : defaults.getFalloff())
                 .setColorTolerance(colorType
-                        ? number(toleranceField, "Color tolerance") : defaults.getColorTolerance())
+                        ? ImageMapFieldValues.number(toleranceField, "Color tolerance") : defaults.getColorTolerance())
                 .setUnknownColor(colorType
-                        ? selected(unknownColorPicker, "unknown-color policy")
+                        ? ImageMapFieldValues.selected(unknownColorPicker, "unknown-color policy")
                         : defaults.getUnknownColor());
         if (colorType) {
             List<ImageMapStudioModel.LegendRow> rows = new ArrayList<>();
@@ -708,8 +703,8 @@ final class ImageMapExplorer {
             KMap<String, String> colors = ImageMapStudioModel.legend(rows);
             definition.setColors(colors);
         }
-        requiredText(bindingKeyField, "Binding key");
-        requiredText(mapKeyField, "Image-map key");
+        ImageMapFieldValues.requiredText(bindingKeyField, "Binding key");
+        ImageMapFieldValues.requiredText(mapKeyField, "Image-map key");
         return ImageMapStudioModel.normalizeTypeSettings(definition);
     }
 
@@ -853,7 +848,7 @@ final class ImageMapExplorer {
     }
 
     private void validateMaskApplication(List<IrisImageMapMask> masks) {
-        if (selected(applicationPicker, "application") == IrisImageMapApplication.MASK && !masks.isEmpty()) {
+        if (ImageMapFieldValues.selected(applicationPicker, "application") == IrisImageMapApplication.MASK && !masks.isEmpty()) {
             throw new IllegalArgumentException("A MASK binding cannot reference composed masks");
         }
     }
@@ -888,140 +883,6 @@ final class ImageMapExplorer {
         if (sourcePath == null) {
             throw new IllegalArgumentException(text(DesktopUiMessages.IMAGEMAP_NO_SOURCE));
         }
-    }
-
-    private static JPanel form() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setOpaque(false);
-        return panel;
-    }
-
-    private static void addRow(JPanel panel, int row, TextKey key, Component component) {
-        int rowGap = StudioTheme.scale(3);
-        GridBagConstraints labelConstraints = new GridBagConstraints();
-        labelConstraints.gridx = 0;
-        labelConstraints.gridy = row;
-        labelConstraints.anchor = GridBagConstraints.WEST;
-        labelConstraints.insets = new Insets(rowGap, 0, rowGap, StudioTheme.scale(8));
-        panel.add(label(key), labelConstraints);
-
-        GridBagConstraints componentConstraints = new GridBagConstraints();
-        componentConstraints.gridx = 1;
-        componentConstraints.gridy = row;
-        componentConstraints.weightx = 1D;
-        componentConstraints.fill = GridBagConstraints.HORIZONTAL;
-        componentConstraints.insets = new Insets(rowGap, 0, rowGap, 0);
-        panel.add(component, componentConstraints);
-    }
-
-    private static JPanel section(TextKey title, Component content) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.setOpaque(false);
-        panel.setBorder(BorderFactory.createLineBorder(StudioTheme.CONTROL_BORDER));
-        JLabel heading = new JLabel(text(title));
-        heading.setFont(StudioTheme.sectionFont());
-        heading.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, StudioTheme.CONTROL_BORDER),
-                StudioTheme.emptyBorder(7, 9, 7, 9)
-        ));
-        panel.add(heading, BorderLayout.NORTH);
-        JPanel body = new JPanel(new BorderLayout());
-        body.setOpaque(false);
-        body.setBorder(StudioTheme.emptyBorder(8, 9, 9, 9));
-        body.add(content, BorderLayout.CENTER);
-        panel.add(body, BorderLayout.CENTER);
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height + StudioTheme.scale(300)));
-        return panel;
-    }
-
-    private static JPanel single(Component component) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(false);
-        panel.add(component, BorderLayout.CENTER);
-        return panel;
-    }
-
-    private static JLabel label(TextKey key) {
-        JLabel label = new JLabel(text(key));
-        label.setForeground(StudioTheme.SECONDARY_TEXT);
-        label.setFont(StudioTheme.smallFont());
-        return label;
-    }
-
-    private static JButton button(TextKey key) {
-        JButton button = new JButton(text(key));
-        button.setFocusable(false);
-        return button;
-    }
-
-    private static JTextField field(String value) {
-        return new JTextField(value);
-    }
-
-    private static JTextArea area(int rows) {
-        JTextArea area = new JTextArea(rows, 20);
-        area.setEditable(false);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setBorder(StudioTheme.emptyBorder(6, 7, 6, 7));
-        return area;
-    }
-
-    private static JCheckBox check() {
-        JCheckBox check = new JCheckBox();
-        check.setOpaque(false);
-        check.setFocusable(false);
-        return check;
-    }
-
-    private static JCheckBox selectedCheck() {
-        JCheckBox check = check();
-        check.setSelected(true);
-        return check;
-    }
-
-    private static <T> JComboBox<T> combo(T[] values) {
-        JComboBox<T> combo = new JComboBox<>(values);
-        combo.setFocusable(false);
-        return combo;
-    }
-
-    private static double number(JTextField field, String name) {
-        double value;
-        try {
-            value = Double.parseDouble(field.getText().trim());
-        } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(name + " must be a number", exception);
-        }
-        if (!Double.isFinite(value)) {
-            throw new IllegalArgumentException(name + " must be finite");
-        }
-        return value;
-    }
-
-    private static int integer(JTextField field, String name) {
-        try {
-            return Integer.parseInt(field.getText().trim());
-        } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(name + " must be an integer", exception);
-        }
-    }
-
-    private static String requiredText(JTextField field, String name) {
-        String value = field.getText().trim();
-        if (value.isEmpty()) {
-            throw new IllegalArgumentException(name + " must not be blank");
-        }
-        return value;
-    }
-
-    private static <T> T selected(JComboBox<T> combo, String name) {
-        int index = combo.getSelectedIndex();
-        if (index < 0) {
-            throw new IllegalArgumentException("A " + name + " is required");
-        }
-        return combo.getItemAt(index);
     }
 
     private static String text(TextKey key) {

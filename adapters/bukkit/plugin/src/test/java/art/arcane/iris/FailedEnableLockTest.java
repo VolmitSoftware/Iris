@@ -64,8 +64,7 @@ public class FailedEnableLockTest {
         IrisStartupValidation.begin();
         IllegalStateException failure = new IllegalStateException("service graph exploded");
 
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<Iris> _ = mockStatic(Iris.class)) {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             assertTrue(FailedEnableLock.engage(failure, true, false));
 
             String denial = IrisStartupValidation.denialReason().orElseThrow();
@@ -89,9 +88,7 @@ public class FailedEnableLockTest {
     public void enableFailureWithoutIrisWorldsLeavesIrisToBeDisabled() {
         IrisStartupValidation.begin();
 
-        try (MockedStatic<Iris> _ = mockStatic(Iris.class)) {
-            assertFalse(FailedEnableLock.engage(new IllegalStateException("service graph exploded"), false, false));
-        }
+        assertFalse(FailedEnableLock.engage(new IllegalStateException("service graph exploded"), false, false));
 
         String denial = IrisStartupValidation.denialReason().orElseThrow();
         assertFalse(denial, denial.contains("service graph exploded"));

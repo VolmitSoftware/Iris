@@ -113,8 +113,7 @@ public class BukkitWorldReconcilerRuntimeTest {
         when(resolver.refusals()).thenReturn(refusals);
         when(resolver.requireWorldGenerator("world_iris_probe", "overworld")).thenThrow(refusal);
 
-        try (MockedStatic<Iris> _ = mockStatic(Iris.class);
-             MockedStatic<IrisWorldStorage> storage = mockStatic(IrisWorldStorage.class)) {
+        try (MockedStatic<IrisWorldStorage> storage = mockStatic(IrisWorldStorage.class)) {
             storage.when(IrisWorldStorage::levelRoot).thenReturn(new File("world"));
             storage.when(() -> IrisWorldStorage.configuredWorldName(key, "world")).thenReturn("world_iris_probe");
             storage.when(() -> IrisWorldStorage.logicalName(key)).thenReturn("probe");

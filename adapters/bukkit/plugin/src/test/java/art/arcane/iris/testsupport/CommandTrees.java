@@ -62,7 +62,7 @@ public final class CommandTrees {
                 new CommandEdit(mock(StudioService.class)),
                 new CommandDeveloper(mock(IrisEngineSVC.class), mock(IrisDatapackInstaller.class), new FakeScheduler()),
                 new CommandPack(PackValidation.LIVE, mock(StudioService.class)),
-                new CommandFind(),
+                new CommandFind(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDatapack(mock(DatapackIngestService.class), new FakeScheduler()),
                 new CommandDebug(IrisSettings::new)
         ), mock(StudioService.class), mock(LoadedDatapackRuntime.class), mock(ServerRestart.class), new FakeScheduler(),

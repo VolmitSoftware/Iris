@@ -47,6 +47,20 @@ record ModdedReplaceArguments(String target, String type, OptionalLong seed, boo
         String input = raw == null ? "" : raw.trim();
         String[] values = new String[POSITIONAL.size()];
         String[] tokens = input.isEmpty() ? new String[0] : input.split("\\s+");
+        assignNamedValues(tokens, values);
+        assignPositionalValues(tokens, values);
+        if (values[0] == null) {
+            throw new IllegalArgumentException("Missing target. Usage: /iris replace <target> [type=<pack|pack:dimensionKey|off>] [seed=<seed>]");
+        }
+        String type = values[1] == null ? DEFAULT_TYPE : values[1];
+        boolean off = OFF.equalsIgnoreCase(type);
+        if (off && values[2] != null) {
+            throw new IllegalArgumentException("Turning a replacement off takes no seed.");
+        }
+        return new ModdedReplaceArguments(values[0], type, parseSeed(values[2]), off);
+    }
+
+    private static void assignNamedValues(String[] tokens, String[] values) {
         for (String token : tokens) {
             int equals = token.indexOf('=');
             if (equals < 0) {
@@ -67,6 +81,10 @@ record ModdedReplaceArguments(String target, String type, OptionalLong seed, boo
             }
             values[index] = value;
         }
+    }
+
+    /** Bare tokens fill whichever positions the named arguments left open, in order. */
+    private static void assignPositionalValues(String[] tokens, String[] values) {
         for (String token : tokens) {
             if (token.indexOf('=') >= 0) {
                 continue;
@@ -78,15 +96,6 @@ record ModdedReplaceArguments(String target, String type, OptionalLong seed, boo
             }
             values[index] = token;
         }
-        if (values[0] == null) {
-            throw new IllegalArgumentException("Missing target. Usage: /iris replace <target> [type=<pack|pack:dimensionKey|off>] [seed=<seed>]");
-        }
-        String type = values[1] == null ? DEFAULT_TYPE : values[1];
-        boolean off = OFF.equalsIgnoreCase(type);
-        if (off && values[2] != null) {
-            throw new IllegalArgumentException("Turning a replacement off takes no seed.");
-        }
-        return new ModdedReplaceArguments(values[0], type, parseSeed(values[2]), off);
     }
 
     private static int nextUnset(String[] values) {

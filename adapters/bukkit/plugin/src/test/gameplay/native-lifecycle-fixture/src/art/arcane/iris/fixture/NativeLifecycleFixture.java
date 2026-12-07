@@ -2,6 +2,7 @@ package art.arcane.iris.fixture;
 
 import art.arcane.iris.IrisRuntime;
 import art.arcane.volmlib.nativelib.NativeAdapters;
+import art.arcane.iris.platform.bukkit.nms.NmsRuntimeInjectionTarget;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
@@ -345,7 +346,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
         if (!runtime.available() || Bukkit.getWorld(WORLD_KEY) != null) {
             throw new IllegalStateException("Native runtime unavailable or probe world already loaded");
         }
-        RuntimeInjection.installIfDeferred();
+        RuntimeInjection.installIfDeferred(new NmsRuntimeInjectionTarget());
         WorldRuntimeOptions options = new WorldRuntimeOptions(WORLD_KEY.getKey(), WORLD_KEY,
                 World.Environment.NORMAL, null, getName() + ":runtime", false, WORLD_SEED, false,
                 Bukkit.getWorlds().getFirst().getWorldFolder());

@@ -180,7 +180,7 @@ public class PackageLayeringGateTest {
             Map.entry("world.pregen -> platform.protocol", 1),
             Map.entry("world.pregen -> studio.view", 1),
             Map.entry("world.runtime -> platform.agent", 1),
-            Map.entry("world.runtime -> platform.bukkit", 2),
+            Map.entry("world.runtime -> platform.bukkit", 0),
             Map.entry("world.runtime -> platform.generation", 0),
             Map.entry("world.safeguard -> diagnostics.splash", 2),
             Map.entry("world.storage -> integration", 2),

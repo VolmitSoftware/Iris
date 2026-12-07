@@ -1,7 +1,6 @@
 package art.arcane.iris.world.runtime;
 
 import art.arcane.iris.world.IrisStartupValidation;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.agent.Agent;
 
@@ -23,7 +22,7 @@ public final class RuntimeInjection {
     public record Outcome(boolean installed, Failure failure, String lockReason) {
     }
 
-    public static Outcome install() {
+    public static Outcome install(RuntimeInjectionTarget target) {
         Outcome current = outcome;
         if (current != null) {
             return current;
@@ -33,14 +32,14 @@ public final class RuntimeInjection {
             if (outcome != null) {
                 return outcome;
             }
-            Outcome resolved = attemptInstall();
+            Outcome resolved = attemptInstall(target);
             outcome = resolved;
             return resolved;
         }
     }
 
-    public static void installIfDeferred() {
-        Outcome resolved = install();
+    public static void installIfDeferred(RuntimeInjectionTarget target) {
+        Outcome resolved = install(target);
         if (resolved.installed()) {
             return;
         }
@@ -65,8 +64,8 @@ public final class RuntimeInjection {
                 + " to the JVM arguments before -jar and restart the server.";
     }
 
-    private static Outcome attemptInstall() {
-        if (!INMS.isBound() || INMS.get().isFallback()) {
+    private static Outcome attemptInstall(RuntimeInjectionTarget target) {
+        if (!target.usable()) {
             return new Outcome(false, Failure.NO_BINDING,
                     "Iris cannot use this server's NMS runtime. Resolve the Server Version or NMS Disabled error above and restart the server.");
         }
@@ -75,7 +74,7 @@ public final class RuntimeInjection {
             return new Outcome(false, Failure.AGENT, agentLockReason());
         }
 
-        if (!INMS.get().injectBukkit()) {
+        if (!target.inject()) {
             return new Outcome(false, Failure.INJECTION,
                     "Iris runtime injection failed. Resolve the startup errors and restart the server.");
         }

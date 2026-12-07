@@ -1,6 +1,5 @@
 package art.arcane.iris.world.runtime;
 
-import art.arcane.iris.testsupport.UnboundNms;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import org.junit.After;
@@ -19,9 +18,20 @@ import static org.junit.Assert.assertTrue;
  * rather than handed to uninstrumented server code.
  */
 public class RuntimeInjectionTest {
+    private static final RuntimeInjectionTarget NO_USABLE_BINDING = new RuntimeInjectionTarget() {
+        @Override
+        public boolean usable() {
+            return false;
+        }
+
+        @Override
+        public boolean inject() {
+            throw new AssertionError("an unusable binding must not be asked to inject");
+        }
+    };
+
     @Before
     public void resetInjection() {
-        UnboundNms.install();
         BukkitTestServer.install();
         RuntimeInjection.reset();
     }
@@ -34,7 +44,7 @@ public class RuntimeInjectionTest {
 
     @Test
     public void anInstallWithoutAUsableNmsBindingIsRefusedAndNamesTheReason() {
-        RuntimeInjection.Outcome outcome = RuntimeInjection.install();
+        RuntimeInjection.Outcome outcome = RuntimeInjection.install(NO_USABLE_BINDING);
 
         assertFalse(outcome.installed());
         assertEquals(RuntimeInjection.Failure.NO_BINDING, outcome.failure());
@@ -43,12 +53,12 @@ public class RuntimeInjectionTest {
 
     @Test
     public void theOutcomeIsResolvedOnceUntilReset() {
-        RuntimeInjection.Outcome first = RuntimeInjection.install();
+        RuntimeInjection.Outcome first = RuntimeInjection.install(NO_USABLE_BINDING);
 
-        assertSame(first, RuntimeInjection.install());
+        assertSame(first, RuntimeInjection.install(NO_USABLE_BINDING));
 
         RuntimeInjection.reset();
-        assertFalse(RuntimeInjection.install() == first);
+        assertFalse(RuntimeInjection.install(NO_USABLE_BINDING) == first);
     }
 
     @Test
@@ -59,16 +69,16 @@ public class RuntimeInjectionTest {
         IrisStartupValidation.markRuntimeReady();
         assertTrue(IrisStartupValidation.isReady());
 
-        RuntimeInjection.installIfDeferred();
+        RuntimeInjection.installIfDeferred(NO_USABLE_BINDING);
 
         assertFalse(IrisStartupValidation.isReady());
-        assertEquals(RuntimeInjection.install().lockReason(),
+        assertEquals(RuntimeInjection.install(NO_USABLE_BINDING).lockReason(),
                 IrisStartupValidation.denialReason().orElseThrow());
     }
 
     @Test
     public void anUninstalledRuntimeReportsItself() {
-        RuntimeInjection.install();
+        RuntimeInjection.install(NO_USABLE_BINDING);
 
         assertFalse(RuntimeInjection.isInstalled());
     }

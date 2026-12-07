@@ -176,6 +176,7 @@ art/arcane/iris/platform/bukkit/api/BukkitTerrainService.java	SERVICES	2
 art/arcane/iris/platform/bukkit/api/IrisApiEventService.java	SERVICES	2
 art/arcane/iris/platform/bukkit/nms/BukkitTileWriteScheduler.java	SCHEDULER	2
 art/arcane/iris/platform/bukkit/nms/NmsBindingSelection.java	SETTINGS	1
+art/arcane/iris/platform/bukkit/nms/NmsRuntimeInjectionTarget.java	NMS	2
 art/arcane/iris/platform/bukkit/nms/SavedTerrainSnapshotPolicy.java	SCHEDULER	1
 art/arcane/iris/platform/bukkit/plugin/VolmitPlugin.java	SCHEDULER	2
 art/arcane/iris/platform/bukkit/plugin/VolmitSender.java	SCHEDULER	2
@@ -299,7 +300,6 @@ art/arcane/iris/world/runtime/ChunkJobReporter.java	SETTINGS	1
 art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java	NMS	1
 art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java	SCHEDULER	4
 art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java	TOOLBELT	1
-art/arcane/iris/world/runtime/RuntimeInjection.java	NMS	2
 art/arcane/iris/world/runtime/WorldRuntimeControlService.java	SERVICES	2
 art/arcane/iris/world/runtime/WorldRuntimeControlService.java	SETTINGS	1
 art/arcane/iris/world/runtime/WorldRuntimeControlService.java	TOOLBELT	2

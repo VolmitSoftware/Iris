@@ -4,6 +4,7 @@ import art.arcane.iris.pack.datapack.ServerRestart;
 import art.arcane.iris.pack.datapack.LoadedDatapackRuntime;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.platform.bukkit.nms.NmsRuntimeInjectionTarget;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.FailurePropagation;
 import art.arcane.iris.spi.FutureCompletion;
@@ -122,7 +123,7 @@ public final class WorldLifecycleService {
     public CompletableFuture<World> create(WorldLifecycleRequest request) {
         WorldLifecycleBackend backend;
         try {
-            RuntimeInjection.installIfDeferred();
+            RuntimeInjection.installIfDeferred(new NmsRuntimeInjectionTarget());
             if (request.callerKind() == WorldLifecycleCaller.FORCED_STUDIO) {
                 IrisServices.get(LoadedDatapackRuntime.class).requireWorldCreationReady(true);
             } else {

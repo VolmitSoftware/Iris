@@ -10,6 +10,7 @@ import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.NmsRuntimeInjectionTarget;
 import art.arcane.iris.platform.bukkit.nms.v1X.NMSBinding1X;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -137,7 +138,7 @@ public final class Tasks {
                     Diagnostic.Logger.INFO.create("- Deferred to the first world load. Set general.eagerRuntimeInjection to verify it during startup."));
         }
 
-        RuntimeInjection.Outcome outcome = RuntimeInjection.install();
+        RuntimeInjection.Outcome outcome = RuntimeInjection.install(new NmsRuntimeInjectionTarget());
         if (outcome.installed()) {
             return CheckResult.stable();
         }

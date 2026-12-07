@@ -38,6 +38,7 @@ import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
+import art.arcane.iris.platform.bukkit.nms.NmsRuntimeInjectionTarget;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.spi.IrisLogging;
@@ -519,7 +520,7 @@ public final class IrisWorldGeneratorResolver {
             Iris.debug("Using staged runtime generator for " + worldName);
             return stagedGenerator;
         }
-        RuntimeInjection.installIfDeferred();
+        RuntimeInjection.installIfDeferred(new NmsRuntimeInjectionTarget());
         startupLock = startupLockedGenerator(worldName);
         if (startupLock != null) {
             return startupLock;

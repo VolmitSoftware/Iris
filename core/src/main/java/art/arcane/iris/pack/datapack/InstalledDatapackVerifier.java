@@ -23,8 +23,6 @@ import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.DimensionStorageLayout;
 import art.arcane.iris.world.WorldSlotKey;
@@ -35,7 +33,6 @@ import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Objects;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -49,15 +46,11 @@ public final class InstalledDatapackVerifier {
     private final InstalledIrisPacks packs;
     private final DatapackLocations locations;
     private final RestartNotice restartNotice;
-    private final Supplier<INMSBinding> nms;
+    private final ServerWorldgenRegistry registry;
 
-    public InstalledDatapackVerifier(InstalledIrisPacks packs, DatapackLocations locations, RestartNotice restartNotice) {
-        this(packs, locations, restartNotice, INMS::get);
-    }
-
-    InstalledDatapackVerifier(InstalledIrisPacks packs, DatapackLocations locations, RestartNotice restartNotice,
-                              Supplier<INMSBinding> nms) {
-        this.nms = Objects.requireNonNull(nms, "nms");
+    public InstalledDatapackVerifier(InstalledIrisPacks packs, DatapackLocations locations, RestartNotice restartNotice,
+                                     ServerWorldgenRegistry registry) {
+        this.registry = Objects.requireNonNull(registry, "registry");
         this.packs = Objects.requireNonNull(packs, "packs");
         this.locations = Objects.requireNonNull(locations, "locations");
         this.restartNotice = Objects.requireNonNull(restartNotice, "restartNotice");
@@ -82,7 +75,7 @@ public final class InstalledDatapackVerifier {
         if (!bad) {
             return false;
         }
-        if (nms.get().supportsDataPacks()) {
+        if (registry.supportsDataPacks()) {
             IrisLogging.warn(POST_COMPILE_RESTART_WARNING);
             restartNotice.announceToOperators();
         }
@@ -104,7 +97,7 @@ public final class InstalledDatapackVerifier {
         KSet<String> keys = customBiomeKeys(dimension);
         String key = packKey(dimension);
 
-        if (!nms.get().supportsDataPacks()) {
+        if (!registry.supportsDataPacks()) {
             if (!keys.isEmpty()) {
                 IrisLogging.warn("Pack " + key + " has " + keys.size() + " custom biome(s). ");
                 IrisLogging.warn("Your server version does not yet support datapacks for iris.");
@@ -115,7 +108,7 @@ public final class InstalledDatapackVerifier {
 
         boolean warn = false;
         for (String i : keys) {
-            if (!nms.get().hasBiome(i)) {
+            if (!registry.hasBiome(i)) {
                 if (reportRuntimeFailure) {
                     IrisLogging.warn("The Biome " + i + " is not registered on the server.");
                 }
@@ -123,7 +116,7 @@ public final class InstalledDatapackVerifier {
             }
         }
 
-        if (nms.get().missingDimensionTypes(dimension.getDimensionTypeKey())) {
+        if (registry.missingDimensionTypes(dimension.getDimensionTypeKey())) {
             if (reportRuntimeFailure) {
                 IrisLogging.warn("The Dimension Type for " + dimension.getLoadFile() + " is not registered on the server.");
             }

@@ -22,6 +22,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bukkit.BukkitOperatorRestartNotice;
 import art.arcane.iris.platform.bukkit.BukkitServerRestart;
+import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
@@ -47,6 +48,7 @@ public final class BukkitDatapackServices {
                 new InstalledIrisPacks(platform, () -> IrisWorlds.get().getPacks()),
                 (levelName, levelRoot) -> BukkitWorldConfiguration.readIrisGeneratorBindings(
                         ServerProperties.BUKKIT_YML, levelName, levelRoot),
+                new BukkitWorldgenRegistry(INMS::get),
                 () -> serverMinecraftVersion(Bukkit.getServer()));
         return DatapackServices.create(
                 environment,

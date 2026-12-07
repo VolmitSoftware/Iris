@@ -6,7 +6,6 @@ import org.junit.Rule;
 import art.arcane.iris.testsupport.LogCapture;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -62,7 +61,7 @@ public class InstalledDatapackVerifierTest {
     private static InstalledDatapackVerifier verifier(VerificationFixture fixture,
                                                       InstalledDatapackVerifier.RestartNotice notice) {
         DatapackEnvironment environment = TestDatapacks.unboundEnvironment();
-        return new InstalledDatapackVerifier(environment.packs(), environment.locations(), notice, fixture::binding);
+        return new InstalledDatapackVerifier(environment.packs(), environment.locations(), notice, fixture.registry());
     }
 
     @SuppressWarnings("unchecked")
@@ -92,17 +91,17 @@ public class InstalledDatapackVerifierTest {
         when(loader.loadAll(any(String[].class))).thenReturn(new KList<>(dimension));
         when(data.getDimensionLoader()).thenReturn(loader);
 
-        INMSBinding binding = mock(INMSBinding.class);
-        when(binding.supportsDataPacks()).thenReturn(true);
-        when(binding.hasBiome("overworld:missing")).thenReturn(false);
-        when(binding.missingDimensionTypes("iris:overworld")).thenReturn(true);
-        return new VerificationFixture(data, dimension, binding);
+        ServerWorldgenRegistry registry = mock(ServerWorldgenRegistry.class);
+        when(registry.supportsDataPacks()).thenReturn(true);
+        when(registry.hasBiome("overworld:missing")).thenReturn(false);
+        when(registry.missingDimensionTypes("iris:overworld")).thenReturn(true);
+        return new VerificationFixture(data, dimension, registry);
     }
 
     private record VerificationFixture(
             IrisData data,
             IrisDimension dimension,
-            INMSBinding binding
+            ServerWorldgenRegistry registry
     ) {
     }
 }

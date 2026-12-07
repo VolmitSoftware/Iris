@@ -68,6 +68,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
                 new DatapackLocations(platformSource, () -> temporaryFolder.getRoot()),
                 packs,
                 (levelName, levelRoot) -> List.of(),
+                mock(ServerWorldgenRegistry.class),
                 () -> null);
         DatapackImportSources sources = mock(DatapackImportSources.class);
         when(sources.configuredImports(pack)).thenReturn(Set.of(url("configured")));

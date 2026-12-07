@@ -55,7 +55,7 @@ public record DatapackServices(
         DatapackImportSources importSources = new DatapackImportSources(environment.locations(), environment.packs());
         DatapackIngestService ingest = new DatapackIngestService(environment, runtime, restart, importSources);
         InstalledDatapackVerifier verifier = new InstalledDatapackVerifier(
-                environment.packs(), environment.locations(), restartNotice);
+                environment.packs(), environment.locations(), restartNotice, environment.worldgenRegistry());
         IrisDatapackInstaller installer = new IrisDatapackInstaller(
                 runtime, inputs, environment.locations(), ingest::reapplyFromStaging, verifier);
         return new DatapackServices(runtime, restart, installer, verifier, ingest);

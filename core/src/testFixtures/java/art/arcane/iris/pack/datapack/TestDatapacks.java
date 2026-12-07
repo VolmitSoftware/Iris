@@ -20,6 +20,7 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
 
@@ -50,6 +51,7 @@ public final class TestDatapacks {
                 new DatapackLocations(platform, () -> levelRoot),
                 new InstalledIrisPacks(platform, worldPacks),
                 (levelName, root) -> List.of(),
+                new NativeBindingWorldgenRegistry(),
                 () -> null);
     }
 
@@ -68,5 +70,23 @@ public final class TestDatapacks {
     public static DatapackServices services(DatapackEnvironment environment, ServerRestart restart) {
         return DatapackServices.create(environment, ignored -> restart, () -> {
         });
+    }
+
+    /** Answers registry questions through whichever native binding the test process resolves. */
+    private static final class NativeBindingWorldgenRegistry implements ServerWorldgenRegistry {
+        @Override
+        public boolean supportsDataPacks() {
+            return INMS.get().supportsDataPacks();
+        }
+
+        @Override
+        public boolean hasBiome(String key) {
+            return INMS.get().hasBiome(key);
+        }
+
+        @Override
+        public boolean missingDimensionTypes(String... keys) {
+            return INMS.get().missingDimensionTypes(keys);
+        }
     }
 }

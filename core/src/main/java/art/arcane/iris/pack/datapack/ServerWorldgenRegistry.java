@@ -1,0 +1,10 @@
+package art.arcane.iris.pack.datapack;
+
+/** The worldgen entries the running server has registered from the datapacks it loaded. */
+public interface ServerWorldgenRegistry {
+    boolean supportsDataPacks();
+
+    boolean hasBiome(String key);
+
+    boolean missingDimensionTypes(String... keys);
+}

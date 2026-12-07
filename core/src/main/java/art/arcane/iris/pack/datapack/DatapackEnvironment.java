@@ -27,8 +27,8 @@ import java.util.function.Supplier;
 
 /**
  * What the datapack services read from the running process: the live settings, the bound platform, where datapacks
- * live, which Iris packs are installed, which Iris generators the server binds to the level and the Minecraft version
- * the server reports. Every part is asked on each use.
+ * live, which Iris packs are installed, which Iris generators the server binds to the level, which worldgen entries
+ * the server registered and the Minecraft version the server reports. Every part is asked on each use.
  */
 public record DatapackEnvironment(
         Supplier<IrisSettings> settings,
@@ -36,6 +36,7 @@ public record DatapackEnvironment(
         DatapackLocations locations,
         InstalledIrisPacks packs,
         IrisGeneratorBindingSource generatorBindings,
+        ServerWorldgenRegistry worldgenRegistry,
         Supplier<String> serverMinecraftVersion
 ) {
     public DatapackEnvironment {
@@ -44,6 +45,7 @@ public record DatapackEnvironment(
         Objects.requireNonNull(locations, "locations");
         Objects.requireNonNull(packs, "packs");
         Objects.requireNonNull(generatorBindings, "generatorBindings");
+        Objects.requireNonNull(worldgenRegistry, "worldgenRegistry");
         Objects.requireNonNull(serverMinecraftVersion, "serverMinecraftVersion");
     }
 

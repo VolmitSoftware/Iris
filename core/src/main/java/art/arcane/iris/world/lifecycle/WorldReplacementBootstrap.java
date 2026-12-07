@@ -7,7 +7,6 @@ import art.arcane.iris.world.lifecycle.WorldReplacementFilesystem.ReplacementPat
 import art.arcane.iris.world.lifecycle.WorldReplacementJournal.Phase;
 import art.arcane.iris.world.lifecycle.WorldReplacementJournal.Transaction;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -23,7 +22,7 @@ public final class WorldReplacementBootstrap {
     public static ReconcileResult reconcile(
             Path dataDirectory,
             Path levelRoot,
-            Path bukkitConfiguration,
+            WorldGeneratorStore generators,
             Consumer<String> feedback
     ) throws IOException {
         Path requiredDataDirectory = Objects.requireNonNull(dataDirectory, "dataDirectory")
@@ -32,10 +31,7 @@ public final class WorldReplacementBootstrap {
         Path requiredLevelRoot = Objects.requireNonNull(levelRoot, "levelRoot")
                 .toAbsolutePath()
                 .normalize();
-        File requiredBukkitConfiguration = Objects.requireNonNull(bukkitConfiguration, "bukkitConfiguration")
-                .toAbsolutePath()
-                .normalize()
-                .toFile();
+        WorldGeneratorStore requiredGenerators = Objects.requireNonNull(generators, "generators");
         Consumer<String> requiredFeedback = Objects.requireNonNull(feedback, "feedback");
         List<Transaction> transactions = WorldReplacementJournal.load(requiredDataDirectory, requiredLevelRoot);
         int published = 0;
@@ -58,7 +54,7 @@ public final class WorldReplacementBootstrap {
             ReconcileAction action = reconcileTransaction(
                     requiredDataDirectory,
                     requiredLevelRoot,
-                    requiredBukkitConfiguration,
+                    requiredGenerators,
                     transaction,
                     requiredFeedback
             );
@@ -86,16 +82,13 @@ public final class WorldReplacementBootstrap {
     private static ReconcileAction reconcileTransaction(
             Path dataDirectory,
             Path levelRoot,
-            File bukkitConfiguration,
+            WorldGeneratorStore generators,
             Transaction transaction,
             Consumer<String> feedback
     ) throws IOException {
         ExactWorldSlotPathPolicy.Target target = WorldReplacementJournal.resolveTarget(transaction, levelRoot);
         ReplacementPaths paths = WorldReplacementFilesystem.paths(target, transaction.id());
-        WorldGeneratorSnapshot current = BukkitWorldConfiguration.snapshot(
-                bukkitConfiguration,
-                transaction.worldName()
-        );
+        WorldGeneratorSnapshot current = generators.snapshot(transaction.worldName());
         WorldGeneratorSnapshot replacement = replacementSnapshot(transaction);
         if (transaction.phase() == Phase.CLEANUP_PENDING) {
             if (!current.matchesGeneratorAndSeed(replacement)) {
@@ -114,14 +107,14 @@ public final class WorldReplacementBootstrap {
             return ReconcileAction.ROLLED_BACK;
         }
         if (transaction.phase() == Phase.ROLLBACK_PENDING) {
-            rollback(dataDirectory, bukkitConfiguration, transaction, paths, current, replacement);
+            rollback(dataDirectory, generators, transaction, paths, current, replacement);
             feedback.accept("Restored the retained world for " + transaction.worldKey() + ".");
             return ReconcileAction.ROLLED_BACK;
         }
         Transaction active = transaction;
         if (active.phase() == Phase.PREPARED) {
             if (current.matchesGeneratorAndSeed(active.originalConfiguration())) {
-                rollback(dataDirectory, bukkitConfiguration, active, paths, current, replacement);
+                rollback(dataDirectory, generators, active, paths, current, replacement);
                 feedback.accept("Cancelled incomplete Iris world replacement for " + active.worldKey() + ".");
                 return ReconcileAction.ROLLED_BACK;
             }
@@ -134,7 +127,7 @@ public final class WorldReplacementBootstrap {
         if (active.phase() == Phase.ARMED) {
             if (!current.matchesGeneratorAndSeed(replacement)) {
                 if (current.matchesGeneratorAndSeed(active.originalConfiguration())) {
-                    rollback(dataDirectory, bukkitConfiguration, active, paths, current, replacement);
+                    rollback(dataDirectory, generators, active, paths, current, replacement);
                     feedback.accept("Cancelled Iris world replacement for " + active.worldKey() + ".");
                     return ReconcileAction.ROLLED_BACK;
                 }
@@ -164,7 +157,7 @@ public final class WorldReplacementBootstrap {
         if (active.phase() == Phase.PUBLISHED) {
             if (!current.matchesGeneratorAndSeed(replacement)) {
                 if (current.matchesGeneratorAndSeed(active.originalConfiguration())) {
-                    rollback(dataDirectory, bukkitConfiguration, active, paths, current, replacement);
+                    rollback(dataDirectory, generators, active, paths, current, replacement);
                     feedback.accept("Rolled back Iris world replacement for " + active.worldKey() + ".");
                     return ReconcileAction.ROLLED_BACK;
                 }
@@ -197,7 +190,7 @@ public final class WorldReplacementBootstrap {
 
     private static void rollback(
             Path dataDirectory,
-            File bukkitConfiguration,
+            WorldGeneratorStore generators,
             Transaction transaction,
             ReplacementPaths paths,
             WorldGeneratorSnapshot current,
@@ -217,8 +210,7 @@ public final class WorldReplacementBootstrap {
         if (current.matchesGeneratorAndSeed(replacement)) {
             boolean restored;
             try {
-                restored = BukkitWorldConfiguration.restoreIfMatching(
-                        bukkitConfiguration,
+                restored = generators.restoreIfMatching(
                         rollback.worldName(),
                         replacement,
                         rollback.originalConfiguration()
@@ -228,10 +220,7 @@ public final class WorldReplacementBootstrap {
                 throw failure;
             }
             if (!restored) {
-                WorldGeneratorSnapshot observed = BukkitWorldConfiguration.snapshot(
-                        bukkitConfiguration,
-                        rollback.worldName()
-                );
+                WorldGeneratorSnapshot observed = generators.snapshot(rollback.worldName());
                 if (!observed.matchesGeneratorAndSeed(rollback.originalConfiguration())) {
                     IOException failure = conflict(
                             rollback,

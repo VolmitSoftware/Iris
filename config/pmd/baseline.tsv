@@ -697,7 +697,7 @@ AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.PaperLikeRuntimeBackend	P
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#create	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleService	WorldLifecycleService#unloadSettledAsync	1
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldLifecycleSupport	WorldLifecycleSupport.IrisWorldRuntimeExecution#runGlobal	2
-CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	WorldReplacementBootstrap#reconcileTransaction(Path, Path, File, Transaction, Consumer<String>)	23
+CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementBootstrap	WorldReplacementBootstrap#reconcileTransaction(Path, Path, WorldGeneratorStore, Transaction, Consumer<String>)	23
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#prepareRollback(ReplacementPaths, boolean)	19
 CyclomaticComplexity	art.arcane.iris.world.lifecycle.WorldReplacementFilesystem	WorldReplacementFilesystem#publish(ReplacementPaths, boolean, String)	19
 AvoidCatchingThrowable	art.arcane.iris.world.lifecycle.WorldsProviderBackend	WorldsProviderBackend#create	1

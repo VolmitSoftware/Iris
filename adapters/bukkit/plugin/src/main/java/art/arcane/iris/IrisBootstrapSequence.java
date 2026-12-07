@@ -85,7 +85,8 @@ final class IrisBootstrapSequence {
             WorldReplacementBootstrap.ReconcileResult result = WorldReplacementBootstrap.reconcile(
                     context.getDataDirectory(),
                     startupPaths.levelRoot(),
-                    startupPaths.bukkitConfiguration(),
+                    BukkitWorldConfiguration.generatorStore(
+                            startupPaths.bukkitConfiguration().toAbsolutePath().normalize().toFile()),
                     message -> context.getLogger().info(message)
             );
             if (result.transactions() > 0) {

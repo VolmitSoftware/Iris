@@ -252,7 +252,7 @@ public class WorldReplacementBootstrapTest {
         WorldReplacementBootstrap.ReconcileResult result = WorldReplacementBootstrap.reconcile(
                 dataDirectory,
                 otherLevelRoot,
-                bukkitConfiguration,
+                BukkitWorldConfiguration.generatorStore(bukkitConfiguration.toFile()),
                 ignored -> {
                 }
         );
@@ -464,7 +464,7 @@ public class WorldReplacementBootstrapTest {
         WorldReplacementBootstrap.ReconcileResult result = WorldReplacementBootstrap.reconcile(
                 dataDirectory,
                 otherLevelRoot,
-                bukkitConfiguration,
+                BukkitWorldConfiguration.generatorStore(bukkitConfiguration.toFile()),
                 ignored -> {
                 }
         );
@@ -482,7 +482,7 @@ public class WorldReplacementBootstrapTest {
         return WorldReplacementBootstrap.reconcile(
                 dataDirectory,
                 levelRoot,
-                bukkitConfiguration,
+                BukkitWorldConfiguration.generatorStore(bukkitConfiguration.toFile()),
                 ignored -> {
                 }
         );

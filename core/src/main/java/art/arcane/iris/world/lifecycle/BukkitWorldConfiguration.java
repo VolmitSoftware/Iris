@@ -171,6 +171,10 @@ public final class BukkitWorldConfiguration {
         return (levelName, levelRoot) -> readIrisGeneratorBindings(requiredConfigurationFile, levelName, levelRoot);
     }
 
+    public static WorldGeneratorStore generatorStore(File configurationFile) {
+        return new FileGeneratorStore(Objects.requireNonNull(configurationFile, "configurationFile"));
+    }
+
     /**
      * Classifies the world storage behind every Iris entry in bukkit.yml, and behind every vanilla slot of the level
      * that holds an Iris world, bound or not.
@@ -864,6 +868,22 @@ public final class BukkitWorldConfiguration {
             NamespacedKey worldKey,
             String configuredGenerator
     ) {
+    }
+
+    private record FileGeneratorStore(File configurationFile) implements WorldGeneratorStore {
+        @Override
+        public WorldGeneratorSnapshot snapshot(String worldName) throws IOException {
+            return BukkitWorldConfiguration.snapshot(configurationFile, worldName);
+        }
+
+        @Override
+        public boolean restoreIfMatching(
+                String worldName,
+                WorldGeneratorSnapshot expectedCurrent,
+                WorldGeneratorSnapshot restoration
+        ) throws IOException {
+            return BukkitWorldConfiguration.restoreIfMatching(configurationFile, worldName, expectedCurrent, restoration);
+        }
     }
 
     public record GeneratorReplacement(

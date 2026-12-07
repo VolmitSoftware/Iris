@@ -19,6 +19,11 @@ final class BukkitWorldgenRegistry implements ServerWorldgenRegistry {
     }
 
     @Override
+    public boolean supportsIrisWorldGeneration() {
+        return binding.get().supportsIrisWorldGeneration();
+    }
+
+    @Override
     public boolean hasBiome(String key) {
         return binding.get().hasBiome(key);
     }

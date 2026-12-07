@@ -140,7 +140,6 @@ art/arcane/iris/pack/datapack/BukkitDatapackServices.java	NMS	1
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	PLATFORMS	1
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	SERVICES	5
 art/arcane/iris/pack/datapack/BukkitDatapackServices.java	SETTINGS	1
-art/arcane/iris/pack/datapack/LoadedDatapackRuntime.java	NMS	2
 art/arcane/iris/pack/datapack/export/compile/object/ObjectStage.java	SETTINGS	1
 art/arcane/iris/pack/loading/IrisData.java	PLATFORMS	1
 art/arcane/iris/pack/loading/IrisData.java	SCHEDULER	1

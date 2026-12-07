@@ -20,7 +20,6 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisStartupValidation;
 
@@ -43,14 +42,16 @@ public final class LoadedDatapackRuntime {
 
     private final Object lock = new Object();
     private final DatapackCompilerInputs inputs;
+    private final ServerWorldgenRegistry registry;
     private volatile boolean ready;
     private volatile String compilerInputFingerprint = "";
     private volatile Map<String, String> registryRequirements = Map.of();
     private volatile long generation;
     private volatile boolean restartRequired;
 
-    LoadedDatapackRuntime(DatapackCompilerInputs inputs) {
+    LoadedDatapackRuntime(DatapackCompilerInputs inputs, ServerWorldgenRegistry registry) {
         this.inputs = Objects.requireNonNull(inputs, "inputs");
+        this.registry = Objects.requireNonNull(registry, "registry");
     }
 
     public boolean isReadyFor(IrisDimension dimension) {
@@ -62,8 +63,8 @@ public final class LoadedDatapackRuntime {
             return false;
         }
         try {
-            if (!INMS.get().supportsIrisWorldGeneration()
-                    || INMS.get().missingDimensionTypes(requiredDimension.getDimensionTypeKey())) {
+            if (!registry.supportsIrisWorldGeneration()
+                    || registry.missingDimensionTypes(requiredDimension.getDimensionTypeKey())) {
                 return false;
             }
             Map<String, String> requiredRegistryEntries = inputs.registryRequirements(requiredDimension);

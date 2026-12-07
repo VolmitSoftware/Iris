@@ -50,7 +50,7 @@ public record DatapackServices(
             InstalledDatapackVerifier.RestartNotice restartNotice
     ) {
         DatapackCompilerInputs inputs = new DatapackCompilerInputs(environment);
-        LoadedDatapackRuntime runtime = new LoadedDatapackRuntime(inputs);
+        LoadedDatapackRuntime runtime = new LoadedDatapackRuntime(inputs, environment.worldgenRegistry());
         ServerRestart restart = Objects.requireNonNull(restartFactory.apply(runtime), "restart");
         DatapackImportSources importSources = new DatapackImportSources(environment.locations(), environment.packs());
         DatapackIngestService ingest = new DatapackIngestService(environment, runtime, restart, importSources);

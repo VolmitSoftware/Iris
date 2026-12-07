@@ -64,7 +64,7 @@ public final class TestDatapacks {
     }
 
     public static LoadedDatapackRuntime runtime(DatapackEnvironment environment) {
-        return new LoadedDatapackRuntime(new DatapackCompilerInputs(environment));
+        return new LoadedDatapackRuntime(new DatapackCompilerInputs(environment), environment.worldgenRegistry());
     }
 
     public static DatapackServices services(DatapackEnvironment environment, ServerRestart restart) {
@@ -77,6 +77,11 @@ public final class TestDatapacks {
         @Override
         public boolean supportsDataPacks() {
             return INMS.get().supportsDataPacks();
+        }
+
+        @Override
+        public boolean supportsIrisWorldGeneration() {
+            return INMS.get().supportsIrisWorldGeneration();
         }
 
         @Override

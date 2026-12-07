@@ -4,6 +4,8 @@ package art.arcane.iris.pack.datapack;
 public interface ServerWorldgenRegistry {
     boolean supportsDataPacks();
 
+    boolean supportsIrisWorldGeneration();
+
     boolean hasBiome(String key);
 
     boolean missingDimensionTypes(String... keys);

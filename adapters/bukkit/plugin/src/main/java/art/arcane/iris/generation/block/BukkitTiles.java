@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.block;
 
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.nms.BukkitTileWriteScheduler;
 import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -131,7 +132,7 @@ public final class BukkitTiles {
         if (resolved == null) throw new IllegalStateException("Material not set: " + tile.getMaterialKey());
         if (block.getType() != resolved)
             throw new IllegalStateException("Material mismatch: " + block.getType() + " vs " + resolved);
-        BukkitPlatform.deserializeTile(tile.getProperties(), block.getLocation());
+        BukkitPlatform.deserializeTile(tile.getProperties(), block.getLocation(), BukkitTileWriteScheduler.INSTANCE);
     }
 
     public static boolean tryApply(TileData tile, Block block) {

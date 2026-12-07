@@ -32,6 +32,7 @@ import art.arcane.iris.spi.PlatformScheduler;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.spi.VanillaDataSource;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
+import art.arcane.volmlib.nativelib.terrain.TileWriteScheduler;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KMap;
@@ -271,8 +272,8 @@ public final class BukkitPlatform implements IrisPlatform {
         return INMS.get().serializeTile(location);
     }
 
-    public static void deserializeTile(KMap<String, Object> properties, Location location) {
-        INMS.get().deserializeTile(properties, location);
+    public static void deserializeTile(KMap<String, Object> properties, Location location, TileWriteScheduler scheduler) {
+        INMS.get().deserializeTile(properties, location, scheduler);
     }
 
     public static ItemStack applyCustomNbt(ItemStack itemStack, KMap<String, Object> customNbt) {

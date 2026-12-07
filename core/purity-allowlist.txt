@@ -1,6 +1,5 @@
 art/arcane/iris/platform/bukkit/BukkitPlatform.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
-art/arcane/iris/platform/bukkit/nms/BukkitTileWriteScheduler.java
 art/arcane/iris/platform/bukkit/nms/INMSBinding.java
 art/arcane/iris/platform/bukkit/nms/MinecraftVersion.java
 art/arcane/iris/platform/bukkit/plugin/IrisService.java

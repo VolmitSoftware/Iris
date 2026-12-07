@@ -90,10 +90,6 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     KMap<String, Object> serializeTile(Location location);
 
-    default void deserializeTile(KMap<String, Object> data, Location location) {
-        deserializeTile(data, location, BukkitTileWriteScheduler.INSTANCE);
-    }
-
     CompoundTag serializeEntity(Entity location);
 
     Entity deserializeEntity(CompoundTag s, Location newPosition);

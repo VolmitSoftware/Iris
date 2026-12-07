@@ -7,6 +7,7 @@ import art.arcane.iris.studio.jigsaw.JigsawStudioService.ActiveStudio;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.nms.BukkitTileWriteScheduler;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KMap;
@@ -80,7 +81,7 @@ final class JigsawStudioChunkWriter {
                         + connector.orientation() + "'", exception);
             }
             target.setBlockData(marker, false);
-            BukkitPlatform.deserializeTile(markerNbt(connector.connector()), target.getLocation());
+            BukkitPlatform.deserializeTile(markerNbt(connector.connector()), target.getLocation(), BukkitTileWriteScheduler.INSTANCE);
             return;
         }
         if (renderedBlock != null) {
@@ -339,7 +340,7 @@ final class JigsawStudioChunkWriter {
                         + " is " + actualOrientation + " instead of " + renderedConnector.orientation());
             }
             KMap<String, Object> expected = markerNbt(renderedConnector.connector());
-            BukkitPlatform.deserializeTile(expected, target.getLocation());
+            BukkitPlatform.deserializeTile(expected, target.getLocation(), BukkitTileWriteScheduler.INSTANCE);
         }
     }
 

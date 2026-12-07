@@ -39,7 +39,7 @@ public final class NoiseNatives {
     private NoiseNatives() {
     }
 
-    public static void provision(Path cacheRoot, SlimJar.BootstrapLogger logger) {
+    public static void provision(Path cacheRoot, BootstrapLogger logger) {
         if (System.getProperty(LIBRARY_PROPERTY) != null
                 || "off".equalsIgnoreCase(System.getProperty(POLICY_PROPERTY, "").trim())) {
             return;
@@ -63,7 +63,7 @@ public final class NoiseNatives {
     }
 
     static Path install(Path cacheRoot, String platform, ClassLoader resources, Fetcher fetcher,
-                        SlimJar.BootstrapLogger logger) {
+                        BootstrapLogger logger) {
         if (platform == null) {
             return null;
         }

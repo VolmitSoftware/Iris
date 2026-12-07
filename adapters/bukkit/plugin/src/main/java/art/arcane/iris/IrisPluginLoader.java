@@ -1,5 +1,6 @@
 package art.arcane.iris;
 
+import art.arcane.iris.platform.bootstrap.BootstrapLogger;
 import art.arcane.iris.platform.bootstrap.SlimJar;
 import io.papermc.paper.ServerBuildInfo;
 import io.papermc.paper.plugin.bootstrap.PluginProviderContext;
@@ -29,7 +30,7 @@ public final class IrisPluginLoader implements PluginLoader {
     public void classloader(PluginClasspathBuilder classpathBuilder) {
         PluginProviderContext context = classpathBuilder.getContext();
         Path libraryRoot = context.getDataDirectory().resolve("cache").resolve("libraries");
-        SlimJar.loadBootstrap(libraryRoot, ServerBuildInfo.buildInfo().minecraftVersionId(), new SlimJar.BootstrapLogger() {
+        SlimJar.loadBootstrap(libraryRoot, ServerBuildInfo.buildInfo().minecraftVersionId(), new BootstrapLogger() {
             @Override
             public void info(String message) {
                 context.getLogger().info(message);

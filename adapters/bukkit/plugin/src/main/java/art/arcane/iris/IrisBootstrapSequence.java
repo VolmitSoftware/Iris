@@ -12,6 +12,7 @@ import art.arcane.iris.pack.DefaultPackBootstrapProvisioner.BootstrapRequest;
 import art.arcane.iris.pack.datapack.DataVersion;
 import io.papermc.paper.ServerBuildInfo;
 import art.arcane.iris.pack.DefaultPackBootstrapProvisioner.ProvisionResult;
+import art.arcane.iris.platform.bootstrap.BootstrapLogger;
 import art.arcane.iris.platform.bootstrap.SlimJar;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
@@ -58,7 +59,7 @@ final class IrisBootstrapSequence {
         SlimJar.loadBootstrap(
                 context.getDataDirectory().resolve("cache").resolve("libraries"),
                 ServerBuildInfo.buildInfo().minecraftVersionId(),
-                new SlimJar.BootstrapLogger() {
+                new BootstrapLogger() {
                     @Override
                     public void info(String message) {
                         context.getLogger().info(message);

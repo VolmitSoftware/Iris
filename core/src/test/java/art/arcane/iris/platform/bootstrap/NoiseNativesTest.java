@@ -34,7 +34,7 @@ public class NoiseNativesTest {
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     private final List<String> errors = new ArrayList<>();
-    private final SlimJar.BootstrapLogger logger = new SlimJar.BootstrapLogger() {
+    private final BootstrapLogger logger = new BootstrapLogger() {
         @Override
         public void info(String message) {
         }

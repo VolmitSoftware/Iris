@@ -17,6 +17,7 @@ dependencies {
     compileOnly('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
     }
+    compileOnly('de.crazydev22.slimjar.helper:spigot:2.1.9')
     compileOnly(libs.paper.api)
     compileOnly(libs.paperlib)
     compileOnly(libs.bstats)

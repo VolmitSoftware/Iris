@@ -19,6 +19,7 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.IrisPlatform;
@@ -52,7 +53,9 @@ public final class TestDatapacks {
                 new InstalledIrisPacks(platform, worldPacks),
                 (levelName, root) -> List.of(),
                 new NativeBindingWorldgenRegistry(),
-                () -> null);
+                () -> null,
+                () -> false,
+                TestDatapacks::unhostedConsole);
     }
 
     public static DatapackEnvironment environment(IrisPlatform platform, File levelRoot) {
@@ -64,12 +67,17 @@ public final class TestDatapacks {
     }
 
     public static LoadedDatapackRuntime runtime(DatapackEnvironment environment) {
-        return new LoadedDatapackRuntime(new DatapackCompilerInputs(environment), environment.worldgenRegistry());
+        return new LoadedDatapackRuntime(
+                new DatapackCompilerInputs(environment), environment.worldgenRegistry(), environment.hostEnabled());
     }
 
     public static DatapackServices services(DatapackEnvironment environment, ServerRestart restart) {
         return DatapackServices.create(environment, ignored -> restart, () -> {
         });
+    }
+
+    private static ProgressFeedback unhostedConsole() {
+        throw new IllegalStateException("No Iris console sender is hosted");
     }
 
     /** Answers registry questions through whichever native binding the test process resolves. */

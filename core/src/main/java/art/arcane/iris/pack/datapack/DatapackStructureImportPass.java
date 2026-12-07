@@ -1,8 +1,8 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.pack.datapack.DatapackIngestService.Entry;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.BulkStructureImporter;
 import art.arcane.iris.structure.StructureImporter;
@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 
 /**
  * One pass of automatic editable structure imports over the managed datapack manifest: cleans up sources a pack no
@@ -26,6 +27,7 @@ final class DatapackStructureImportPass {
     private final Manifest manifest;
     private final boolean autoImportEnabled;
     private final DatapackImportSources importSources;
+    private final Supplier<ProgressFeedback> console;
     private final Map<String, Entry> manifestEntriesByUrl = new HashMap<>();
     private final Map<String, Entry> entriesByUrl = new HashMap<>();
     private final Set<String> completedUrls = new HashSet<>();
@@ -37,11 +39,12 @@ final class DatapackStructureImportPass {
     private int cleanupTargets;
 
     DatapackStructureImportPass(File root, Manifest manifest, boolean autoImportEnabled,
-                                DatapackImportSources importSources) {
+                                DatapackImportSources importSources, Supplier<ProgressFeedback> console) {
         this.root = root;
         this.manifest = manifest;
         this.autoImportEnabled = autoImportEnabled;
         this.importSources = importSources;
+        this.console = console;
         for (Entry entry : manifest.entries) {
             if (entry.url != null) {
                 manifestEntriesByUrl.put(entry.url, entry);
@@ -163,7 +166,7 @@ final class DatapackStructureImportPass {
             BulkStructureImporter.Report report = BulkStructureImporter.importManagedDatapackStructures(
                     data,
                     StructureImporter.Mode.OVERWRITE,
-                    BukkitPlatform.console(),
+                    console.get(),
                     structureKeys,
                     templateKeys
             );

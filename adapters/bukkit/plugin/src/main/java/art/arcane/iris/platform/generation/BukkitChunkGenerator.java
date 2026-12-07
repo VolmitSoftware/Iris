@@ -65,6 +65,7 @@ import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.generation.chunk.ColumnBiomeHunk;
 import art.arcane.iris.platform.bukkit.BukkitBiome;
+import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.generation.chunk.ChunkDataOutput;
 import art.arcane.iris.generation.chunk.SectionBuffer;
 import art.arcane.iris.generation.context.IrisContext;
@@ -608,7 +609,7 @@ public final class BukkitChunkGenerator extends ChunkGenerator implements Bukkit
                     throw new IllegalStateException("Unable to load the active Iris generation pack.", failure);
                 }
             }
-            return GeneratorTargets.loadInstalledTarget(world, dataLocation, dimensionKey);
+            return GeneratorTargets.loadInstalledTarget(world, dataLocation, dimensionKey, BukkitPlatform::console);
         });
     }
 

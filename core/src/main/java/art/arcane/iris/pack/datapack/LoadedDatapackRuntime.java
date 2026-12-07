@@ -19,7 +19,6 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisStartupValidation;
 
@@ -27,6 +26,7 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -43,23 +43,24 @@ public final class LoadedDatapackRuntime {
     private final Object lock = new Object();
     private final DatapackCompilerInputs inputs;
     private final ServerWorldgenRegistry registry;
+    private final BooleanSupplier hostEnabled;
     private volatile boolean ready;
     private volatile String compilerInputFingerprint = "";
     private volatile Map<String, String> registryRequirements = Map.of();
     private volatile long generation;
     private volatile boolean restartRequired;
 
-    LoadedDatapackRuntime(DatapackCompilerInputs inputs, ServerWorldgenRegistry registry) {
+    LoadedDatapackRuntime(DatapackCompilerInputs inputs, ServerWorldgenRegistry registry, BooleanSupplier hostEnabled) {
         this.inputs = Objects.requireNonNull(inputs, "inputs");
         this.registry = Objects.requireNonNull(registry, "registry");
+        this.hostEnabled = Objects.requireNonNull(hostEnabled, "hostEnabled");
     }
 
     public boolean isReadyFor(IrisDimension dimension) {
         IrisDimension requiredDimension = Objects.requireNonNull(dimension, "Iris dimension");
         if (!ready
                 || restartRequired
-                || !BukkitPlatform.hasPlugin()
-                || !BukkitPlatform.plugin().isEnabled()) {
+                || !hostEnabled.getAsBoolean()) {
             return false;
         }
         try {

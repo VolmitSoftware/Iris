@@ -95,7 +95,7 @@ public class PackageLayeringGateTest {
             Map.entry("generation.terrain -> world.loot", 4),
             Map.entry("pack -> platform.bootstrap", 1),
             Map.entry("pack.datapack -> platform.bootstrap", 0),
-            Map.entry("pack.datapack -> platform.bukkit", 2),
+            Map.entry("pack.datapack -> platform.bukkit", 0),
             Map.entry("pack.datapack -> studio.workspace", 2),
             Map.entry("pack.ingest -> studio.workspace", 1),
             Map.entry("pack.loading -> generation.biome", 4),

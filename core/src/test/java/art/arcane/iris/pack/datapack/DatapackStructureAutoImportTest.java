@@ -2,7 +2,6 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.structure.BulkStructureImporter;
@@ -36,7 +35,6 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
     private static final String TEMPLATE = "nova_structures:building/house";
 
     private final List<String> importCalls = new ArrayList<>();
-    private MockedStatic<BukkitPlatform> bukkit;
     private MockedStatic<BulkStructureImporter> importer;
     private MockedStatic<DatapackStagingGuard> staging;
     private MockedStatic<DatapackScratchRecovery> recovery;
@@ -69,11 +67,12 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
                 packs,
                 (levelName, levelRoot) -> List.of(),
                 mock(ServerWorldgenRegistry.class),
+                () -> null,
+                () -> false,
                 () -> null);
         DatapackImportSources sources = mock(DatapackImportSources.class);
         when(sources.configuredImports(pack)).thenReturn(Set.of(url("configured")));
         structureImports = new DatapackStructureImports(environment, sources);
-        bukkit = mockStatic(BukkitPlatform.class);
         importer = mockStatic(BulkStructureImporter.class);
         importer.when(() -> BulkStructureImporter.importManagedDatapackStructures(
                 eq(pack), eq(StructureImporter.Mode.OVERWRITE), any(), anySet(), anySet())).thenAnswer(invocation -> {
@@ -96,7 +95,6 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         recovery.close();
         staging.close();
         importer.close();
-        bukkit.close();
     }
 
     @Test

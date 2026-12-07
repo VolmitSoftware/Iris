@@ -22,8 +22,8 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.LegacyChatColor;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.WorldPackPublishing;
@@ -33,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.function.Supplier;
 
 /** Loads the pack and dimension a generator runs, from generation history or from the installed pack. */
 final class GeneratorTargets {
@@ -85,20 +86,22 @@ final class GeneratorTargets {
         data.close();
     }
 
-    static EngineTarget loadInstalledTarget(IrisWorld world, File dataLocation, String dimensionKey) {
+    static EngineTarget loadInstalledTarget(IrisWorld world, File dataLocation, String dimensionKey,
+                                            Supplier<ProgressFeedback> console) {
         IrisData data = IrisData.openRuntime(dataLocation);
         data.dump();
         data.clearLists();
         IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
 
         if (dimension == null) {
-            dimension = installMissingDimension(data, dataLocation, dimensionKey);
+            dimension = installMissingDimension(data, dataLocation, dimensionKey, console);
         }
 
         return new EngineTarget(world, dimension, data);
     }
 
-    private static IrisDimension installMissingDimension(IrisData data, File dataLocation, String dimensionKey) {
+    private static IrisDimension installMissingDimension(IrisData data, File dataLocation, String dimensionKey,
+                                                         Supplier<ProgressFeedback> console) {
         IrisLogging.error("Oh No! There's no pack in " + data.getDataFolder().getPath() + " or... there's no dimension for the key " + dimensionKey);
         IrisDimension test = IrisData.loadAnyDimension(dimensionKey, null);
 
@@ -107,7 +110,7 @@ final class GeneratorTargets {
             throw new RuntimeException("Missing Dimension: " + dimensionKey);
         }
         IrisLogging.warn("Looks like " + dimensionKey + " exists in " + test.getLoadFile().getPath() + " ");
-        test = WorldPackPublishing.installInto(BukkitPlatform.console(), dimensionKey, dataLocation);
+        test = WorldPackPublishing.installInto(console.get(), dimensionKey, dataLocation);
         IrisLogging.warn("Attempted to install into " + data.getDataFolder().getPath());
 
         if (test == null) {

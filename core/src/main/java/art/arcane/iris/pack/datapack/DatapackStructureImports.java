@@ -72,7 +72,8 @@ final class DatapackStructureImports {
         if (manifest.entries.isEmpty()) {
             return recovered;
         }
-        DatapackStructureImportPass pass = new DatapackStructureImportPass(root, manifest, autoImportEnabled, importSources);
+        DatapackStructureImportPass pass = new DatapackStructureImportPass(
+                root, manifest, autoImportEnabled, importSources, environment.console());
         List<IrisData> packs;
         try (Stream<IrisData> stream = environment.packs().all()) {
             packs = stream.filter(Objects::nonNull).toList();

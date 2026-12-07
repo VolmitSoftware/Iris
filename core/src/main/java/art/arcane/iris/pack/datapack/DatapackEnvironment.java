@@ -19,16 +19,19 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.lifecycle.IrisGeneratorBindingSource;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
  * What the datapack services read from the running process: the live settings, the bound platform, where datapacks
  * live, which Iris packs are installed, which Iris generators the server binds to the level, which worldgen entries
- * the server registered and the Minecraft version the server reports. Every part is asked on each use.
+ * the server registered, the Minecraft version the server reports, whether the host that loaded Iris is still enabled
+ * and where console feedback goes. Every part is asked on each use.
  */
 public record DatapackEnvironment(
         Supplier<IrisSettings> settings,
@@ -37,7 +40,9 @@ public record DatapackEnvironment(
         InstalledIrisPacks packs,
         IrisGeneratorBindingSource generatorBindings,
         ServerWorldgenRegistry worldgenRegistry,
-        Supplier<String> serverMinecraftVersion
+        Supplier<String> serverMinecraftVersion,
+        BooleanSupplier hostEnabled,
+        Supplier<ProgressFeedback> console
 ) {
     public DatapackEnvironment {
         Objects.requireNonNull(settings, "settings");
@@ -47,6 +52,8 @@ public record DatapackEnvironment(
         Objects.requireNonNull(generatorBindings, "generatorBindings");
         Objects.requireNonNull(worldgenRegistry, "worldgenRegistry");
         Objects.requireNonNull(serverMinecraftVersion, "serverMinecraftVersion");
+        Objects.requireNonNull(hostEnabled, "hostEnabled");
+        Objects.requireNonNull(console, "console");
     }
 
     IrisSettings.IrisSettingsGeneral general() {

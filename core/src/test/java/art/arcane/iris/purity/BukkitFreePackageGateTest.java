@@ -51,15 +51,9 @@ public class BukkitFreePackageGateTest {
             "art/arcane/iris/world/safeguard/",
             "art/arcane/iris/world/tree/");
 
-    private static final String PACK_TYPE_EDGE =
-            "pack type whose Bukkit-typed methods only the Bukkit adapter calls; needs an adapter-side conversion";
-    private static final String BUKKIT_SERVER_INSTALL =
-            "installs into the Bukkit server's world folder and server configuration";
+    private static final Map<String, String> EXCEPTIONS = Map.of();
 
-    private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
-            Map.entry("art/arcane/iris/pack/datapack/LoadedDatapackRuntime", BUKKIT_SERVER_INSTALL));
-
-    private static final String BUKKIT_LINKED_CONTROL = "art/arcane/iris/platform/bukkit/BukkitPlatform";
+    private static final String BUKKIT_LINKED_CONTROL = "art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy";
     private static final String BUKKIT_FREE_CONTROL = "art/arcane/iris/pack/loading/IrisData";
     private static final int MINIMUM_SCANNED_CLASSES = 2000;
 
@@ -93,7 +87,7 @@ public class BukkitFreePackageGateTest {
 
     @Test
     public void theScanTellsBukkitLinkedClassesFromBukkitFreeOnes() throws Exception {
-        assertTrue("BukkitPlatform implements the Bukkit platform binding; if the scan cannot see that it proves nothing",
+        assertTrue("BukkitBiomePolicy resolves Bukkit biomes; if the scan cannot see that it proves nothing",
                 linksToBukkit(classesRoot().resolve(BUKKIT_LINKED_CONTROL + ".class")));
         assertTrue("IrisData loads packs on every platform and must not read as Bukkit-linked",
                 !linksToBukkit(classesRoot().resolve(BUKKIT_FREE_CONTROL + ".class")));

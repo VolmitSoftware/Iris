@@ -3,8 +3,6 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.world.WorldSlotKey;
 
 import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
-import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.v1217.DataFixerV1217;
@@ -640,18 +638,16 @@ public class IrisDatapackCompilerTest {
                 assertNotEquals(Files.readString(output.resolve("data/iris/dimension_type/overworld.json")),
                         Files.readString(output.resolve("data/iris/dimension_type/upper.json")));
                 Path dataDirectory = server.resolve("plugins/Iris");
-                BukkitStartupPaths startupPaths = BukkitStartupPaths.resolve(server, new String[0]);
+                Path levelRoot = server.toRealPath().resolve("world");
                 DefaultPackBootstrapProvisioner.ProvisionResult installed =
                         DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
-                        }, startupPaths.levelRoot(),
-                    BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), DataVersion.getLatest()));
+                        }, levelRoot, (levelName, level) -> List.of(), DataVersion.getLatest()));
                 assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.INSTALLED, installed.status());
                 assertTrue(Files.isRegularFile(installed.datapackRoot().resolve("data/iris/dimension_type/upper.json")));
                 assertEquals(2, regularFileCount(installed.datapackRoot().resolve("data/iris/worldgen/biome/biomes")));
                 DefaultPackBootstrapProvisioner.ProvisionResult unchanged =
                         DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
-                        }, startupPaths.levelRoot(),
-                    BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), DataVersion.getLatest()));
+                        }, levelRoot, (levelName, level) -> List.of(), DataVersion.getLatest()));
                 assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.UNCHANGED, unchanged.status());
                 assertFalse(IrisPlatforms.isBound());
             }

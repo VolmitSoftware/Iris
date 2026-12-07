@@ -2,7 +2,6 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.datapack.IrisDatapackCompiler;
-import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
 import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
 import art.arcane.iris.world.lifecycle.IrisGeneratorBindingSource;
 import art.arcane.iris.pack.datapack.DataVersion;
@@ -136,10 +135,6 @@ public final class DefaultPackBootstrapProvisioner {
     private static void markProvisioned(String compilerInputFingerprint) {
         PROVISIONED_COMPILER_INPUT_FINGERPRINT.set(compilerInputFingerprint);
         PROVISIONED_THIS_STARTUP.set(true);
-    }
-
-    public static Path resolveLevelRoot(Path serverRoot) throws IOException {
-        return BukkitStartupPaths.resolve(serverRoot).levelRoot();
     }
 
     static Path worldDatapackRoot(Path levelRoot) {

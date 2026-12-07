@@ -2,8 +2,9 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.datapack.DataVersion;
 
-import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
+import art.arcane.iris.world.WorldSlotKey;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBindingSource;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.testsupport.DurabilityMode;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -58,11 +60,11 @@ public class DefaultPackBootstrapProvisionerTest {
         try {
             Path dataDirectory = root.resolve("plugins/Iris");
             writePack(dataDirectory.resolve("packs/overworld"), "overworld", "runtime");
-            BukkitStartupPaths startupPaths = BukkitStartupPaths.resolve(root, new String[0]);
+            Path levelRoot = root.toRealPath().resolve("world");
             for (DataVersion version : new DataVersion[]{DataVersion.V1_21_1, DataVersion.V26_1_2, DataVersion.V26_2, DataVersion.V26_3}) {
                 DefaultPackBootstrapProvisioner.ProvisionResult result = DefaultPackBootstrapProvisioner.provision(
-                        new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {}, startupPaths.levelRoot(),
-                                BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), version));
+                        new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {}, levelRoot,
+                                (levelName, level) -> List.of(), version));
                 Path biomeRoot = result.datapackRoot().resolve("data/iris/worldgen/biome/biomes");
                 try (Stream<Path> paths = Files.list(biomeRoot)) {
                     String json = Files.readString(paths.findFirst().orElseThrow());
@@ -630,25 +632,6 @@ public class DefaultPackBootstrapProvisionerTest {
     }
 
     @Test
-    public void resolvesConfiguredLevelRootFromServerProperties() throws Exception {
-        Path serverRoot = Files.createTempDirectory("iris-bootstrap-level-root");
-        try {
-            Files.writeString(
-                    serverRoot.resolve("server.properties"),
-                    "level-name=levels/primary\n",
-                    StandardCharsets.UTF_8
-            );
-
-            assertEquals(
-                    serverRoot.toRealPath().resolve("levels/primary").normalize(),
-                    DefaultPackBootstrapProvisioner.resolveLevelRoot(serverRoot)
-            );
-        } finally {
-            delete(serverRoot);
-        }
-    }
-
-    @Test
     public void effectiveStartupBindingsInstallAndRefreshBootNativeLevelStem() throws Exception {
         Path serverRoot = Files.createTempDirectory("iris-bootstrap-level-stem");
         try {
@@ -656,42 +639,28 @@ public class DefaultPackBootstrapProvisionerTest {
             Path levelRoot = serverRoot.resolve("levels/primary");
             Path packRoot = levelRoot.resolve("dimensions/iris/moon/iris/pack");
             Files.createDirectories(levelRoot);
-            Files.writeString(
-                    serverRoot.resolve("server.properties"),
-                    "level-name=levels/primary\n",
-                    StandardCharsets.UTF_8
-            );
             writePack(packRoot, "overworld", "overworld_biome");
             Files.writeString(
                     packRoot.resolve("dimensions/underworld.json"),
                     dimensionJson("underworld"),
                     StandardCharsets.UTF_8
             );
-            Files.writeString(
-                    serverRoot.resolve("bukkit.yml"),
-                    "worlds:\n  primary_iris_moon:\n    generator: Iris:overworld\n",
-                    StandardCharsets.UTF_8
-            );
-            BukkitStartupPaths startupPaths = BukkitStartupPaths.resolve(serverRoot, new String[0]);
+            AtomicReference<String> boundDimension = new AtomicReference<>("overworld");
+            IrisGeneratorBindingSource bindings = (levelName, level) -> List.of(new IrisGeneratorBinding(
+                    "primary_iris_moon", new WorldSlotKey("iris", "moon"), boundDimension.get()));
 
             DefaultPackBootstrapProvisioner.ProvisionResult installed =
                     DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
-                    }, startupPaths.levelRoot(),
-                    BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), DataVersion.getLatest()));
+                    }, levelRoot, bindings, DataVersion.getLatest()));
 
             Path levelStem = installed.datapackRoot().resolve("data/iris/dimension/moon.json");
             assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.INSTALLED, installed.status());
             assertTrue(Files.readString(levelStem).contains("\"type\": \"iris:overworld\""));
 
-            Files.writeString(
-                    serverRoot.resolve("bukkit.yml"),
-                    "worlds:\n  primary_iris_moon:\n    generator: Iris:underworld\n",
-                    StandardCharsets.UTF_8
-            );
+            boundDimension.set("underworld");
             DefaultPackBootstrapProvisioner.ProvisionResult updated =
                     DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
-                    }, startupPaths.levelRoot(),
-                    BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), DataVersion.getLatest()));
+                    }, levelRoot, bindings, DataVersion.getLatest()));
 
             assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.UPDATED, updated.status());
             assertTrue(Files.readString(levelStem).contains("\"type\": \"iris:underworld\""));

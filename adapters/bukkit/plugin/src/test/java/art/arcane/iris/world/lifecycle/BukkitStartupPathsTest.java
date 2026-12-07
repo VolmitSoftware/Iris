@@ -257,4 +257,19 @@ public class BukkitStartupPathsTest {
         assertEquals("world", paths.levelName());
         assertEquals(serverRoot.resolve("world"), paths.levelRoot());
     }
+
+    @Test
+    public void resolvesConfiguredLevelRootFromServerProperties() throws Exception {
+        Path serverRoot = temporaryFolder.getRoot().toPath();
+        Files.writeString(
+                serverRoot.resolve("server.properties"),
+                "level-name=levels/primary\n",
+                StandardCharsets.UTF_8
+        );
+
+        assertEquals(
+                serverRoot.toRealPath().resolve("levels/primary").normalize(),
+                BukkitStartupPaths.resolve(serverRoot).levelRoot()
+        );
+    }
 }

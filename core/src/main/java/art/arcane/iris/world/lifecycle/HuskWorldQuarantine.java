@@ -32,7 +32,7 @@ import java.util.stream.Stream;
  * The husk is moved, never deleted: it is recoverable, and the move alone is enough to let the server start.
  * The test is deliberately narrow. Anything with chunk data, an {@code iris/} directory holding anything of
  * Iris' own, a symbolic link anywhere on the path, or a directory that cannot be read is left exactly where it
- * is, for {@link BukkitWorldConfiguration#auditIrisWorldStorage} to fail closed on.
+ * is, for {@code BukkitWorldConfiguration.auditIrisWorldStorage} to fail closed on.
  */
 public final class HuskWorldQuarantine {
     private static final String IRIS_NAMESPACE = "iris";

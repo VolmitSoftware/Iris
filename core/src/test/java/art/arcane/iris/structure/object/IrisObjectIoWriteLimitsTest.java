@@ -1,7 +1,7 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.block.TileData;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.world.task.Scheduling;
 import art.arcane.iris.testsupport.KeyedBlockState;
 
@@ -213,7 +213,7 @@ public class IrisObjectIoWriteLimitsTest {
                 return CompletableFuture.completedFuture(null);
             });
             try {
-                IrisObjectIO.write(objectWithOversizedTilePayload(), file, mock(VolmitSender.class));
+                IrisObjectIO.write(objectWithOversizedTilePayload(), file, mock(ProgressFeedback.class));
                 fail("expected oversized tile payload serialization to fail");
             } catch (IOException expected) {
             }
@@ -239,7 +239,7 @@ public class IrisObjectIoWriteLimitsTest {
                 return CompletableFuture.completedFuture(null);
             });
             try {
-                IrisObjectIO.write(object, file, mock(VolmitSender.class));
+                IrisObjectIO.write(object, file, mock(ProgressFeedback.class));
                 fail("expected unchecked tile serialization failure");
             } catch (IllegalStateException expected) {
                 assertEquals("Tile serialization failed", expected.getMessage());
@@ -259,7 +259,7 @@ public class IrisObjectIoWriteLimitsTest {
             scheduling.when(() -> Scheduling.completeAsync(any(Runnable.class))).thenReturn(
                     CompletableFuture.failedFuture(new RejectedExecutionException("Rejected object save")));
             try {
-                IrisObjectIO.write(objectWithDistinctStates(1), file, mock(VolmitSender.class));
+                IrisObjectIO.write(objectWithDistinctStates(1), file, mock(ProgressFeedback.class));
                 fail("expected rejected object-save scheduling");
             } catch (RejectedExecutionException expected) {
                 assertEquals("Rejected object save", expected.getMessage());

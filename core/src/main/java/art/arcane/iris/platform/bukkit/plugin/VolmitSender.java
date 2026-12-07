@@ -355,6 +355,7 @@ public class VolmitSender implements CommandSender, ProgressFeedback {
         sendToned(ChatReport.Tone.INFO, message);
     }
 
+    @Override
     public void sendWarning(String message) {
         sendToned(ChatReport.Tone.WARNING, message);
     }

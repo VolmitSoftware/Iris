@@ -26,7 +26,7 @@ import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.io.IO;
 
@@ -67,7 +67,7 @@ public final class DatapackIngestService {
         this.startupValidation = new DatapackStartupValidation(environment, importSources);
     }
 
-    public Report ingestAll(VolmitSender sender, boolean restart) {
+    public Report ingestAll(FeedbackSink sender, boolean restart) {
         return ingest(sender, collectConfiguredImports(), restart);
     }
 
@@ -151,7 +151,7 @@ public final class DatapackIngestService {
         }
     }
 
-    public Report ingest(VolmitSender sender, KList<String> urls, boolean restart) {
+    public Report ingest(FeedbackSink sender, KList<String> urls, boolean restart) {
         return ingest(sender, urls, restart, false);
     }
 
@@ -162,7 +162,7 @@ public final class DatapackIngestService {
      * (potentially very slow) download. World-creation safety on the ungated path is carried
      * by the loaded-runtime invalidation plus requireRestart when files change.
      */
-    private Report ingest(VolmitSender sender, KList<String> urls, boolean restartWhenChanged, boolean gateAdmission) {
+    private Report ingest(FeedbackSink sender, KList<String> urls, boolean restartWhenChanged, boolean gateAdmission) {
         if (gateAdmission) {
             IrisStartupValidation.beginDatapackValidation();
         }
@@ -200,7 +200,7 @@ public final class DatapackIngestService {
         return report;
     }
 
-    private Report ingestLocked(VolmitSender sender, KList<String> urls, boolean restart) {
+    private Report ingestLocked(FeedbackSink sender, KList<String> urls, boolean restart) {
         Report report = new Report();
         if (urls == null || urls.isEmpty()) {
             DatapackSupport.message(sender, LegacyChatColor.YELLOW + "No external datapacks found. Add an HTTP(S) or file URL to a dimension's 'datapackImports', or place a ZIP in Iris/datapacks/imports, then run /iris datapack ingest.");
@@ -336,7 +336,7 @@ public final class DatapackIngestService {
         return outcome;
     }
 
-    public boolean remove(VolmitSender sender, String id) {
+    public boolean remove(FeedbackSink sender, String id) {
         LoadedDatapackRuntime.Invalidation invalidation = runtime.invalidate();
         RemoveOutcome outcome;
         DatapackTransactions.TRANSACTION_LOCK.lock();
@@ -434,7 +434,7 @@ public final class DatapackIngestService {
     }
 
     private static void ingestSingle(
-            VolmitSender sender,
+            FeedbackSink sender,
             String url,
             String mcVersion,
             File cacheDir,
@@ -560,7 +560,7 @@ public final class DatapackIngestService {
         return contentChanged || recoveringManagedStaging;
     }
 
-    private static void diagnoseConflicts(VolmitSender sender, Manifest manifest) {
+    private static void diagnoseConflicts(FeedbackSink sender, Manifest manifest) {
         Map<String, List<String>> owners = new TreeMap<>();
         for (Entry entry : manifest.entries) {
             for (String key : DatapackManifestStore.copyList(entry.structureKeys)) {

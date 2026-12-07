@@ -5,7 +5,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.generation.cache.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.task.Scheduling;
@@ -61,7 +61,7 @@ public class WorldPackPublishingTest {
         IrisDimension dimension = new IrisDimension();
         dimension.setLoadKey("main");
         dimension.setLoader(sourceData);
-        VolmitSender sender = mock(VolmitSender.class);
+        ProgressFeedback sender = mock(ProgressFeedback.class);
 
         try (MockedStatic<Scheduling> scheduler = mockStatic(Scheduling.class);
              MockedStatic<GenerationHistory> history = mockStatic(GenerationHistory.class);

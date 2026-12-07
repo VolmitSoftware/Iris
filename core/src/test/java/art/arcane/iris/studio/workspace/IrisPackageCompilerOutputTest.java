@@ -3,7 +3,7 @@ package art.arcane.iris.studio.workspace;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.iris.testsupport.CompatTestPlatform;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -93,7 +93,7 @@ public class IrisPackageCompilerOutputTest {
         try {
             PackValidationResult validation = PackValidator.validateForPackaging(pack);
             assertTrue(validation.getBlockingErrors().toString(), validation.isLoadable());
-            compiled = new IrisPackageCompiler(new IrisProject(pack)).compilePackage(mock(VolmitSender.class), obfuscate, minify);
+            compiled = new IrisPackageCompiler(new IrisProject(pack)).compilePackage(mock(FeedbackSink.class), obfuscate, minify);
         } finally {
             IrisSettings.settings = previousSettings;
             platform.unbind();

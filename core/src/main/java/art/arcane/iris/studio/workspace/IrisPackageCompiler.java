@@ -32,7 +32,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisStaticObject;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.FeedbackSink;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.io.IO;
@@ -63,7 +63,7 @@ public class IrisPackageCompiler {
         this.project = project;
     }
 
-    public File compilePackage(VolmitSender sender, boolean obfuscate, boolean minify) {
+    public File compilePackage(FeedbackSink sender, boolean obfuscate, boolean minify) {
         PackValidationResult validation = PackValidator.validateForPackaging(project.getPath());
         if (!validation.isLoadable()) {
             IllegalStateException error = new IllegalStateException("Pack validation failed before packaging: "
@@ -83,7 +83,7 @@ public class IrisPackageCompiler {
         }
     }
 
-    private File compilePackage(IrisData dm, VolmitSender sender, boolean obfuscate, boolean minify) {
+    private File compilePackage(IrisData dm, FeedbackSink sender, boolean obfuscate, boolean minify) {
         IrisDimension dimension = dm.getDimensionLoader().load(project.getName());
         File folder = prepareStagingFolder(dimension);
         IrisLogging.info("Packaging Dimension " + dimension.getName() + " " + (obfuscate ? "(Obfuscated)" : ""));
@@ -155,7 +155,7 @@ public class IrisPackageCompiler {
             KList<IrisObjectPlacement> placements,
             KMap<String, KList<String>> sourceKeysByName,
             File folder,
-            VolmitSender sender
+            FeedbackSink sender
     ) {
         StringBuilder objectHashes = new StringBuilder();
         ChronoLatch progressLatch = new ChronoLatch(PROGRESS_INTERVAL_MS);

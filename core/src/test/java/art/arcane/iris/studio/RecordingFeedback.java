@@ -47,6 +47,11 @@ final class RecordingFeedback implements ProgressFeedback {
     }
 
     @Override
+    public void sendWarning(String message) {
+        messages.add(message);
+    }
+
+    @Override
     public void sendError(String message) {
         errors.add(message);
     }

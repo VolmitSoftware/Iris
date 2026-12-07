@@ -11,6 +11,8 @@ public interface FeedbackSink {
 
     void sendSuccess(String message);
 
+    void sendWarning(String message);
+
     void sendError(String message);
 
     void sendReport(ChatReport report);

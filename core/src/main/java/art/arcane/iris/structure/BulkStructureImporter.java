@@ -23,7 +23,7 @@ import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.terrain.NativeStructureReader;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.localization.LegacyChatColor;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.util.ArrayList;
@@ -70,7 +70,7 @@ public final class BulkStructureImporter {
     private BulkStructureImporter() {
     }
 
-    public static Report importAllVanilla(IrisData data, StructureImporter.Mode mode, boolean includeNonJigsaw, VolmitSender sender) {
+    public static Report importAllVanilla(IrisData data, StructureImporter.Mode mode, boolean includeNonJigsaw, ProgressFeedback sender) {
         KList<String> keys = INMS.get().getStructureKeys();
         List<String> vanilla = new ArrayList<>();
         for (String k : keys) {
@@ -148,7 +148,7 @@ public final class BulkStructureImporter {
         return new Report(total, imported, skipped, failed, Map.of(), false, captureCandidates);
     }
 
-    public static Report importTemplateGroups(IrisData data, StructureImporter.Mode mode, VolmitSender sender) {
+    public static Report importTemplateGroups(IrisData data, StructureImporter.Mode mode, ProgressFeedback sender) {
         String[][] groups = {
                 {"shipwreck", "minecraft:shipwreck", "shipwreck"},
                 {"ruined_portal", "minecraft:ruined_portal", "ruined_portal"},
@@ -185,7 +185,7 @@ public final class BulkStructureImporter {
         return new Report(groups.length, imported, skipped, failed);
     }
 
-    public static Report importAllTemplates(IrisData data, StructureImporter.Mode mode, VolmitSender sender) {
+    public static Report importAllTemplates(IrisData data, StructureImporter.Mode mode, ProgressFeedback sender) {
         List<String> templateKeys;
         try {
             templateKeys = enumerateTemplateKeys();
@@ -249,7 +249,7 @@ public final class BulkStructureImporter {
         return new Report(total, imported, skipped, failed);
     }
 
-    public static Report importDatapackStructures(IrisData data, StructureImporter.Mode mode, VolmitSender sender) {
+    public static Report importDatapackStructures(IrisData data, StructureImporter.Mode mode, ProgressFeedback sender) {
         return importDatapackStructures(
                 data,
                 mode,
@@ -263,7 +263,7 @@ public final class BulkStructureImporter {
     public static Report importManagedDatapackStructures(
             IrisData data,
             StructureImporter.Mode mode,
-            VolmitSender sender,
+            ProgressFeedback sender,
             Set<String> allowedStructureKeys,
             Set<String> allowedTemplateKeys
     ) {
@@ -280,7 +280,7 @@ public final class BulkStructureImporter {
     private static Report importDatapackStructures(
             IrisData data,
             StructureImporter.Mode mode,
-            VolmitSender sender,
+            ProgressFeedback sender,
             Set<String> allowedStructureKeys,
             Set<String> allowedTemplateKeys,
             StructureImporter.Ownership ownership

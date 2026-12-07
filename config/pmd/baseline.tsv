@@ -329,11 +329,11 @@ CyclomaticComplexity	art.arcane.iris.pack.PackTerrain3DValidator	PackTerrain3DVa
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#copyLocalDatapack(URI, File)	15
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackArchive	DatapackArchive#requireLocalDatapackPath(URI)	15
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackCoordinatorResolution	DatapackCoordinatorResolution#coordinatorCommitDecision(Manifest, CoordinatorJournal)	16
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	20
-CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	25
+CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(FeedbackSink, KList<String>, boolean)	20
+CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(FeedbackSink, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	25
 ExcessiveParameterList	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle	1
-NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(VolmitSender, KList<String>, boolean)	71
-NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(VolmitSender, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	75
+NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestLocked(FeedbackSink, KList<String>, boolean)	71
+NcssCount	art.arcane.iris.pack.datapack.DatapackIngestService	DatapackIngestService#ingestSingle(FeedbackSink, String, String, File, File, KList<File>, Manifest, Report, boolean, List<InstallExecution>)	75
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackInstallPlanner	DatapackInstallPlanner#publishInstallPlan(InstallPlan)	15
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackRemoval	DatapackRemoval#finishCommittedRemoval(String, ManifestWrite, DirectoryRemoval, EditableImportRemoval, DatapackCoordinator, Throwable)	20
 CyclomaticComplexity	art.arcane.iris.pack.datapack.DatapackScratchRecovery	DatapackScratchRecovery#recoverInstallScratchRoot(Path)	17
@@ -470,9 +470,9 @@ AvoidCatchingThrowable	art.arcane.iris.spi.TaskBoundary	TaskBoundary#run	1
 CyclomaticComplexity	art.arcane.iris.spi.protocol.IrisMessageCodec	IrisMessageCodec#decode(byte[])	18
 NcssCount	art.arcane.iris.spi.protocol.IrisMessageCodec	IrisMessageCodec#encode(IrisMessage)	80
 CyclomaticComplexity	art.arcane.iris.structure.BukkitStructureTemplates	BukkitStructureTemplates#captureStructure(Structure)	21
-CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importAllVanilla(IrisData, Mode, boolean, VolmitSender)	16
-CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	27
-NcssCount	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, VolmitSender, Set<String>, Set<String>, Ownership)	103
+CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importAllVanilla(IrisData, Mode, boolean, ProgressFeedback)	16
+CyclomaticComplexity	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, ProgressFeedback, Set<String>, Set<String>, Ownership)	27
+NcssCount	art.arcane.iris.structure.BulkStructureImporter	BulkStructureImporter#importDatapackStructures(IrisData, Mode, ProgressFeedback, Set<String>, Set<String>, Ownership)	103
 AvoidCatchingThrowable	art.arcane.iris.structure.FeatureImporter	FeatureImporter#captureOne	1
 AvoidCatchingThrowable	art.arcane.iris.structure.FeatureImporter	FeatureImporter#createScratchWorld	1
 AvoidCatchingThrowable	art.arcane.iris.structure.FeatureImporter	FeatureImporter#destroyScratchWorld	1

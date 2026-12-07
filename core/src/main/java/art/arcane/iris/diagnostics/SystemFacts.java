@@ -1,5 +1,6 @@
 package art.arcane.iris.diagnostics;
 
+import art.arcane.iris.configuration.IrisRuntimeSchedulerMode;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.agent.Agent;
 import art.arcane.iris.world.pregen.PregenConcurrency;
@@ -57,10 +58,10 @@ public final class SystemFacts {
     record Os(String name, String version, String architecture, boolean container) {
     }
 
-    public static DiagnosticSection current(Supplier<File> levelRoot) {
+    public static DiagnosticSection current(Supplier<File> levelRoot, Supplier<IrisRuntimeSchedulerMode> runtimeSchedulerMode) {
         return DiagnosticSection.gather(TITLE, List.of(
                 () -> cpu(currentCpu()),
-                () -> pools(currentPools()),
+                () -> pools(currentPools(runtimeSchedulerMode.get())),
                 () -> memory(currentMemory()),
                 () -> jvm(currentJvm()),
                 () -> os(currentOs()),
@@ -156,9 +157,9 @@ public final class SystemFacts {
         return new Cpu(availableThreads, hostThreads > 0 ? OptionalInt.of((int) hostThreads) : OptionalInt.empty(), model);
     }
 
-    private static Pools currentPools() {
+    private static Pools currentPools(IrisRuntimeSchedulerMode runtimeSchedulerMode) {
         return new Pools(MultiBurst.burst.parallelism(), MultiBurst.ioBurst.parallelism(),
-                PregenConcurrency.plannedWorkerThreads());
+                PregenConcurrency.plannedWorkerThreads(runtimeSchedulerMode));
     }
 
     private static Memory currentMemory() {

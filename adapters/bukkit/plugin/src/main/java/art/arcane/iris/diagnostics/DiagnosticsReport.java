@@ -1,6 +1,8 @@
 package art.arcane.iris.diagnostics;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.IrisWorldStorage;
+import art.arcane.iris.world.RuntimeSchedulerModeResolver;
 import art.arcane.iris.pack.PackValidationResult;
 
 import java.util.List;
@@ -13,7 +15,8 @@ public final class DiagnosticsReport {
     }
 
     public static List<DiagnosticSection> sections(Predicate<PackValidationResult> awaitingExternalContent) {
-        return List.of(BuildFacts.current(awaitingExternalContent), SystemFacts.current(IrisWorldStorage::levelRoot));
+        return List.of(BuildFacts.current(awaitingExternalContent), SystemFacts.current(IrisWorldStorage::levelRoot,
+                () -> RuntimeSchedulerModeResolver.resolve(IrisSettings.get().getPregen())));
     }
 
     public static String plainText(Predicate<PackValidationResult> awaitingExternalContent) {

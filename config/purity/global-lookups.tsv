@@ -63,6 +63,7 @@ art/arcane/iris/command/specialhandlers/RegistrantHandler.java	PLATFORMS	1
 art/arcane/iris/configuration/IrisSettings.java	PLATFORMS	2
 art/arcane/iris/diagnostics/BuildFacts.java	NMS	1
 art/arcane/iris/diagnostics/BuildFacts.java	SETTINGS	1
+art/arcane/iris/diagnostics/DiagnosticsReport.java	SETTINGS	1
 art/arcane/iris/generation/block/BlockStates.java	PLATFORMS	2
 art/arcane/iris/generation/block/BoundBlockState.java	PLATFORMS	2
 art/arcane/iris/generation/block/LegacyTileData.java	SCHEDULER	2
@@ -291,7 +292,6 @@ art/arcane/iris/world/pregen/MedievalPregenMethod.java	SERVICES	1
 art/arcane/iris/world/pregen/MedievalPregenMethod.java	SETTINGS	1
 art/arcane/iris/world/pregen/MedievalPregenMethod.java	TOOLBELT	4
 art/arcane/iris/world/pregen/PregenCacheImpl.java	SERVICES	1
-art/arcane/iris/world/pregen/PregenConcurrency.java	SETTINGS	1
 art/arcane/iris/world/runtime/BukkitSavedTerrainCapture.java	NMS	1
 art/arcane/iris/world/runtime/ChunkClearer.java	NMS	1
 art/arcane/iris/world/runtime/ChunkClearer.java	SCHEDULER	1

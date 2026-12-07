@@ -8,5 +8,4 @@ art/arcane/iris/platform/bukkit/plugin/VolmitPlugin.java
 art/arcane/iris/platform/bukkit/plugin/VolmitSender.java
 art/arcane/iris/platform/registry/KeyedRegistry.java
 art/arcane/iris/platform/registry/RegistryUtil.java
-art/arcane/iris/world/RuntimeSchedulerModeResolver.java
 art/arcane/iris/world/task/Scheduler.java

@@ -15,9 +15,7 @@ art/arcane/iris/platform/bukkit/plugin/Chunks.java
 art/arcane/iris/platform/bukkit/plugin/IrisService.java
 art/arcane/iris/platform/bukkit/plugin/VolmitPlugin.java
 art/arcane/iris/platform/bukkit/plugin/VolmitSender.java
-art/arcane/iris/platform/reflect/KeyedType.java
 art/arcane/iris/platform/registry/KeyedRegistry.java
-art/arcane/iris/platform/registry/Materials.java
 art/arcane/iris/platform/registry/RegistryUtil.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/RuntimeSchedulerModeResolver.java

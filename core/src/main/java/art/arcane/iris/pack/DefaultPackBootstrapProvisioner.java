@@ -3,8 +3,8 @@ package art.arcane.iris.pack;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.datapack.IrisDatapackCompiler;
 import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBindingSource;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
 
@@ -43,16 +43,8 @@ public final class DefaultPackBootstrapProvisioner {
     public static ProvisionResult provision(BootstrapRequest request) throws IOException {
         Path dataDirectory = request.dataDirectory();
         Consumer<String> feedback = request.feedback();
-        BukkitStartupPaths startupPaths = request.startupPaths();
-        Objects.requireNonNull(dataDirectory, "dataDirectory");
-        Objects.requireNonNull(feedback, "feedback");
-        BukkitStartupPaths requiredStartupPaths = Objects.requireNonNull(startupPaths, "startupPaths");
-        Path levelRoot = requiredStartupPaths.levelRoot();
-        List<IrisGeneratorBinding> bindings = BukkitWorldConfiguration.readIrisGeneratorBindings(
-                requiredStartupPaths.bukkitConfiguration().toFile(),
-                levelId(levelRoot),
-                requiredStartupPaths.levelRoot()
-        );
+        Path levelRoot = request.levelRoot();
+        List<IrisGeneratorBinding> bindings = request.generatorBindings().read(levelId(levelRoot), levelRoot);
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(15))
                 .followRedirects(HttpClient.Redirect.ALWAYS)
@@ -71,23 +63,6 @@ public final class DefaultPackBootstrapProvisioner {
                 request.dataVersion()
         );
         return provision(dataDirectory, feedback, options);
-    }
-
-    public static boolean isProvisioned(Path dataDirectory) {
-        if (dataDirectory == null) {
-            return false;
-        }
-        try {
-            BukkitStartupPaths startupPaths = BukkitStartupPaths.resolveCurrent();
-            List<IrisGeneratorBinding> bindings = BukkitWorldConfiguration.readIrisGeneratorBindings(
-                    startupPaths.bukkitConfiguration().toFile(),
-                    levelId(startupPaths.levelRoot()),
-                    startupPaths.levelRoot()
-            );
-            return isProvisioned(dataDirectory, startupPaths.levelRoot(), DEFAULT_PACKS, bindings);
-        } catch (IOException | RuntimeException exception) {
-            return false;
-        }
     }
 
     static boolean isProvisioned(
@@ -193,13 +168,14 @@ public final class DefaultPackBootstrapProvisioner {
         }
     }
 
-    public record BootstrapRequest(Path dataDirectory, Consumer<String> feedback,
-                                   BukkitStartupPaths startupPaths, DataVersion dataVersion) {
+    public record BootstrapRequest(Path dataDirectory, Consumer<String> feedback, Path levelRoot,
+                                   IrisGeneratorBindingSource generatorBindings, DataVersion dataVersion) {
         public BootstrapRequest {
-            Objects.requireNonNull(dataDirectory);
-            Objects.requireNonNull(feedback);
-            Objects.requireNonNull(startupPaths);
-            Objects.requireNonNull(dataVersion);
+            Objects.requireNonNull(dataDirectory, "dataDirectory");
+            Objects.requireNonNull(feedback, "feedback");
+            Objects.requireNonNull(levelRoot, "levelRoot");
+            Objects.requireNonNull(generatorBindings, "generatorBindings");
+            Objects.requireNonNull(dataVersion, "dataVersion");
         }
     }
 

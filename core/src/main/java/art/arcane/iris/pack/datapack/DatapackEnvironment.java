@@ -20,19 +20,22 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.PlatformSource;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBindingSource;
 
 import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
  * What the datapack services read from the running process: the live settings, the bound platform, where datapacks
- * live, which Iris packs are installed and the Minecraft version the server reports. Every part is asked on each use.
+ * live, which Iris packs are installed, which Iris generators the server binds to the level and the Minecraft version
+ * the server reports. Every part is asked on each use.
  */
 public record DatapackEnvironment(
         Supplier<IrisSettings> settings,
         PlatformSource platform,
         DatapackLocations locations,
         InstalledIrisPacks packs,
+        IrisGeneratorBindingSource generatorBindings,
         Supplier<String> serverMinecraftVersion
 ) {
     public DatapackEnvironment {
@@ -40,6 +43,7 @@ public record DatapackEnvironment(
         Objects.requireNonNull(platform, "platform");
         Objects.requireNonNull(locations, "locations");
         Objects.requireNonNull(packs, "packs");
+        Objects.requireNonNull(generatorBindings, "generatorBindings");
         Objects.requireNonNull(serverMinecraftVersion, "serverMinecraftVersion");
     }
 

@@ -19,6 +19,7 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bukkit.BukkitOperatorRestartNotice;
 import art.arcane.iris.platform.bukkit.BukkitServerRestart;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -26,6 +27,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.PlatformSource;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.IrisWorlds;
+import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.task.TaskScheduler;
 import org.bukkit.Bukkit;
 
@@ -41,6 +43,8 @@ public final class BukkitDatapackServices {
                 platform,
                 new DatapackLocations(platform, IrisWorldStorage::levelRoot),
                 new InstalledIrisPacks(platform, () -> IrisWorlds.get().getPacks()),
+                (levelName, levelRoot) -> BukkitWorldConfiguration.readIrisGeneratorBindings(
+                        ServerProperties.BUKKIT_YML, levelName, levelRoot),
                 () -> DatapackIngestService.serverMcVersion(Bukkit.getServer()));
         return DatapackServices.create(
                 environment,

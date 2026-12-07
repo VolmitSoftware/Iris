@@ -19,9 +19,7 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
 
 import java.io.File;
@@ -31,7 +29,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * What the Iris datapack is compiled from: the pack roots, the level-stem bindings in bukkit.yml, the data fixer of
+ * What the Iris datapack is compiled from: the pack roots, the level-stem bindings the server configures, the data fixer of
  * the running Minecraft version and the vanilla-height setting, and the fingerprint and registry entries they yield.
  */
 final class DatapackCompilerInputs {
@@ -66,11 +64,7 @@ final class DatapackCompilerInputs {
         if (levelId.isBlank()) {
             throw new IOException("Configured level root has no Paper startup level id: " + levelRoot);
         }
-        return BukkitWorldConfiguration.readIrisGeneratorBindings(
-                ServerProperties.BUKKIT_YML,
-                levelId,
-                levelRoot.toPath()
-        );
+        return environment.generatorBindings().read(levelId, levelRoot.toPath());
     }
 
     String fingerprint(IDataFixer fixer) throws IOException {

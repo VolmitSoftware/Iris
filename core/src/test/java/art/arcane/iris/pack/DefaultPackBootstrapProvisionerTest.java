@@ -3,6 +3,7 @@ package art.arcane.iris.pack;
 import art.arcane.iris.pack.datapack.DataVersion;
 
 import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
+import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.testsupport.DurabilityMode;
@@ -60,7 +61,8 @@ public class DefaultPackBootstrapProvisionerTest {
             BukkitStartupPaths startupPaths = BukkitStartupPaths.resolve(root, new String[0]);
             for (DataVersion version : new DataVersion[]{DataVersion.V1_21_1, DataVersion.V26_1_2, DataVersion.V26_2, DataVersion.V26_3}) {
                 DefaultPackBootstrapProvisioner.ProvisionResult result = DefaultPackBootstrapProvisioner.provision(
-                        new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {}, startupPaths, version));
+                        new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {}, startupPaths.levelRoot(),
+                                BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), version));
                 Path biomeRoot = result.datapackRoot().resolve("data/iris/worldgen/biome/biomes");
                 try (Stream<Path> paths = Files.list(biomeRoot)) {
                     String json = Files.readString(paths.findFirst().orElseThrow());
@@ -674,7 +676,8 @@ public class DefaultPackBootstrapProvisionerTest {
 
             DefaultPackBootstrapProvisioner.ProvisionResult installed =
                     DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
-                    }, startupPaths, DataVersion.getLatest()));
+                    }, startupPaths.levelRoot(),
+                    BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), DataVersion.getLatest()));
 
             Path levelStem = installed.datapackRoot().resolve("data/iris/dimension/moon.json");
             assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.INSTALLED, installed.status());
@@ -687,7 +690,8 @@ public class DefaultPackBootstrapProvisionerTest {
             );
             DefaultPackBootstrapProvisioner.ProvisionResult updated =
                     DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
-                    }, startupPaths, DataVersion.getLatest()));
+                    }, startupPaths.levelRoot(),
+                    BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()), DataVersion.getLatest()));
 
             assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.UPDATED, updated.status());
             assertTrue(Files.readString(levelStem).contains("\"type\": \"iris:underworld\""));

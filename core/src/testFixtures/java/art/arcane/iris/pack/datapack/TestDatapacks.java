@@ -24,6 +24,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
 
 import java.io.File;
+import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -48,6 +49,7 @@ public final class TestDatapacks {
                 platform,
                 new DatapackLocations(platform, () -> levelRoot),
                 new InstalledIrisPacks(platform, worldPacks),
+                (levelName, root) -> List.of(),
                 () -> null);
     }
 

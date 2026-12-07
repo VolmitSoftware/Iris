@@ -166,6 +166,11 @@ public final class BukkitWorldConfiguration {
         }
     }
 
+    public static IrisGeneratorBindingSource bindingSource(File configurationFile) {
+        File requiredConfigurationFile = Objects.requireNonNull(configurationFile, "configurationFile");
+        return (levelName, levelRoot) -> readIrisGeneratorBindings(requiredConfigurationFile, levelName, levelRoot);
+    }
+
     /**
      * Classifies the world storage behind every Iris entry in bukkit.yml, and behind every vanilla slot of the level
      * that holds an Iris world, bound or not.

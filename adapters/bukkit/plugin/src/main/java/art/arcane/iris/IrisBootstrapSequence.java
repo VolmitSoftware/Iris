@@ -233,7 +233,8 @@ final class IrisBootstrapSequence {
             return DefaultPackBootstrapProvisioner.provision(new BootstrapRequest(
                     context.getDataDirectory(),
                     message -> context.getLogger().info(message),
-                    startupPaths,
+                    startupPaths.levelRoot(),
+                    BukkitWorldConfiguration.bindingSource(startupPaths.bukkitConfiguration().toFile()),
                     DataVersion.forMinecraftVersion(ServerBuildInfo.buildInfo().minecraftVersionId())
             ));
         } catch (IOException e) {

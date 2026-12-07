@@ -18,8 +18,8 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.FutureCompletion;
 import art.arcane.iris.spi.IrisLogging;
@@ -137,7 +137,7 @@ public final class WorldEvacuation {
     }
 
     private static void tellEvacuated(Player player, String message, boolean customMessage) {
-        VolmitSender sender = new VolmitSender(player, BukkitPlatform.volmitPlugin().getTag());
+        VolmitSender sender = new VolmitSender(player, VolmitPlugin.hosted().getTag());
         if (customMessage) {
             sender.sendMessage(IrisLanguage.text(
                     BukkitRuntimeMessages.IRIS_TOOLBELT_YOU_HAVE_BEEN_EVACUATED_FROM_THIS_WORLD_2,

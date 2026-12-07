@@ -19,6 +19,7 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.pack.datapack.DatapackServices;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -220,11 +221,11 @@ public class StudioService implements IrisService, StudioProjects {
     }
 
     private static File workspaceFolder(String... sub) {
-        return BukkitPlatform.volmitPlugin().getDataFolderList(WORKSPACE_NAME, sub);
+        return VolmitPlugin.hosted().getDataFolderList(WORKSPACE_NAME, sub);
     }
 
     public File getWorkspaceFile(String... sub) {
-        return BukkitPlatform.volmitPlugin().getDataFileList(WORKSPACE_NAME, sub);
+        return VolmitPlugin.hosted().getDataFileList(WORKSPACE_NAME, sub);
     }
 
     public File compilePackage(VolmitSender sender, String d, boolean obfuscate, boolean minify) {

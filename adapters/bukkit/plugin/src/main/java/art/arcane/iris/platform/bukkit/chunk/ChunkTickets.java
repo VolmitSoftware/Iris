@@ -1,6 +1,6 @@
 package art.arcane.iris.platform.bukkit.chunk;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import lombok.NonNull;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -20,7 +20,7 @@ public final class ChunkTickets implements Listener {
     private final Map<World, TicketHolder> holders = new ConcurrentHashMap<>();
 
     public ChunkTickets() {
-        BukkitPlatform.volmitPlugin().registerListener(this);
+        VolmitPlugin.hosted().registerListener(this);
         Bukkit.getWorlds().forEach(w -> holders.put(w, new TicketHolder(w)));
     }
 

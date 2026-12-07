@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.localization.IrisLanguage;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -190,13 +191,13 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
     }
 
     protected void registerManagerListener() {
-        BukkitPlatform.volmitPlugin().registerListener(this);
+        VolmitPlugin.hosted().registerListener(this);
     }
 
     protected abstract int scheduleManagerTick(Runnable tick);
 
     protected void unregisterManagerListener() {
-        BukkitPlatform.volmitPlugin().unregisterListener(this);
+        VolmitPlugin.hosted().unregisterListener(this);
     }
 
     protected abstract void cancelManagerTick(int scheduledTaskId);

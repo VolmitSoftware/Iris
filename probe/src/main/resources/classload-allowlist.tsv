@@ -5,8 +5,6 @@ art.arcane.iris.pack.datapack.ServerConfigurator	BUKKIT_API	org.bukkit.command.C
 art.arcane.iris.pack.value.IrisDirection$11	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.platform.bukkit.BukkitPlatform	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.platform.bukkit.BukkitWorldBinding	BUKKIT_API	org.bukkit.generator.WorldInfo
-art.arcane.iris.platform.bukkit.plugin.VolmitPlugin	BUKKIT_API	org.bukkit.event.Listener
-art.arcane.iris.platform.bukkit.plugin.VolmitSender	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.platform.bukkit.registry.Attributes	BUKKIT_API	org.bukkit.attribute.Attribute
 art.arcane.iris.platform.bukkit.registry.Materials	BUKKIT_API	org.bukkit.Material
 art.arcane.iris.studio.generation.ObjectStudioGenerator	BUKKIT_API	org.bukkit.Material

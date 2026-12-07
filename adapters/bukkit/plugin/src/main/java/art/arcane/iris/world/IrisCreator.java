@@ -27,6 +27,7 @@ import art.arcane.iris.world.history.GenerationHistory;
 import com.google.common.util.concurrent.AtomicDouble;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.CleanupFailures;
+import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.pack.datapack.DatapackInstallResult;
 import art.arcane.iris.configuration.IrisSettings;
@@ -166,7 +167,7 @@ public class IrisCreator {
             throw new IrisException("You cannot invoke create() on the main thread.");
         }
         if (sender == null) {
-            sender = BukkitPlatform.console();
+            sender = Iris.getSender();
         }
         NamespacedKey worldKey;
         try {

@@ -444,7 +444,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
 
     private static String jigsawTag() {
         try {
-            return BukkitPlatform.volmitPlugin().getTag("Jigsaw");
+            return VolmitPlugin.hosted().getTag("Jigsaw");
         } catch (IllegalStateException unhosted) {
             return "";
         }

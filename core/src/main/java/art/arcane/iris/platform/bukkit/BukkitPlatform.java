@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.iris.platform.ClasspathVanillaDataSource;
 import art.arcane.iris.platform.bukkit.nms.INMS;
@@ -33,8 +34,6 @@ import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.spi.VanillaDataSource;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.terrain.TileWriteScheduler;
-import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
-import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.hud.HudActionBar;
 import art.arcane.volmlib.util.hud.HudBossBarLane;
@@ -52,7 +51,6 @@ import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
@@ -69,7 +67,7 @@ public final class BukkitPlatform implements IrisPlatform {
     private static volatile Plugin PLUGIN;
     private static volatile HudActionBar HUD_BAR;
     private static volatile HudBossBarLane HUD_LANES;
-    private static volatile Supplier<VolmitSender> CONSOLE;
+    private static volatile Supplier<ProgressFeedback> CONSOLE;
     private static volatile HostBridge BRIDGE;
 
     public record HostBridge(
@@ -144,14 +142,6 @@ public final class BukkitPlatform implements IrisPlatform {
         return PLUGIN != null;
     }
 
-    public static VolmitPlugin volmitPlugin() {
-        Plugin plugin = plugin();
-        if (plugin instanceof VolmitPlugin host) {
-            return host;
-        }
-        throw new IllegalStateException("Hosted Iris plugin is not a VolmitPlugin");
-    }
-
     public static void hostHud(HudActionBar hudBar, HudBossBarLane hudLanes) {
         HUD_BAR = hudBar;
         HUD_LANES = hudLanes;
@@ -205,12 +195,12 @@ public final class BukkitPlatform implements IrisPlatform {
         };
     }
 
-    public static void hostConsoleSender(Supplier<VolmitSender> supplier) {
+    public static void hostConsoleSender(Supplier<ProgressFeedback> supplier) {
         CONSOLE = supplier;
     }
 
-    public static VolmitSender console() {
-        Supplier<VolmitSender> supplier = CONSOLE;
+    public static ProgressFeedback console() {
+        Supplier<ProgressFeedback> supplier = CONSOLE;
         if (supplier == null) {
             throw new IllegalStateException("No Iris console sender is hosted");
         }
@@ -236,12 +226,6 @@ public final class BukkitPlatform implements IrisPlatform {
         }
 
         return value.getClass();
-    }
-
-    public static void unregisterListener(Object candidate) {
-        if (candidate instanceof Listener listener) {
-            volmitPlugin().unregisterListener(listener);
-        }
     }
 
     public static IrisPosition positionOf(Location location) {

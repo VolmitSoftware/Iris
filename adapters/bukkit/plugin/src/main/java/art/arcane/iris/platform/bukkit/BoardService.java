@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.localization.LegacyChatColor;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.studio.jigsaw.JigsawStudioBoardContext;
 
 import art.arcane.iris.localization.BukkitUiMessages;
@@ -94,7 +95,7 @@ public class BoardService implements IrisService, BoardProvider {
 
         cleanupLeakedMainScoreboard();
 
-        for (Player player : art.arcane.iris.platform.bukkit.BukkitPlatform.volmitPlugin().getServer().getOnlinePlayers()) {
+        for (Player player : VolmitPlugin.hosted().getServer().getOnlinePlayers()) {
             Scheduler.runEntity(player, () -> updatePlayer(player));
         }
     }

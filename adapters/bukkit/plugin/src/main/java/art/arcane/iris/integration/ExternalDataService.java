@@ -19,8 +19,8 @@
 package art.arcane.iris.integration;
 
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.integration.data.DataType;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.volmlib.util.collection.Pair;
@@ -430,7 +430,7 @@ public class ExternalDataService implements IrisService, BlockPluginReadiness {
         try {
             provider.init();
             if (provider instanceof Listener listener) {
-                BukkitPlatform.volmitPlugin().registerListener(listener);
+                VolmitPlugin.hosted().registerListener(listener);
             }
             if (!providers.contains(provider)) {
                 providers.add(provider);

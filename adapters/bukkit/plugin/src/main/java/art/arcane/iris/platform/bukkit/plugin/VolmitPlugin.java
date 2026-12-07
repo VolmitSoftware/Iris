@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.bukkit.plugin;
 
+import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.Scheduler;
 import org.bukkit.Bukkit;
@@ -38,6 +39,14 @@ import java.util.List;
 public abstract class VolmitPlugin extends JavaPlugin implements Listener {
     public static final boolean bad = false;
     private final List<Runnable> postShutdown = new ArrayList<>();
+
+    public static VolmitPlugin hosted() {
+        Plugin plugin = BukkitPlatform.plugin();
+        if (plugin instanceof VolmitPlugin host) {
+            return host;
+        }
+        throw new IllegalStateException("Hosted Iris plugin is not a VolmitPlugin");
+    }
 
     public File getJarFile() {
         return getFile();

@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.datapack.InstalledDatapackVerifier;
@@ -32,7 +33,7 @@ public final class BukkitOperatorRestartNotice implements InstalledDatapackVerif
     public void announceToOperators() {
         for (Player i : Bukkit.getOnlinePlayers()) {
             if (i.isOp() || i.hasPermission("iris.all")) {
-                VolmitSender sender = new VolmitSender(i, BukkitPlatform.volmitPlugin().getTag());
+                VolmitSender sender = new VolmitSender(i, VolmitPlugin.hosted().getTag());
                 sender.sendReport(ChatReport.of(ChatReport.Tone.WARNING,
                                 IrisLanguage.text(BukkitRuntimeMessages.SERVER_CONFIGURATOR_THERE_ARE_SOME_IRIS_PACKS_THAT_HAVE_CUSTOM_BIOMES_THEM))
                         .hint(IrisLanguage.text(BukkitRuntimeMessages.SERVER_CONFIGURATOR_YOU_NEED_RESTART_YOUR_SERVER_USE_THESE_PACKS), null)

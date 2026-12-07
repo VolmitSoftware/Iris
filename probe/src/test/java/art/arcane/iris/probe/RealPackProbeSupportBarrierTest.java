@@ -9,7 +9,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.IrisRuntimeState;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.iris.world.task.Scheduler;
+import art.arcane.iris.world.task.Scheduling;
 import org.junit.AfterClass;
 import org.junit.Test;
 
@@ -172,7 +172,7 @@ public final class RealPackProbeSupportBarrierTest {
                 Runnable failedTask = () -> {
                     throw failure;
                 };
-                second.lazy(() -> first.lazy(() -> second.lazy(() -> Scheduler.runAsync(failedTask))));
+                second.lazy(() -> first.lazy(() -> second.lazy(() -> Scheduling.runAsync(failedTask))));
             });
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             release.countDown();

@@ -42,6 +42,7 @@ import art.arcane.iris.command.CommandIris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.diagnostics.LogFilterService;
 import art.arcane.iris.generation.runtime.BlockEditAccess;
+import art.arcane.iris.generation.runtime.EngineComponent;
 import art.arcane.iris.generation.runtime.EngineComponentCleanup;
 import art.arcane.iris.generation.runtime.EngineEffectsProvider;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
@@ -66,6 +67,7 @@ import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
 import art.arcane.iris.platform.bukkit.api.BukkitTerrainService;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.LifecycleService;
 import art.arcane.iris.studio.BukkitStudioWorlds;
 import art.arcane.iris.studio.StudioWorldShutdown;
@@ -107,6 +109,7 @@ import art.arcane.volmlib.util.io.InstanceState;
 import art.arcane.volmlib.util.localization.BukkitLanguageSwitcher;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.generator.BiomeProvider;
@@ -204,6 +207,12 @@ public final class IrisRuntime implements IrisPluginRuntime {
             throw new IllegalStateException("Iris is disabled; " + c.getSimpleName() + " is unavailable");
         }
         return runtime.session.requireService(c);
+    }
+
+    private static void unregisterComponentListener(EngineComponent component) {
+        if (component instanceof Listener listener) {
+            VolmitPlugin.hosted().unregisterListener(listener);
+        }
     }
 
     static boolean isConcreteImplementation(Class<?> candidate, Class<?> requiredType) {
@@ -306,7 +315,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         IrisServices.register(WorldRuntimeControlAccess.class, worldCreation.runtimeControl());
         IrisServices.register(IrisCompat.class, IrisCompat.configured(plugin.getDataFile("compat.json")));
         IrisServices.register(MultiverseCoreLink.class, multiverse);
-        IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) BukkitPlatform::unregisterListener);
+        IrisServices.register(EngineComponentCleanup.class, (EngineComponentCleanup) IrisRuntime::unregisterComponentListener);
         IrisServices.register(EngineEffectsProvider.class, (EngineEffectsProvider) IrisEngineEffects::new);
         IrisServices.register(EnginePlatformHooks.class, new BukkitEnginePlatformHooks(scheduler,
                 externalData, datapacks.ingest(), datapacks.installer(), worlds, nativeBinding));

@@ -95,7 +95,7 @@ public class PackageLayeringGateTest {
             Map.entry("generation.terrain -> world.loot", 4),
             Map.entry("pack -> platform.bootstrap", 1),
             Map.entry("pack.datapack -> platform.bootstrap", 0),
-            Map.entry("pack.datapack -> platform.bukkit", 3),
+            Map.entry("pack.datapack -> platform.bukkit", 2),
             Map.entry("pack.datapack -> studio.workspace", 2),
             Map.entry("pack.ingest -> studio.workspace", 1),
             Map.entry("pack.loading -> generation.biome", 4),
@@ -185,7 +185,7 @@ public class PackageLayeringGateTest {
             Map.entry("world.safeguard -> diagnostics.splash", 2),
             Map.entry("world.storage -> integration", 2),
             Map.entry("world.storage -> platform.bukkit", 0),
-            Map.entry("world.task -> platform.bukkit", 1));
+            Map.entry("world.task -> platform.bukkit", 0));
 
     record Layer(String name, List<String> packages) {
         Layer(String name, String... packages) {

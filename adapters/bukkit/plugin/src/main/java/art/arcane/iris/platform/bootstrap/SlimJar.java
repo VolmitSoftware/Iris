@@ -1,6 +1,5 @@
 package art.arcane.iris.platform.bootstrap;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import io.github.slimjar.app.builder.ApplicationBuilder;
@@ -75,7 +74,7 @@ public class SlimJar {
             if (loaded.get()) {
                 return;
             }
-            VolmitPlugin plugin = BukkitPlatform.volmitPlugin();
+            VolmitPlugin plugin = VolmitPlugin.hosted();
             Path downloadPath = plugin.getDataFolder("cache", "libraries").toPath();
             debug(plugin, "Loading libraries...");
             NativeRuntimeLibraries libraries = NativeRuntimeLibraries.load(Bukkit.getBukkitVersion());

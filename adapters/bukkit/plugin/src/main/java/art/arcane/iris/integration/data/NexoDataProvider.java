@@ -12,7 +12,7 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.nativelib.terrain.BiomeColor;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.volmlib.util.collection.Pair;
-import art.arcane.iris.integration.ExternalDataService;
+import art.arcane.iris.integration.BlockStateIdentifiers;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KMap;
@@ -51,7 +51,7 @@ public class NexoDataProvider extends ExternalDataProvider {
             throw new MissingResourceException("Failed to find BlockData!", blockId.namespace(), blockId.key());
         }
 
-        Identifier blockState = ExternalDataService.buildState(blockId, state);
+        Identifier blockState = BlockStateIdentifiers.buildState(blockId, state);
         if (NexoBlocks.isCustomBlock(blockId.key())) {
             BlockData data = NexoBlocks.blockData(blockId.key());
             if (data == null)
@@ -90,7 +90,7 @@ public class NexoDataProvider extends ExternalDataProvider {
 
     @Override
     public String processUpdate(@NotNull Engine engine, @NotNull Block block, @NotNull Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> statePair = ExternalDataService.parseState(blockId);
+        Pair<Identifier, KMap<String, String>> statePair = BlockStateIdentifiers.parseState(blockId);
         KMap<String, String> state = statePair.getB();
         blockId = statePair.getA();
 

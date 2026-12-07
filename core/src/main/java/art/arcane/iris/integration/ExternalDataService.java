@@ -54,7 +54,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
 
 public class ExternalDataService implements IrisService, BlockPluginReadiness {
     private static final String PROVIDER_PACKAGE = "art.arcane.iris.integration.data.";
@@ -234,7 +233,7 @@ public class ExternalDataService implements IrisService, BlockPluginReadiness {
     public Optional<BlockData> getBlockData(final Identifier key) {
         Pair<Identifier, KMap<String, String>> pair;
         try {
-            pair = parseState(key);
+            pair = BlockStateIdentifiers.parseState(key);
         } catch (IllegalArgumentException e) {
             IrisLogging.error(e.getMessage());
             return Optional.empty();
@@ -260,7 +259,7 @@ public class ExternalDataService implements IrisService, BlockPluginReadiness {
 
     public Optional<List<BlockProperty>> getBlockProperties(final Identifier key) {
         try {
-            BlockProvider match = findBlockProvider(parseState(key).getA());
+            BlockProvider match = findBlockProvider(BlockStateIdentifiers.parseState(key).getA());
             return match == null ? Optional.empty() : Optional.of(match.provider().getBlockProperties(match.identifier()));
         } catch (MissingResourceException e) {
             IrisLogging.error(e.getMessage() + " - [" + e.getClassName() + ":" + e.getKey() + "]");
@@ -287,14 +286,14 @@ public class ExternalDataService implements IrisService, BlockPluginReadiness {
     }
 
     public CustomBlockOwnership.Entry processUpdate(Engine engine, Block block, Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> state = parseState(blockId);
+        Pair<Identifier, KMap<String, String>> state = BlockStateIdentifiers.parseState(blockId);
         BlockProvider match = findBlockProvider(state.getA());
         if (match == null) {
             throw new MissingResourceException("No matching provider found for external block placement.", blockId.namespace(), blockId.key());
         }
-        String token = match.provider().processUpdate(engine, block, buildState(match.identifier(), state.getB()));
+        String token = match.provider().processUpdate(engine, block, BlockStateIdentifiers.buildState(match.identifier(), state.getB()));
         return token == null ? null : new CustomBlockOwnership.Entry(
-                qualifyBlockId(match.provider(), buildState(match.identifier(), state.getB())), token, false);
+                qualifyBlockId(match.provider(), BlockStateIdentifiers.buildState(match.identifier(), state.getB())), token, false);
     }
 
     public boolean removeGenerated(Block block, CustomBlockOwnership.Entry entry) {
@@ -307,12 +306,12 @@ public class ExternalDataService implements IrisService, BlockPluginReadiness {
     }
 
     public boolean placeBlock(Block block, Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> state = parseState(blockId);
+        Pair<Identifier, KMap<String, String>> state = BlockStateIdentifiers.parseState(blockId);
         BlockProvider match = findBlockProvider(state.getA());
         if (match == null) {
             throw new MissingResourceException("No matching provider found for external block placement.", blockId.namespace(), blockId.key());
         }
-        return match.provider().placeBlock(block, buildState(match.identifier(), state.getB()));
+        return match.provider().placeBlock(block, BlockStateIdentifiers.buildState(match.identifier(), state.getB()));
     }
 
     public Entity spawnMob(Location location, Identifier mobId) {
@@ -361,45 +360,6 @@ public class ExternalDataService implements IrisService, BlockPluginReadiness {
             getBlockProperties(identifier).ifPresent(values -> properties.add(new Pair<>(identifier, values)));
         }
         return properties;
-    }
-
-    public static Pair<Identifier, KMap<String, String>> parseState(Identifier key) {
-        String raw = key.key();
-        int open = raw.indexOf('[');
-        int close = raw.lastIndexOf(']');
-        if (open < 0 && close < 0) {
-            return new Pair<>(key, new KMap<>());
-        }
-        if (open <= 0 || close != raw.length() - 1 || close < open
-                || raw.indexOf('[', open + 1) >= 0 || raw.indexOf(']') != close) {
-            throw new IllegalArgumentException("Malformed block state \"" + key + "\" (expected block[key=value])");
-        }
-
-        String state = raw.substring(open + 1, close);
-        KMap<String, String> stateMap = new KMap<>();
-        if (!state.isEmpty()) {
-            for (String entry : state.split(",", -1)) {
-                String[] pair = entry.split("=", 2);
-                if (pair.length != 2 || pair[0].isBlank() || pair[1].isBlank()) {
-                    throw new IllegalArgumentException("Malformed block state \"" + entry + "\" in \"" + key + "\" (expected key=value)");
-                }
-                if (stateMap.put(pair[0].trim(), pair[1].trim()) != null) {
-                    throw new IllegalArgumentException("Duplicate block property \"" + pair[0] + "\" in \"" + key + "\"");
-                }
-            }
-        }
-        return new Pair<>(new Identifier(key.namespace(), raw.substring(0, open)), stateMap);
-    }
-
-    public static Identifier buildState(Identifier key, KMap<String, String> state) {
-        if (state.isEmpty()) {
-            return key;
-        }
-        String path = state.entrySet()
-                .stream()
-                .map(e -> e.getKey() + "=" + e.getValue())
-                .collect(Collectors.joining(",", key.key() + "[", "]"));
-        return new Identifier(key.namespace(), path);
     }
 
     private Optional<ExternalDataProvider> findProvider(String pluginId) {

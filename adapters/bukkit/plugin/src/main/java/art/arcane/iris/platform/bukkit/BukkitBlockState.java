@@ -19,6 +19,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.integration.BlockStateIdentifiers;
 import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -378,7 +379,7 @@ public final class BukkitBlockState implements NativeBlockState {
     @Override
     public NativeBlockState withProperty(String name, String value) {
         if (data instanceof IrisCustomData custom) {
-            if (ExternalDataService.parseState(custom.getCustom()).getB().containsKey(name)) {
+            if (BlockStateIdentifiers.parseState(custom.getCustom()).getB().containsKey(name)) {
                 String merged = BlockStateKey.withProperty(key, name, value);
                 BlockData resolved = BukkitBlockResolution.resolveOrNull(merged);
                 if (!(resolved instanceof IrisCustomData)) {

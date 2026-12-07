@@ -1,7 +1,7 @@
 package art.arcane.iris.platform.bukkit;
 
 import art.arcane.iris.generation.block.IrisCustomData;
-import art.arcane.iris.integration.ExternalDataService;
+import art.arcane.iris.integration.BlockStateIdentifiers;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.volmlib.util.collection.KMap;
@@ -33,7 +33,7 @@ final class BukkitCustomDataRotator {
 
     /** Returns null when the block carries no orientation, and the block itself when the turn leaves it unchanged or unresolvable. */
     static BlockData rotate(IrisObjectRotation rotation, IrisCustomData custom, int spinx, int spiny, int spinz) {
-        Pair<Identifier, KMap<String, String>> parsed = ExternalDataService.parseState(custom.getCustom());
+        Pair<Identifier, KMap<String, String>> parsed = BlockStateIdentifiers.parseState(custom.getCustom());
         KMap<String, String> original = parsed.getB();
         if (original.isEmpty()) {
             return null;
@@ -50,7 +50,7 @@ final class BukkitCustomDataRotator {
         if (rotated.equals(original)) {
             return custom;
         }
-        BlockData resolved = BukkitBlockResolution.resolveOrNull(ExternalDataService.buildState(parsed.getA(), rotated).toString());
+        BlockData resolved = BukkitBlockResolution.resolveOrNull(BlockStateIdentifiers.buildState(parsed.getA(), rotated).toString());
         return resolved instanceof IrisCustomData ? resolved : custom;
     }
 

@@ -4,6 +4,7 @@ import art.arcane.iris.integration.ExternalDataProvider;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.volmlib.util.collection.Pair;
+import art.arcane.iris.integration.BlockStateIdentifiers;
 import art.arcane.iris.integration.ExternalDataService;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.runtime.Engine;
@@ -123,7 +124,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
         }
         FurnitureDefinition furniture = requireFurniture(blockId);
         KMap<String, String> properties = validateFurnitureProperties(blockId, furniture, state);
-        return IrisCustomData.of(BukkitBlockResolution.getAir(), ExternalDataService.buildState(blockId, properties));
+        return IrisCustomData.of(BukkitBlockResolution.getAir(), BlockStateIdentifiers.buildState(blockId, properties));
     }
 
     @Override
@@ -161,7 +162,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
 
     @Override
     public boolean placeBlock(@NotNull Block block, @NotNull Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> parsed = ExternalDataService.parseState(blockId);
+        Pair<Identifier, KMap<String, String>> parsed = BlockStateIdentifiers.parseState(blockId);
         ImmutableBlockState state = findBlockState(parsed.getA());
         if (state == null) {
             validateFurnitureProperties(parsed.getA(), requireFurniture(parsed.getA()), parsed.getB());
@@ -173,7 +174,7 @@ public class CraftEngineDataProvider extends ExternalDataProvider implements Lis
 
     @Override
     public String processUpdate(@NotNull Engine engine, @NotNull Block block, @NotNull Identifier blockId) {
-        Pair<Identifier, KMap<String, String>> statePair = ExternalDataService.parseState(blockId);
+        Pair<Identifier, KMap<String, String>> statePair = BlockStateIdentifiers.parseState(blockId);
         Identifier baseBlockId = statePair.getA();
         KMap<String, String> state = statePair.getB();
         ImmutableBlockState blockState = findBlockState(baseBlockId);

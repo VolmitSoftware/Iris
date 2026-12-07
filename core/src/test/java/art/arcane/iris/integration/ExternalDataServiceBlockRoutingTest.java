@@ -2,7 +2,6 @@ package art.arcane.iris.integration;
 
 import art.arcane.iris.integration.data.DataType;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
-import art.arcane.volmlib.util.collection.Pair;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.volmlib.util.collection.KMap;
@@ -172,20 +171,9 @@ public class ExternalDataServiceBlockRoutingTest {
         ExternalDataService service = service(provider);
         for (String state : List.of("wood[", "wood]", "wood[a=b]tail", "wood[a=b,]", "wood[a=b,a=c]", "wood[[a=b]]", "wood[a]")) {
             Identifier id = new Identifier("example", state);
-            assertThrows(state, IllegalArgumentException.class, () -> ExternalDataService.parseState(id));
             assertFalse(state, service.getBlockData(id).isPresent());
         }
         verify(provider, never()).getBlockData(any(), any());
-    }
-
-    @Test
-    public void stateParserPreservesDecimalsAndTrimsProperties() {
-        Pair<Identifier, KMap<String, String>> parsed = ExternalDataService.parseState(
-                Identifier.fromString("craftengine:example/chair[ yaw = 22.5 ]"));
-
-        assertEquals(Identifier.fromString("craftengine:example/chair"), parsed.getA());
-        assertEquals("22.5", parsed.getB().get("yaw"));
-        assertEquals("craftengine:example/chair[yaw=22.5]", ExternalDataService.buildState(parsed.getA(), parsed.getB()).toString());
     }
 
     private static ExternalDataProvider provider(String pluginId, Identifier id) {

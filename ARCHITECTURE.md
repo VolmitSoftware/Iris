@@ -56,7 +56,7 @@ Each platform has one composition root that builds its object graph and hands ou
 
 The rule: logic another platform could use stays in core, behind a port if it needs the server. An adapter holds only the glue that calls one platform's API. When Bukkit-only code leaves core, it moves to `adapters/bukkit/plugin` under the same package name, so the shipped jar and its name-based lookups do not change.
 
-This is in progress. 31 core files still reference `org.bukkit`. They are listed in `core/purity-allowlist.txt`, and the list only gets shorter. Some Bukkit glue, including `BukkitPlatform`, still lives in core under `platform.bukkit`. No core source mentions `net.minecraft`, and `core/minecraft-purity-allowlist.txt` is empty.
+This is in progress. 23 core files still reference `org.bukkit`. They are listed in `core/purity-allowlist.txt`, and the list only gets shorter. Some Bukkit glue, including `BukkitPlatform`, still lives in core under `platform.bukkit`. No core source mentions `net.minecraft`, and `core/minecraft-purity-allowlist.txt` is empty.
 
 ## Gates
 

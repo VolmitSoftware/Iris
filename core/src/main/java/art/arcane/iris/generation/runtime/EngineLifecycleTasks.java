@@ -53,6 +53,14 @@ public final class EngineLifecycleTasks {
         }
     }
 
+    public static GenerationSessionLease requireLease(Engine engine, String operation) {
+        try {
+            return engine.acquireGenerationLease(operation);
+        } catch (GenerationSessionException exception) {
+            throw new IllegalStateException("Iris " + operation + " could not acquire its engine runtime.", exception);
+        }
+    }
+
     private static Optional<GenerationSessionLease> tryAcquire(Engine engine, String operation)
             throws GenerationSessionException {
         GenerationSessionManager sessions = engine.getGenerationSessions();

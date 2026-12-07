@@ -6,8 +6,6 @@ art/arcane/iris/pack/datapack/InstalledDatapackVerifier.java
 art/arcane/iris/platform/bootstrap/SlimJar.java
 art/arcane/iris/platform/bukkit/BukkitPlatform.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
-art/arcane/iris/platform/bukkit/nms/BukkitGenerationPolicy.java
-art/arcane/iris/platform/bukkit/nms/BukkitGeneratorContext.java
 art/arcane/iris/platform/bukkit/nms/BukkitTileWriteScheduler.java
 art/arcane/iris/platform/bukkit/nms/INMSBinding.java
 art/arcane/iris/platform/bukkit/nms/MinecraftVersion.java

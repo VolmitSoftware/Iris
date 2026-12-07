@@ -137,6 +137,7 @@ nmsBindings.each { String key ->
             }
             testImplementation(project(':core'))
             testImplementation(testFixtures(project(':core')))
+            testImplementation(project(':adapters:bukkit:plugin'))
             testImplementation('com.github.VolmitSoftware.VolmLib:native-common:master-SNAPSHOT') {
                 transitive = false
             }

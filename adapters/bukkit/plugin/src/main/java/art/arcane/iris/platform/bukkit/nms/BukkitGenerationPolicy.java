@@ -3,7 +3,7 @@ package art.arcane.iris.platform.bukkit.nms;
 import art.arcane.iris.platform.generation.ChunkGenerationHost;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.GenerationSessionException;
+import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.platform.generation.GenerationStagePermit;
@@ -37,11 +37,7 @@ public class BukkitGenerationPolicy
 
     @Override
     public GenerationSessionLease acquireLease(String operation) {
-        try {
-            return engine.acquireGenerationLease(operation);
-        } catch (GenerationSessionException exception) {
-            throw new IllegalStateException("Iris " + operation + " could not acquire its engine runtime.", exception);
-        }
+        return EngineLifecycleTasks.requireLease(engine, operation);
     }
 
     @Override

@@ -1,7 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.platform.bukkit.nms.BukkitGenerationPolicy;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -41,8 +40,7 @@ public class EngineHotloaderRecoveryTest {
         assertEquals(EngineLifecycle.State.RUNNING, fixture.lifecycle.state());
         assertSame(fixture.previousRuntime, fixture.runtimes.active());
         assertFalse(fixture.lifecycle.isClosing());
-        try (GenerationSessionLease lease = new BukkitGenerationPolicy(fixture.engine, null)
-                .acquireLease("bukkit_nms_build_surface")) {
+        try (GenerationSessionLease lease = EngineLifecycleTasks.requireLease(fixture.engine, "bukkit_nms_build_surface")) {
             assertNotEquals(previousSession, lease.sessionId());
             assertEquals(1, fixture.sessions.activeLeases());
         }
@@ -57,8 +55,8 @@ public class EngineHotloaderRecoveryTest {
 
         assertEquals(EngineLifecycle.State.FAILED, fixture.lifecycle.state());
         assertTrue(fixture.lifecycle.isClosing());
-        assertThrows(IllegalStateException.class, () -> new BukkitGenerationPolicy(fixture.engine, null)
-                .acquireLease("bukkit_nms_build_surface"));
+        assertThrows(IllegalStateException.class, () -> EngineLifecycleTasks.requireLease(fixture.engine,
+                "bukkit_nms_build_surface"));
     }
 
     @Test

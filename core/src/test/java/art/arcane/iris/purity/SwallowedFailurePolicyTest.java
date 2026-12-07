@@ -46,6 +46,8 @@ public class SwallowedFailurePolicyTest {
             "src/main/java/art/arcane/iris/world/safeguard",
             "src/main/java/art/arcane/iris/integration",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/integration/MultiverseCoreLink.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/integration/ExternalDataService.java",
+            "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/integration/ExternalDataProvider.java",
             "src/main/java/art/arcane/iris/world/tree",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/entity/EntityRiseStamp.java",
             "../adapters/bukkit/plugin/src/main/java/art/arcane/iris/world/entity/EntityRiseService.java",

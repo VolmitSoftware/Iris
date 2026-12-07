@@ -53,13 +53,10 @@ public class BukkitFreePackageGateTest {
 
     private static final String PACK_TYPE_EDGE =
             "pack type whose Bukkit-typed methods only the Bukkit adapter calls; needs an adapter-side conversion";
-    private static final String BUKKIT_BLOCK_EDGE =
-            "reads or writes Bukkit block data on the Bukkit placement path";
     private static final String BUKKIT_SERVER_INSTALL =
             "installs into the Bukkit server's world folder and server configuration";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
-            Map.entry("art/arcane/iris/generation/block/IrisCustomData", BUKKIT_BLOCK_EDGE),
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/InstalledDatapackVerifier", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/LoadedDatapackRuntime", BUKKIT_SERVER_INSTALL),

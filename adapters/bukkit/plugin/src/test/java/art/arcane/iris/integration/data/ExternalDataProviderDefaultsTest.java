@@ -82,7 +82,7 @@ public class ExternalDataProviderDefaultsTest {
         }
 
         @Override
-        public @NotNull Collection<@NotNull Identifier> getTypes(@NotNull DataType dataType) {
+        public @NotNull Collection<Identifier> getTypes(@NotNull DataType dataType) {
             return List.of();
         }
 

@@ -487,7 +487,7 @@ public final class BukkitWorldConfiguration {
         String requiredWorldName = requireWorldName(worldName);
         WorldGeneratorSnapshot requiredExpected = Objects.requireNonNull(expected, "expected");
         String requiredDimension = requireName(dimension, "Dimension");
-        WorldGeneratorSnapshot replacement = WorldGeneratorSnapshot.configured(requiredDimension, seed);
+        WorldGeneratorSnapshot replacement = irisGeneratorSnapshot(requiredDimension, seed);
         synchronized (MUTATION_LOCK) {
             YamlConfiguration configuration = load(configurationFile);
             WorldGeneratorSnapshot current = snapshot(configuration, requiredWorldName);
@@ -685,7 +685,7 @@ public final class BukkitWorldConfiguration {
             throw new IOException("bukkit.yml worlds entry is not a section and was not changed.");
         }
         if (worlds == null) {
-            return WorldGeneratorSnapshot.absent();
+            return absentSnapshot();
         }
 
         Object rawWorld = worlds.get(worldName);
@@ -694,7 +694,7 @@ public final class BukkitWorldConfiguration {
             throw new IOException("bukkit.yml world entry \"" + worldName + "\" is not a section and was not changed.");
         }
         if (world == null) {
-            return WorldGeneratorSnapshot.absentWorld(true);
+            return absentWorldSnapshot(true);
         }
 
         boolean generatorPresent = world.getKeys(false).contains("generator");
@@ -764,6 +764,18 @@ public final class BukkitWorldConfiguration {
         if (!snapshot.worldsSectionPresent() && worlds.getKeys(false).isEmpty()) {
             configuration.set("worlds", null);
         }
+    }
+
+    private static WorldGeneratorSnapshot absentSnapshot() {
+        return new WorldGeneratorSnapshot(false, false, false, null, false, null);
+    }
+
+    private static WorldGeneratorSnapshot absentWorldSnapshot(boolean worldsSectionPresent) {
+        return new WorldGeneratorSnapshot(worldsSectionPresent, false, false, null, false, null);
+    }
+
+    private static WorldGeneratorSnapshot irisGeneratorSnapshot(String dimension, Long seed) {
+        return new WorldGeneratorSnapshot(true, true, true, "Iris:" + dimension, seed != null, seed);
     }
 
     private static String requireWorldName(String value) {
@@ -847,65 +859,6 @@ public final class BukkitWorldConfiguration {
             NamespacedKey worldKey,
             String configuredGenerator
     ) {
-    }
-
-    public record IrisGeneratorBinding(
-            String configuredWorldName,
-            WorldSlotKey worldKey,
-            String dimension
-    ) {
-        public IrisGeneratorBinding {
-            configuredWorldName = requireName(configuredWorldName, "Configured world name");
-            WorldSlotKey requiredWorldKey = Objects.requireNonNull(worldKey, "worldKey");
-            if (!"iris".equals(requiredWorldKey.namespace())
-                    || !requiredWorldKey.key().matches("[a-z0-9_-]+")) {
-                throw new IllegalArgumentException("Only safe Iris-managed keys can have LevelStem bindings.");
-            }
-            dimension = requireName(dimension, "Iris dimension");
-        }
-    }
-
-    public record WorldGeneratorSnapshot(
-            boolean worldsSectionPresent,
-            boolean worldSectionPresent,
-            boolean generatorPresent,
-            String generator,
-            boolean seedPresent,
-            Long seed
-    ) {
-        public WorldGeneratorSnapshot {
-            if (worldSectionPresent && !worldsSectionPresent) {
-                throw new IllegalArgumentException("A world section requires a worlds section.");
-            }
-            if (!worldSectionPresent && (generatorPresent || seedPresent)) {
-                throw new IllegalArgumentException("Generator and seed values require a world section.");
-            }
-            if (generatorPresent != (generator != null)) {
-                throw new IllegalArgumentException("Generator presence and value must agree.");
-            }
-            if (seedPresent != (seed != null)) {
-                throw new IllegalArgumentException("Seed presence and value must agree.");
-            }
-        }
-
-        private static WorldGeneratorSnapshot absent() {
-            return new WorldGeneratorSnapshot(false, false, false, null, false, null);
-        }
-
-        private static WorldGeneratorSnapshot absentWorld(boolean worldsSectionPresent) {
-            return new WorldGeneratorSnapshot(worldsSectionPresent, false, false, null, false, null);
-        }
-
-        private static WorldGeneratorSnapshot configured(String dimension, Long seed) {
-            return new WorldGeneratorSnapshot(true, true, true, "Iris:" + dimension, seed != null, seed);
-        }
-
-        public boolean matchesGeneratorAndSeed(WorldGeneratorSnapshot other) {
-            return generatorPresent == other.generatorPresent
-                    && Objects.equals(generator, other.generator)
-                    && seedPresent == other.seedPresent
-                    && Objects.equals(seed, other.seed);
-        }
     }
 
     public record GeneratorReplacement(

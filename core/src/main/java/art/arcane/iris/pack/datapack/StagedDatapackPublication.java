@@ -20,7 +20,7 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.IrisGeneratorBinding;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.io.File;

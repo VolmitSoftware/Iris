@@ -5,7 +5,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.IrisGeneratorBinding;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
 

@@ -1,7 +1,7 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.world.WorldSlotKey;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.IrisGeneratorBinding;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
 
 import java.io.File;
 import java.nio.file.Path;

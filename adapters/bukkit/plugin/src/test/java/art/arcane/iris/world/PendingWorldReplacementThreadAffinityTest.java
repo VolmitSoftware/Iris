@@ -2,7 +2,7 @@ package art.arcane.iris.world;
 
 import art.arcane.iris.testsupport.IrisWorldGenerators;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy.SlotKind;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
+import art.arcane.iris.world.lifecycle.WorldGeneratorSnapshot;
 import art.arcane.iris.world.lifecycle.WorldReplacementJournal.Phase;
 import art.arcane.iris.world.lifecycle.WorldReplacementJournal.Transaction;
 import art.arcane.iris.generation.runtime.EngineTarget;

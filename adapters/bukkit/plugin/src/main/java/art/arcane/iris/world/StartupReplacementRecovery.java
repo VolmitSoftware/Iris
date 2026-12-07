@@ -21,7 +21,7 @@ package art.arcane.iris.world;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
+import art.arcane.iris.world.lifecycle.WorldGeneratorSnapshot;
 import art.arcane.iris.world.lifecycle.WorldReplacementBootstrap;
 import art.arcane.iris.world.lifecycle.WorldReplacementFilesystem;
 import art.arcane.iris.world.lifecycle.WorldReplacementFilesystem.ReplacementPaths;

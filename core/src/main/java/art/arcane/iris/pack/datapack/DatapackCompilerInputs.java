@@ -22,7 +22,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.IrisGeneratorBinding;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
 
 import java.io.File;
 import java.io.IOException;

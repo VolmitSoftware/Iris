@@ -10,7 +10,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy.SlotKind;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.GeneratorReplacement;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
+import art.arcane.iris.world.lifecycle.WorldGeneratorSnapshot;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.world.lifecycle.WorldReplacementBootstrap;
 import art.arcane.iris.world.lifecycle.WorldReplacementBootstrapMarker;

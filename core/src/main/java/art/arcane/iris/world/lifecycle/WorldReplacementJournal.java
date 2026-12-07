@@ -3,7 +3,6 @@ package art.arcane.iris.world.lifecycle;
 import art.arcane.iris.world.IrisWorldFolders;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy;
 import art.arcane.iris.world.WorldSlotKey;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
 
 import art.arcane.iris.world.storage.Durability;
 import java.io.ByteArrayOutputStream;

@@ -43,10 +43,10 @@ public class BukkitWorldConfigurationTest {
         yaml.set("worlds.world_iris_other.generator", "Other:generator");
         yaml.save(configuration);
 
-        List<BukkitWorldConfiguration.IrisGeneratorBinding> bindings =
+        List<IrisGeneratorBinding> bindings =
                 BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", levelRoot);
 
-        assertEquals(List.of(new BukkitWorldConfiguration.IrisGeneratorBinding(
+        assertEquals(List.of(new IrisGeneratorBinding(
                 "world_iris_moon",
                 new WorldSlotKey("iris", "moon"),
                 "moon_pack"
@@ -120,7 +120,7 @@ public class BukkitWorldConfigurationTest {
         yaml.set("worlds.world_iris_moon.generator", "Iris:moon_pack");
         yaml.save(configuration);
 
-        assertEquals(List.of(new BukkitWorldConfiguration.IrisGeneratorBinding(
+        assertEquals(List.of(new IrisGeneratorBinding(
                 "world_iris_moon",
                 new WorldSlotKey("iris", "moon"),
                 "moon_pack"
@@ -143,10 +143,10 @@ public class BukkitWorldConfigurationTest {
         yaml.set("worlds.world_iris_file.generator", "Iris:file_pack");
         yaml.save(configuration);
 
-        List<BukkitWorldConfiguration.IrisGeneratorBinding> bindings =
+        List<IrisGeneratorBinding> bindings =
                 BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", selectedRoot);
 
-        assertEquals(List.of(new BukkitWorldConfiguration.IrisGeneratorBinding(
+        assertEquals(List.of(new IrisGeneratorBinding(
                 "world_iris_moon",
                 new WorldSlotKey("iris", "moon"),
                 "moon_pack"
@@ -163,7 +163,7 @@ public class BukkitWorldConfigurationTest {
         yaml.set("worlds.world_iris_moon.generator", "Iris:overworld");
         yaml.save(configuration);
 
-        assertEquals(List.of(new BukkitWorldConfiguration.IrisGeneratorBinding(
+        assertEquals(List.of(new IrisGeneratorBinding(
                 "world_iris_moon",
                 new WorldSlotKey("iris", "moon"),
                 "overworld"
@@ -511,7 +511,7 @@ public class BukkitWorldConfigurationTest {
         initial.set("worlds.world_nether.keep-spawn-loaded", false);
         initial.save(configuration);
 
-        BukkitWorldConfiguration.WorldGeneratorSnapshot original =
+        WorldGeneratorSnapshot original =
                 BukkitWorldConfiguration.snapshot(configuration, "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
@@ -540,7 +540,7 @@ public class BukkitWorldConfigurationTest {
     public void staleReplacementSnapshotDoesNotWrite() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
         BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
-        BukkitWorldConfiguration.WorldGeneratorSnapshot original =
+        WorldGeneratorSnapshot original =
                 BukkitWorldConfiguration.snapshot(configuration, "probe");
         BukkitWorldConfiguration.GeneratorReplacement first =
                 BukkitWorldConfiguration.replaceIfMatching(
@@ -575,7 +575,7 @@ public class BukkitWorldConfigurationTest {
         initial.set("worlds.world_nether.seed", 7L);
         initial.set("worlds.world_nether.environment", "NETHER");
         initial.save(configuration);
-        BukkitWorldConfiguration.WorldGeneratorSnapshot original =
+        WorldGeneratorSnapshot original =
                 BukkitWorldConfiguration.snapshot(configuration, "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
@@ -608,7 +608,7 @@ public class BukkitWorldConfigurationTest {
     public void staleRestorationDoesNotOverwriteChangedGenerator() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
         BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
-        BukkitWorldConfiguration.WorldGeneratorSnapshot original =
+        WorldGeneratorSnapshot original =
                 BukkitWorldConfiguration.snapshot(configuration, "probe");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
@@ -638,7 +638,7 @@ public class BukkitWorldConfigurationTest {
         YamlConfiguration initial = new YamlConfiguration();
         initial.set("settings.allow-end", true);
         initial.save(configuration);
-        BukkitWorldConfiguration.WorldGeneratorSnapshot original =
+        WorldGeneratorSnapshot original =
                 BukkitWorldConfiguration.snapshot(configuration, "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
@@ -663,7 +663,7 @@ public class BukkitWorldConfigurationTest {
     @Test
     public void restorationRetainsConcurrentFieldsInNewWorldSection() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.WorldGeneratorSnapshot original =
+        WorldGeneratorSnapshot original =
                 BukkitWorldConfiguration.snapshot(configuration, "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
@@ -713,8 +713,8 @@ public class BukkitWorldConfigurationTest {
         } catch (IOException | UnsupportedOperationException failure) {
             assumeNoException(failure);
         }
-        BukkitWorldConfiguration.WorldGeneratorSnapshot expected =
-                new BukkitWorldConfiguration.WorldGeneratorSnapshot(false, false, false, null, false, null);
+        WorldGeneratorSnapshot expected =
+                new WorldGeneratorSnapshot(false, false, false, null, false, null);
 
         assertThrows(IOException.class, () -> BukkitWorldConfiguration.replaceIfMatching(
                 link.toFile(),

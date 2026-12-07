@@ -3,7 +3,6 @@ package art.arcane.iris.world.lifecycle;
 import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.world.ExactWorldSlotPathPolicy;
 import art.arcane.iris.world.WorldSlotKey;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.WorldGeneratorSnapshot;
 import art.arcane.iris.world.lifecycle.WorldReplacementFilesystem.ReplacementPaths;
 import art.arcane.iris.world.lifecycle.WorldReplacementJournal.Phase;
 import art.arcane.iris.world.lifecycle.WorldReplacementJournal.Transaction;

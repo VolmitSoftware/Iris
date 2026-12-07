@@ -4,7 +4,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.datapack.IrisDatapackCompiler;
 import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
-import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration.IrisGeneratorBinding;
+import art.arcane.iris.world.lifecycle.IrisGeneratorBinding;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
 

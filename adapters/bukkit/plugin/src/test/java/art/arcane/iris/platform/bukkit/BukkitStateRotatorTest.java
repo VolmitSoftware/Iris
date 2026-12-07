@@ -1,5 +1,7 @@
-package art.arcane.iris.structure.object;
+package art.arcane.iris.platform.bukkit;
 
+import art.arcane.iris.structure.object.IrisAxisRotationClamp;
+import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import org.bukkit.Axis;
 import org.bukkit.Material;
@@ -26,7 +28,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.withSettings;
 
-public class IrisObjectRotationBlockDataTest {
+public class BukkitStateRotatorTest {
+    private static final BukkitStateRotator ROTATOR = new BukkitStateRotator();
     private static final Set<BlockFace> HORIZONTAL = Set.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
 
     @BeforeClass
@@ -40,7 +43,7 @@ public class IrisObjectRotationBlockDataTest {
         doReturn(BlockFace.NORTH).when(data).getFacing();
         doReturn(HORIZONTAL).when(data).getFaces();
 
-        BlockData rotated = quarterTurn().rotate((BlockData) data, 0, 90, 0);
+        BlockData rotated = ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 90, 0);
 
         assertSame(data, rotated);
         verify(data).setFacing(BlockFace.WEST);
@@ -55,7 +58,7 @@ public class IrisObjectRotationBlockDataTest {
         doReturn(false).when(material).isSolid();
         doReturn(material).when(data).getMaterial();
 
-        assertNull(quarterTurn().rotate((BlockData) data, 0, 90, 0));
+        assertNull(ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 90, 0));
         verify(data, never()).setFacing(BlockFace.WEST);
     }
 
@@ -64,7 +67,7 @@ public class IrisObjectRotationBlockDataTest {
         Rotatable data = blockData(Rotatable.class);
         doReturn(BlockFace.NORTH).when(data).getRotation();
 
-        quarterTurn().rotate((BlockData) data, 0, 90, 0);
+        ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 90, 0);
 
         verify(data).setRotation(BlockFace.WEST);
     }
@@ -75,7 +78,7 @@ public class IrisObjectRotationBlockDataTest {
         doReturn(Axis.X).when(data).getAxis();
         doReturn(Set.of(Axis.X, Axis.Y, Axis.Z)).when(data).getAxes();
 
-        quarterTurn().rotate((BlockData) data, 0, 90, 0);
+        ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 90, 0);
 
         verify(data).setAxis(Axis.Z);
     }
@@ -86,7 +89,7 @@ public class IrisObjectRotationBlockDataTest {
         doReturn(Set.of(BlockFace.NORTH)).when(data).getFaces();
         doReturn(HORIZONTAL).when(data).getAllowedFaces();
 
-        quarterTurn().rotate((BlockData) data, 0, 90, 0);
+        ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 90, 0);
 
         verify(data).setFace(BlockFace.NORTH, false);
         verify(data).setFace(BlockFace.WEST, true);
@@ -100,7 +103,7 @@ public class IrisObjectRotationBlockDataTest {
         doReturn(Wall.Height.TALL).when(data).getHeight(BlockFace.EAST);
         doReturn(Wall.Height.NONE).when(data).getHeight(BlockFace.WEST);
 
-        quarterTurn().rotate((BlockData) data, 0, 90, 0);
+        ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 90, 0);
 
         verify(data).setHeight(BlockFace.WEST, Wall.Height.LOW);
         verify(data).setHeight(BlockFace.NORTH, Wall.Height.TALL);
@@ -117,7 +120,7 @@ public class IrisObjectRotationBlockDataTest {
         doReturn(RedstoneWire.Connection.UP).when(data).getFace(BlockFace.SOUTH);
         doReturn(RedstoneWire.Connection.NONE).when(data).getFace(BlockFace.WEST);
 
-        quarterTurn().rotate((BlockData) data, 0, 90, 0);
+        ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 90, 0);
 
         verify(data).setFace(BlockFace.WEST, RedstoneWire.Connection.SIDE);
         verify(data).setFace(BlockFace.EAST, RedstoneWire.Connection.UP);
@@ -131,7 +134,7 @@ public class IrisObjectRotationBlockDataTest {
         IrisObjectRotation still = new IrisObjectRotation();
         still.setYAxis(new IrisAxisRotationClamp());
 
-        assertSame(data, still.rotate((BlockData) data, 0, 90, 0));
+        assertSame(data, ROTATOR.rotate(still, (BlockData) data, 0, 90, 0));
         verifyNoInteractions(data);
     }
 
@@ -141,7 +144,7 @@ public class IrisObjectRotationBlockDataTest {
         doReturn(BlockFace.NORTH).when(data).getFacing();
         doReturn(HORIZONTAL).when(data).getFaces();
 
-        quarterTurn().rotate((BlockData) data, 0, 30, 0);
+        ROTATOR.rotate(quarterTurn(), (BlockData) data, 0, 30, 0);
 
         verify(data).setFacing(BlockFace.WEST);
         assertEquals(BlockFace.NORTH, data.getFacing());

@@ -18,19 +18,14 @@
 
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.pack.validation.MissingBlockState;
-import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.volmlib.util.collection.KList;
-import art.arcane.volmlib.util.collection.KMap;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -38,22 +33,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
-import org.bukkit.Axis;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.block.data.Directional;
-import org.bukkit.block.data.MultipleFacing;
-import org.bukkit.block.data.Orientable;
-import org.bukkit.block.data.Rotatable;
-import org.bukkit.block.data.type.RedstoneWire;
-import org.bukkit.block.data.type.Wall;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 @Snippet("object-rotator")
 @Accessors(chain = true)
@@ -65,7 +48,6 @@ public class IrisObjectRotation {
     private static volatile StateRotator PLATFORM_ROTATOR = null;
     private static final Object ROTATED_AWAY = new Object();
     private static final int SPIN_STEPS = 5;
-    private static final int HEX_FACE_RADIUS = 2;
 
     public interface StateRotator {
         NativeBlockState rotate(IrisObjectRotation rotation, NativeBlockState state, int spinx, int spiny, int spinz);
@@ -79,11 +61,6 @@ public class IrisObjectRotation {
 
     public static synchronized void restorePlatformRotator(StateRotator rotator) {
         PLATFORM_ROTATOR = rotator;
-    }
-
-    private static final class Faces {
-        private static final List<BlockFace> WALL_FACES = List.of(BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST);
-
     }
 
     @Description("If this rotator is enabled or not")
@@ -201,118 +178,6 @@ public class IrisObjectRotation {
         return clamp.getRadians(spin);
     }
 
-    public BlockFace getFace(IrisBlockVector v) {
-        int x = (int) Math.round(v.getX());
-        int y = (int) Math.round(v.getY());
-        int z = (int) Math.round(v.getZ());
-
-        if (x == 0 && z == -1) {
-            return BlockFace.NORTH;
-        }
-
-        if (x == 0 && z == 1) {
-            return BlockFace.SOUTH;
-        }
-
-        if (x == 1 && z == 0) {
-            return BlockFace.EAST;
-        }
-
-        if (x == -1 && z == 0) {
-            return BlockFace.WEST;
-        }
-
-        if (y > 0) {
-            return BlockFace.UP;
-        }
-
-        if (y < 0) {
-            return BlockFace.DOWN;
-        }
-
-        return BlockFace.SOUTH;
-    }
-
-    public BlockFace getHexFace(IrisBlockVector v) {
-        BlockFace horizontal = hexFace(v.getBlockX(), v.getBlockZ());
-        if (horizontal != null) {
-            return horizontal;
-        }
-        int y = v.getBlockY();
-        if (y > 0) {
-            return BlockFace.UP;
-        }
-        if (y < 0) {
-            return BlockFace.DOWN;
-        }
-        return BlockFace.SOUTH;
-    }
-
-    private static BlockFace hexFace(int x, int z) {
-        if (x < -HEX_FACE_RADIUS || x > HEX_FACE_RADIUS || z < -HEX_FACE_RADIUS || z > HEX_FACE_RADIUS) {
-            return null;
-        }
-        return HexFaces.TABLE[x + HEX_FACE_RADIUS][z + HEX_FACE_RADIUS];
-    }
-
-    /** Holds the table apart so loading the rotation never loads Bukkit's BlockFace on platforms without it. */
-    private static final class HexFaces {
-        static final BlockFace[][] TABLE = hexFaceTable();
-    }
-
-    /** The sixteen compass faces by their horizontal unit offset, indexed [x + radius][z + radius]. */
-    private static BlockFace[][] hexFaceTable() {
-        int size = HEX_FACE_RADIUS * 2 + 1;
-        BlockFace[][] faces = new BlockFace[size][size];
-        putHexFace(faces, 0, -1, BlockFace.NORTH);
-        putHexFace(faces, 1, -2, BlockFace.NORTH_NORTH_EAST);
-        putHexFace(faces, 1, -1, BlockFace.NORTH_EAST);
-        putHexFace(faces, 2, -1, BlockFace.EAST_NORTH_EAST);
-        putHexFace(faces, 1, 0, BlockFace.EAST);
-        putHexFace(faces, 2, 1, BlockFace.EAST_SOUTH_EAST);
-        putHexFace(faces, 1, 1, BlockFace.SOUTH_EAST);
-        putHexFace(faces, 1, 2, BlockFace.SOUTH_SOUTH_EAST);
-        putHexFace(faces, 0, 1, BlockFace.SOUTH);
-        putHexFace(faces, -1, 2, BlockFace.SOUTH_SOUTH_WEST);
-        putHexFace(faces, -1, 1, BlockFace.SOUTH_WEST);
-        putHexFace(faces, -2, 1, BlockFace.WEST_SOUTH_WEST);
-        putHexFace(faces, -1, 0, BlockFace.WEST);
-        putHexFace(faces, -2, -1, BlockFace.WEST_NORTH_WEST);
-        putHexFace(faces, -1, -1, BlockFace.NORTH_WEST);
-        putHexFace(faces, -1, -2, BlockFace.NORTH_NORTH_WEST);
-        return faces;
-    }
-
-    private static void putHexFace(BlockFace[][] faces, int x, int z, BlockFace face) {
-        faces[x + HEX_FACE_RADIUS][z + HEX_FACE_RADIUS] = face;
-    }
-
-    public BlockFace faceForAxis(Axis axis) {
-        return switch (axis) {
-            case X -> BlockFace.EAST;
-            case Y -> BlockFace.UP;
-            case Z -> BlockFace.NORTH;
-        };
-
-    }
-
-    public Axis axisFor(BlockFace f) {
-        return switch (f) {
-            case NORTH, SOUTH -> Axis.Z;
-            case EAST, WEST -> Axis.X;
-            default -> Axis.Y;
-        };
-
-    }
-
-    public Axis axisFor2D(BlockFace f) {
-        return switch (f) {
-            case EAST, WEST, UP, DOWN -> Axis.X;
-            default -> Axis.Z;
-        };
-
-    }
-
     public NativeBlockState rotate(NativeBlockState state, int spinx, int spiny, int spinz) {
         if (state == null) {
             return null;
@@ -320,187 +185,32 @@ public class IrisObjectRotation {
         if (MissingBlockState.isPlaceholder(state)) {
             return state;
         }
-
         StateRotator rotator = PLATFORM_ROTATOR;
-        if (rotator != null) {
-            return rotator.rotate(this, state, spinx, spiny, spinz);
-        }
-
-        BlockData original = (BlockData) state.nativeHandle();
-        if (!canRotate()) {
+        if (rotator == null) {
             return state;
         }
-        if (original instanceof IrisCustomData custom) {
-            BlockData rotated = BukkitBlockState.rotateCustomData(this, custom, spinx, spiny, spinz);
-            if (rotated != null) {
-                return rotated == original ? state : BukkitBlockState.of(rotated);
-            }
-        }
-        if (!canRotateBlockData(original)) {
-            return state;
-        }
+        return rotator.rotate(this, state, spinx, spiny, spinz);
+    }
 
+    /** Computes a state's rotation once per quarter-turn spin and reuses it, including a rotation that removes the block. */
+    public NativeBlockState memoizedRotation(NativeBlockState state, int spinx, int spiny, int spinz, Supplier<NativeBlockState> rotation) {
         Object[] rotations = stateRotations.computeIfAbsent(state, (NativeBlockState ignored) -> new Object[SPIN_STEPS * SPIN_STEPS * SPIN_STEPS]);
         int index = (spinStep(spinx) * SPIN_STEPS + spinStep(spiny)) * SPIN_STEPS + spinStep(spinz);
         Object memo = rotations[index];
         if (memo == null) {
-            BlockData rotated = rotate(original.clone(), spinx, spiny, spinz);
-            memo = rotated == null ? ROTATED_AWAY : BukkitBlockState.of(rotated);
+            NativeBlockState rotated = rotation.get();
+            memo = rotated == null ? ROTATED_AWAY : rotated;
             rotations[index] = memo;
         }
         return memo == ROTATED_AWAY ? null : (NativeBlockState) memo;
     }
 
-    private static int spinStep(int spin) {
-        return (int) Math.ceil(Math.abs((spin % 360D) / 90D));
-    }
-
-    private static boolean canRotateBlockData(BlockData data) {
-        return data instanceof Directional
-                || data instanceof Rotatable
-                || data instanceof Orientable
-                || data instanceof MultipleFacing
-                || data instanceof Wall
-                || data instanceof RedstoneWire;
-    }
-
-    public BlockData rotate(BlockData dd, int spinxx, int spinyy, int spinzz) {
-        if (canRotate() && dd instanceof IrisCustomData custom) {
-            BlockData rotated = BukkitBlockState.rotateCustomData(this, custom, spinxx, spinyy, spinzz);
-            if (rotated != null) {
-                return rotated;
-            }
-        }
-        if (!canRotate()) {
-            return dd;
-        }
-        try {
-            return rotateFacingData(dd, quarterTurnDegrees(spinxx), quarterTurnDegrees(spinyy), quarterTurnDegrees(spinzz));
-        } catch (Exception e) {
-            GenerationFailures.skipPlacement(e, "block rotation", String.valueOf(dd), spinxx, spinyy, spinzz, "none");
-            return dd;
-        }
-    }
-
-    private static int quarterTurnDegrees(int spin) {
+    public static int quarterTurnDegrees(int spin) {
         return 90 * spinStep(spin);
     }
 
-    /** Turns whichever facing property the block carries; returns null when a facing block cannot survive the turn. */
-    private BlockData rotateFacingData(BlockData data, int spinx, int spiny, int spinz) {
-        if (data instanceof Directional directional) {
-            return rotateDirectional(data, directional, spinx, spiny, spinz);
-        }
-        if (data instanceof Rotatable rotatable) {
-            rotatable.setRotation(getHexFace(rotate(horizontalVector(rotatable.getRotation()), spinx, spiny, spinz)));
-        } else if (data instanceof Orientable orientable) {
-            rotateOrientable(orientable, spinx, spiny, spinz);
-        } else if (data instanceof MultipleFacing multipleFacing) {
-            rotateMultipleFacing(multipleFacing, spinx, spiny, spinz);
-        } else if (data instanceof Wall wall) {
-            rotateWall(wall, spinx, spiny, spinz);
-        } else if (data instanceof RedstoneWire wire) {
-            rotateRedstoneWire(wire, spinx, spiny, spinz);
-        }
-        return data;
-    }
-
-    /** Takes the block both as data and as directional so the bytecode never widens one Bukkit type to another. */
-    private BlockData rotateDirectional(BlockData data, Directional directional, int spinx, int spiny, int spinz) {
-        BlockFace turned = rotatedFace(directional.getFacing(), spinx, spiny, spinz);
-        if (directional.getFaces().contains(turned)) {
-            directional.setFacing(turned);
-            return data;
-        }
-        return directional.getMaterial().isSolid() ? data : null;
-    }
-
-    private void rotateOrientable(Orientable orientable, int spinx, int spiny, int spinz) {
-        Axis turned = getAxis(rotate(vector(getFace(orientable.getAxis())), spinx, spiny, spinz));
-        if (!turned.equals(orientable.getAxis()) && orientable.getAxes().contains(turned)) {
-            orientable.setAxis(turned);
-        }
-    }
-
-    private void rotateMultipleFacing(MultipleFacing multipleFacing, int spinx, int spiny, int spinz) {
-        List<BlockFace> faces = new KList<>();
-        for (BlockFace face : multipleFacing.getFaces()) {
-            BlockFace turned = rotatedFace(face, spinx, spiny, spinz);
-            if (multipleFacing.getAllowedFaces().contains(turned)) {
-                faces.add(turned);
-            }
-        }
-        for (BlockFace face : multipleFacing.getFaces()) {
-            multipleFacing.setFace(face, false);
-        }
-        for (BlockFace face : faces) {
-            multipleFacing.setFace(face, true);
-        }
-    }
-
-    private void rotateWall(Wall wall, int spinx, int spiny, int spinz) {
-        KMap<BlockFace, Wall.Height> heights = new KMap<>();
-        for (BlockFace face : Faces.WALL_FACES) {
-            Wall.Height height = wall.getHeight(face);
-            BlockFace turned = rotatedFace(face, spinx, spiny, spinz);
-            if (Faces.WALL_FACES.contains(turned)) {
-                heights.put(turned, height);
-            }
-        }
-        for (BlockFace face : Faces.WALL_FACES) {
-            wall.setHeight(face, heights.getOrDefault(face, Wall.Height.NONE));
-        }
-    }
-
-    private void rotateRedstoneWire(RedstoneWire wire, int spinx, int spiny, int spinz) {
-        Map<BlockFace, RedstoneWire.Connection> connections = new HashMap<>();
-        Set<BlockFace> allowed = wire.getAllowedFaces();
-        for (BlockFace face : allowed) {
-            RedstoneWire.Connection connection = wire.getFace(face);
-            BlockFace turned = rotatedFace(face, spinx, spiny, spinz);
-            if (allowed.contains(turned)) {
-                connections.put(turned, connection);
-            }
-        }
-        for (BlockFace face : allowed) {
-            wire.setFace(face, connections.getOrDefault(face, RedstoneWire.Connection.NONE));
-        }
-    }
-
-    private BlockFace rotatedFace(BlockFace face, int spinx, int spiny, int spinz) {
-        return getFace(rotate(vector(face), spinx, spiny, spinz));
-    }
-
-    private static IrisBlockVector vector(BlockFace face) {
-        return new IrisBlockVector(face.getModX(), face.getModY(), face.getModZ());
-    }
-
-    private static IrisBlockVector horizontalVector(BlockFace face) {
-        return new IrisBlockVector(face.getModX(), 0, face.getModZ());
-    }
-
-    public Axis getAxis(IrisBlockVector v) {
-        if (Math.abs(v.getBlockX()) > Math.max(Math.abs(v.getBlockY()), Math.abs(v.getBlockZ()))) {
-            return Axis.X;
-        }
-
-        if (Math.abs(v.getBlockY()) > Math.max(Math.abs(v.getBlockX()), Math.abs(v.getBlockZ()))) {
-            return Axis.Y;
-        }
-
-        if (Math.abs(v.getBlockZ()) > Math.max(Math.abs(v.getBlockX()), Math.abs(v.getBlockY()))) {
-            return Axis.Z;
-        }
-
-        return Axis.Y;
-    }
-
-    private BlockFace getFace(Axis axis) {
-        return switch (axis) {
-            case X -> BlockFace.EAST;
-            case Y -> BlockFace.UP;
-            case Z -> BlockFace.SOUTH;
-        };
+    private static int spinStep(int spin) {
+        return (int) Math.ceil(Math.abs((spin % 360D) / 90D));
     }
 
     public IrisPosition rotate(IrisPosition b) {

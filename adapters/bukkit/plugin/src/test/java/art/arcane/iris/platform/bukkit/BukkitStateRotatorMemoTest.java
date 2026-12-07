@@ -1,6 +1,6 @@
-package art.arcane.iris.structure.object;
+package art.arcane.iris.platform.bukkit;
 
-import art.arcane.iris.platform.bukkit.BukkitBlockState;
+import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.Axis;
@@ -20,7 +20,9 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.withSettings;
 
-public class IrisObjectRotationStateMemoTest {
+public class BukkitStateRotatorMemoTest {
+    private static final BukkitStateRotator ROTATOR = new BukkitStateRotator();
+
     @BeforeClass
     public static void installServer() {
         BukkitTestServer.install();
@@ -37,10 +39,10 @@ public class IrisObjectRotationStateMemoTest {
         NativeBlockState state = BukkitBlockState.of(original);
         IrisObjectRotation rotation = IrisObjectRotation.of(0, 90, 0);
 
-        NativeBlockState first = rotation.rotate(state, 0, 0, 0);
-        NativeBlockState repeated = rotation.rotate(state, 0, 0, 0);
-        rotation.rotate(state, 0, 30, 0);
-        rotation.rotate(state, 0, 90, 0);
+        NativeBlockState first = ROTATOR.rotate(rotation, state, 0, 0, 0);
+        NativeBlockState repeated = ROTATOR.rotate(rotation, state, 0, 0, 0);
+        ROTATOR.rotate(rotation, state, 0, 30, 0);
+        ROTATOR.rotate(rotation, state, 0, 90, 0);
 
         assertSame(first, repeated);
         assertEquals(2, clones.get());

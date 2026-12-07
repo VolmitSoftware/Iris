@@ -373,7 +373,6 @@ CyclomaticComplexity	art.arcane.iris.pack.validation.ContentGate	ContentGate#key
 CyclomaticComplexity	art.arcane.iris.pack.validation.IrisCompat	IrisCompat#getItem(String)	15
 NcssCount	art.arcane.iris.pack.validation.LegacyBlockRenames	LegacyBlockRenames#defaults0()	132
 AvoidCatchingThrowable	art.arcane.iris.platform.agent.AttachSignal	AttachSignal#restoreJvmHandler	1
-CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitBlockState	BukkitBlockState#rotateCustomData(IrisObjectRotation, IrisCustomData, int, int, int)	16
 CyclomaticComplexity	art.arcane.iris.platform.bukkit.BukkitFaces	BukkitFaces#direction(BlockFace)	20
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#closeAsync	1
 AvoidCatchingThrowable	art.arcane.iris.platform.generation.BukkitChunkGenerator	BukkitChunkGenerator#generateNoise	1

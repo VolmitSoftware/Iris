@@ -18,6 +18,7 @@ import org.bukkit.block.data.type.Sign;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.block.data.type.Wall;
 import org.bukkit.block.data.type.WallSign;
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.mockito.Mockito;
@@ -39,10 +40,17 @@ public class BukkitBlockRotationTest {
     private static final List<BlockFace> HORIZONTAL = List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
     private static final List<BlockFace> ALL_FACES = List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.UP, BlockFace.DOWN);
     private static final AtomicInteger KEYS = new AtomicInteger();
+    private static IrisObjectRotation.StateRotator previousRotator;
 
     @BeforeClass
     public static void installServer() {
         BukkitTestServer.install();
+        previousRotator = IrisObjectRotation.bindPlatformRotator(new BukkitStateRotator());
+    }
+
+    @AfterClass
+    public static void restoreRotator() {
+        IrisObjectRotation.restorePlatformRotator(previousRotator);
     }
 
     @Test

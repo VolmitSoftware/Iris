@@ -72,16 +72,15 @@ import static org.junit.Assert.fail;
  * <p>
  * <b>Deliberately not asserted:</b> method and constructor descriptors. These classes legitimately
  * expose a Bukkit-typed edge that only the Bukkit adapter calls - {@code IrisEntity.spawn(Engine,
- * Location)}, {@code IrisLoot.get(...) -> ItemStack}, {@code IrisObjectRotation.rotate(BlockData,
- * ...)}, {@code TileData.toBukkit(Block)} and ~60 more. Method descriptors are resolved at
- * invocation, never at class load, field walk or equals/hashCode/toString, so they are not a modded
+ * Location)}, {@code IrisLoot.get(...) -> ItemStack}, {@code TileData.toBukkit(Block)} and ~60 more.
+ * Method descriptors are resolved at invocation, never at class load, field walk or equals/hashCode/toString, so they are not a modded
  * boot hazard. Fields and supertypes are, and both are asserted hard below.
  */
 public class PackTypeBukkitPurityGateTest {
     private static final String SNIPPET_DESCRIPTOR = "Lart/arcane/iris/pack/schema/annotation/Snippet;";
     private static final String BUKKIT_INTERNAL_PREFIX = "org/bukkit/";
     /** See {@link #theGateStillCatchesAClassThatNeedsBukkit()}. */
-    private static final String BUKKIT_DEPENDENT_CANARY = "art.arcane.iris.structure.object.IrisObjectRotation$Faces";
+    private static final String BUKKIT_DEPENDENT_CANARY = "art.arcane.iris.structure.object.BukkitDependentCanary";
     private static final String IRIS_PACKAGE = "art/arcane/iris";
     private static final String IRIS_DATA = "art.arcane.iris.pack.loading.IrisData";
     private static final String IRIS_PACKAGE_PREFIX = "art.arcane.iris.";
@@ -319,11 +318,9 @@ public class PackTypeBukkitPurityGateTest {
      * fails in exactly that case, by pointing the machinery at a class that provably cannot initialize
      * without Bukkit.
      * <p>
-     * {@code IrisObjectRotation$Faces} is a private lazy holder whose initializer reads
-     * {@code org.bukkit.block.BlockFace} constants. It is deliberately <em>not</em> in the gate set: the holder
-     * exists precisely so that the Bukkit-edge rotation methods can touch BlockFace without dragging it into
-     * the enclosing pack type's own initializer. That makes it the ideal control - a real class, in the pack
-     * package, that the gate must be able to catch.
+     * {@code BukkitDependentCanary} is a test class in a pack package whose initializer reads a
+     * {@code org.bukkit.block.BlockFace} constant. It is deliberately <em>not&lt;/em&gt; in the gate set, which makes it
+     * the ideal control - a real class, defined by the hiding loader, that the gate must be able to catch.
      */
     @Test
     public void theGateStillCatchesAClassThatNeedsBukkit() {

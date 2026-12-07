@@ -26,9 +26,6 @@ import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.math.RNG;
-import org.bukkit.Material;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.Directional;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -41,7 +38,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
@@ -101,13 +97,16 @@ public class IrisObjectPlacementRunnerRegressionTest {
     @Test
     public void unsupportedRotatedOrientationOmitsBlockTileAndListener() {
         NativeBlockState torch = state("minecraft:wall_torch", false);
-        Directional directional = mock(Directional.class);
-        Material material = mock(Material.class);
-        when(torch.nativeHandle()).thenReturn(directional);
-        when(directional.clone()).thenReturn(directional);
-        when(directional.getFacing()).thenReturn(BlockFace.NORTH);
-        when(directional.getFaces()).thenReturn(Set.of(BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST));
-        when(directional.getMaterial()).thenReturn(material);
+        IrisObjectRotation.StateRotator previousRotator = IrisObjectRotation.bindPlatformRotator(
+                (rotation, state, spinx, spiny, spinz) -> state == torch ? null : state);
+        try {
+            placeTorchTurnedAway(torch);
+        } finally {
+            IrisObjectRotation.restorePlatformRotator(previousRotator);
+        }
+    }
+
+    private void placeTorchTurnedAway(NativeBlockState torch) {
         IrisObjectPlacement placement = placement();
         placement.setRotation(IrisObjectRotation.of(90, 0, 0));
         assertNull(placement.getRotation().rotate(torch, 0, 0, 0));

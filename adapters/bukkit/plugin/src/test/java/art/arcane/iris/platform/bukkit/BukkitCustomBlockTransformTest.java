@@ -9,6 +9,7 @@ import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -21,13 +22,21 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
 
 public class BukkitCustomBlockTransformTest {
+    private static IrisObjectRotation.StateRotator previousRotator;
+
     @BeforeClass
     public static void installServer() {
         BukkitTestServer.install();
+        previousRotator = IrisObjectRotation.bindPlatformRotator(new BukkitStateRotator());
         try (MockedStatic<RegistryUtil> registry = mockStatic(RegistryUtil.class)) {
             registry.when(() -> RegistryUtil.find(Material.class, "grass", "short_grass")).thenReturn(Material.SHORT_GRASS);
             BukkitBlockResolution.getAir();
         }
+    }
+
+    @AfterClass
+    public static void restoreRotator() {
+        IrisObjectRotation.restorePlatformRotator(previousRotator);
     }
 
     @Test
@@ -86,7 +95,7 @@ public class BukkitCustomBlockTransformTest {
 
         try (MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class)) {
             resolveTo(resolution, expected);
-            BlockData result = IrisObjectRotation.of(0, 90, 0).rotate(original, 0, 0, 0);
+            BlockData result = new BukkitStateRotator().rotate(IrisObjectRotation.of(0, 90, 0), original, 0, 0, 0);
 
             assertSame(expected, result);
             assertEquals("craftengine:forest/amber_log[axis=x,waterlogged=false]", original.getCustom().toString());

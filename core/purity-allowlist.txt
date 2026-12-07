@@ -24,7 +24,6 @@ art/arcane/iris/platform/reflect/KeyedType.java
 art/arcane/iris/platform/registry/KeyedRegistry.java
 art/arcane/iris/platform/registry/Materials.java
 art/arcane/iris/platform/registry/RegistryUtil.java
-art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/world/IrisWorldStorage.java
 art/arcane/iris/world/RuntimeSchedulerModeResolver.java
 art/arcane/iris/world/lifecycle/BukkitWorldConfiguration.java

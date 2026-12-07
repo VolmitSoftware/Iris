@@ -3,12 +3,7 @@ art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataService.java
 art/arcane/iris/pack/datapack/DatapackIngestService.java
 art/arcane/iris/pack/datapack/InstalledDatapackVerifier.java
-art/arcane/iris/pack/validation/IrisCompat.java
-art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter.java
-art/arcane/iris/pack/validation/IrisCompatabilityItemFilter.java
 art/arcane/iris/platform/bootstrap/SlimJar.java
-art/arcane/iris/platform/bukkit/BukkitBlockResolution.java
-art/arcane/iris/platform/bukkit/BukkitBlockState.java
 art/arcane/iris/platform/bukkit/BukkitPlatform.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGenerationPolicy.java

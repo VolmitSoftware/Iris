@@ -8,8 +8,6 @@ art.arcane.iris.pack.datapack.ServerConfigurator	BUKKIT_API	org.bukkit.command.C
 art.arcane.iris.pack.value.IrisDirection$11	BUKKIT_API	org.bukkit.block.BlockFace
 art.arcane.iris.platform.bootstrap.ServerProperties	BUKKIT_API	org.bukkit.configuration.InvalidConfigurationException
 art.arcane.iris.platform.bootstrap.SlimJar	BUKKIT_API	org.bukkit.plugin.Plugin
-art.arcane.iris.platform.bukkit.BukkitBlockResolution	BUKKIT_API	org.bukkit.Material
-art.arcane.iris.platform.bukkit.BukkitBlockState	BUKKIT_API	org.bukkit.Keyed
 art.arcane.iris.platform.bukkit.BukkitPlatform	BUKKIT_API	org.bukkit.command.CommandSender
 art.arcane.iris.platform.bukkit.BukkitWorldBinding	BUKKIT_API	org.bukkit.generator.WorldInfo
 art.arcane.iris.platform.bukkit.plugin.IrisService	BUKKIT_API	org.bukkit.event.Listener

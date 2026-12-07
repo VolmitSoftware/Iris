@@ -63,9 +63,6 @@ public class BukkitFreePackageGateTest {
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/InstalledDatapackVerifier", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/LoadedDatapackRuntime", BUKKIT_SERVER_INSTALL),
-            Map.entry("art/arcane/iris/pack/validation/IrisCompat", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter", PACK_TYPE_EDGE),
-            Map.entry("art/arcane/iris/pack/validation/IrisCompatabilityItemFilter", PACK_TYPE_EDGE),
             Map.entry("art/arcane/iris/platform/bootstrap/SlimJar", "loads runtime libraries through the hosting Bukkit plugin"),
             Map.entry("art/arcane/iris/platform/reflect/KeyedType", "reads namespaced keys off Bukkit Keyed values"));
 

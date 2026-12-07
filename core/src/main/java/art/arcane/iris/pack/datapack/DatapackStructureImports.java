@@ -73,7 +73,7 @@ final class DatapackStructureImports {
             return recovered;
         }
         DatapackStructureImportPass pass = new DatapackStructureImportPass(
-                root, manifest, autoImportEnabled, importSources, environment.console());
+                root, manifest, autoImportEnabled, importSources, environment.console(), environment.worldgenRegistry());
         List<IrisData> packs;
         try (Stream<IrisData> stream = environment.packs().all()) {
             packs = stream.filter(Objects::nonNull).toList();

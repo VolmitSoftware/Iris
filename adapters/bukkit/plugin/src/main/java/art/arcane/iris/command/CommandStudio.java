@@ -76,6 +76,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.util.Vector;
 
 import java.io.File;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -102,12 +103,14 @@ public class CommandStudio implements DirectorExecutor {
     private final EngineBukkitOps engineOps;
     private final Supplier<IrisSettings> settings;
     private final GeneratedWorlds worlds;
+    private final Supplier<List<String>> serverStructureKeys;
     private CommandEdit edit;
     //private CommandDeepSearch deepSearch;
 
     public CommandStudio(StudioService studio, BoardService board, RegionScheduler scheduler, Supplier<IrisSettings> settings,
-                         CommandEdit edit, GeneratedWorlds worlds) {
+                         CommandEdit edit, GeneratedWorlds worlds, Supplier<List<String>> serverStructureKeys) {
         this.worlds = worlds;
+        this.serverStructureKeys = serverStructureKeys;
         this.studio = studio;
         this.board = board;
         this.scheduler = scheduler;
@@ -159,7 +162,8 @@ public class CommandStudio implements DirectorExecutor {
         int failed = features.failed();
 
         if (structures) {
-            BulkStructureImporter.Report jigsaws = BulkStructureImporter.importAllVanilla(data, StructureImporter.Mode.OVERWRITE, true, sender);
+            BulkStructureImporter.Report jigsaws = BulkStructureImporter.importAllVanilla(
+                    data, StructureImporter.Mode.OVERWRITE, true, sender, serverStructureKeys.get());
             BulkStructureImporter.Report templates = BulkStructureImporter.importAllTemplates(data, StructureImporter.Mode.OVERWRITE, sender);
             BulkStructureImporter.Report groups = BulkStructureImporter.importTemplateGroups(data, StructureImporter.Mode.OVERWRITE, sender);
             imported += jigsaws.imported() + templates.imported() + groups.imported();

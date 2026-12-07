@@ -21,7 +21,6 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.PlatformSource;
 
@@ -52,7 +51,7 @@ public final class TestDatapacks {
                 new DatapackLocations(platform, () -> levelRoot),
                 new InstalledIrisPacks(platform, worldPacks),
                 (levelName, root) -> List.of(),
-                new NativeBindingWorldgenRegistry(),
+                new UnboundWorldgenRegistry(),
                 () -> null,
                 () -> false,
                 TestDatapacks::unhostedConsole);
@@ -80,26 +79,35 @@ public final class TestDatapacks {
         throw new IllegalStateException("No Iris console sender is hosted");
     }
 
-    /** Answers registry questions through whichever native binding the test process resolves. */
-    private static final class NativeBindingWorldgenRegistry implements ServerWorldgenRegistry {
+    /** Answers like a server whose native binding never bound: every registry question fails. */
+    private static final class UnboundWorldgenRegistry implements ServerWorldgenRegistry {
         @Override
         public boolean supportsDataPacks() {
-            return INMS.get().supportsDataPacks();
+            throw unbound();
         }
 
         @Override
         public boolean supportsIrisWorldGeneration() {
-            return INMS.get().supportsIrisWorldGeneration();
+            throw unbound();
         }
 
         @Override
         public boolean hasBiome(String key) {
-            return INMS.get().hasBiome(key);
+            throw unbound();
         }
 
         @Override
         public boolean missingDimensionTypes(String... keys) {
-            return INMS.get().missingDimensionTypes(keys);
+            throw unbound();
+        }
+
+        @Override
+        public List<String> structureKeys() {
+            throw unbound();
+        }
+
+        private static IllegalStateException unbound() {
+            return new IllegalStateException("No server worldgen registry is bound in tests");
         }
     }
 }

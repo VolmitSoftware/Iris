@@ -125,7 +125,7 @@ public class PackageLayeringGateTest {
             Map.entry("pack.validation -> world.entity", 1),
             Map.entry("pack.validation -> world.loot", 1),
             Map.entry("pack.validation -> world.task", 0),
-            Map.entry("structure -> platform.bukkit", 2),
+            Map.entry("structure -> platform.bukkit", 0),
             Map.entry("structure.authoring -> world.storage", 1),
             Map.entry("structure.conversion -> pack", 2),
             Map.entry("structure.export -> pack.datapack", 10),

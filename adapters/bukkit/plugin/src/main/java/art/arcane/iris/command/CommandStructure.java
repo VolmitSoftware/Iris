@@ -68,6 +68,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import art.arcane.iris.localization.IrisLanguage;
@@ -85,9 +86,12 @@ public class CommandStructure implements DirectorExecutor {
     private final ObjectService objects;
     private final ExternalDataService externalData;
     private final GeneratedWorlds worlds;
+    private final Supplier<List<String>> serverStructureKeys;
 
-    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataService externalData, GeneratedWorlds worlds) {
+    public CommandStructure(RegionScheduler scheduler, ObjectService objects, ExternalDataService externalData, GeneratedWorlds worlds,
+                            Supplier<List<String>> serverStructureKeys) {
         this.worlds = worlds;
+        this.serverStructureKeys = serverStructureKeys;
         this.scheduler = scheduler;
         this.objects = objects;
         this.externalData = externalData;
@@ -118,7 +122,8 @@ public class CommandStructure implements DirectorExecutor {
             return;
         }
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_IMPORTING_ALL_VANILLA_DATAPACK_STRUCTURES_INTO_OVERWRITE, MessageArgument.untrusted("value", dimension.getLoadKey())));
-        BulkStructureImporter.Report jigsaws = BulkStructureImporter.importAllVanilla(data, StructureImporter.Mode.OVERWRITE, true, sender());
+        BulkStructureImporter.Report jigsaws = BulkStructureImporter.importAllVanilla(
+                data, StructureImporter.Mode.OVERWRITE, true, sender(), serverStructureKeys.get());
         BulkStructureImporter.Report templates = BulkStructureImporter.importAllTemplates(data, StructureImporter.Mode.OVERWRITE, sender());
         BulkStructureImporter.Report groups = BulkStructureImporter.importTemplateGroups(data, StructureImporter.Mode.OVERWRITE, sender());
         StructureCaptureImporter.Report captured = StructureCaptureImporter.importStructures(

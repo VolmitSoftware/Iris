@@ -57,7 +57,7 @@ public class CommandStudioDesktopTest {
         private final VolmitSender sender;
 
         private TestCommand(VolmitSender sender, IrisSettings settings) {
-            super(null, null, null, () -> settings, null, new GeneratedWorlds(() -> null));
+            super(null, null, null, () -> settings, null, new GeneratedWorlds(() -> null), List::of);
             this.sender = sender;
         }
 

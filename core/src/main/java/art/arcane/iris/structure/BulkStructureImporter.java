@@ -21,10 +21,8 @@ package art.arcane.iris.structure;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.terrain.NativeStructureReader;
-import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.localization.ProgressFeedback;
-import art.arcane.volmlib.util.collection.KList;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -70,10 +68,10 @@ public final class BulkStructureImporter {
     private BulkStructureImporter() {
     }
 
-    public static Report importAllVanilla(IrisData data, StructureImporter.Mode mode, boolean includeNonJigsaw, ProgressFeedback sender) {
-        KList<String> keys = INMS.get().getStructureKeys();
+    public static Report importAllVanilla(IrisData data, StructureImporter.Mode mode, boolean includeNonJigsaw, ProgressFeedback sender,
+                                          List<String> serverStructureKeys) {
         List<String> vanilla = new ArrayList<>();
-        for (String k : keys) {
+        for (String k : serverStructureKeys) {
             if (k != null && !k.isBlank()) {
                 vanilla.add(k);
             }
@@ -249,21 +247,11 @@ public final class BulkStructureImporter {
         return new Report(total, imported, skipped, failed);
     }
 
-    public static Report importDatapackStructures(IrisData data, StructureImporter.Mode mode, ProgressFeedback sender) {
-        return importDatapackStructures(
-                data,
-                mode,
-                sender,
-                null,
-                null,
-                StructureImporter.Ownership.EDITABLE
-        );
-    }
-
     public static Report importManagedDatapackStructures(
             IrisData data,
             StructureImporter.Mode mode,
             ProgressFeedback sender,
+            List<String> serverStructureKeys,
             Set<String> allowedStructureKeys,
             Set<String> allowedTemplateKeys
     ) {
@@ -271,6 +259,7 @@ public final class BulkStructureImporter {
                 data,
                 mode,
                 sender,
+                serverStructureKeys,
                 allowedStructureKeys,
                 allowedTemplateKeys,
                 StructureImporter.Ownership.MANAGED_DATAPACK
@@ -281,12 +270,12 @@ public final class BulkStructureImporter {
             IrisData data,
             StructureImporter.Mode mode,
             ProgressFeedback sender,
+            List<String> serverStructureKeys,
             Set<String> allowedStructureKeys,
             Set<String> allowedTemplateKeys,
             StructureImporter.Ownership ownership
     ) {
-        KList<String> keys = INMS.get().getStructureKeys();
-        KeySelection structureSelection = selectDatapackKeys(keys, allowedStructureKeys);
+        KeySelection structureSelection = selectDatapackKeys(serverStructureKeys, allowedStructureKeys);
         List<String> datapack = structureSelection.present();
 
         int structureAttempts = structureSelection.total();

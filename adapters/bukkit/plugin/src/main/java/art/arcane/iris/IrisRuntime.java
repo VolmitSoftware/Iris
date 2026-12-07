@@ -288,10 +288,10 @@ public final class IrisRuntime implements IrisPluginRuntime {
     private CommandIris buildCommandTree(ObjectService objects, StudioService studio, BoardService board,
                                          ExternalDataService externalData, IrisEngineService engines) {
         return new CommandIris(new CommandIris.Subcommands(
-                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio), worlds),
+                new CommandStudio(studio, board, scheduler, settings, new CommandEdit(studio), worlds, this::serverStructureKeys),
                 new CommandPregen(),
                 new CommandObject(studio, objects, externalData, scheduler, plugin),
-                new CommandStructure(scheduler, objects, externalData, worlds),
+                new CommandStructure(scheduler, objects, externalData, worlds, this::serverStructureKeys),
                 new CommandJigsaw(studio, scheduler, new CommandJigsawAdopt(scheduler)),
                 new CommandWhat(scheduler, worlds, nativeBinding),
                 new CommandEdit(studio),
@@ -301,6 +301,10 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new CommandDatapack(datapacks.ingest(), scheduler),
                 new CommandDebug(settings, plugin)
         ), studio, worldCreation, scheduler, settings, worlds, evacuation);
+    }
+
+    private List<String> serverStructureKeys() {
+        return nativeBinding.get().getStructureKeys();
     }
 
     /** Publishes the services core reaches through its own interfaces rather than the service classes. */

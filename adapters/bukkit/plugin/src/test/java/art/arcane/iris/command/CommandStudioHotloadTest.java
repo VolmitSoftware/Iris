@@ -82,7 +82,7 @@ public class CommandStudioHotloadTest {
         private final VolmitSender sender;
 
         private TestCommand(VolmitSender sender, StudioService studio) {
-            super(studio, null, null, IrisSettings::new, null, new GeneratedWorlds(() -> studio));
+            super(studio, null, null, IrisSettings::new, null, new GeneratedWorlds(() -> studio), List::of);
             this.sender = sender;
         }
 

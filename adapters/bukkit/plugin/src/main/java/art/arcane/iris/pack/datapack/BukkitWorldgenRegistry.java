@@ -2,6 +2,7 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -31,5 +32,10 @@ final class BukkitWorldgenRegistry implements ServerWorldgenRegistry {
     @Override
     public boolean missingDimensionTypes(String... keys) {
         return binding.get().missingDimensionTypes(keys);
+    }
+
+    @Override
+    public List<String> structureKeys() {
+        return binding.get().getStructureKeys();
     }
 }

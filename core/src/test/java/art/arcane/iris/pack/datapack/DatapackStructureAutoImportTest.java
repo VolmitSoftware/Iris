@@ -23,6 +23,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -75,8 +76,8 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
         structureImports = new DatapackStructureImports(environment, sources);
         importer = mockStatic(BulkStructureImporter.class);
         importer.when(() -> BulkStructureImporter.importManagedDatapackStructures(
-                eq(pack), eq(StructureImporter.Mode.OVERWRITE), any(), anySet(), anySet())).thenAnswer(invocation -> {
-            importCalls.add(invocation.getArgument(3) + " " + invocation.getArgument(4));
+                eq(pack), eq(StructureImporter.Mode.OVERWRITE), any(), anyList(), anySet(), anySet())).thenAnswer(invocation -> {
+            importCalls.add(invocation.getArgument(4) + " " + invocation.getArgument(5));
             if (importFailure != null) {
                 throw importFailure;
             }
@@ -112,7 +113,7 @@ public class DatapackStructureAutoImportTest extends DatapackIngestSupport {
 
         assertFalse(structureImports.autoImportDatapackStructuresLocked());
         assertEquals(List.of(), importCalls);
-        importer.verify(() -> BulkStructureImporter.importManagedDatapackStructures(any(), any(), any(), anySet(), anySet()), never());
+        importer.verify(() -> BulkStructureImporter.importManagedDatapackStructures(any(), any(), any(), anyList(), anySet(), anySet()), never());
     }
 
     @Test

@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -57,7 +58,7 @@ public class StudioMapPositionTest {
         when(sender.isPlayer()).thenReturn(true);
         when(sender.player()).thenReturn(player);
         when(generator.getEngine()).thenReturn(engine);
-        CommandStudio command = new CommandStudio(null, null, scheduler, () -> settings, null, new GeneratedWorlds(() -> null)) {
+        CommandStudio command = new CommandStudio(null, null, scheduler, () -> settings, null, new GeneratedWorlds(() -> null), List::of) {
             @Override
             public VolmitSender sender() {
                 return sender;

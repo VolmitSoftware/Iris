@@ -190,7 +190,6 @@ art/arcane/iris/platform/generation/ChunkErrorLog.java	SETTINGS	1
 art/arcane/iris/platform/generation/DummyBiomeProvider.java	PLATFORMS	1
 art/arcane/iris/platform/generation/EngineBukkitOps.java	SERVICES	1
 art/arcane/iris/platform/protocol/IrisProtocolService.java	SERVICES	2
-art/arcane/iris/structure/BulkStructureImporter.java	NMS	2
 art/arcane/iris/structure/FeatureImporter.java	NMS	2
 art/arcane/iris/structure/FeatureImporter.java	SCHEDULER	2
 art/arcane/iris/structure/FeatureImporter.java	SERVICES	5

@@ -28,6 +28,7 @@ final class DatapackStructureImportPass {
     private final boolean autoImportEnabled;
     private final DatapackImportSources importSources;
     private final Supplier<ProgressFeedback> console;
+    private final ServerWorldgenRegistry worldgenRegistry;
     private final Map<String, Entry> manifestEntriesByUrl = new HashMap<>();
     private final Map<String, Entry> entriesByUrl = new HashMap<>();
     private final Set<String> completedUrls = new HashSet<>();
@@ -39,12 +40,14 @@ final class DatapackStructureImportPass {
     private int cleanupTargets;
 
     DatapackStructureImportPass(File root, Manifest manifest, boolean autoImportEnabled,
-                                DatapackImportSources importSources, Supplier<ProgressFeedback> console) {
+                                DatapackImportSources importSources, Supplier<ProgressFeedback> console,
+                                ServerWorldgenRegistry worldgenRegistry) {
         this.root = root;
         this.manifest = manifest;
         this.autoImportEnabled = autoImportEnabled;
         this.importSources = importSources;
         this.console = console;
+        this.worldgenRegistry = worldgenRegistry;
         for (Entry entry : manifest.entries) {
             if (entry.url != null) {
                 manifestEntriesByUrl.put(entry.url, entry);
@@ -167,6 +170,7 @@ final class DatapackStructureImportPass {
                     data,
                     StructureImporter.Mode.OVERWRITE,
                     console.get(),
+                    worldgenRegistry.structureKeys(),
                     structureKeys,
                     templateKeys
             );

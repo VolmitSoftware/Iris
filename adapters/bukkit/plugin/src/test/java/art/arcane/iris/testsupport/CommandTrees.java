@@ -55,6 +55,8 @@ import art.arcane.iris.world.WorldEvacuation;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.runtime.WorldRuntimeControlAccess;
 
+import java.util.List;
+
 import static org.mockito.Mockito.mock;
 
 public final class CommandTrees {
@@ -75,10 +77,10 @@ public final class CommandTrees {
     public static CommandIris root(Iris plugin, EngineBukkitOps engineOps) {
         return new CommandIris(new CommandIris.Subcommands(
                 new CommandStudio(mock(StudioService.class), mock(BoardService.class), new FakeScheduler(), IrisSettings::new,
-                        new CommandEdit(mock(StudioService.class)), NO_STUDIO_WORLDS),
+                        new CommandEdit(mock(StudioService.class)), NO_STUDIO_WORLDS, List::of),
                 new CommandPregen(),
                 new CommandObject(mock(StudioService.class), mock(ObjectService.class), mock(ExternalDataService.class), new FakeScheduler(), plugin),
-                new CommandStructure(new FakeScheduler(), mock(ObjectService.class), mock(ExternalDataService.class), NO_STUDIO_WORLDS),
+                new CommandStructure(new FakeScheduler(), mock(ObjectService.class), mock(ExternalDataService.class), NO_STUDIO_WORLDS, List::of),
                 new CommandJigsaw(mock(StudioService.class), new FakeScheduler(), new CommandJigsawAdopt(new FakeScheduler())),
                 new CommandWhat(new FakeScheduler(), NO_STUDIO_WORLDS, () -> null),
                 new CommandEdit(mock(StudioService.class)),

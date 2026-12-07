@@ -140,7 +140,7 @@ public final class BukkitBinding implements INMSBinding {
     public DataVersion getDataVersion() {
         DataVersion cached = dataVersion;
         if (cached == null) {
-            MinecraftVersion version = MinecraftVersion.detect(Bukkit.getServer());
+            MinecraftVersion version = BukkitMinecraftVersion.detect(Bukkit.getServer());
             cached = DataVersion.forMinecraftVersion(version == null ? null : version.value());
             dataVersion = cached;
         }

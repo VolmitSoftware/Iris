@@ -1,8 +1,5 @@
 package art.arcane.iris.platform.bukkit.nms;
 
-import org.bukkit.Server;
-
-import java.lang.reflect.Method;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,38 +16,6 @@ public final class MinecraftVersion {
         this.major = major;
         this.minor = minor;
         this.patch = patch;
-    }
-
-    public static MinecraftVersion detect(Server server) {
-        if (server == null) {
-            return null;
-        }
-
-        MinecraftVersion runtimeVersion = fromRuntimeMinecraftVersion(server);
-        if (runtimeVersion != null) {
-            return runtimeVersion;
-        }
-
-        MinecraftVersion decoratedVersion = fromDecoratedVersion(server.getVersion());
-        if (decoratedVersion != null) {
-            return decoratedVersion;
-        }
-
-        return fromBukkitVersion(server.getBukkitVersion());
-    }
-
-    static MinecraftVersion fromRuntimeMinecraftVersion(Server server) {
-        try {
-            Method method = server.getClass().getMethod("getMinecraftVersion");
-            Object value = method.invoke(server);
-            if (value instanceof String version) {
-                return fromVersionToken(version);
-            }
-        } catch (ReflectiveOperationException ignored) {
-            return null;
-        }
-
-        return null;
     }
 
     static MinecraftVersion fromDecoratedVersion(String input) {
@@ -75,7 +40,7 @@ public final class MinecraftVersion {
         return fromVersionToken(versionToken);
     }
 
-    private static MinecraftVersion fromVersionToken(String input) {
+    static MinecraftVersion fromVersionToken(String input) {
         if (input == null || input.isBlank()) {
             return null;
         }

@@ -24,6 +24,7 @@ import art.arcane.iris.platform.bukkit.BukkitOperatorRestartNotice;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.BukkitServerRestart;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.BukkitMinecraftVersion;
 import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
@@ -64,7 +65,7 @@ public final class BukkitDatapackServices {
     }
 
     static String serverMinecraftVersion(Server server) {
-        MinecraftVersion detected = MinecraftVersion.detect(server);
+        MinecraftVersion detected = BukkitMinecraftVersion.detect(server);
         return detected == null ? null : detected.value();
     }
 

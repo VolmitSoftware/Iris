@@ -23,6 +23,7 @@ import art.arcane.iris.localization.ProgressFeedback;
 import art.arcane.iris.localization.ProgressLaneStyle;
 import art.arcane.iris.platform.ClasspathVanillaDataSource;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.bukkit.nms.BukkitMinecraftVersion;
 import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.spi.IrisPlatform;
@@ -297,7 +298,7 @@ public final class BukkitPlatform implements IrisPlatform {
     }
 
     static String minecraftVersion(Server server) {
-        MinecraftVersion detected = MinecraftVersion.detect(server);
+        MinecraftVersion detected = BukkitMinecraftVersion.detect(server);
         return detected == null ? null : detected.value();
     }
 

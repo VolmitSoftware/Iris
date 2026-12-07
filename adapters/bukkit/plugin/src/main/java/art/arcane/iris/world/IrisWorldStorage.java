@@ -362,34 +362,8 @@ public final class IrisWorldStorage {
     }
 
     public static Optional<NamespacedKey> keyFromDimensionRoot(File levelRoot, File dimensionRoot) {
-        Path dimensionsPath = Objects.requireNonNull(levelRoot, "levelRoot")
-                .toPath()
-                .toAbsolutePath()
-                .normalize()
-                .resolve("dimensions");
-        Path worldPath = Objects.requireNonNull(dimensionRoot, "dimensionRoot")
-                .toPath()
-                .toAbsolutePath()
-                .normalize();
-        if (!worldPath.startsWith(dimensionsPath)) {
-            return Optional.empty();
-        }
-
-        Path relative = dimensionsPath.relativize(worldPath);
-        if (relative.getNameCount() < 2) {
-            return Optional.empty();
-        }
-
-        String namespace = relative.getName(0).toString();
-        StringBuilder key = new StringBuilder();
-        for (int i = 1; i < relative.getNameCount(); i++) {
-            if (!key.isEmpty()) {
-                key.append('/');
-            }
-            key.append(relative.getName(i));
-        }
-
-        return Optional.ofNullable(NamespacedKey.fromString(namespace + ":" + key));
+        return DimensionStorageLayout.keyOf(levelRoot, dimensionRoot)
+                .map(slot -> new NamespacedKey(slot.namespace(), slot.key()));
     }
 
     public static File requireFrozenDimensionRoot(

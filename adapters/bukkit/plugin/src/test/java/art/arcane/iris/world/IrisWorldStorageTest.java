@@ -453,7 +453,7 @@ public class IrisWorldStorageTest {
         Path expectedPack = history.paths().packRoot(history.activeEpoch().epochId());
         AtomicInteger hashes = new AtomicInteger();
 
-        try (MockedStatic<GenerationPackFingerprint> ignored = mockStatic(GenerationPackFingerprint.class, invocation -> {
+        try (MockedStatic<GenerationPackFingerprint> _ = mockStatic(GenerationPackFingerprint.class, invocation -> {
             if (invocation.getMethod().getName().equals("compute")) {
                 hashes.incrementAndGet();
             }

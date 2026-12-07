@@ -1,6 +1,7 @@
 package art.arcane.iris.world;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 public record WorldSlotKey(String namespace, String key) {
@@ -28,6 +29,13 @@ public record WorldSlotKey(String namespace, String key) {
                 requiredValue.substring(0, separator),
                 requiredValue.substring(separator + 1)
         );
+    }
+
+    public static Optional<WorldSlotKey> ifValid(String namespace, String key) {
+        if (!NAMESPACE_PATTERN.matcher(namespace).matches() || !KEY_PATTERN.matcher(key).matches()) {
+            return Optional.empty();
+        }
+        return Optional.of(new WorldSlotKey(namespace, key));
     }
 
     public static WorldSlotKey minecraft(String key) {

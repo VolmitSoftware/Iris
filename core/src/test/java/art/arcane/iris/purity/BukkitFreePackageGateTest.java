@@ -58,7 +58,6 @@ public class BukkitFreePackageGateTest {
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("art/arcane/iris/pack/datapack/DatapackIngestService", BUKKIT_SERVER_INSTALL),
-            Map.entry("art/arcane/iris/pack/datapack/InstalledDatapackVerifier", BUKKIT_SERVER_INSTALL),
             Map.entry("art/arcane/iris/pack/datapack/LoadedDatapackRuntime", BUKKIT_SERVER_INSTALL));
 
     private static final String BUKKIT_LINKED_CONTROL = "art/arcane/iris/platform/bukkit/BukkitPlatform";

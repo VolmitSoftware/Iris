@@ -26,10 +26,10 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.IrisWorldStorage;
+import art.arcane.iris.world.DimensionStorageLayout;
+import art.arcane.iris.world.WorldSlotKey;
 import art.arcane.volmlib.util.collection.KSet;
 import lombok.NonNull;
-import org.bukkit.NamespacedKey;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
@@ -168,8 +168,9 @@ public final class InstalledDatapackVerifier {
             return null;
         }
         File dimensionRoot = dimensionPath.toFile();
-        NamespacedKey key = IrisWorldStorage.keyFromDimensionRoot(locations.levelRoot(), dimensionRoot).orElse(null);
-        return key == null ? null : key.toString();
+        return DimensionStorageLayout.keyOf(locations.levelRoot(), dimensionRoot)
+                .map(WorldSlotKey::toString)
+                .orElse(null);
     }
 
     /** Tells the operators online that the server must restart before the new datapack entries can be used. */

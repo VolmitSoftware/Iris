@@ -22,6 +22,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bukkit.BukkitOperatorRestartNotice;
 import art.arcane.iris.platform.bukkit.BukkitServerRestart;
+import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.PlatformSource;
@@ -30,6 +31,7 @@ import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.task.TaskScheduler;
 import org.bukkit.Bukkit;
+import org.bukkit.Server;
 
 /** Wires the datapack services of a Bukkit server to its live settings, platform binding, level and scheduler. */
 public final class BukkitDatapackServices {
@@ -45,11 +47,16 @@ public final class BukkitDatapackServices {
                 new InstalledIrisPacks(platform, () -> IrisWorlds.get().getPacks()),
                 (levelName, levelRoot) -> BukkitWorldConfiguration.readIrisGeneratorBindings(
                         ServerProperties.BUKKIT_YML, levelName, levelRoot),
-                () -> DatapackIngestService.serverMcVersion(Bukkit.getServer()));
+                () -> serverMinecraftVersion(Bukkit.getServer()));
         return DatapackServices.create(
                 environment,
                 runtime -> new BukkitServerRestart(runtime, scheduler),
                 new BukkitOperatorRestartNotice());
+    }
+
+    static String serverMinecraftVersion(Server server) {
+        MinecraftVersion detected = MinecraftVersion.detect(server);
+        return detected == null ? null : detected.value();
     }
 
     /** Publishes the services to the callers that are not handed them and still reach them through the registry. */

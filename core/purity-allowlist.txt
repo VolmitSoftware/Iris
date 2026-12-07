@@ -1,4 +1,3 @@
-art/arcane/iris/pack/datapack/DatapackIngestService.java
 art/arcane/iris/platform/bukkit/BukkitPlatform.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitTileWriteScheduler.java

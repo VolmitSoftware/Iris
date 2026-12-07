@@ -22,7 +22,6 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.pack.datapack.ModrinthResolver.ResolvedDatapack;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -30,7 +29,6 @@ import art.arcane.iris.localization.LegacyChatColor;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.io.IO;
-import org.bukkit.Server;
 
 import java.io.File;
 import java.io.IOException;
@@ -134,11 +132,6 @@ public final class DatapackIngestService {
         refreshWorkspaces();
         boolean maintenanceChanged = structureImports.autoImportDatapackStructures();
         startupValidation.refreshAfterMaintenance(maintenanceChanged);
-    }
-
-    public static String serverMcVersion(Server server) {
-        MinecraftVersion detected = MinecraftVersion.detect(server);
-        return detected == null ? null : detected.value();
     }
 
     public void refreshWorkspaces() {

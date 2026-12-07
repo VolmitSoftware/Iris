@@ -22,7 +22,7 @@ import art.arcane.iris.spi.CleanupFailures;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.format.Form;
-import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.spi.LifecycleService;
 import art.arcane.volmlib.util.scheduling.Looper;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -33,16 +33,23 @@ import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import art.arcane.iris.generation.cache.MeteredCache;
 import art.arcane.iris.generation.cache.PreservationRegistry;
 
-public class PreservationService implements IrisService, PreservationRegistry {
+public class PreservationService implements LifecycleService, PreservationRegistry {
     private static final long SHUTDOWN_TIMEOUT_MILLIS = 10_000L;
+    private final Consumer<Runnable> afterServerShutdown;
     private final List<Thread> threads = new CopyOnWriteArrayList<>();
     private final List<ExecutorService> services = new CopyOnWriteArrayList<>();
     private final List<WeakReference<MeteredCache>> caches = new CopyOnWriteArrayList<>();
     private Looper dereferencer;
+
+    /** {@code afterServerShutdown} runs the resource teardown once the host has finished shutting down. */
+    public PreservationService(Consumer<Runnable> afterServerShutdown) {
+        this.afterServerShutdown = afterServerShutdown;
+    }
 
     public void register(Thread t) {
         threads.add(t);
@@ -118,7 +125,7 @@ public class PreservationService implements IrisService, PreservationRegistry {
         }
         dereference();
 
-        postShutdown(() -> shutdownResources(SHUTDOWN_TIMEOUT_MILLIS));
+        afterServerShutdown.accept(() -> shutdownResources(SHUTDOWN_TIMEOUT_MILLIS));
     }
 
     void shutdownResources(long timeoutMillis) {

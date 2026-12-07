@@ -2,7 +2,7 @@ package art.arcane.iris;
 
 import art.arcane.iris.configuration.SettingsHotloadWatch;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
-import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.spi.LifecycleService;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.update.IrisUpdateNotifier;
 import art.arcane.volmlib.util.collection.KMap;
@@ -21,9 +21,9 @@ final class RuntimeSession {
     private final PlaceholderApiHookup placeholders;
     // Copy-on-write: filled on the main thread during enable and iterated by the JVM shutdown-hook thread during
     // teardown; a plain list would throw a ConcurrentModificationException and abort the teardown.
-    private final List<IrisService> enabledServices = new CopyOnWriteArrayList<>();
+    private final List<LifecycleService> enabledServices = new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<PlatformChunkGenerator> deferredShutdownGenerators = new CopyOnWriteArrayList<>();
-    private volatile KMap<Class<? extends IrisService>, IrisService> services;
+    private volatile KMap<Class<? extends LifecycleService>, LifecycleService> services;
     private BukkitDebugDump debugDump;
     private BukkitLanguageSwitcher languageSwitcher;
     private IrisUpdateNotifier updateNotifier;
@@ -47,10 +47,10 @@ final class RuntimeSession {
         deferredShutdownGenerators.clear();
     }
 
-    void adoptServices(List<IrisService> orderedServices) {
-        KMap<Class<? extends IrisService>, IrisService> adopted = new KMap<>();
-        for (IrisService service : orderedServices) {
-            adopted.put(service.getClass().asSubclass(IrisService.class), service);
+    void adoptServices(List<LifecycleService> orderedServices) {
+        KMap<Class<? extends LifecycleService>, LifecycleService> adopted = new KMap<>();
+        for (LifecycleService service : orderedServices) {
+            adopted.put(service.getClass().asSubclass(LifecycleService.class), service);
         }
         enabledServices.clear();
         services = adopted;
@@ -61,7 +61,7 @@ final class RuntimeSession {
     }
 
     <T> T service(Class<T> type) {
-        KMap<Class<? extends IrisService>, IrisService> adopted = services;
+        KMap<Class<? extends LifecycleService>, LifecycleService> adopted = services;
         return adopted == null ? null : type.cast(adopted.get(type));
     }
 
@@ -72,11 +72,11 @@ final class RuntimeSession {
         return service(type);
     }
 
-    void markEnabled(IrisService service) {
+    void markEnabled(LifecycleService service) {
         enabledServices.add(service);
     }
 
-    List<IrisService> enabledServices() {
+    List<LifecycleService> enabledServices() {
         return enabledServices;
     }
 

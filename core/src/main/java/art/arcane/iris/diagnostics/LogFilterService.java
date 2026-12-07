@@ -2,7 +2,7 @@ package art.arcane.iris.diagnostics;
 
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
-import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.spi.LifecycleService;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Marker;
@@ -14,7 +14,7 @@ import org.apache.logging.log4j.message.Message;
 
 import java.util.List;
 
-public class LogFilterService implements IrisService, Filter {
+public class LogFilterService implements LifecycleService, Filter {
 
     private static final String HEIGHTMAP_MISMATCH = "Ignoring heightmap data for chunk";
     private static final String DUPLICATE_ENTITY_UUID = "UUID of added entity already exists";

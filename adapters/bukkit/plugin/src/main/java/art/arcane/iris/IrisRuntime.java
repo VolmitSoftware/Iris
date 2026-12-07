@@ -66,7 +66,7 @@ import art.arcane.iris.platform.bukkit.api.IrisApiEventService;
 import art.arcane.iris.platform.bukkit.api.BukkitTerrainService;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.spi.LifecycleService;
 import art.arcane.iris.studio.BukkitStudioWorlds;
 import art.arcane.iris.studio.StudioWorldShutdown;
 import art.arcane.iris.world.GeneratedWorlds;
@@ -237,8 +237,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
      * Explicit, ordered service list: infrastructure first, engine and world services next, commands last. The
      * services core reaches through its own interfaces are published as ports here too.
      */
-    private List<IrisService> buildServices() {
-        PreservationService preservation = new PreservationService();
+    private List<LifecycleService> buildServices() {
+        PreservationService preservation = new PreservationService(plugin::postShutdown);
         ExternalDataService externalData = new ExternalDataService();
         StudioService studio = new StudioService(settings, datapacks, serverShutdown, externalData,
                 new BukkitStudioWorlds(nativeBinding, worlds, evacuation, worldCreation),

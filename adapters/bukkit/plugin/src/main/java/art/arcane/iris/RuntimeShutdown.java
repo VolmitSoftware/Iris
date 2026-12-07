@@ -5,7 +5,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.runtime.PreservationService;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.spi.LifecycleService;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.studio.StudioService;
@@ -198,7 +198,7 @@ final class RuntimeShutdown {
      * against uninitialized state.
      */
     private void disableEnabledServices() {
-        for (IrisService service : session.enabledServices()) {
+        for (LifecycleService service : session.enabledServices()) {
             try {
                 service.onDisable();
             } catch (Throwable e) {

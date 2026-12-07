@@ -25,7 +25,7 @@ import art.arcane.iris.platform.bukkit.BukkitServerTimeouts;
 import art.arcane.iris.platform.bukkit.chunk.ChunkTickets;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.NmsBindingSelection;
-import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.spi.LifecycleService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.spi.IrisLogging;
@@ -59,6 +59,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
+import org.bukkit.event.Listener;
 import java.util.List;
 
 /**
@@ -109,7 +110,7 @@ final class RuntimeStartup {
         restoreAttachSignal();
     }
 
-    void enable(Supplier<List<IrisService>> serviceGraph, Runnable onJvmShutdown) {
+    void enable(Supplier<List<LifecycleService>> serviceGraph, Runnable onJvmShutdown) {
         RuntimeLifecycle lifecycle = session.lifecycle();
         lifecycle.beginEnable();
         protection.forgetInstallation();
@@ -148,12 +149,12 @@ final class RuntimeStartup {
         reportLockedRuntime();
     }
 
-    private void startRuntime(Supplier<List<IrisService>> serviceGraph, Runnable onJvmShutdown) {
+    private void startRuntime(Supplier<List<LifecycleService>> serviceGraph, Runnable onJvmShutdown) {
         EnableTimings timings = new EnableTimings();
         session.beginRuntimeCycle();
         openSharedRuntime();
         timings.mark("bootstrap");
-        List<IrisService> orderedServices = adoptServices(serviceGraph);
+        List<LifecycleService> orderedServices = adoptServices(serviceGraph);
         timings.mark("services");
         applyServerConfiguration();
         timings.mark("serverConfig");
@@ -203,12 +204,12 @@ final class RuntimeStartup {
         SimdSupport.install();
     }
 
-    private List<IrisService> adoptServices(Supplier<List<IrisService>> serviceGraph) {
+    private List<LifecycleService> adoptServices(Supplier<List<LifecycleService>> serviceGraph) {
         BukkitPlatform.hostHud(new HudActionBar(plugin), new HudBossBarLane());
-        List<IrisService> orderedServices = serviceGraph.get();
+        List<LifecycleService> orderedServices = serviceGraph.get();
         session.adoptServices(orderedServices);
-        for (IrisService service : orderedServices) {
-            Class<? extends IrisService> serviceType = service.getClass().asSubclass(IrisService.class);
+        for (LifecycleService service : orderedServices) {
+            Class<? extends LifecycleService> serviceType = service.getClass().asSubclass(LifecycleService.class);
             IrisServices.register(serviceType, service);
         }
         return orderedServices;
@@ -242,8 +243,8 @@ final class RuntimeStartup {
      * replacement journals) are the safety-critical ones. Only services that actually enabled get listeners and a
      * later onDisable.
      */
-    private void enableServices(List<IrisService> orderedServices, EnableTimings timings) {
-        for (IrisService service : orderedServices) {
+    private void enableServices(List<LifecycleService> orderedServices, EnableTimings timings) {
+        for (LifecycleService service : orderedServices) {
             long serviceStartedAt = System.nanoTime();
             try {
                 service.onEnable();
@@ -258,9 +259,11 @@ final class RuntimeStartup {
                 TaskBoundary.run("Failed to clean up partially enabled " + service.getClass().getSimpleName() + ".", service::onDisable);
             }
         }
-        for (IrisService service : session.enabledServices()) {
-            TaskBoundary.run("Failed to register listener for " + service.getClass().getSimpleName() + ".",
-                    () -> plugin.registerListener(service));
+        for (LifecycleService service : session.enabledServices()) {
+            if (service instanceof Listener listener) {
+                TaskBoundary.run("Failed to register listener for " + service.getClass().getSimpleName() + ".",
+                        () -> plugin.registerListener(listener));
+            }
         }
     }
 

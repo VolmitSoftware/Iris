@@ -18,15 +18,8 @@
 
 package art.arcane.iris.platform.bukkit.plugin;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.spi.LifecycleService;
 import org.bukkit.event.Listener;
 
-public interface IrisService extends Listener {
-    void onEnable();
-
-    void onDisable();
-
-    default void postShutdown(Runnable r) {
-        BukkitPlatform.volmitPlugin().postShutdown(r);
-    }
+public interface IrisService extends LifecycleService, Listener {
 }

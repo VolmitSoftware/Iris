@@ -16,9 +16,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -26,7 +23,7 @@ import static org.mockito.Mockito.when;
 public class PreservationServiceTest {
     @Test
     public void retainsShutdownExecutorsUntilTheyActuallyTerminate() {
-        PreservationService preservation = new PreservationService();
+        PreservationService preservation = new PreservationService(PreservationServiceTest::discardTeardown);
         ExecutorService executor = mock(ExecutorService.class);
         when(executor.isShutdown()).thenReturn(true);
         when(executor.isTerminated()).thenReturn(false);
@@ -44,7 +41,7 @@ public class PreservationServiceTest {
 
     @Test
     public void tracksOwnedThreadsUntilTheyExit() throws Exception {
-        PreservationService preservation = new PreservationService();
+        PreservationService preservation = new PreservationService(PreservationServiceTest::discardTeardown);
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch stop = new CountDownLatch(1);
         Thread worker = new Thread(() -> awaitStop(started, stop), "preservation-shutdown-test");
@@ -63,17 +60,13 @@ public class PreservationServiceTest {
 
     @Test
     public void emptyPreservationDoesNotPreventLoaderRelease() {
-        assertFalse(new PreservationService().hasActiveResources());
+        assertFalse(new PreservationService(PreservationServiceTest::discardTeardown).hasActiveResources());
     }
 
     @Test(timeout = 10_000L)
     public void postShutdownWaitsForInterruptedThreadsAndExecutorsToFinish() throws Exception {
-        PreservationService preservation = spy(new PreservationService());
         AtomicReference<Runnable> postShutdown = new AtomicReference<>();
-        doAnswer(invocation -> {
-            postShutdown.set(invocation.getArgument(0));
-            return null;
-        }).when(preservation).postShutdown(any(Runnable.class));
+        PreservationService preservation = new PreservationService(postShutdown::set);
         CountDownLatch started = new CountDownLatch(2);
         CountDownLatch interrupted = new CountDownLatch(2);
         CountDownLatch finish = new CountDownLatch(1);
@@ -109,7 +102,7 @@ public class PreservationServiceTest {
 
     @Test(timeout = 10_000L)
     public void timedOutWorkersRemainTrackedWithTheirIdentityInTheFailure() throws Exception {
-        PreservationService preservation = new PreservationService();
+        PreservationService preservation = new PreservationService(PreservationServiceTest::discardTeardown);
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch interrupted = new CountDownLatch(1);
         CountDownLatch finish = new CountDownLatch(1);
@@ -132,7 +125,7 @@ public class PreservationServiceTest {
 
     @Test(timeout = 5_000L)
     public void shutdownNeverInterruptsOrWaitsForItsCallingThread() {
-        PreservationService preservation = new PreservationService();
+        PreservationService preservation = new PreservationService(PreservationServiceTest::discardTeardown);
         preservation.register(Thread.currentThread());
 
         preservation.shutdownResources(1_000L);
@@ -165,5 +158,8 @@ public class PreservationServiceTest {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private static void discardTeardown(Runnable teardown) {
     }
 }

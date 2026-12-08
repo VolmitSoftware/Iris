@@ -56,7 +56,7 @@ Each platform has one composition root that builds its object graph and hands ou
 
 The rule: logic another platform could use stays in core, behind a port if it needs the server. An adapter holds only the glue that calls one platform's API. When Bukkit-only code leaves core, it moves to `adapters/bukkit/plugin` under the same package name, so the shipped jar and its name-based lookups do not change.
 
-This is in progress. 21 core files still reference `org.bukkit`. They are listed in `core/purity-allowlist.txt`, and the list only gets shorter. Some Bukkit glue, including `BukkitPlatform`, still lives in core under `platform.bukkit`. No core source mentions `net.minecraft`, and `core/minecraft-purity-allowlist.txt` is empty.
+No core source imports `org.bukkit` or `net.minecraft`, and both `core/purity-allowlist.txt` and `core/minecraft-purity-allowlist.txt` are empty. Bukkit code lives in `adapters/bukkit/plugin`. Core main still compiles against paper-api. VolmLib types that core builds on, such as `Matter`, `MatterSlice` and `BlockPosition`, name Bukkit types in their signatures, and javac needs those classes to compile core. Until VolmLib drops them, `BukkitFreePackageGateTest` holds the boundary instead of the compiler.
 
 ## Gates
 
@@ -77,7 +77,7 @@ Every ledger, baseline and allowlist below only shrinks. A change may lower a nu
 The purity tests in `core/src/test/java/art/arcane/iris/purity` run with `:core:test`:
 
 - `PackageLayeringGateTest`: the layer order above.
-- `BukkitFreePackageGateTest`: packages already cleaned of Bukkit stay free of any `org.bukkit` link.
+- `BukkitFreePackageGateTest`: no core class links to an `org.bukkit` type in its constant pool, descriptors or signatures.
 - `StaticLookupGateTest`: cleaned packages receive settings, platform and services from whoever builds them instead of looking them up.
 - `PackRuntimeStateGateTest`: pack objects hold only configuration; engine-derived state such as seeded noise lives in runtime objects the engine owns.
 - `PackTypeBukkitPurityGateTest`: every pack type loads and runs its Gson operations on a class loader with no Bukkit, which is what the mod loaders do.

@@ -8,6 +8,7 @@ import art.arcane.iris.diagnostics.splash.IrisSplashPackScanner;
 import art.arcane.iris.pack.DefaultPackBootstrapProvisioner;
 import art.arcane.iris.generation.simd.SimdSupport;
 import art.arcane.iris.localization.LegacyChatColor;
+import art.arcane.iris.localization.LegacyMarkup;
 import art.arcane.iris.platform.bukkit.BukkitIrisSplash;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.safeguard.IrisSafeguard;
@@ -44,7 +45,7 @@ final class StartupSplash {
 
     private void printWithoutLogPrefix(String text) {
         if (IrisConsole.shadesConsole()) {
-            ComponentLog.logMarkup(plugin, Logger.getLogger("Iris"), "", Level.INFO, LegacyChatColor.mini(LegacyChatColor.escapeTags(text)), null);
+            ComponentLog.logMarkup(plugin, Logger.getLogger("Iris"), "", Level.INFO, LegacyMarkup.mini(LegacyChatColor.escapeTags(text)), null);
             return;
         }
         ComponentLog.logLegacy(plugin, Logger.getLogger("Iris"), "", Level.INFO, text, null);

@@ -74,13 +74,6 @@ public class ChatReportTest {
     }
 
     @Test
-    public void boldCodesSurviveTheMarkupConversion() {
-        String markup = LegacyChatColor.mini(LegacyChatColor.RED.toString() + LegacyChatColor.BOLD + "Title" + LegacyChatColor.GRAY + " rest");
-
-        assertTrue(markup, markup.contains("<bold>Title<reset><gray> rest"));
-    }
-
-    @Test
     public void hintCanShowAShorterCommandThanItRuns() {
         ChatReport.Line hint = ChatReport.of(ChatReport.Tone.INFO, "t")
                 .hint("Stop it with /iris std regen-stop", "/iris std regen-stop", "/iris std regen-stop world=w")

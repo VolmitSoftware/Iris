@@ -19,16 +19,10 @@
 package art.arcane.iris.localization;
 
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.api.chat.TextComponent;
-
-import art.arcane.volmlib.util.format.Form;
-import art.arcane.volmlib.util.math.M;
 
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -112,80 +106,8 @@ public enum LegacyChatColor {
         return Math.clamp(((int) Math.floor(value * 255) + steps) / 255F, 0F, 1F);
     }
 
-    public static String mini(String s) {
-        return toMarkup(s, color -> color.token);
-    }
-
     public static String escapeTags(String s) {
         return MiniMessage.miniMessage().escapeTags(s);
-    }
-
-    public static String pulse(String colorA, String colorB, double speed) {
-        return "<gradient:" + colorA + ":" + colorB + ":" + pulse(speed) + ">";
-    }
-
-    private static String pulse(double speed) {
-        return Form.f(invertSpread((((tick() * 15D * speed) % 1000D) / 1000D)), 3).replaceAll("\\Q,\\E", ".").replaceAll("\\Q?\\E", "-");
-    }
-
-    private static long tick() {
-        return M.ms() / 16;
-    }
-
-    private static double invertSpread(double v) {
-        return ((1D - v) * 2D) - 1D;
-    }
-
-    public static String aura(String s, int hrad, int srad, int vrad) {
-        return aura(s, hrad, srad, vrad, 0.3D);
-    }
-
-    public static String aura(String s, int hrad, int srad, int vrad, double pulse) {
-        if (hrad == 0 && srad == 0 && vrad == 0) {
-            return mini(s);
-        }
-        return toMarkup(s, color -> pulse > 0
-                ? pulse(spinToHex(color, hrad, srad, vrad), spinToHex(color, -hrad, -srad, -vrad), pulse)
-                : "<gradient:" + spinToHex(color, hrad, srad, vrad) + ":" + spinToHex(color, -hrad, -srad, -vrad) + ">");
-    }
-
-    /**
-     * Bungee normalises the legacy text first, so resets arrive as plain white and every code is a color or a format.
-     * A color after a format closes the format, since legacy colors always cleared formatting.
-     */
-    private static String toMarkup(String legacy, Function<LegacyChatColor, String> colorTag) {
-        StringBuilder markup = new StringBuilder();
-        boolean codeFollows = false;
-        boolean formatOpen = false;
-        for (char character : compress(legacy).toCharArray()) {
-            if (!codeFollows) {
-                if (character == COLOR_CHAR) {
-                    codeFollows = true;
-                } else {
-                    markup.append(character);
-                }
-                continue;
-            }
-            codeFollows = false;
-            LegacyChatColor code = getByChar(character);
-            if (code.isFormat) {
-                markup.append(code.token);
-                formatOpen = true;
-                continue;
-            }
-            if (formatOpen) {
-                markup.append(RESET.token);
-                formatOpen = false;
-            }
-            markup.append(colorTag.apply(code));
-        }
-        return markup.toString();
-    }
-
-    // Spigot has no replacement for this Paper-deprecated API.
-    @SuppressWarnings("deprecation")
-    private static String compress(String legacy) {
-        return BaseComponent.toLegacyText(TextComponent.fromLegacy(legacy));
     }
 
     public static LegacyChatColor getByChar(char code) {
@@ -226,6 +148,14 @@ public enum LegacyChatColor {
     @Override
     public String toString() {
         return toString;
+    }
+
+    public String token() {
+        return token;
+    }
+
+    public boolean isFormat() {
+        return isFormat;
     }
 
     /** The color's RGB hex, or black for formats and reset. */

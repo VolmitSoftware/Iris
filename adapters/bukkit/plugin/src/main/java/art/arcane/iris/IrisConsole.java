@@ -20,6 +20,7 @@ package art.arcane.iris;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.LegacyChatColor;
+import art.arcane.iris.localization.LegacyMarkup;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
 import art.arcane.iris.localization.ConsoleLayout;
@@ -232,7 +233,7 @@ final class IrisConsole {
 
     private static void logShaded(Level level, String prefixedLine) {
         IrisSettings.IrisSettingsGeneral general = IrisSettings.get().getGeneral();
-        String shaded = LegacyChatColor.aura(prefixedLine, general.getSpinh(), general.getSpins(), general.getSpinb());
+        String shaded = LegacyMarkup.aura(prefixedLine, general.getSpinh(), general.getSpins(), general.getSpinb());
         ComponentLog.logMarkup(Iris.instance, Logger.getLogger("Iris"), "", level, shaded, null);
     }
 

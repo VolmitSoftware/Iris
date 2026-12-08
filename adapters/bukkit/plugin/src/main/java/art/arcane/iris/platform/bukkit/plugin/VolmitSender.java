@@ -28,6 +28,7 @@ import art.arcane.volmlib.util.hud.HudSlot;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.localization.LegacyChatColor;
+import art.arcane.iris.localization.LegacyMarkup;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.localization.ConsoleGlyphs;
 import art.arcane.iris.localization.PlayerIdentity;
@@ -216,7 +217,7 @@ public class VolmitSender implements CommandSender, ProgressFeedback {
     public void sendProgress(double percent, String thing) {
         int l = 44;
         int g = (int) ((percent < 0 ? 1D : percent) * l);
-        sendActionNoProcessing("" + "" + LegacyChatColor.pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
+        sendActionNoProcessing("" + "" + LegacyMarkup.pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
     }
 
     @Override
@@ -297,37 +298,37 @@ public class VolmitSender implements CommandSender, ProgressFeedback {
         String message = fitForRecipient(rawMessage);
         if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(message));
-            return ComponentText.markup(LegacyChatColor.mini(t));
+            return ComponentText.markup(LegacyMarkup.mini(t));
         }
 
         String t = LegacyChatColor.translateAlternateColorCodes('&', message);
-        String a = LegacyChatColor.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb(), 0.36);
+        String a = LegacyMarkup.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb(), 0.36);
         return ComponentText.markup(a);
     }
 
     private ComponentText createNoPrefixComponentNoProcessing(String message) {
-        return ComponentText.markup(LegacyChatColor.mini(fitForRecipient(message)));
+        return ComponentText.markup(LegacyMarkup.mini(fitForRecipient(message)));
     }
 
     private ComponentText createComponent(String message) {
         if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
-            return ComponentText.markup(LegacyChatColor.mini(t));
+            return ComponentText.markup(LegacyMarkup.mini(t));
         }
 
         String t = LegacyChatColor.translateAlternateColorCodes('&', taggedForRecipient(message));
-        String a = LegacyChatColor.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb());
+        String a = LegacyMarkup.aura(t, IrisSettings.get().getGeneral().getSpinh(), IrisSettings.get().getGeneral().getSpins(), IrisSettings.get().getGeneral().getSpinb());
         return ComponentText.markup(a);
     }
 
     private ComponentText createComponentRaw(String message) {
         if (!IrisSettings.get().getGeneral().canUseCustomColors(isPlayer())) {
             String t = LegacyChatColor.translateAlternateColorCodes('&', MiniMessage.miniMessage().stripTags(taggedForRecipient(message)));
-            return ComponentText.markup(LegacyChatColor.mini(t));
+            return ComponentText.markup(LegacyMarkup.mini(t));
         }
 
         String t = LegacyChatColor.translateAlternateColorCodes('&', taggedForRecipient(message));
-        return ComponentText.markup(LegacyChatColor.mini(t));
+        return ComponentText.markup(LegacyMarkup.mini(t));
     }
 
     @Override

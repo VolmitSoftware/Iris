@@ -4,31 +4,8 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 public class LegacyChatColorTest {
-    /** Legacy text is normalised through Bungee first, which opens every line with white. */
-    @Test
-    public void legacyCodesBecomeMiniMessageTags() {
-        assertEquals("<white><red>Red", LegacyChatColor.mini("§cRed"));
-        assertEquals("<white><white><bold>Bold<reset><red>Red", LegacyChatColor.mini("§lBold§cRed"));
-    }
-
-    @Test
-    public void auraWithoutRadiusIsPlainMarkup() {
-        assertEquals(LegacyChatColor.mini("§cRed"), LegacyChatColor.aura("§cRed", 0, 0, 0));
-    }
-
-    @Test
-    public void auraSpreadsEachColorIntoAGradient() {
-        assertEquals("<gradient:#ffffff:#ffffff><gradient:#ffaa55:#ff55aa>Red", LegacyChatColor.aura("§cRed", 30, 0, 0, 0D));
-        assertTrue(LegacyChatColor.aura("§cRed", 30, 0, 0).contains("<gradient:#ffaa55:#ff55aa:"));
-        assertSpreadsBothWays(LegacyChatColor.aura("§cRed", 0, 30, 0, 0D));
-        assertSpreadsBothWays(LegacyChatColor.aura("§cRed", 0, 0, 30, 0D));
-        assertSpreadsBothWays(LegacyChatColor.aura("§cRed", 0, 30, 0));
-        assertSpreadsBothWays(LegacyChatColor.aura("§cRed", 0, 0, 30));
-    }
-
     @Test
     public void hueSpinWrapsAroundTheColorWheelBothWays() {
         assertEquals("#ff5555", LegacyChatColor.spinToHex(LegacyChatColor.RED, 0, 0, 0));
@@ -36,13 +13,6 @@ public class LegacyChatColorTest {
         assertEquals("#ff55aa", LegacyChatColor.spinToHex(LegacyChatColor.RED, -30, 0, 0));
         assertEquals("#ff5555", LegacyChatColor.spinToHex(LegacyChatColor.RED, 360, 0, 0));
         assertEquals("#fffb00", LegacyChatColor.spinToHex(LegacyChatColor.GOLD, 20, 0, 0));
-    }
-
-    /** The red gradient's two ends: one spun forward, one spun back by the same radius. */
-    private static void assertSpreadsBothWays(String aura) {
-        int start = aura.lastIndexOf("<gradient:") + "<gradient:".length();
-        String[] colors = aura.substring(start, aura.indexOf('>', start)).split(":");
-        assertTrue(aura, !colors[0].equals(colors[1]));
     }
 
     @Test

@@ -52,16 +52,16 @@ multiverseCore = "5.8.0"
 craftengine = "26.8.2" # https://github.com/Xiao-MoMi/craft-engine/releases
 
 # Fabric API (net.fabricmc.fabric-api) - each module is independently versioned
-fabricApi-base = "2.0.6+fcdff87f5d"
-fabricApi-registrySync = "8.0.1+fcdff87f5d"
-fabricApi-resourceLoader = "3.0.4+fcdff87f5d"
-fabricApi-lifecycleEvents = "4.1.9+ffef5f675d"
-fabricApi-commandApi = "3.1.2+fcdff87f5d"
-fabricApi-eventsInteraction = "5.3.6+3434d6d95d"
-fabricApi-networking = "6.3.8+fcdff87f5d"
-fabricApi-rendering = "27.0.14+901a437c5d"
-fabricApi-keyMapping = "2.0.8+3434d6d95d"
-fabricApi-permission = "1.0.8+fcdff87f5d"
+fabricApi-base = "2.1.0+83db0abb5d"
+fabricApi-registrySync = "8.0.7+1ca9f6365d"
+fabricApi-resourceLoader = "3.1.2+5d24f3835d"
+fabricApi-lifecycleEvents = "4.1.11+ffef5f675d"
+fabricApi-commandApi = "3.1.4+fcdff87f5d"
+fabricApi-eventsInteraction = "5.3.12+b9b88df45d"
+fabricApi-networking = "6.4.3+c58129785d"
+fabricApi-rendering = "27.3.3+934dc7515d"
+fabricApi-keyMapping = "2.1.1+eef706a05d"
+fabricApi-permission = "1.0.10+fcdff87f5d"
 
 [libraries]
 # Core Libraries

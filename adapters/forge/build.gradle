@@ -40,7 +40,7 @@ buildscript {
 
 plugins {
     id 'java'
-    id 'net.minecraftforge.gradle' version '7.0.40'
+    id 'net.minecraftforge.gradle' version '7.0.41'
     alias(libs.plugins.shadow)
 }
 

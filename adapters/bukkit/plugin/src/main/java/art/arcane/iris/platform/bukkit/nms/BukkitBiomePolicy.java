@@ -118,7 +118,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     @Override
     public H getNoiseBiome(int x, int y, int z) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+        try (GenerationHistoryRuntimeRouter.CoordinateScope _ =
                      openHistoryCoordinateScope(x << 2, z << 2, "bukkit_structure_biome")) {
             return EngineQueryScope.require(engine, "bukkit_structure_biome", "structure biome lookup",
                     () -> structureBiome(x, y, z));
@@ -141,7 +141,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         if (lease == null) {
             throw new IllegalStateException("Iris visible biome search was rejected during an engine transition");
         }
-        try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+        try (lease; IrisContext.Scope _ = IrisContext.open(engine, lease.sessionId(), null)) {
             prepareVisibleBiomeBatch();
             return locateVisibleBiome(query);
         }
@@ -154,7 +154,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     public H getVisibleNoiseBiome(int x, int y, int z) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+        try (GenerationHistoryRuntimeRouter.CoordinateScope _ =
                      openHistoryCoordinateScope(x << 2, z << 2, "bukkit_visible_biome")) {
             return EngineQueryScope.require(engine, "bukkit_visible_biome", "visible biome lookup", () -> {
                 runtimeBiomeState();
@@ -230,7 +230,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     private H surfaceStructureBiome(int x, int z) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+        try (GenerationHistoryRuntimeRouter.CoordinateScope _ =
                      openHistoryCoordinateScope(x << 2, z << 2, "bukkit_surface_structure_biome")) {
             return memoized(surfaceStructureBiomes, QuartKeys.column(x, z), true, true,
                     () -> resolveSurfaceStructureBiomeHolder(x, z));
@@ -238,7 +238,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     private H naturalSurfaceStructureBiome(int x, int z) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
+        try (GenerationHistoryRuntimeRouter.CoordinateScope _ =
                      openHistoryCoordinateScope(x << 2, z << 2, "bukkit_natural_structure_biome")) {
             int runtimeId = engine.getCacheID();
             long key = QuartKeys.column(x, z);
@@ -351,7 +351,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     private H locateVisibleBiomeHolder(int quartX, int quartY, int quartZ) {
-        try (GenerationHistoryRuntimeRouter.CoordinateScope ignored = openHistoryCoordinateScope(
+        try (GenerationHistoryRuntimeRouter.CoordinateScope _ = openHistoryCoordinateScope(
                 quartX << 2, quartZ << 2, "bukkit_locate_visible_biome")) {
             return resolveVisibleBiomeHolder(quartX, quartY, quartZ, null, null, engineColumns,
                     this::runtimeCustomHolder);

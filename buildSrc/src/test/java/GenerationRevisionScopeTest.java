@@ -20,7 +20,7 @@ import static org.junit.Assert.assertTrue;
 
 public class GenerationRevisionScopeTest {
     private static final String ENGINE_ROOT = "core/src/main/java/art/arcane/iris/generation/runtime/";
-    private static final String BUKKIT_POLICY_ROOT = "core/src/main/java/art/arcane/iris/platform/bukkit/nms/";
+    private static final String BUKKIT_POLICY_ROOT = "adapters/bukkit/plugin/src/main/java/art/arcane/iris/platform/bukkit/nms/";
     private static final String COMMAND_ROOT = "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/";
 
     @Rule

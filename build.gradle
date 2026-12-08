@@ -980,6 +980,7 @@ project(':adapters:bukkit:nms:v26_3_R1') {
     dependencies {
         offlineImplementation(project(':probe'))
         offlineImplementation(project(':core'))
+        offlineImplementation(project(':adapters:bukkit:plugin'))
         offlineImplementation('com.github.VolmitSoftware.VolmLib:native-common:master-SNAPSHOT') {
             transitive = false
         }

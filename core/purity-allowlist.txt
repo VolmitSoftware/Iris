@@ -1,3 +1,0 @@
-art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java
-art/arcane/iris/platform/registry/KeyedRegistry.java
-art/arcane/iris/platform/registry/RegistryUtil.java

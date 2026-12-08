@@ -1,69 +1,39 @@
 package art.arcane.iris.purity;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.volmlib.util.matter.MatterSlice;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertTrue;
 
 /**
- * Keeps Bukkit out of the core packages that no longer need it.
+ * Keeps Bukkit out of core.
  * <p>
- * A class in a cleaned package may not link to any {@code org.bukkit} type: no class constant, member descriptor or
- * generic signature may name one. Bukkit-only code belongs in {@code adapters/bukkit/plugin}, under the same package
- * name so the shipped jar and its name-based lookups stay as they are. To clean another package, move or rewrite its
- * Bukkit classes and add it to {@link #CLEANED_PACKAGES}; a class that cannot lose Bukkit yet goes into
- * {@link #EXCEPTIONS} with the reason.
+ * No core class may link to an {@code org.bukkit} type: no class constant, member descriptor or generic signature may
+ * name one. Bukkit-only code belongs in {@code adapters/bukkit/plugin}, under the same package name so the shipped jar
+ * and its name-based lookups stay as they are. Core still compiles against paper-api because VolmLib types it builds
+ * on name Bukkit types in their signatures, so this scan, not the compiler, is what holds the line.
  */
 public class BukkitFreePackageGateTest {
     private static final String BUKKIT_PACKAGE = "org/bukkit/";
-
-    private static final List<String> CLEANED_PACKAGES = List.of(
-            "art/arcane/iris/command/",
-            "art/arcane/iris/configuration/",
-            "art/arcane/iris/diagnostics/",
-            "art/arcane/iris/generation/",
-            "art/arcane/iris/localization/",
-            "art/arcane/iris/pack/",
-            "art/arcane/iris/platform/agent/",
-            "art/arcane/iris/platform/biome/",
-            "art/arcane/iris/platform/bootstrap/",
-            "art/arcane/iris/platform/generation/",
-            "art/arcane/iris/platform/protocol/",
-            "art/arcane/iris/platform/reflect/",
-            "art/arcane/iris/structure/",
-            "art/arcane/iris/studio/jigsaw/",
-            "art/arcane/iris/studio/map/",
-            "art/arcane/iris/studio/render/",
-            "art/arcane/iris/studio/tree/",
-            "art/arcane/iris/studio/view/",
-            "art/arcane/iris/world/history/",
-            "art/arcane/iris/world/pregen/",
-            "art/arcane/iris/world/safeguard/",
-            "art/arcane/iris/world/tree/");
-
-    private static final Map<String, String> EXCEPTIONS = Map.of();
-
-    private static final String BUKKIT_LINKED_CONTROL = "art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy";
-    private static final String BUKKIT_FREE_CONTROL = "art/arcane/iris/pack/loading/IrisData";
+    private static final String CORE_PACKAGE = "art/arcane/iris/";
+    private static final Class<?> BUKKIT_LINKED_CONTROL = MatterSlice.class;
+    private static final Class<?> BUKKIT_FREE_CONTROL = IrisData.class;
     private static final int MINIMUM_SCANNED_CLASSES = 2000;
 
     @Test
-    public void cleanedPackagesDoNotLinkToBukkit() throws Exception {
+    public void coreClassesDoNotLinkToBukkit() throws Exception {
         List<String> violations = new ArrayList<>();
-        for (String type : bukkitLinkedClassesInCleanedPackages()) {
-            if (!EXCEPTIONS.containsKey(type)) {
-                violations.add("\n  " + type.replace('/', '.'));
-            }
+        for (String type : bukkitLinkedCoreClasses()) {
+            violations.add("\n  " + type.replace('/', '.'));
         }
 
         assertTrue("These core classes link to org.bukkit; move them to adapters/bukkit/plugin under the same package, "
@@ -72,54 +42,45 @@ public class BukkitFreePackageGateTest {
     }
 
     @Test
-    public void everyExceptionStillLinksToBukkit() throws Exception {
-        Set<String> linked = bukkitLinkedClassesInCleanedPackages();
-        List<String> stale = new ArrayList<>();
-        for (String type : new TreeSet<>(EXCEPTIONS.keySet())) {
-            if (!linked.contains(type)) {
-                stale.add("\n  " + type.replace('/', '.'));
-            }
-        }
-
-        assertTrue("These exceptions no longer link to org.bukkit or left core; remove them:" + String.join("", stale),
-                stale.isEmpty());
-    }
-
-    @Test
     public void theScanTellsBukkitLinkedClassesFromBukkitFreeOnes() throws Exception {
-        assertTrue("BukkitBiomePolicy resolves Bukkit biomes; if the scan cannot see that it proves nothing",
-                linksToBukkit(classesRoot().resolve(BUKKIT_LINKED_CONTROL + ".class")));
+        assertTrue("MatterSlice writes into Bukkit locations; if the scan cannot see that it proves nothing",
+                linksToBukkit(BUKKIT_LINKED_CONTROL));
         assertTrue("IrisData loads packs on every platform and must not read as Bukkit-linked",
-                !linksToBukkit(classesRoot().resolve(BUKKIT_FREE_CONTROL + ".class")));
+                !linksToBukkit(BUKKIT_FREE_CONTROL));
     }
 
-    private static Set<String> bukkitLinkedClassesInCleanedPackages() throws Exception {
+    private static List<String> bukkitLinkedCoreClasses() throws Exception {
         Path root = classesRoot();
-        Set<String> linked = new TreeSet<>();
+        List<String> linked = new ArrayList<>();
         int scanned = 0;
         try (Stream<Path> tree = Files.walk(root)) {
-            for (Path file : tree.filter(candidate -> candidate.toString().endsWith(".class")).toList()) {
+            for (Path file : tree.filter(candidate -> candidate.toString().endsWith(".class")).sorted().toList()) {
                 String internalName = root.relativize(file).toString().replace('\\', '/');
-                if (!isInCleanedPackage(internalName)) {
+                if (!internalName.startsWith(CORE_PACKAGE)) {
                     continue;
                 }
                 scanned++;
-                if (linksToBukkit(file)) {
+                if (linksToBukkit(Files.readAllBytes(file))) {
                     linked.add(outerClassOf(internalName));
                 }
             }
         }
-        assertTrue("the gate scanned only " + scanned + " classes in the cleaned packages, so it proves nothing",
+        assertTrue("the gate scanned only " + scanned + " core classes, so it proves nothing",
                 scanned >= MINIMUM_SCANNED_CLASSES);
-        return linked;
+        return linked.stream().distinct().toList();
     }
 
-    private static boolean linksToBukkit(Path classFile) throws IOException {
-        return ClassFileFacts.read(Files.readAllBytes(classFile)).linksToPackage(BUKKIT_PACKAGE);
+    private static boolean linksToBukkit(Class<?> type) throws IOException {
+        try (InputStream classFile = type.getResourceAsStream(type.getSimpleName() + ".class")) {
+            if (classFile == null) {
+                throw new IOException("cannot read the class file of " + type.getName());
+            }
+            return linksToBukkit(classFile.readAllBytes());
+        }
     }
 
-    private static boolean isInCleanedPackage(String internalName) {
-        return CLEANED_PACKAGES.stream().anyMatch(internalName::startsWith);
+    private static boolean linksToBukkit(byte[] classFile) throws IOException {
+        return ClassFileFacts.read(classFile).linksToPackage(BUKKIT_PACKAGE);
     }
 
     private static String outerClassOf(String classFileName) {

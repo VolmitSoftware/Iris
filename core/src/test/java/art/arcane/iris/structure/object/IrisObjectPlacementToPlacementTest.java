@@ -67,6 +67,9 @@ public class IrisObjectPlacementToPlacementTest {
         source.setSurfaceSupportBuffer(3);
         source.setSurfaceSupportDepth(4);
         source.setRequireSurfaceSupport(false);
+        source.setGroundWhitelist(new KList<>("minecraft:grass_block"));
+        source.setGroundBlacklist(new KList<>("#minecraft:sand"));
+        source.setGroundFilterFootprint(true);
         source.setCaveAnchorMode(IrisCaveAnchorMode.CEILING);
         source.setHeightmap(heightmap);
         source.setSmartBore(true);
@@ -111,6 +114,10 @@ public class IrisObjectPlacementToPlacementTest {
         assertEquals(3, copy.getSurfaceSupportBuffer());
         assertEquals(4, copy.getSurfaceSupportDepth());
         assertFalse(copy.isRequireSurfaceSupport());
+        assertEquals(source.getGroundWhitelist(), copy.getGroundWhitelist());
+        assertEquals(source.getGroundBlacklist(), copy.getGroundBlacklist());
+        assertTrue(copy.isGroundFilterFootprint());
+        assertSame(source.groundFilter(), copy.groundFilter());
         assertEquals(IrisCaveAnchorMode.CEILING, copy.getCaveAnchorMode());
         assertSame(heightmap, copy.getHeightmap());
         assertTrue(copy.isSmartBore());

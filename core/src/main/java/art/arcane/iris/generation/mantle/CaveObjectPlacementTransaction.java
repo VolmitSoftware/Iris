@@ -243,6 +243,11 @@ final class CaveObjectPlacementTransaction implements IObjectPlacer {
     }
 
     @Override
+    public NativeBlockState getTerrain(int x, int y, int z) {
+        return delegate.getTerrain(x, y, z);
+    }
+
+    @Override
     public NativeBlockState get(int x, int y, int z) {
         NativeBlockState buffered = bufferedBlocks.isEmpty() ? null : bufferedBlocks.get(bufferKey(x, y, z));
         return buffered == null ? delegate.get(x, y, z) : buffered;

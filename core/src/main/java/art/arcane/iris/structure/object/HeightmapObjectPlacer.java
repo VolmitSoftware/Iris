@@ -62,6 +62,11 @@ public class HeightmapObjectPlacer implements IObjectPlacer {
         oplacer.endTreeCanopy();
     }
 
+    @Override
+    public NativeBlockState getTerrain(int x, int y, int z) {
+        return oplacer.getTerrain(x, y, z);
+    }
+
     public NativeBlockState get(int param1Int1, int param1Int2, int param1Int3) {
         return oplacer.get(param1Int1, param1Int2, param1Int3);
     }

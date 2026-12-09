@@ -47,6 +47,11 @@ final class IrisObjectPlacementRunner {
         return execute(PlacementContext.automatic(config, data, placer, cave, rng, self, alignment, x, z, listener));
     }
 
+    int placeOverhead(int x, int yv, int z, IObjectPlacer placer, IrisObjectPlacement config, RNG rng,
+                      BiConsumer<BlockPosition, NativeBlockState> listener, IrisData data) {
+        return execute(PlacementContext.overhead(config, data, placer, rng, self, x, z, yv, listener));
+    }
+
     private static int execute(PlacementContext context) {
         return PlacementLifecycles.defaults().get(context.config.getMode()).execute(context).heightOrRejected();
     }

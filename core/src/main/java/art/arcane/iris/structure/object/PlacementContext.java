@@ -34,6 +34,8 @@ public final class PlacementContext {
     final int z;
     final int yv;
     final boolean automatic;
+    /** The caller anchored the object under its ground, as with objects hung from an upper dimension. */
+    final boolean groundOverhead;
     final BiConsumer<BlockPosition, NativeBlockState> listener;
 
     public PlacementContext(IrisObjectPlacement config, IrisData rdata, IObjectPlacer placer,
@@ -45,12 +47,13 @@ public final class PlacementContext {
     public PlacementContext(IrisObjectPlacement config, IrisData rdata, IObjectPlacer placer,
                             CarveResult caveResult, RNG rng, IrisObject self, IrisObjectPlacementAlignment alignment,
                             int x, int z, int yv, BiConsumer<BlockPosition, NativeBlockState> listener) {
-        this(config, rdata, placer, caveResult, rng, self, alignment, x, z, yv, false, listener);
+        this(config, rdata, placer, caveResult, rng, self, alignment, x, z, yv, false, false, listener);
     }
 
     private PlacementContext(IrisObjectPlacement config, IrisData rdata, IObjectPlacer placer,
                              CarveResult caveResult, RNG rng, IrisObject self, IrisObjectPlacementAlignment alignment,
-                             int x, int z, int yv, boolean automatic, BiConsumer<BlockPosition, NativeBlockState> listener) {
+                             int x, int z, int yv, boolean automatic, boolean groundOverhead,
+                             BiConsumer<BlockPosition, NativeBlockState> listener) {
         this.placer = Objects.requireNonNull(placer, "Object placer is required.");
         this.config = Objects.requireNonNull(config, "Object placement config is required.");
         this.rng = Objects.requireNonNull(rng, "Object placement RNG is required.");
@@ -63,12 +66,20 @@ public final class PlacementContext {
         this.z = z;
         this.yv = yv;
         this.automatic = automatic;
+        this.groundOverhead = groundOverhead;
         this.listener = listener;
     }
 
     public static PlacementContext automatic(IrisObjectPlacement config, IrisData rdata, IObjectPlacer placer,
                                              CarveResult caveResult, RNG rng, IrisObject self, IrisObjectPlacementAlignment alignment,
                                              int x, int z, BiConsumer<BlockPosition, NativeBlockState> listener) {
-        return new PlacementContext(config, rdata, placer, caveResult, rng, self, alignment, x, z, AUTOMATIC_Y, true, listener);
+        return new PlacementContext(config, rdata, placer, caveResult, rng, self, alignment, x, z, AUTOMATIC_Y, true, false, listener);
+    }
+
+    public static PlacementContext overhead(IrisObjectPlacement config, IrisData rdata, IObjectPlacer placer,
+                                            RNG rng, IrisObject self, int x, int z, int yv,
+                                            BiConsumer<BlockPosition, NativeBlockState> listener) {
+        return new PlacementContext(config, rdata, placer, null, rng, self, IrisObjectPlacementAlignment.CENTER,
+                x, z, yv, false, true, listener);
     }
 }

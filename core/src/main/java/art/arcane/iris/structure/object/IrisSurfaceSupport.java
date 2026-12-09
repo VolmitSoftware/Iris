@@ -77,7 +77,7 @@ public final class IrisSurfaceSupport {
         return stencil.anyColumnIntersectsUnevenWater(engine.getComplex(), x, z);
     }
 
-    private static IrisBlockVector transform(IrisBlockVector offset, IrisObjectTranslate translate,
+    static IrisBlockVector transform(IrisBlockVector offset, IrisObjectTranslate translate,
                                              IrisObjectRotation rotation, int spinX, int spinY, int spinZ) {
         IrisBlockVector transformed = offset.clone();
         if (rotation != null) {

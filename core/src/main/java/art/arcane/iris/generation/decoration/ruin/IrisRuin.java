@@ -36,6 +36,7 @@ import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryListBlockFilter;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
@@ -67,6 +68,19 @@ public class IrisRuin implements IrisProceduralPlacement {
     @MinNumber(1)
     @Description("If the chance check passes, attempt this many placements in the chunk. Defaults to a single ruin per qualifying chunk.")
     private int density = 1;
+
+    @ArrayType(min = 0, type = String.class)
+    @RegistryListBlockFilter
+    @Description("Ground whitelist: this only places when the terrain block under its origin is listed here. Entries are block IDs, block states such as minecraft:farmland[moisture=7], or block tags such as #minecraft:dirt. Empty allows any block.")
+    private KList<String> groundWhitelist = new KList<>();
+
+    @ArrayType(min = 0, type = String.class)
+    @RegistryListBlockFilter
+    @Description("Ground blacklist: this never places when the terrain block under its origin is listed here. Takes the same entries as groundWhitelist and wins when a block is on both lists.")
+    private KList<String> groundBlacklist = new KList<>();
+
+    @Description("Check groundWhitelist and groundBlacklist under every column this covers instead of only under its origin.")
+    private boolean groundFilterFootprint = false;
 
     @MinNumber(1)
     @MaxNumber(64)
@@ -210,6 +224,9 @@ public class IrisRuin implements IrisProceduralPlacement {
         placement.setVacuumSettings(vacuumSettings);
         placement.setChance(chance);
         placement.setDensity(density);
+        placement.setGroundWhitelist(groundWhitelist);
+        placement.setGroundBlacklist(groundBlacklist);
+        placement.setGroundFilterFootprint(groundFilterFootprint);
         return placement;
     }
 

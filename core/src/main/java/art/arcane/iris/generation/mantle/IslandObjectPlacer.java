@@ -117,6 +117,11 @@ public final class IslandObjectPlacer implements IObjectPlacer {
     }
 
     @Override
+    public NativeBlockState getTerrain(int x, int y, int z) {
+        return null;
+    }
+
+    @Override
     public NativeBlockState get(int x, int y, int z) {
         return wrapped.get(x, y, z);
     }

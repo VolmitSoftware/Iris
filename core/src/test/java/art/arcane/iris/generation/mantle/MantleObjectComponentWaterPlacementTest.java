@@ -194,6 +194,8 @@ public class MantleObjectComponentWaterPlacementTest {
                     any(RNG.class), any(), any(), any());
             doAnswer(placement).when(object).place(anyInt(), anyInt(), anyInt(), any(IObjectPlacer.class), any(IrisObjectPlacement.class),
                     any(RNG.class), any(), any(), any());
+            doAnswer(placement).when(object).placeOverhead(anyInt(), anyInt(), anyInt(), any(IObjectPlacer.class),
+                    any(IrisObjectPlacement.class), any(RNG.class), any(), any());
 
             biome.setLoadKey("water-biome");
             IrisRegion region = new IrisRegion();

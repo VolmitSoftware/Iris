@@ -50,6 +50,7 @@ import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryListBlockFilter;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
@@ -146,6 +147,16 @@ public class IrisObjectPlacement {
     private int surfaceSupportDepth = 2;
     @Description("Set to false to let this placement sit over carved surface openings such as cave entrances.")
     private boolean requireSurfaceSupport = true;
+    @ArrayType(min = 0, type = String.class)
+    @RegistryListBlockFilter
+    @Description("Ground whitelist: the object only places when the terrain block under its origin is listed here. Entries are block IDs, block states such as minecraft:farmland[moisture=7], or block tags such as #minecraft:dirt. Empty allows any block. Applies to surface, cave and ceiling placements, with or without forcePlace; FLOATING and fromBottom placements have no ground and ignore it.")
+    private KList<String> groundWhitelist = new KList<>();
+    @ArrayType(min = 0, type = String.class)
+    @RegistryListBlockFilter
+    @Description("Ground blacklist: the object never places when the terrain block under its origin is listed here. Takes the same entries as groundWhitelist and wins when a block is on both lists.")
+    private KList<String> groundBlacklist = new KList<>();
+    @Description("Check groundWhitelist and groundBlacklist under every column the object covers, canopy included, instead of only under its origin.")
+    private boolean groundFilterFootprint = false;
     @Description("When carving placement is enabled, select which carved-space anchor this placement targets.")
     private IrisCaveAnchorMode caveAnchorMode = IrisCaveAnchorMode.PROFILE_DEFAULT;
     @Description("If this is defined, this object wont place on the terrain heightmap, but instead on this virtual heightmap")
@@ -199,6 +210,7 @@ public class IrisObjectPlacement {
     private boolean forcePlace = false;
     private transient AtomicCache<TableCache> cache = new AtomicCache<>();
     private transient AtomicCache<CompatStatus> compatCache = new AtomicCache<>();
+    private transient volatile ObjectGroundFilter groundFilterCache;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private transient volatile KList<String> compatPlaceCache;
@@ -309,6 +321,41 @@ public class IrisObjectPlacement {
         return underwater || onwater ? ObjectWaterRule.ENTERS_WATER : ObjectWaterRule.KEEP_OUT;
     }
 
+    public ObjectGroundFilter groundFilter() {
+        ObjectGroundFilter filter = groundFilterCache;
+        if (filter == null) {
+            filter = ObjectGroundFilter.of(groundWhitelist, groundBlacklist);
+            groundFilterCache = filter;
+            if (!filter.isEmpty() && (fromBottom || mode == ObjectPlaceMode.FLOATING)) {
+                IrisLogging.warn("Ground filter ignored: place=" + place.toString(",") + " mode="
+                        + (fromBottom ? "fromBottom" : mode.name()));
+            }
+        }
+        return filter;
+    }
+
+    public IrisObjectPlacement setGroundWhitelist(KList<String> groundWhitelist) {
+        this.groundWhitelist = groundWhitelist;
+        groundFilterCache = null;
+        return this;
+    }
+
+    public IrisObjectPlacement setGroundBlacklist(KList<String> groundBlacklist) {
+        this.groundBlacklist = groundBlacklist;
+        groundFilterCache = null;
+        return this;
+    }
+
+    public boolean hasGroundFilter() {
+        return !groundFilter().isEmpty();
+    }
+
+    /** FLOATING, STRUCTURE_PIECE and fromBottom placements never rest on terrain. */
+    public boolean groundFilterApplies() {
+        return hasGroundFilter() && !fromBottom && mode != ObjectPlaceMode.FLOATING
+                && mode != ObjectPlaceMode.STRUCTURE_PIECE;
+    }
+
     public IrisObjectPlacement toPlacement(String... place) {
         IrisObjectPlacement p = new IrisObjectPlacement();
         p.setPlace(new KList<>(place));
@@ -328,6 +375,10 @@ public class IrisObjectPlacement {
         p.setSurfaceSupportBuffer(surfaceSupportBuffer);
         p.setSurfaceSupportDepth(surfaceSupportDepth);
         p.setRequireSurfaceSupport(requireSurfaceSupport);
+        p.setGroundWhitelist(groundWhitelist);
+        p.setGroundBlacklist(groundBlacklist);
+        p.setGroundFilterFootprint(groundFilterFootprint);
+        p.groundFilterCache = groundFilter();
         p.setCaveAnchorMode(caveAnchorMode);
         p.setUnderwater(underwater);
         p.setHeightmap(heightmap);

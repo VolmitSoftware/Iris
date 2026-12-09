@@ -14,6 +14,7 @@ import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
 import art.arcane.iris.structure.object.IrisObjectLimit;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.structure.object.ObjectGroundFilter;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -87,20 +88,44 @@ public final class PlacementCompiler {
         if (total == 0) {
             return new CompiledPlacement(step, placed, structures, resources);
         }
+        boolean filterGround = input.anchor() == PlacementInput.Anchor.SURFACE && placement.groundFilterApplies();
+        List<String> whitelist = filterGround
+                ? exportGround(input, placement.getGroundWhitelist(), "groundWhitelist", diagnostics) : List.of();
+        List<String> blacklist = filterGround
+                ? exportGround(input, placement.getGroundBlacklist(), "groundBlacklist", diagnostics) : List.of();
+        if (filterGround && whitelist.isEmpty() && !ObjectGroundFilter.parse(placement.getGroundWhitelist()).isEmpty()) {
+            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+                    input.name(), "Skipped the surface placement because groundWhitelist has no exportable vanilla entries"));
+            return new CompiledPlacement(step, placed, structures, resources);
+        }
+        if (filterGround && placement.isGroundFilterFootprint()) {
+            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_GROUND_FILTER,
+                    input.name(), "groundFilterFootprint is not exported; only the origin column is checked"));
+        }
         double chance = Math.max(0, Math.min(1, placement.getChance()));
         int density = Math.max(1, placement.getDensity());
         if (VACUUM_MODES.contains(placement.getMode())) {
             diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VACUUM, input.name(),
                     "Vacuum terrain shaping is not exported; the object places at its center height"));
         }
+        List<JsonObject> ground = new ArrayList<>(2);
+        if (!narrow.isEmpty() && !whitelist.isEmpty()) {
+            ground.add(Placements.blockTag(groundTag(whitelist, resources), 0, -1, 0));
+        }
+        if (!narrow.isEmpty() && !blacklist.isEmpty()) {
+            ground.add(Placements.not(Placements.blockTag(groundTag(blacklist, resources), 0, -1, 0)));
+        }
         for (List<ObjectTemplates> group : depthGroups(input, narrow)) {
-            compileNarrow(input, group, chance, density, (double) group.size() / total, resources, placed);
+            compileNarrow(input, group, chance, density, (double) group.size() / total, ground, resources, placed);
         }
         if (!narrow.isEmpty() && slopeLimited(input)) {
             diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.SLOPE, input.name(),
                     "Object slope conditions measure slope over 3 blocks in the four cardinal directions"));
         }
-        if (!wideObjects.isEmpty()) {
+        if (!wideObjects.isEmpty() && filterGround) {
+            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+                    input.name(), "Skipped wide objects because a structure cannot enforce the ground whitelist or blacklist"));
+        } else if (!wideObjects.isEmpty()) {
             List<TemplateChoice> templates = weighted(wideObjects);
             double perChunk = chance * density * wideObjects.size() / total;
             int startY = placement.getTranslate().getY() - 1 + lowestBase(templates);
@@ -113,8 +138,50 @@ public final class PlacementCompiler {
         return new CompiledPlacement(step, placed, structures, resources);
     }
 
+    private static List<String> exportGround(PlacementInput input, List<String> entries, String field,
+                                             List<ExportDiagnostic> diagnostics) {
+        List<ObjectGroundFilter.Rule> rules = ObjectGroundFilter.parse(entries);
+        List<String> exported = new ArrayList<>(rules.size());
+        boolean states = false;
+        for (ObjectGroundFilter.Rule rule : rules) {
+            if (!rule.key().startsWith("minecraft:") || !VanillaResourceIdentifier.validIdentifier(rule.key())) {
+                continue;
+            }
+            states |= !rule.properties().isEmpty();
+            String entry = rule.tag() ? "#" + rule.key() : rule.key();
+            if (!exported.contains(entry)) {
+                exported.add(entry);
+            }
+        }
+        if (exported.size() != rules.size()) {
+            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+                    input.name(), "Only vanilla block IDs and tags from " + field + " are exported"));
+        }
+        if (states) {
+            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+                    input.name(), "Block state properties in " + field + " are not exported; the whole block matches"));
+        }
+        return exported;
+    }
+
+    private String groundTag(List<String> entries, List<JsonResource> resources) {
+        JsonArray values = new JsonArray();
+        for (String block : entries) {
+            // Pack authors may target several Minecraft versions with the same list.
+            JsonObject entry = new JsonObject();
+            entry.addProperty("id", block);
+            entry.addProperty("required", false);
+            values.add(entry);
+        }
+        JsonObject tag = new JsonObject();
+        tag.add("values", values);
+        String path = "object/ground_" + ContentIds.hash(tag);
+        resources.add(new JsonResource("data/" + namespace + "/tags/block/" + path + ".json", tag));
+        return namespace + ":" + path;
+    }
+
     private void compileNarrow(PlacementInput input, List<ObjectTemplates> narrow, double chance, int density, double share,
-                               List<JsonResource> resources, List<String> placed) {
+                               List<JsonObject> ground, List<JsonResource> resources, List<String> placed) {
         IrisObjectPlacement placement = input.placement();
         List<TemplateChoice> templates = weighted(narrow);
         boolean paint = placement.getMode() == ObjectPlaceMode.PAINT && input.anchor() == PlacementInput.Anchor.SURFACE;
@@ -140,14 +207,14 @@ public final class PlacementCompiler {
         resources.add(new JsonResource("data/" + namespace + "/" + json.syntax().featureFolder() + "/" + featurePath + ".json", feature));
         JsonObject placedFeature = new JsonObject();
         placedFeature.addProperty("feature", namespace + ":" + featurePath);
-        placedFeature.add("placement", modifiers(input, templates, chance, density, share, paint, branched));
+        placedFeature.add("placement", modifiers(input, templates, chance, density, share, paint, branched, ground));
         String placedPath = "object/" + name + "_" + ContentIds.hash(placedFeature);
         resources.add(new JsonResource("data/" + namespace + "/worldgen/placed_feature/" + placedPath + ".json", placedFeature));
         placed.add(namespace + ":" + placedPath);
     }
 
     private JsonArray modifiers(PlacementInput input, List<TemplateChoice> templates, double chance, int density, double share, boolean paint,
-                                boolean branched) {
+                                boolean branched, List<JsonObject> ground) {
         IrisObjectPlacement placement = input.placement();
         int translateX = placement.getTranslate().getX();
         int translateY = placement.getTranslate().getY();
@@ -169,7 +236,15 @@ public final class PlacementCompiler {
         } else {
             boolean underwater = placement.isUnderwater();
             boolean onwater = onwater(placement);
-            modifiers.add(Placements.heightmap(onwater ? Placements.WORLD_SURFACE : Placements.OCEAN_FLOOR));
+            if (!onwater || !ground.isEmpty()) {
+                modifiers.add(Placements.heightmap(Placements.OCEAN_FLOOR));
+            }
+            for (JsonObject predicate : ground) {
+                modifiers.add(Placements.filter(predicate));
+            }
+            if (onwater) {
+                modifiers.add(Placements.heightmap(Placements.WORLD_SURFACE));
+            }
             modifiers.add(Placements.filter(onwater ? Placements.water(0, -1, 0) : ground(underwater)));
             if (underwater) {
                 modifiers.add(Placements.filter(belowSurface(fluidCeiling(templates, translateY))));

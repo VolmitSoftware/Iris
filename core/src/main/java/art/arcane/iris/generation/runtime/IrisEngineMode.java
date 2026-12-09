@@ -19,13 +19,18 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.stage.IrisTerrainNormalActuator;
 import art.arcane.iris.generation.stage.IrisTransitionGeometryActuator;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.util.hunk.Hunk;
 
 public abstract class IrisEngineMode implements EngineMode {
     private final Engine engine;
     private final EngineStage transitionStage;
     private final KList<EngineStage> stages;
     private final KList<EngineStage> terrainStages;
+    private volatile IrisTerrainNormalActuator columnTerrain;
     private boolean closed;
 
     public IrisEngineMode(Engine engine) {
@@ -47,6 +52,21 @@ public abstract class IrisEngineMode implements EngineMode {
         terrainStages.clear();
         transitionStage.close();
         closed = true;
+    }
+
+    @Override
+    public void paintTerrainColumn(int x, int z, int floorY, Hunk<NativeBlockState> column) {
+        IrisTerrainNormalActuator terrain = columnTerrain;
+        if (terrain == null) {
+            synchronized (this) {
+                terrain = columnTerrain;
+                if (terrain == null) {
+                    terrain = new IrisTerrainNormalActuator(engine);
+                    columnTerrain = terrain;
+                }
+            }
+        }
+        terrain.paintColumn(x, z, floorY, column, new ChunkContext(x, z, engine.getComplex(), false));
     }
 
     @Override

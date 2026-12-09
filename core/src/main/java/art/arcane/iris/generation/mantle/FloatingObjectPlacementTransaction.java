@@ -190,6 +190,11 @@ final class FloatingObjectPlacementTransaction implements IObjectPlacer {
     }
 
     @Override
+    public NativeBlockState getTerrain(int x, int y, int z) {
+        return delegate.getTerrain(x, y, z);
+    }
+
+    @Override
     public NativeBlockState get(int x, int y, int z) {
         NativeBlockState state = bufferedBlocks.get(new PositionKey(x, y, z));
         return state == null ? delegate.get(x, y, z) : state;

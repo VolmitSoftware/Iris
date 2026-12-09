@@ -55,6 +55,11 @@ public interface EngineMode extends Staged {
         getTransitionStage().generate(x, z, blocks, biomes, multicore, context);
     }
 
+    /**
+     * Paints one natural terrain column into a 1 x height x 1 hunk, from its top down to {@code floorY}.
+     */
+    void paintTerrainColumn(int x, int z, int floorY, Hunk<NativeBlockState> column);
+
     void close();
 
     Engine getEngine();

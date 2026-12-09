@@ -1380,7 +1380,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int continuation = writer.beginObjectPlacement(placement.waterRule());
             int result;
             try {
-                result = v.place(xx, anchorY, zz, writer, placement, rng, (b, data) -> {
+                result = v.placeOverhead(xx, anchorY, zz, writer, placement, rng, (b, data) -> {
                     if (marker != null) {
                         writer.setData(b.getX(), b.getY(), b.getZ(), marker);
                     }
@@ -1390,7 +1390,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     if (placement.isDolphinTarget() && placement.isUnderwater() && B.isStorageChest(data)) {
                         writer.setData(b.getX(), b.getY(), b.getZ(), MatterStructurePOI.BURIED_TREASURE);
                     }
-                }, null, getData());
+                }, getData());
                 if (result >= 0) {
                     writer.recordObjectPlacement(continuation);
                 }

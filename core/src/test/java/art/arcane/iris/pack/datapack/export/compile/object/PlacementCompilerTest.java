@@ -73,6 +73,52 @@ public class PlacementCompilerTest {
     }
 
     @Test
+    public void filtersGroundBelowTheSurfaceAndSkipsWideFilteredObjects() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setGroundWhitelist(new KList<>("grass_block", "#dirt", "othermod:loam"));
+        placement.setGroundBlacklist(new KList<>("minecraft:podzol[snowy=true]"));
+        List<ExportDiagnostic> diagnostics = new ArrayList<>();
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5, 33), List.of()), diagnostics);
+
+        JsonObject whitelist = filters(placed(compiled)).get(0).getAsJsonObject("predicate");
+        assertEquals("minecraft:matching_block_tag", whitelist.get("type").getAsString());
+        assertEquals(List.of("minecraft:grass_block", "#minecraft:dirt"), groundTagIds(compiled, whitelist));
+        assertEquals(-1, whitelist.getAsJsonArray("offset").get(1).getAsInt());
+        JsonObject blacklist = filters(placed(compiled)).get(1).getAsJsonObject("predicate");
+        assertEquals("minecraft:not", blacklist.get("type").getAsString());
+        assertEquals(List.of("minecraft:podzol"), groundTagIds(compiled, blacklist.getAsJsonObject("predicate")));
+        assertTrue(compiled.structures().isEmpty());
+        List<String> messages = diagnostics.stream()
+                .filter(diagnostic -> diagnostic.limit() == ExportLimit.OBJECT_GROUND_FILTER)
+                .map(ExportDiagnostic::message).toList();
+        assertTrue(messages.toString(), messages.stream().anyMatch(message -> message.contains("groundWhitelist")));
+        assertTrue(messages.toString(), messages.stream().anyMatch(message -> message.contains("properties in groundBlacklist")));
+        assertTrue(messages.toString(), messages.stream().anyMatch(message -> message.contains("wide objects")));
+    }
+
+    @Test
+    public void skipsASurfacePlacementWhoseWhitelistCannotBeExported() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setGroundWhitelist(new KList<>("othermod:loam"));
+        List<ExportDiagnostic> diagnostics = new ArrayList<>();
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), diagnostics);
+
+        assertTrue(compiled.resources().isEmpty());
+        assertTrue(diagnostics.stream().anyMatch(diagnostic -> diagnostic.limit() == ExportLimit.OBJECT_GROUND_FILTER));
+    }
+
+    private static List<String> groundTagIds(CompiledPlacement compiled, JsonObject predicate) {
+        String tagPath = predicate.get("tag").getAsString().replace(":", "/tags/block/");
+        JsonArray values = compiled.resources().stream()
+                .filter(resource -> resource.path().equals("data/" + tagPath + ".json"))
+                .findFirst().orElseThrow().json().getAsJsonObject().getAsJsonArray("values");
+        assertTrue(values.asList().stream().noneMatch(value -> value.getAsJsonObject().get("required").getAsBoolean()));
+        return values.asList().stream().map(value -> value.getAsJsonObject().get("id").getAsString()).toList();
+    }
+
+    @Test
     public void surfaceObjectsStandOnTerrainInsteadOfCanopiesOrWater() {
         IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
 

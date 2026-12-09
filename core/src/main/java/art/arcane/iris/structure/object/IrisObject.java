@@ -60,7 +60,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.Lock;
@@ -146,6 +148,7 @@ public class IrisObject extends IrisRegistrant {
     protected transient AtomicCache<AxisAlignedBB> aabb = new AtomicCache<>();
     transient final AtomicCache<KList<IrisBlockVector>> surfaceSupportOffsets = new AtomicCache<>();
     transient final AtomicCache<FloatingObjectFootprint> floatingFootprint = new AtomicCache<>();
+    transient final AtomicCache<KList<IrisBlockVector>> footprintOffsets = new AtomicCache<>();
     transient final ConcurrentHashMap<ObjectPlacementBake.Key, ObjectPlacementBake> placementBakes = new ConcurrentHashMap<>();
     transient volatile ObjectPlacementBake.Layout placementLayout;
     @Getter
@@ -303,6 +306,7 @@ public class IrisObject extends IrisRegistrant {
 
         surfaceSupportOffsets.reset();
         floatingFootprint.reset();
+        footprintOffsets.reset();
     }
 
     public void setUnsignedTile(int x, int y, int z, TileData tile) {
@@ -337,6 +341,7 @@ public class IrisObject extends IrisRegistrant {
 
         surfaceSupportOffsets.reset();
         floatingFootprint.reset();
+        footprintOffsets.reset();
     }
 
     public int place(int x, int z, IObjectPlacer placer, IrisObjectPlacement config, RNG rng, IrisData rdata) {
@@ -365,11 +370,43 @@ public class IrisObject extends IrisRegistrant {
         return new IrisObjectPlacementRunner(placedObject, IrisObjectPlacementAlignment.CENTER).place(x, yv, z, oplacer, config, rng, listener, c, rdata);
     }
 
+    /** Places at an explicit Y for an object whose ground lies above it. */
+    public int placeOverhead(int x, int yv, int z, IObjectPlacer placer, IrisObjectPlacement config,
+                             RNG rng, BiConsumer<BlockPosition, NativeBlockState> listener, IrisData data) {
+        IrisObject placedObject = config.isSmartBore() ? IrisObjectShaping.smartBoredVariant(this) : this;
+        return new IrisObjectPlacementRunner(placedObject, IrisObjectPlacementAlignment.CENTER)
+                .placeOverhead(x, yv, z, placer, config, rng, listener, data);
+    }
+
     public int placeOnFloor(int x, int firstAirY, int z, IObjectPlacer placer, IrisObjectPlacement config,
                             RNG rng, BiConsumer<BlockPosition, NativeBlockState> listener, IrisData data) {
         IrisObject placedObject = config.isSmartBore() ? IrisObjectShaping.smartBoredVariant(this) : this;
         return new IrisObjectPlacementRunner(placedObject, IrisObjectPlacementAlignment.FLOOR)
                 .place(x, firstAirY, z, placer, config, rng, listener, null, data);
+    }
+
+    /** One offset per column that holds any block, canopy included. */
+    KList<IrisBlockVector> getFootprintOffsets() {
+        return footprintOffsets.aquire(() -> {
+            readLock.lock();
+            try {
+                Set<Long> seen = new HashSet<>();
+                KList<IrisBlockVector> offsets = new KList<>();
+                for (Map.Entry<IrisBlockVector, NativeBlockState> entry : blocks) {
+                    NativeBlockState state = entry.getValue();
+                    if (state == null || state.isAir()) {
+                        continue;
+                    }
+                    IrisBlockVector position = entry.getKey();
+                    if (seen.add((((long) position.getBlockX()) << 32) | (position.getBlockZ() & 0xFFFFFFFFL))) {
+                        offsets.add(new IrisBlockVector(position.getBlockX(), 0, position.getBlockZ()));
+                    }
+                }
+                return offsets;
+            } finally {
+                readLock.unlock();
+            }
+        });
     }
 
     KList<IrisBlockVector> getSurfaceSupportOffsets() {

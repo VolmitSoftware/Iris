@@ -246,20 +246,20 @@ public final class DecoratorCompiler {
         List<JsonObject> predicates = new ArrayList<>();
         switch (part) {
             case SEA_FLOOR -> {
-                predicates.add(Placements.water(0, 0, 0));
+                predicates.add(syntax.water(0, 0, 0));
                 if (tall(candidate)) {
-                    predicates.add(Placements.water(0, 1, 0));
+                    predicates.add(syntax.water(0, 1, 0));
                 }
             }
             case SEA_SURFACE -> {
                 predicates.add(Placements.air(0, 0, 0));
-                predicates.add(Placements.water(0, -1, 0));
+                predicates.add(syntax.water(0, -1, 0));
             }
             case SHORE_LINE -> {
                 predicates.add(Placements.air(0, 0, 0));
                 predicates.add(Placements.solid(0, -1, 0));
-                predicates.add(Placements.anyOf(List.of(Placements.water(1, -1, 0), Placements.water(-1, -1, 0), Placements.water(0, -1, 1),
-                        Placements.water(0, -1, -1))));
+                predicates.add(Placements.anyOf(List.of(syntax.water(1, -1, 0), syntax.water(-1, -1, 0), syntax.water(0, -1, 1),
+                        syntax.water(0, -1, -1))));
             }
             default -> {
                 predicates.add(Placements.air(0, 0, 0));
@@ -300,7 +300,7 @@ public final class DecoratorCompiler {
             JsonObject config = new JsonObject();
             config.add("layers", layers);
             config.addProperty("direction", hanging ? "down" : "up");
-            config.add("allowed_placement", underwater ? Placements.water(0, 0, 0) : Placements.air(0, 0, 0));
+            config.add("allowed_placement", underwater ? syntax.water(0, 0, 0) : Placements.air(0, 0, 0));
             config.addProperty("prioritize_tip", true);
             main = catalog.feature(name, "minecraft:block_column", config);
         }

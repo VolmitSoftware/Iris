@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Direct vanilla biome tag membership, generated from the MC 26.2 built-in datapack
+ * Direct vanilla biome tag membership, generated from the MC 26.4 built-in datapack
  * (data/minecraft/tags/worldgen/biome). Used to give Iris custom biomes the tag membership of the vanilla
  * biome they derive from, so tag selectors written by vanilla and by mods (#minecraft:is_overworld and
  * friends) resolve against Iris terrain.
@@ -44,7 +44,7 @@ import java.util.Map;
  * derived from a tagged vanilla biome into that ring - which is the entire overworld surface of a typical pack -
  * and let vanilla place strongholds where the pack's own structure configuration did not ask for them.
  *
- * <p>An unknown key (a mod biome, a datapack biome, or a vanilla biome added after 26.2) contributes nothing;
+ * <p>An unknown key (a mod biome, a datapack biome, or a vanilla biome added after 26.4) contributes nothing;
  * the pack author's explicit tags still apply.
  */
 public final class IrisVanillaBiomeTags {
@@ -91,10 +91,11 @@ public final class IrisVanillaBiomeTags {
         put("minecraft:cherry_grove", "is_mountain", "is_overworld");
         put("minecraft:cold_ocean", "is_ocean", "is_overworld", "spawns_cold_variant_farm_animals");
         put("minecraft:crimson_forest", "is_nether");
+        put("minecraft:dappled_forest", "is_forest", "is_overworld", "spawns_cold_variant_farm_animals");
         put("minecraft:dark_forest", "is_forest", "is_overworld");
         put("minecraft:deep_cold_ocean", "is_deep_ocean", "is_overworld", "spawns_cold_variant_farm_animals");
         put("minecraft:deep_dark",
-                "is_overworld", "mineshaft_blocking", "spawns_cold_variant_farm_animals", "spawns_cold_variant_frogs");
+                "is_cave", "is_overworld", "mineshaft_blocking", "spawns_cold_variant_farm_animals", "spawns_cold_variant_frogs");
         put("minecraft:deep_frozen_ocean",
                 "is_deep_ocean", "is_overworld", "polar_bears_spawn_on_alternate_blocks", "spawns_cold_variant_farm_animals",
                 "spawns_cold_variant_frogs");
@@ -102,7 +103,7 @@ public final class IrisVanillaBiomeTags {
         put("minecraft:deep_ocean", "is_deep_ocean", "is_overworld");
         put("minecraft:desert",
                 "is_overworld", "spawns_gold_rabbits", "spawns_warm_variant_farm_animals", "spawns_warm_variant_frogs");
-        put("minecraft:dripstone_caves", "is_overworld");
+        put("minecraft:dripstone_caves", "is_cave", "is_overworld");
         put("minecraft:end_barrens", "is_end");
         put("minecraft:end_highlands", "is_end");
         put("minecraft:end_midlands", "is_end");
@@ -121,6 +122,9 @@ public final class IrisVanillaBiomeTags {
         put("minecraft:grove",
                 "is_forest", "is_overworld", "spawns_cold_variant_farm_animals", "spawns_cold_variant_frogs",
                 "spawns_snow_foxes", "spawns_white_rabbits");
+        put("minecraft:ice_caves",
+                "is_cave", "is_overworld", "spawns_cold_variant_farm_animals", "spawns_cold_variant_frogs",
+                "spawns_cold_variants_underground", "spawns_snow_foxes", "spawns_white_rabbits");
         put("minecraft:ice_spikes",
                 "is_overworld", "spawns_cold_variant_farm_animals", "spawns_cold_variant_frogs", "spawns_snow_foxes",
                 "spawns_white_rabbits");
@@ -129,7 +133,7 @@ public final class IrisVanillaBiomeTags {
                 "spawns_snow_foxes", "spawns_white_rabbits");
         put("minecraft:jungle", "is_jungle", "is_overworld");
         put("minecraft:lukewarm_ocean", "is_ocean", "is_overworld", "spawns_warm_variant_farm_animals");
-        put("minecraft:lush_caves", "allows_tropical_fish_spawns_at_any_height", "is_overworld");
+        put("minecraft:lush_caves", "allows_tropical_fish_spawns_at_any_height", "is_cave", "is_overworld");
         put("minecraft:mangrove_swamp",
                 "allows_surface_slime_spawns", "is_overworld", "spawns_warm_variant_farm_animals",
                 "spawns_warm_variant_frogs", "water_on_map_outlines");
@@ -164,7 +168,7 @@ public final class IrisVanillaBiomeTags {
         put("minecraft:sparse_jungle", "is_jungle", "is_overworld");
         put("minecraft:stony_peaks", "is_mountain", "is_overworld", "spawns_cold_variant_farm_animals");
         put("minecraft:stony_shore", "is_overworld");
-        put("minecraft:sulfur_caves", "is_overworld");
+        put("minecraft:sulfur_caves", "is_cave", "is_overworld");
         put("minecraft:sunflower_plains", "is_overworld");
         put("minecraft:swamp", "allows_surface_slime_spawns", "is_overworld", "water_on_map_outlines");
         put("minecraft:taiga", "is_overworld", "is_taiga", "spawns_cold_variant_farm_animals");

@@ -24,6 +24,7 @@ import art.arcane.iris.pack.datapack.ServerConfigurator;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
+import art.arcane.iris.world.lifecycle.WorldGeneratorStore;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -78,7 +79,7 @@ public final class BukkitWorldReconciler {
     }
 
     public CompletableFuture<LoadResult> loadWorld(
-            File configurationFile,
+            WorldGeneratorStore worldGenerators,
             String worldName
     ) {
         NamespacedKey worldKey;
@@ -116,7 +117,7 @@ public final class BukkitWorldReconciler {
                     dimensionResolution.failure()));
         }
         return loadWithLease(
-                configurationFile,
+                worldGenerators,
                 configuredWorldName,
                 worldKey,
                 dimensionResolution.dimension(),
@@ -163,13 +164,13 @@ public final class BukkitWorldReconciler {
                 seed = backend.configuredSeed(worldName);
             } catch (Throwable failure) {
                 chain = chain.thenApply(results -> {
-                    results.add(LoadResult.configurationFailure(worldKey, failure));
+                    results.add(LoadResult.configurationFailure(worldKey, failure, ServerProperties.WORLD_GENERATORS));
                     return results;
                 });
                 continue;
             }
             chain = chain.thenCompose(results -> loadConfiguredWorld(
-                            ServerProperties.BUKKIT_YML,
+                            ServerProperties.WORLD_GENERATORS,
                             worldName,
                             worldKey,
                             dimension,
@@ -188,7 +189,7 @@ public final class BukkitWorldReconciler {
     }
 
     CompletableFuture<LoadResult> loadConfiguredWorld(
-            File configurationFile,
+            WorldGeneratorStore worldGenerators,
             String configuredWorldName,
             NamespacedKey worldKey,
             String dimension,
@@ -210,20 +211,21 @@ public final class BukkitWorldReconciler {
                 BukkitWorldConfiguration.Registration registration = BukkitWorldConfiguration.Registration.UNCHANGED;
                 if (result.succeeded()) {
                     try {
-                        registration = BukkitWorldConfiguration.register(configurationFile, configuredWorldName, dimension, seed);
+                        registration = BukkitWorldConfiguration.register(worldGenerators, configuredWorldName, dimension, seed);
                     } catch (Throwable failure) {
                         lease.close();
-                        return CompletableFuture.completedFuture(LoadResult.configurationFailure(worldKey, failure));
+                        return CompletableFuture.completedFuture(
+                                LoadResult.configurationFailure(worldKey, failure, worldGenerators));
                     }
                 }
                 lease.close();
-                return CompletableFuture.completedFuture(new LoadResult(result, registration, false, true, null));
+                return CompletableFuture.completedFuture(new LoadResult(result, registration, false, true, null, worldGenerators.fileName()));
             }
         } catch (Throwable failure) {
             lease.close();
             return CompletableFuture.completedFuture(LoadResult.dimensionFailure(worldKey, failure));
         }
-        return loadWithLease(configurationFile, configuredWorldName, worldKey, dimension, seed, lease);
+        return loadWithLease(worldGenerators, configuredWorldName, worldKey, dimension, seed, lease);
     }
 
     private LifecycleOperationCoordinator.Lease acquireWorldLoad(NamespacedKey worldKey) {
@@ -234,7 +236,7 @@ public final class BukkitWorldReconciler {
     }
 
     private CompletableFuture<LoadResult> loadWithLease(
-            File configurationFile,
+            WorldGeneratorStore worldGenerators,
             String configuredWorldName,
             NamespacedKey worldKey,
             String dimension,
@@ -253,13 +255,13 @@ public final class BukkitWorldReconciler {
         BukkitWorldConfiguration.Registration registration;
         try {
             registration = BukkitWorldConfiguration.register(
-                    configurationFile,
+                    worldGenerators,
                     configuredWorldName,
                     dimension,
                     seed);
         } catch (Throwable failure) {
             lease.close();
-            return CompletableFuture.completedFuture(LoadResult.configurationFailure(worldKey, failure));
+            return CompletableFuture.completedFuture(LoadResult.configurationFailure(worldKey, failure, worldGenerators));
         }
 
         CompletableFuture<ReconciliationResult> reconciliation;
@@ -281,17 +283,17 @@ public final class BukkitWorldReconciler {
                     if (settled.succeeded()
                             || settled.status() == ReconciliationStatus.RESTART_REQUIRED
                             || registration != BukkitWorldConfiguration.Registration.CREATED) {
-                        return new LoadResult(settled, registration, false, true, null);
+                        return new LoadResult(settled, registration, false, true, null, worldGenerators.fileName());
                     }
                     try {
                         boolean rolledBack = BukkitWorldConfiguration.removeIfMatching(
-                                configurationFile,
+                                worldGenerators,
                                 configuredWorldName,
                                 dimension,
                                 seed);
-                        return new LoadResult(settled, registration, true, rolledBack, null);
+                        return new LoadResult(settled, registration, true, rolledBack, null, worldGenerators.fileName());
                     } catch (Throwable rollbackFailure) {
-                        return new LoadResult(settled, registration, true, false, rollbackFailure);
+                        return new LoadResult(settled, registration, true, false, rollbackFailure, worldGenerators.fileName());
                     }
                 })
                 .whenComplete((result, failure) -> lease.close());
@@ -577,7 +579,8 @@ public final class BukkitWorldReconciler {
             BukkitWorldConfiguration.Registration registration,
             boolean rollbackAttempted,
             boolean rollbackSucceeded,
-            Throwable rollbackFailure
+            Throwable rollbackFailure,
+            String worldGeneratorFile
     ) {
         public LoadResult {
             Objects.requireNonNull(reconciliation, "reconciliation");
@@ -605,13 +608,14 @@ public final class BukkitWorldReconciler {
 
         public String message() {
             if (rollbackFailure != null) {
-                return reconciliation.message() + " Failed to roll back bukkit.yml: " + rollbackFailure.getMessage();
+                return reconciliation.message() + " Failed to roll back " + worldGeneratorFile + ": " + rollbackFailure.getMessage();
             }
             if (rollbackAttempted && rollbackSucceeded) {
-                return reconciliation.message() + " The new bukkit.yml entry was rolled back.";
+                return reconciliation.message() + " The new " + worldGeneratorFile + " entry was rolled back.";
             }
             if (rollbackAttempted && !rollbackSucceeded) {
-                return reconciliation.message() + " The new bukkit.yml entry was no longer an exact match and was not modified.";
+                return reconciliation.message() + " The new " + worldGeneratorFile
+                        + " entry was no longer an exact match and was not modified.";
             }
             return reconciliation.message();
         }
@@ -623,7 +627,7 @@ public final class BukkitWorldReconciler {
                     null,
                     failure,
                     "Invalid Iris world identifier \"" + worldName + "\": " + failure.getMessage());
-            return new LoadResult(reconciliation, null, false, true, null);
+            return new LoadResult(reconciliation, null, false, true, null, null);
         }
 
         private static LoadResult busy(NamespacedKey worldKey, LifecycleOperationCoordinator.BusyException failure) {
@@ -633,17 +637,22 @@ public final class BukkitWorldReconciler {
                     null,
                     failure,
                     failure.getMessage());
-            return new LoadResult(reconciliation, null, false, true, null);
+            return new LoadResult(reconciliation, null, false, true, null, null);
         }
 
-        private static LoadResult configurationFailure(NamespacedKey worldKey, Throwable failure) {
+        private static LoadResult configurationFailure(
+                NamespacedKey worldKey,
+                Throwable failure,
+                WorldGeneratorStore worldGenerators
+        ) {
             ReconciliationResult reconciliation = new ReconciliationResult(
                     ReconciliationStatus.CONFIGURATION_FAILED,
                     worldKey,
                     null,
                     failure,
-                    "Failed to register Iris world \"" + worldKey + "\" in bukkit.yml: " + failure.getMessage());
-            return new LoadResult(reconciliation, null, false, true, null);
+                    "Failed to register Iris world \"" + worldKey + "\" in " + worldGenerators.fileName() + ": "
+                            + failure.getMessage());
+            return new LoadResult(reconciliation, null, false, true, null, worldGenerators.fileName());
         }
 
         private static LoadResult dimensionFailure(NamespacedKey worldKey, Throwable failure) {
@@ -653,7 +662,7 @@ public final class BukkitWorldReconciler {
                     null,
                     failure,
                     "Could not determine one Iris dimension for world \"" + worldKey + "\": " + failure.getMessage());
-            return new LoadResult(reconciliation, null, false, true, null);
+            return new LoadResult(reconciliation, null, false, true, null, null);
         }
     }
 
@@ -696,12 +705,12 @@ public final class BukkitWorldReconciler {
 
         @Override
         public Map<String, String> configuredWorlds() {
-            return new LinkedHashMap<>(IrisWorlds.readBukkitWorlds());
+            return new LinkedHashMap<>(IrisWorlds.readConfiguredWorlds());
         }
 
         @Override
         public Long configuredSeed(String worldName) {
-            return IrisWorlds.readBukkitWorldSeed(worldName);
+            return IrisWorlds.readConfiguredWorldSeed(worldName);
         }
 
         @Override

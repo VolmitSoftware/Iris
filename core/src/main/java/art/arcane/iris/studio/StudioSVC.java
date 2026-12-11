@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
@@ -200,9 +201,10 @@ public class StudioSVC implements IrisService {
         activeProject = null;
 
         try {
-            art.arcane.iris.world.IrisCreator.removeTransientStudioWorldsFromBukkitYml();
+            art.arcane.iris.world.IrisCreator.unregisterTransientStudioWorlds();
         } catch (Throwable e) {
-            IrisLogging.reportError("Failed to unregister transient studio worlds from bukkit.yml during shutdown.", e);
+            IrisLogging.reportError("Failed to unregister transient studio worlds from "
+                    + ServerProperties.WORLD_GENERATORS.fileName() + " during shutdown.", e);
         }
 
         queueStudioWorldDeletionOnStartup(worldNamesToDelete);

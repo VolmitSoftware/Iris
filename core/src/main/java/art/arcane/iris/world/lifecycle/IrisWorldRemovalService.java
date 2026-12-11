@@ -18,11 +18,10 @@ import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -244,7 +243,8 @@ public final class IrisWorldRemovalService {
         if (resolvedWorld.conflictingConfiguration()) {
             return CompletableFuture.failedFuture(new RemovalFailure(
                     RemovalStatus.NOT_IRIS_WORLD,
-                    new IllegalStateException("bukkit.yml assigns a non-Iris generator to "
+                    new IllegalStateException(ServerProperties.WORLD_GENERATORS.fileName()
+                            + " assigns a non-Iris generator to "
                             + resolvedWorld.target().logicalName() + ".")
             ));
         }
@@ -715,17 +715,13 @@ public final class IrisWorldRemovalService {
         return IrisWorldStorage.configuredWorldName(requiredTarget.worldKey(), levelName.toString());
     }
 
-    static String bukkitGenerator(
-            YamlConfiguration configuration,
+    static String configuredGenerator(
+            WorldGeneratorStore store,
             WorldRemovalPathPolicy.Target target
-    ) {
-        ConfigurationSection worlds = Objects.requireNonNull(configuration, "configuration")
-                .getConfigurationSection("worlds");
-        if (worlds == null) {
-            return null;
-        }
-        ConfigurationSection world = worlds.getConfigurationSection(bukkitConfigurationWorldName(target));
-        return world == null ? null : world.getString("generator");
+    ) throws IOException {
+        return BukkitWorldConfiguration.configuredGenerator(
+                Objects.requireNonNull(store, "store"),
+                bukkitConfigurationWorldName(target));
     }
 
     private static final class RemovalFailure extends CompletionException {
@@ -874,7 +870,7 @@ public final class IrisWorldRemovalService {
                     requireNotTerminal(terminal, "Bukkit configuration unregistration");
                     try {
                         boolean bukkitChanged = BukkitWorldConfiguration.remove(
-                                ServerProperties.BUKKIT_YML,
+                                ServerProperties.WORLD_GENERATORS,
                                 bukkitConfigurationWorldName(target)
                         );
                         return new ConfigurationDisposition(multiverseChanged || bukkitChanged, null);
@@ -973,8 +969,12 @@ public final class IrisWorldRemovalService {
                     target.storageDirectory()
             );
             boolean directoryPresent = Files.isDirectory(target.storageDirectory(), LinkOption.NOFOLLOW_LINKS);
-            YamlConfiguration configuration = YamlConfiguration.loadConfiguration(ServerProperties.BUKKIT_YML);
-            String generator = bukkitGenerator(configuration, target);
+            String generator;
+            try {
+                generator = configuredGenerator(ServerProperties.WORLD_GENERATORS, target);
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
             boolean configurationManaged = generator != null
                     && (generator.equalsIgnoreCase("Iris") || generator.regionMatches(true, 0, "Iris:", 0, 5));
             boolean conflictingConfiguration = generator != null && !configurationManaged;

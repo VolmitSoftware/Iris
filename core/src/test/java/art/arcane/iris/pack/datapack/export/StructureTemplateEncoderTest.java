@@ -67,6 +67,7 @@ public class StructureTemplateEncoderTest {
     public void dataVersionFollowsTarget() throws IOException {
         IrisObject object = singleBlock("minecraft:stone");
 
+        assertEquals(5136, encode(object, List.of(), DataVersion.V26_4).getInt("DataVersion"));
         assertEquals(5023, encode(object, List.of(), DataVersion.V26_3).getInt("DataVersion"));
         assertEquals(4903, encode(object, List.of(), DataVersion.V26_2).getInt("DataVersion"));
     }
@@ -92,6 +93,8 @@ public class StructureTemplateEncoderTest {
         IrisObject object = singleBlock(STAIRS);
         VanillaBlockState stairs = VanillaBlockState.parse(STAIRS);
 
+        assertEquals(stairs.toNbt(MCABlockStateCodecSupport.Format.LOWERCASE),
+                encode(object, List.of(), DataVersion.V26_4).getListTag("palette").get(0));
         assertEquals(stairs.toNbt(MCABlockStateCodecSupport.Format.LOWERCASE),
                 encode(object, List.of(), DataVersion.V26_3).getListTag("palette").get(0));
         assertEquals(stairs.toNbt(MCABlockStateCodecSupport.Format.CAPITALIZED),

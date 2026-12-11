@@ -85,7 +85,7 @@ public class ResourceIrTest {
     public void exportIrRejectsOlderTargets() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> exportIr(DataVersion.V26_2, List.of(biome("plains")), List.of(entry("iris_export:plains")), List.of()));
-        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3", error.getMessage());
+        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3, 26.4", error.getMessage());
     }
 
     @Test
@@ -139,7 +139,7 @@ public class ResourceIrTest {
     @Test
     public void exportIrRejectsUnsupportedTarget() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> exportIr(DataVersion.V1_21_1, List.of(biome("plains")), List.of(entry("iris_export:plains")), List.of()));
-        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3", error.getMessage());
+        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3, 26.4", error.getMessage());
     }
 
     private static ExportIr exportIr(DataVersion target, List<BiomeDef> biomes, List<ClimateLayout.ClimateEntry> entries, List<ExportDiagnostic> diagnostics) {

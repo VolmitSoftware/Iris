@@ -55,6 +55,39 @@ public class RegionFileFidelitySourceTest {
     }
 
     @Test
+    public void decodes264StatusAndLowercaseBlockStates() throws Exception {
+        Path regions = temporaryFolder.newFolder("region").toPath();
+        CompoundTag saved = chunk("minecraft:full");
+        saved.putInt("DataVersion", 5136);
+        saved.remove("Status");
+        saved.putString("status", "minecraft:full");
+        for (CompoundTag section : saved.getListTag("sections").asCompoundTagList()) {
+            ListTag<CompoundTag> palette = section.getCompoundTag("block_states").getListTag("palette").asCompoundTagList();
+            for (int index = 0; index < palette.size(); index++) {
+                CompoundTag entry = palette.get(index);
+                String name = entry.getString("Name");
+                entry.remove("Name");
+                entry.putString(index % 2 == 0 ? "" : "id", name);
+            }
+        }
+        writeRegion(regions.resolve("r.0.-1.mca"), saved);
+
+        try (RegionFileFidelitySource source = new RegionFileFidelitySource(regions, -64, 320)) {
+            FidelityChunk chunk = source.sample(CHUNK_X, CHUNK_Z);
+            assertEquals(-40, chunk.surfaceY(0, 0));
+            assertTrue(chunk.fluid(0, -39, 0));
+            assertEquals("minecraft:stone", chunk.block(15, -64, 15));
+        }
+
+        saved.putString("status", "minecraft:noise_biomes");
+        saved.putString("Status", "minecraft:full");
+        writeRegion(regions.resolve("r.0.-1.mca"), saved);
+        try (RegionFileFidelitySource source = new RegionFileFidelitySource(regions, -64, 320)) {
+            assertThrows(IllegalStateException.class, () -> source.sample(CHUNK_X, CHUNK_Z));
+        }
+    }
+
+    @Test
     public void missingChunkFails() throws Exception {
         Path regions = temporaryFolder.newFolder("region").toPath();
         writeRegion(regions.resolve("r.0.-1.mca"), chunk("minecraft:full"));

@@ -1,6 +1,7 @@
 package art.arcane.iris.platform.bootstrap;
 
 import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
+import art.arcane.iris.world.lifecycle.WorldGeneratorStore;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -10,7 +11,7 @@ import java.util.Properties;
 public class ServerProperties {
     public static final Properties DATA = new Properties();
     public static final File SERVER_PROPERTIES;
-    public static final File BUKKIT_YML;
+    public static final WorldGeneratorStore WORLD_GENERATORS;
 
     public static final String LEVEL_NAME;
 
@@ -22,7 +23,7 @@ public class ServerProperties {
             throw new RuntimeException(exception);
         }
         SERVER_PROPERTIES = startupPaths.serverProperties().toFile();
-        BUKKIT_YML = startupPaths.bukkitConfiguration().toFile();
+        WORLD_GENERATORS = startupPaths.worldGenerators();
         try (FileInputStream in = new FileInputStream(SERVER_PROPERTIES)) {
             DATA.load(in);
         } catch (IOException exception) {

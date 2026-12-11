@@ -4,6 +4,7 @@ import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
+import art.arcane.iris.world.lifecycle.WorldGeneratorStore;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 
 import java.io.File;
@@ -13,8 +14,8 @@ import java.util.List;
 /**
  * Keeps a failed enable from handing Iris worlds to the vanilla generator.
  * <p>
- * Paper disables a plugin whose onEnable fails, and CraftServer builds every world bukkit.yml points at a disabled
- * generator plugin with the vanilla generator. On a server with Iris worlds, Iris therefore stays enabled with its
+ * Paper disables a plugin whose onEnable fails, and CraftServer builds every world whose configured generator is a
+ * disabled plugin with the vanilla generator. On a server with Iris worlds, Iris therefore stays enabled with its
  * runtime locked: the generator resolver answers every Iris world with a fail-closed generator, which stops the
  * level before it exists, and the admission listener refuses logins. It only needs IrisStartupValidation and
  * logging, never a service the failed enable may not have created.
@@ -74,15 +75,15 @@ final class FailedEnableLock {
 
     static boolean irisWorldsPresent() {
         try {
-            return irisWorldsPresent(IrisWorldStorage.levelRoot(), ServerProperties.BUKKIT_YML);
+            return irisWorldsPresent(IrisWorldStorage.levelRoot(), ServerProperties.WORLD_GENERATORS);
         } catch (Throwable unreadable) {
             Iris.reportError("Could not inspect this server for Iris worlds; treating it as having them.", unreadable);
             return true;
         }
     }
 
-    static boolean irisWorldsPresent(File levelRoot, File bukkitConfiguration) throws IOException {
+    static boolean irisWorldsPresent(File levelRoot, WorldGeneratorStore worldGenerators) throws IOException {
         return IrisWorldStorage.hasManagedWorldStorage(levelRoot)
-                || BukkitWorldConfiguration.configuresLoadingIrisWorld(bukkitConfiguration, levelRoot.toPath());
+                || BukkitWorldConfiguration.configuresLoadingIrisWorld(worldGenerators, levelRoot.toPath());
     }
 }

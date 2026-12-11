@@ -68,7 +68,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static art.arcane.iris.platform.bootstrap.ServerProperties.BUKKIT_YML;
+import static art.arcane.iris.platform.bootstrap.ServerProperties.WORLD_GENERATORS;
 import static org.bukkit.Bukkit.getServer;
 
 import art.arcane.iris.localization.IrisLanguage;
@@ -636,7 +636,7 @@ public class CommandIris implements DirectorExecutor {
         VolmitSender responseSender = sender();
         responseSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_LOADING_WORLD, MessageArgument.untrusted("logicalWorldName", logicalWorldName)));
         IrisRuntime.require().worldReconciler()
-                .loadWorld(BUKKIT_YML, worldKey.toString())
+                .loadWorld(WORLD_GENERATORS, worldKey.toString())
                 .whenComplete((result, failure) -> {
                     Runnable response = () -> reportLoadWorldResult(
                             responseSender,

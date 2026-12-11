@@ -3,6 +3,7 @@ package art.arcane.iris.pack.datapack.export.compile;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.WorldgenExportTargets;
+import art.arcane.iris.pack.datapack.export.compile.decoration.Placements;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -11,6 +12,12 @@ import java.util.List;
 import java.util.Map;
 
 public final class WorldgenSyntax {
+    private static final List<String> WATER = List.of("minecraft:water");
+    private static final List<String> WATER_AND_LAVA = List.of("minecraft:water", "minecraft:lava");
+    private static final List<String> LEGACY_WATER = List.of("minecraft:water", "minecraft:flowing_water");
+    private static final List<String> LEGACY_WATER_AND_LAVA = List.of("minecraft:water", "minecraft:flowing_water", "minecraft:lava",
+            "minecraft:flowing_lava");
+
     private final DataVersion target;
 
     private WorldgenSyntax(DataVersion target) {
@@ -26,6 +33,18 @@ public final class WorldgenSyntax {
 
     public DataVersion target() {
         return target;
+    }
+
+    public JsonObject water(int x, int y, int z) {
+        return Placements.fluids(singleFluidIds() ? WATER : LEGACY_WATER, x, y, z);
+    }
+
+    public JsonObject anyFluid(int x, int y, int z) {
+        return Placements.fluids(singleFluidIds() ? WATER_AND_LAVA : LEGACY_WATER_AND_LAVA, x, y, z);
+    }
+
+    private boolean singleFluidIds() {
+        return target.ordinal() >= DataVersion.V26_4.ordinal();
     }
 
     public String featureFolder() {

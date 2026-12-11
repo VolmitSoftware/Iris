@@ -901,10 +901,10 @@ public final class IrisRuntime implements IrisPluginRuntime {
     /**
      * The load every integration goes through. {@code /iris load} and the Multiverse guard both land here,
      * so a world loaded from outside Iris still gets the keyed creator, the pack's environment and the
-     * bukkit.yml reconciliation that make it an Iris world rather than a vanilla one under the same name.
+     * world generator reconciliation that make it an Iris world rather than a vanilla one under the same name.
      */
     private CompletableFuture<ManagedWorldLoader.ManagedWorldLoad> loadManagedWorld(String configuredWorldName) {
-        return worldReconciler.loadWorld(ServerProperties.BUKKIT_YML, configuredWorldName)
+        return worldReconciler.loadWorld(ServerProperties.WORLD_GENERATORS, configuredWorldName)
                 .thenApply(this::managedWorldLoadResult);
     }
 

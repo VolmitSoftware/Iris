@@ -8,7 +8,7 @@ shadow = "9.5.1" # https://plugins.gradle.org/plugin/com.gradleup.shadow
 slimjar = "2.1.9" # https://plugins.gradle.org/plugin/de.crazydev22.slimjar
 
 # Core Libraries
-lombok = "1.18.46"
+lombok = "1.18.48"
 spigot = "26.2-R0.1-SNAPSHOT" # https://hub.spigotmc.org/nexus/repository/snapshots/org/spigotmc/spigot-api/maven-metadata.xml
 paper-api = "26.1.2.build.74-stable"
 log4j = "2.26.1" # https://central.sonatype.com/artifact/org.apache.logging.log4j/log4j-api
@@ -19,49 +19,49 @@ paralithic = "0.8.1" # https://github.com/PolyhedralDev/Paralithic/
 paperlib = "1.0.8" # https://github.com/PaperMC/PaperLib/
 bstats = "3.2.1" # https://github.com/Bastian/bstats-metrics/tree/master
 commons-io = "2.22.0" # https://central.sonatype.com/artifact/commons-io/commons-io
-commons-lang3 = "3.20.0" # https://central.sonatype.com/artifact/org.apache.commons/commons-lang3
+commons-lang3 = "3.22.0" # https://central.sonatype.com/artifact/org.apache.commons/commons-lang3
 oshi = "6.9.0" # Minecraft 26.2 runtime ceiling
-fastutil = "8.5.18" # https://central.sonatype.com/artifact/it.unimi.dsi/fastutil
+fastutil = "8.5.19" # https://central.sonatype.com/artifact/it.unimi.dsi/fastutil
 lz4 = "1.8.1" # https://central.sonatype.com/artifact/org.lz4/lz4-java
 lru = "1.4.2" # https://central.sonatype.com/artifact/com.googlecode.concurrentlinkedhashmap/concurrentlinkedhashmap-lru
-zip = "1.18.2" # https://central.sonatype.com/artifact/org.zeroturnaround/zt-zip
-gson = "2.14.0" # https://central.sonatype.com/artifact/com.google.code.gson/gson
+zip = "1.18.3" # https://central.sonatype.com/artifact/org.zeroturnaround/zt-zip
+gson = "2.15.0" # https://central.sonatype.com/artifact/com.google.code.gson/gson
 guava = "33.6.0-jre" # https://central.sonatype.com/artifact/com.google.guava/guava
-asm = "9.10.1" # https://central.sonatype.com/artifact/org.ow2.asm/asm
-caffeine = "3.2.4" # https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine
-mockito = "5.23.0" # https://central.sonatype.com/artifact/org.mockito/mockito-core
+asm = "9.11.1" # https://central.sonatype.com/artifact/org.ow2.asm/asm
+caffeine = "3.3.1" # https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine
+mockito = "5.25.0" # https://central.sonatype.com/artifact/org.mockito/mockito-core
 byte-buddy = "1.18.11" # https://central.sonatype.com/artifact/net.bytebuddy/byte-buddy
 dom4j = "2.2.0" # https://central.sonatype.com/artifact/org.dom4j/dom4j
-jaxen = "2.0.6" # https://central.sonatype.com/artifact/jaxen/jaxen
-flatlaf = "3.7.2" # https://central.sonatype.com/artifact/com.formdev/flatlaf
+jaxen = "2.1.0" # https://central.sonatype.com/artifact/jaxen/jaxen
+flatlaf = "3.8" # https://central.sonatype.com/artifact/com.formdev/flatlaf
 lwjgl = "3.4.3" # https://central.sonatype.com/artifact/org.lwjgl/lwjgl
 
 # Third Party Integrations
-nexo = "1.25.0" # https://repo.nexomc.com/#/releases/com/nexomc/nexo
-oraxen = "1.218.0"
+nexo = "1.31.0" # https://repo.nexomc.com/#/releases/com/nexomc/nexo
+oraxen = "1.222.1"
 itemsadder = "4.0.17" # https://github.com/LoneDev6/API-ItemsAdder
-placeholderApi = "2.11.6" # https://repo.extendedclip.com/#/releases/me/clip/placeholderapi
+placeholderApi = "2.12.3" # https://repo.extendedclip.com/#/releases/me/clip/placeholderapi
 score = "5.25.3.9" # https://github.com/Ssomar-Developement/SCore
 mmoitems = "6.10.1-SNAPSHOT" # https://nexus.phoenixdevt.fr/repository/maven-public/net/Indyuce/MMOItems-API/maven-metadata.xml
 mythiclib = "1.7.1-SNAPSHOT" # https://nexus.phoenixdevt.fr/repository/maven-public/io/lumine/MythicLib-dist/maven-metadata.xml
-eco = "2026.27" # https://repo.auxilor.io/repository/maven-public/com/willfp/eco/maven-metadata.xml
-mythic = "5.12.1"
+eco = "2026.49.1" # https://repo.auxilor.io/repository/maven-public/com/willfp/eco/maven-metadata.xml
+mythic = "5.14.0"
 mythic-crucible = "2.2.0"
 kgenerators = "7.3" # https://repo.codemc.io/repository/maven-public/me/kryniowesegryderiusz/kgenerators-core/maven-metadata.xml
-multiverseCore = "5.8.0"
-craftengine = "26.8.2" # https://github.com/Xiao-MoMi/craft-engine/releases
+multiverseCore = "5.8.2"
+craftengine = "26.11" # https://github.com/Xiao-MoMi/craft-engine/releases
 
 # Fabric API (net.fabricmc.fabric-api) - each module is independently versioned
-fabricApi-base = "2.1.0+83db0abb5d"
-fabricApi-registrySync = "8.0.7+1ca9f6365d"
-fabricApi-resourceLoader = "3.1.2+5d24f3835d"
-fabricApi-lifecycleEvents = "4.1.11+ffef5f675d"
-fabricApi-commandApi = "3.1.4+fcdff87f5d"
-fabricApi-eventsInteraction = "5.3.12+b9b88df45d"
-fabricApi-networking = "6.4.3+c58129785d"
-fabricApi-rendering = "27.3.3+934dc7515d"
-fabricApi-keyMapping = "2.1.1+eef706a05d"
-fabricApi-permission = "1.0.10+fcdff87f5d"
+fabricApi-base = "2.1.2+59cb0b3b72"
+fabricApi-registrySync = "8.1.13+e21f894972"
+fabricApi-resourceLoader = "3.1.8+3a27814372"
+fabricApi-lifecycleEvents = "4.1.15+766e951b72"
+fabricApi-commandApi = "4.0.4+0d7d78ed72"
+fabricApi-eventsInteraction = "5.3.22+766e951b72"
+fabricApi-networking = "6.4.9+baf6b6fc72"
+fabricApi-rendering = "30.0.3+766e951b72"
+fabricApi-keyMapping = "2.1.4+4382210272"
+fabricApi-permission = "2.0.6+25a25de172"
 
 [libraries]
 # Core Libraries

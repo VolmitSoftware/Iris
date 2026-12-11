@@ -12,6 +12,7 @@ public interface WorldgenJsonWriter {
     static WorldgenJsonWriter forTarget(DataVersion target) {
         return switch (target) {
             case V26_3 -> new Format26_3Writer();
+            case V26_4 -> new Format26_4Writer();
             default -> throw WorldgenExportTargets.unsupported(target.getVersion());
         };
     }

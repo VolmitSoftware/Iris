@@ -76,7 +76,7 @@ final class IrisBootstrapSequence {
             WorldReplacementBootstrap.ReconcileResult result = WorldReplacementBootstrap.reconcile(
                     context.getDataDirectory(),
                     startupPaths.levelRoot(),
-                    startupPaths.bukkitConfiguration(),
+                    startupPaths.worldGenerators(),
                     message -> context.getLogger().info(message)
             );
             if (result.transactions() > 0) {
@@ -119,11 +119,11 @@ final class IrisBootstrapSequence {
      * it cannot generate with a fail-closed generator, which stops startup at that world's own level creation,
      * after the levels before it have loaded. A pack snapshot that has gone missing is found here instead,
      * before any level is created, exactly as a corrupt {@code dimensions/<id>.json} is. An Iris world in a
-     * vanilla slot whose bukkit.yml entry no longer names Iris stops startup too: CraftServer would build it
+     * vanilla slot whose world generator entry no longer names Iris stops startup too: CraftServer would build it
      * with the vanilla generator without ever asking Iris.
      * <p>
      * A world with no folder at all is not a startup failure: nothing enumerates it, nothing loads it, and
-     * its bukkit.yml and Multiverse entries are what make restoring the folder a complete recovery. Neither
+     * its world generator and Multiverse entries are what make restoring the folder a complete recovery. Neither
      * is a folder that holds no pack snapshot and no world data - {@link #quarantineWorthlessHusks} has
      * already moved those out of the dimensions tree, and one that survives it (a Spigot-layout world folder,
      * or a move that failed) owns nothing to lose. Both are only reported here.
@@ -135,7 +135,7 @@ final class IrisBootstrapSequence {
             throw new IOException("Configured level root has no startup level id: " + levelRoot);
         }
         List<IrisWorldStorageEntry> entries = BukkitWorldConfiguration.auditIrisWorldStorage(
-                startupPaths.bukkitConfiguration().toFile(),
+                startupPaths.worldGenerators(),
                 levelName.toString(),
                 levelRoot
         );
@@ -162,10 +162,11 @@ final class IrisBootstrapSequence {
                         .append(entry.configuredWorldName())
                         .append(" (")
                         .append(entry.storagePath())
-                        .append("): set worlds.")
-                        .append(entry.configuredWorldName())
-                        .append(".generator to Iris:<pack> in bukkit.yml, or move the folder aside to start a new"
-                                + " vanilla world there");
+                        .append("): set ")
+                        .append(startupPaths.worldGenerators().generatorKey(entry.configuredWorldName()))
+                        .append(" to Iris:<pack> in ")
+                        .append(startupPaths.worldGenerators().fileName())
+                        .append(", or move the folder aside to start a new vanilla world there");
             }
         }
         List<String> refusals = new ArrayList<>(2);

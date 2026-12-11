@@ -677,7 +677,7 @@ public class IrisToolbelt {
     }
 
     public static boolean removeWorld(World world) throws IOException {
-        return IrisCreator.removeFromBukkitYml(WorldIdentity.key(world));
+        return IrisCreator.unregisterGenerator(WorldIdentity.key(world));
     }
 
     record PackReference(String pack, String dimension, boolean explicitDimension) {

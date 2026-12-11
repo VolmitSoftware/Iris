@@ -554,6 +554,15 @@ public class DecoratorCoreTest {
     }
 
     @Test
+    public void icicleColumnsTaperLikeOtherSpikes() {
+        Hunk<NativeBlockState> hanging = placeSpikeColumn("minecraft:icicle", 4, false, false, false);
+        Hunk<NativeBlockState> rising = placeSpikeColumn("minecraft:icicle", 3, true, false, false);
+
+        assertSpikeColumn(hanging, "minecraft:icicle", false, false, "base", "middle", "frustum", "tip");
+        assertSpikeColumn(rising, "minecraft:icicle", true, false, "base", "frustum", "tip");
+    }
+
+    @Test
     public void shortSulfurSpikesHaveCorrectTipsInBothDirections() {
         for (boolean upward : new boolean[]{true, false}) {
             Hunk<NativeBlockState> single = placeSpikeColumn("minecraft:sulfur_spike", 1, upward, false, false);

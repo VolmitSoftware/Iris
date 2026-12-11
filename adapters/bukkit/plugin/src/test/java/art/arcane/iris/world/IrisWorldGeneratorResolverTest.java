@@ -430,7 +430,7 @@ public class IrisWorldGeneratorResolverTest {
              MockedStatic<Iris> iris = mockStatic(Iris.class);
              MockedStatic<IrisWorlds> worlds = mockStatic(IrisWorlds.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
-            worlds.when(() -> IrisWorlds.readBukkitWorldSeed("moon")).thenReturn(1337L);
+            worlds.when(() -> IrisWorlds.readConfiguredWorldSeed("moon")).thenReturn(1337L);
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
                     .resolveDefaultWorldGenerator("moon", "overworld"));
@@ -452,7 +452,7 @@ public class IrisWorldGeneratorResolverTest {
              MockedStatic<Iris> iris = mockStatic(Iris.class);
              MockedStatic<IrisWorlds> worlds = mockStatic(IrisWorlds.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
-            worlds.when(() -> IrisWorlds.readBukkitWorldSeed("moon")).thenReturn(1337L);
+            worlds.when(() -> IrisWorlds.readConfiguredWorldSeed("moon")).thenReturn(1337L);
 
             IllegalStateException failure = assertThrows(
                     IllegalStateException.class,

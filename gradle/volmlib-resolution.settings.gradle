@@ -146,6 +146,7 @@ if (irisLocalVolmLibDirectory != null) {
             substitute(module('com.github.VolmitSoftware.VolmLib:native-terrain-api')).using(project(':native-terrain-api'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-v26_2_R1')).using(project(':native:v26_2_R1'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-v26_3_R1')).using(project(':native:v26_3_R1'))
+            substitute(module('com.github.VolmitSoftware.VolmLib:native-v26_4_R1')).using(project(':native:v26_4_R1'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-minecraft26_2-sources')).using(project(':native-minecraft26_2-sources'))
         }
     }

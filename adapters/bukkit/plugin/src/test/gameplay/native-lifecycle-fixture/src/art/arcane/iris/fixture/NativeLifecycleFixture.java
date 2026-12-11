@@ -1,5 +1,6 @@
 package art.arcane.iris.fixture;
 
+import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.iris.world.runtime.RuntimeInjection;
@@ -14,7 +15,6 @@ import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Container;
@@ -138,7 +138,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
             return CompletableFuture.completedFuture(null);
         }
         if (WorldCreatorCompat.persistentLevelRoot(TREASURE_KEY).exists()) {
-            return IrisRuntime.require().worldReconciler().loadWorld(ServerProperties.BUKKIT_YML, TREASURE_KEY.toString());
+            return IrisRuntime.require().worldReconciler().loadWorld(ServerProperties.WORLD_GENERATORS, TREASURE_KEY.toString());
         }
         return runAsync(() -> {
             try {
@@ -295,9 +295,7 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
         boolean registered = Files.exists(registry)
                 && Files.readString(registry).contains("\"" + COMMAND_KEY + "\"");
         String startupName = IrisWorldStorage.configuredWorldName(COMMAND_KEY, levelRoot.getFileName().toString());
-        YamlConfiguration configuration = YamlConfiguration.loadConfiguration(ServerProperties.BUKKIT_YML);
-        boolean configured = configuration.getConfigurationSection("worlds") != null
-                && configuration.getConfigurationSection("worlds").contains(startupName);
+        boolean configured = BukkitWorldConfiguration.configuredGenerator(ServerProperties.WORLD_GENERATORS, startupName) != null;
         File quarantineRoot = levelRoot.resolve("dimensions/iris").toFile();
         File[] quarantines = quarantineRoot.listFiles((directory, name) -> name.startsWith(".iris-delete-"));
         int quarantineCount = quarantines == null ? 0 : quarantines.length;

@@ -143,8 +143,8 @@ public class ModdedBlockResolutionContractTest {
     }
 
     @Test
-    public void sulfurAndDripstoneTipsReceivePostLoadUpdates() {
-        for (Block block : new Block[]{Blocks.SULFUR_SPIKE, Blocks.POINTED_DRIPSTONE}) {
+    public void speleothemTipsReceivePostLoadUpdates() {
+        for (Block block : new Block[]{Blocks.SULFUR_SPIKE, Blocks.POINTED_DRIPSTONE, Blocks.ICICLE}) {
             for (SpeleothemThickness thickness : SpeleothemThickness.values()) {
                 assertEquals(thickness == SpeleothemThickness.TIP,
                         NativeBlockProperties.isUpdatable(block.defaultBlockState()
@@ -152,6 +152,16 @@ public class ModdedBlockResolutionContractTest {
             }
         }
         assertFalse(NativeBlockProperties.isUpdatable(Blocks.STONE.defaultBlockState()));
+    }
+
+    @Test
+    public void iceCrystalsAreLitAndIceMasonryIsNot() {
+        assertTrue(NativeBlockProperties.isLit(Blocks.ICE_CRYSTAL.defaultBlockState()));
+        for (Block block : new Block[]{Blocks.BRITTLE_ICE, Blocks.PACKED_ICE_BRICKS, Blocks.POLISHED_CALCITE,
+                Blocks.SNOW_BRICKS, Blocks.CHISELED_PACKED_ICE}) {
+            assertFalse(NativeBlockProperties.isLit(block.defaultBlockState()));
+            assertFalse(NativeBlockProperties.isUpdatable(block.defaultBlockState()));
+        }
     }
     @Test
     public void nativeSpikesUseModdedSupportFaces() {

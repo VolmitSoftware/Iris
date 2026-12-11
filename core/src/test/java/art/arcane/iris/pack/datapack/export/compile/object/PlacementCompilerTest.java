@@ -278,6 +278,28 @@ public class PlacementCompilerTest {
     }
 
     @Test
+    public void fluidPredicatesNameOnlyFluidsTheTargetRegisters() {
+        for (DataVersion target : List.of(DataVersion.V26_3, DataVersion.V26_4)) {
+            Set<String> expected = target == DataVersion.V26_4
+                    ? Set.of("minecraft:water", "minecraft:lava")
+                    : Set.of("minecraft:water", "minecraft:flowing_water", "minecraft:lava", "minecraft:flowing_lava");
+            JsonObject surface = placed(compiler(target).compile(input(placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1), objects(5), List.of()), new ArrayList<>()));
+            for (JsonObject fluids : StageTestPacks.ofType(surface, "minecraft:matching_fluids")) {
+                Set<String> named = new HashSet<>();
+                fluids.getAsJsonArray("fluids").forEach(fluid -> named.add(fluid.getAsString()));
+                assertEquals(target.getVersion(), expected, named);
+            }
+            IrisObjectPlacement underwater = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+            underwater.setUnderwater(true);
+            JsonObject submerged = placed(compiler(target).compile(input(underwater, columns(7), List.of()), new ArrayList<>()));
+            JsonObject water = StageTestPacks.ofType(filters(submerged).getFirst(), "minecraft:matching_fluids").getFirst();
+            Set<String> named = new HashSet<>();
+            water.getAsJsonArray("fluids").forEach(fluid -> named.add(fluid.getAsString()));
+            assertEquals(target.getVersion(), target == DataVersion.V26_4 ? Set.of("minecraft:water") : Set.of("minecraft:water", "minecraft:flowing_water"), named);
+        }
+    }
+
+    @Test
     public void underwaterObjectsNeedWaterAndStayBelowTheSurface() {
         IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
         placement.setUnderwater(true);
@@ -330,6 +352,35 @@ public class PlacementCompilerTest {
         JsonObject water = StageTestPacks.ofType(filters.getFirst(), "minecraft:matching_fluids").getFirst();
         assertEquals("[0,-1,0]", water.get("offset").toString());
         assertTrue(StageTestPacks.ofType(placed, "minecraft:not").isEmpty());
+    }
+
+    @Test
+    public void onwaterGroundFiltersCheckTheWaterSurface() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setOnwater(true);
+        placement.setGroundWhitelist(new KList<>("minecraft:water"));
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), new ArrayList<>());
+        JsonObject placed = placed(compiled);
+
+        assertEquals(List.of("WORLD_SURFACE_WG"), StageTestPacks.ofType(placed, "minecraft:heightmap").stream()
+                .map(heightmap -> heightmap.get("heightmap").getAsString()).toList());
+        JsonObject whitelist = filters(placed).getFirst().getAsJsonObject("predicate");
+        assertEquals(List.of("minecraft:water"), groundTagIds(compiled, whitelist));
+        assertEquals(-1, whitelist.getAsJsonArray("offset").get(1).getAsInt());
+    }
+
+    @Test
+    public void underwaterGroundFiltersCheckTheSeaFloor() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setUnderwater(true);
+        placement.setOnwater(true);
+        placement.setGroundWhitelist(new KList<>("minecraft:sand"));
+
+        JsonObject placed = placed(compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), new ArrayList<>()));
+
+        assertEquals(List.of("OCEAN_FLOOR_WG"), StageTestPacks.ofType(placed, "minecraft:heightmap").stream()
+                .map(heightmap -> heightmap.get("heightmap").getAsString()).toList());
     }
 
     @Test

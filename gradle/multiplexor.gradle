@@ -12,7 +12,7 @@ Closure<Integer> compareMinecraft = { String left, String right ->
     }
     return 0
 }
-List<String> bukkitRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.3').tokenize('-')
+List<String> bukkitRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.4').tokenize('-')
 Map<String, Map<String, Object>> modTargets = (Map<String, Map<String, Object>>) project.ext.irisModTargets
 List<String> bukkitVersions = modTargets.keySet().findAll { String version ->
     compareMinecraft(version, bukkitRange.first()) >= 0 && compareMinecraft(version, bukkitRange.last()) <= 0
@@ -20,7 +20,7 @@ List<String> bukkitVersions = modTargets.keySet().findAll { String version ->
 Map<String, String> loaderLabels = [fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge']
 Map<String, String> loaderPins = [fabric: 'fabricLoader', forge: 'forge', neoforge: 'neoForge']
 Map<String, String> loaderProperties = [fabric: 'fabricLoaderVersion', forge: 'forgeVersion', neoforge: 'neoForgeVersion']
-String selectedVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.3')
+String selectedVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.4')
 List<Map<String, Object>> buildTargets = []
 
 project.ext.multiplexor = [

@@ -8,6 +8,10 @@
     "neoForge": "21.1.268",
     "neoForgeRange": "[21.1,21.2)",
     "nativeAccess": "minecraft1_21_1",
+    "overlays": [
+      "26.3",
+      "1.21.1"
+    ],
     "testLoaders": [
       "fabric",
       "neoforge"
@@ -36,6 +40,7 @@
     "neoForgeRange": "[26.1.2,26.2)",
     "nativeAccess": "minecraft26_1_2",
     "overlays": [
+      "26.3",
       "26.2",
       "26.1.2"
     ],
@@ -62,6 +67,10 @@
     "neoForge": "26.2.0.95",
     "neoForgeRange": "[26.2,26.3)",
     "nativeAccess": "minecraft26_2",
+    "overlays": [
+      "26.3",
+      "26.2"
+    ],
     "fabricModules": {
       "fabric-api-base": "2.0.5+ece063239e",
       "fabric-registry-sync-v0": "7.1.2+c7bd5b8e9e",
@@ -80,11 +89,34 @@
     "java": 25,
     "fabricRemap": false,
     "fabricLoader": "0.20.1",
-    "forge": "26.3-66.1.9",
+    "forge": "26.3-66.1.11",
     "forgeRange": "[66,67)",
     "neoForge": "26.3.0.119",
     "neoForgeRange": "[26.3.0.65-beta,26.4)",
     "nativeAccess": "minecraft26_3",
+    "fabricModules": {
+      "fabric-api-base": "2.1.0+83db0abb5d",
+      "fabric-registry-sync-v0": "8.0.7+1ca9f6365d",
+      "fabric-resource-loader-v1": "3.1.2+5d24f3835d",
+      "fabric-lifecycle-events-v1": "4.1.11+ffef5f675d",
+      "fabric-command-api-v2": "3.1.4+fcdff87f5d",
+      "fabric-events-interaction-v0": "5.3.12+b9b88df45d",
+      "fabric-networking-api-v1": "6.4.3+c58129785d",
+      "fabric-rendering-v1": "27.3.3+934dc7515d",
+      "fabric-key-mapping-api-v1": "2.1.1+eef706a05d",
+      "fabric-permission-api-v1": "1.0.10+fcdff87f5d"
+    },
+    "slf4j": "2.0.17"
+  },
+  "26.4": {
+    "java": 25,
+    "fabricRemap": false,
+    "fabricLoader": "0.20.1",
+    "forge": "26.4-67.0.0",
+    "forgeRange": "[67,68)",
+    "neoForge": "26.4.0.4-beta",
+    "neoForgeRange": "[26.4.0.0-beta,27.1)",
+    "nativeAccess": "minecraft26_4",
     "slf4j": "2.0.17"
   }
 }

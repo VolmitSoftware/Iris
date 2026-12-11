@@ -7,7 +7,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 
 import java.util.Locale;
 
-public final class DataFixerV263 extends DataFixerV1217 {
+public class DataFixerV263 extends DataFixerV1217 {
     @Override
     public JSONObject fixCustomBiome(IrisBiomeCustom biome, JSONObject json) {
         JSONObject fixed = super.fixCustomBiome(biome, json);

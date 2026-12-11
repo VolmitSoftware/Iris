@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * One warning per orphaned Iris world per boot.
  * <p>
- * The bootstrap storage audit, the bukkit.yml binding read and the worlds.json registry read all notice the
+ * The bootstrap storage audit, the world generator binding read and the worlds.json registry read all notice the
  * same orphan, and the registry read runs on every {@code getWorlds()}, so the warning is deduplicated by
  * configured world name instead of being emitted per code path.
  * <p>
@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link #replayToPlatformLog()}.
  * <p>
  * Nothing here prunes configuration. A world folder can be missing because a drive is unmounted or a backup
- * restore is in flight, and the surviving bukkit.yml and Multiverse entries are exactly what makes putting
+ * restore is in flight, and the surviving world generator and Multiverse entries are exactly what makes putting
  * the folder back a complete recovery.
  */
 public final class MissingWorldStorageLog {

@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile.object;
 
 import art.arcane.iris.pack.datapack.export.TemplateVolume;
+import art.arcane.iris.pack.datapack.export.compile.WorldgenSyntax;
 import art.arcane.iris.pack.datapack.export.compile.decoration.Placements;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import com.google.gson.JsonObject;
@@ -30,7 +31,7 @@ final class HeightAnchor {
         };
     }
 
-    static JsonObject scan(Sampling sampling, boolean fast, boolean underwater, TemplateVolume volume, List<Integer> quarters,
+    static JsonObject scan(WorldgenSyntax syntax, Sampling sampling, boolean fast, boolean underwater, TemplateVolume volume, List<Integer> quarters,
                            TemplateColumn shift) {
         boolean lowest = sampling == Sampling.MIN;
         List<Box> boxes = new ArrayList<>();
@@ -42,7 +43,7 @@ final class HeightAnchor {
                 boxes.add(box);
             }
         }
-        JsonObject top = top(underwater);
+        JsonObject top = top(syntax, underwater);
         JsonObject match = lowest ? top : Placements.not(top);
         int probeY = lowest ? -1 : 0;
         List<JsonObject> targets = new ArrayList<>(boxes.size());
@@ -56,11 +57,11 @@ final class HeightAnchor {
         return scan;
     }
 
-    private static JsonObject top(boolean underwater) {
+    private static JsonObject top(WorldgenSyntax syntax, boolean underwater) {
         JsonObject terrain = Placements.allOf(List.of(Placements.solid(0, 0, 0),
                 Placements.not(Placements.blockTag("minecraft:leaves", 0, 0, 0)),
                 Placements.not(Placements.blockTag("minecraft:logs", 0, 0, 0))));
-        return underwater ? terrain : Placements.anyOf(List.of(terrain, Placements.fluids(PlacementCompiler.FLUIDS, 0, 0, 0)));
+        return underwater ? terrain : Placements.anyOf(List.of(terrain, syntax.anyFluid(0, 0, 0)));
     }
 
     private static List<Box> outermost(List<Box> boxes) {

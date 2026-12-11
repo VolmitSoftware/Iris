@@ -1,5 +1,6 @@
 package art.arcane.iris;
 
+import art.arcane.iris.world.lifecycle.WorldGeneratorStore;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -190,20 +191,20 @@ public class FailedEnableLockTest {
         File levelRoot = temporaryFolder.newFolder("level", "world");
         File bukkit = new File(temporaryFolder.getRoot(), "bukkit.yml");
 
-        assertFalse(FailedEnableLock.irisWorldsPresent(levelRoot, bukkit));
+        assertFalse(FailedEnableLock.irisWorldsPresent(levelRoot, store(bukkit)));
 
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("worlds.removed_iris_world.generator", "Iris:overworld");
         yaml.save(bukkit);
-        assertFalse("a leftover entry for a world that never loads", FailedEnableLock.irisWorldsPresent(levelRoot, bukkit));
+        assertFalse("a leftover entry for a world that never loads", FailedEnableLock.irisWorldsPresent(levelRoot, store(bukkit)));
 
         yaml.set("worlds.world.generator", "Iris:overworld");
         yaml.save(bukkit);
-        assertTrue("an Iris overworld lives in a vanilla slot", FailedEnableLock.irisWorldsPresent(levelRoot, bukkit));
+        assertTrue("an Iris overworld lives in a vanilla slot", FailedEnableLock.irisWorldsPresent(levelRoot, store(bukkit)));
 
         assertTrue(bukkit.delete());
         assertTrue(new File(levelRoot, "dimensions/iris/moon").mkdirs());
-        assertTrue(FailedEnableLock.irisWorldsPresent(levelRoot, bukkit));
+        assertTrue(FailedEnableLock.irisWorldsPresent(levelRoot, store(bukkit)));
     }
 
     /**
@@ -243,5 +244,9 @@ public class FailedEnableLockTest {
             iris.close();
             bukkit.close();
         }
+    }
+
+    private static WorldGeneratorStore store(File configuration) {
+        return WorldGeneratorStore.bukkitYml(configuration.toPath());
     }
 }

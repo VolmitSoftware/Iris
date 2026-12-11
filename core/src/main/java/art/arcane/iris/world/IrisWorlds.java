@@ -2,6 +2,7 @@ package art.arcane.iris.world;
 
 import art.arcane.iris.configuration.IrisSettings;
 
+import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.MissingWorldStorageLog;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDownloader;
@@ -18,8 +19,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import org.bukkit.NamespacedKey;
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
@@ -66,7 +65,7 @@ public class IrisWorlds {
                 dirty = true;
             }
         });
-        readBukkitWorlds(this.levelRoot).forEach((name, type) -> put0(
+        readConfiguredWorlds(this.levelRoot).forEach((name, type) -> put0(
                 IrisWorldStorage.keyFromConfiguredWorldName(name, this.levelRoot.getFileName().toString()).toString(),
                 type));
         save();
@@ -95,7 +94,7 @@ public class IrisWorlds {
                 return new IrisWorlds(levelRoot, Objects.requireNonNullElseGet(worlds, KMap::new));
             } catch (Throwable e) {
                 IrisLogging.error("Failed to read worlds.json for level root " + levelRoot
-                        + "; rebuilding it from bukkit.yml.");
+                        + "; rebuilding it from " + ServerProperties.WORLD_GENERATORS.fileName() + ".");
                 IrisLogging.reportError(e);
             }
 
@@ -151,7 +150,7 @@ public class IrisWorlds {
     public synchronized KMap<String, String> getWorlds() {
         clean();
         KMap<String, String> result = new KMap<>();
-        readBukkitWorlds(levelRoot).forEach((name, type) -> result.put(
+        readConfiguredWorlds(levelRoot).forEach((name, type) -> result.put(
                 IrisWorldStorage.keyFromConfiguredWorldName(name, levelRoot.getFileName().toString()).toString(),
                 type));
         return result.put(worlds);
@@ -239,18 +238,18 @@ public class IrisWorlds {
         }
     }
 
-    public static Long readBukkitWorldSeed(String world) {
-        YamlConfiguration bukkit = YamlConfiguration.loadConfiguration(ServerProperties.BUKKIT_YML);
-        ConfigurationSection worlds = bukkit.getConfigurationSection("worlds");
-        if (worlds == null || !worlds.contains(world + ".seed")) {
+    public static Long readConfiguredWorldSeed(String world) {
+        try {
+            return BukkitWorldConfiguration.configuredSeed(ServerProperties.WORLD_GENERATORS, world);
+        } catch (IOException failure) {
+            IrisLogging.warn("Unable to read the seed for world %s from %s: %s",
+                    world, ServerProperties.WORLD_GENERATORS.fileName(), failure.getMessage());
             return null;
         }
-
-        return worlds.getLong(world + ".seed");
     }
 
-    public static KMap<String, String> readBukkitWorlds() {
-        return readBukkitWorlds(IrisWorldStorage.levelRoot().toPath());
+    public static KMap<String, String> readConfiguredWorlds() {
+        return readConfiguredWorlds(IrisWorldStorage.levelRoot().toPath());
     }
 
     static Path registryFile(Path levelRoot) {
@@ -261,7 +260,7 @@ public class IrisWorlds {
                 .resolve("worlds.json");
     }
 
-    static KMap<String, String> filterBukkitWorldsByStorage(
+    static KMap<String, String> filterConfiguredWorldsByStorage(
             Path levelRoot,
             Map<String, String> configuredWorlds
     ) {
@@ -284,7 +283,7 @@ public class IrisWorlds {
                     continue;
                 }
             } catch (IllegalArgumentException notAnIrisWorldName) {
-                // A bukkit.yml name that has no Iris identity is somebody else's world, never this
+                // A configured world name that has no Iris identity is somebody else's world, never this
                 // registry's, and must not stop the whole registry from being built.
                 continue;
             }
@@ -308,7 +307,7 @@ public class IrisWorlds {
                 continue;
             }
             // Vanilla slots are absent on every server that never created them; only an Iris world that
-            // bukkit.yml still points at is an orphan worth reporting.
+            // the world generator configuration still points at is an orphan worth reporting.
             if (IRIS_NAMESPACE.equals(worldKey.getNamespace())) {
                 MissingWorldStorageLog.warnOnce(
                         configuredWorldName,
@@ -318,25 +317,30 @@ public class IrisWorlds {
         return result;
     }
 
-    private static KMap<String, String> readBukkitWorlds(Path levelRoot) {
-        YamlConfiguration bukkit = YamlConfiguration.loadConfiguration(ServerProperties.BUKKIT_YML);
-        ConfigurationSection worlds = bukkit.getConfigurationSection("worlds");
-        if (worlds == null) return new KMap<>();
+    private static KMap<String, String> readConfiguredWorlds(Path levelRoot) {
+        Map<String, String> generators;
+        try {
+            generators = BukkitWorldConfiguration.readConfiguredGenerators(ServerProperties.WORLD_GENERATORS);
+        } catch (IOException failure) {
+            IrisLogging.warn("Unable to read world generators from %s: %s",
+                    ServerProperties.WORLD_GENERATORS.fileName(), failure.getMessage());
+            return new KMap<>();
+        }
 
         KMap<String, String> result = new KMap<>();
         String defaultWorldType = IrisSettings.get().getGenerator().getDefaultWorldType();
-        for (String world : worlds.getKeys(false)) {
-            String loadKey = generatorLoadKey(worlds.getString(world + ".generator"), defaultWorldType);
+        for (Map.Entry<String, String> world : generators.entrySet()) {
+            String loadKey = generatorLoadKey(world.getValue(), defaultWorldType);
             if (loadKey == null) continue;
 
-            result.put(world, loadKey);
+            result.put(world.getKey(), loadKey);
         }
 
-        return filterBukkitWorldsByStorage(levelRoot, result);
+        return filterConfiguredWorldsByStorage(levelRoot, result);
     }
 
     /**
-     * Maps a bukkit.yml generator string onto the Iris pack it selects, or null when the string is
+     * Maps a configured generator string onto the Iris pack it selects, or null when the string is
      * not Iris. Bukkit matches generator plugin names case-insensitively, so the prefix does too.
      */
     static String generatorLoadKey(String generator, String defaultWorldType) {

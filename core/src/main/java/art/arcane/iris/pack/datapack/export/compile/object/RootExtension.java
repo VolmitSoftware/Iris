@@ -69,7 +69,7 @@ final class RootExtension {
         JsonArray capPlacement = new JsonArray(1);
         capPlacement.add(Placements.verticalOffset(-1));
         cap.add("placement", capPlacement);
-        JsonObject canReplace = PlacementCompiler.canReplace();
+        JsonObject canReplace = PlacementCompiler.canReplace(json.syntax());
         JsonObject columnFields = new JsonObject();
         columnFields.add("block", block);
         columnFields.add("can_replace", canReplace);

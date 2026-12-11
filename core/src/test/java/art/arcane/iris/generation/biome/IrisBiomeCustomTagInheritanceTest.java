@@ -105,4 +105,14 @@ public class IrisBiomeCustomTagInheritanceTest {
                 IrisVanillaBiomeTags.tagsFor("PLAINS"));
         assertTrue(IrisVanillaBiomeTags.tagsFor("minecraft:nowhere_at_all").isEmpty());
     }
+
+    @Test
+    public void tagTableFollowsThe26_4Datapack() {
+        assertEquals(List.of("minecraft:is_cave", "minecraft:is_overworld", "minecraft:spawns_cold_variant_farm_animals",
+                        "minecraft:spawns_cold_variant_frogs", "minecraft:spawns_cold_variants_underground", "minecraft:spawns_snow_foxes",
+                        "minecraft:spawns_white_rabbits"),
+                IrisVanillaBiomeTags.tagsFor("minecraft:ice_caves"));
+        assertTrue(IrisVanillaBiomeTags.tagsFor("minecraft:dripstone_caves").contains("minecraft:is_cave"));
+        assertTrue(IrisVanillaBiomeTags.tagsFor("minecraft:dappled_forest").contains("minecraft:is_forest"));
+    }
 }

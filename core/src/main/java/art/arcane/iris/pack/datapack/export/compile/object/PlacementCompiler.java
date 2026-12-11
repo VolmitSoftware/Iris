@@ -5,6 +5,7 @@ import art.arcane.iris.pack.datapack.export.TemplateVolume;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
 import art.arcane.iris.pack.datapack.export.compile.WeightedState;
+import art.arcane.iris.pack.datapack.export.compile.WorldgenSyntax;
 import art.arcane.iris.pack.datapack.export.compile.decoration.GenerationStep;
 import art.arcane.iris.pack.datapack.export.compile.decoration.Placements;
 import art.arcane.iris.pack.datapack.export.ir.DimensionDef;
@@ -40,7 +41,6 @@ public final class PlacementCompiler {
     private static final long WEIGHT_CEILING = 1_000_000L;
     private static final long ROTATION_SHARES = 12L;
     private static final List<String> QUARTER_NAMES = List.of("none", "counterclockwise_90", "180", "clockwise_90");
-    static final List<String> FLUIDS = List.of("minecraft:water", "minecraft:flowing_water", "minecraft:lava", "minecraft:flowing_lava");
     private static final Set<ObjectPlaceMode> STILT_MODES = Set.of(ObjectPlaceMode.STILT, ObjectPlaceMode.FAST_STILT,
             ObjectPlaceMode.MIN_STILT, ObjectPlaceMode.FAST_MIN_STILT, ObjectPlaceMode.CENTER_STILT,
             ObjectPlaceMode.ERODE_STILT, ObjectPlaceMode.ORGANIC_STILT);
@@ -236,16 +236,11 @@ public final class PlacementCompiler {
         } else {
             boolean underwater = placement.isUnderwater();
             boolean onwater = onwater(placement);
-            if (!onwater || !ground.isEmpty()) {
-                modifiers.add(Placements.heightmap(Placements.OCEAN_FLOOR));
-            }
+            modifiers.add(Placements.heightmap(onwater ? Placements.WORLD_SURFACE : Placements.OCEAN_FLOOR));
             for (JsonObject predicate : ground) {
                 modifiers.add(Placements.filter(predicate));
             }
-            if (onwater) {
-                modifiers.add(Placements.heightmap(Placements.WORLD_SURFACE));
-            }
-            modifiers.add(Placements.filter(onwater ? Placements.water(0, -1, 0) : ground(underwater)));
+            modifiers.add(Placements.filter(onwater ? json.syntax().water(0, -1, 0) : ground(json.syntax(), underwater)));
             if (underwater) {
                 modifiers.add(Placements.filter(belowSurface(fluidCeiling(templates, translateY))));
             }
@@ -332,7 +327,7 @@ public final class PlacementCompiler {
         JsonObject feature = template(List.of(single), branching.processors());
         List<JsonObject> modifiers = new ArrayList<>();
         if (branching.sampling() != HeightAnchor.Sampling.CENTER) {
-            modifiers.add(HeightAnchor.scan(branching.sampling(), HeightAnchor.fast(placement.getMode()), placement.isUnderwater(),
+            modifiers.add(HeightAnchor.scan(json.syntax(), branching.sampling(), HeightAnchor.fast(placement.getMode()), placement.isUnderwater(),
                     variant.volume(), quarters, new TemplateColumn(placement.getTranslate().getX(), placement.getTranslate().getZ())));
         }
         modifiers.addAll(branching.offset());
@@ -440,7 +435,7 @@ public final class PlacementCompiler {
         int tiles = (int) Math.ceil(footprint / (double) TILE_WIDTH);
         int width = (int) Math.ceil(footprint / (double) tiles);
         int size = Math.max(1, width - 1);
-        JsonObject canReplace = canReplace();
+        JsonObject canReplace = canReplace(json.syntax());
         JsonObject pillar = pillar(bases, canReplace);
         JsonObject gate = Placements.allOf(List.of(Placements.not(Placements.air(0, 1, 0)), canReplace));
         for (int tileX = 0; tileX < tiles; tileX++) {
@@ -497,16 +492,16 @@ public final class PlacementCompiler {
         return json.syntax().feature("minecraft:single_block_pillar", fields);
     }
 
-    static JsonObject canReplace() {
-        return Placements.anyOf(List.of(Placements.air(0, 0, 0), Placements.fluids(FLUIDS, 0, 0, 0), Placements.typed("minecraft:replaceable")));
+    static JsonObject canReplace(WorldgenSyntax syntax) {
+        return Placements.anyOf(List.of(Placements.air(0, 0, 0), syntax.anyFluid(0, 0, 0), Placements.typed("minecraft:replaceable")));
     }
 
-    private static JsonObject ground(boolean underwater) {
+    private static JsonObject ground(WorldgenSyntax syntax, boolean underwater) {
         List<JsonObject> rules = new ArrayList<>(4);
         rules.add(Placements.solid(0, -1, 0));
         rules.add(Placements.not(Placements.blockTag("minecraft:leaves", 0, -1, 0)));
         rules.add(Placements.not(Placements.blockTag("minecraft:logs", 0, -1, 0)));
-        rules.add(underwater ? Placements.water(0, 0, 0) : Placements.not(Placements.fluids(FLUIDS, 0, 0, 0)));
+        rules.add(underwater ? syntax.water(0, 0, 0) : Placements.not(syntax.anyFluid(0, 0, 0)));
         return Placements.allOf(rules);
     }
 

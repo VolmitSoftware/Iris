@@ -112,9 +112,7 @@ public class ModdedChunkUpdateServiceTest {
         new ModdedChunkUpdateService().runUpdatePass(engine, new ModdedPlatformWorld(level), 0, 0, chunk);
 
         assertEquals(8, falling.getValue(LiquidBlock.LEVEL).intValue());
-        if (falling.getFluidState().hasProperty(FlowingFluid.FALLING)) {
-            assertTrue(falling.getFluidState().getValue(FlowingFluid.FALLING));
-        }
+        assertFalse(falling.getFluidState().getValue(FlowingFluid.SOURCE));
         InOrder order = inOrder(level);
         order.verify(level).setBlock(eq(position), eq(Blocks.AIR.defaultBlockState()), anyInt());
         order.verify(level).setBlock(position, falling, Block.UPDATE_ALL);

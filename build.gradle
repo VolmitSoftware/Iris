@@ -63,9 +63,9 @@ project(':core') {
 }
 apply from: file('gradle/mod-target.gradle')
 
-String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.3')
-// The Bukkit jar retains 26.1.2 and 26.2 alongside 26.3.
-String bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.3')
+String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.4')
+// The Bukkit jar retains 26.1.2, 26.2 and 26.3 alongside 26.4.
+String bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.4')
 String fabricLoaderVersion = providers.gradleProperty('fabricLoaderVersion').getOrElse(irisModTarget.fabricLoader.toString())
 String forgeVersion = providers.gradleProperty('forgeVersion').getOrElse(irisModTarget.forge.toString())
 String neoForgeVersion = providers.gradleProperty('neoForgeVersion').getOrElse(irisModTarget.neoForge.toString())
@@ -92,7 +92,7 @@ List<String> runtimeDownloadedPrefixes = (List<String>) ext.runtimeDownloadedPre
 Map<String, String> languageSourceManifest = (Map<String, String>) ext.languageSourceManifest
 apply plugin: ApiGenerator
 
-List<String> nmsBindings = ['v26_2_R1', 'v26_3_R1']
+List<String> nmsBindings = ['v26_2_R1', 'v26_3_R1', 'v26_4_R1']
 ext.nativeDevelopmentAdapters = nmsBindings
 nmsBindings.each { String key ->
     project(":adapters:bukkit:nms:${key}") {
@@ -128,7 +128,7 @@ nmsBindings.each { String key ->
             compileOnly(rootProject.libs.byteBuddy.core)
             testImplementation('junit:junit:4.13.2')
             testImplementation(rootProject.libs.mockito.core)
-            if (key == 'v26_3_R1') {
+            if (key == 'v26_4_R1') {
                 testImplementation(project(':probe'))
             }
             testImplementation(project(':core'))
@@ -797,7 +797,7 @@ pluginPackaging {
     }
 }
 
-project(':adapters:bukkit:nms:v26_3_R1') {
+project(':adapters:bukkit:nms:v26_4_R1') {
     Configuration headlessNativeSources = configurations.create('headlessNativeSources') {
         canBeConsumed = false
         canBeResolved = true
@@ -874,7 +874,7 @@ project(':adapters:bukkit:nms:v26_3_R1') {
 
     tasks.register('datapackCostProbe', JavaExec) {
         group = 'verification'
-        description = 'Exports an Iris dimension as a 26.3 worldgen datapack and measures its load, chunk and density function cost against vanilla.'
+        description = 'Exports an Iris dimension as a 26.4 worldgen datapack and measures its load, chunk and density function cost against vanilla.'
         dependsOn(offlineClasses)
         mainClass = 'art.arcane.iris.probe.DatapackCostProbe'
         classpath = sourceSets.offline.runtimeClasspath
@@ -927,7 +927,7 @@ project(':adapters:bukkit:nms:v26_3_R1') {
 
     tasks.register('datapackFidelityProbe', JavaExec) {
         group = 'verification'
-        description = 'Exports an Iris dimension as a 26.3 worldgen datapack and compares both generators on the same seed.'
+        description = 'Exports an Iris dimension as a 26.4 worldgen datapack and compares both generators on the same seed.'
         dependsOn(offlineClasses)
         mainClass = 'art.arcane.iris.probe.DatapackFidelityProbe'
         classpath = sourceSets.offline.runtimeClasspath
@@ -954,7 +954,7 @@ project(':adapters:bukkit:nms:v26_3_R1') {
 
 }
 
-project(':adapters:bukkit:nms:v26_3_R1') {
+project(':adapters:bukkit:nms:v26_4_R1') {
     Provider<Directory> fixtureResources = layout.buildDirectory.dir('generated/region-native-fixture')
     TaskProvider<Task> fixtureDescriptor = tasks.register('regionNativeFixtureDescriptor') {
         outputs.dir(fixtureResources)
@@ -964,7 +964,7 @@ project(':adapters:bukkit:nms:v26_3_R1') {
             descriptor.text = '''name: RegionNativeFixture
 version: 1.0
 main: art.arcane.iris.probe.RegionNativeFixture
-api-version: '26.3'
+api-version: '26.4'
 depend: [Iris]
 commands:
   mcaterrain:

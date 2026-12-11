@@ -24,6 +24,11 @@ import org.gradle.api.file.FileTree
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.attributes.Bundling
 import org.gradle.jvm.toolchain.JavaLanguageVersion
+import net.fabricmc.loom.configuration.providers.minecraft.library.LibraryContext
+import net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessor
+import net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessorManager
+import net.fabricmc.loom.configuration.providers.minecraft.library.processors.LWJGL3UpgradeLibraryProcessor
+import net.fabricmc.loom.util.Platform
 
 import javax.inject.Inject
 
@@ -244,6 +249,20 @@ apply from: file('../../gradle/mockito-agent.gradle')
 
 tasks.named('test').configure {
 }
+
+// Loom 1.17 cannot parse Mojang's patched LWJGL versions (3.4.3-mojang) in its Java 19 LWJGL
+// upgrade check. Every target already ships LWJGL 3.3+, so the upgrade never applies.
+loom.libraryProcessors.set(LibraryProcessorManager.DEFAULT_LIBRARY_PROCESSORS.collect { LibraryProcessorManager.LibraryProcessorFactory factory ->
+    return { Platform platform, LibraryContext context ->
+        LibraryProcessor processor = factory.apply(platform, context)
+        return processor instanceof LWJGL3UpgradeLibraryProcessor ? new LibraryProcessor(platform, context) {
+            @Override
+            LibraryProcessor.ApplicationResult getApplicationResult() {
+                return LibraryProcessor.ApplicationResult.DONT_APPLY
+            }
+        } : processor
+    } as LibraryProcessorManager.LibraryProcessorFactory
+})
 
 loom {
     accessWidenerPath = art.arcane.volmit.packaging.NativeAccessRules.prepare(irisModTarget.nativeAccess.toString(), "fabric", layout.buildDirectory.dir("native-access").get().asFile)

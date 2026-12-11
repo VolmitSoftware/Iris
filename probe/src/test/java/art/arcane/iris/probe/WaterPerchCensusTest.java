@@ -73,6 +73,18 @@ public class WaterPerchCensusTest {
         assertEquals(0L, WaterPerchCensus.scan(regions, 24).outsideSources());
     }
 
+    @Test
+    public void reads264StatusKeyAndSkipsUnfinishedChunks() throws IOException {
+        int[][][] blocks = column(heights(GROUND));
+        blocks[GROUND + 1][4][12] = WATER;
+        Path regions = folder.newFolder("region").toPath();
+        writeRegion(regions, 0, 0, section(blocks), startAt(0, 0, 0, 8), "status", "minecraft:full");
+        assertEquals(1L, WaterPerchCensus.scan(regions, 0).outsideSources());
+
+        writeRegion(regions, 0, 0, section(blocks), startAt(0, 0, 0, 8), "status", "minecraft:noise_biomes");
+        assertEquals(0L, WaterPerchCensus.scan(regions, 0).waterColumns());
+    }
+
     private static int[][] heights(int height) {
         int[][] heights = new int[16][16];
         for (int[] row : heights) {
@@ -139,8 +151,13 @@ public class WaterPerchCensusTest {
     }
 
     private static void writeRegion(Path folder, int chunkX, int chunkZ, CompoundTag section, CompoundTag start) throws IOException {
+        writeRegion(folder, chunkX, chunkZ, section, start, "Status", "minecraft:full");
+    }
+
+    private static void writeRegion(Path folder, int chunkX, int chunkZ, CompoundTag section, CompoundTag start,
+                                    String statusKey, String status) throws IOException {
         CompoundTag root = new CompoundTag();
-        root.putString("Status", "minecraft:full");
+        root.putString(statusKey, status);
         ListTag<CompoundTag> sections = new ListTag<>(CompoundTag.class);
         sections.add(section);
         root.put("sections", sections);

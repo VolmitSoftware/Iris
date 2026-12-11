@@ -71,7 +71,7 @@ public final class DefaultPackBootstrapProvisioner {
         BukkitStartupPaths requiredStartupPaths = Objects.requireNonNull(startupPaths, "startupPaths");
         Path levelRoot = requiredStartupPaths.levelRoot();
         List<IrisGeneratorBinding> bindings = BukkitWorldConfiguration.readIrisGeneratorBindings(
-                requiredStartupPaths.bukkitConfiguration().toFile(),
+                requiredStartupPaths.worldGenerators(),
                 levelId(levelRoot),
                 requiredStartupPaths.levelRoot()
         );
@@ -102,7 +102,7 @@ public final class DefaultPackBootstrapProvisioner {
         try {
             BukkitStartupPaths startupPaths = BukkitStartupPaths.resolveCurrent();
             List<IrisGeneratorBinding> bindings = BukkitWorldConfiguration.readIrisGeneratorBindings(
-                    startupPaths.bukkitConfiguration().toFile(),
+                    startupPaths.worldGenerators(),
                     levelId(startupPaths.levelRoot()),
                     startupPaths.levelRoot()
             );

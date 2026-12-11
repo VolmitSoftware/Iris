@@ -23,7 +23,7 @@ public class BukkitStartupPathsTest {
 
         assertEquals(serverRoot, paths.serverRoot());
         assertEquals(serverRoot.resolve("server.properties"), paths.serverProperties());
-        assertEquals(serverRoot.resolve("bukkit.yml"), paths.bukkitConfiguration());
+        assertEquals(serverRoot.resolve("bukkit.yml"), paths.worldGenerators().file());
         assertEquals(serverRoot, paths.worldContainer());
         assertEquals("world", paths.levelName());
         assertEquals(serverRoot.resolve("world"), paths.levelRoot());
@@ -52,7 +52,7 @@ public class BukkitStartupPathsTest {
         );
 
         assertEquals(properties, paths.serverProperties());
-        assertEquals(bukkit, paths.bukkitConfiguration());
+        assertEquals(bukkit, paths.worldGenerators().file());
         assertEquals(serverRoot.resolve("relative-worlds"), paths.worldContainer());
         assertEquals("argument-world", paths.levelName());
         assertEquals(serverRoot.resolve("relative-worlds/argument-world"), paths.levelRoot());
@@ -81,7 +81,7 @@ public class BukkitStartupPathsTest {
         );
 
         assertEquals(properties, paths.serverProperties());
-        assertEquals(bukkit, paths.bukkitConfiguration());
+        assertEquals(bukkit, paths.worldGenerators().file());
         assertEquals(serverRoot.resolve("long-worlds"), paths.worldContainer());
         assertEquals("long-world", paths.levelName());
         assertEquals(serverRoot.resolve("long-worlds/long-world"), paths.levelRoot());
@@ -111,7 +111,7 @@ public class BukkitStartupPathsTest {
         );
 
         assertEquals(properties, paths.serverProperties());
-        assertEquals(bukkit, paths.bukkitConfiguration());
+        assertEquals(bukkit, paths.worldGenerators().file());
         assertEquals(serverRoot.resolve("equals-worlds"), paths.worldContainer());
         assertEquals("last-world", paths.levelName());
         assertEquals(serverRoot.resolve("equals-worlds/last-world"), paths.levelRoot());
@@ -149,7 +149,7 @@ public class BukkitStartupPathsTest {
         );
 
         assertEquals(properties, propertiesPaths.serverProperties());
-        assertEquals(bukkit, propertiesPaths.bukkitConfiguration());
+        assertEquals(bukkit, propertiesPaths.worldGenerators().file());
         assertEquals(worldContainer, propertiesPaths.worldContainer());
         assertEquals(worldContainer.resolve("property-world"), propertiesPaths.levelRoot());
         assertEquals(absoluteLevel.toString(), argumentPaths.levelName());
@@ -211,7 +211,7 @@ public class BukkitStartupPathsTest {
         );
 
         assertEquals(properties, paths.serverProperties());
-        assertEquals(bukkit, paths.bukkitConfiguration());
+        assertEquals(bukkit, paths.worldGenerators().file());
         assertEquals(serverRoot.resolve("compact-worlds"), paths.worldContainer());
         assertEquals("compact-level", paths.levelName());
         assertEquals(serverRoot.resolve("compact-worlds/compact-level"), paths.levelRoot());
@@ -252,7 +252,7 @@ public class BukkitStartupPathsTest {
                 new String[]{"--", "-bcustom-bukkit.yml", "-Wcustom-worlds", "-wcustom-level"}
         );
 
-        assertEquals(serverRoot.resolve("bukkit.yml"), paths.bukkitConfiguration());
+        assertEquals(serverRoot.resolve("bukkit.yml"), paths.worldGenerators().file());
         assertEquals(serverRoot, paths.worldContainer());
         assertEquals("world", paths.levelName());
         assertEquals(serverRoot.resolve("world"), paths.levelRoot());

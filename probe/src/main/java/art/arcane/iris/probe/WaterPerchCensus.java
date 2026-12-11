@@ -1,5 +1,7 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.world.history.SavedChunkNbt;
+import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.util.nbt.io.NBTUtil;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 import art.arcane.volmlib.util.nbt.tag.IntArrayTag;
@@ -226,8 +228,8 @@ public final class WaterPerchCensus {
 
     private static void readChunk(CompoundTag root, int chunkX, int chunkZ, Map<Long, int[]> tops, Map<Long, int[]> waters,
                                   List<Start> starts) throws IOException {
-        if (root.get("Status") instanceof StringTag status
-                && !status.getValue().equals("minecraft:full") && !status.getValue().equals("full")) {
+        String status = SavedChunkNbt.status(root);
+        if (status != null && !SavedTerrainChunk.isComplete(status)) {
             return;
         }
         if (!(root.get("sections") instanceof ListTag<?> sections)) {

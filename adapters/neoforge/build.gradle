@@ -118,6 +118,7 @@ configurations {
     devBundle {
         canBeConsumed = false
         canBeResolved = true
+        exclude(group: 'org.jspecify')
     }
 }
 

@@ -57,7 +57,7 @@ import static org.mockito.Mockito.when;
 
 public class ModdedForcedDatapackTest {
     @Test
-    public void metadataUses263DataFormat() throws IOException {
+    public void metadataUses264DataFormat() throws IOException {
         IrisPlatform previous = IrisPlatforms.getOrNull();
         Path packDirectory = Files.createTempDirectory("iris-modded-pack-format");
         IrisPlatforms.unbind();
@@ -65,9 +65,9 @@ public class ModdedForcedDatapackTest {
             ModdedForcedDatapack.writePackMeta(packDirectory);
             JSONObject pack = new JSONObject(Files.readString(packDirectory.resolve("pack.mcmeta")))
                     .getJSONObject("pack");
-            assertEquals(121, pack.getInt("pack_format"));
-            assertEquals(121, pack.getInt("min_format"));
-            assertEquals(121, pack.getInt("max_format"));
+            assertEquals(129, pack.getInt("pack_format"));
+            assertEquals(129, pack.getInt("min_format"));
+            assertEquals(129, pack.getInt("max_format"));
         } finally {
             if (previous != null) {
                 IrisPlatforms.bind(previous);

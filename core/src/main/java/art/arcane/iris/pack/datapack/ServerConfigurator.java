@@ -85,6 +85,10 @@ import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
 public class ServerConfigurator {
     private static final Object DATAPACK_INSTALL_LOCK = new Object();
+    private static final String SPIGOT_SETTINGS = "spigot-settings";
+    static final String SPIGOT_TIMEOUT = "settings.timeout-time";
+    static final String PAPER_TIMEOUT = "watchdog.timeout-seconds";
+    static final String PAPER_EARLY_WARNING_DELAY = "watchdog.early-warning-delay";
     private static final String COMPILER_INPUT_FINGERPRINT_CACHE = "datapack-compiler-input-fingerprint";
     static final String POST_COMPILE_RESTART_WARNING = "Iris installed updated datapack registry entries; "
             + "restart the server before creating worlds or opening Studios.";
@@ -103,15 +107,14 @@ public class ServerConfigurator {
         }
         IrisSettings.IrisSettingsAutoconfiguration s = IrisSettings.get().getAutoConfiguration();
         if (s.isConfigureSpigotTimeoutTime()) {
-            Throwable failure = J.attemptCatch(ServerConfigurator::increaseKeepAliveSpigot);
+            Throwable failure = J.attemptCatch(ServerConfigurator::increaseServerTimeout);
             if (failure != null) {
-                IrisLogging.reportError("Unable to persist the Spigot timeout setting.", failure);
+                IrisLogging.reportError("Unable to persist the server timeout setting.", failure);
             }
         } else {
-            Throwable failure = J.attemptCatch(() -> timeoutConfiguration().restore(
-                    "settings.timeout-time", serverConfigurationOption("spigot-settings"), Bukkit.spigot().getConfig()));
+            Throwable failure = J.attemptCatch(ServerConfigurator::restoreServerTimeout);
             if (failure != null) {
-                IrisLogging.reportError("Unable to restore the Spigot timeout setting.", failure);
+                IrisLogging.reportError("Unable to restore the server timeout setting.", failure);
             }
         }
 
@@ -122,7 +125,7 @@ public class ServerConfigurator {
             }
         } else if (!s.isConfigurePaperWatchdogDelay()) {
             Throwable failure = J.attemptCatch(() -> timeoutConfiguration().restore(
-                    "watchdog.early-warning-delay", null, null));
+                    PAPER_EARLY_WARNING_DELAY, null, null));
             if (failure != null) {
                 IrisLogging.reportError("Unable to restore the Paper watchdog setting.", failure);
             }
@@ -252,38 +255,98 @@ public class ServerConfigurator {
         }
     }
 
-    private static void increaseKeepAliveSpigot() throws IOException, ReflectiveOperationException {
-        increaseKeepAliveSpigot(serverConfigurationOption("spigot-settings"), Bukkit.spigot().getConfig(), timeoutConfiguration());
+    /**
+     * Spigot reads its watchdog timeout from spigot.yml {@code settings.timeout-time}. Paper 26.4 removed spigot.yml
+     * and {@code Server.Spigot#getConfig}, migrating the setting to paper-global.yml {@code watchdog.timeout-seconds}.
+     */
+    private static void increaseServerTimeout()
+            throws IOException, InvalidConfigurationException, ReflectiveOperationException {
+        YamlConfiguration spigot = liveSpigotConfiguration();
+        if (spigot != null) {
+            increaseKeepAliveSpigot(serverConfigurationOption(SPIGOT_SETTINGS), spigot, timeoutConfiguration());
+        } else if (BukkitPlatform.isPaperServer()) {
+            increasePaperWatchdogTimeout(paperGlobalConfiguration(), timeoutConfiguration());
+        }
+    }
+
+    private static void restoreServerTimeout() throws IOException, ReflectiveOperationException {
+        ServerTimeoutConfiguration timeouts = timeoutConfiguration();
+        YamlConfiguration spigot = liveSpigotConfiguration();
+        timeouts.restore(SPIGOT_TIMEOUT, spigot == null ? null : serverConfigurationOption(SPIGOT_SETTINGS), spigot);
+        timeouts.restore(PAPER_TIMEOUT, null, null);
+    }
+
+    private static YamlConfiguration liveSpigotConfiguration() throws ReflectiveOperationException {
+        Method spigotGetter;
+        try {
+            spigotGetter = Server.class.getMethod("spigot");
+        } catch (NoSuchMethodException removed) {
+            return null;
+        }
+        return liveSpigotConfiguration(spigotGetter.getReturnType(), spigotGetter.invoke(Bukkit.getServer()));
+    }
+
+    static YamlConfiguration liveSpigotConfiguration(Class<?> spigotType, Object spigot)
+            throws ReflectiveOperationException {
+        Method getter;
+        try {
+            getter = spigotType.getMethod("getConfig");
+        } catch (NoSuchMethodException removed) {
+            return null;
+        }
+        return getter.invoke(spigot) instanceof YamlConfiguration configuration ? configuration : null;
     }
 
     static void increaseKeepAliveSpigot(Path file, YamlConfiguration configuration, ServerTimeoutConfiguration timeouts) throws IOException {
-        long previous = configuration.getLong("settings.timeout-time");
+        long previous = configuration.getLong(SPIGOT_TIMEOUT);
         long minimum = TimeUnit.MINUTES.toSeconds(5);
         if (previous >= minimum) {
             return;
         }
-        timeouts.raise(file, configuration, "settings.timeout-time", minimum);
-        IrisLogging.warn("Updated " + file + " settings.timeout-time: " + previous + " -> " + minimum
+        timeouts.raise(file, configuration, SPIGOT_TIMEOUT, minimum);
+        IrisLogging.warn("Updated " + file + " " + SPIGOT_TIMEOUT + ": " + previous + " -> " + minimum
                 + " seconds. Takes effect after a server restart.");
         IrisLogging.warn("Disable autoConfiguration.configureSpigotTimeoutTime in iris.json to manage this setting yourself.");
     }
 
     private static void increasePaperWatchdog() throws IOException, InvalidConfigurationException, ReflectiveOperationException {
-        increasePaperWatchdog(serverConfigurationOption("paper-settings-directory").resolve("paper-global.yml"), timeoutConfiguration());
+        increasePaperWatchdog(paperGlobalConfiguration(), timeoutConfiguration());
     }
 
     static void increasePaperWatchdog(Path file, ServerTimeoutConfiguration timeouts) throws IOException, InvalidConfigurationException {
+        if (raisePaperGlobal(file, timeouts, PAPER_EARLY_WARNING_DELAY, TimeUnit.MINUTES.toMillis(3), "milliseconds")) {
+            IrisLogging.warn("Disable autoConfiguration.configurePaperWatchdogDelay in iris.json to manage this setting yourself.");
+        }
+    }
+
+    static void increasePaperWatchdogTimeout(Path file, ServerTimeoutConfiguration timeouts)
+            throws IOException, InvalidConfigurationException {
+        if (raisePaperGlobal(file, timeouts, PAPER_TIMEOUT, TimeUnit.MINUTES.toSeconds(5), "seconds")) {
+            IrisLogging.warn("Disable autoConfiguration.configureSpigotTimeoutTime in iris.json to manage this setting yourself.");
+        }
+    }
+
+    private static boolean raisePaperGlobal(
+            Path file,
+            ServerTimeoutConfiguration timeouts,
+            String key,
+            long minimum,
+            String unit
+    ) throws IOException, InvalidConfigurationException {
         YamlConfiguration configuration = new YamlConfiguration();
         configuration.load(file.toFile());
-        long previous = configuration.getLong("watchdog.early-warning-delay");
-        long minimum = TimeUnit.MINUTES.toMillis(3);
+        long previous = configuration.getLong(key);
         if (previous >= minimum) {
-            return;
+            return false;
         }
-        timeouts.raise(file, configuration, "watchdog.early-warning-delay", minimum);
-        IrisLogging.warn("Updated " + file + " watchdog.early-warning-delay: " + previous + " -> " + minimum
-                + " milliseconds. Takes effect after a server restart.");
-        IrisLogging.warn("Disable autoConfiguration.configurePaperWatchdogDelay in iris.json to manage this setting yourself.");
+        timeouts.raise(file, configuration, key, minimum);
+        IrisLogging.warn("Updated " + file + " " + key + ": " + previous + " -> " + minimum
+                + " " + unit + ". Takes effect after a server restart.");
+        return true;
+    }
+
+    private static Path paperGlobalConfiguration() throws IOException, ReflectiveOperationException {
+        return serverConfigurationOption("paper-settings-directory").resolve("paper-global.yml");
     }
 
     private static ServerTimeoutConfiguration timeoutConfiguration() {
@@ -550,7 +613,7 @@ public class ServerConfigurator {
             throw new IOException("Configured level root has no Paper startup level id: " + levelRoot);
         }
         return BukkitWorldConfiguration.readIrisGeneratorBindings(
-                ServerProperties.BUKKIT_YML,
+                ServerProperties.WORLD_GENERATORS,
                 levelId,
                 levelRoot.toPath()
         );
@@ -1012,6 +1075,13 @@ public class ServerConfigurator {
                         continue;
                     }
                     Path target = Path.of(saved.file());
+                    if (!Files.exists(target)) {
+                        IrisLogging.info("Forgot the saved " + key + " for " + target
+                                + " because the server no longer has that file.");
+                        changes.remove(saved);
+                        writeChanges(changes);
+                        continue;
+                    }
                     YamlConfiguration configuration = load(target);
                     if (Objects.equals(value(configuration, key), saved.applied())) {
                         configuration.set(key, saved.original());
@@ -1086,7 +1156,8 @@ public class ServerConfigurator {
                 Objects.requireNonNull(file, "file");
                 Objects.requireNonNull(key, "key");
                 if (!Path.of(file).isAbsolute() || applied <= 0
-                        || !key.equals("settings.timeout-time") && !key.equals("watchdog.early-warning-delay")) {
+                        || !key.equals(SPIGOT_TIMEOUT) && !key.equals(PAPER_TIMEOUT)
+                        && !key.equals(PAPER_EARLY_WARNING_DELAY)) {
                     throw new IllegalArgumentException("Invalid saved server timeout");
                 }
             }

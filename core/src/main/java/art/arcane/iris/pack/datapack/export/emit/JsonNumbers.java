@@ -17,7 +17,7 @@ public final class JsonNumbers {
         }
         double normalized = value == 0.0 ? 0.0 : value;
         return switch (target) {
-            case V26_3 -> new JsonPrimitive(shortestDecimal((float) normalized));
+            case V26_3, V26_4 -> new JsonPrimitive(shortestDecimal((float) normalized));
             default -> throw WorldgenExportTargets.unsupported(target.getVersion());
         };
     }

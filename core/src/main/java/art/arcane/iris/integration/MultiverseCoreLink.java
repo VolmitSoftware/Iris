@@ -161,7 +161,7 @@ public class MultiverseCoreLink {
     /**
      * Re-imposes Iris' intended Multiverse state on every world Iris owns.
      * <p>
-     * Iris registers worlds it creates, but worlds reconciled out of bukkit.yml at boot are registered
+     * Iris registers worlds it creates, but worlds reconciled out of the world generator configuration at boot are registered
      * by Multiverse's own auto-import instead, which defaults {@code auto-load} and {@code adjust-spawn}
      * on. Auto-load makes Multiverse try to load an Iris world every boot and log a SEVERE when Paper
      * has already loaded it, and adjust-spawn hands Multiverse the authority to relocate and persist a
@@ -335,7 +335,7 @@ public class MultiverseCoreLink {
     /**
      * Binds a live Iris world into Multiverse's loaded registry.
      * <p>
-     * Iris turns {@code auto-load} off and loads its worlds out of bukkit.yml before Multiverse enables, so
+     * Iris turns {@code auto-load} off and loads its worlds out of the world generator configuration before Multiverse enables, so
      * Multiverse never adopts them: {@code mv list} calls a running world UNLOADED and every command that
      * needs a loaded world - {@code mv info}, {@code mv gamerule} - refuses it.
      * <p>
@@ -409,7 +409,7 @@ public class MultiverseCoreLink {
     }
 
     /**
-     * Re-imposes Iris ownership on one Multiverse entry. Iris drives loading through bukkit.yml and owns
+     * Re-imposes Iris ownership on one Multiverse entry. Iris drives loading through the world generator configuration and owns
      * the spawn, so Multiverse must neither load the world nor move its spawn.
      *
      * @return true when something was changed

@@ -159,10 +159,6 @@ public final class Placements {
         return offset(json, x, y, z);
     }
 
-    public static JsonObject water(int x, int y, int z) {
-        return fluids(List.of("minecraft:water", "minecraft:flowing_water"), x, y, z);
-    }
-
     public static JsonObject fluids(Collection<String> fluids, int x, int y, int z) {
         JsonArray list = new JsonArray(fluids.size());
         for (String fluid : fluids) {

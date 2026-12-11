@@ -6,20 +6,12 @@ import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import org.bukkit.NamespacedKey;
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -31,7 +23,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class BukkitWorldConfiguration {
-    private static final String DEFAULT_WORLD_CONTAINER = ".";
     private static final Object MUTATION_LOCK = new Object();
     private static final List<NamespacedKey> VANILLA_SLOTS = List.of(
             NamespacedKey.minecraft("overworld"),
@@ -41,90 +32,104 @@ public final class BukkitWorldConfiguration {
     private BukkitWorldConfiguration() {
     }
 
-    public static Registration register(File configurationFile, String worldName, String dimension, Long seed) throws IOException {
-        Objects.requireNonNull(configurationFile, "configurationFile");
+    public static Registration register(WorldGeneratorStore store, String worldName, String dimension, Long seed)
+            throws IOException {
+        Objects.requireNonNull(store, "store");
         String requiredWorldName = requireWorldName(worldName);
         String requiredDimension = requireName(dimension, "Dimension");
+        Long storedSeed = storedSeed(store, seed);
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = load(configurationFile);
-            ConfigurationSection worlds = configuration.getConfigurationSection("worlds");
-            if (worlds == null) {
-                worlds = configuration.createSection("worlds");
-            }
-
-            ConfigurationSection existing = worlds.getConfigurationSection(requiredWorldName);
+            WorldGeneratorStore.Document document = store.load();
+            Map<String, Object> worlds = document.requireWorlds();
+            Object existing = worlds.get(requiredWorldName);
             String generator = "Iris:" + requiredDimension;
             if (existing != null) {
-                String existingGenerator = existing.getString("generator");
-                Long existingSeed = existing.contains("seed") ? existing.getLong("seed") : null;
-                if (!generator.equals(existingGenerator) || !Objects.equals(seed, existingSeed)) {
-                    throw new IOException("bukkit.yml already contains a different definition for world \""
+                WorldGeneratorSnapshot current = snapshot(document, requiredWorldName);
+                if (!generator.equals(current.generator()) || !Objects.equals(storedSeed, current.seed())) {
+                    throw new IOException(store.fileName() + " already contains a different definition for world \""
                             + requiredWorldName + "\".");
                 }
                 return Registration.UNCHANGED;
             }
 
-            ConfigurationSection created = worlds.createSection(requiredWorldName);
-            created.set("generator", generator);
-            if (seed != null) {
-                created.set("seed", seed);
+            Map<String, Object> created = new LinkedHashMap<>();
+            created.put("generator", generator);
+            if (storedSeed != null) {
+                created.put("seed", storedSeed);
             }
-            saveAtomic(configurationFile.toPath(), configuration);
+            worlds.put(requiredWorldName, created);
+            document.save(false);
             return Registration.CREATED;
         }
     }
 
-    public static WorldGeneratorSnapshot snapshot(File configurationFile, String worldName) throws IOException {
-        Objects.requireNonNull(configurationFile, "configurationFile");
+    public static WorldGeneratorSnapshot snapshot(WorldGeneratorStore store, String worldName) throws IOException {
+        Objects.requireNonNull(store, "store");
         String requiredWorldName = requireWorldName(worldName);
         synchronized (MUTATION_LOCK) {
-            return snapshot(load(configurationFile), requiredWorldName);
+            return snapshot(store.load(), requiredWorldName);
         }
     }
 
-    public static String readWorldContainer(File configurationFile) throws IOException {
-        File requiredConfigurationFile = Objects.requireNonNull(configurationFile, "configurationFile");
-        Path configurationPath = requiredConfigurationFile.toPath();
-        if (!Files.exists(configurationPath, LinkOption.NOFOLLOW_LINKS)) {
-            return DEFAULT_WORLD_CONTAINER;
-        }
-        if (!Files.isRegularFile(configurationPath)) {
-            throw new IOException("Configured Bukkit configuration is not a regular file: " + configurationPath);
-        }
+    /**
+     * The generator string configured for one world, or null when the world has none.
+     */
+    public static String configuredGenerator(WorldGeneratorStore store, String worldName) throws IOException {
+        Objects.requireNonNull(store, "store");
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = load(requiredConfigurationFile);
-            Object configured = configuration.get("settings.world-container");
-            if (configured == null) {
-                return DEFAULT_WORLD_CONTAINER;
+            Map<String, Object> worlds = store.loadIfPresent().worlds();
+            Object world = worlds == null ? null : worlds.get(worldName);
+            return world instanceof Map<?, ?> section && section.get("generator") instanceof String generator
+                    ? generator
+                    : null;
+        }
+    }
+
+    public static Long configuredSeed(WorldGeneratorStore store, String worldName) throws IOException {
+        Objects.requireNonNull(store, "store");
+        synchronized (MUTATION_LOCK) {
+            Map<String, Object> worlds = store.loadIfPresent().worlds();
+            Object world = worlds == null ? null : worlds.get(worldName);
+            return world instanceof Map<?, ?> section && section.get("seed") instanceof Number seed
+                    ? seed.longValue()
+                    : null;
+        }
+    }
+
+    /**
+     * Every configured world that names a generator, in file order, mapped to its generator string.
+     */
+    public static Map<String, String> readConfiguredGenerators(WorldGeneratorStore store) throws IOException {
+        Objects.requireNonNull(store, "store");
+        synchronized (MUTATION_LOCK) {
+            Map<String, Object> worlds = store.loadIfPresent().worlds();
+            Map<String, String> generators = new LinkedHashMap<>();
+            if (worlds == null) {
+                return generators;
             }
-            if (!(configured instanceof String value)) {
-                throw new IOException("Bukkit settings.world-container must be a path string");
+            for (Map.Entry<String, Object> entry : worlds.entrySet()) {
+                if (entry.getValue() instanceof Map<?, ?> world && world.get("generator") instanceof String generator) {
+                    generators.put(entry.getKey(), generator);
+                }
             }
-            if (value.isBlank()) {
-                throw new IOException("Configured world container is empty");
-            }
-            return value;
+            return generators;
         }
     }
 
     public static List<IrisGeneratorBinding> readIrisGeneratorBindings(
-            File configurationFile,
+            WorldGeneratorStore store,
             String levelName,
             Path levelRoot
     ) throws IOException {
-        File requiredConfigurationFile = Objects.requireNonNull(configurationFile, "configurationFile");
+        WorldGeneratorStore requiredStore = Objects.requireNonNull(store, "store");
         String requiredLevelName = requireName(levelName, "Level name");
         Path requiredLevelRoot = Objects.requireNonNull(levelRoot, "levelRoot")
                 .toAbsolutePath()
                 .normalize();
-        Path configurationPath = requiredConfigurationFile.toPath();
-        if (!Files.exists(configurationPath, LinkOption.NOFOLLOW_LINKS)) {
-            return List.of();
-        }
         synchronized (MUTATION_LOCK) {
             Map<WorldSlotKey, IrisGeneratorBinding> bindings = new LinkedHashMap<>();
             for (IrisWorldCandidate candidate : readIrisWorldCandidates(
-                    load(requiredConfigurationFile),
+                    requiredStore.loadIfPresent(),
                     requiredLevelName
             )) {
                 String configuredName = candidate.configuredWorldName();
@@ -149,7 +154,7 @@ public final class BukkitWorldConfiguration {
                             expectedDimensionRoot(requiredLevelRoot, candidate.worldKey()));
                     continue;
                 }
-                String dimension = selectedIrisDimension(candidate.configuredGenerator(), configuredName);
+                String dimension = selectedIrisDimension(requiredStore, candidate.configuredGenerator(), configuredName);
                 WorldSlotKey worldKey = new WorldSlotKey(
                         candidate.worldKey().getNamespace(),
                         candidate.worldKey().getKey()
@@ -157,7 +162,7 @@ public final class BukkitWorldConfiguration {
                 IrisGeneratorBinding binding = new IrisGeneratorBinding(configuredName, worldKey, dimension);
                 IrisGeneratorBinding previous = bindings.putIfAbsent(worldKey, binding);
                 if (previous != null) {
-                    throw new IOException("bukkit.yml maps both \"" + previous.configuredWorldName()
+                    throw new IOException(requiredStore.fileName() + " maps both \"" + previous.configuredWorldName()
                             + "\" and \"" + configuredName + "\" to " + worldKey + ".");
                 }
             }
@@ -166,8 +171,8 @@ public final class BukkitWorldConfiguration {
     }
 
     /**
-     * Classifies the world storage behind every Iris entry in bukkit.yml, and behind every vanilla slot of the level
-     * that holds an Iris world, bound or not.
+     * Classifies the world storage behind every Iris entry in the world generator store, and behind every vanilla
+     * slot of the level that holds an Iris world, bound or not.
      * <p>
      * {@link #readIrisGeneratorBindings} answers "which worlds can Iris bind", which deliberately drops
      * anything without storage. Startup needs the opposite view: a world whose folder is on disk but whose
@@ -176,11 +181,11 @@ public final class BukkitWorldConfiguration {
      * any level loads, so it is reported here rather than discovered at world-generation time.
      */
     public static List<IrisWorldStorageEntry> auditIrisWorldStorage(
-            File configurationFile,
+            WorldGeneratorStore store,
             String levelName,
             Path levelRoot
     ) throws IOException {
-        File requiredConfigurationFile = Objects.requireNonNull(configurationFile, "configurationFile");
+        WorldGeneratorStore requiredStore = Objects.requireNonNull(store, "store");
         String requiredLevelName = requireName(levelName, "Level name");
         Path requiredLevelRoot = Objects.requireNonNull(levelRoot, "levelRoot")
                 .toAbsolutePath()
@@ -190,27 +195,29 @@ public final class BukkitWorldConfiguration {
             throw new IOException("Selected level root has no world container: " + requiredLevelRoot);
         }
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = Files.exists(requiredConfigurationFile.toPath(), LinkOption.NOFOLLOW_LINKS)
-                    ? load(requiredConfigurationFile)
-                    : new YamlConfiguration();
+            WorldGeneratorStore.Document document = requiredStore.loadIfPresent();
             List<IrisWorldStorageEntry> entries = new ArrayList<>();
-            for (IrisWorldCandidate candidate : readIrisWorldCandidates(configuration, requiredLevelName)) {
+            for (IrisWorldCandidate candidate : readIrisWorldCandidates(document, requiredLevelName)) {
                 entries.add(classifyStorage(worldContainer, requiredLevelRoot, candidate));
             }
+            Map<String, Object> worlds = document.worlds();
             for (NamespacedKey vanillaSlot : VANILLA_SLOTS) {
                 Path dimensionRoot = expectedDimensionRoot(requiredLevelRoot, vanillaSlot);
                 if (!IrisWorldStorage.holdsIrisContent(dimensionRoot)) {
                     continue;
                 }
                 String configuredName = IrisWorldStorage.configuredWorldName(vanillaSlot, requiredLevelName);
-                if (configuration.get("worlds." + configuredName + ".generator") instanceof String generator
+                Object world = worlds == null ? null : worlds.get(configuredName);
+                if (world instanceof Map<?, ?> section
+                        && section.get("generator") instanceof String generator
                         && isIrisGenerator(generator.trim())) {
                     entries.add(classifyStorage(worldContainer, requiredLevelRoot,
                             new IrisWorldCandidate(configuredName, vanillaSlot, generator.trim())));
                 } else {
                     entries.add(new IrisWorldStorageEntry(configuredName,
                             new WorldSlotKey(vanillaSlot.getNamespace(), vanillaSlot.getKey()), dimensionRoot,
-                            IrisWorldStorageState.UNBOUND, "bukkit.yml does not name Iris as its generator"));
+                            IrisWorldStorageState.UNBOUND,
+                            requiredStore.fileName() + " does not name Iris as its generator"));
                 }
             }
             return List.copyOf(entries);
@@ -365,38 +372,36 @@ public final class BukkitWorldConfiguration {
     }
 
     /**
-     * Every canonical Iris entry in bukkit.yml, in configured-name order, before any storage is inspected.
-     * Malformed entries throw exactly as they always did; entries that are not Iris', or whose name is not
-     * the canonical startup name for their key, are dropped.
+     * Every canonical Iris entry in the world generator store, in configured-name order, before any storage is
+     * inspected. Malformed entries throw; entries that are not Iris', or whose name is not the canonical startup
+     * name for their key, are dropped.
      */
     private static List<IrisWorldCandidate> readIrisWorldCandidates(
-            YamlConfiguration configuration,
+            WorldGeneratorStore.Document document,
             String levelName
     ) throws IOException {
-        Object rawWorlds = configuration.get("worlds");
-        ConfigurationSection worlds = configuration.getConfigurationSection("worlds");
-        if (rawWorlds != null && worlds == null) {
-            throw new IOException("bukkit.yml worlds entry is not a section.");
+        WorldGeneratorStore store = document.store();
+        if (document.malformed()) {
+            throw new IOException(store.fileName() + " " + store.sectionKey() + " entry is not a section.");
         }
+        Map<String, Object> worlds = document.worlds();
         if (worlds == null) {
             return List.of();
         }
 
-        List<String> configuredNames = new ArrayList<>(worlds.getKeys(false));
+        List<String> configuredNames = new ArrayList<>(worlds.keySet());
         configuredNames.sort(Comparator.naturalOrder());
         List<IrisWorldCandidate> candidates = new ArrayList<>(configuredNames.size());
         for (String configuredName : configuredNames) {
             Object rawWorld = worlds.get(configuredName);
-            ConfigurationSection world = worlds.getConfigurationSection(configuredName);
-            if (rawWorld != null && world == null) {
-                throw new IOException("bukkit.yml world entry \"" + configuredName + "\" is not a section.");
+            if (rawWorld != null && !(rawWorld instanceof Map<?, ?>)) {
+                throw new IOException(store.fileName() + " world entry \"" + configuredName + "\" is not a section.");
             }
-            if (world == null || !world.getKeys(false).contains("generator")) {
+            if (!(rawWorld instanceof Map<?, ?> world) || !world.containsKey("generator")) {
                 continue;
             }
-            Object rawGenerator = world.get("generator");
-            if (!(rawGenerator instanceof String generator)) {
-                throw new IOException("bukkit.yml generator for world \"" + configuredName
+            if (!(world.get("generator") instanceof String generator)) {
+                throw new IOException(store.fileName() + " generator for world \"" + configuredName
                         + "\" is not a string.");
             }
             String configuredGenerator = generator.trim();
@@ -408,7 +413,7 @@ public final class BukkitWorldConfiguration {
             try {
                 namespacedKey = IrisWorldStorage.keyFromConfiguredWorldName(configuredName, levelName);
             } catch (IllegalArgumentException failure) {
-                throw new IOException("bukkit.yml contains an invalid Iris world name \""
+                throw new IOException(store.fileName() + " contains an invalid Iris world name \""
                         + configuredName + "\".", failure);
             }
             if (!"iris".equals(namespacedKey.getNamespace())) {
@@ -423,31 +428,29 @@ public final class BukkitWorldConfiguration {
     }
 
     /**
-     * True when a bukkit.yml world the server loads names Iris as its generator: the level's overworld, nether or
-     * end, or a world whose dimension folder exists. CraftServer asks a plugin for a generator only for worlds it
-     * creates, so these are the ones a disabled Iris would hand to vanilla; an entry for a world that is never
-     * created is not.
+     * True when a world the server loads names Iris as its generator: the level's overworld, nether or end, or a
+     * world whose dimension folder exists. CraftServer asks a plugin for a generator only for worlds it creates,
+     * so these are the ones a disabled Iris would hand to vanilla; an entry for a world that is never created is
+     * not.
      */
-    public static boolean configuresLoadingIrisWorld(File configurationFile, Path levelRoot) throws IOException {
-        Path configurationPath = Objects.requireNonNull(configurationFile, "configurationFile").toPath();
+    public static boolean configuresLoadingIrisWorld(WorldGeneratorStore store, Path levelRoot) throws IOException {
+        WorldGeneratorStore requiredStore = Objects.requireNonNull(store, "store");
         Path root = Objects.requireNonNull(levelRoot, "levelRoot").toAbsolutePath().normalize();
         Path levelName = root.getFileName();
         Path worldContainer = root.getParent();
         if (levelName == null || worldContainer == null) {
             throw new IOException("Selected level root has no world container: " + root);
         }
-        if (!Files.exists(configurationPath, LinkOption.NOFOLLOW_LINKS)) {
-            return false;
-        }
         synchronized (MUTATION_LOCK) {
-            ConfigurationSection worlds = load(configurationFile).getConfigurationSection("worlds");
+            Map<String, Object> worlds = requiredStore.loadIfPresent().worlds();
             if (worlds == null) {
                 return false;
             }
-            for (String worldName : worlds.getKeys(false)) {
-                if (worlds.get(worldName + ".generator") instanceof String generator
+            for (Map.Entry<String, Object> entry : worlds.entrySet()) {
+                if (entry.getValue() instanceof Map<?, ?> world
+                        && world.get("generator") instanceof String generator
                         && isIrisGenerator(generator.trim())
-                        && loadsAtStartup(worldContainer, root, levelName.toString(), worldName)) {
+                        && loadsAtStartup(worldContainer, root, levelName.toString(), entry.getKey())) {
                     return true;
                 }
             }
@@ -476,238 +479,170 @@ public final class BukkitWorldConfiguration {
     }
 
     public static GeneratorReplacement replaceIfMatching(
-            File configurationFile,
+            WorldGeneratorStore store,
             String worldName,
             WorldGeneratorSnapshot expected,
             String dimension,
             Long seed
     ) throws IOException {
-        Objects.requireNonNull(configurationFile, "configurationFile");
+        Objects.requireNonNull(store, "store");
         String requiredWorldName = requireWorldName(worldName);
         WorldGeneratorSnapshot requiredExpected = Objects.requireNonNull(expected, "expected");
         String requiredDimension = requireName(dimension, "Dimension");
-        WorldGeneratorSnapshot replacement = WorldGeneratorSnapshot.configured(requiredDimension, seed);
+        WorldGeneratorSnapshot replacement = WorldGeneratorSnapshot.configured(requiredDimension, storedSeed(store, seed));
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = load(configurationFile);
-            WorldGeneratorSnapshot current = snapshot(configuration, requiredWorldName);
+            WorldGeneratorStore.Document document = store.load();
+            WorldGeneratorSnapshot current = snapshot(document, requiredWorldName);
             if (!current.matchesGeneratorAndSeed(requiredExpected)) {
                 return new GeneratorReplacement(false, current, replacement);
             }
-            apply(configuration, requiredWorldName, replacement);
-            saveAtomic(configurationFile.toPath(), configuration, true);
+            apply(document, requiredWorldName, replacement);
+            document.save(true);
             return new GeneratorReplacement(true, current, replacement);
         }
     }
 
     public static boolean restoreIfMatching(
-            File configurationFile,
+            WorldGeneratorStore store,
             String worldName,
             WorldGeneratorSnapshot expectedCurrent,
             WorldGeneratorSnapshot restoration
     ) throws IOException {
-        Objects.requireNonNull(configurationFile, "configurationFile");
+        Objects.requireNonNull(store, "store");
         String requiredWorldName = requireWorldName(worldName);
         WorldGeneratorSnapshot requiredExpected = Objects.requireNonNull(expectedCurrent, "expectedCurrent");
         WorldGeneratorSnapshot requiredRestoration = Objects.requireNonNull(restoration, "restoration");
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = load(configurationFile);
-            WorldGeneratorSnapshot current = snapshot(configuration, requiredWorldName);
+            WorldGeneratorStore.Document document = store.load();
+            WorldGeneratorSnapshot current = snapshot(document, requiredWorldName);
             if (!current.matchesGeneratorAndSeed(requiredExpected)) {
                 return false;
             }
-            apply(configuration, requiredWorldName, requiredRestoration);
-            saveAtomic(configurationFile.toPath(), configuration, true);
+            apply(document, requiredWorldName, requiredRestoration);
+            document.save(true);
             return true;
         }
     }
 
-    public static boolean remove(File configurationFile, String worldName) throws IOException {
-        Objects.requireNonNull(configurationFile, "configurationFile");
+    public static boolean remove(WorldGeneratorStore store, String worldName) throws IOException {
+        Objects.requireNonNull(store, "store");
         String requiredWorldName = requireWorldName(worldName);
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = load(configurationFile);
-            ConfigurationSection worlds = configuration.getConfigurationSection("worlds");
+            WorldGeneratorStore.Document document = store.load();
+            Map<String, Object> worlds = document.worlds();
             if (worlds == null || worlds.get(requiredWorldName) == null) {
                 return false;
             }
 
-            worlds.set(requiredWorldName, null);
-            if (worlds.getKeys(false).isEmpty()) {
-                configuration.set("worlds", null);
-            }
-            saveAtomic(configurationFile.toPath(), configuration);
+            worlds.remove(requiredWorldName);
+            document.dropEmptyWorlds();
+            document.save(false);
             return true;
         }
     }
 
     public static boolean removeIfMatching(
-            File configurationFile,
+            WorldGeneratorStore store,
             String worldName,
             String dimension,
             Long seed
     ) throws IOException {
-        Objects.requireNonNull(configurationFile, "configurationFile");
+        Objects.requireNonNull(store, "store");
         String requiredWorldName = requireWorldName(worldName);
         String requiredDimension = requireName(dimension, "Dimension");
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = load(configurationFile);
-            ConfigurationSection worlds = configuration.getConfigurationSection("worlds");
-            if (worlds == null) {
+            WorldGeneratorStore.Document document = store.load();
+            Map<String, Object> worlds = document.worlds();
+            if (worlds == null || !(worlds.get(requiredWorldName) instanceof Map<?, ?>)) {
+                return false;
+            }
+            WorldGeneratorSnapshot current = snapshot(document, requiredWorldName);
+            if (!("Iris:" + requiredDimension).equals(current.generator())
+                    || !Objects.equals(storedSeed(store, seed), current.seed())) {
                 return false;
             }
 
-            ConfigurationSection existing = worlds.getConfigurationSection(requiredWorldName);
-            if (existing == null) {
-                return false;
-            }
-            String expectedGenerator = "Iris:" + requiredDimension;
-            String actualGenerator = existing.getString("generator");
-            Long actualSeed = existing.contains("seed") ? existing.getLong("seed") : null;
-            if (!expectedGenerator.equals(actualGenerator) || !Objects.equals(seed, actualSeed)) {
-                return false;
-            }
-
-            worlds.set(requiredWorldName, null);
-            if (worlds.getKeys(false).isEmpty()) {
-                configuration.set("worlds", null);
-            }
-            saveAtomic(configurationFile.toPath(), configuration);
+            worlds.remove(requiredWorldName);
+            document.dropEmptyWorlds();
+            document.save(false);
             return true;
         }
     }
 
-    public static int removeMatching(File configurationFile, Predicate<String> matcher) throws IOException {
-        Objects.requireNonNull(configurationFile, "configurationFile");
+    public static int removeMatching(WorldGeneratorStore store, Predicate<String> matcher) throws IOException {
+        Objects.requireNonNull(store, "store");
         Predicate<String> requiredMatcher = Objects.requireNonNull(matcher, "matcher");
         synchronized (MUTATION_LOCK) {
-            YamlConfiguration configuration = load(configurationFile);
-            ConfigurationSection worlds = configuration.getConfigurationSection("worlds");
+            WorldGeneratorStore.Document document = store.load();
+            Map<String, Object> worlds = document.worlds();
             if (worlds == null) {
                 return 0;
             }
 
             int removed = 0;
-            for (String worldName : new ArrayList<>(worlds.getKeys(false))) {
+            for (String worldName : new ArrayList<>(worlds.keySet())) {
                 if (!requiredMatcher.test(worldName)) {
                     continue;
                 }
-                worlds.set(worldName, null);
+                worlds.remove(worldName);
                 removed++;
             }
             if (removed == 0) {
                 return 0;
             }
-            if (worlds.getKeys(false).isEmpty()) {
-                configuration.set("worlds", null);
-            }
-            saveAtomic(configurationFile.toPath(), configuration);
+            document.dropEmptyWorlds();
+            document.save(false);
             return removed;
         }
     }
 
-    static void saveAtomic(Path target, YamlConfiguration configuration) throws IOException {
-        saveAtomic(target, configuration, false);
+    /**
+     * The entry {@link #replaceIfMatching} writes for this dimension and seed, as this store keeps it.
+     */
+    public static WorldGeneratorSnapshot configuredSnapshot(WorldGeneratorStore store, String dimension, Long seed) {
+        return WorldGeneratorSnapshot.configured(
+                requireName(dimension, "Dimension"),
+                storedSeed(Objects.requireNonNull(store, "store"), seed));
     }
 
-    private static void saveAtomic(
-            Path target,
-            YamlConfiguration configuration,
-            boolean requireAtomicReplacement
-    ) throws IOException {
-        Path absoluteTarget = target.toAbsolutePath().normalize();
-        requireRegularConfigurationFile(absoluteTarget);
-        Path parent = absoluteTarget.getParent();
-        if (parent == null) {
-            throw new IOException("bukkit.yml target has no parent: " + absoluteTarget);
-        }
-        Files.createDirectories(parent);
-        Path staged = Files.createTempFile(parent, ".bukkit-worlds-", ".yml");
-        try {
-            configuration.save(staged.toFile());
-            try (FileChannel channel = FileChannel.open(staged, StandardOpenOption.WRITE)) {
-                channel.force(true);
-            }
-            requireRegularConfigurationFile(absoluteTarget);
-            try {
-                Files.move(staged, absoluteTarget, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                if (requireAtomicReplacement) {
-                    throw new IOException(
-                            "Exact world replacement requires atomic bukkit.yml publication on this filesystem.",
-                            exception
-                    );
-                }
-                Files.move(staged, absoluteTarget, StandardCopyOption.REPLACE_EXISTING);
-            }
-            // bukkit.yml is the commit record the bootstrap reconciles against; its rename
-            // needs the same directory-durability barrier the journal and world moves get.
-            if (requireAtomicReplacement) {
-                DirectoryDurability.forceDirectoryRequired(parent);
-            } else {
-                DirectoryDurability.forceDirectoryAfterCommit(parent, "A bukkit.yml world configuration change");
-            }
-        } finally {
-            Files.deleteIfExists(staged);
-        }
-    }
-
-    private static YamlConfiguration load(File configurationFile) throws IOException {
-        requireRegularConfigurationFile(configurationFile.toPath());
-        YamlConfiguration configuration = new YamlConfiguration();
-        try {
-            configuration.load(configurationFile);
-            return configuration;
-        } catch (InvalidConfigurationException exception) {
-            throw new IOException("bukkit.yml is invalid and was not changed.", exception);
-        }
-    }
-
-    private static void requireRegularConfigurationFile(Path configurationFile) throws IOException {
-        Path path = configurationFile.toAbsolutePath().normalize();
-        BasicFileAttributes attributes = Files.readAttributes(
-                path,
-                BasicFileAttributes.class,
-                LinkOption.NOFOLLOW_LINKS
-        );
-        if (attributes.isSymbolicLink() || !attributes.isRegularFile()) {
-            throw new IOException("bukkit.yml must be an existing regular file and was not changed: " + path);
-        }
+    private static Long storedSeed(WorldGeneratorStore store, Long seed) {
+        return store.persistsSeed() ? seed : null;
     }
 
     private static WorldGeneratorSnapshot snapshot(
-            YamlConfiguration configuration,
+            WorldGeneratorStore.Document document,
             String worldName
     ) throws IOException {
-        Object rawWorlds = configuration.get("worlds");
-        ConfigurationSection worlds = configuration.getConfigurationSection("worlds");
-        if (rawWorlds != null && worlds == null) {
-            throw new IOException("bukkit.yml worlds entry is not a section and was not changed.");
+        WorldGeneratorStore store = document.store();
+        if (document.malformed()) {
+            throw new IOException(store.fileName() + " " + store.sectionKey()
+                    + " entry is not a section and was not changed.");
         }
+        Map<String, Object> worlds = document.worlds();
         if (worlds == null) {
             return WorldGeneratorSnapshot.absent();
         }
 
         Object rawWorld = worlds.get(worldName);
-        ConfigurationSection world = worlds.getConfigurationSection(worldName);
-        if (rawWorld != null && world == null) {
-            throw new IOException("bukkit.yml world entry \"" + worldName + "\" is not a section and was not changed.");
+        if (rawWorld != null && !(rawWorld instanceof Map<?, ?>)) {
+            throw new IOException(store.fileName() + " world entry \"" + worldName
+                    + "\" is not a section and was not changed.");
         }
-        if (world == null) {
+        if (!(rawWorld instanceof Map<?, ?> world)) {
             return WorldGeneratorSnapshot.absentWorld(true);
         }
 
-        boolean generatorPresent = world.getKeys(false).contains("generator");
+        boolean generatorPresent = world.containsKey("generator");
         String generator = null;
         if (generatorPresent) {
-            Object rawGenerator = world.get("generator");
-            if (!(rawGenerator instanceof String generatorValue)) {
-                throw new IOException("bukkit.yml generator for world \"" + worldName
+            if (!(world.get("generator") instanceof String generatorValue)) {
+                throw new IOException(store.fileName() + " generator for world \"" + worldName
                         + "\" is not a string and was not changed.");
             }
             generator = generatorValue;
         }
 
-        boolean seedPresent = world.getKeys(false).contains("seed");
+        boolean seedPresent = world.containsKey("seed");
         Long seed = null;
         if (seedPresent) {
             Object rawSeed = world.get("seed");
@@ -715,7 +650,7 @@ public final class BukkitWorldConfiguration {
                     || rawSeed instanceof Short
                     || rawSeed instanceof Integer
                     || rawSeed instanceof Long)) {
-                throw new IOException("bukkit.yml seed for world \"" + worldName
+                throw new IOException(store.fileName() + " seed for world \"" + worldName
                         + "\" is not an integer and was not changed.");
             }
             seed = ((Number) rawSeed).longValue();
@@ -732,36 +667,39 @@ public final class BukkitWorldConfiguration {
     }
 
     private static void apply(
-            YamlConfiguration configuration,
+            WorldGeneratorStore.Document document,
             String worldName,
             WorldGeneratorSnapshot snapshot
     ) throws IOException {
-        ConfigurationSection worlds = configuration.getConfigurationSection("worlds");
-        if (worlds == null) {
-            Object rawWorlds = configuration.get("worlds");
-            if (rawWorlds != null) {
-                throw new IOException("bukkit.yml worlds entry is not a section and was not changed.");
-            }
-            worlds = configuration.createSection("worlds");
+        WorldGeneratorStore store = document.store();
+        Map<String, Object> worlds = document.requireWorlds();
+        Object rawWorld = worlds.get(worldName);
+        if (rawWorld != null && !(rawWorld instanceof Map<?, ?>)) {
+            throw new IOException(store.fileName() + " world entry \"" + worldName
+                    + "\" is not a section and was not changed.");
+        }
+        Map<String, Object> world = new LinkedHashMap<>();
+        if (rawWorld instanceof Map<?, ?> existing) {
+            existing.forEach((Object key, Object value) -> world.put(String.valueOf(key), value));
         }
 
-        ConfigurationSection world = worlds.getConfigurationSection(worldName);
-        if (world == null) {
-            Object rawWorld = worlds.get(worldName);
-            if (rawWorld != null) {
-                throw new IOException("bukkit.yml world entry \"" + worldName
-                        + "\" is not a section and was not changed.");
-            }
-            world = worlds.createSection(worldName);
+        if (snapshot.generatorPresent()) {
+            world.put("generator", snapshot.generator());
+        } else {
+            world.remove("generator");
         }
-
-        world.set("generator", snapshot.generatorPresent() ? snapshot.generator() : null);
-        world.set("seed", snapshot.seedPresent() ? snapshot.seed() : null);
-        if (!snapshot.worldSectionPresent() && world.getKeys(false).isEmpty()) {
-            worlds.set(worldName, null);
+        if (snapshot.seedPresent() && store.persistsSeed()) {
+            world.put("seed", snapshot.seed());
+        } else {
+            world.remove("seed");
         }
-        if (!snapshot.worldsSectionPresent() && worlds.getKeys(false).isEmpty()) {
-            configuration.set("worlds", null);
+        if (!snapshot.worldSectionPresent() && world.isEmpty()) {
+            worlds.remove(worldName);
+        } else {
+            worlds.put(worldName, world);
+        }
+        if (!snapshot.worldsSectionPresent()) {
+            document.dropEmptyWorlds();
         }
     }
 
@@ -780,14 +718,18 @@ public final class BukkitWorldConfiguration {
         return value.trim();
     }
 
-    private static String selectedIrisDimension(String configuredGenerator, String worldName) throws IOException {
+    private static String selectedIrisDimension(
+            WorldGeneratorStore store,
+            String configuredGenerator,
+            String worldName
+    ) throws IOException {
         if (configuredGenerator.equalsIgnoreCase("Iris")) {
-            throw new IOException("bukkit.yml Iris generator for custom world \"" + worldName
+            throw new IOException(store.fileName() + " Iris generator for custom world \"" + worldName
                     + "\" must select a dimension with Iris:<dimension>.");
         }
         String dimension = configuredGenerator.substring(5).trim();
         if (dimension.isEmpty()) {
-            throw new IOException("bukkit.yml Iris generator for world \"" + worldName
+            throw new IOException(store.fileName() + " Iris generator for world \"" + worldName
                     + "\" does not select a dimension.");
         }
         return dimension;
@@ -805,7 +747,7 @@ public final class BukkitWorldConfiguration {
         PRESENT,
         /**
          * No world directory at all. The server never enumerates the level, so nothing generates; the
-         * bukkit.yml and Multiverse entries are left alone so putting the folder back restores the world.
+         * world generator and Multiverse entries are left alone so putting the folder back restores the world.
          */
         MISSING,
         /**
@@ -820,7 +762,7 @@ public final class BukkitWorldConfiguration {
          */
         UNUSABLE,
         /**
-         * An Iris world in a vanilla slot whose bukkit.yml entry does not name Iris, so the server would build
+         * An Iris world in a vanilla slot whose world generator entry does not name Iris, so the server would build
          * it with the vanilla generator.
          */
         UNBOUND

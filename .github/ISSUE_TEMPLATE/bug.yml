@@ -9,7 +9,7 @@ body:
       value: |
         Make sure you're on the [latest release](https://github.com/VolmitSoftware/Iris/releases/latest) and that it hasn't [already been reported](https://github.com/VolmitSoftware/Iris/issues?q=is%3Aissue).
 
-        The Iris plugin supports Minecraft 26.1.2 through 26.3 on Paper, Purpur, Leaf, Canvas, Folia, and Spigot. The Fabric, Forge, and NeoForge builds support 26.3. Both need Java 25.
+        The Iris plugin supports Minecraft 26.1.2 through 26.4 on Paper, Purpur, Leaf, Canvas, and Spigot, and 26.1.2 through 26.3 on Folia. The Fabric, Forge, and NeoForge builds support 1.21.1, 26.1.2, 26.2, 26.3, and 26.4. The 26.x versions need Java 25; 1.21.1 needs Java 21.
   - type: textarea
     id: issue
     attributes:
@@ -65,9 +65,11 @@ body:
     attributes:
       label: Minecraft version
       options:
+        - "26.4"
         - "26.3"
         - "26.2"
         - "26.1.2"
+        - "1.21.1"
         - Other (unsupported)
     validations:
       required: true

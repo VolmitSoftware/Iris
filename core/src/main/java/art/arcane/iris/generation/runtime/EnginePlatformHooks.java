@@ -25,6 +25,8 @@ import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 
+import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import art.arcane.iris.generation.mantle.MantleComponent;
 import art.arcane.volmlib.util.collection.KList;
@@ -110,5 +112,18 @@ public interface EnginePlatformHooks {
 
     default boolean shouldGenerateMantleComponent(Engine engine, MantleComponent component) {
         return true;
+    }
+
+    /**
+     * The block state players' clients are sent for a block: a plugin may show its own blocks as vanilla states, which
+     * its resource pack gives the plugin block's look. Blocks no plugin shows as another are sent as they are.
+     */
+    default String clientBlockState(String blockState) {
+        return blockState;
+    }
+
+    /** The resource packs the server's plugins build for players; a pack listed earlier is drawn over the later ones. */
+    default List<Path> clientResourcePacks() {
+        return List.of();
     }
 }

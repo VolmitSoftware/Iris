@@ -40,6 +40,8 @@ import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -49,8 +51,10 @@ import java.util.MissingResourceException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class ExternalDataSVC implements IrisService {
@@ -73,6 +77,7 @@ public class ExternalDataSVC implements IrisService {
     private final List<ExternalDataProvider> providers = new CopyOnWriteArrayList<>();
     private final List<ExternalDataProvider> activeProviders = new CopyOnWriteArrayList<>();
     private final AtomicLong contentRevision = new AtomicLong();
+    private final Set<String> providersFailingLooks = ConcurrentHashMap.newKeySet();
     private volatile Runnable contentChangeListener;
 
     @Override
@@ -212,6 +217,44 @@ public class ExternalDataSVC implements IrisService {
     /** Whether {@code data} is a provider's block carrying {@code tag}. */
     public boolean hasBlockTag(BlockData data, NamespacedKey tag) {
         return activeProviders.stream().anyMatch(provider -> provider.hasBlockTag(data, tag));
+    }
+
+    /** The block state players' clients are sent for {@code blockState}, when a provider shows that block as another. */
+    public Optional<String> clientBlockState(String blockState) {
+        BlockData data;
+        try {
+            data = Bukkit.createBlockData(blockState);
+        } catch (IllegalArgumentException unknownBlock) {
+            return Optional.empty();
+        }
+        for (ExternalDataProvider provider : activeProviders) {
+            Optional<String> shown = askForLooks(provider, () -> provider.clientBlockState(data));
+            if (shown.isPresent()) {
+                return shown;
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The resource packs the providers build for players, in the order the providers are asked. */
+    public List<Path> clientResourcePacks() {
+        return activeProviders.stream()
+                .map(provider -> askForLooks(provider, provider::clientResourcePack))
+                .flatMap(Optional::stream)
+                .filter(Files::isRegularFile)
+                .toList();
+    }
+
+    // How a block looks only changes what the studio draws, so a plugin whose API moved is drawn as vanilla and said once.
+    private <T> Optional<T> askForLooks(ExternalDataProvider provider, Supplier<Optional<T>> question) {
+        try {
+            return question.get();
+        } catch (LinkageError | RuntimeException failure) {
+            if (providersFailingLooks.add(provider.getPluginId())) {
+                IrisLogging.warn("Could not ask " + provider.getPluginId() + " how its blocks look; the studio draws them as vanilla blocks: " + failure);
+            }
+            return Optional.empty();
+        }
     }
 
     public Optional<BlockData> getBlockData(final Identifier key) {

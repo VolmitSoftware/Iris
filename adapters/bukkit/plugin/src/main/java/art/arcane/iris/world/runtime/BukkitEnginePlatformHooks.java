@@ -37,7 +37,11 @@ import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import art.arcane.iris.generation.runtime.EngineMode;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -55,6 +59,11 @@ import org.bukkit.World;
 import org.bukkit.WorldBorder;
 
 public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
+    private static final String VANILLA_NAMESPACE = "minecraft:";
+
+    private final Map<String, String> clientBlockStates = new ConcurrentHashMap<>();
+    private volatile long clientBlockStatesRevision = -1L;
+
     @Override
     public boolean removeCustomBlock(Engine engine, NativeBlockPoint position, CustomBlockOwnership.Entry entry) {
         ExternalDataSVC service = IrisServices.getOrNull(ExternalDataSVC.class);
@@ -234,6 +243,30 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
             IrisLogging.reportError(error);
             throw propagateBoundaryFailure("Failed to apply Iris world boundary to '"
                     + expectedWorld.getName() + "'.", error);
+        }
+    }
+
+    // A vanilla block reaches clients as it is; plugins that dress vanilla states up do so in their resource pack.
+    @Override
+    public String clientBlockState(String blockState) {
+        ExternalDataSVC service = IrisServices.getOrNull(ExternalDataSVC.class);
+        if (service == null || blockState.startsWith(VANILLA_NAMESPACE)) {
+            return blockState;
+        }
+        forgetClientBlockStatesAfterReload(service.contentRevision());
+        return clientBlockStates.computeIfAbsent(blockState, state -> service.clientBlockState(state).orElse(state));
+    }
+
+    @Override
+    public List<Path> clientResourcePacks() {
+        ExternalDataSVC service = IrisServices.getOrNull(ExternalDataSVC.class);
+        return service == null ? List.of() : service.clientResourcePacks();
+    }
+
+    private void forgetClientBlockStatesAfterReload(long contentRevision) {
+        if (clientBlockStatesRevision != contentRevision) {
+            clientBlockStates.clear();
+            clientBlockStatesRevision = contentRevision;
         }
     }
 

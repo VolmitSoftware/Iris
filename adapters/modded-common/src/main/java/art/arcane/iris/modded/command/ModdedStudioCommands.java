@@ -59,9 +59,6 @@ import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.math.Spiraler;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.LongArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -135,13 +132,13 @@ public final class ModdedStudioCommands {
 
         root.then(NativeCommandRegistration.literal("version")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> version(context.getSource(), null)))
-                .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> version(context.getSource(), StringArgumentType.getString(context, "pack"))))));
+                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
+                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> version(context.getSource(), NativeCommandRegistration.getString(context, "pack"))))));
 
         root.then(NativeCommandRegistration.literal("regions")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> regions(context.getSource(), 500)))
-                .then(NativeCommandRegistration.argument("radius", IntegerArgumentType.integer(8, 1000))
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> regions(context.getSource(), IntegerArgumentType.getInteger(context, "radius"))))));
+                .then(NativeCommandRegistration.argument("radius", NativeCommandRegistration.integer(8, 1000))
+                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> regions(context.getSource(), NativeCommandRegistration.getInteger(context, "radius"))))));
 
         root.then(openTree("open"));
         root.then(openTree("o"));
@@ -185,24 +182,24 @@ public final class ModdedStudioCommands {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
                         create(context.getSource(), "studio", DEFAULT_TEMPLATE)))
-                .then(NativeCommandRegistration.argument("name", StringArgumentType.word())
+                .then(NativeCommandRegistration.argument("name", NativeCommandRegistration.word())
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                create(context.getSource(), StringArgumentType.getString(context, "name"), DEFAULT_TEMPLATE)))
-                        .then(NativeCommandRegistration.argument("template", StringArgumentType.word())
+                                create(context.getSource(), NativeCommandRegistration.getString(context, "name"), DEFAULT_TEMPLATE)))
+                        .then(NativeCommandRegistration.argument("template", NativeCommandRegistration.word())
                                 .suggests(IrisModdedCommands.PACK_NAMES)
                                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
                                         create(context.getSource(),
-                                                StringArgumentType.getString(context, "name"),
-                                                StringArgumentType.getString(context, "template"))))));
+                                                NativeCommandRegistration.getString(context, "name"),
+                                                NativeCommandRegistration.getString(context, "template"))))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> packageTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> pkg(context.getSource(), null)))
-                .then(NativeCommandRegistration.argument("pack", StringArgumentType.word())
+                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word())
                         .suggests(IrisModdedCommands.PACK_NAMES)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                pkg(context.getSource(), StringArgumentType.getString(context, "pack")))));
+                                pkg(context.getSource(), NativeCommandRegistration.getString(context, "pack")))));
     }
 
     public static void clear() {
@@ -213,10 +210,10 @@ public final class ModdedStudioCommands {
     private static LiteralArgumentBuilder<NativeCommandSource> openTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> openHelp(context.getSource())))
-                .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> open(context.getSource(), StringArgumentType.getString(context, "pack"), 1337L)))
-                        .then(NativeCommandRegistration.argument("seed", LongArgumentType.longArg())
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> open(context.getSource(), StringArgumentType.getString(context, "pack"), LongArgumentType.getLong(context, "seed"))))));
+                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
+                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> open(context.getSource(), NativeCommandRegistration.getString(context, "pack"), 1337L)))
+                        .then(NativeCommandRegistration.argument("seed", NativeCommandRegistration.longArg())
+                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> open(context.getSource(), NativeCommandRegistration.getString(context, "pack"), NativeCommandRegistration.getLong(context, "seed"))))));
     }
 
     private static int openHelp(NativeCommandSource source) {
@@ -227,10 +224,10 @@ public final class ModdedStudioCommands {
     private static LiteralArgumentBuilder<NativeCommandSource> noiseTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), null, 12345L)))
-                .then(NativeCommandRegistration.argument("generator", StringArgumentType.word()).suggests(GENERATOR_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), StringArgumentType.getString(context, "generator"), 12345L)))
-                        .then(NativeCommandRegistration.argument("seed", LongArgumentType.longArg())
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), StringArgumentType.getString(context, "generator"), LongArgumentType.getLong(context, "seed"))))));
+                .then(NativeCommandRegistration.argument("generator", NativeCommandRegistration.word()).suggests(GENERATOR_KEYS)
+                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), NativeCommandRegistration.getString(context, "generator"), 12345L)))
+                        .then(NativeCommandRegistration.argument("seed", NativeCommandRegistration.longArg())
+                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), NativeCommandRegistration.getString(context, "generator"), NativeCommandRegistration.getLong(context, "seed"))))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> mapTree(String name) {
@@ -328,8 +325,8 @@ public final class ModdedStudioCommands {
     private static LiteralArgumentBuilder<NativeCommandSource> workspaceTree(String name, boolean open) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> workspace(context.getSource(), null, open)))
-                .then(NativeCommandRegistration.argument("pack", StringArgumentType.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> workspace(context.getSource(), StringArgumentType.getString(context, "pack"), open))));
+                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
+                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> workspace(context.getSource(), NativeCommandRegistration.getString(context, "pack"), open))));
     }
 
     private static int workspace(NativeCommandSource source, String pack, boolean open) {
@@ -380,7 +377,7 @@ public final class ModdedStudioCommands {
                     IrisModdedCommands.fail(context.getSource(), text);
                     return 0;
                 }))
-                .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString())
+                .then(NativeCommandRegistration.argument("args", NativeCommandRegistration.greedyString())
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
                             IrisModdedCommands.fail(context.getSource(), text);
                             return 0;

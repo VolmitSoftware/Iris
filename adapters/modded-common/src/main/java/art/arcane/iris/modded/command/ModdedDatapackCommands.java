@@ -34,7 +34,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
 import art.arcane.volmlib.util.collection.KList;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
@@ -95,8 +94,8 @@ public final class ModdedDatapackCommands {
 
         root.then(NativeCommandRegistration.literal("export")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> export(context.getSource(), "")))
-                .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> export(context.getSource(), StringArgumentType.getString(context, "args"))))));
+                .then(NativeCommandRegistration.argument("args", NativeCommandRegistration.greedyString())
+                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> export(context.getSource(), NativeCommandRegistration.getString(context, "args"))))));
 
         root.then(message("remove", "Managed datapack removal is Bukkit-only. On modded servers disable the pack, delete its folder or zip from world/datapacks, and restart."));
         root.then(message("rm", "Managed datapack removal is Bukkit-only. On modded servers disable the pack, delete its folder or zip from world/datapacks, and restart."));
@@ -110,7 +109,7 @@ public final class ModdedDatapackCommands {
                     IrisModdedCommands.fail(context.getSource(), text);
                     return 0;
                 }))
-                .then(NativeCommandRegistration.argument("args", StringArgumentType.greedyString())
+                .then(NativeCommandRegistration.argument("args", NativeCommandRegistration.greedyString())
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
                             IrisModdedCommands.fail(context.getSource(), text);
                             return 0;

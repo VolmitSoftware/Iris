@@ -27,8 +27,6 @@ project.ext.multiplexor = [
     schema: 1,
     id: 'iris',
     name: 'Iris',
-    sandbox: 'per-target',
-    parallelTargets: true,
     sourceDependencies: ['volmlib'],
     targets: buildTargets
 ]

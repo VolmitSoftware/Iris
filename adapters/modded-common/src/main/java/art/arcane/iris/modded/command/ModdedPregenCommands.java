@@ -24,11 +24,11 @@ import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandArguments;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
@@ -38,9 +38,9 @@ final class ModdedPregenCommands {
 
     static int pregenStart(CommandContext<NativeCommandSource> context, boolean withDimension, boolean withCenter, boolean gui, boolean sync, boolean nocache) throws CommandSyntaxException {
         NativeCommandSource source = context.getSource();
-        int radius = IntegerArgumentType.getInteger(context, "radius");
-        int centerX = withCenter ? IntegerArgumentType.getInteger(context, "x") : 0;
-        int centerZ = withCenter ? IntegerArgumentType.getInteger(context, "z") : 0;
+        int radius = NativeCommandRegistration.getInteger(context, "radius");
+        int centerX = withCenter ? NativeCommandRegistration.getInteger(context, "x") : 0;
+        int centerZ = withCenter ? NativeCommandRegistration.getInteger(context, "z") : 0;
         NativeWorld level = withDimension ? NativeCommandArguments.getDimension(context, "dimension") : source.world();
         Engine engine = IrisModdedCommands.engineFor(level);
         if (engine == null) {

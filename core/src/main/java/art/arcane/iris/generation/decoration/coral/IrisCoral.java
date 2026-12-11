@@ -71,7 +71,7 @@ public class IrisCoral implements IrisProceduralPlacement {
 
     @ArrayType(min = 0, type = String.class)
     @RegistryListBlockFilter
-    @Description("Ground whitelist: this only places when the terrain block under its origin is listed here. Entries are block IDs, block states such as minecraft:farmland[moisture=7], or block tags such as #minecraft:dirt. Empty allows any block.")
+    @Description("Ground whitelist: this only places when the terrain block under its origin is listed here. Underwater coral rests on the sea floor, so list floor blocks such as minecraft:sand, not water. Entries are block IDs, block states such as minecraft:farmland[moisture=7], or block tags such as #minecraft:dirt. Empty allows any block.")
     private KList<String> groundWhitelist = new KList<>();
 
     @ArrayType(min = 0, type = String.class)
@@ -259,6 +259,7 @@ public class IrisCoral implements IrisProceduralPlacement {
         placement.setGroundWhitelist(groundWhitelist);
         placement.setGroundBlacklist(groundBlacklist);
         placement.setGroundFilterFootprint(groundFilterFootprint);
+        placement.setGroundFilterSource("coral=" + name);
         return placement;
     }
 

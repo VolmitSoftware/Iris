@@ -227,6 +227,7 @@ public class IrisRuin implements IrisProceduralPlacement {
         placement.setGroundWhitelist(groundWhitelist);
         placement.setGroundBlacklist(groundBlacklist);
         placement.setGroundFilterFootprint(groundFilterFootprint);
+        placement.setGroundFilterSource("ruin=" + name);
         return placement;
     }
 

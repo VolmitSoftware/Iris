@@ -76,6 +76,8 @@ public final class BiomeDecisionCompiler {
                 build.implode("biome/sea", IndexedField.select(region, picks.sea()).shared("biome/sea/pick")),
                 build.implode("biome/shore", IndexedField.select(region, picks.shore()).shared("biome/shore/pick")));
         IndexedField baseSurface = IndexedField.select(bridge, chains.subList(0, 2));
+        List<Integer> wetlandFloors = build.wetlandFloors(baseSurface);
+        IndexedField wetland = build.wetland(IndexedField.select(region, picks.landBase()), baseSurface, wetlandFloors);
         IndexedField caveSlot = IndexedField.select(region, picks.caves()).shared("biome/cave");
         Field caveCode = caveSlot.lookup(value -> value == BiomeDecision.SURFACE_SLOT ? 0.0 : undergroundCodes[value - 1]);
         Field requiredDepth = caveSlot.lookup(value -> value == BiomeDecision.SURFACE_SLOT
@@ -92,6 +94,8 @@ public final class BiomeDecisionCompiler {
         BiomeDecision.Parts parts = new BiomeDecision.Parts(
                 dimensionDef.fluidHeight(),
                 bridge,
+                wetland,
+                wetlandFloors,
                 shoreHeight(region, picks.shoreHeights()),
                 chains,
                 surfaceCodes,
@@ -202,7 +206,8 @@ public final class BiomeDecisionCompiler {
 
         private RegionPicks regionPicks(IrisDimension dimension, IndexedField bridge, Map<String, Integer> undergroundIndex, List<ExportDiagnostic> diagnostics) {
             int count = pools.regions().size();
-            RegionPicks picks = new RegionPicks(new ArrayList<>(count), new ArrayList<>(count), new ArrayList<>(count), new ArrayList<>(count), new ArrayList<>(count));
+            RegionPicks picks = new RegionPicks(new ArrayList<>(count), new ArrayList<>(count), new ArrayList<>(count), new ArrayList<>(count), new ArrayList<>(count),
+                    new ArrayList<>(count));
             for (int position = 0; position < count; position++) {
                 BiomePools.RegionPools regionPools = pools.regions().get(position);
                 IrisRegion region = regionPools.region();
@@ -217,6 +222,10 @@ public final class BiomeDecisionCompiler {
                 picks.shore().add(shore == null ? IndexedField.select(bridge, List.of(land, sea)) : shore);
                 picks.caves().add(cave == null ? IndexedField.constant(BiomeDecision.SURFACE_SLOT) : cave);
                 picks.shoreHeights().add(shoreHeight(region, position));
+                // Runtime picks a sea-continent base from the land list when the region has no sea biomes.
+                picks.landBase().add(IndexedField.select(bridge, List.of(
+                        IndexedField.constant(landPick == null ? 0 : 1),
+                        IndexedField.constant(landPick != null && seaPick == null ? 1 : 0))));
                 if (region.getShoreMinimumWidth() > 0.0) {
                     diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.SHORE_WIDTH, "regions/" + region.getLoadKey(),
                             "Shore widening by slope is not exported; the shore band follows the shore height only"));
@@ -260,6 +269,30 @@ public final class BiomeDecisionCompiler {
             return selectors.sampled(NoiseStyle.IRIS.style(), region.getShoreHeightZoom(), SHORE_SALT + position, region::getShoreHeight).curve();
         }
 
+        // A child inherits its root's list, and the imploded biome's own floor decides, so the floor reads the base chain end.
+        private List<Integer> wetlandFloors(IndexedField baseSurface) {
+            SortedSet<Integer> floors = new TreeSet<>();
+            for (int index : baseSurface.values()) {
+                int floor = floor(index);
+                if (floor < 0) {
+                    floors.add(floor);
+                }
+            }
+            return List.copyOf(floors);
+        }
+
+        private IndexedField wetland(IndexedField landBase, IndexedField baseSurface, List<Integer> floors) {
+            if (floors.isEmpty()) {
+                return IndexedField.constant(0);
+            }
+            IndexedField floorClass = baseSurface.remap(index -> floor(index) < 0 ? floors.indexOf(floor(index)) + 1 : 0);
+            return IndexedField.select(landBase, List.of(IndexedField.constant(0), floorClass));
+        }
+
+        private int floor(int surfaceIndex) {
+            return pools.biome(surfaceKeys.get(surfaceIndex)).getSurfaceFloorOffset();
+        }
+
         private IndexedField implode(String name, IndexedField start) {
             IndexedField current = start;
             for (int hop = 0; hop < BiomePools.MAX_CHILD_HOPS; hop++) {
@@ -294,6 +327,7 @@ public final class BiomeDecisionCompiler {
         }
     }
 
-    private record RegionPicks(List<IndexedField> land, List<IndexedField> sea, List<IndexedField> shore, List<IndexedField> caves, List<Field> shoreHeights) {
+    private record RegionPicks(List<IndexedField> land, List<IndexedField> sea, List<IndexedField> shore, List<IndexedField> caves, List<Field> shoreHeights,
+                               List<IndexedField> landBase) {
     }
 }

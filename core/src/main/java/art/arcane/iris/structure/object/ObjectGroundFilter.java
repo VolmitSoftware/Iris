@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.StringJoiner;
+import java.util.TreeMap;
 
 /**
  * The ground whitelist and blacklist of an object placement. An entry is a block ID, a block state
@@ -21,8 +23,12 @@ import java.util.Set;
 public final class ObjectGroundFilter {
     private static final ObjectGroundFilter NONE = new ObjectGroundFilter(List.of(), List.of());
 
+    static final int RESTS_ON_FLOOR = 1;
+    static final int RESTS_ON_FLUID = 2;
+
     private final Matcher whitelist;
     private final Matcher blacklist;
+    private volatile int audited;
 
     private ObjectGroundFilter(List<Rule> whitelist, List<Rule> blacklist) {
         this.whitelist = new Matcher(whitelist);
@@ -51,6 +57,56 @@ public final class ObjectGroundFilter {
 
     public boolean isEmpty() {
         return whitelist.rules.isEmpty() && blacklist.rules.isEmpty();
+    }
+
+    /**
+     * Claims the one audit of this filter for a way of resting, once fluids can be told apart.
+     *
+     * @param resting {@link #RESTS_ON_FLOOR} or {@link #RESTS_ON_FLUID}
+     */
+    boolean claimAudit(int resting) {
+        int done = audited;
+        if ((done & resting) != 0 || !IrisPlatforms.isBound()) {
+            return false;
+        }
+        audited = done | resting;
+        return true;
+    }
+
+    public List<Rule> whitelist() {
+        return whitelist.rules;
+    }
+
+    /** True when the whitelist has entries and each one is a fluid block. */
+    public boolean whitelistOnlyFluids() {
+        return !whitelist.rules.isEmpty() && whitelist.rules.stream().allMatch(rule -> kind(rule) == Kind.FLUID);
+    }
+
+    /** True when the whitelist has entries and each one is a known block that is not a fluid. */
+    public boolean whitelistWithoutFluids() {
+        return !whitelist.rules.isEmpty() && whitelist.rules.stream().allMatch(rule -> kind(rule) == Kind.OTHER);
+    }
+
+    public List<Rule> blacklistedFluids() {
+        return blacklist.rules.stream().filter(rule -> kind(rule) == Kind.FLUID).toList();
+    }
+
+    // Tags and blocks this platform does not know may name anything, so they count as unknown.
+    private static Kind kind(Rule rule) {
+        if (rule.tag() || !IrisPlatforms.isBound()) {
+            return Kind.UNKNOWN;
+        }
+        NativeBlockState state = IrisPlatforms.get().registries().blockOrNull(rule.key(), false);
+        if (state == null) {
+            return Kind.UNKNOWN;
+        }
+        return state.isFluid() ? Kind.FLUID : Kind.OTHER;
+    }
+
+    private enum Kind {
+        FLUID,
+        OTHER,
+        UNKNOWN
     }
 
     /**
@@ -100,7 +156,15 @@ public final class ObjectGroundFilter {
 
         @Override
         public String toString() {
-            return tag ? "#" + key : key + (properties.isEmpty() ? "" : properties.toString());
+            if (tag) {
+                return "#" + key;
+            }
+            if (properties.isEmpty()) {
+                return key;
+            }
+            StringJoiner joined = new StringJoiner(",", key + "[", "]");
+            new TreeMap<>(properties).forEach((name, value) -> joined.add(name + "=" + value));
+            return joined.toString();
         }
     }
 

@@ -240,6 +240,7 @@ public class IrisCrystal implements IrisProceduralPlacement {
         placement.setGroundWhitelist(groundWhitelist);
         placement.setGroundBlacklist(groundBlacklist);
         placement.setGroundFilterFootprint(groundFilterFootprint);
+        placement.setGroundFilterSource("crystal=" + name);
         return placement;
     }
 

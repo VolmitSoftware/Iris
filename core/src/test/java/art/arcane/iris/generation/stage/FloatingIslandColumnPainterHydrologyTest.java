@@ -7,7 +7,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-public class IrisFloatingChildBiomeModifierHydrologyTest {
+public class FloatingIslandColumnPainterHydrologyTest {
     @Test
     public void floatingTerrainStaysOutOfPlannedWaterUpToItsHead() {
         ProceduralStream<WaterRole> roles = ProceduralStream.of((x, z) -> switch ((int) Math.floor(x)) {
@@ -17,9 +17,9 @@ public class IrisFloatingChildBiomeModifierHydrologyTest {
             default -> WaterRole.NONE;
         }, Interpolated.of(value -> 0D, value -> WaterRole.NONE));
         ProceduralStream<Double> heads = ProceduralStream.of((x, z) -> (int) Math.floor(x) == 1 ? 324.4D : 318D, Interpolated.DOUBLE);
-        assertEquals(318, IrisFloatingChildBiomeModifier.hydrologyWaterTop(roles, heads, 0, 5));
-        assertEquals(324, IrisFloatingChildBiomeModifier.hydrologyWaterTop(roles, heads, 1, 5));
-        assertEquals(Integer.MIN_VALUE, IrisFloatingChildBiomeModifier.hydrologyWaterTop(roles, heads, 2, 5));
-        assertEquals(Integer.MIN_VALUE, IrisFloatingChildBiomeModifier.hydrologyWaterTop(roles, heads, 3, 5));
+        assertEquals(318, FloatingIslandColumnPainter.hydrologyWaterTop(roles, heads, 0, 5));
+        assertEquals(324, FloatingIslandColumnPainter.hydrologyWaterTop(roles, heads, 1, 5));
+        assertEquals(Integer.MIN_VALUE, FloatingIslandColumnPainter.hydrologyWaterTop(roles, heads, 2, 5));
+        assertEquals(Integer.MIN_VALUE, FloatingIslandColumnPainter.hydrologyWaterTop(roles, heads, 3, 5));
     }
 }

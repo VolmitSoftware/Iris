@@ -27,12 +27,15 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.jetbrains.annotations.Nullable;
 
+import static art.arcane.iris.generation.mantle.EngineMantle.AIR;
+
 public final class IslandObjectPlacer implements IObjectPlacer {
     private static final int OVERHANG_RADIUS = 2;
     private static final int OVERHANG_HEIGHT_TOLERANCE = 4;
 
     private final MantleWriter wrapped;
     private final SampleProvider samples;
+    private final IslandTerrain terrain;
     private final IrisFloatingChildBiomes entry;
     private final int anchorY;
     private final AnchorFace face;
@@ -40,19 +43,24 @@ public final class IslandObjectPlacer implements IObjectPlacer {
     private IslandObjectPlacer(MantleWriter wrapped, AnchorSettings settings) {
         this.wrapped = wrapped;
         this.samples = settings.samples();
+        this.terrain = settings.terrain();
         this.entry = settings.entry();
         this.anchorY = settings.anchorY();
         this.face = settings.face();
     }
 
-    public static IslandObjectPlacer top(MantleWriter wrapped, SampleProvider samples,
+    public static IslandObjectPlacer top(MantleWriter wrapped, SampleProvider samples, IslandTerrain terrain,
                                          IrisFloatingChildBiomes entry, int anchorY) {
-        return new IslandObjectPlacer(wrapped, new AnchorSettings(samples, entry, anchorY, AnchorFace.TOP));
+        return new IslandObjectPlacer(wrapped, new AnchorSettings(samples, terrain, entry, anchorY, AnchorFace.TOP));
     }
 
-    public static IslandObjectPlacer bottom(MantleWriter wrapped, SampleProvider samples,
+    public static IslandObjectPlacer bottom(MantleWriter wrapped, SampleProvider samples, IslandTerrain terrain,
                                             IrisFloatingChildBiomes entry, int anchorY) {
-        return new IslandObjectPlacer(wrapped, new AnchorSettings(samples, entry, anchorY, AnchorFace.BOTTOM));
+        return new IslandObjectPlacer(wrapped, new AnchorSettings(samples, terrain, entry, anchorY, AnchorFace.BOTTOM));
+    }
+
+    AnchorFace face() {
+        return face;
     }
 
     public boolean canWriteObjectBlock(int x, int y, int z) {
@@ -116,9 +124,26 @@ public final class IslandObjectPlacer implements IObjectPlacer {
         }
     }
 
+    /**
+     * Island columns answer with the block the island stage paints there, so ground filters see the
+     * island's own surface. A solid cell the island leaves to hydrology water or a subterrain feature
+     * falls back to the wrapped terrain. Columns off the island are open air below the object.
+     */
     @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
-        return null;
+        FloatingIslandSample sample = samples.sample(x, z);
+        if (sample == null) {
+            return AIR.get();
+        }
+        NativeBlockState block = terrain.block(sample, x, y, z);
+        if (block != null) {
+            return block;
+        }
+        int index = y - sample.islandBaseY;
+        if (wrapped != null && index >= 0 && index < sample.solidMask.length && sample.solidMask[index]) {
+            return wrapped.getTerrain(x, y, z);
+        }
+        return AIR.get();
     }
 
     @Override
@@ -218,8 +243,15 @@ public final class IslandObjectPlacer implements IObjectPlacer {
         @Nullable FloatingIslandSample sample(int x, int z);
     }
 
+    @FunctionalInterface
+    public interface IslandTerrain {
+        /** The block the island stage paints at this position, or null where it paints nothing. */
+        @Nullable NativeBlockState block(FloatingIslandSample sample, int x, int y, int z);
+    }
+
     private record AnchorSettings(
             SampleProvider samples,
+            IslandTerrain terrain,
             IrisFloatingChildBiomes entry,
             int anchorY,
             AnchorFace face

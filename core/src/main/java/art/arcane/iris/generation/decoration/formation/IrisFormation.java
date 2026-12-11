@@ -326,6 +326,7 @@ public class IrisFormation implements IrisProceduralPlacement {
         placement.setGroundWhitelist(groundWhitelist);
         placement.setGroundBlacklist(groundBlacklist);
         placement.setGroundFilterFootprint(groundFilterFootprint);
+        placement.setGroundFilterSource("formation=" + name);
         return placement;
     }
 

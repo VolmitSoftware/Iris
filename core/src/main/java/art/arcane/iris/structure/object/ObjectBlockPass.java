@@ -7,7 +7,6 @@ import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
-import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.matter.MatterMarker;
 
@@ -42,10 +41,9 @@ final class ObjectBlockPass {
     }
 
     void process() {
-        boolean warped = !state.config.getWarp().isFlat();
+        PlacementWarp warp = PlacementWarp.of(context, state);
+        boolean warped = warp != null;
         boolean hasEdits = !state.config.getEdit().isEmpty();
-        CNG surfaceWarp = warped ? state.config.getSurfaceWarp(context.rng, context.runtime.scopeFor(context.self.getLoader())) : null;
-        double warpHalf = warped ? state.config.getWarp().getMultiplier() / 2D : 0D;
         boolean waterlogCandidate = state.config.isWaterloggable() || state.config.isUnderwater();
         double[] exact = warped || hasEdits ? bake.exact(context.self, state.spin) : null;
         int[] tileBlocks = bake.tileBlocks();
@@ -82,8 +80,8 @@ final class ObjectBlockPass {
                 double exactX = exact[index * 3];
                 double exactY = exact[index * 3 + 1];
                 double exactZ = exact[index * 3 + 2];
-                xx += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + context.x, exactY + state.y, exactZ + context.z);
-                zz += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + context.z, exactY + state.y, exactX + context.x);
+                xx = warp.x(xx, exactX, exactY, exactZ, context.x, state.y, context.z);
+                zz = warp.z(zz, exactX, exactY, exactZ, context.x, state.y, context.z);
             }
 
             if (state.paintProjection != null) {

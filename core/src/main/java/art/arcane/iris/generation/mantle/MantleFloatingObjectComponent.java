@@ -25,6 +25,7 @@ import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.biome.FloatingIslandSample;
+import art.arcane.iris.generation.stage.FloatingIslandColumnPainter;
 import art.arcane.iris.structure.object.FloatingObjectFootprint;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -35,6 +36,7 @@ import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
+import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
@@ -43,6 +45,7 @@ import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
+import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.HashMap;
@@ -50,6 +53,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 @ComponentFlag(ReservedFlag.FLOATING_OBJECT)
 public class MantleFloatingObjectComponent extends IrisMantleComponent {
@@ -76,6 +80,9 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
         int minZ = z << 4;
         RNG chunkRng = new RNG(Cache.key(x, z) + seed() + 0x0FA710BEL);
         FloatingIslandSampleResolver sampleResolver = new FloatingIslandSampleResolver(getEngineMantle(), context.getFloatingIslandBoundarySampler());
+        FloatingIslandTerrain islandTerrain = new FloatingIslandTerrain(
+                new FloatingIslandColumnPainter(getEngineMantle().getEngine()), context.getFloatingIslandBoundarySampler(),
+                sampleResolver.runtime(), getEngineMantle().getEngine().getHeight());
 
         FloatingIslandSample.clearChunkMemo(sampleResolver.runtime());
 
@@ -142,12 +149,12 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                 interior = interiorColumns(sampleResolver, columns, minX, minZ, entry, IslandObjectPlacer.AnchorFace.TOP);
                 if (hasSurface) {
                     for (IrisObjectPlacement placement : surface) {
-                        tryPlaceAnchoredChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, columns, interior, minX, minZ, entry, placements);
+                        tryPlaceAnchoredChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry, placements);
                     }
                 }
                 if (hasExtras) {
                     for (IrisObjectPlacement placement : extras) {
-                        tryPlaceAnchoredChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, columns, interior, minX, minZ, entry, placements);
+                        tryPlaceAnchoredChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry, placements);
                     }
                 }
             }
@@ -166,7 +173,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             if (bottom != null && !bottom.isEmpty()) {
                 KList<Integer> interior = interiorColumns(sampleResolver, columns, minX, minZ, entry, IslandObjectPlacer.AnchorFace.BOTTOM);
                 for (IrisObjectPlacement placement : bottom) {
-                    tryPlaceInvertedChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, columns, interior, minX, minZ, entry, placements);
+                    tryPlaceInvertedChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry, placements);
                 }
             }
         }
@@ -242,7 +249,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     }
 
     @ChunkCoordinates
-    private void tryPlaceAnchoredChunk(MantleWriter writer, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry, PlacementSequence placements) {
+    private void tryPlaceAnchoredChunk(MantleWriter writer, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry, PlacementSequence placements) {
         if (placement == null || columns.isEmpty()) {
             return;
         }
@@ -310,35 +317,14 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
             int yv = pickTopY + 1 - fp.getLowestSolidKeyY();
 
-            IslandObjectPlacer islandPlacer = IslandObjectPlacer.top(writer, sampleProvider, entry, pickTopY);
-            FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
-                    islandPlacer, placements.next(minX >> 4, minZ >> 4), placement.waterRule());
-            int id = rng.i(0, Integer.MAX_VALUE);
-
-            try {
-                int resultY = obj.place(wx, yv, wz, transaction, anchored, rng, (b, bd) -> {
-                    String marker = placementMarker(obj, id);
-                    if (marker != null && shouldWritePlacementMarker(transaction, bd, b.getX(), b.getY(), b.getZ())) {
-                        transaction.setData(b.getX(), b.getY(), b.getZ(), marker);
-                    }
-                }, null, data);
-                if (resultY < 0) {
-                    transaction.discard();
-                } else {
-                    transaction.commit();
-                }
-            } catch (UncheckedIOException failure) {
-                transaction.discard();
-                throw failure;
-            } catch (Throwable e) {
-                transaction.discard();
-                GenerationFailures.skipPlacement(e, "floating object", obj.getLoadKey(), wx, yv, wz, "floating");
-            }
+            IslandObjectPlacer islandPlacer = IslandObjectPlacer.top(writer, sampleProvider, islandTerrain, entry, pickTopY);
+            placeOnIsland(obj, wx, yv, wz, islandPlacer, anchored, placement.waterRule(),
+                    placements.next(minX >> 4, minZ >> 4), rng, data);
         }
     }
 
     @ChunkCoordinates
-    private void tryPlaceInvertedChunk(MantleWriter writer, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry, PlacementSequence placements) {
+    private void tryPlaceInvertedChunk(MantleWriter writer, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry, PlacementSequence placements) {
         if (placement == null || columns.isEmpty()) {
             return;
         }
@@ -423,30 +409,43 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
             int yv = invertedBaseY(pickBottomY, fp, invertedRotation);
 
-            IslandObjectPlacer islandPlacer = IslandObjectPlacer.bottom(writer, sampleProvider, entry, pickBottomY);
-            FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
-                    islandPlacer, placements.next(minX >> 4, minZ >> 4), placement.waterRule());
-            int id = rng.i(0, Integer.MAX_VALUE);
+            IslandObjectPlacer islandPlacer = IslandObjectPlacer.bottom(writer, sampleProvider, islandTerrain, entry, pickBottomY);
+            placeOnIsland(obj, wx, yv, wz, islandPlacer, inverted, placement.waterRule(),
+                    placements.next(minX >> 4, minZ >> 4), rng, data);
+        }
+    }
 
-            try {
-                int resultY = obj.place(wx, yv, wz, transaction, inverted, rng, (b, bd) -> {
-                    String marker = placementMarker(obj, id);
-                    if (marker != null && shouldWritePlacementMarker(transaction, bd, b.getX(), b.getY(), b.getZ())) {
-                        transaction.setData(b.getX(), b.getY(), b.getZ(), marker);
-                    }
-                }, null, data);
-                if (resultY < 0) {
-                    transaction.discard();
-                } else {
-                    transaction.commit();
-                }
-            } catch (UncheckedIOException failure) {
-                transaction.discard();
-                throw failure;
-            } catch (Throwable e) {
-                transaction.discard();
-                GenerationFailures.skipPlacement(e, "floating object", obj.getLoadKey(), wx, yv, wz, "floating");
+    /** @return the placed height, or -1 when the object was rejected or failed */
+    static int placeOnIsland(IrisObject obj, int wx, int yv, int wz, IslandObjectPlacer islandPlacer,
+                             IrisObjectPlacement config, ObjectWaterRule waterRule,
+                             ObjectContinuationBundle.PlacementKey placementKey, RNG rng, IrisData data) {
+        FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
+                islandPlacer, placementKey, waterRule);
+        int id = rng.i(0, Integer.MAX_VALUE);
+        BiConsumer<BlockPosition, NativeBlockState> listener = (b, bd) -> {
+            String marker = placementMarker(obj, id);
+            if (marker != null && shouldWritePlacementMarker(transaction, bd, b.getX(), b.getY(), b.getZ())) {
+                transaction.setData(b.getX(), b.getY(), b.getZ(), marker);
             }
+        };
+
+        try {
+            int resultY = islandPlacer.face() == IslandObjectPlacer.AnchorFace.BOTTOM
+                    ? obj.placeOverhead(wx, yv, wz, transaction, config, rng, listener, data)
+                    : obj.place(wx, yv, wz, transaction, config, rng, listener, null, data);
+            if (resultY < 0) {
+                transaction.discard();
+            } else {
+                transaction.commit();
+            }
+            return resultY;
+        } catch (UncheckedIOException failure) {
+            transaction.discard();
+            throw failure;
+        } catch (Throwable e) {
+            transaction.discard();
+            GenerationFailures.skipPlacement(e, "floating object", obj.getLoadKey(), wx, yv, wz, "floating");
+            return -1;
         }
     }
 

@@ -149,13 +149,13 @@ public class IrisObjectPlacement {
     private boolean requireSurfaceSupport = true;
     @ArrayType(min = 0, type = String.class)
     @RegistryListBlockFilter
-    @Description("Ground whitelist: the object only places when the terrain block under its origin is listed here. Entries are block IDs, block states such as minecraft:farmland[moisture=7], or block tags such as #minecraft:dirt. Empty allows any block. Applies to surface, cave and ceiling placements, with or without forcePlace; FLOATING and fromBottom placements have no ground and ignore it.")
+    @Description("Ground whitelist: the object only places when the block it rests on, under its origin, is listed here. onwater objects rest on the fluid surface, so the fluid block is checked; underwater objects rest on the floor below the fluid. Entries are block IDs, block states such as minecraft:farmland[moisture=7], or block tags such as #minecraft:dirt. Empty allows any block. Applies to surface, cave and ceiling placements, with or without forcePlace; FLOATING and fromBottom placements have no ground and ignore it.")
     private KList<String> groundWhitelist = new KList<>();
     @ArrayType(min = 0, type = String.class)
     @RegistryListBlockFilter
-    @Description("Ground blacklist: the object never places when the terrain block under its origin is listed here. Takes the same entries as groundWhitelist and wins when a block is on both lists.")
+    @Description("Ground blacklist: the object never places when the block it rests on, under its origin, is listed here. Checks the same block as groundWhitelist, takes the same entries and wins when a block is on both lists.")
     private KList<String> groundBlacklist = new KList<>();
-    @Description("Check groundWhitelist and groundBlacklist under every column the object covers, canopy included, instead of only under its origin.")
+    @Description("Check groundWhitelist and groundBlacklist under every column the object covers, canopy included, instead of only under its origin. With a warp, every column the warp can move a block onto is checked as well.")
     private boolean groundFilterFootprint = false;
     @Description("When carving placement is enabled, select which carved-space anchor this placement targets.")
     private IrisCaveAnchorMode caveAnchorMode = IrisCaveAnchorMode.PROFILE_DEFAULT;
@@ -211,6 +211,8 @@ public class IrisObjectPlacement {
     private transient AtomicCache<TableCache> cache = new AtomicCache<>();
     private transient AtomicCache<CompatStatus> compatCache = new AtomicCache<>();
     private transient volatile ObjectGroundFilter groundFilterCache;
+    // Set by procedural placements, whose place list is empty, so warnings can name them.
+    private transient String groundFilterSource;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private transient volatile KList<String> compatPlaceCache;
@@ -327,11 +329,50 @@ public class IrisObjectPlacement {
             filter = ObjectGroundFilter.of(groundWhitelist, groundBlacklist);
             groundFilterCache = filter;
             if (!filter.isEmpty() && (fromBottom || mode == ObjectPlaceMode.FLOATING)) {
-                IrisLogging.warn("Ground filter ignored: place=" + place.toString(",") + " mode="
-                        + (fromBottom ? "fromBottom" : mode.name()));
+                String message = "Ground filter ignored: " + groundFilterSubject() + " mode="
+                        + (fromBottom ? "fromBottom" : mode.name());
+                IrisLogging.warnOnce("ground-filter.ignored:" + message, () -> message);
             }
         }
         return filter;
+    }
+
+    /**
+     * Warns once when the filter can never match the block this placement rests on. Telling fluids from other
+     * blocks needs the platform registries, so this runs when the filter is used rather than when it is built.
+     * Warnings are keyed on their message because procedural placements rebuild the filter per chunk.
+     */
+    void auditGroundFilter(ObjectGroundFilter filter) {
+        // forcePlace skips the onwater check, so a forced onwater object can rest on dry ground.
+        int resting = underwater ? ObjectGroundFilter.RESTS_ON_FLOOR
+                : onwater && !forcePlace ? ObjectGroundFilter.RESTS_ON_FLUID : 0;
+        if (resting == 0 || !filter.claimAudit(resting)) {
+            return;
+        }
+        String subject = groundFilterSubject();
+        String message = null;
+        if (resting == ObjectGroundFilter.RESTS_ON_FLOOR && filter.whitelistOnlyFluids()) {
+            message = "Ground filter never matches: " + subject + " underwater objects rest on the floor, whitelist="
+                    + filter.whitelist();
+        } else if (resting == ObjectGroundFilter.RESTS_ON_FLUID && filter.whitelistWithoutFluids()) {
+            message = "Ground filter never matches: " + subject + " onwater objects rest on the fluid surface, whitelist="
+                    + filter.whitelist();
+        } else if (resting == ObjectGroundFilter.RESTS_ON_FLUID && !filter.blacklistedFluids().isEmpty()) {
+            message = "Ground filter rejects the fluid: " + subject + " onwater objects rest on the fluid surface, blacklist="
+                    + filter.blacklistedFluids();
+        }
+        if (message != null) {
+            String warning = message;
+            IrisLogging.warnOnce("ground-filter.unmatchable:" + warning, () -> warning);
+        }
+    }
+
+    /** Names this placement in ground filter warnings: its object list, or the procedural source that built it. */
+    String groundFilterSubject() {
+        if (!place.isEmpty()) {
+            return "place=" + place.toString(",");
+        }
+        return groundFilterSource == null ? "place=" : groundFilterSource;
     }
 
     public IrisObjectPlacement setGroundWhitelist(KList<String> groundWhitelist) {
@@ -378,7 +419,7 @@ public class IrisObjectPlacement {
         p.setGroundWhitelist(groundWhitelist);
         p.setGroundBlacklist(groundBlacklist);
         p.setGroundFilterFootprint(groundFilterFootprint);
-        p.groundFilterCache = groundFilter();
+        p.setGroundFilterSource(groundFilterSource);
         p.setCaveAnchorMode(caveAnchorMode);
         p.setUnderwater(underwater);
         p.setHeightmap(heightmap);
@@ -403,6 +444,7 @@ public class IrisObjectPlacement {
         p.setAllowedCollisions(allowedCollisions);
         p.setForbiddenCollisions(forbiddenCollisions);
         p.setForcePlace(forcePlace);
+        p.groundFilterCache = groundFilter();
         return p;
     }
 

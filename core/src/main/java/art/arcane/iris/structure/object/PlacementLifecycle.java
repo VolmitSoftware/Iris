@@ -48,7 +48,8 @@ public final class PlacementLifecycle {
         }
     }
 
-    private static void requireFinalAnswers(PlacementContext context, long revision) {
+    /** Throws when an automatic placement read a provisional answer since {@code revision}. */
+    static void requireFinalAnswers(PlacementContext context, long revision) {
         if (!context.automatic || ProvisionalSampling.revision() == revision) {
             return;
         }

@@ -356,6 +356,7 @@ public class IrisProceduralTree implements IrisProceduralPlacement {
         placement.setGroundWhitelist(groundWhitelist);
         placement.setGroundBlacklist(groundBlacklist);
         placement.setGroundFilterFootprint(groundFilterFootprint);
+        placement.setGroundFilterSource("tree=" + name);
         return placement;
     }
 }

@@ -272,6 +272,7 @@ public class IrisFungus implements IrisProceduralPlacement {
         placement.setGroundWhitelist(groundWhitelist);
         placement.setGroundBlacklist(groundBlacklist);
         placement.setGroundFilterFootprint(groundFilterFootprint);
+        placement.setGroundFilterSource("fungus=" + name);
         return placement;
     }
 

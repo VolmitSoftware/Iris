@@ -1890,7 +1890,7 @@ public class IrisComplex implements DataProvider {
                 || seamWeight(blockX, blockZ) == 0D) {
             return null;
         }
-        if (!shoreBands) {
+        if (!shoreBands || wetland(baseBiomeStream.get(x, z))) {
             return null;
         }
         IrisBiome shore = shoreBiomes.select(baseBiomeLineage(blockX, blockZ), regionStream.get(x, z), blockX, blockZ, distance);
@@ -1982,6 +1982,10 @@ public class IrisComplex implements DataProvider {
             return biome;
         }
 
+        if (wetland(biome) && !belowFloor(height, fluidHeight, biome.getSurfaceFloorOffset())) {
+            return biome;
+        }
+
         if (height >= fluidHeight - 1 && !biome.isShore()) {
             if (!aboveShoreBand(height, region, x, z, fluidHeight, shoreSlopes)) {
                 return convertedOrKept(shoreBiomes.get(x, z), biome);
@@ -2002,6 +2006,36 @@ public class IrisComplex implements DataProvider {
         }
 
         return biome;
+    }
+
+    /**
+     * A land biome whose generators reach below fluid height, such as a swamp. Its own range is its surface: no
+     * shore or sea swap above its floor. Below the floor the column is only that deep through blending.
+     */
+    static boolean wetland(IrisBiome biome) {
+        return biome.isLand() && biome.getSurfaceFloorOffset() < 0;
+    }
+
+    // The terrain actuator tops a column at Math.round(height), so the floor compares that block, not the raw height.
+    private static boolean belowFloor(double height, double fluidHeight, int floor) {
+        return Math.round(height) < fluidHeight + floor;
+    }
+
+    /**
+     * A wetland column below its own surface floor that still carries the wetland, because the region lists no sea
+     * biome to turn it into or inland water held it. Its surface content ends there: no land objects and no land
+     * surface decorators, only the sea floor and sea surface decoration a submerged land column gets.
+     */
+    static boolean belowSurfaceFloor(double height, IrisBiome biome, double fluidHeight) {
+        return biome != null && wetland(biome) && belowFloor(height, fluidHeight, biome.getSurfaceFloorOffset());
+    }
+
+    public boolean belowSurfaceFloor(int x, int z) {
+        if (focusedBiomeAt(x, z) != null) {
+            return false;
+        }
+        return belowSurfaceFloor(heightStream.getDouble(x, z), trueBiomeStream.get(x, z),
+                transitionFluidHeight(x, z, fluidHeight));
     }
 
     // A null conversion comes from NO_BIOMES: the region lists no biomes of that type, so the column keeps its own.

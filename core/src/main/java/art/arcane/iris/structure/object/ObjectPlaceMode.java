@@ -128,7 +128,8 @@ public enum ObjectPlaceMode {
         factory.get().install(lifecycle);
         new PlacementModuleAnchor().install(lifecycle);
         PlacementModulePaint.installProjection(lifecycle);
-        new PlacementModuleGroundFilter().install(lifecycle);
+        new PlacementModuleGroundFilter(this == ORGANIC_STILT || this == CEILING_HANG
+                ? PlacementModuleStilt.SEAT : PlacementModuleAnchor.FINAL_HEIGHT).install(lifecycle);
         new PlacementModuleSurfaceSupport().install(lifecycle);
         new PlacementModuleLimits().install(lifecycle);
         new PlacementModuleNativeStructureProtection().install(lifecycle);

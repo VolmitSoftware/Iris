@@ -26,6 +26,7 @@ final class PlacementModuleBore implements PlacementModule {
                     }
                 }
             }
-        }, PlacementModuleBounds.WORLD, PlacementModuleCollision.CHECK, PlacementModuleAnchor.FINAL_HEIGHT);
+        }, PlacementModuleBounds.WORLD, PlacementModuleCollision.CHECK, PlacementModuleAnchor.FINAL_HEIGHT,
+                PlacementModuleGroundFilter.WARPED);
     }
 }

@@ -43,7 +43,7 @@ public class TidalPlannerTest {
     }
 
     private static Fixture planner(HydrologySettings settings, SyntheticTerrain terrain) {
-        return new Fixture(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 21));
+        return new Fixture(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false));
     }
 
     private static List<Reach> arms(Fixture planner) {

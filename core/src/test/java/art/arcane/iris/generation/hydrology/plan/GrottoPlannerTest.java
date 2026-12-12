@@ -41,7 +41,7 @@ public class GrottoPlannerTest {
 
     private record Fixture(GrottoPlanner planner, HeightLattice fine) {
         Fixture(HydrologySettings settings, SyntheticTerrain terrain) {
-            this(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 21));
+            this(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false));
         }
 
         Fixture(HydrologySettings settings, HeightLattice lattice) {
@@ -240,7 +240,7 @@ public class GrottoPlannerTest {
         IrisHydrology config = new IrisHydrology();
         HydrologySettings settings = settings(config);
         SyntheticTerrain low = SyntheticTerrain.lowCoast(COAST_X);
-        TidalPlanner tidal = new TidalPlanner(settings, new HeightLattice(low, WindowPlanner.FINE_CELL, false, 1 << 21));
+        TidalPlanner tidal = new TidalPlanner(settings, new HeightLattice(low, WindowPlanner.FINE_CELL, false));
         boolean foreign = false;
         boolean own = false;
         for (int z = -800; z <= 800; z += 16) {
@@ -254,7 +254,7 @@ public class GrottoPlannerTest {
         assertTrue(own);
         assertTrue(foreign);
         config.getUnderground().getSeaInlets().setEnabled(false);
-        TidalPlanner off = new TidalPlanner(settings(config), new HeightLattice(low, WindowPlanner.FINE_CELL, false, 1 << 21));
+        TidalPlanner off = new TidalPlanner(settings(config), new HeightLattice(low, WindowPlanner.FINE_CELL, false));
         assertFalse(off.foreignArmMayReach(new WindowKey(9, 9), COAST_X + 30D, 0D, 16f));
     }
 

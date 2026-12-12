@@ -19,7 +19,7 @@ public class Terrain3DDensityPlaneReuseTest {
                 IrisBiome biome = new IrisBiome().setTerrain3D(profile);
                 Terrain3DRuntime runtime = new Terrain3DRuntime(
                         new Terrain3DRuntime.Sources((x, z) -> baseHeight, (x, z) -> biome),
-                        new Terrain3DRuntime.Options(328473L, height, fluid, null, true, 4096),
+                        new Terrain3DRuntime.Options(328473L, height, fluid, null, true),
                         (style, seed) -> style == profile.getDensityStyle()
                                 ? Terrain3DDensityPlaneReuseTest::density : Terrain3DDensityPlaneReuseTest::cracks);
                 Method createColumn = Terrain3DRuntime.class.getDeclaredMethod("createColumn", int.class, int.class);
@@ -60,7 +60,7 @@ public class Terrain3DDensityPlaneReuseTest {
         List<Sample> samples = new ArrayList<>();
         Terrain3DRuntime runtime = new Terrain3DRuntime(
                 new Terrain3DRuntime.Sources((x, z) -> 96.375D, (x, z) -> biome),
-                new Terrain3DRuntime.Options(328473L, 256, 0D, null, true, 4096),
+                new Terrain3DRuntime.Options(328473L, 256, 0D, null, true),
                 (style, seed) -> {
                     boolean fissure = style == profile.getCrackStyle();
                     return (x, y, z) -> {

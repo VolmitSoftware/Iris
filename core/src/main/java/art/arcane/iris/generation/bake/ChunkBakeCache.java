@@ -1,33 +1,38 @@
 package art.arcane.iris.generation.bake;
 
-import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.cache.ConcurrentClockCache;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ClockCacheParticipant;
+import art.arcane.iris.generation.memory.MemoryBudget;
+import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 
 import java.util.Arrays;
 import java.util.Objects;
 
 public final class ChunkBakeCache {
-    public static final int MINIMUM_CAPACITY = 2_048;
-    static final int MAXIMUM_CAPACITY = 32_768;
-    static final long BYTES_PER_ENTRY = 13L * 1_024L;
-    static final int HEAP_SHARE = 32;
     private static final int RECENT_SLOTS = 16;
     private static final ThreadLocal<int[]> SPARSE = ThreadLocal.withInitial(() -> new int[1]);
 
     private final PlaneSource source;
     private final ConcurrentClockCache<ChunkPlanes> entries;
+    private final CacheMeter meter = new CacheMeter();
+    private final ClockCacheParticipant<ChunkPlanes> participant;
     private final ThreadSlots<Recent> recent = new ThreadSlots<>(Recent::new);
     private volatile int generation;
 
-    public ChunkBakeCache(PlaneSource source, int capacityChunks) {
+    public ChunkBakeCache(PlaneSource source) {
         this.source = Objects.requireNonNull(source, "Bake plane source");
-        this.entries = new ConcurrentClockCache<>(Math.max(16, capacityChunks));
+        this.entries = new ConcurrentClockCache<>(ConcurrentClockCache.WAYS);
+        this.participant = new ClockCacheParticipant<>("Chunk bake planes", entries, ChunkPlanes::weightBytes,
+                ChunkPlanes.allPlanesBytes(), meter);
     }
 
-    public static int capacityFor(long maxMemory) {
-        long entries = Math.max(0L, maxMemory) / HEAP_SHARE / BYTES_PER_ENTRY;
-        return (int) Math.max(MINIMUM_CAPACITY, Math.min(MAXIMUM_CAPACITY, entries));
+    /**
+     * The budget participant for this cache. The cache keeps it reachable for as long as the cache lives.
+     */
+    public MemoryBudget.Participant participant() {
+        return participant;
     }
 
     public int capacity() {
@@ -53,6 +58,18 @@ public final class ChunkBakeCache {
         return counts;
     }
 
+    /**
+     * The plane when column {@code index} is already baked, counted as a hit; null otherwise.
+     */
+    public ChunkPlanes.Plane readyPlane(BakePlane plane, int chunkX, int chunkZ, int index) {
+        ChunkPlanes.Plane values = planeIfPresent(plane, chunkX, chunkZ);
+        if (values == null || !values.ready(index)) {
+            return null;
+        }
+        meter.hit();
+        return values;
+    }
+
     public ChunkPlanes.Plane planeIfPresent(BakePlane plane, int chunkX, int chunkZ) {
         long key = key(chunkX, chunkZ);
         int slot = Recent.slot(chunkX, chunkZ);
@@ -74,25 +91,34 @@ public final class ChunkBakeCache {
     }
 
     public Object complete(BakePlane plane, int chunkX, int chunkZ) {
-        return remembered(chunkX, chunkZ).complete(plane, source);
+        return remembered(chunkX, chunkZ).complete(plane, source, meter);
     }
 
     public void fillColumns(BakePlane plane, int chunkX, int chunkZ, long[] columns, Object target) {
-        remembered(chunkX, chunkZ).plane(plane).fillColumns(source, chunkX, chunkZ, columns, target);
+        remembered(chunkX, chunkZ).plane(plane).fillColumns(source, chunkX, chunkZ, columns, target, meter);
+    }
+
+    /**
+     * Records columns computed outside the cache for one of its planes.
+     */
+    public void missed(long columns, long nanos) {
+        meter.misses(columns, nanos);
     }
 
     public boolean memoAllowed() {
         return SPARSE.get()[0] == 0 && !source.mainThread();
     }
 
-    public void storeDouble(BakePlane plane, int blockX, int blockZ, double value, long revision) {
+    public void storeDouble(BakePlane plane, int blockX, int blockZ, double value, long revision, long nanos) {
+        meter.miss(nanos);
         if (revision != ProvisionalSampling.revision()) {
             return;
         }
         remembered(blockX >> 4, blockZ >> 4).plane(plane).storeDouble(((blockZ & 15) << 4) | (blockX & 15), value);
     }
 
-    public void storeObject(BakePlane plane, int blockX, int blockZ, Object value, long revision) {
+    public void storeObject(BakePlane plane, int blockX, int blockZ, Object value, long revision, long nanos) {
+        meter.miss(nanos);
         if (revision != ProvisionalSampling.revision()) {
             return;
         }

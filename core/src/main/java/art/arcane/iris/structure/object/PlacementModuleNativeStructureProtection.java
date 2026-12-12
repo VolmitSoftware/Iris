@@ -39,8 +39,7 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
         int z = context.z;
         var bounds = state.bounds;
         var projection = state.paintProjection;
-        var surfaceWarp = config.getWarp().isFlat() ? null : config.getSurfaceWarp(context.rng, context.runtime.scopeFor(self.getLoader()));
-        double warpHalf = config.getWarp().isFlat() ? 0 : config.getWarp().getMultiplier() / 2D;
+        PlacementWarp surfaceWarp = PlacementWarp.of(context, state);
         int randomY = state.yrand;
         Engine engine = placer.getEngine();
         if (engine == null) {
@@ -100,8 +99,8 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
                 int yy = y + (int) Math.round(i.getY());
                 if (projection != null) {
                     if (surfaceWarp != null) {
-                        xx += surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getX() + x, i.getY() + y, i.getZ() + z);
-                        zz += surfaceWarp.fitDouble(-warpHalf, warpHalf, i.getZ() + z, i.getY() + y, i.getX() + x);
+                        xx = surfaceWarp.x(xx, i.getX(), i.getY(), i.getZ(), x, y, z);
+                        zz = surfaceWarp.z(zz, i.getX(), i.getY(), i.getZ(), x, y, z);
                     }
                     int surface = projection.surfaceY(xx, zz);
                     if (surface == IrisPaintSurfaceProjection.MISSING) {

@@ -11,8 +11,8 @@ import java.nio.file.StandardOpenOption;
 
 /**
  * Directory-level durability barrier shared by every atomic publication in the
- * world-replacement protocol (journal writes, world-directory moves, bukkit.yml
- * saves). A rename is only durable once its parent directory has been fsynced;
+ * world-replacement protocol (journal writes, world-directory moves, world generator
+ * configuration saves). A rename is only durable once its parent directory has been fsynced;
  * skipped on Windows, where directory handles cannot be forced.
  */
 final class DirectoryDurability {

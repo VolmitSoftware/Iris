@@ -113,9 +113,9 @@ public class ConfluenceIncisionTest {
     public void neighbouringWindowsGradeTheirSharedReachesAlike() {
         SyntheticTerrain terrain = SyntheticTerrain.valleySlope();
         HydrologySettings settings = settings();
-        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, 1 << 18),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, 1 << 20), new PondPlanner(settings), new ReachShaper(settings));
-        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 21),
+        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true),
+                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false), new PondPlanner(settings), new ReachShaper(settings));
+        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false),
                 new PondPlanner(settings), new ReachShaper(settings));
         Map<RegionKey, RegionPlan> regions = new HashMap<>();
         WindowKey west = new WindowKey(0, 0);

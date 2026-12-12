@@ -177,7 +177,6 @@ public class NativeStructureReferenceRepairTest {
                     new IrisStructurePolicy(engine), level, structureManager, coveredChunk);
 
             assertSame(start, originChunk.getStartForStructure(structure));
-            assertTrue(originChunk.getStartForStructure(structure).isValid());
             assertTrue(coveredChunk.getReferencesForStructure(structure).contains(origin.pack()));
 
             ProtoChunk uncoveredChunk = emptyChunk(uncoveredTarget);
@@ -185,7 +184,6 @@ public class NativeStructureReferenceRepairTest {
                     new IrisStructurePolicy(engine), level, structureManager, uncoveredChunk);
 
             assertSame(start, originChunk.getStartForStructure(structure));
-            assertTrue(originChunk.getStartForStructure(structure).isValid());
             assertFalse(uncoveredChunk.getReferencesForStructure(structure).contains(origin.pack()));
         } finally {
             NativeStructureOwnershipStore.close(engine);

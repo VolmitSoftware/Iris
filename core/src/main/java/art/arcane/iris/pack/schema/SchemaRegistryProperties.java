@@ -23,6 +23,7 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.structure.StructureSchemaKeys;
 import art.arcane.iris.generation.runtime.ListFunction;
 import art.arcane.iris.pack.schema.annotation.RegistryListBiome;
+import art.arcane.iris.pack.schema.annotation.RegistryListBlockFilter;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.RegistryListEnchantment;
 import art.arcane.iris.pack.schema.annotation.RegistryListEntityType;
@@ -160,6 +161,12 @@ final class SchemaRegistryProperties {
             catalog.putRegistryEnumItems(prop, "enum-vanilla-structure-set", catalog::vanillaStructureSets);
             description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid vanilla/datapack structure set key (use ctrl+space for auto complete!)");
             return "List<Vanilla Structure Set>";
+        }
+        if (k.isAnnotationPresent(RegistryListBlockFilter.class)) {
+            catalog.putRegistryEnumOrPrefixItems(prop, "enum-block-filter", "enum-block-type", catalog::blockTypes,
+                    SchemaRegistryCatalog.BLOCK_FILTER_PATTERN);
+            description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a Block Type, a block state like farmland[moisture=7], or a block tag like #minecraft:dirt (use ctrl+space for auto complete!)");
+            return "List of Block Filters";
         }
         if (k.isAnnotationPresent(RegistryListBlockType.class)) {
             catalog.putRegistryEnumItems(prop, "enum-block-type", catalog::blockTypes);

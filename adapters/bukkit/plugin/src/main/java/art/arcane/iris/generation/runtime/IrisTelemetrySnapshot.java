@@ -51,11 +51,9 @@ public record IrisTelemetrySnapshot(
             CacheBucket total,
             CacheBucket resource,
             CacheBucket stream2d,
-            CacheBucket stream3d,
             CacheBucket other
     ) {
         public static final CacheSnapshot EMPTY = new CacheSnapshot(
-                CacheBucket.EMPTY,
                 CacheBucket.EMPTY,
                 CacheBucket.EMPTY,
                 CacheBucket.EMPTY,
@@ -66,7 +64,6 @@ public record IrisTelemetrySnapshot(
             total = total == null ? CacheBucket.EMPTY : total;
             resource = resource == null ? CacheBucket.EMPTY : resource;
             stream2d = stream2d == null ? CacheBucket.EMPTY : stream2d;
-            stream3d = stream3d == null ? CacheBucket.EMPTY : stream3d;
             other = other == null ? CacheBucket.EMPTY : other;
         }
     }

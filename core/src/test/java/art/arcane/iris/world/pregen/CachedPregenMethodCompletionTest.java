@@ -128,9 +128,7 @@ public class CachedPregenMethodCompletionTest {
 
         List<long[]> regions = List.of(new long[]{3L, -4L}, new long[]{4L, -4L});
         wrapped.onRegionsAhead(regions);
-        wrapped.reclaimMemory();
 
-        assertEquals(1, underlying.reclaimCalls.get());
         assertSame(regions, underlying.regionsAhead.get());
     }
 
@@ -188,7 +186,6 @@ public class CachedPregenMethodCompletionTest {
         private final AtomicInteger generateChunkCalls = new AtomicInteger();
         private final AtomicInteger generateRegionCalls = new AtomicInteger();
         private final AtomicReference<List<long[]>> regionsAhead = new AtomicReference<>();
-        private final AtomicInteger reclaimCalls = new AtomicInteger();
         private final AtomicReference<PregenListener> capturedListener = new AtomicReference<>();
         private final AtomicInteger inFlight = new AtomicInteger();
 
@@ -234,11 +231,6 @@ public class CachedPregenMethodCompletionTest {
         @Override
         public void onRegionsAhead(List<long[]> regions) {
             regionsAhead.set(regions);
-        }
-
-        @Override
-        public void reclaimMemory() {
-            reclaimCalls.incrementAndGet();
         }
 
         @Override

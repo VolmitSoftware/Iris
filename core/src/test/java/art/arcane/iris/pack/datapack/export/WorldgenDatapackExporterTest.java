@@ -133,10 +133,10 @@ public class WorldgenDatapackExporterTest {
 
         assertTrue(first.message(), first.isSuccess());
         assertTrue(second.message(), second.isSuccess());
-        assertEquals("main-26.3.zip", first.output().getFileName().toString());
+        assertEquals("main-26.4.zip", first.output().getFileName().toString());
         assertArrayEquals(Files.readAllBytes(first.output()), Files.readAllBytes(second.output()));
-        assertEquals(List.of(DataVersion.V26_3, DataVersion.V26_3), writerTargets);
-        assertTrue(summary(first.output()), summary(first.output()).contains("target=26.3"));
+        assertEquals(List.of(DataVersion.V26_4, DataVersion.V26_4), writerTargets);
+        assertTrue(summary(first.output()), summary(first.output()).contains("target=26.4"));
         assertEquals("validate", progress.stages.getFirst());
         assertTrue(progress.stages.toString(), progress.stages.contains("dimension"));
         assertEquals(List.of("write", "prune", "publish"), progress.stages.subList(progress.stages.size() - 3, progress.stages.size()));
@@ -144,7 +144,7 @@ public class WorldgenDatapackExporterTest {
         assertEquals(List.of(first.trim()), progress.trims);
         assertEquals(2, first.trim().filesBefore());
         assertEquals(0, first.trim().filesRemoved());
-        assertEquals(List.of("main-26.3.zip", "second.zip"), entries(root));
+        assertEquals(List.of("main-26.4.zip", "second.zip"), entries(root));
     }
 
     @Test
@@ -189,8 +189,8 @@ public class WorldgenDatapackExporterTest {
         WorldgenExportResult format = exporter().export(request(pack, root).format("tar").build(), WorldgenExportProgress.NONE);
         WorldgenExportResult namespace = exporter().export(request(pack, root).namespace("Iris Export").build(), WorldgenExportProgress.NONE);
 
-        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3", version.message());
-        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3", older.message());
+        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3, 26.4", version.message());
+        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3, 26.4", older.message());
         assertEquals("Unknown export mode 'flat'. Expected: preset, dimension, overworld", mode.message());
         assertEquals("Export format must be directory or zip.", format.message());
         assertEquals("Invalid export namespace 'Iris Export'", namespace.message());

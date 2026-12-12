@@ -2,7 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
-import art.arcane.iris.world.pregen.MantleHeapPressure;
+import art.arcane.iris.generation.memory.HeapHeadroomMonitor;
 import art.arcane.iris.generation.validation.GoldenHashEngine;
 import art.arcane.iris.world.WorldMaintenance;
 
@@ -33,7 +33,7 @@ public final class EngineMaintenance {
         if (!shouldRunStudioMaintenance(
                 engine.isStudio(),
                 IrisSettings.get().getPerformance().isTrimMantleInStudio(),
-                engine.isStudio() && MantleHeapPressure.overHighWater())) {
+                engine.isStudio() && HeapHeadroomMonitor.get().headroomBytes() < 0L)) {
             return false;
         }
         if (GoldenHashEngine.isActive()) {
@@ -58,17 +58,13 @@ public final class EngineMaintenance {
 
     public static Outcome run(Engine engine) {
         IrisSettings.IrisSettingsPerformance settings = IrisSettings.get().getPerformance();
-        double heapUsage = MantleHeapPressure.usedFraction();
-        Plan plan = plan(settings.getMantleKeepAlive(), heapUsage, settings.getEngineSVC().isForceMulticoreWrite());
+        Plan plan = plan(settings.getMantleKeepAlive(), HeapHeadroomMonitor.get().pressure(), settings.getEngineSVC().isForceMulticoreWrite());
 
         engine.getMantle().trim(plan.idleDurationMillis());
 
         long unloadStart = System.nanoTime();
         int unloadedTectonicPlates = engine.getMantle().unloadTectonicPlate(
                 plan.multicoreUnload() ? 0 : Integer.MAX_VALUE);
-        if (plan.heapPressure()) {
-            MantleHeapPressure.requestPanicReclaim();
-        }
 
         return new Outcome(
                 unloadedTectonicPlates,
@@ -87,17 +83,16 @@ public final class EngineMaintenance {
         return false;
     }
 
-    static Plan plan(int mantleKeepAliveSeconds, double heapUsage, boolean forceMulticoreWrite) {
+    static Plan plan(int mantleKeepAliveSeconds, double heapPressure, boolean forceMulticoreWrite) {
         long baseIdleDurationMillis = TimeUnit.SECONDS.toMillis(Math.max(0, mantleKeepAliveSeconds));
-        double reclaimUrgency = MantleHeapPressure.reclaimUrgency(heapUsage);
-        long idleDurationMillis = Math.round(baseIdleDurationMillis * (1D - reclaimUrgency));
-        boolean heapPressure = reclaimUrgency >= 1D;
-        return new Plan(idleDurationMillis, heapPressure || forceMulticoreWrite, heapPressure);
+        double pressure = Double.isFinite(heapPressure) ? Math.max(0D, Math.min(1D, heapPressure)) : 0D;
+        long idleDurationMillis = Math.round(baseIdleDurationMillis * (1D - pressure));
+        return new Plan(idleDurationMillis, pressure > 0D || forceMulticoreWrite);
     }
 
     public record Outcome(int unloadedTectonicPlates, long unloadDurationMillis) {
     }
 
-    record Plan(long idleDurationMillis, boolean multicoreUnload, boolean heapPressure) {
+    record Plan(long idleDurationMillis, boolean multicoreUnload) {
     }
 }

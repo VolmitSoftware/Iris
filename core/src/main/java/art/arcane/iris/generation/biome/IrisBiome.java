@@ -116,6 +116,7 @@ public class IrisBiome extends IrisRegistrant implements Rarity {
     private final transient AtomicCache<Biome> vanillaDerivativeResolved = new AtomicCache<>();
     private final transient AtomicCache<KList<Biome>> biomeScatterResolved = new AtomicCache<>();
     private final transient AtomicCache<KList<Biome>> biomeSkyScatterResolved = new AtomicCache<>();
+    private final transient AtomicCache<Integer> surfaceFloorCache = new AtomicCache<>();
     private static final IrisDecorator[] EMPTY_BUCKET = new IrisDecorator[0];
     @MinNumber(2)
     @Required
@@ -403,6 +404,15 @@ public class IrisBiome extends IrisRegistrant implements Rarity {
 
     public double getGenLinkMin(String loadKey) {
         return IrisBiomeGenLinks.getGenLinkMin(this, loadKey);
+    }
+
+    /**
+     * The lowest surface this biome's own generators can produce, in blocks relative to fluid height: the sum of
+     * {@code min} over its generator links, one link per generator key as {@link #getGenLinkMin(String)} resolves it.
+     * A land biome with a negative floor keeps its identity down to that floor instead of turning into shore or sea.
+     */
+    public int getSurfaceFloorOffset() {
+        return IrisBiomeGenLinks.surfaceFloorOffset(this);
     }
 
     public IrisBiomeGeneratorLink getGenLink(String loadKey) {

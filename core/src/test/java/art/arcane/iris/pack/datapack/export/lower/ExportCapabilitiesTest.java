@@ -19,7 +19,7 @@ public class ExportCapabilitiesTest {
     public void olderTargetsAreRejected() {
         for (DataVersion older : List.of(DataVersion.V26_2, DataVersion.V26_1_2, DataVersion.V1_21_1)) {
             IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> ExportCapabilities.forTarget(older));
-            assertEquals("Unsupported datapack export version '" + older.getVersion() + "'. Supported: 26.3", error.getMessage());
+            assertEquals("Unsupported datapack export version '" + older.getVersion() + "'. Supported: 26.3, 26.4", error.getMessage());
         }
     }
 }

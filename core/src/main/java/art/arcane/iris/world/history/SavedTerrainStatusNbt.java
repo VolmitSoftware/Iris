@@ -6,6 +6,8 @@ import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 final class SavedTerrainStatusNbt {
     private final byte[] bytes;
@@ -29,13 +31,15 @@ final class SavedTerrainStatusNbt {
         input.readUtf();
         Integer savedX = null;
         Integer savedZ = null;
+        String legacyStatus = null;
         String status = null;
+        boolean statusPresent = false;
+        Retrogen retrogen = null;
         for (int type = input.readUnsignedByte(); type != 0; type = input.readUnsignedByte()) {
             int start = input.position + 2;
             int size = input.readUtf();
             boolean xName = input.matches(start, size, "xPos");
             boolean zName = input.matches(start, size, "zPos");
-            boolean statusName = input.matches(start, size, "Status");
             if (xName || zName) {
                 Integer value = null;
                 if (type >= 1 && type <= 6) {
@@ -48,14 +52,17 @@ final class SavedTerrainStatusNbt {
                 } else {
                     savedZ = value;
                 }
-            } else if (statusName) {
-                if (type == 8) {
-                    int valueStart = input.position;
-                    int valueLength = input.readUtf();
-                    status = new DataInputStream(new ByteArrayInputStream(bytes, valueStart, valueLength + 2)).readUTF();
+            } else if (input.matches(start, size, SavedChunkNbt.STATUS)) {
+                statusPresent = true;
+                status = input.string(type, Tag.DEFAULT_MAX_DEPTH - 1);
+            } else if (input.matches(start, size, SavedChunkNbt.LEGACY_STATUS)) {
+                legacyStatus = input.string(type, Tag.DEFAULT_MAX_DEPTH - 1);
+            } else if (input.matches(start, size, SavedChunkNbt.RETROGEN)) {
+                retrogen = null;
+                if (type == 10) {
+                    retrogen = input.retrogen(Tag.DEFAULT_MAX_DEPTH - 2);
                 } else {
                     input.skip(type, Tag.DEFAULT_MAX_DEPTH - 1);
-                    status = null;
                 }
             } else {
                 input.skip(type, Tag.DEFAULT_MAX_DEPTH - 1);
@@ -64,10 +71,70 @@ final class SavedTerrainStatusNbt {
         if (savedX == null || savedZ == null || savedX != chunkX || savedZ != chunkZ) {
             throw new IOException("Saved chunk coordinates do not match its region allocation");
         }
-        if (status == null || status.isBlank()) {
-            throw new IOException("Saved chunk field Status is not a nonempty string");
+        if (!statusPresent) {
+            status = legacyStatus;
         }
-        return status;
+        if (status == null || status.isBlank()) {
+            throw new IOException("Saved chunk field status is not a nonempty string");
+        }
+        if (retrogen == null || retrogen.target() == null || retrogen.rerun() == null) {
+            return status;
+        }
+        return SavedChunkNbt.effectiveStatus(status, retrogen.target(), retrogen.rerun(), retrogen.belowZero());
+    }
+
+    private Retrogen retrogen(int depth) throws IOException {
+        String target = null;
+        List<String> rerun = null;
+        boolean belowZero = false;
+        for (int type = readUnsignedByte(); type != 0; type = readUnsignedByte()) {
+            int start = position + 2;
+            int size = readUtf();
+            if (matches(start, size, SavedChunkNbt.TARGET_STATUS)) {
+                target = string(type, depth);
+            } else if (matches(start, size, SavedChunkNbt.STATUSES_TO_RERUN)) {
+                rerun = type == 9 ? strings(depth) : null;
+                if (type != 9) {
+                    skip(type, depth);
+                }
+            } else if (matches(start, size, SavedChunkNbt.HAS_BELOW_ZERO_RETROGEN)) {
+                if (type >= 1 && type <= 6) {
+                    belowZero = number(type) != 0;
+                } else {
+                    belowZero = false;
+                    skip(type, depth);
+                }
+            } else {
+                skip(type, depth);
+            }
+        }
+        return new Retrogen(target, rerun, belowZero);
+    }
+
+    private List<String> strings(int depth) throws IOException {
+        int header = position;
+        int child = readUnsignedByte();
+        int length = readInt();
+        if (child != 8 || length <= 0) {
+            position = header;
+            skip(9, depth);
+            return length <= 0 ? List.of() : null;
+        }
+        List<String> values = new ArrayList<>(Math.min(length, 64));
+        for (int index = 0; index < length; index++) {
+            values.add(string(8, depth - 1));
+        }
+        return values;
+    }
+
+    private String string(int type, int depth) throws IOException {
+        if (type != 8) {
+            skip(type, depth);
+            return null;
+        }
+        int valueStart = position;
+        int valueLength = readUtf();
+        return new DataInputStream(new ByteArrayInputStream(bytes, valueStart, valueLength + 2)).readUTF();
     }
 
     private boolean matches(int start, int size, String name) {
@@ -169,6 +236,9 @@ final class SavedTerrainStatusNbt {
             }
         }
         return length;
+    }
+
+    private record Retrogen(String target, List<String> rerun, boolean belowZero) {
     }
 
     private void skip(int type, int depth) throws IOException {

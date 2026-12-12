@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class IrisSpeleothems {
     private static final String[] SPIKE_THICKNESSES = {"tip", "frustum", "base", "middle", "tip_merge"};
+    private static final String ICICLE = "minecraft:icicle";
     private static final ConcurrentHashMap<NativeBlockState, NativeBlockState[][]> SPIKE_STATES = new ConcurrentHashMap<>();
 
     private IrisSpeleothems() {
@@ -21,7 +22,8 @@ public final class IrisSpeleothems {
             return false;
         }
         String material = IrisProceduralBlocks.materialKey(state);
-        return material.equals("minecraft:pointed_dripstone") || material.equals("minecraft:sulfur_spike");
+        return material.equals("minecraft:pointed_dripstone") || material.equals("minecraft:sulfur_spike")
+                || material.equals(ICICLE);
     }
 
     public static boolean isSupported(NativeBlockState state, Hunk<NativeBlockState> data, int x, int z, int y) {
@@ -144,6 +146,10 @@ public final class IrisSpeleothems {
             thickness = "tip".equals(frontThickness) || "tip_merge".equals(frontThickness)
                     ? 1 : sameSpike(state, back, upward) ? 3 : 2;
         }
-        data.set(x, y, z, spikeBlock(state, upward, thickness));
+        NativeBlockState shaped = spikeBlock(state, upward, thickness);
+        if (ICICLE.equals(IrisProceduralBlocks.materialKey(state))) {
+            shaped = shaped.withProperty("attached", Boolean.toString(!sameSpike(state, back, upward)));
+        }
+        data.set(x, y, z, shaped);
     }
 }

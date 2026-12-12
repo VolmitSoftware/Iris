@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
+
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
@@ -289,7 +291,7 @@ public class MantleObjectComponentBoundaryRadiusTest {
         when(engineMantle.getEngine()).thenReturn(engine);
         when(engineMantle.getData()).thenReturn(data);
 
-        MantleObjectComponent component = spy(new MantleObjectComponent(engineMantle));
+        MantleObjectComponent component = spy(new MantleObjectComponent(engineMantle, new MemoryBudget(() -> Long.MAX_VALUE >> 2)));
         assertEquals(32, component.getRadius());
         assertEquals(0, component.getOutputRadius());
         assertEquals(68, component.getInputRadius());

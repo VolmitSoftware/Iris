@@ -40,7 +40,7 @@ buildscript {
 
 plugins {
     id 'java'
-    id 'net.minecraftforge.gradle' version '7.0.40'
+    id 'net.minecraftforge.gradle' version '7.0.41'
     alias(libs.plugins.shadow)
 }
 
@@ -121,7 +121,7 @@ repositories {
     maven fg.forgeMaven
     maven fg.minecraftLibsMaven
     mavenCentral()
-    maven { url = uri('https://repo.codemc.org/repository/maven-public/') }
+    maven { url = uri('https://repo.codemc.io/repository/maven-public/') }
     maven { url = uri('https://jitpack.io') }
     maven { url = uri('https://hub.spigotmc.org/nexus/content/repositories/snapshots/') }
 }
@@ -320,7 +320,6 @@ tasks.named('shadowJar', ShadowJar).configure {
     if ((int) irisModTarget.java == 21) {
         exclude(java21RuntimeExclusions)
     }
-    exclude('META-INF/maven/**')
     exclude('META-INF/proguard/**')
     exclude('META-INF/*.SF')
     exclude('META-INF/*.DSA')
@@ -377,6 +376,7 @@ tasks.named('assemble').configure {
 }
 
 pluginPackaging {
+    nativeBoundaryChecks = true
     artifacts {
         create('distribution') {
             taskName = 'shadowJar'
